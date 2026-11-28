@@ -28,8 +28,15 @@ const props = defineProps({
   customerContext: { type: Object, default: null },
   customerContextSource: { type: Boolean, default: false },
   contextLoading: { type: Boolean, default: false },
+  closeReceipt: { type: Boolean, default: false },
 });
-const emit = defineEmits(['advanced', 'cancel', 'open', 'unitChange']);
+const emit = defineEmits([
+  'advanced',
+  'cancel',
+  'open',
+  'unitChange',
+  'created',
+]);
 const { t } = useI18n();
 const session = useServiceDesk();
 const { canAccess } = useCustomerMaster();
@@ -258,6 +265,7 @@ const submit = async () => {
     account_id: context.account_id,
     user_id: context.user_id,
   };
+  emit('created');
   if (rememberType.value) {
     try {
       const preference = ticketTypePreferenceKey(context, draft.unit_id);
@@ -304,6 +312,7 @@ defineExpose({ busy: locked });
     <TicketCreationReceipt
       v-if="created"
       :ticket="created"
+      :close-label="closeReceipt"
       @open="emit('open', $event)"
       @list="emit('cancel')"
       @create-another="reset"

@@ -11,6 +11,8 @@ import { useStore } from 'vuex';
 import { useRoute } from 'vue-router';
 import { authorityScope } from 'dashboard/store/crm/authorityScope';
 import CompanyPicker from 'dashboard/routes/dashboard/jrcCustomers/components/CompanyPicker.vue';
+import CompanyEditorDialog from 'dashboard/routes/dashboard/jrcCustomers/components/CompanyEditorDialog.vue';
+import ContactCreateModal from 'dashboard/routes/dashboard/jrcCustomers/components/ContactCreateModal.vue';
 import ContactPicker from 'dashboard/routes/dashboard/jrcCustomers/components/ContactPicker.vue';
 import { useCustomerMaster } from 'dashboard/routes/dashboard/jrcCustomers/useCustomerMaster';
 import { crmControlClasses } from '../../crmControlClasses';
@@ -54,6 +56,7 @@ onBeforeUnmount(() => {
   disposed = true;
 });
 const saving = ref(false);
+const childEditor = ref(null);
 const errorMessage = ref('');
 const contact = props.contact;
 companyId.value = contact?.company_id || contact?.companyId || null;
@@ -166,6 +169,16 @@ const selectPerson = person => {
     form.company_name = person.company_name || '';
   }
 };
+const contactCreated = person => {
+  if (!isCurrent() || childEditor.value !== 'contact') return;
+  selectPerson(person);
+  childEditor.value = null;
+};
+const companyCreated = company => {
+  if (!isCurrent() || childEditor.value !== 'company') return;
+  selectCompany(company);
+  childEditor.value = null;
+};
 const draft = useFormDraft('crm:new_lead:' + (contact?.id || 'standalone'), {
   active: activeDraft,
   snapshot: () => ({
@@ -215,6 +228,7 @@ watch(
     draft.flush();
     activeDraft.value = false;
     invalidated.value = true;
+    childEditor.value = null;
     errorMessage.value = '';
     saving.value = false;
     emit('close');
@@ -222,7 +236,7 @@ watch(
   { flush: 'sync' }
 );
 const close = () => {
-  if (!saving.value) {
+  if (!saving.value && !childEditor.value) {
     draft.flush();
     activeDraft.value = false;
     emit('close');
@@ -230,7 +244,7 @@ const close = () => {
 };
 const save = async event => {
   const savingDraftKey = draft.key.value;
-  if (saving.value || !isCurrent()) return;
+  if (saving.value || childEditor.value || !isCurrent()) return;
   const keepOpen = event?.submitter?.value === 'another' && !contact;
   if (!linkedContactId.value && !form.email.trim() && !form.phone.trim()) {
     errorMessage.value = t('CRM.LEAD_FORM.IDENTITY_HINT');
@@ -354,21 +368,51 @@ const save = async event => {
           <section class="space-y-3 border-t border-n-weak pt-3">
             <h4 class="font-bold">{{ t('CRM.SALES_FLOW.ESSENTIALS') }}</h4>
             <div class="grid gap-3 text-sm sm:grid-cols-2">
-              <label>
-                {{ t('CRM.LEAD_FORM.NAME') }}
+              <div>
+                <div
+                  class="mb-1 flex flex-wrap items-baseline justify-between gap-x-2"
+                >
+                  <label for="lead-create-person-name">{{
+                    t('CRM.LEAD_FORM.NAME')
+                  }}</label>
+                  <button
+                    v-if="canSearch && !linkedContactId"
+                    type="button"
+                    :disabled="saving"
+                    class="inline-flex items-center gap-1 font-semibold text-n-blue-11 hover:underline disabled:opacity-50"
+                    @click="childEditor = 'contact'"
+                  >
+                    {{ t('CRM.CREATION.NEW_CONTACT') }}
+                  </button>
+                </div>
                 <input
+                  id="lead-create-person-name"
                   v-model.trim="form.name"
                   name="name"
                   required
                   :readonly="!!linkedContactId"
                   :class="inputClass"
                 />
-              </label>
+              </div>
               <div v-if="hasCustomerMaster && canBrowseContacts && !contact">
-                <p class="mb-1">{{ t('CRM.LEAD_FORM.COMPANY') }}</p>
+                <div
+                  class="mb-1 flex flex-wrap items-baseline justify-between gap-x-2"
+                >
+                  <p class="m-0">{{ t('CRM.LEAD_FORM.COMPANY') }}</p>
+                  <button
+                    type="button"
+                    :disabled="saving"
+                    class="inline-flex items-center gap-1 font-semibold text-n-blue-11 hover:underline disabled:opacity-50"
+                    @click="childEditor = 'company'"
+                  >
+                    <i class="i-lucide-plus size-3.5" aria-hidden="true" />
+                    {{ t('CRM.CREATION.NEW_COMPANY') }}
+                  </button>
+                </div>
                 <CompanyPicker
                   :model-value="companyId"
                   :disabled="saving"
+                  hide-search-when-selected
                   @selected="selectCompany"
                 />
               </div>
@@ -644,4 +688,15 @@ const save = async event => {
       </form>
     </div>
   </Teleport>
+  <ContactCreateModal
+    v-if="!invalidated && childEditor === 'contact' && canSearch"
+    :company-id="companyId"
+    @created="contactCreated"
+    @close="childEditor = null"
+  />
+  <CompanyEditorDialog
+    v-if="!invalidated && childEditor === 'company' && canBrowseContacts"
+    @saved="companyCreated"
+    @close="childEditor = null"
+  />
 </template>

@@ -158,12 +158,12 @@ it('DRAFT-04 restores direct proposal identity, commercial conditions and discou
   wrapper.findComponent({ name: 'CompanyPicker' }).vm.$emit('update:modelValue', 33);
   wrapper.findComponent({ name: 'ContactPicker' }).vm.$emit('update:modelValue', 44);
   await input(wrapper, 'Título').setValue('Proposta recuperável');
-  await wrapper.findAll('select').find(row => row.text().includes('Selecione produto')).setValue(12);
-  await input(wrapper, 'Quantidade').setValue(2);
+  await wrapper.get('#new-proposal-items select').setValue(12);
+  await wrapper.get('[name="proposal-item-quantity"]').setValue(2);
   await input(wrapper, 'Desconto do item').setValue(5);
   await button(wrapper, 'Adicionar item').trigger('click');
-  await input(wrapper, 'Condição dos valores únicos').setValue('installments');
-  await input(wrapper, 'Parcelas dos valores únicos').setValue(4);
+  await wrapper.get('[name="proposal-payment-condition"]').setValue('installments');
+  await wrapper.get('[name="proposal-installments-count"]').setValue(4);
   await input(wrapper, 'Observações').setValue('Condição acordada');
   await wrapper.get('button[aria-label="Fechar"]').trigger('click');
   const draft = readDraft(key('crm:new_proposal'));
@@ -190,10 +190,10 @@ it('DRAFT-04 restores direct proposal identity, commercial conditions and discou
   await flushPromises();
   expect(wrapper.get('input[value="customer"]').element.checked).toBe(true);
   expect(input(wrapper, 'Título').element.value).toBe('Proposta recuperável');
-  expect(input(wrapper, 'Condição dos valores únicos').element.value).toBe(
+  expect(wrapper.get('[name="proposal-payment-condition"]').element.value).toBe(
     'installments'
   );
-  expect(input(wrapper, 'Parcelas dos valores únicos').element.value).toBe('4');
+  expect(wrapper.get('[name="proposal-installments-count"]').element.value).toBe('4');
   expect(input(wrapper, 'Observações').element.value).toBe('Condição acordada');
   expect(wrapper.findComponent({ name: 'CompanyPicker' }).props('modelValue')).toBe(33);
   expect(wrapper.findComponent({ name: 'ContactPicker' }).props('modelValue')).toBe(44);

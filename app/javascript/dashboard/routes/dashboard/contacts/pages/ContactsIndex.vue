@@ -759,7 +759,7 @@ const handleSort = async ({ sort, order }) => {
   });
 
   if (searchQuery.value) {
-    await searchContacts(searchValue.value, pageNumber.value, false, {
+    await searchContacts(searchValue.value, 1, false, {
       clearSelection: false,
     });
     return;
@@ -778,6 +778,16 @@ const handleSort = async ({ sort, order }) => {
       )
     : fetchContacts());
 };
+
+const nameSortDirection = computed(() => {
+  if (sortState.activeSort !== 'name') return undefined;
+  return sortState.activeOrdering === '-' ? 'descending' : 'ascending';
+});
+const sortContactsByName = () =>
+  handleSort({
+    sort: 'name',
+    order: nameSortDirection.value === 'ascending' ? '-' : '',
+  });
 
 watch(hasSelection, value => {
   if (!value) {
@@ -1040,8 +1050,29 @@ onMounted(async () => {
                     @change="toggleSelectAll($event.target.checked)"
                   />
                 </th>
-                <th class="px-4 py-2">
-                  {{ t('CRM.CONTACT_LEAD.UI.CONTACT') }}
+                <th class="px-4 py-2" :aria-sort="nameSortDirection">
+                  <button
+                    type="button"
+                    class="inline-flex items-center gap-1.5 rounded text-inherit hover:text-n-brand"
+                    :title="nameSortDirection === 'ascending' ? 'Z–A' : 'A–Z'"
+                    @click.stop="sortContactsByName"
+                  >
+                    {{ t('CRM.CONTACT_LEAD.UI.CONTACT') }}
+                    <span
+                      class="inline-flex items-center whitespace-nowrap text-[10px] normal-case text-n-blue-11"
+                    >
+                      {{ nameSortDirection === 'descending' ? 'Z–A' : 'A–Z' }}
+                      <i
+                        :class="
+                          nameSortDirection === 'descending'
+                            ? 'i-lucide-arrow-down'
+                            : 'i-lucide-arrow-up-down'
+                        "
+                        class="size-3"
+                        aria-hidden="true"
+                      />
+                    </span>
+                  </button>
                 </th>
                 <th class="px-3 py-2">
                   {{ t('CRM.CONTACT_LEAD.UI.COMPANY') }}

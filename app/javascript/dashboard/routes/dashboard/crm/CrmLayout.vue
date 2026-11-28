@@ -110,13 +110,7 @@ const navigation = [
   },
 ];
 
-const primaryKeys = [
-  'crm_dashboard',
-  'crm_indicators',
-  'crm_leads',
-  'crm_deals',
-  'crm_funnel',
-];
+const settingsTabs = ['pipelines', 'structure', 'reasons', 'general'];
 const visibleNavigation = computed(() =>
   navigation.filter(
     item =>
@@ -132,18 +126,21 @@ const entry = item => ({
 });
 const primary = computed(() =>
   visibleNavigation.value
-    .filter(item => primaryKeys.includes(item.name))
+    .filter(item => item.name === 'crm_dashboard')
     .map(entry)
 );
 const groups = computed(() =>
   [
     {
-      key: 'commercial',
-      label: t('CRM.NAVIGATION.COMMERCIAL'),
-      icon: 'i-lucide-briefcase-business',
-      tone: 'teal',
+      key: 'sales',
+      label: t('CRM.NAVIGATION.SALES'),
+      icon: 'i-lucide-chart-no-axes-combined',
+      tone: 'blue',
       keys: [
-        'crm_wallet',
+        'crm_indicators',
+        'crm_leads',
+        'crm_deals',
+        'crm_funnel',
         'crm_products',
         'crm_proposals',
         'crm_orders',
@@ -151,34 +148,75 @@ const groups = computed(() =>
       ],
     },
     {
-      key: 'planning',
-      label: t('CRM.NAVIGATION.PLANNING'),
+      key: 'routine',
+      label: t('CRM.NAVIGATION.ROUTINE'),
       icon: 'i-lucide-calendar-check',
-      tone: 'amber',
-      keys: ['crm_activities', 'crm_calendar', 'crm_goals', 'crm_commissions'],
+      tone: 'blue',
+      keys: ['crm_wallet', 'crm_activities', 'crm_calendar'],
     },
     {
       key: 'management',
-      label: t('CRM.NAVIGATION.MANAGEMENT'),
-      icon: 'i-lucide-settings',
-      tone: 'violet',
-      keys: ['crm_management', 'crm_settings'],
+      label: t('CRM.NAVIGATION.SALES_MANAGEMENT'),
+      icon: 'i-lucide-users-round',
+      tone: 'teal',
+      keys: ['crm_management', 'crm_goals', 'crm_commissions'],
     },
-  ].map(group => ({
-    ...group,
-    entries: visibleNavigation.value
-      .filter(item => group.keys.includes(item.name))
-      .map(entry),
-  }))
+    {
+      key: 'settings',
+      alignEnd: true,
+      label: t('CRM.NAVIGATION.CONFIGURATION'),
+      icon: 'i-lucide-settings',
+      tone: 'blue',
+      keys: ['crm_settings'],
+    },
+  ].map(group => {
+    const items = group.keys
+      .map(key => visibleNavigation.value.find(item => item.name === key))
+      .filter(Boolean)
+      .map(item => ({
+        ...entry(item),
+        description: t('CRM.NAV_DESCRIPTIONS.' + item.name),
+      }));
+    return {
+      ...group,
+      entries:
+        group.key === 'settings' && items.length
+          ? settingsTabs.map(section => ({
+              ...items[0],
+              key:
+                section === 'structure'
+                  ? 'crm_settings'
+                  : `crm_settings:${section}`,
+              label:
+                section === 'pipelines'
+                  ? t('CRM.PIPELINE_LAYOUT.TITLE')
+                  : t('CRM.HOMOLOGATION.SETTINGS_TABS.' + section),
+              description: t('CRM.NAV_DESCRIPTIONS.' + section),
+              to: {
+                name: 'crm_settings',
+                query: section === 'structure' ? {} : { section },
+              },
+            }))
+          : items,
+    };
+  })
 );
-const activeKey = computed(
-  () =>
-    ({
+const activeKey = computed(() => {
+  if (
+    route.name === 'crm_settings' &&
+    route.query?.section !== 'structure' &&
+    settingsTabs.includes(route.query?.section)
+  ) {
+    return `crm_settings:${route.query.section}`;
+  }
+  return (
+    {
       crm_order_new: 'crm_orders',
       crm_contract_new: 'crm_contracts',
       crm_contract_templates: 'crm_contracts',
-    })[route.name] || route.name
-);
+    }[route.name] || route.name
+  );
+});
 </script>
 
 <template>
@@ -196,7 +234,7 @@ const activeKey = computed(
       />
       <div
         class="relative flex flex-wrap items-center justify-between gap-2"
-        :class="listingTitle ? 'mb-2' : 'mb-4'"
+        :class="listingTitle ? 'mb-2' : 'mb-2.5'"
       >
         <div class="flex min-w-0 items-center gap-3">
           <span
@@ -213,9 +251,6 @@ const activeKey = computed(
                 / {{ listingTitle }}</span
               >
             </h1>
-            <p v-if="!listingTitle" class="truncate text-xs text-n-slate-11">
-              Conversas, oportunidades e relacionamento em um só lugar
-            </p>
           </div>
         </div>
         <div
@@ -232,7 +267,8 @@ const activeKey = computed(
         </RouterLink>
       </div>
       <ModuleTabs
-        class="relative mb-3"
+        compact
+        class="relative mb-2"
         :label="t('CRM.NAVIGATION.LABEL')"
         :items="primary"
         :groups="groups"

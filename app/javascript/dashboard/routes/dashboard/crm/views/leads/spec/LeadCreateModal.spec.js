@@ -32,6 +32,8 @@ const mountForm = (props, customerMaster = false) =>
       provide: { [routeLocationKey]: { params: { accountId: '1' } } },
       stubs: {
         Teleport: true,
+        ContactCreateModal: true,
+        CompanyEditorDialog: true,
         CompanyPicker: {
           emits: ['selected'],
           template: `<div>
@@ -71,6 +73,55 @@ describe('Shared lead creation form', () => {
       }),
     });
     expect(wrapper.emitted('created')[0][0].contact_id).toBe(141);
+  });
+
+  it('selects the newly created company and contact without losing lead notes', async () => {
+    CustomersAPI.contacts.mockResolvedValue({ data: { payload: [] } });
+    const person = {
+      id: 94,
+      name: 'Pessoa Teste',
+      email: 'pessoa@example.test',
+      company_id: 91,
+    };
+    CustomersAPI.contact.mockResolvedValue({ data: { payload: person } });
+    leadsAPI.create.mockResolvedValue({ status: 201, data: { id: 27 } });
+
+    const wrapper = mountForm(undefined, true);
+    await wrapper.get('[name="notes"]').setValue('Rascunho em andamento');
+    await wrapper
+      .findAll('button')
+      .find(row => row.text() === messages.CRM.CREATION.NEW_COMPANY)
+      .trigger('click');
+    wrapper.getComponent({ name: 'CompanyEditorDialog' }).vm.$emit('saved', {
+      id: 91,
+      name: 'Empresa nova',
+    });
+    await flushPromises();
+
+    await wrapper
+      .findAll('button')
+      .find(row => row.text() === messages.CRM.CREATION.NEW_CONTACT)
+      .trigger('click');
+    const editor = wrapper.getComponent({ name: 'ContactCreateModal' });
+    expect(editor.props('companyId')).toBe(91);
+    editor.vm.$emit('created', person);
+    await flushPromises();
+
+    expect(wrapper.get('[name="name"]').element.value).toBe(person.name);
+    expect(wrapper.get('[name="email"]').element.value).toBe(person.email);
+    expect(wrapper.get('[name="notes"]').element.value).toBe(
+      'Rascunho em andamento'
+    );
+    await wrapper.get('form').trigger('submit');
+    await flushPromises();
+    expect(leadsAPI.create).toHaveBeenLastCalledWith({
+      lead: expect.objectContaining({
+        company_id: 91,
+        company_name: 'Empresa nova',
+        contact_id: 94,
+      }),
+    });
+    wrapper.unmount();
   });
 
   it('uses the same endpoint for manual creation without inventing a contact ID', async () => {

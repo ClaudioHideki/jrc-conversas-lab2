@@ -152,7 +152,7 @@ const inputClass =
 <template>
   <div
     :class="crmControlClasses"
-    class="fixed inset-0 z-[90] flex items-center justify-center bg-slate-950/55 p-3 sm:p-5"
+    class="fixed inset-0 z-[90] flex items-center justify-center bg-slate-950/55 p-4 sm:p-6"
     @click.self="close"
     @keydown.esc="close"
   >
@@ -160,7 +160,7 @@ const inputClass =
       role="dialog"
       aria-modal="true"
       aria-labelledby="lead-conversion-title"
-      class="flex max-h-[94dvh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-n-weak bg-n-solid-2 shadow-2xl"
+      class="flex max-h-[94dvh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-n-blue-5 bg-n-solid-2 shadow-2xl"
       @submit.prevent="submit"
     >
       <header

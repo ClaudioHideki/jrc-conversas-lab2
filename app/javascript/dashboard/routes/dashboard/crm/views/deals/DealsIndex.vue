@@ -20,6 +20,7 @@ import {
   onBeforeUnmount,
   reactive,
   ref,
+  shallowRef,
   watch,
 } from 'vue';
 import { useProjects } from '../../../jrcProjects/useProjects';
@@ -44,6 +45,7 @@ import PaginationFooter from 'dashboard/components-next/pagination/PaginationFoo
 import { useCommercialLabels } from '../../composables/useCommercialLabels';
 import CrmValueDisplay from '../../components/shared/CrmValueDisplay.vue';
 import DealWorkspaceDialog from './DealWorkspaceDialog.vue';
+import DealsFunnelKanban from '../../components/kanban/DealsFunnelKanban.vue';
 import InitialActivityFields from '../../components/shared/InitialActivityFields.vue';
 
 const { projectText } = useProjects();
@@ -76,10 +78,19 @@ const metadataLoading = ref(false);
 const stageError = ref('');
 const stageLoading = ref(false);
 const { segmentParams, watchSegment } = useCustomerSegmentFilter();
+const board = ref(null);
+const isBoard = computed(
+  () => !props.creationOnly && route.query.view === 'kanban'
+);
 const loadDeals = () =>
-  store.dispatch('jrcCrm/deals/fetchDeals', segmentParams());
+  isBoard.value
+    ? board.value?.reload()
+    : store.dispatch('jrcCrm/deals/fetchDeals', segmentParams());
+watch(isBoard, visible => {
+  if (!visible) loadDeals();
+});
 watchSegment(() => {
-  if (!props.creationOnly) return loadDeals();
+  if (!props.creationOnly && !isBoard.value) return loadDeals();
   return undefined;
 });
 const showForm = ref(props.creationOnly);
@@ -346,6 +357,7 @@ const error = computed(() => store.getters['jrcCrm/deals/error']);
 const detailLoading = ref(false);
 const detailError = ref('');
 const loadedDetailKey = ref('');
+const loadedDeal = shallowRef(null);
 const detailKey = () =>
   `${route.params.accountId}:${authorityScope(store.getters)}:${route.query.dealId || ''}`;
 const captureDetailContext = () => ({
@@ -388,8 +400,7 @@ const selectedDeal = computed(() => {
     loadedDetailKey.value !== detailKey()
   )
     return null;
-  const current = store.getters['jrcCrm/deals/currentDeal'];
-  return String(current?.id) === String(route.query.dealId) ? current : null;
+  return loadedDeal.value;
 });
 async function loadDetails() {
   if (props.creationOnly || disposed) return;
@@ -397,10 +408,14 @@ async function loadDetails() {
   const current = detailGeneration;
   const context = captureDetailContext();
   const dealId = route.query.dealId;
-  detailLoading.value = Boolean(dealId);
+  const reopening =
+    loadedDetailKey.value !== context.key || !!detailError.value;
+  detailLoading.value = Boolean(dealId) && reopening;
   detailError.value = '';
-  loadedDetailKey.value = '';
-  editingDetails.value = false;
+  if (reopening) {
+    loadedDetailKey.value = '';
+    loadedDeal.value = null;
+  }
   if (!dealId) {
     await store.dispatch('jrcCrm/deals/fetchDeal', null);
     return;
@@ -409,6 +424,9 @@ async function loadDetails() {
     await store.dispatch('jrcCrm/deals/fetchDeal', dealId);
     if (current !== detailGeneration || !isCurrentDetail(context)) return;
     detailError.value = store.getters['jrcCrm/deals/detailError'] || '';
+    const currentDeal = store.getters['jrcCrm/deals/currentDeal'];
+    loadedDeal.value =
+      String(currentDeal?.id) === String(dealId) ? currentDeal : null;
     loadedDetailKey.value = context.key;
   } catch (requestError) {
     if (current === detailGeneration && isCurrentDetail(context))
@@ -418,6 +436,8 @@ async function loadDetails() {
       detailLoading.value = false;
   }
 }
+
+const refreshWorkspace = () => Promise.all([loadDetails(), loadDeals()]);
 
 const itemsSubtotal = computed(() =>
   dealItems.value.reduce(
@@ -442,6 +462,7 @@ const closeDetails = () => {
   detailViewGeneration += 1;
   detailGeneration += 1;
   loadedDetailKey.value = '';
+  loadedDeal.value = null;
   detailLoading.value = false;
   detailError.value = '';
   resetDetailsForm();
@@ -847,6 +868,8 @@ const save = async event => {
   }
   const context = captureContext();
   const savingDraftKey = dealDraft.key.value;
+  const destination = event?.submitter?.value;
+  const activityDate = form.schedule ? activity.value.due_at.slice(0, 10) : '';
   saving.value = true;
   try {
     const { data } = await dealsAPI.create({
@@ -880,7 +903,14 @@ const save = async event => {
       return;
     showForm.value = false;
     useAlert(t('CRM.SALES_FLOW.DEAL_CREATED'));
-    if (event?.submitter?.value === 'proposal') {
+    if (destination === 'agenda' && activityDate) {
+      if (!props.creationOnly) loadDeals();
+      router.push({
+        name: 'crm_calendar',
+        params: { accountId: route.params.accountId },
+        query: { date: activityDate, view: 'day' },
+      });
+    } else if (destination === 'proposal') {
       openProposal(data.id);
     } else if (props.creationOnly) {
       router.push({
@@ -926,7 +956,7 @@ const initialize = async () => {
             }),
           ]
         : []),
-      ...(!props.creationOnly ? [loadDeals()] : []),
+      ...(!props.creationOnly && !isBoard.value ? [loadDeals()] : []),
     ]);
     if (!isCurrentMetadata(context)) return;
     pipelines.value = pipelinesResponse.data;
@@ -1042,7 +1072,41 @@ onMounted(() => {
           {{ t('CRM.LIST_LAYOUT.NEW_DEAL') }}
         </button>
       </CrmListingHeader>
+      <div
+        class="flex w-fit gap-1 rounded-lg border border-n-weak bg-n-solid-2 p-0.5"
+      >
+        <RouterLink
+          v-for="mode in ['list', 'kanban']"
+          :key="mode"
+          :to="{
+            query: {
+              ...route.query,
+              view: mode === 'kanban' ? 'kanban' : undefined,
+            },
+          }"
+          :aria-current="isBoard === (mode === 'kanban') ? 'page' : undefined"
+          class="inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-xs font-semibold"
+          :class="
+            isBoard === (mode === 'kanban')
+              ? 'bg-n-brand text-white'
+              : 'text-n-slate-11'
+          "
+        >
+          <span
+            :class="mode === 'list' ? 'i-lucide-list' : 'i-lucide-columns-3'"
+            class="size-4"
+            aria-hidden="true"
+          />
+          {{
+            mode === 'list'
+              ? t('CRM.LIST_LAYOUT.LIST')
+              : t('CRM.LIST_LAYOUT.KANBAN')
+          }}
+        </RouterLink>
+      </div>
+      <DealsFunnelKanban v-if="isBoard" ref="board" embedded />
       <section
+        v-if="!isBoard"
         class="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-n-blue-5 bg-n-blue-5 lg:grid-cols-4"
       >
         <div
@@ -1066,6 +1130,7 @@ onMounted(() => {
         </div>
       </section>
       <div
+        v-if="!isBoard"
         class="flex flex-wrap items-center gap-2 rounded-xl border border-n-weak bg-n-solid-2 p-2 shadow-sm"
       >
         <label class="relative min-w-[min(100%,15rem)] flex-1">
@@ -1167,6 +1232,7 @@ onMounted(() => {
         </div>
       </div>
       <section
+        v-if="!isBoard"
         class="min-w-0 overflow-hidden rounded-xl border border-n-weak bg-n-solid-2 shadow-sm"
       >
         <div class="relative overflow-x-auto">
@@ -1296,11 +1362,15 @@ onMounted(() => {
           route.query.dealId &&
           (detailLoading || detailError)
         "
-        class="fixed inset-0 z-[80] flex justify-end bg-black/40"
+        class="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/55 p-4 sm:p-6"
         @click.self="closeDetails"
+        @keydown.esc="closeDetails"
       >
-        <aside
-          class="h-full w-full max-w-2xl overflow-auto bg-n-solid-2 p-6 shadow-2xl"
+        <section
+          role="dialog"
+          aria-modal="true"
+          :aria-label="t('CRM.NAV.DEALS')"
+          class="w-full max-w-6xl rounded-2xl border border-n-blue-5 bg-n-solid-2 p-6 shadow-2xl"
         >
           <button
             class="mb-4 rounded-lg border border-n-weak px-3 py-2"
@@ -1320,12 +1390,12 @@ onMounted(() => {
               {{ projectText('RETRY', 'Tentar novamente') }}
             </button>
           </div>
-        </aside>
+        </section>
       </div>
       <div
         v-if="showForm"
         :class="crmControlClasses"
-        class="fixed inset-0 z-[80] flex items-center justify-center bg-black/45 p-4"
+        class="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/55 p-4 sm:p-6"
         @click.self="closeForm"
         @keydown.esc="closeForm"
       >
@@ -1335,7 +1405,7 @@ onMounted(() => {
           aria-modal="true"
           aria-labelledby="deal-create-title"
           novalidate
-          class="max-h-[94vh] w-full max-w-4xl overflow-auto rounded-2xl bg-n-solid-2 p-6 shadow-2xl"
+          class="max-h-[94dvh] w-full max-w-6xl overflow-auto rounded-2xl border border-n-blue-5 bg-n-solid-2 p-4 shadow-2xl sm:p-6"
           @submit.prevent="save"
         >
           <div class="flex items-start justify-between gap-4">
@@ -1716,14 +1786,6 @@ onMounted(() => {
               {{ t('CRM.CREATION.DISCARD') }}
             </button>
             <button
-              type="button"
-              class="rounded-lg border border-n-weak px-3 py-2 text-sm"
-              :disabled="saving"
-              @click="closeForm"
-            >
-              {{ t('CRM.CANCEL') }}
-            </button>
-            <button
               v-if="creationTab > 0"
               type="button"
               class="rounded-lg border border-n-weak px-3 py-2 text-sm font-semibold"
@@ -1754,6 +1816,21 @@ onMounted(() => {
               {{ t('CRM.SALES_FLOW.CREATE_AND_OPEN') }}
             </button>
             <button
+              v-if="creationTab === lastCreationTab && form.schedule"
+              type="submit"
+              value="agenda"
+              :disabled="
+                saving ||
+                metadataLoading ||
+                stageLoading ||
+                Boolean(metadataError || stageError)
+              "
+              class="inline-flex items-center gap-2 rounded-lg border border-n-teal-6 bg-n-teal-3 px-3 py-2 text-sm font-semibold text-n-teal-11 disabled:opacity-50"
+            >
+              <i class="i-lucide-calendar-check size-4" aria-hidden="true" />
+              {{ t('CRM.SALES_FLOW.SAVE_AND_OPEN_AGENDA') }}
+            </button>
+            <button
               v-if="creationTab === lastCreationTab"
               type="submit"
               value="proposal"
@@ -1779,7 +1856,7 @@ onMounted(() => {
         :editing-busy="detailsHydrating || detailsSaving || itemWorking"
         @close="closeDetails"
         @edit="toggleDetailsEdit"
-        @refresh="loadDetails"
+        @refresh="refreshWorkspace"
         @proposal="openProposal(selectedDeal.id)"
         @conversation="openConversation(selectedDeal.conversation)"
       >

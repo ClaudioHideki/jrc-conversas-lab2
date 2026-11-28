@@ -1,7 +1,7 @@
 <script setup>
 /* eslint-disable vue/no-bare-strings-in-template, @intlify/vue-i18n/no-raw-text */
 import { computed } from 'vue';
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import CrmValueDisplay from '../shared/CrmValueDisplay.vue';
 import CrmBadge from '../shared/CrmBadge.vue';
 import { formatCrmDateTime } from '../../utils/dateTime';
@@ -11,9 +11,14 @@ const props = defineProps({
 });
 
 const router = useRouter();
+const route = useRoute();
 
 const openDeal = () => {
-  router.push({ name: 'crm_deals', query: { dealId: props.deal.id } });
+  const query = route.name === 'crm_deals' ? route.query : {};
+  router.push({
+    name: 'crm_deals',
+    query: { ...query, dealId: props.deal.id },
+  });
 };
 
 const ownerInitials = computed(() => {
@@ -25,7 +30,11 @@ const ownerInitials = computed(() => {
 <template>
   <div
     class="mb-3 cursor-grab rounded-2xl border border-n-weak bg-n-solid-2 p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-n-brand hover:shadow-md"
+    role="button"
+    tabindex="0"
     @click="openDeal"
+    @keydown.enter.prevent="openDeal"
+    @keydown.space.prevent="openDeal"
   >
     <div class="flex justify-between items-start mb-1">
       <h4
