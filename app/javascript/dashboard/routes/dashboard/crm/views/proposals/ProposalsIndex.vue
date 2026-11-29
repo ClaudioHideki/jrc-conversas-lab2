@@ -5,6 +5,7 @@ import { useCustomerSegmentFilter } from '../../helpers/useCustomerSegmentFilter
 import ApprovalGateBadge from 'dashboard/routes/dashboard/approvals/ApprovalGateBadge.vue';
 import {
   computed,
+  nextTick,
   onMounted,
   onBeforeUnmount,
   reactive,
@@ -91,21 +92,24 @@ const creationSections = [
   ['client', 'CLIENT', 'i-lucide-user-round'],
   ['items', 'ITEMS', 'i-lucide-layers-3'],
   ['terms', 'TERMS', 'i-lucide-file-text'],
+  ['delivery', 'DELIVERY', 'i-lucide-send'],
 ];
 const goToCreationSection = key => {
   creationSection.value = key;
   creationDialog.value
     ?.querySelector(`#new-proposal-${key}`)
-    ?.scrollIntoView({ block: 'start' });
+    ?.scrollIntoView?.({ block: 'start' });
 };
 const creationDeal = computed(() =>
   deals.value.find(deal => String(deal.id) === String(dealId.value))
 );
-const draftItems = computed(() =>
-  origin.value === 'deal'
-    ? creationDeal.value?.deal_products || []
-    : creationItems.value
+const inheritedItems = computed(() =>
+  origin.value === 'deal' ? creationDeal.value?.deal_products || [] : []
 );
+const draftItems = computed(() => [
+  ...inheritedItems.value,
+  ...creationItems.value,
+]);
 const draftItemTotal = item =>
   Math.max(
     0,
@@ -118,6 +122,23 @@ const draftItemsTotal = computed(() =>
 const saving = ref(false);
 const selectedProposal = ref(null);
 const proposalDialog = ref(null);
+const reviewingDelivery = ref(false);
+const deliveryHeading = ref(null);
+const pdfPreviewUrl = ref('');
+const closePdfPreview = () => {
+  if (!pdfPreviewUrl.value) return;
+  URL.revokeObjectURL(pdfPreviewUrl.value);
+  pdfPreviewUrl.value = '';
+};
+const openDeliveryReview = async () => {
+  reviewingDelivery.value = true;
+  await nextTick();
+  deliveryHeading.value?.focus();
+};
+const closeDeliveryReview = () => {
+  reviewingDelivery.value = false;
+  closePdfPreview();
+};
 watch(
   () => Boolean(selectedProposal.value),
   visible => {
@@ -138,6 +159,11 @@ const itemForm = reactive({
   commercial_gratuity: {},
 });
 const hasPendingItem = computed(() => Boolean(itemForm.product_id));
+const canCreateProposal = computed(() =>
+  origin.value === 'deal'
+    ? Boolean(dealId.value)
+    : Boolean(companyId.value || contactId.value)
+);
 const proposalForm = reactive({
   title: '',
   solution_description: '',
@@ -232,6 +258,28 @@ const formSnapshot = () =>
   JSON.stringify([proposalForm, proposalDiscount.value]);
 const hasUnsavedChanges = computed(
   () => Boolean(selectedProposal.value) && savedForm.value !== formSnapshot()
+);
+const proposalHasItems = computed(
+  () =>
+    Number(
+      selectedProposal.value?.items_count ??
+        selectedProposal.value?.items?.length ??
+        0
+    ) > 0
+);
+const deliveryBlocked = computed(
+  () =>
+    !proposalHasItems.value ||
+    Boolean(sendingChannel.value || actionWorking.value) ||
+    loadingDetails.value ||
+    saving.value ||
+    itemSaving.value ||
+    hasUnsavedChanges.value ||
+    hasPendingItem.value ||
+    itemUpdateFailed.value ||
+    ['accepted', 'canceled', 'rejected', 'expired'].includes(
+      selectedProposal.value?.status
+    )
 );
 const withoutMonthlyFee = computed({
   get: () => !proposalForm.has_monthly_fee,
@@ -382,6 +430,8 @@ function resetEditing() {
 }
 
 function closeProposal() {
+  closePdfPreview();
+  reviewingDelivery.value = false;
   if (selectedProposal.value && hasUnsavedChanges.value) detailDraft.flush();
   const dialog = proposalDialog.value;
   detailActive.value = false;
@@ -486,6 +536,8 @@ const hydrateProposalForm = data => {
 };
 
 const openProposal = async proposal => {
+  closePdfPreview();
+  reviewingDelivery.value = false;
   detailDraft.flush();
   detailActive.value = false;
   viewGeneration += 1;
@@ -530,12 +582,18 @@ const returnToDeal = () => {
     query: { dealId: requestedDealId.value },
   });
 };
-const createProposal = async () => {
+const createProposal = async event => {
+  if (!canCreateProposal.value || saving.value) return;
+  if (hasPendingItem.value) {
+    goToCreationSection('items');
+    useAlert(t('CRM.PROPOSAL_LAYOUT.PENDING_ITEM'));
+    return;
+  }
+  const reviewDelivery = event?.submitter?.value === 'review-delivery';
   if (requestedDealId.value && String(dealId.value) !== requestedDealId.value)
     return;
   const context = captureContext();
   const savingDraftKey = creationDraft.key.value;
-  if (saving.value) return;
   saving.value = true;
   try {
     const dealOverrides = {
@@ -549,6 +607,9 @@ const createProposal = async () => {
         ? {
             deal_id: dealId.value,
             business_unit_id: businessUnitId.value,
+            ...(creationItems.value.length
+              ? { items: creationItems.value }
+              : {}),
             ...(Object.keys(dealOverrides).length
               ? { proposal: dealOverrides }
               : {}),
@@ -601,6 +662,7 @@ const createProposal = async () => {
     await refresh();
     if (!currentContext(context)) return;
     if (!(await openProposal(data))) return;
+    if (reviewDelivery) await openDeliveryReview();
     useAlert(
       origin.value === 'deal'
         ? 'Proposta criada com os dados do negócio.'
@@ -618,12 +680,30 @@ const createProposal = async () => {
 };
 
 const addCreationItem = () => {
-  if (!itemForm.product_id) return;
+  if (!itemForm.product_id || saving.value) return;
+  const quantity = Number(itemForm.quantity);
+  let unitPrice;
+  let discount;
+  try {
+    unitPrice = centsFromInput(itemForm.unit_price);
+    discount = centsFromInput(itemForm.discount);
+  } catch {
+    useAlert(t('CRM.SALES_FLOW.INVALID_PRODUCT'));
+    return;
+  }
+  if (
+    !Number.isFinite(quantity) ||
+    quantity <= 0 ||
+    discount > unitPrice * quantity
+  ) {
+    useAlert(t('CRM.SALES_FLOW.INVALID_PRODUCT'));
+    return;
+  }
   creationItems.value.push({
     product_id: itemForm.product_id,
-    quantity: Number(itemForm.quantity || 1),
-    unit_price_cents: centsFromInput(itemForm.unit_price),
-    discount_cents: centsFromInput(itemForm.discount),
+    quantity,
+    unit_price_cents: unitPrice,
+    discount_cents: discount,
     commercial_gratuity: itemForm.commercial_gratuity,
   });
   Object.assign(itemForm, {
@@ -841,18 +921,10 @@ const publicProposalUrl = proposal =>
     ? `${window.location.origin}${proposal.public_path}`
     : '');
 
-const previewProposal = () => {
-  if (loadingDetails.value) return;
-  const url = publicProposalUrl(selectedProposal.value);
-  if (url)
-    window.open(
-      `${url}${url.includes('?') ? '&' : '?'}preview=1`,
-      '_blank',
-      'noopener'
-    );
-};
-
-const downloadPdf = async (proposal = selectedProposal.value) => {
+const downloadPdf = async (
+  proposal = selectedProposal.value,
+  preview = false
+) => {
   const context = captureContext();
   if (
     !proposal ||
@@ -874,6 +946,12 @@ const downloadPdf = async (proposal = selectedProposal.value) => {
     const { data } = await proposalsAPI.pdf(proposal.id);
     if (!currentContext(context)) return;
     const url = URL.createObjectURL(data);
+    if (preview) {
+      closePdfPreview();
+      pdfPreviewUrl.value = url;
+      await openDeliveryReview();
+      return;
+    }
     const link = document.createElement('a');
     link.href = url;
     link.download = `proposta-${proposal.id}-v${proposal.version_number || 1}.pdf`;
@@ -891,6 +969,21 @@ const downloadPdf = async (proposal = selectedProposal.value) => {
   } finally {
     if (currentContext(context)) pdfLoading.value = false;
   }
+};
+
+const previewProposal = () => {
+  if (loadingDetails.value) return;
+  if (!selectedProposal.value?.sent_at) {
+    downloadPdf(selectedProposal.value, true);
+    return;
+  }
+  const url = publicProposalUrl(selectedProposal.value);
+  if (url)
+    window.open(
+      `${url}${url.includes('?') ? '&' : '?'}preview=1`,
+      '_blank',
+      'noopener'
+    );
 };
 
 const copyPublicLink = async () => {
@@ -1024,8 +1117,9 @@ const sendProposal = async channel => {
     return;
   sendingChannel.value = channel;
   try {
-    const saved = await persistCommercialData(false);
-    if (!saved || !currentContext(context)) return;
+    if (hasUnsavedChanges.value && !(await persistCommercialData(false)))
+      return;
+    if (!currentContext(context)) return;
     const { data } = await proposalsAPI.sendProposal(
       selectedProposal.value.id,
       channel
@@ -1137,6 +1231,7 @@ watch(
   { flush: 'sync' }
 );
 onBeforeUnmount(() => {
+  closePdfPreview();
   disposed = true;
   listGeneration += 1;
   clearAuthorityView();
@@ -1560,14 +1655,22 @@ onBeforeUnmount(() => {
                   <p v-if="origin === 'deal'" class="text-sm text-n-slate-11">
                     {{ t('CRM.PROPOSAL_LAYOUT.DEAL_ITEMS') }}
                   </p>
-                  <template v-else>
+                  <fieldset
+                    v-if="products.length"
+                    :disabled="saving"
+                    class="min-w-0 space-y-3"
+                  >
                     <div
                       class="grid gap-2 sm:grid-cols-[minmax(9rem,2fr)_repeat(3,minmax(5rem,1fr))]"
                     >
                       <label class="text-xs font-medium">
-                        {{ t('CRM.CREATION.PRODUCTS') }}
+                        <span id="proposal-catalog-product-label">
+                          {{ t('CRM.CREATION.PRODUCTS') }}
+                        </span>
                         <select
                           v-model="itemForm.product_id"
+                          name="proposal-catalog-product"
+                          aria-labelledby="proposal-catalog-product-label"
                           class="mt-1 w-full rounded-lg border border-n-weak bg-n-solid-1 p-2"
                           @change="selectProduct"
                         >
@@ -1623,7 +1726,10 @@ onBeforeUnmount(() => {
                     >
                       {{ t('CRM.CREATION.ADD_ITEM') }}
                     </button>
-                  </template>
+                  </fieldset>
+                  <p v-else class="text-sm text-n-slate-11">
+                    {{ t('CRM.PROPOSAL_LAYOUT.NO_CATALOG') }}
+                  </p>
                   <div
                     v-if="draftItems.length"
                     class="overflow-x-auto rounded-lg border border-n-weak"
@@ -1646,13 +1752,19 @@ onBeforeUnmount(() => {
                           <th class="px-3 py-2 text-right">
                             {{ t('CRM.PROPOSAL_LAYOUT.ITEM_TOTAL') }}
                           </th>
-                          <th v-if="origin === 'customer'" />
+                          <th scope="col" class="sr-only">
+                            {{ t('CRM.HOMOLOGATION.ACTIONS') }}
+                          </th>
                         </tr>
                       </thead>
                       <tbody class="divide-y divide-n-weak">
                         <tr
                           v-for="(item, index) in draftItems"
-                          :key="item.id || index"
+                          :key="
+                            index < inheritedItems.length
+                              ? `inherited-${item.id || index}`
+                              : `added-${index}`
+                          "
                         >
                           <td class="px-3 py-2 font-medium">
                             {{
@@ -1663,6 +1775,13 @@ onBeforeUnmount(() => {
                               )?.name ||
                               '—'
                             }}
+                            <span
+                              v-if="index < inheritedItems.length"
+                              class="block text-xs font-normal text-n-slate-11"
+                              >{{
+                                t('CRM.PROPOSAL_LAYOUT.INHERITED_ITEM')
+                              }}</span
+                            >
                           </td>
                           <td class="px-3 py-2 text-right tabular-nums">
                             {{ item.quantity }}
@@ -1680,15 +1799,19 @@ onBeforeUnmount(() => {
                           <td class="px-3 py-2 text-right">
                             <CrmValueDisplay :cents="draftItemTotal(item)" />
                           </td>
-                          <td
-                            v-if="origin === 'customer'"
-                            class="p-2 text-right"
-                          >
+                          <td class="p-2 text-right">
                             <button
+                              v-if="index >= inheritedItems.length"
                               type="button"
+                              :disabled="saving"
                               class="rounded-lg p-1.5 text-n-ruby-11"
                               :aria-label="t('CRM.CREATION.DISCARD')"
-                              @click="creationItems.splice(index, 1)"
+                              @click="
+                                creationItems.splice(
+                                  index - inheritedItems.length,
+                                  1
+                                )
+                              "
                             >
                               <i class="i-lucide-trash-2 size-4" />
                             </button>
@@ -1810,6 +1933,20 @@ onBeforeUnmount(() => {
                 {{ t('CRM.PROPOSAL_LAYOUT.AFTER_DRAFT') }}
               </p>
             </section>
+            <section
+              id="new-proposal-delivery"
+              class="space-y-2 rounded-xl border border-n-blue-5 bg-n-blue-2 p-4"
+            >
+              <h4 class="flex items-center gap-2 font-bold">
+                <i
+                  class="i-lucide-send size-4 text-n-blue-11"
+                  aria-hidden="true"
+                />{{ t('CRM.PROPOSAL_LAYOUT.DELIVERY') }}
+              </h4>
+              <p class="text-sm text-n-slate-11">
+                {{ t('CRM.PROPOSAL_LAYOUT.DELIVERY_DRAFT_HINT') }}
+              </p>
+            </section>
           </div>
           <footer
             class="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-n-blue-5 bg-n-solid-2 px-4 py-3 sm:px-6"
@@ -1832,15 +1969,21 @@ onBeforeUnmount(() => {
             </button>
             <button
               type="submit"
-              :disabled="
-                saving ||
-                (origin === 'deal' ? !dealId : !companyId && !contactId)
-              "
-              class="inline-flex items-center gap-2 rounded-lg bg-n-brand px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+              :disabled="saving || !canCreateProposal"
+              class="inline-flex items-center gap-2 rounded-lg border border-n-blue-6 px-4 py-2 text-sm font-semibold text-n-blue-11 disabled:opacity-50"
             >
               <i class="i-lucide-save size-4" aria-hidden="true" />{{
                 t('CRM.PROPOSAL_LAYOUT.SAVE_DRAFT')
               }}
+            </button>
+            <button
+              type="submit"
+              value="review-delivery"
+              :disabled="saving || !canCreateProposal"
+              class="inline-flex items-center gap-2 rounded-lg bg-n-brand px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+            >
+              <i class="i-lucide-send size-4" aria-hidden="true" />
+              {{ t('CRM.PROPOSAL_LAYOUT.SAVE_AND_REVIEW') }}
             </button>
           </footer>
         </form>
@@ -1953,55 +2096,12 @@ onBeforeUnmount(() => {
               </button>
               <button
                 type="button"
-                class="rounded-xl bg-[#16a765] px-3 py-2 text-sm font-semibold text-white shadow-sm disabled:opacity-50"
-                :disabled="
-                  Boolean(sendingChannel) ||
-                  loadingDetails ||
-                  selectedProposal.status === 'accepted' ||
-                  selectedProposal.status === 'canceled'
-                "
-                @click="sendProposal('whatsapp')"
-              >
-                <i class="i-lucide-message-circle mr-1" />
-                {{
-                  sendingChannel === 'whatsapp'
-                    ? 'Enviando…'
-                    : 'Enviar WhatsApp'
-                }}
-              </button>
-              <ProposalRecipientDelivery
-                :key="`${identity}:${selectedProposal.id}`"
-                :proposal-id="selectedProposal.id"
-                :public-url="publicProposalUrl(selectedProposal)"
-                :disabled="
-                  Boolean(sendingChannel) ||
-                  loadingDetails ||
-                  Boolean(actionWorking) ||
-                  saving ||
-                  itemSaving ||
-                  loadingDetails ||
-                  hasUnsavedChanges ||
-                  hasPendingItem ||
-                  itemUpdateFailed ||
-                  ['accepted', 'canceled', 'rejected', 'expired'].includes(
-                    selectedProposal.status
-                  )
-                "
-                @submitted="recipientDeliverySubmitted"
-              />
-              <button
-                type="button"
                 class="rounded-xl bg-n-brand px-3 py-2 text-sm font-semibold text-white shadow-sm disabled:opacity-50"
-                :disabled="
-                  Boolean(sendingChannel) ||
-                  loadingDetails ||
-                  selectedProposal.status === 'accepted' ||
-                  selectedProposal.status === 'canceled'
-                "
-                @click="sendProposal('email')"
+                :disabled="loadingDetails"
+                @click="openDeliveryReview"
               >
-                <i class="i-lucide-mail mr-1" />
-                {{ sendingChannel === 'email' ? 'Enviando…' : 'Enviar e-mail' }}
+                <i class="i-lucide-send mr-1" aria-hidden="true" />
+                {{ t('CRM.PROPOSAL_LAYOUT.DELIVERY') }}
               </button>
               <button
                 v-if="selectedProposal.status === 'accepted'"
@@ -2072,6 +2172,127 @@ onBeforeUnmount(() => {
           class="m-6 rounded-2xl border border-n-weak bg-n-solid-2 p-8 text-center text-n-slate-10 shadow-sm"
         >
           Carregando proposta…
+        </div>
+        <div
+          v-else-if="reviewingDelivery"
+          class="min-h-0 flex-1 overflow-auto p-5"
+        >
+          <section
+            aria-labelledby="proposal-delivery-heading"
+            class="overflow-hidden rounded-2xl border border-n-blue-5 bg-n-solid-2 shadow-sm"
+          >
+            <div
+              class="flex flex-wrap items-start justify-between gap-3 border-b border-n-blue-5 bg-n-blue-2 px-4 py-3"
+            >
+              <div>
+                <h4
+                  id="proposal-delivery-heading"
+                  ref="deliveryHeading"
+                  tabindex="-1"
+                  class="flex items-center gap-2 font-bold text-n-slate-12"
+                >
+                  <i
+                    class="i-lucide-send size-4 text-n-blue-11"
+                    aria-hidden="true"
+                  />
+                  {{ t('CRM.PROPOSAL_LAYOUT.DELIVERY') }}
+                </h4>
+                <p class="mt-1 text-sm text-n-slate-11">
+                  {{ t('CRM.PROPOSAL_LAYOUT.DELIVERY_HINT') }}
+                </p>
+              </div>
+              <button
+                type="button"
+                class="rounded-lg px-2 py-1 text-sm font-semibold text-n-blue-11 hover:bg-n-blue-3"
+                @click="closeDeliveryReview"
+              >
+                {{ t('CRM.PROPOSAL_LAYOUT.BACK_TO_DATA') }}
+              </button>
+            </div>
+            <div class="space-y-3 p-4">
+              <p
+                v-if="!proposalHasItems"
+                class="rounded-lg bg-n-amber-2 p-3 text-sm text-n-amber-11"
+              >
+                {{ t('CRM.PROPOSAL_LAYOUT.DELIVERY_REQUIRES_ITEMS') }}
+              </p>
+              <div class="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  class="inline-flex items-center gap-2 rounded-lg border border-n-blue-6 px-3 py-2 text-sm font-semibold text-n-blue-11 disabled:opacity-50"
+                  :disabled="
+                    pdfLoading ||
+                    saving ||
+                    itemSaving ||
+                    hasUnsavedChanges ||
+                    hasPendingItem ||
+                    itemUpdateFailed
+                  "
+                  @click="downloadPdf(selectedProposal, true)"
+                >
+                  <i class="i-lucide-eye size-4" aria-hidden="true" />
+                  {{ t('CRM.PROPOSAL_LAYOUT.PDF_PREVIEW') }}
+                </button>
+                <ProposalRecipientDelivery
+                  :key="`${identity}:${selectedProposal.id}`"
+                  :proposal-id="Number(selectedProposal.id)"
+                  :public-url="publicProposalUrl(selectedProposal)"
+                  :disabled="deliveryBlocked"
+                  @submitted="recipientDeliverySubmitted"
+                />
+                <button
+                  type="button"
+                  class="rounded-lg bg-n-teal-9 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50"
+                  :disabled="deliveryBlocked"
+                  @click="sendProposal('whatsapp')"
+                >
+                  <i class="i-lucide-message-circle mr-1" aria-hidden="true" />
+                  {{
+                    sendingChannel === 'whatsapp'
+                      ? t('CRM.PROPOSAL_LAYOUT.SENDING')
+                      : t('CRM.PROPOSAL_LAYOUT.SEND_WHATSAPP')
+                  }}
+                </button>
+                <button
+                  type="button"
+                  class="rounded-lg bg-n-brand px-3 py-2 text-sm font-semibold text-white disabled:opacity-50"
+                  :disabled="deliveryBlocked"
+                  @click="sendProposal('email')"
+                >
+                  <i class="i-lucide-mail mr-1" aria-hidden="true" />
+                  {{
+                    sendingChannel === 'email'
+                      ? t('CRM.PROPOSAL_LAYOUT.SENDING')
+                      : t('CRM.PROPOSAL_LAYOUT.SEND_EMAIL')
+                  }}
+                </button>
+              </div>
+              <div
+                v-if="pdfPreviewUrl"
+                class="overflow-hidden rounded-xl border border-n-weak"
+              >
+                <div
+                  class="flex items-center justify-between bg-n-blue-2 px-3 py-2"
+                >
+                  <span class="text-sm font-semibold">{{
+                    t('CRM.PROPOSAL_LAYOUT.PDF_PREVIEW')
+                  }}</span>
+                  <button
+                    type="button"
+                    class="rounded-lg px-2 py-1 text-sm text-n-blue-11 hover:bg-n-blue-3"
+                    @click="closePdfPreview"
+                  >
+                    {{ t('CRM.CREATION.CLOSE') }}
+                  </button>
+                </div>
+                <iframe
+                  :src="pdfPreviewUrl"
+                  :title="t('CRM.PROPOSAL_LAYOUT.PDF_PREVIEW')"
+                  class="block h-[55dvh] w-full"
+                />
+              </div>
+            </div>
+          </section>
         </div>
         <div
           v-else

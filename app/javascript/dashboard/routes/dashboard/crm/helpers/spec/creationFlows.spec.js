@@ -10,7 +10,7 @@ import DealsIndex from '../../views/deals/DealsIndex.vue';
 import ProposalsIndex from '../../views/proposals/ProposalsIndex.vue';
 import ContactPicker from '../../../jrcCustomers/components/ContactPicker.vue';
 import ContactCreateModal from '../../../jrcCustomers/components/ContactCreateModal.vue';
-import { draftKey, readDraft } from '../formDrafts';
+import { draftKey, readDraft, saveDraft } from '../formDrafts';
 
 vi.mock('vue-router', () => ({ useRoute: vi.fn(), useRouter: vi.fn() }));
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
@@ -22,7 +22,12 @@ vi.mock('dashboard/api/crm', () => ({
   pipelinesAPI: { list: vi.fn() },
   stagesAPI: { list: vi.fn() },
   productsAPI: { list: vi.fn() },
-  proposalsAPI: { create: vi.fn(), show: vi.fn(), creationOptions: vi.fn() },
+  proposalsAPI: {
+    create: vi.fn(),
+    show: vi.fn(),
+    creationOptions: vi.fn(),
+    sendProposal: vi.fn(),
+  },
 }));
 vi.mock('dashboard/api/contacts', () => ({ default: { get: vi.fn().mockResolvedValue({ data: { payload: [] } }) } }));
 vi.mock('dashboard/api/agents', () => ({ default: { get: vi.fn().mockResolvedValue({ data: [] }) } }));
@@ -56,6 +61,12 @@ const page = async (component, full = false, props = {}) => {
   return wrapper;
 };
 beforeEach(() => {
+  HTMLDialogElement.prototype.showModal = vi.fn(function showModal() {
+    this.open = true;
+  });
+  HTMLDialogElement.prototype.close = vi.fn(function closeDialog() {
+    this.open = false;
+  });
   wrappers = [];
   route = { name: 'crm_deals', query: {}, params: { accountId: '1' } };
   useRoute.mockReturnValue(route);
@@ -197,6 +208,67 @@ it('DRAFT-04 restores direct proposal identity, commercial conditions and discou
   expect(input(wrapper, 'Observações').element.value).toBe('Condição acordada');
   expect(wrapper.findComponent({ name: 'CompanyPicker' }).props('modelValue')).toBe(33);
   expect(wrapper.findComponent({ name: 'ContactPicker' }).props('modelValue')).toBe(44);
+});
+
+it('restores catalog items for a linked deal and opens delivery review without sending the draft', async () => {
+  dealsAPI.list.mockResolvedValue({
+    data: [
+      {
+        id: 2,
+        title: 'Linked deal',
+        deal_products: [
+          {
+            id: 15,
+            product_id: 3,
+            product: { name: 'Inherited product' },
+            quantity: 1,
+            unit_price_cents: 2500,
+          },
+        ],
+      },
+    ],
+  });
+  productsAPI.list.mockResolvedValue({
+    data: [{ id: 7, name: 'Catalog product', unit_price_cents: 1000 }],
+  });
+  const proposal = {
+    id: 1,
+    title: 'Saved proposal',
+    items_count: 2,
+    items: [],
+    status: 'draft',
+  };
+  proposalsAPI.create.mockResolvedValue({ data: proposal });
+  proposalsAPI.show.mockResolvedValue({ data: proposal });
+  route.query = { new: '1', dealId: '2' };
+  const extraItem = {
+    product_id: 7,
+    quantity: 1,
+    unit_price_cents: 1000,
+    discount_cents: 0,
+  };
+  saveDraft(key('crm:new_proposal:deal:2'), { items: [extraItem] });
+  const wrapper = await page(ProposalsIndex);
+  const items = wrapper.get('#new-proposal-items');
+  expect(items.text()).toContain('Inherited product');
+  const select = items.get('[name="proposal-catalog-product"]');
+  expect(select.findAll('option').map(option => option.text())).toContain(
+    'Catalog product'
+  );
+  expect(items.get('tbody').findAll('tr')).toHaveLength(2);
+  const form = wrapper.get('form[aria-labelledby="new-proposal-title"]');
+  await form.trigger('submit', {
+    submitter: form.get('[value="review-delivery"]').element,
+  });
+  await flushPromises();
+
+  expect(proposalsAPI.create).toHaveBeenCalledWith({
+    deal_id: 2,
+    business_unit_id: null,
+    items: [extraItem],
+  });
+  expect(wrapper.get('#proposal-delivery-heading').exists()).toBe(true);
+  expect(proposalsAPI.sendProposal).not.toHaveBeenCalled();
 });
 
 it('DEAL-01/02 queries the official paginated master contacts and limits the result height', async () => {

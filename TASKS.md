@@ -114,3 +114,9 @@ Uma tarefa deve registrar problema, escopo, critério de aceite, evidência/arqu
 
 - [x] Integrar o assistente e as regras de Campanhas, preservando permissões e conectores do JRC. [Decisão](docs/adr/0014-campanhas-fluxo-validado-gopure.md)
 - [ ] Confirmar a regressão da candidata, a equivalência das referências remotas e a imagem publicada por digest.
+
+## Catálogo e envio de propostas no CRM — 28/11/2026
+
+- O formulário de proposta vinculada ocultava o catálogo, e a criação pela API copiava somente os itens do negócio. A proposta agora combina os itens herdados com produtos adicionais autorizados. A etapa **Revisão e envio** oferece prévia do PDF e escolha de canal a partir do rascunho salvo.
+- Aceite local com dados sintéticos: adicionar produto mantendo os itens herdados, salvar o rascunho, abrir prévia e destinatário e acionar o envio apenas pelo canal escolhido. Passaram 90 testes de frontend, 59 exemplos Rails e o fluxo simulado no Chrome. A regressão em `spec/requests/api/v1/accounts/crm/proposal_homologation_spec.rb` verifica os itens e o total persistido.
+- Escopo local, sem CI remoto, publicação, implantação ou envio real.
