@@ -68,6 +68,22 @@ class Pabx::Provider
     @client.request(:get, '/api/v1/admin/filas')
   end
 
+  def monitor_queues
+    payload = @client.request(:get, '/api/v1/admin/dashboard-queue')
+    expected = settings.data.fetch('expected_tenant').to_s
+    rows = payload['queues'] if payload.is_a?(Hash)
+    raise Pabx::Error, 'INVALID_RESPONSE' unless rows.is_a?(Array)
+    raise Pabx::Error, 'INVALID_RESPONSE' if [false, 0, '0', 'error', 'failed'].include?(payload['status'])
+    rows.map do |row|
+      raise Pabx::Error, 'TENANT_MISMATCH' unless row.is_a?(Hash) && row['accountcode'].to_s == expected
+
+      name = row['name']
+      raise Pabx::Error, 'INVALID_RESPONSE' unless name.is_a?(String) && name.present? && name.length <= 120
+
+      { name: name }
+    end.uniq
+  end
+
   def call_history(from:, to:, page:, extension: nil)
     raise Pabx::Error, 'INVALID_PAGINATION' unless page.is_a?(Integer) && page.positive?
     parameter = settings.value('cdr_page_parameter', '')

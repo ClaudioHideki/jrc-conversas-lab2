@@ -231,6 +231,12 @@ jobs:
             spec/requests/api/v1/accounts/customers/directory_layout_spec.rb \
             --format progress --format json --out /tmp/delivery-crm-requests.json
           python3 script/jrc_delivery_evidence.py rspec /tmp/delivery-crm-requests.json 4
+      - name: Native PABX monitor, Contact Center access and provider scope
+        run: |
+          bundle exec rspec spec/requests/api/v1/accounts/jrc_contact_center/{context,access_scope}_spec.rb \
+            spec/services/pabx/provider_rails_spec.rb \
+            --format progress --format json --out /tmp/delivery-pabx-monitor.json
+          python3 script/jrc_delivery_evidence.py rspec /tmp/delivery-pabx-monitor.json 4
       - name: Terminal obligations, Service Desk unit permissions and NICO notices
         run: |
           bundle exec rspec spec/models/jrc_broker_webhook_obligation_spec.rb \
