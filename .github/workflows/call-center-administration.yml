@@ -1864,7 +1864,9 @@ jobs:
         if: failure() && steps.frontend_dependencies.outcome == 'success' && (steps.frontend_lint.outcome == 'failure' || steps.ruby_lint.outcome == 'failure' || steps.ending_public_lint.outcome == 'failure')
         env:
           JRC_CC_LINT_REPORT: ${{ steps.ending_public_lint.outcome == 'failure' && '/tmp/call-center-ending-public-lint.json' || '/tmp/call-center-rubocop.json' }}
-        run: python3 -B script/jrc_call_center_lint_suggestions.py
+        run: |
+          python3 -B script/jrc_call_center_lint_suggestions_test.py
+          python3 -B script/jrc_call_center_lint_suggestions.py
       - name: Require human review source, installation and native reports
         run: |
           python3 -B - <<'PY'

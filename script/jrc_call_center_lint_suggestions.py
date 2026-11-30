@@ -5,6 +5,19 @@ import os
 import pathlib
 import subprocess
 
+
+def correct_ruby_copy(path, source, cops):
+    """Read corrected bytes from an owned copy, independently of formatter stdout."""
+    scratch = pathlib.Path('.codex/call-center-lint-scratch') / hashlib.sha256(source.encode()).hexdigest() / path
+    scratch.parent.mkdir(parents=True, exist_ok=True)
+    scratch.write_text(source)
+    check = subprocess.run(['bundle', 'exec', 'rubocop', '--no-server', str(scratch), '--autocorrect',
+                            '--format', 'json', '--only', ','.join(cops)], capture_output=True, text=True)
+    if check.returncode not in (0, 1):
+        raise RuntimeError(f'Safe RuboCop suggestion failed: {path}')
+    return scratch.read_text()
+
+
 if os.environ.get('GITHUB_ACTIONS') != 'true' or os.environ.get('RUNNER_ENVIRONMENT') != 'github-hosted':
     raise SystemExit('Owned disposable CI required')
 
@@ -22,11 +35,9 @@ if report.is_file():
             continue
         path = row['path']
         source = pathlib.Path(path).read_text()
-        check = subprocess.run(['bundle', 'exec', 'rubocop', '--no-server', '--stdin', path, '--autocorrect', '--stderr',
-                                '--format', 'json', '--only', ','.join(cops)], input=source, capture_output=True, text=True)
-        if check.returncode not in (0, 1):
-            raise RuntimeError(f'Safe RuboCop suggestion failed: {path}')
-        corrected = check.stdout
+        # Correct an owned disposable copy: RuboCop may emit no corrected
+        # source on stdout. Never interpret an empty stdout as source bytes.
+        corrected = correct_ruby_copy(path, source, cops)
         if not corrected:
             raise RuntimeError(f'Native formatter returned no source: {path}')
         if corrected and corrected != source:
