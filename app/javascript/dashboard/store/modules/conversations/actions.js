@@ -60,13 +60,22 @@ const actions = {
     commit(types.SET_BROKER_CONVERSATION_READ_ONLY, { id, readOnly: true });
     try {
       const { data } = await ConversationApi.show(id);
-      if (current() && data.id === id && typeof data.broker_read_only === 'boolean') {
-        commit(types.SET_BROKER_CONVERSATION_READ_ONLY, { id, readOnly: data.broker_read_only });
+      if (
+        current() &&
+        data.id === id &&
+        typeof data.broker_read_only === 'boolean'
+      ) {
+        commit(types.SET_BROKER_CONVERSATION_READ_ONLY, {
+          id,
+          readOnly: data.broker_read_only,
+        });
       }
     } catch (error) {
-      if (current() && accessDenied(error)) commit(types.DELETE_CONVERSATION, id);
+      if (current() && accessDenied(error))
+        commit(types.DELETE_CONVERSATION, id);
     } finally {
-      if (activeAccessRequests.get(state) === request) activeAccessRequests.delete(state);
+      if (activeAccessRequests.get(state) === request)
+        activeAccessRequests.delete(state);
     }
   },
 

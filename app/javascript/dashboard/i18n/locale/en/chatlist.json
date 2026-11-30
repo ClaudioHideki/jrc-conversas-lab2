@@ -9,6 +9,7 @@
       "404": "There are no active conversations in this group."
     },
     "FAILED_TO_SEND": "Failed to send",
+    "RECEIVED_MESSAGE": "Received message",
     "MIRROR_ATTACHMENT_ERROR": "Could not fetch the attachment for this conversation",
     "CHANNEL_RECEIPT_SENT": "Sent on WhatsApp",
     "CHANNEL_RECEIPT_DELIVERED": "Delivered on WhatsApp",

@@ -303,7 +303,8 @@ RSpec.describe 'Conversation Messages API', type: :request do
   end
 
   describe 'POST /api/v1/accounts/{account.id}/conversations/:conversation_id/messages/:id/retry' do
-    let(:message) { create(:message, account: account, status: :failed, content_attributes: { external_error: 'error' }) }
+    let(:message_type) { :outgoing }
+    let(:message) { create(:message, account: account, status: :failed, message_type: message_type, content_attributes: { external_error: 'error' }) }
 
     context 'when it is an unauthenticated user' do
       it 'returns unauthorized' do
@@ -327,6 +328,20 @@ RSpec.describe 'Conversation Messages API', type: :request do
         expect(response).to have_http_status(:success)
         expect(message.reload.status).to eq('sent')
         expect(message.reload.content_attributes['external_error']).to be_nil
+      end
+
+      context 'with an incoming message carrying a legacy callback failure' do
+        let(:message_type) { :incoming }
+
+        it 'preserves the original record and does not queue an outbound reply' do
+          original = message.reload.attributes
+          expect do
+            post "/api/v1/accounts/#{account.id}/conversations/#{message.conversation.display_id}/messages/#{message.id}/retry",
+                 headers: agent.create_new_auth_token, as: :json
+          end.not_to have_enqueued_job(SendReplyJob)
+          expect(response).to have_http_status(:unprocessable_entity)
+          expect(message.reload.attributes).to eq(original)
+        end
       end
     end
 

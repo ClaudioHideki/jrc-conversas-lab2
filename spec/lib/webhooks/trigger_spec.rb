@@ -8,7 +8,8 @@ describe Webhooks::Trigger do
   let!(:account) { create(:account) }
   let!(:inbox) { create(:inbox, account: account) }
   let!(:conversation) { create(:conversation, account: account, inbox: inbox) }
-  let!(:message) { create(:message, account: account, inbox: inbox, conversation: conversation) }
+  let(:message_type) { :outgoing }
+  let!(:message) { create(:message, account: account, inbox: inbox, conversation: conversation, message_type: message_type) }
 
   let(:webhook_type) { :api_inbox_webhook }
   let(:url) { 'https://test.com' }
@@ -67,6 +68,19 @@ describe Webhooks::Trigger do
 
       expect { trigger.execute('http://127.0.0.1/webhook', payload, webhook_type) }
         .to change { message.reload.status }.from('sent').to('failed')
+    end
+
+    context 'with an incoming message' do
+      let(:message_type) { :incoming }
+
+      %w[message_created message_updated].each do |event|
+        it "keeps the received message intact when its #{event} notification fails" do
+          payload = { event: event, conversation: { id: conversation.id }, id: message.id }
+          expect(SafeFetch).to receive(:fetch).and_raise(SafeFetch::HttpError.new('500 Internal Server Error'))
+
+          expect { trigger.execute(url, payload, webhook_type) }.not_to(change { message.reload.attributes })
+        end
+      end
     end
 
     context 'when webhook type is agent bot' do

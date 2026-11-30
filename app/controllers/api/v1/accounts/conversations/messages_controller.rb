@@ -44,6 +44,7 @@ class Api::V1::Accounts::Conversations::MessagesController < Api::V1::Accounts::
     return render_whatsapp_retry if @conversation.inbox.channel_type == 'Channel::Whatsapp' &&
                                            @conversation.inbox.channel.provider == 'whatsapp_cloud'
 
+    return head :unprocessable_entity if message.incoming?
     return retry_generic_message unless Messages::DirectWaidRetryGuard.configured?(message.inbox)
 
     message.with_lock do

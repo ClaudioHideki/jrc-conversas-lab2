@@ -2,6 +2,7 @@ import { ref } from 'vue';
 import { mount } from '@vue/test-utils';
 import MessageError from '../MessageError.vue';
 import { useMessageContext } from '../provider';
+import { MESSAGE_TYPES } from '../constants';
 
 vi.mock('../provider', () => ({ useMessageContext: vi.fn() }));
 
@@ -9,6 +10,7 @@ beforeEach(() => {
   useMessageContext.mockReturnValue({
     isWhatsappCloud: ref(true),
     orientation: ref('right'),
+    messageType: ref(MESSAGE_TYPES.OUTGOING),
     status: ref('failed'),
     createdAt: ref(Math.floor(Date.now() / 1000)),
     content: ref('Synthetic'),
@@ -20,6 +22,16 @@ beforeEach(() => {
 });
 
 describe('WhatsApp failure explanation', () => {
+  it('keeps the diagnostic on an already received message without offering an outbound retry', () => {
+    useMessageContext().messageType.value = MESSAGE_TYPES.INCOMING;
+    const wrapper = mount(MessageError, {
+      props: { error: 'SYNTHETIC_CALLBACK_ERROR' },
+    });
+    expect(wrapper.text()).toContain('Received message');
+    expect(wrapper.text()).toContain('SYNTHETIC_CALLBACK_ERROR');
+    expect(wrapper.text()).not.toContain('Failed to send');
+    expect(wrapper.find('button').exists()).toBe(false);
+  });
   it('blocks a scoped direct WAID retry while its delivery is still unconfirmed', () => {
     useMessageContext().contentAttributes.value = {
       jrcDirectWaidRetryBlocked: true,

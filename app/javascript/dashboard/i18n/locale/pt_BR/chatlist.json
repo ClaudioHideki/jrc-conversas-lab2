@@ -9,6 +9,7 @@
       "404": "Não há conversas ativas neste grupo."
     },
     "FAILED_TO_SEND": "Falha ao enviar",
+    "RECEIVED_MESSAGE": "Mensagem recebida",
     "MIRROR_ATTACHMENT_ERROR": "Falha ao obter o anexo no Atendimento",
     "CHANNEL_RECEIPT_SENT": "Enviada no WhatsApp",
     "CHANNEL_RECEIPT_DELIVERED": "Entregue no WhatsApp",

@@ -4,7 +4,7 @@ import Icon from 'next/icon/Icon.vue';
 import { useI18n } from 'vue-i18n';
 import { useMessageContext } from './provider.js';
 import { hasOneDayPassed } from 'shared/helpers/timeHelper';
-import { ORIENTATION, MESSAGE_STATUS } from './constants';
+import { ORIENTATION, MESSAGE_STATUS, MESSAGE_TYPES } from './constants';
 
 const props = defineProps({
   error: { type: String, required: true },
@@ -14,6 +14,7 @@ const emit = defineEmits(['retry']);
 
 const {
   orientation,
+  messageType,
   status,
   createdAt,
   content,
@@ -25,6 +26,7 @@ const {
 } = useMessageContext();
 
 const { t } = useI18n();
+const incoming = computed(() => messageType.value === MESSAGE_TYPES.INCOMING);
 const errorDetails = computed(() =>
   [props.error, meta?.value?.error].filter(Boolean).join('\n')
 );
@@ -104,6 +106,7 @@ const policyCode = computed(() =>
 
 const canRetry = computed(() => {
   if (
+    incoming.value ||
     directWaidBlocked.value ||
     directConfirmed.value ||
     mirrorMedia.value ||
@@ -127,8 +130,14 @@ const canRetry = computed(() => {
 
 <template>
   <div class="text-xs text-n-ruby-11 flex flex-wrap items-center gap-1.5">
+    <span v-if="incoming" role="status" class="text-n-slate-11 select-text">
+      {{ t('CHAT_LIST.RECEIVED_MESSAGE') }}
+      <span v-if="mirrorMedia">{{
+        t('CHAT_LIST.MIRROR_ATTACHMENT_ERROR')
+      }}</span>
+    </span>
     <span
-      v-if="mirrorMedia"
+      v-else-if="mirrorMedia"
       role="status"
       class="flex flex-wrap gap-2 select-text"
     >

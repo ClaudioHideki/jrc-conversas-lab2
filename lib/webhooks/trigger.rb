@@ -200,6 +200,9 @@ class Webhooks::Trigger
   end
 
   def update_message_status(error)
+    # A failed notification about a received message is not a failed send.
+    return if message.incoming?
+
     Messages::StatusUpdateService.new(message, 'failed', error.message).perform
   end
 
