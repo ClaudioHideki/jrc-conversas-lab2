@@ -13,8 +13,9 @@ class Conversations::PermissionFilterService
 
   def for_read
     scope = perform
-    ids = Conversations::InboxVisibility.new(account: account, user: user).broker_member_inbox_ids
-    ids.empty? ? scope : scope.or(conversations.where(account_id: account.id, inbox_id: ids))
+    visibility = Conversations::InboxVisibility.new(account: account, user: user)
+    ids = visibility.broker_member_inbox_ids
+    ids.empty? ? scope : scope.where.not(conversations: { inbox_id: ids }).or(visibility.broker_member_read_scope(conversations, ids))
   end
 
   private

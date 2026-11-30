@@ -44,6 +44,7 @@ class Conversations::EventVisibility
     @users = User.where(pubsub_token: @tokens).index_by(&:pubsub_token)
     @members = @account.account_users.where(user_id: @users.values.map(&:id)).index_by(&:user_id)
     @inbox_members = @bound ? @conversation.inbox.inbox_members.where(user_id: @members.keys).pluck(:user_id).to_set : Set.new
+    @history_current = Conversations::InboxVisibility.current_broker_history?(@conversation) if @bound
     @candidates = [@conversation.assignee_id] + Array(@policy&.fetch('supervisor_ids', nil))
     @tokens.select { |token| allowed_token?(token) }
   end
@@ -56,7 +57,7 @@ class Conversations::EventVisibility
 
     member = @members[user.id]
     return false unless member
-    return true if @inbox_members.include?(user.id)
+    return @history_current if @inbox_members.include?(user.id)
     return false if @exclusive && !(@candidates.include?(user.id) || administrator?(member))
 
     ConversationPolicy.new({ account: @account, user: user, account_user: member }, @conversation).show?

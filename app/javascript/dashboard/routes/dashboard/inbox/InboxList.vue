@@ -198,8 +198,9 @@ const acceptSharedScope = scope => {
       .value({ status: statusFilter.value })
       .filter(
         conversation =>
-          conversation.status === 'resolved' &&
-          conversation.meta?.assignee_type !== 'AgentBot' &&
+          (brokerMemberInboxIds.value.includes(conversation.inbox_id) ||
+            (conversation.status === 'resolved' &&
+              conversation.meta?.assignee_type !== 'AgentBot')) &&
           historicalInboxIds.value.includes(conversation.inbox_id) &&
           nextProofs[conversation.inbox_id] &&
           (historicalIds.includes(conversation.id) ||
@@ -303,7 +304,12 @@ const conversations = computed(() => {
     .filter(
       conversation =>
         !personalInboxView.value ||
-        memberInboxIds.value.includes(Number(conversation.inbox_id))
+        (memberInboxIds.value.includes(Number(conversation.inbox_id)) &&
+          (!brokerMemberInboxIds.value.includes(Number(conversation.inbox_id)) ||
+            !conversation.additional_attributes?.jrc_broker_historical ||
+            admittedHistoricalConversations.value.has(
+              historicalIdentity(conversation)
+            )))
     )
     .filter(conversation =>
       matchesAssigneeFilter(

@@ -15,9 +15,12 @@ class ConversationPolicy < ApplicationPolicy
 
   def read?
     return false unless record.account_id == account.id
-    return true if show?
 
-    Conversations::InboxVisibility.new(account: account, user: user).broker_member_inbox_ids.include?(record.inbox_id)
+    if Conversations::InboxVisibility.new(account: account, user: user).broker_member_inbox_ids.include?(record.inbox_id)
+      return Conversations::InboxVisibility.current_broker_history?(record)
+    end
+
+    show?
   end
 
   private

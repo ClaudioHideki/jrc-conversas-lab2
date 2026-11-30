@@ -141,7 +141,7 @@ class JrcBroker::HistorySyncV2
   end
 
   def receipt_origin_context(scope, input, kind, result)
-    return unless kind == 'MESSAGE'
+    return { instance_id: scope.binding.instance_id, destination_revision: scope.integration.destination_revision } if kind == 'CHAT'
 
     native = JrcBrokerLiveReceipt.find_by(account_id: scope.account.id, inbox_id: scope.inbox.id, message_id: result.fetch(:message).id,
                                           broker_message_id: input.fetch('broker_message_id'), state: 'PERSISTED')

@@ -207,6 +207,9 @@ describe('omnichannel inbox', () => {
       inbox_ids: [],
       member_inbox_ids: [11],
       broker_member_inbox_ids: [11, 12],
+      historical_inbox_ids: [11],
+      historical_proof_revisions: { 11: 'a'.repeat(64) },
+      historical_conversation_ids: [901],
     };
     ConversationAPI.sharedContext.mockResolvedValue({
       data: { meta: { shared_scope: scope } },
@@ -223,9 +226,17 @@ describe('omnichannel inbox', () => {
         id: 901,
         inbox_id: 11,
         status: 'resolved',
+        additional_attributes: { jrc_broker_historical: true },
         meta: { assignee: { id: 20 }, assignee_type: 'AgentBot' },
       },
       { id: 902, inbox_id: 12, status: 'open', meta: {} },
+      {
+        id: 903,
+        inbox_id: 11,
+        status: 'resolved',
+        additional_attributes: { jrc_broker_historical: true },
+        meta: {},
+      },
     ];
     const wrapper = mountInbox();
     await flushPromises();
