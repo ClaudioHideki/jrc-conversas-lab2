@@ -1,0 +1,368 @@
+<script setup>
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { useRoute } from 'vue-router';
+import JrcContactCenterAPI from 'dashboard/api/jrcContactCenter';
+import CallHistoryPanel from '../../webphone/CallHistoryPanel.vue';
+
+const route = useRoute();
+const host = ref(null);
+const snapshot = ref(null);
+const message = ref('');
+const lastUpdate = ref(null);
+const search = ref('');
+const team = ref('');
+const tab = ref('overview');
+const tv = ref(false);
+const page = ref(0);
+const fullscreenError = ref(false);
+
+const tabs = [
+  ['overview', 'Visão geral'],
+  ['team', 'Equipe'],
+  ['queues', 'Filas'],
+  ['cdr', 'Histórico CDR'],
+];
+const states = {
+  available: 'Disponível',
+  in_call: 'Em ligação',
+  ringing: 'Tocando',
+  disconnected: 'Desconectado',
+  registered: 'Registrado',
+  busy: 'Ocupado',
+  unknown: 'Não confirmado',
+};
+const agents = computed(() => snapshot.value?.agents ?? []);
+const teams = computed(() =>
+  [...new Set(agents.value.flatMap(agent => agent.teams))].sort()
+);
+const roster = computed(() =>
+  agents.value.filter(agent => !team.value || agent.teams.includes(team.value))
+);
+const rows = computed(() => {
+  const query = search.value.trim().toLocaleLowerCase('pt-BR');
+  return roster.value.filter(
+    agent =>
+      !query ||
+      agent.name.toLocaleLowerCase('pt-BR').includes(query) ||
+      agent.extension.includes(query)
+  );
+});
+const visibleRows = computed(() =>
+  tv.value ? rows.value.slice(page.value * 8, page.value * 8 + 8) : rows.value
+);
+const count = state => {
+  if (
+    !snapshot.value ||
+    (state === 'in_call' && !snapshot.value.active_calls_available)
+  )
+    return '—';
+  if (roster.value.some(agent => agent.state === 'unknown')) return '—';
+  return roster.value.filter(agent => agent.state === state).length;
+};
+const metrics = computed(() => [
+  ['Em ligação', count('in_call')],
+  ['Em espera', '—'],
+  ['Maior espera', '—'],
+  ['Disponíveis', count('available')],
+  ['Tocando', count('ringing')],
+  ['Desconectados', count('disconnected')],
+]);
+const updated = computed(() =>
+  lastUpdate.value
+    ? new Date(lastUpdate.value).toLocaleTimeString('pt-BR')
+    : '—'
+);
+
+watch([search, team, tv], () => {
+  page.value = 0;
+});
+const rotation = setInterval(() => {
+  if (tv.value)
+    page.value =
+      (page.value + 1) % Math.max(1, Math.ceil(rows.value.length / 8));
+}, 10000);
+onBeforeUnmount(() => clearInterval(rotation));
+
+watch(
+  () => route.params.accountId,
+  (accountId, _, onCleanup) => {
+    let next;
+    let expiry;
+    let cancelled = false;
+    const request = new AbortController();
+    snapshot.value = null;
+    lastUpdate.value = null;
+    team.value = '';
+    search.value = '';
+    message.value = 'Consultando o PABX…';
+
+    async function refresh() {
+      let retry = true;
+      try {
+        const { data } = await JrcContactCenterAPI.pabxMonitor(
+          accountId,
+          request.signal
+        );
+        if (cancelled) return;
+        if (String(data.account_id) !== String(accountId))
+          throw new Error('Unexpected account');
+        if (data.status === 'not_configured') {
+          snapshot.value = null;
+          message.value = 'Integração PABX indisponível para esta conta.';
+          return;
+        }
+        const observation = Date.parse(data.observed_at);
+        if (data.status !== 'ok' || !Number.isFinite(observation))
+          throw new Error('Invalid snapshot');
+
+        clearTimeout(expiry);
+        snapshot.value = data;
+        lastUpdate.value = data.observed_at;
+        message.value = '';
+        if (page.value * 8 >= rows.value.length) page.value = 0;
+        expiry = setTimeout(() => {
+          snapshot.value = null;
+          message.value = 'Dados desatualizados. Aguardando nova coleta.';
+        }, 30000);
+      } catch (error) {
+        if (cancelled) return;
+        clearTimeout(expiry);
+        snapshot.value = null;
+        retry = ![401, 403].includes(error.response?.status);
+        message.value = retry
+          ? 'Falha de comunicação com o PABX.'
+          : 'Acesso ao monitoramento indisponível.';
+      } finally {
+        if (!cancelled && retry) next = setTimeout(refresh, 10000);
+      }
+    }
+
+    if (accountId) refresh();
+    onCleanup(() => {
+      cancelled = true;
+      request.abort();
+      clearTimeout(next);
+      clearTimeout(expiry);
+    });
+  },
+  { immediate: true }
+);
+
+function toggleTV() {
+  tab.value = 'overview';
+  tv.value = !tv.value;
+}
+
+async function fullscreen() {
+  try {
+    if (document.fullscreenElement === host.value)
+      await document.exitFullscreen();
+    else await host.value.requestFullscreen();
+    fullscreenError.value = false;
+  } catch {
+    fullscreenError.value = true;
+  }
+}
+</script>
+
+<template>
+  <section
+    ref="host"
+    :class="{ 'fixed inset-0 z-50': tv }"
+    class="flex h-full min-h-0 flex-col gap-3 overflow-auto bg-n-background p-3 text-n-slate-12"
+  >
+    <header
+      class="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-blue-950 px-4 py-3 text-white"
+    >
+      <h1 class="text-lg font-semibold">JRC | Monitoramento de telefonia</h1>
+      <div class="flex flex-wrap items-center gap-3 text-sm">
+        <span>Última atualização {{ updated }}</span>
+        <button
+          type="button"
+          class="rounded border border-white/50 px-3 py-1"
+          :aria-pressed="tv"
+          @click="toggleTV"
+        >
+          {{ tv ? 'Sair do modo TV' : 'Modo TV' }}
+        </button>
+        <button
+          type="button"
+          class="rounded border border-white/50 px-3 py-1"
+          @click="fullscreen"
+        >
+          Tela cheia
+        </button>
+      </div>
+    </header>
+    <p v-if="fullscreenError" role="status" class="text-sm">
+      Tela cheia indisponível neste navegador.
+    </p>
+    <nav
+      v-if="!tv"
+      aria-label="Monitoramento PABX"
+      class="flex flex-wrap gap-2 border-b border-n-weak"
+    >
+      <button
+        v-for="[key, label] in tabs"
+        :key="key"
+        type="button"
+        :aria-pressed="tab === key"
+        class="rounded-t px-3 py-2 text-sm"
+        :class="{ 'bg-n-brand/10 font-semibold text-n-brand': tab === key }"
+        @click="tab = key"
+      >
+        {{ label }}
+      </button>
+    </nav>
+    <p
+      v-if="message"
+      role="status"
+      class="rounded-lg border border-n-weak bg-n-solid-2 p-3 text-sm"
+    >
+      {{ message }}
+    </p>
+    <div
+      v-if="tab === 'overview' || tab === 'team'"
+      class="flex flex-wrap gap-2"
+    >
+      <span class="rounded-lg border border-n-weak px-3 py-2 text-sm">{{
+        snapshot?.account_name || 'Conta atual'
+      }}</span>
+      <select v-model="team" aria-label="Equipe" class="m-0 w-auto min-w-40">
+        <option value="">Todas as equipes</option>
+        <option v-for="name in teams" :key="name">{{ name }}</option>
+      </select>
+      <input
+        v-model="search"
+        type="search"
+        aria-label="Buscar pessoa ou ramal"
+        placeholder="Buscar pessoa ou ramal"
+        class="m-0 min-w-44 flex-1"
+      />
+    </div>
+    <dl
+      v-if="tab === 'overview'"
+      class="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-6"
+    >
+      <div
+        v-for="[label, value] in metrics"
+        :key="label"
+        class="rounded-xl border border-n-weak bg-n-solid-1 px-4 py-3"
+      >
+        <dt class="text-sm">{{ label }}</dt>
+        <dd class="text-2xl font-semibold tabular-nums">{{ value }}</dd>
+      </div>
+    </dl>
+    <div
+      class="grid gap-3"
+      :class="{
+        'xl:grid-cols-[minmax(0,2.3fr)_minmax(0,1fr)]': tab === 'overview',
+      }"
+    >
+      <section
+        v-if="tab === 'overview' || tab === 'team'"
+        class="min-w-0 overflow-hidden rounded-xl border border-n-weak bg-n-solid-1"
+      >
+        <h2 class="px-4 py-3 text-lg font-semibold">Equipe ao vivo</h2>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead class="bg-n-brand/10">
+              <tr>
+                <th class="p-3">Colaborador / ramal</th>
+                <th class="p-3">Equipe</th>
+                <th class="p-3">Situação</th>
+                <th class="p-3">Tempo</th>
+                <th class="p-3">Chamada atual</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                v-for="agent in visibleRows"
+                :key="agent.extension"
+                class="border-t border-n-weak"
+              >
+                <td class="px-3 py-2">
+                  <strong>{{ agent.name }}</strong
+                  ><span class="block text-n-slate-11"
+                    >Ramal {{ agent.extension }}</span
+                  >
+                </td>
+                <td class="px-3">{{ agent.teams.join(', ') || '—' }}</td>
+                <td class="px-3">
+                  <span class="rounded-full bg-n-brand/10 px-2 py-1">{{
+                    states[agent.state]
+                  }}</span>
+                </td>
+                <td class="px-3">—</td>
+                <td class="px-3">
+                  {{ agent.state === 'in_call' ? 'Em andamento' : '—' }}
+                </td>
+              </tr>
+              <tr v-if="!visibleRows.length">
+                <td colspan="5" class="p-4">
+                  {{
+                    snapshot
+                      ? 'Nenhum ramal encontrado.'
+                      : 'Dados indisponíveis.'
+                  }}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+      <section
+        v-if="tab === 'overview' || tab === 'queues'"
+        class="rounded-xl border border-n-weak bg-n-solid-1 p-4"
+      >
+        <h2 class="text-lg font-semibold">Filas de atendimento</h2>
+        <ul v-if="snapshot?.queues?.length" class="mt-2 space-y-2">
+          <li
+            v-for="queue in snapshot.queues"
+            :key="queue.name"
+            class="rounded-lg border border-n-weak px-3 py-2"
+          >
+            {{ queue.name }}
+          </li>
+        </ul>
+        <p v-else class="mt-2 text-sm">
+          {{
+            snapshot?.queues
+              ? 'Nenhuma fila encontrada.'
+              : 'Cadastro de filas indisponível.'
+          }}
+        </p>
+        <p class="mt-2 text-sm text-n-slate-11">
+          Métricas e alertas de fila indisponíveis.
+        </p>
+      </section>
+    </div>
+    <section
+      v-if="tab === 'overview'"
+      class="rounded-xl border border-n-weak bg-n-solid-1 p-4"
+    >
+      <h2 class="text-lg font-semibold">Resultado de hoje</h2>
+      <dl class="mt-2 grid grid-cols-2 gap-2 text-sm md:grid-cols-4">
+        <div
+          v-for="label in [
+            'Recebidas',
+            'Atendidas',
+            'Abandonadas',
+            'Espera média',
+          ]"
+          :key="label"
+        >
+          <dt>{{ label }}</dt>
+          <dd>—</dd>
+        </div>
+      </dl>
+      <p class="mt-2 text-sm text-n-slate-11">Série horária indisponível.</p>
+    </section>
+    <section
+      v-if="tab === 'cdr'"
+      class="rounded-xl border border-n-weak bg-n-solid-1 p-4"
+    >
+      <CallHistoryPanel :key="route.params.accountId" />
+    </section>
+  </section>
+</template>

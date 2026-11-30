@@ -8,6 +8,7 @@ namespace :api, defaults: { format: 'json' } do
         resource :acw_policy, only: %i[show update], controller: 'acw_policies'
         resources :qualifications, only: %i[index create update]
         get 'supervisor', to: 'supervisor#show'
+        get 'pabx_monitor', to: 'pabx_monitor#show'
         resources :commands, only: %i[index show create]
         resources :events, only: [:index] do
           post :reprocess, on: :member

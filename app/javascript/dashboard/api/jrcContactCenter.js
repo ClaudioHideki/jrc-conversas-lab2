@@ -24,6 +24,8 @@ export default {
   updateAgentState: (accountId, agentState) =>
     axios.patch(`${base(accountId)}/agent_state`, { agent_state: agentState }),
   supervisor: accountId => axios.get(`${base(accountId)}/supervisor`),
+  pabxMonitor: (accountId, signal) =>
+    axios.get(`${base(accountId)}/pabx_monitor`, { signal, timeout: 30000 }),
   operationalHealth: accountId =>
     axios.get(`${base(accountId)}/integrations/health`),
   commands: accountId => axios.get(`${base(accountId)}/commands`),
