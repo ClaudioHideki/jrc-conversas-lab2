@@ -84,8 +84,8 @@ class JrcVoiceQuality::OpenaiClient
     payload = parse_response(response, :analysis)
 
     content = payload
-      .dig('choices', 0, 'message', 'content')
-      .to_s
+              .dig('choices', 0, 'message', 'content')
+              .to_s
 
     analysis = JSON.parse(content)
 

@@ -27,21 +27,20 @@ RSpec.describe 'Read-only consolidated recording action timeline', :pabx do
     before = task_counts
     expect(provider).not_to receive(:find_analysis)
     read_source('tasks')
-    expect(response).to have_http_status(:ok)
     body = response.parsed_body
-    expect(body).to include('account_id' => account.id.to_s, 'recording_id' => record.id.to_s,
-                           'call_session_id' => source_call.id.to_s, 'call_id' => source_call.external_session_id,
-                           'source' => 'tasks', 'coverage' => 'authorized_native_events')
+    expected = { 'account_id' => account.id.to_s, 'recording_id' => record.id.to_s,
+                 'call_session_id' => source_call.id.to_s, 'call_id' => source_call.external_session_id,
+                 'source' => 'tasks', 'coverage' => 'authorized_native_events' }
+    expect([response.status, body]).to match([200, include(expected)])
     expect(body.fetch('items').pluck('event_type')).to eq(%w[task_reassigned task_created])
     expect(body.fetch('items').first).to include('correlation_id' => transfer_id,
-                                                'actor' => { 'kind' => 'user', 'id' => actor.id.to_s, 'name' => actor.name })
+                                                 'actor' => { 'kind' => 'user', 'id' => actor.id.to_s, 'name' => actor.name })
     body.fetch('items').each do |item|
       expect(item.fetch('current')).to include('status' => 'backlog', 'due_on' => '2026-12-02',
                                                'assignee' => { 'id' => project_owner.id.to_s, 'name' => project_owner.name })
     end
-    expect(response.headers.fetch('Cache-Control')).to include('private', 'no-store')
+    expect([response.headers.fetch('Cache-Control'), task_counts]).to match([include('private', 'no-store'), before])
     expect(response.body).not_to include('before_data', 'after_data', 'recording_reference', 'original_analysis', 'synthetic-password')
-    expect(task_counts).to eq(before)
   end
 
   it 'counts and pages actual authorized events, not task totals or a truncated list' do
@@ -105,12 +104,11 @@ RSpec.describe 'Read-only consolidated recording action timeline', :pabx do
     expect(response).to have_http_status(:ok)
     expect(response.parsed_body.fetch('coverage')).to eq('latest_analysis_only')
     expect(response.parsed_body.fetch('items').sole).to include('event_type' => 'analysis', 'occurred_at' => nil,
-                                                               'correlation_id' => analysis.fetch(:id), 'current' => nil)
+                                                                'correlation_id' => analysis.fetch(:id), 'current' => nil)
     expect(response.body).not_to include(analysis.fetch(:texto_transcrito), analysis.fetch(:resumo_conversa), 'payload_completo')
     allow(provider).to receive(:find_analysis).and_raise(JrcVoiceQuality::PersistenceError.new('SYNTHETIC private provider error'))
     read_source('analysis')
-    expect(response).to have_http_status(:service_unavailable)
-    expect(response.parsed_body).not_to have_key('items')
+    expect([response.status, response.parsed_body.key?('items')]).to eq([503, false])
     expect(response.body).not_to include('SYNTHETIC private provider error')
     read_source('reviews')
     expect(response).to have_http_status(:ok)
@@ -128,8 +126,8 @@ RSpec.describe 'Read-only consolidated recording action timeline', :pabx do
     end.not_to(change { JrcContactCenter::QualityReviewRevision.where(account: account).count })
     expect(response).to have_http_status(:ok)
     expect(response.parsed_body.fetch('items').sole).to include('id' => "review:#{revision.id}", 'event_type' => 'review',
-                                                               'correlation_id' => values.fetch('request_id'),
-                                                               'actor' => { 'kind' => 'user', 'id' => actor.id.to_s, 'name' => actor.name })
+                                                                'correlation_id' => values.fetch('request_id'),
+                                                                'actor' => { 'kind' => 'user', 'id' => actor.id.to_s, 'name' => actor.name })
     expect(response.body).not_to include(values.fetch('adjusted_summary'), values.fetch('justification'), 'source_sha256')
   end
 

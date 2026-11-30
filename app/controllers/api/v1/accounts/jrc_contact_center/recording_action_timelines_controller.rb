@@ -9,7 +9,7 @@ class Api::V1::Accounts::JrcContactCenter::RecordingActionTimelinesController < 
     raise ArgumentError unless request.request_parameters.empty? && (request.query_parameters.keys - %w[source page]).empty?
 
     reader = JrcContactCenter::RecordingActionTimeline.new(account: Current.account, member: Current.account_user,
-                                                          source: params[:source], page: params.fetch(:page, 1))
+                                                           source: params[:source], page: params.fetch(:page, 1))
     render json: reader.call(params[:recording_id])
   rescue ArgumentError
     render json: { error: 'invalid_recording_action_timeline_request' }, status: :unprocessable_entity

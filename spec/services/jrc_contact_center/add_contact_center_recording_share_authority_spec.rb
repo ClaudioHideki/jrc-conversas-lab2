@@ -32,6 +32,12 @@ RSpec.describe AddContactCenterRecordingShareAuthority, type: :model do
     connection.check_constraints(table).to_h { |constraint| [constraint.name, [constraint.expression, constraint.validate?]] }
   end
 
+  def force_capability_value(field, value)
+    sql = "UPDATE #{connection.quote_table_name(table)} SET #{connection.quote_column_name(field)} = " \
+          "ARRAY[#{connection.quote(value)}]::text[] WHERE id = #{Integer(grant.id)}"
+    connection.execute(sql)
+  end
+
   it 'accepts the migrated or schema-reloaded checkpoint without manufacturing grants' do
     previous = definitions
     rows = JrcContactCenter::AccessGrant.order(:id).map(&:attributes)
@@ -63,13 +69,13 @@ RSpec.describe AddContactCenterRecordingShareAuthority, type: :model do
       grant
       legacy_constraints
       expect do
-        connection.transaction(requires_new: true) { grant.update_columns(field => [share]) }
+        connection.transaction(requires_new: true) { force_capability_value(field, share) }
       end.to raise_error(ActiveRecord::StatementInvalid)
       migration.up
       grant.reload.update!(field => [share])
       expect(grant.reload.public_send(field)).to eq([share])
       expect do
-        connection.transaction(requires_new: true) { grant.update_columns(field => ['unregistered_share_grant']) }
+        connection.transaction(requires_new: true) { force_capability_value(field, 'unregistered_share_grant') }
       end.to raise_error(ActiveRecord::StatementInvalid)
     end
   end

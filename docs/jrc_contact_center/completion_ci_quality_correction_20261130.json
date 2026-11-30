@@ -1,0 +1,53 @@
+{
+  "date": "2026-11-30",
+  "authorized_bundle_sha": "521b12ba7842b2176544d9a10a16ec361a8e664f",
+  "source_parent": "5b486cd95aa976bbb48215a223f3743e51fabb50",
+  "branch": "codex/call-center-control-desk-20261116",
+  "failed_runs_preserved": [46444443496, 46447229328],
+  "first_native_lint": {"new_offenses": 98, "affected_files": 25},
+  "native_formatter_recovery": {
+    "run": 46447229328,
+    "artifact_id": 15392967726,
+    "artifact_sha256": "b01e065b8d8bc0efcc2f491afe2f5590b7c548fbde98d06f172b7ac21a3841e4",
+    "copy_formatter_and_its_two_regressions_passed_in_Linux": true,
+    "Ruby_suggestions": 15,
+    "automatic_conciliations": 14,
+    "manual_expectation_format_overlap": 1,
+    "unrelated_frontend_suggestions_applied": 0
+  },
+  "changes": [
+    "Align only new Ruby lint findings; retain every assertion's checked values.",
+    "Separate existing private recording headers/revision methods into a private controller concern, retaining the original constant owner and response data.",
+    "Extract small validation predicates without changing conditions, ranges, SQL scopes or exception codes.",
+    "Retain ordered team link removal and actual SQL FK/uniqueness/capability tests without model validation.",
+    "Draw the same team queue resource routes in the existing namespace to satisfy block size.",
+    "Rename the unhomologated share-policy spec to the required recordings_share basename; update active CI references."
+  ],
+  "native_spec_rename": {
+    "from": "spec/services/jrc_contact_center/module_policy_recording_share_spec.rb",
+    "to": "spec/services/jrc_contact_center/module_policy_recordings_share_spec.rb",
+    "contents_unchanged": true
+  },
+  "migration_identity": {
+    "path": "db/migrate/20261130153000_add_contact_center_recording_share_authority.rb",
+    "timestamp_unchanged": true,
+    "old_Ruby_sha256": "c011eff90a95d16beae55cf19f1f70f2f2f680fea7864a38cd50b1b49c288cd8",
+    "new_Ruby_sha256": "6cc14aa49f874aec0ce304b71a85fa5c6f1ef43d28af8048e057330deefc619f",
+    "reason": "Extract the exact same subject-constraint predicate for lint; retain every constraint, lock, transaction and refusal condition.",
+    "historical_M1_M24_sources_or_SQL_changed": false,
+    "native_install_upgrade_reload_required": true
+  },
+  "light_checks": {
+    "workflow_validator_tests_passed": 20,
+    "embedded_Python_blocks_compiled": 76,
+    "local_migration_static_acceptance": false,
+    "local_migration_test_limit": "Windows checkout CRLF differed from the pinned Linux source for M25; two positive cases failed. Do not replace pins or claim native SQL acceptance. Revalidate in Linux.",
+    "diff_check_passed": true
+  },
+  "native_RSpec_RuboCop_Vue_and_Chrome_on_corrected_SHA": "pending",
+  "new_Word_literal_acceptance": false,
+  "whole_Part1_accepted": false,
+  "lint_rules_exclusions_or_security_checks_disabled": false,
+  "main_original_pending_files_and_63_notification_draft_paths_preserved": true,
+  "merge_image_publication_deploy_or_production_changes": false
+}

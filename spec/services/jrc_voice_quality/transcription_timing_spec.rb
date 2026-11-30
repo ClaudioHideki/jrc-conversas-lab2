@@ -31,9 +31,9 @@ RSpec.describe JrcVoiceQuality::TranscriptionTiming do
       'text_sha256' => Digest::SHA256.hexdigest(text), 'audio_sha256' => audio_sha256, 'duration_seconds' => 4.0
     )
     expect(timing.fetch('segments')).to eq([
-      { 'id' => '0', 'start' => 0.0, 'end' => 1.25, 'text' => 'Bom dia.' },
+                                             { 'id' => '0', 'start' => 0.0, 'end' => 1.25, 'text' => 'Bom dia.' },
       { 'id' => '1', 'start' => 1.25, 'end' => 3.5, 'text' => 'Como posso ajudar?' }
-    ])
+                                           ])
     expect(payload.fetch('segments').first).to include('id' => 0, 'tokens' => [1, 2])
   end
 
@@ -50,7 +50,7 @@ RSpec.describe JrcVoiceQuality::TranscriptionTiming do
     }
 
     result = described_class.capture(payload: source, text: source_text, model: 'gpt-4o-transcribe-diarize',
-                                    call_id: call_id, audio_sha256: audio_sha256)
+                                     call_id: call_id, audio_sha256: audio_sha256)
 
     expect(result.fetch('text_sha256')).to eq(Digest::SHA256.hexdigest(source_text))
     expect(result.fetch('segments').pluck('speaker')).to eq(%w[agent A])
@@ -157,11 +157,11 @@ RSpec.describe JrcVoiceQuality::TranscriptionTiming do
 
   it 'omits a whole oversized timeline with an explicit reason while preserving a readable untruncated analysis' do
     rows = Array.new(22) do |index|
-      { 'id' => index, 'start' => index * 10, 'end' => index * 10 + 9, 'text' => 'a' * 16_000, 'speaker' => 'A' * 64 }
+      { 'id' => index, 'start' => index * 10, 'end' => (index * 10) + 9, 'text' => 'a' * 16_000, 'speaker' => 'A' * 64 }
     end
     source_text = rows.pluck('text').join(' ')
     source_timing = described_class.capture(payload: { 'duration' => 220, 'segments' => rows }, text: source_text,
-                                           model: 'gpt-4o-transcribe-diarize', call_id: call_id, audio_sha256: audio_sha256)
+                                            model: 'gpt-4o-transcribe-diarize', call_id: call_id, audio_sha256: audio_sha256)
     source_analysis = { 'texto_transcrito' => source_text, 'resumo_conversa' => 'Conversa sintética longa.' }
     reader_data = snapshot_data.merge('texto_transcrito' => source_text, 'payload_completo' => source_analysis)
     source_analysis[described_class::KEY] = source_timing

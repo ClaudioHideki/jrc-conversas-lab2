@@ -65,7 +65,7 @@ class Api::V1::Accounts::Customers::ContactsController < Api::V1::Accounts::Cust
       contact = Current.account.contacts.create!(values)
       if personal_identifier.present?
         JrcCustomers::SigningIdentityWriter.new(account: Current.account, actor: Current.user)
-                                          .save!(contact_id: contact.id, personal_tax_identifier: personal_identifier, expected_revision: 0)
+                                           .save!(contact_id: contact.id, personal_tax_identifier: personal_identifier, expected_revision: 0)
       end
       JrcCustomers::Audit.record!(account: Current.account, actor: Current.user, resource: contact,
                                   event_type: 'customer_contact_updated', to_value: serializer.contact(contact))
@@ -84,7 +84,7 @@ class Api::V1::Accounts::Customers::ContactsController < Api::V1::Accounts::Cust
   def duplicates
     directory_scope = contact_directory.scope
     records = JrcCustomers::IdentityResolver.new(account: Current.account)
-                                          .call(email: @contact.email, phone: @contact.phone_number, exclude_id: @contact.id).merge(directory_scope).to_a
+                                            .call(email: @contact.email, phone: @contact.phone_number, exclude_id: @contact.id).merge(directory_scope).to_a
     @contact.contact_points.where(account_id: Current.account.id).limit(50).each do |point|
       inputs = if JrcCustomers::Identity::EMAIL_KINDS.include?(point.kind)
                  { email: point.normalized_value }

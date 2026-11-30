@@ -60,7 +60,7 @@ COMPLETION_NATIVE = {
     'spec/services/jrc_voice_quality/openai_client_spec.rb': 11,
     'spec/services/jrc_voice_quality/processor_spec.rb': 6,
     'spec/services/jrc_contact_center/add_contact_center_recording_share_authority_spec.rb': 8,
-    'spec/services/jrc_contact_center/module_policy_recording_share_spec.rb': 6,
+    'spec/services/jrc_contact_center/module_policy_recordings_share_spec.rb': 6,
     'spec/requests/api/v1/accounts/jrc_contact_center/recording_internal_shares_spec.rb': 12,
 }
 COMPLETION_VUE = {

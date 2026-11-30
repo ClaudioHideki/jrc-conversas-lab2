@@ -48,7 +48,7 @@ class JrcContactCenter::RecordingActionTimeline
     return automations if @source == 'automations'
 
     JrcContactCenter::RecordingActionTimelineEvents.new(account: @account, member: @member, record: @record, call: @call,
-                                                       page: @page).call(@source)
+                                                        page: @page).call(@source)
   end
 
   def analysis(snapshot)
@@ -75,7 +75,7 @@ class JrcContactCenter::RecordingActionTimeline
   def automations
     origins = JrcContactCenter::RecordingActionTimelineOrigins.new(account: @account, member: @member, call: @call).call(required: true)
     result = JrcContactCenter::EndingActions::DestinationHistoryPage.new(account: @account, member: @member,
-                                                                       origins: origins, page: @page).call
+                                                                         origins: origins, page: @page).call
     result.merge(items: result.fetch(:items).map do |row|
       item = event("automation:#{row.fetch(:id)}", 'automation_attempt', row.fetch(:queued_at),
                    { kind: 'service', id: nil, name: nil }, row.fetch(:request_id))

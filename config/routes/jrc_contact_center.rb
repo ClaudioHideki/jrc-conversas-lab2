@@ -46,9 +46,7 @@ namespace :api, defaults: { format: 'json' } do
         resources :team_supervisions, only: %i[show update] do
           get :candidates, on: :member
         end
-        resources :team_queue_links, only: %i[show update] do
-          get :candidates, on: :member
-        end
+        draw :jrc_contact_center_team_queue_links
         resources :ivr_drafts, only: %i[index show create update] do
           post :preview, on: :collection
           get :versions, on: :member

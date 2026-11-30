@@ -24,7 +24,7 @@ class JrcContactCenter::QueueMembershipSummary
 
   def active_memberships(queue_ids)
     JrcContactCenter::QueueMembership.where(account: @access.account, queue_id: queue_ids, active: true)
-                                    .where('starts_at IS NULL OR starts_at <= ?', @at)
-                                    .where('ends_at IS NULL OR ends_at > ?', @at)
+                                     .where('starts_at IS NULL OR starts_at <= ?', @at)
+                                     .where('ends_at IS NULL OR ends_at > ?', @at)
   end
 end

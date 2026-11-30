@@ -24,12 +24,12 @@ class JrcVoiceQuality::TranscriptionTiming
 
   def self.transcription(payload:, model:, call_id:, audio_path:)
     text = payload.is_a?(Hash) && payload['text'].is_a?(String) ? payload['text'].strip : ''
-    if text.blank?
-      raise JrcVoiceQuality::TranscriptionError.new('A OpenAI nao retornou texto transcrito.', code: :transcription_failed)
-    end
+    raise JrcVoiceQuality::TranscriptionError.new('A OpenAI nao retornou texto transcrito.', code: :transcription_failed) if text.blank?
 
-    timing = capture(payload: payload, text: text, model: model, call_id: call_id,
-                     audio_sha256: Digest::SHA256.file(audio_path).hexdigest) if call_id
+    if call_id
+      timing = capture(payload: payload, text: text, model: model, call_id: call_id,
+                       audio_sha256: Digest::SHA256.file(audio_path).hexdigest)
+    end
     { text: text, timing: timing }
   end
 

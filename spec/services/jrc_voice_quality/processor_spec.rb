@@ -76,7 +76,7 @@ RSpec.describe JrcVoiceQuality::Processor do
 
   it 'preserves the real transcription timing when analysis uses the existing local fallback' do
     allow(openai).to receive(:analyze!).with(text)
-      .and_raise(JrcVoiceQuality::AnalysisError.new('Falha sintética de análise.', code: :analysis_failed))
+                                       .and_raise(JrcVoiceQuality::AnalysisError.new('Falha sintética de análise.', code: :analysis_failed))
 
     result = processor.call
 

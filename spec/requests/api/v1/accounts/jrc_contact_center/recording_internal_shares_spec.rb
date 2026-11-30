@@ -11,15 +11,15 @@ RSpec.describe 'Authenticated internal recording links', :pabx, type: :request d
   let(:queue) { JrcContactCenter::Queue.create!(account: account, unit: unit, code: 'LOCAL', name: 'SYNTHETIC queue') }
   let(:source_call) do
     JrcContactCenter::CallSession.create!(account: account, provider: Pabx::Settings::PROVIDER,
-                                        external_session_id: 'synthetic-private-call', correlation_id: 'synthetic-private-origin',
-                                        current_unit: unit, current_queue: queue, direction: 'inbound', status: 'ended',
-                                        started_at: 60.days.ago, ended_at: 60.days.ago + 1.minute)
+                                          external_session_id: 'synthetic-private-call', correlation_id: 'synthetic-private-origin',
+                                          current_unit: unit, current_queue: queue, direction: 'inbound', status: 'ended',
+                                          started_at: 60.days.ago, ended_at: 60.days.ago + 1.minute)
   end
   let(:record) do
     TelephonyCallRecord.create!(account: account, provider: Pabx::Settings::PROVIDER, external_tenant: '8', extension: '1410',
-                               external_unique_id: source_call.external_session_id, synced_at: Time.current,
-                               started_at: source_call.started_at, direction: 'inbound', status: 'answered', has_recording: true,
-                               recording_reference: '/var/spool/asterisk/monitor/8/synthetic-private.wav')
+                                external_unique_id: source_call.external_session_id, synced_at: Time.current,
+                                started_at: source_call.started_at, direction: 'inbound', status: 'answered', has_recording: true,
+                                recording_reference: '/var/spool/asterisk/monitor/8/synthetic-private.wav')
   end
   let(:request_id) { '11111111-1111-4111-8111-111111111111' }
   let(:endpoint) { "/api/v1/accounts/#{account.id}/jrc_contact_center/recordings/#{record.id}/internal_share" }
@@ -29,11 +29,11 @@ RSpec.describe 'Authenticated internal recording links', :pabx, type: :request d
     account.enable_features!('jrc_contact_center', 'custom_roles', 'audit_logs')
     member.update!(role: :agent, custom_role: role)
     create(:telephony_integration, account: account, pabx_settings: pabx_settings(recording_lookup: 'link', sync_enabled: false),
-                                  pabx_username: 'synthetic-user', pabx_password: 'synthetic-password')
+                                   pabx_username: 'synthetic-user', pabx_password: 'synthetic-password')
     create(:sip_credential, account: account, user: actor, enabled: true, extension: '1410', call_history_extension: '1410')
     JrcContactCenter::QueueMembership.create!(account: account, queue: queue, account_user: member)
     JrcContactCenter::CallLeg.create!(account: account, call_session: source_call, account_user: member, queue: queue,
-                                    direction: 'inbound', status: 'ended', started_at: source_call.started_at, ended_at: source_call.ended_at)
+                                      direction: 'inbound', status: 'ended', started_at: source_call.started_at, ended_at: source_call.ended_at)
     record
     allow(Pabx::Client).to receive(:new) { raise 'No provider I/O is allowed for internal recording links' }
   end
@@ -80,8 +80,8 @@ RSpec.describe 'Authenticated internal recording links', :pabx, type: :request d
 
   it 'rejects an idempotency key already attached to a different native target' do
     Audited.audit_class.create!(associated: account, user: actor, auditable: source_call, action: 'read', request_uuid: request_id,
-                               comment: JrcContactCenter::RecordingInternalShare::COMMENT,
-                               audited_changes: { 'schema_version' => 1, 'operation' => 'share', 'call_session_id' => source_call.id.to_s })
+                                comment: JrcContactCenter::RecordingInternalShare::COMMENT,
+                                audited_changes: { 'schema_version' => 1, 'operation' => 'share', 'call_session_id' => source_call.id.to_s })
     post endpoint, headers: headers, params: body, as: :json
     expect(response).to have_http_status(:conflict)
     expect(response.parsed_body).to include('error' => 'recording_share_conflict')

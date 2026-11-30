@@ -43,9 +43,13 @@ class AddContactCenterRecordingShareAuthority < ActiveRecord::Migration[7.1]
     checks = constraints
     expected = %w[cc_access_one_subject cc_access_team_allow_only cc_access_allowed_known cc_access_denied_known]
     valid = checks.keys.sort == expected.sort && connection.foreign_keys(TABLE).length == 3
-    valid &&= SUBJECT_CONSTRAINTS.all? { |name, value| checks.fetch(name).validate? && checks.fetch(name).expression == value }
+    valid &&= supported_subjects?(checks)
     valid &&= FIELDS.all? { |field| supported_constraint?(checks.fetch("cc_access_#{field}_known"), field) }
     raise ActiveRecord::MigrationError, 'Unexpected access constraints; explicit review required before share upgrade' unless valid
+  end
+
+  def supported_subjects?(checks)
+    SUBJECT_CONSTRAINTS.all? { |name, value| checks.fetch(name).validate? && checks.fetch(name).expression == value }
   end
 
   def supported_constraint?(constraint, field)

@@ -17,17 +17,15 @@ RSpec.describe 'Recording timeline native Service Desk history', :pabx do
     before = JrcServiceDesk::TicketEvent.where(account: account).count
     expect(provider).not_to receive(:find_analysis)
     get path, headers: headers, params: { source: 'tickets' }, as: :json
-    expect(response).to have_http_status(:ok)
     items = response.parsed_body.fetch('items')
-    expect(items).not_to be_empty
-    expect(items.pluck('native_event')).to include('creation_context_recorded')
+    expect([response.status, items.empty?]).to eq([200, false])
     expect(items).to all(include('event_type' => 'ticket_event'))
-    expect(items.map { |item| item.dig('current', 'title') }.uniq).to eq([ticket_input.dig('ticket', 'title')])
+    expect([items.pluck('native_event'), items.map { |item| item.dig('current', 'title') }.uniq])
+      .to match([include('creation_context_recorded'), [ticket_input.dig('ticket', 'title')]])
     expect(response.body).not_to include(ticket_input.dig('ticket', 'description'), 'recording_origin', 'requester_id', 'service_fields')
     expect(JrcServiceDesk::TicketEvent.where(account: account).count).to eq(before)
     role.update!(permissions: role.permissions - ['jrc_service_desk_history_view'])
     get path, headers: headers, params: { source: 'tickets' }, as: :json
-    expect(response).to have_http_status(:unauthorized)
-    expect(response.parsed_body).not_to have_key('items')
+    expect([response.status, response.parsed_body.key?('items')]).to eq([401, false])
   end
 end

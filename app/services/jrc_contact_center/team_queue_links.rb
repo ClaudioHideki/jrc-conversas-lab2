@@ -48,7 +48,7 @@ class JrcContactCenter::TeamQueueLinks
       record = team(id)
       JrcContactCenter::ConfigurationRevision.check_token!(revision(record), expected)
       validate_selection!(record, ids)
-      links(record).where.not(queue_id: ids).each(&:destroy!)
+      links(record).where.not(queue_id: ids).to_a.each(&:destroy!)
       existing = links(record).pluck(:queue_id)
       (ids - existing).each { |queue_id| JrcContactCenter::TeamQueueLink.create!(account: @account, team: record, queue_id: queue_id) }
       present(record)
@@ -58,7 +58,7 @@ class JrcContactCenter::TeamQueueLinks
   def append_summaries(payload)
     authorize!
     counts = JrcContactCenter::TeamQueueLink.where(account: @account, team_id: payload.fetch(:items).pluck(:id),
-                                                 queue_id: access.queues.select(:id)).group(:team_id).count
+                                                   queue_id: access.queues.select(:id)).group(:team_id).count
     payload.fetch(:items).each { |row| row[:linked_queue_count] = counts.fetch(row.fetch(:id), 0) }
     payload
   end
@@ -95,13 +95,20 @@ class JrcContactCenter::TeamQueueLinks
   def validated_ids(values)
     invalid! unless values.is_a?(Array) && values.length <= 128
 
-    ids = values.map do |value|
-      valid = value.is_a?(Integer) || (value.is_a?(String) && value.valid_encoding? && value.match?(/\A[1-9][0-9]{0,18}\z/))
-      invalid! unless valid && value.to_i.positive? && value.to_i.bit_length <= 63
-      value.to_i
-    end
+    ids = values.map { |value| queue_identifier(value) }
     invalid! unless ids.uniq.length == ids.length
     ids.sort
+  end
+
+  def queue_identifier(value)
+    valid = value.is_a?(Integer) || valid_identifier_text?(value)
+    invalid! unless valid && value.to_i.positive? && value.to_i.bit_length <= 63
+
+    value.to_i
+  end
+
+  def valid_identifier_text?(value)
+    value.is_a?(String) && value.valid_encoding? && value.match?(/\A[1-9][0-9]{0,18}\z/)
   end
 
   def invalid!

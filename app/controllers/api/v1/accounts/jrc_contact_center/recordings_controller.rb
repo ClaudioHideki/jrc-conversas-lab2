@@ -12,6 +12,8 @@ class Api::V1::Accounts::JrcContactCenter::RecordingsController < Api::V1::Accou
   MEDIA_EXTENSIONS = { 'audio/wav' => 'wav', 'audio/x-wav' => 'wav', 'audio/mpeg' => 'mp3', 'audio/ogg' => 'ogg',
                        'audio/webm' => 'webm', 'audio/mp4' => 'm4a', 'audio/flac' => 'flac' }.freeze
 
+  include JrcContactCenter::RecordingMediaResponse
+
   before_action :private_response
 
   rescue_from Pabx::Error, with: :render_recording_error
@@ -37,6 +39,7 @@ class Api::V1::Accounts::JrcContactCenter::RecordingsController < Api::V1::Accou
       if params.key?(:call_session_id) && params[:call_session_id] != call.id.to_s
         raise JrcContactCenter::OperationError.new('recording_link_changed', status: :conflict)
       end
+
       audit_read!(record, call, :view)
       render json: base_payload.merge(item: reader.present(record))
     end
@@ -114,24 +117,6 @@ class Api::V1::Accounts::JrcContactCenter::RecordingsController < Api::V1::Accou
       audit_read!(current, call, action)
       send_private_media(current, call, result, type, disposition)
     end
-  end
-
-  def send_private_media(current, call, result, type, disposition)
-    response.headers['X-Jrc-Recording-Account'] = Current.account.id.to_s
-    response.headers['X-Jrc-Recording-Id'] = current.id.to_s
-    response.headers['X-Jrc-Recording-Call'] = call.id.to_s
-    response.headers['X-Jrc-Recording-Revision'] = recording_revision(current, call)
-    response.headers['X-Jrc-Recording-Content-Sha256'] = Digest::SHA256.hexdigest(result.fetch(:body))
-    send_data result.fetch(:body), type: type, filename: "call-#{current.id}.#{MEDIA_EXTENSIONS.fetch(type)}", disposition: disposition
-  end
-
-  def recording_revision(record, call)
-    fields = %w[external_unique_id recording_reference synced_at provider external_tenant extension]
-    source = Current.account.telephony_integration
-    values = [record.id, record.attributes.slice(*fields), call.id, call.current_unit_id, call.current_queue_id,
-              source.id, Pabx::Settings.new(source).fingerprint]
-    key = Rails.application.key_generator.generate_key('jrc_cc_recording_source', 32)
-    OpenSSL::HMAC.hexdigest('SHA256', key, values.to_json)
   end
 
   def require_current_revision!(record, call)

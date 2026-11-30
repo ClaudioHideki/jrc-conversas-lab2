@@ -24,15 +24,15 @@ class JrcContactCenter::RecordingActionTimelineEvents
 
   private
 
-  def page(rows)
+  def page(rows, &block)
     total = rows.count
-    items = rows.order(created_at: :desc, id: :desc).offset((@page - 1) * 20).limit(20).map { |row| yield row }
+    items = rows.order(created_at: :desc, id: :desc).offset((@page - 1) * 20).limit(20).map(&block)
     { items: items, meta: { page: @page, per_page: 20, total: total, pages: (total / 20.0).ceil } }
   end
 
-  def event(row, prefix, type, native, actor, correlation)
+  def event(row, prefix, type, native, details)
     { id: "#{prefix}:#{row.id}", event_type: type, native_event: native, occurred_at: row.created_at.iso8601(6),
-      actor: actor, correlation_id: correlation, target: nil, current: nil }
+      actor: details.fetch(:actor), correlation_id: details.fetch(:correlation), target: nil, current: nil }
   end
 
   def actor(id, kind: 'user')
@@ -69,7 +69,7 @@ class JrcContactCenter::RecordingActionTimelineEvents
     page(project_audit_scope(rows)) do |row|
       task = records.find(row.auditable_id)
       target = { kind: 'project_task', id: task.id.to_s, project_id: task.project_id.to_s }
-      event(row, 'task', task_event(row), row.action, actor(row.actor_id), row.correlation_id).merge(@target.call(target))
+      event(row, 'task', task_event(row), row.action, actor: actor(row.actor_id), correlation: row.correlation_id).merge(@target.call(target))
     end
   end
 
@@ -90,17 +90,25 @@ class JrcContactCenter::RecordingActionTimelineEvents
 
     before = row.before_data || {}
     after = row.after_data || {}
-    return 'task_completed' if before.key?('status') && after['status'] == 'completed' && before['status'] != 'completed'
-    return 'task_reassigned' if before.key?('assignee_id') && after.key?('assignee_id') && before['assignee_id'] != after['assignee_id']
+    return 'task_completed' if completed_task?(before, after)
+    return 'task_reassigned' if reassigned_task?(before, after)
 
     { 'projects.task.updated' => 'task_updated', 'projects.task.moved' => 'task_moved' }.fetch(row.action, 'task_event')
   end
 
+  def completed_task?(before, after)
+    before.key?('status') && after['status'] == 'completed' && before['status'] != 'completed'
+  end
+
+  def reassigned_task?(before, after)
+    before.key?('assignee_id') && after.key?('assignee_id') && before['assignee_id'] != after['assignee_id']
+  end
+
   def ticket_scope
     origin = { recording_origin: { schema_version: 1, recording_id: @record.id, call_session_id: @call.id,
-                                  call_id: @call.external_session_id } }
+                                   call_id: @call.external_session_id } }
     receipts = JrcServiceDesk::TicketEvent.where(account: @account, event_type: 'creation_context_recorded')
-                                        .where('data @> ?::jsonb', origin.to_json).select(:ticket_id)
+                                          .where('data @> ?::jsonb', origin.to_json).select(:ticket_id)
     rows = JrcServiceDesk::TicketPolicy::Scope.new(@context, JrcServiceDesk::Ticket).resolve_for('history_view')
     rows.where(id: receipts).or(rows.where(id: typed_targets('JrcServiceDesk::Ticket')))
   end
@@ -108,13 +116,13 @@ class JrcContactCenter::RecordingActionTimelineEvents
   def tickets
     Pundit.authorize(@context, JrcServiceDesk::TicketEvent, :index?)
     rows = JrcServiceDesk::TicketEventPolicy::Scope.new(@context, JrcServiceDesk::TicketEvent).resolve
-                                              .where(ticket_id: ticket_scope.select(:id))
+                                                   .where(ticket_id: ticket_scope.select(:id))
     presenter = JrcServiceDesk::Presenter.new(user_context: @context, read_only: true)
     page(rows) do |row|
       data = presenter.related(row, 'events')
       author = data[:author] ? data[:author].merge(kind: 'account_user') : actor(nil)
       target = { kind: 'service_desk_ticket', id: row.ticket_id.to_s }
-      event(row, 'ticket', 'ticket_event', row.event_type, author, row.correlation_id).merge(@target.call(target))
+      event(row, 'ticket', 'ticket_event', row.event_type, actor: author, correlation: row.correlation_id).merge(@target.call(target))
     end
   end
 
@@ -124,7 +132,7 @@ class JrcContactCenter::RecordingActionTimelineEvents
     raise Pundit::NotAuthorizedError unless visibility.crm?
 
     origin = { control_desk_recording_origin: { schema_version: 1, account_id: @account.id,
-                                               recording_id: @record.id, call_session_id: @call.id } }
+                                                recording_id: @record.id, call_session_id: @call.id } }
     actions = context.records(JrcRelationship::Action).where('metadata @> ?::jsonb', origin.to_json)
     activities = visibility.crm(@account.jrc_crm_activities, owner: :user_id).where(id: actions.select(:activity_id))
     { 'JrcRelationship::Action' => actions, 'JrcCrm::Activity' => activities }
@@ -139,7 +147,7 @@ class JrcContactCenter::RecordingActionTimelineEvents
       kind = row.resource_type == 'JrcRelationship::Action' ? 'relationship_action' : 'crm_activity'
       target = { kind: kind, id: record.id.to_s }
       author = actor(row.actor_id, kind: row.actor_type == 'User' ? 'user' : 'unknown')
-      event(row, 'relationship', 'relationship_event', relationship_event(row), author, nil).merge(@target.call(target))
+      event(row, 'relationship', 'relationship_event', relationship_event(row), actor: author, correlation: nil).merge(@target.call(target))
     end
   end
 

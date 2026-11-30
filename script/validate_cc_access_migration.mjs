@@ -372,7 +372,7 @@ export function verifyTeamQueueMigrations(changes, readCurrent, schema) {
 // grant, denial, eligibility or membership; the full M1-M25 chain still runs.
 export const recordingShareMigrationPin = Object.freeze({
   path: 'db/migrate/20261130153000_add_contact_center_recording_share_authority.rb',
-  sha256: 'c011eff90a95d16beae55cf19f1f70f2f2f680fea7864a38cd50b1b49c288cd8',
+  sha256: '6cc14aa49f874aec0ce304b71a85fa5c6f1ef43d28af8048e057330deefc619f',
 });
 
 export function verifyRecordingShareMigrations(changes, readCurrent, schema) {

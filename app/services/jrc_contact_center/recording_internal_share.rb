@@ -48,7 +48,7 @@ class JrcContactCenter::RecordingInternalShare
     fields = { 'schema_version' => 1, 'operation' => 'share', 'call_session_id' => call.id.to_s,
                'unit_id' => call.current_unit_id&.to_s, 'queue_id' => call.current_queue_id&.to_s }
     Audited.audit_class.create!(identity.merge(auditable: record, action: 'read',
-                                              audited_changes: fields.merge(JrcContactCenter::RecordingAudit.scope_fields(call))))
+                                               audited_changes: fields.merge(JrcContactCenter::RecordingAudit.scope_fields(call))))
   end
 
   def existing_audit!(audit, record, call)

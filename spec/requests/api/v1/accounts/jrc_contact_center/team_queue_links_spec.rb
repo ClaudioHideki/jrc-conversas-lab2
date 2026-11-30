@@ -11,7 +11,7 @@ RSpec.describe 'Explicit Call Center team queue links', type: :request do
   let(:business_unit) { account.jrc_crm_business_units.create!(name: 'SYNTHETIC branch', code: 'BRANCH', company: company) }
   let(:unit) do
     JrcContactCenter::Unit.create!(account: account, code: 'LOCAL', name: 'SYNTHETIC unit', kind: 'sac',
-                                  settings: { issuer_company_id: company.id, business_unit_id: business_unit.id })
+                                   settings: { issuer_company_id: company.id, business_unit_id: business_unit.id })
   end
   let(:queue) { JrcContactCenter::Queue.create!(account: account, unit: unit, code: 'QUEUE', name: 'SYNTHETIC queue') }
   let(:endpoint) { "/api/v1/accounts/#{account.id}/jrc_contact_center/team_queue_links/#{team.id}" }
@@ -115,7 +115,7 @@ RSpec.describe 'Explicit Call Center team queue links', type: :request do
   it 'does not transfer administrator group coverage to an incompatible team' do
     other_company = account.master_companies.create!(name: 'SYNTHETIC other issuer', relationship_type: 'internal')
     other_unit = JrcContactCenter::Unit.create!(account: account, code: 'OTHER', name: 'SYNTHETIC other', kind: 'sac',
-                                              settings: { issuer_company_id: other_company.id })
+                                                settings: { issuer_company_id: other_company.id })
     other_queue = JrcContactCenter::Queue.create!(account: account, unit: other_unit, code: 'OTHER', name: 'SYNTHETIC other')
     get "#{endpoint}/candidates", headers: headers
     expect(response.parsed_body.fetch('items').find { |item| item['id'] == other_queue.id.to_s })

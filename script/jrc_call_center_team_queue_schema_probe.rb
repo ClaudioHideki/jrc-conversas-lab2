@@ -40,7 +40,7 @@ module JrcContactCenter::SyntheticTeamQueueSchemaProbe
   def self.key_shape(key)
     { table: key.to_table, columns: Array(key.column), primary_key: Array(key.primary_key),
       on_delete: key.on_delete&.to_s, on_update: key.options[:on_update]&.to_s,
-      validated: key.options.fetch(:validate, true), deferrable: !!key.options[:deferrable] }
+      validated: key.options.fetch(:validate, true), deferrable: [nil, false].exclude?(key.options[:deferrable]) }
   end
 
   def self.index_shape(index)
@@ -60,7 +60,7 @@ module JrcContactCenter::SyntheticTeamQueueSchemaProbe
 
     columns.all? do |column|
       expected = column.fetch(:name).end_with?('_at') ? ['datetime', nil] : ['integer', 8]
-      [column.fetch(:type), column.fetch(:limit)] == expected && !column.fetch(:nullable) && valid_default?(column)
+      expected == [column.fetch(:type), column.fetch(:limit)] && !column.fetch(:nullable) && valid_default?(column)
     end
   end
 
@@ -88,10 +88,14 @@ module JrcContactCenter::SyntheticTeamQueueSchemaProbe
 
   def self.guard!(stage)
     config = ApplicationRecord.connection_db_config
-    owned = Rails.env.test? && ENV['GITHUB_ACTIONS'] == 'true' && ENV['RUNNER_ENVIRONMENT'] == 'github-hosted' &&
-            ENV['REDIS_URL'] == 'redis://127.0.0.1:6379/15' && config.configuration_hash[:host] == '127.0.0.1' &&
+    owned = runner_owned? && config.configuration_hash[:host] == '127.0.0.1' &&
             config.database == DATABASES.fetch(stage) && ApplicationRecord.connection.current_database == config.database &&
             !ApplicationRecord.connection.transaction_open?
     raise 'Exclusive disposable team queue schema diagnostics required' unless owned
+  end
+
+  def self.runner_owned?
+    Rails.env.test? && ENV['GITHUB_ACTIONS'] == 'true' && ENV['RUNNER_ENVIRONMENT'] == 'github-hosted' &&
+      ENV['REDIS_URL'] == 'redis://127.0.0.1:6379/15'
   end
 end
