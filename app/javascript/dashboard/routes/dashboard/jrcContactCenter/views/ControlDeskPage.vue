@@ -68,6 +68,12 @@ const destination = key => ({
 const selected = computed(() =>
   data.value?.cards.find(card => card.key === section.value)
 );
+const observedAt = computed(() => {
+  const value = data.value?.observed_at;
+  return typeof value === 'string' && Number.isFinite(Date.parse(value))
+    ? new Date(value).toISOString()
+    : null;
+});
 const load = async () => {
   generation += 1;
   const version = generation;
@@ -141,6 +147,14 @@ onBeforeUnmount(() => {
       </p>
       <p v-if="data?.provider.last_error" class="mt-2 text-sm text-n-ruby-11">
         {{ t('JRC_CONTACT_CENTER.ADMIN.SYNC_ERROR') }}
+      </p>
+      <p
+        v-if="observedAt"
+        class="mt-2 break-words text-xs text-n-slate-11"
+        data-admin-observed-at
+      >
+        {{ t('JRC_CONTACT_CENTER.NATIVE_PABX.OBSERVED_UTC') }}
+        <time :datetime="observedAt">{{ observedAt }}</time>
       </p>
     </header>
 

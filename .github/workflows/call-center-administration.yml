@@ -158,11 +158,11 @@ jobs:
           import json
           from pathlib import Path
           report = json.loads(Path('/tmp/call-center-ending-sd-public-vitest.json').read_text())
-          assert report['numTotalTests'] == report['numPassedTests'] == 124
+          assert report['numTotalTests'] == report['numPassedTests'] == 127
           assert report['numFailedTests'] == report['numPendingTests'] == 0
           assert len(report['testResults']) == 5
           assert all(row['status'] == 'passed' for row in report['testResults'])
-          expected = {'useEndingAutomationEditor.spec.js': 27, 'AudioAssetLibrary.spec.js': 60, 'AudioLibraryPreview.spec.js': 10, 'EndingAutomationEditor.spec.js': 15, 'EndingServiceDeskConfiguration.spec.js': 12}
+          expected = {'useEndingAutomationEditor.spec.js': 27, 'AudioAssetLibrary.spec.js': 63, 'AudioLibraryPreview.spec.js': 10, 'EndingAutomationEditor.spec.js': 15, 'EndingServiceDeskConfiguration.spec.js': 12}
           assert {Path(row['name']).name: len(row['assertionResults']) for row in report['testResults']} == expected
           assert all(case['status'] == 'passed' for row in report['testResults'] for case in row['assertionResults'])
           PY
@@ -172,10 +172,10 @@ jobs:
           import json
           from pathlib import Path
           report = json.loads(Path('/tmp/call-center-pabx-native-vitest.json').read_text())
-          assert report['numTotalTests'] == report['numPassedTests'] == 69
+          assert report['numTotalTests'] == report['numPassedTests'] == 79
           assert report['numFailedTests'] == report['numPendingTests'] == 0
           assert len(report['testResults']) == 3 and all(row['status'] == 'passed' for row in report['testResults'])
-          expected = {'PabxNativePage.spec.js': 21, 'AdministrationSection.spec.js': 38, 'PauseOperationalWorkspace.spec.js': 10}
+          expected = {'PabxNativePage.spec.js': 21, 'AdministrationSection.spec.js': 48, 'PauseOperationalWorkspace.spec.js': 10}
           assert {Path(row['name']).name: len(row['assertionResults']) for row in report['testResults']} == expected
           assert all(case['status'] == 'passed' and not case.get('failureMessages') for row in report['testResults'] for case in row['assertionResults'])
           PY
@@ -185,10 +185,10 @@ jobs:
           import json
           from pathlib import Path
           report = json.loads(Path('/tmp/call-center-navigation-authority-vitest.json').read_text())
-          assert report['numTotalTests'] == report['numPassedTests'] == 35
+          assert report['numTotalTests'] == report['numPassedTests'] == 39
           assert report['numFailedTests'] == report['numPendingTests'] == 0
           assert len(report['testResults']) == 3 and all(row['status'] == 'passed' for row in report['testResults'])
-          expected = {'ContactCenterLayout.spec.js': 17, 'AgentCockpit.spec.js': 9, 'layout.spec.js': 9}
+          expected = {'ContactCenterLayout.spec.js': 21, 'AgentCockpit.spec.js': 9, 'layout.spec.js': 9}
           assert {Path(row['name']).name: len(row['assertionResults']) for row in report['testResults']} == expected
           assert all(case['status'] == 'passed' and not case.get('failureMessages') for row in report['testResults'] for case in row['assertionResults'])
           PY
@@ -199,7 +199,7 @@ jobs:
           import json
           from pathlib import Path
           report = json.loads(Path('/tmp/call-center-recording-policy-draft-vitest.json').read_text())
-          assert report['numTotalTests'] == report['numPassedTests'] == 59
+          assert report['numTotalTests'] == report['numPassedTests'] == 69
           assert report['numFailedTests'] == report['numPendingTests'] == 0 and len(report['testResults']) == 2
           assert all(suite['status'] == 'passed' and all(row['status'] == 'passed' and not row.get('failureMessages') for row in suite['assertionResults']) for suite in report['testResults'])
           PY
@@ -236,19 +236,20 @@ jobs:
           pnpm exec vitest run app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingReportExport.spec.js app/javascript/dashboard/api/specs/jrcContactCenterRecordingExport.spec.js app/javascript/dashboard/routes/dashboard/jrcRelationship/RelationshipActivityForm.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingRelationshipAction.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/composables/recordingQualitySummary.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/composables/useScopedRecordings.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/ScopedNativeRecordingPlayer.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/AcwRuleTarget.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingDetailsDialog.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingAccessHistory.spec.js \
             app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/QualityReviewDialog.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingTranscript.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingCallContext.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingCustomerLink.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingCustomerRecords.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/QualityReviewHistory.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingEndingActions.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingAnalysis.spec.js \
             --maxWorkers=1 --minWorkers=1 --no-file-parallelism \
-            --reporter=default app/javascript/dashboard/routes/dashboard/inbox/EndingTaskState.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingManualTasks.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingTaskCreate.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/views/SupervisorPage.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/LinkedContactMaster.spec.js app/javascript/dashboard/routes/dashboard/jrcCustomers/components/ContactDetailsDialog.spec.js app/javascript/dashboard/routes/dashboard/jrcCustomers/components/Contact360Panel.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingTicketAction.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingLinkedTickets.spec.js app/javascript/dashboard/routes/dashboard/serviceDesk/composables/useRecordingTicketContext.spec.js app/javascript/dashboard/routes/dashboard/serviceDesk/helpers/recordingTicketSource.spec.js app/javascript/dashboard/routes/dashboard/serviceDesk/views/spec/RecordingTicketForm.spec.js app/javascript/dashboard/api/specs/serviceDeskOperationsRecording.spec.js --reporter=json --outputFile=/tmp/call-center-recordings-preflight-vitest.json
+            --reporter=default app/javascript/dashboard/routes/dashboard/inbox/EndingTaskState.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingManualTasks.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingTaskCreate.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/views/SupervisorPage.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/LinkedContactMaster.spec.js app/javascript/dashboard/routes/dashboard/jrcCustomers/components/ContactDetailsDialog.spec.js app/javascript/dashboard/routes/dashboard/jrcCustomers/components/Contact360Panel.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingTicketAction.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingLinkedTickets.spec.js app/javascript/dashboard/routes/dashboard/serviceDesk/composables/useRecordingTicketContext.spec.js app/javascript/dashboard/routes/dashboard/serviceDesk/helpers/recordingTicketSource.spec.js app/javascript/dashboard/routes/dashboard/serviceDesk/views/spec/RecordingTicketForm.spec.js app/javascript/dashboard/api/specs/serviceDeskOperationsRecording.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingCustomerFilter.spec.js app/javascript/dashboard/routes/dashboard/crm/helpers/spec/creationFlows.spec.js --reporter=json --outputFile=/tmp/call-center-recordings-preflight-vitest.json
           python3 -B - <<'PY'
           import json
           from pathlib import Path
           report = json.loads(Path('/tmp/call-center-recordings-preflight-vitest.json').read_text())
-          assert report['numTotalTests'] == report['numPassedTests'] == 417
+          assert report['numTotalTests'] == report['numPassedTests'] == 466
           assert report['numFailedTests'] == report['numPendingTests'] == 0
-          assert len(report['testResults']) == 31 and all(row['status'] == 'passed' for row in report['testResults'])
-          expected = {'RecordingReportExport.spec.js': 17, 'jrcContactCenterRecordingExport.spec.js': 2, 'useScopedRecordings.spec.js': 38, 'ScopedNativeRecordingPlayer.spec.js': 11, 'AcwRuleTarget.spec.js': 10, 'RecordingDetailsDialog.spec.js': 18, 'RecordingAccessHistory.spec.js': 13, 'QualityReviewDialog.spec.js': 14, 'RecordingTranscript.spec.js': 10, 'RecordingCallContext.spec.js': 14, 'RecordingCustomerLink.spec.js': 19, 'RecordingCustomerRecords.spec.js': 13, 'QualityReviewHistory.spec.js': 10, 'RecordingEndingActions.spec.js': 11, 'RecordingAnalysis.spec.js': 12}
+          assert len(report['testResults']) == 33 and all(row['status'] == 'passed' for row in report['testResults'])
+          expected = {'RecordingReportExport.spec.js': 17, 'jrcContactCenterRecordingExport.spec.js': 2, 'useScopedRecordings.spec.js': 44, 'ScopedNativeRecordingPlayer.spec.js': 11, 'AcwRuleTarget.spec.js': 10, 'RecordingDetailsDialog.spec.js': 18, 'RecordingAccessHistory.spec.js': 13, 'QualityReviewDialog.spec.js': 14, 'RecordingTranscript.spec.js': 10, 'RecordingCallContext.spec.js': 15, 'RecordingCustomerLink.spec.js': 19, 'RecordingCustomerRecords.spec.js': 29, 'QualityReviewHistory.spec.js': 10, 'RecordingEndingActions.spec.js': 11, 'RecordingAnalysis.spec.js': 12}
           expected.update({'EndingTaskState.spec.js': 19, 'RecordingManualTasks.spec.js': 14, 'RecordingTaskCreate.spec.js': 9, 'SupervisorPage.spec.js': 28, 'LinkedContactMaster.spec.js': 10, 'ContactDetailsDialog.spec.js': 3, 'Contact360Panel.spec.js': 7})
           expected.update({'RecordingLinkedTickets.spec.js': 14, 'RecordingTicketAction.spec.js': 12, 'useRecordingTicketContext.spec.js': 13, 'recordingTicketSource.spec.js': 13, 'RecordingTicketForm.spec.js': 7, 'serviceDeskOperationsRecording.spec.js': 12})
           expected.update({'recordingQualitySummary.spec.js': 20})
           expected.update({'RecordingRelationshipAction.spec.js': 20, 'RelationshipActivityForm.spec.js': 4})
+          expected.update({'RecordingCustomerFilter.spec.js': 7, 'creationFlows.spec.js': 19})
           assert {Path(row['name']).name: len(row['assertionResults']) for row in report['testResults']} == expected
           assert all(case['status'] == 'passed' for row in report['testResults'] for case in row['assertionResults'])
           expected_new = {'EndingTaskState.spec.js': 19, 'RecordingManualTasks.spec.js': 14, 'RecordingTaskCreate.spec.js': 9}
@@ -434,9 +435,9 @@ jobs:
           import json
           from pathlib import Path
           report = json.loads(Path('/tmp/call-center-recording-export-rspec.json').read_text())
-          assert report['summary']['example_count'] == 22 and len(report['examples']) == 22
+          assert report['summary']['example_count'] == 25 and len(report['examples']) == 25
           assert all(report['summary'][key] == 0 for key in ['failure_count', 'pending_count', 'errors_outside_of_examples_count'])
-          assert len({row['id'] for row in report['examples']}) == 22 and all(row['status'] == 'passed' for row in report['examples'])
+          assert len({row['id'] for row in report['examples']}) == 25 and all(row['status'] == 'passed' for row in report['examples'])
           assert all(row['file_path'].removeprefix('./') == 'spec/requests/api/v1/accounts/jrc_contact_center/recording_report_exports_spec.rb' for row in report['examples'])
           PY
       - name: Native recording Relationship creation, identity and preserved attendance regressions
@@ -478,9 +479,9 @@ jobs:
           assert all(row['status'] == 'passed' for row in native['examples'])
           assert len({row['id'] for row in native['examples']}) == 49
           vue = json.loads(Path('/tmp/call-center-customer-records-vitest.json').read_text())
-          assert vue['numTotalTests'] == vue['numPassedTests'] == 47
+          assert vue['numTotalTests'] == vue['numPassedTests'] == 64
           assert vue['numFailedTests'] == vue['numPendingTests'] == 0
-          assert {Path(row['name']).name: len(row['assertionResults']) for row in vue['testResults']} == {'RecordingCustomerRecords.spec.js': 13, 'RecordingCallContext.spec.js': 14, 'nativeCallSourceIdentity.spec.js': 7, 'ContextRecordPanels.spec.js': 7, 'useCustomerMaster.spec.js': 6}
+          assert {Path(row['name']).name: len(row['assertionResults']) for row in vue['testResults']} == {'RecordingCustomerRecords.spec.js': 29, 'RecordingCallContext.spec.js': 15, 'nativeCallSourceIdentity.spec.js': 7, 'ContextRecordPanels.spec.js': 7, 'useCustomerMaster.spec.js': 6}
           assert all(row['status'] == 'passed' and all(case['status'] == 'passed' for case in row['assertionResults']) for row in vue['testResults'])
           PY
       - name: Native audit error request references before broad regressions
@@ -499,14 +500,14 @@ jobs:
           assert lint['files'][0]['path'].removeprefix('./') == 'spec/requests/api/v1/accounts/jrc_contact_center/configuration_audits_spec.rb'
           assert lint['files'][0]['offenses'] == []
           native = json.loads(Path('/tmp/call-center-audit-reference-preflight.json').read_text())
-          assert native['summary']['example_count'] == len(native['examples']) == 22
+          assert native['summary']['example_count'] == len(native['examples']) == 27
           assert all(native['summary'][key] == 0 for key in ['failure_count', 'pending_count', 'errors_outside_of_examples_count'])
           assert all(row['status'] == 'passed' and row['file_path'].removeprefix('./') == 'spec/requests/api/v1/accounts/jrc_contact_center/configuration_audits_spec.rb' for row in native['examples'])
-          assert len({row['id'] for row in native['examples']}) == 22
+          assert len({row['id'] for row in native['examples']}) == 27
           vue = json.loads(Path('/tmp/call-center-audit-reference-vitest.json').read_text())
-          assert vue['numTotalTests'] == vue['numPassedTests'] == 32
+          assert vue['numTotalTests'] == vue['numPassedTests'] == 35
           assert vue['numFailedTests'] == vue['numPendingTests'] == 0
-          assert {Path(row['name']).name: len(row['assertionResults']) for row in vue['testResults']} == {'ConfigurationAuditPanel.spec.js': 23, 'ConfigurationAuditDetails.spec.js': 9}
+          assert {Path(row['name']).name: len(row['assertionResults']) for row in vue['testResults']} == {'ConfigurationAuditPanel.spec.js': 26, 'ConfigurationAuditDetails.spec.js': 9}
           assert all(row['status'] == 'passed' and all(case['status'] == 'passed' for case in row['assertionResults']) for row in vue['testResults'])
           PY
       - name: Focused real Service Desk template API and current authorization
@@ -591,12 +592,12 @@ jobs:
           import json
           from pathlib import Path
           report = json.loads(Path('/tmp/call-center-recordings-preflight.json').read_text())
-          assert report['summary']['example_count'] == len(report['examples']) == 48
+          assert report['summary']['example_count'] == len(report['examples']) == 59
           assert all(type(report['summary'][key]) is int and report['summary'][key] == 0 for key in ['failure_count', 'pending_count', 'errors_outside_of_examples_count'])
-          assert len({row['id'] for row in report['examples']}) == 48
+          assert len({row['id'] for row in report['examples']}) == 59
           from collections import Counter
           assert all(row['status'] == 'passed' for row in report['examples'])
-          assert Counter(row['file_path'].removeprefix('./') for row in report['examples']) == {'spec/requests/api/v1/accounts/jrc_contact_center/recordings_spec.rb': 42, 'spec/services/jrc_contact_center/synthetic_recordings_seed_scope_spec.rb': 3, 'spec/integration/jrc_contact_center/recording_fixture_commit_spec.rb': 3}
+          assert Counter(row['file_path'].removeprefix('./') for row in report['examples']) == {'spec/requests/api/v1/accounts/jrc_contact_center/recordings_spec.rb': 53, 'spec/services/jrc_contact_center/synthetic_recordings_seed_scope_spec.rb': 3, 'spec/integration/jrc_contact_center/recording_fixture_commit_spec.rb': 3}
           PY
           POSTGRES_DATABASE=jrc_sd_bc_portal_concurrency_20261025_test JRC_CC_COMMITTED_RECORDING_FIXTURE=false bundle exec rails runner 'config = ApplicationRecord.connection_db_config; actual = ApplicationRecord.connection.current_database; owned = Rails.env.test? && ENV["GITHUB_ACTIONS"] == "true" && ENV["RUNNER_ENVIRONMENT"] == "github-hosted" && config.configuration_hash[:host] == "127.0.0.1" && actual == "jrc_sd_bc_portal_concurrency_20261025_test"; raise "Owned shared database required" unless owned; raise "Committed fixtures polluted native role regressions" unless CustomRole.count.zero?; File.write("/tmp/call-center-recording-fixture-isolation.json", JSON.generate({sha: ENV.fetch("GITHUB_SHA"), synthetic: true, native_main_database: actual, preserved_custom_role_count: 0, no_cleanup_or_permission_change: true}))'
 
@@ -606,7 +607,7 @@ jobs:
           from collections import Counter
           from pathlib import Path
           report = json.loads(Path('/tmp/call-center-quality-summary-preflight.json').read_text())
-          expected = {"spec/services/jrc_contact_center/recording_quality_metrics_spec.rb":16,"spec/services/jrc_voice_quality/analysis_metric_reader_spec.rb":22,"spec/requests/api/v1/accounts/jrc_contact_center/recording_quality_reports_spec.rb":20,"spec/services/jrc_contact_center/synthetic_recorded_call_quality_spec.rb":6,"spec/services/jrc_contact_center/quality_review_source_spec.rb":12}
+          expected = {"spec/services/jrc_contact_center/recording_quality_metrics_spec.rb":16,"spec/services/jrc_voice_quality/analysis_metric_reader_spec.rb":22,"spec/requests/api/v1/accounts/jrc_contact_center/recording_quality_reports_spec.rb":23,"spec/services/jrc_contact_center/synthetic_recorded_call_quality_spec.rb":6,"spec/services/jrc_contact_center/quality_review_source_spec.rb":12}
           expected['spec/services/jrc_voice_quality/supabase_client_request_spec.rb'] = 3
           assert report['summary']['example_count'] == len(report['examples']) == sum(expected.values())
           assert all(type(report['summary'][key]) is int and report['summary'][key] == 0 for key in ['failure_count', 'pending_count', 'errors_outside_of_examples_count'])
@@ -2167,7 +2168,7 @@ jobs:
           assert len(history_navigation) == 1 and len(history_navigation[0]['assertionResults']) == 9
           assert all(row['status'] == 'passed' for row in history_navigation[0]['assertionResults'])
           vue = json.loads(Path('/tmp/call-center-vitest.json').read_text())
-          assert vue['numPassedTests'] == vue['numTotalTests'] == 2452
+          assert vue['numPassedTests'] == vue['numTotalTests'] == 2517
           assert vue['numFailedTests'] == vue['numPendingTests'] == 0
           selected_vue = [row for row in vue['testResults'] if row['name'].replace('\\', '/').endswith('/app/javascript/dashboard/routes/dashboard/inbox/usePendingEndingRun.spec.js')]
           assert len(selected_vue) == 1 and selected_vue[0]['status'] == 'passed'

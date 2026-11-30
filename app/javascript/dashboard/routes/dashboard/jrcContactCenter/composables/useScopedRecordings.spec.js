@@ -5,6 +5,10 @@ import API from 'dashboard/api/jrcContactCenter';
 import { useScopedRecordings } from './useScopedRecordings';
 import RecordingsPage from '../views/RecordingsPage.vue';
 
+vi.mock('../components/RecordingCustomerFilter.vue', () => ({
+  default: { template: '<div data-recording-customer-filter-stub />' },
+}));
+
 const nativeStore = vi.hoisted(() => ({
   user: undefined,
   routeReplacements: [],
@@ -25,6 +29,7 @@ vi.mock('dashboard/api/jrcContactCenter', () => ({
   default: {
     context: vi.fn(),
     recordings: vi.fn(),
+    recordingQualityReport: vi.fn(),
     recording: vi.fn(),
     recordingBytes: vi.fn(),
     recordingReproduction: vi.fn(),
@@ -186,6 +191,7 @@ describe('current-scope recording browser state', () => {
       from: '2026-11-01',
       to: '2026-11-15',
       q: 'SYNTHETIC',
+      contact_id: '33',
       unit_id: '4',
       queue_id: '5',
       status: 'answered',
@@ -207,6 +213,7 @@ describe('current-scope recording browser state', () => {
       from: '',
       to: '',
       q: '',
+      contact_id: '',
       unit_id: '',
       queue_id: '',
       status: '',
@@ -220,6 +227,7 @@ describe('current-scope recording browser state', () => {
       recordings_from: '2026-11-01',
       recordings_to: '2026-11-15',
       recordings_unit_id: '4',
+      recordings_contact_id: '33',
       recordings_page: '2',
     });
     await flushPromises();
@@ -229,6 +237,7 @@ describe('current-scope recording browser state', () => {
         from: '2026-11-01',
         to: '2026-11-15',
         unit_id: '4',
+        contact_id: '33',
         page: 2,
       })
     );
@@ -712,12 +721,14 @@ describe('applied native recording metadata export criteria', () => {
       recordings_page: '2',
       recordings_q: 'SYNTHETIC applied',
       recordings_unit_id: '11',
+      recordings_contact_id: '33',
     });
     await flushPromises();
     expect(state.appliedReportCriteria.value).toEqual({
       from: '2026-11-20',
       to: '2026-11-26',
       q: 'SYNTHETIC applied',
+      contact_id: '33',
       unit_id: '11',
       queue_id: '',
       status: '',
@@ -792,4 +803,124 @@ describe('applied native recording metadata export criteria', () => {
     expect(state.appliedReportCriteria.value.from).toBe('2026-11-21');
     expect(state.appliedReportCriteria.value.to).toBe('2026-11-27');
   });
+});
+
+describe('explicit native customer recording criteria', () => {
+  it('withdraws the customer picker after a server access refusal even when the cached profile is unchanged', async () => {
+    nativeStore.user = ref({ id: 7, accounts: [] });
+    nativeStore.route = {
+      params: { accountId: '1' },
+      query: { recordings_contact_id: '33' },
+    };
+    API.units.mockResolvedValue({ data: { items: [], meta: { pages: 1 } } });
+    API.queues.mockResolvedValue({ data: { items: [], meta: { pages: 1 } } });
+    const wrapper = mount(RecordingsPage, {
+      global: { stubs: { Icon: true } },
+    });
+    wrappers.push(wrapper);
+    await flushPromises();
+    expect(wrapper.find('[data-recording-customer-filter-stub]').exists()).toBe(
+      true
+    );
+    API.recordings.mockRejectedValueOnce({ response: { status: 403 } });
+    await wrapper.get('[data-recording-header] button').trigger('click');
+    await flushPromises();
+    expect(wrapper.find('[data-recording-customer-filter-stub]').exists()).toBe(
+      false
+    );
+    expect(nativeStore.route.query.recordings_contact_id).toBe('33');
+    expect(API.recordings).toHaveBeenLastCalledWith(
+      '1',
+      expect.objectContaining({ contact_id: '33' })
+    );
+  });
+
+  it('preserves the selected customer when switching to quality and selecting a sentiment segment', async () => {
+    API.recordingQualityReport.mockResolvedValue({
+      data: {
+        ...page().data,
+        meta: { page: 1, per_page: 20, pages: 1, total: 1 },
+        items: [
+          {
+            ...row,
+            quality: { available: false, sentiment: null, quality_score: null },
+          },
+        ],
+        observed_at: '2026-11-27T11:00:00Z',
+        quality_summary: {
+          universe: 1,
+          analyzed: 0,
+          without_analysis: 1,
+          unclassified: 0,
+          counts: { positivo: 0, neutro: 0, negativo: 0 },
+          percentages: { positivo: null, neutro: null, negativo: null },
+          denominator: 'latest_original_analyses',
+          quality_measured: 0,
+          quality_average: null,
+        },
+      },
+    });
+    const { state, routeQuery } = fixture({ recordings_contact_id: '33' });
+    await flushPromises();
+    await state.changeMode(true);
+    await flushPromises();
+    expect(state.error.value).toBe('');
+    expect(API.recordingQualityReport).toHaveBeenLastCalledWith(
+      '1',
+      expect.objectContaining({ contact_id: '33', sentiment: '', page: 1 })
+    );
+    await state.filterSentiment('without_analysis');
+    await flushPromises();
+    expect(routeQuery.value.recordings_contact_id).toBe('33');
+    expect(API.recordingQualityReport).toHaveBeenLastCalledWith(
+      '1',
+      expect.objectContaining({
+        contact_id: '33',
+        sentiment: 'without_analysis',
+      })
+    );
+    expect(state.qualitySummary.value.universe).toBe(1);
+  });
+
+  it('keeps an unapplied customer selection out of the export criteria', async () => {
+    const { state } = fixture({ recordings_contact_id: '33' });
+    await flushPromises();
+    state.filters.value.contact_id = '44';
+    expect(state.appliedReportCriteria.value.contact_id).toBe('33');
+    await state.apply();
+    await flushPromises();
+    expect(state.appliedReportCriteria.value.contact_id).toBe('44');
+    expect(API.recordings).toHaveBeenLastCalledWith(
+      '1',
+      expect.objectContaining({ contact_id: '44', page: 1 })
+    );
+  });
+
+  it('withdraws current rows and export after customer access is refused without retrying an unfiltered list', async () => {
+    const { state } = fixture({ recordings_contact_id: '33' });
+    await flushPromises();
+    API.recordings.mockRejectedValueOnce({ response: { status: 403 } });
+    const count = API.recordings.mock.calls.length;
+    await state.load();
+    expect(state.error.value).toBe('DENIED');
+    expect(state.items.value).toEqual([]);
+    expect(state.appliedReportCriteria.value).toBeNull();
+    expect(state.filters.value.contact_id).toBe('33');
+    expect(API.recordings).toHaveBeenCalledTimes(count + 1);
+    expect(API.recordings).toHaveBeenLastCalledWith(
+      '1',
+      expect.objectContaining({ contact_id: '33' })
+    );
+  });
+
+  it.each([{ value: ['33', '44'] }, { value: { id: '33' } }])(
+    'rejects ambiguous customer URL criteria %j without requesting a broader scope',
+    async ({ value }) => {
+      const { state } = fixture({ recordings_contact_id: value });
+      await flushPromises();
+      expect(API.recordings).not.toHaveBeenCalled();
+      expect(API.recordingQualityReport).not.toHaveBeenCalled();
+      expect(state.error.value).toBe('ERROR');
+    }
+  );
 });

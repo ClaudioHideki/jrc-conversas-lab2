@@ -18,7 +18,7 @@ class JrcContactCenter::ConfigurationAuditQuery
     TYPES.key(record.auditable_type)
   end
 
-  FILTER_KEYS = %i[from to resource_type resource_id operation actor_id unit_id correlation_id history page per_page].freeze
+  FILTER_KEYS = %i[from to resource_type resource_id operation actor_id unit_id issuer_company_id correlation_id history page per_page].freeze
 
   attr_reader :from, :through
 
@@ -39,6 +39,7 @@ class JrcContactCenter::ConfigurationAuditQuery
     records = resource_filter(records)
     records = action_filter(records)
     records = unit_filter(records)
+    records = company_filter(records)
     records = records.where(user_id: @params[:actor_id]) if @params[:actor_id].present?
     records = records.where(request_uuid: @params[:correlation_id].to_s.first(100)) if @params[:correlation_id].present?
     records.order(created_at: :desc, id: :desc)
@@ -101,6 +102,22 @@ class JrcContactCenter::ConfigurationAuditQuery
     records.where(<<~SQL.squish, id: unit.id.to_s)
       audited_changes -> 'cc_scope' -> 'before' ->> 'unit_id' = :id
       OR audited_changes -> 'cc_scope' -> 'after' ->> 'unit_id' = :id
+    SQL
+  end
+
+  def company_filter(records)
+    id = @params[:issuer_company_id].presence
+    return records unless id
+
+    valid = id.match?(/\A[1-9]\d{0,18}\z/) && id.to_i <= 9_223_372_036_854_775_807
+    raise JrcContactCenter::OperationError, 'invalid_audit_filter' unless valid
+
+    account = @context.fetch(:account)
+    coverage = JrcContactCenter::CorporateCoverage.new(account: account, user: @context.fetch(:user))
+    company = account.master_companies.where(id: coverage.company_ids).find(id)
+    records.where(<<~SQL.squish, id: company.id.to_s)
+      audited_changes -> 'cc_scope' -> 'before' ->> 'issuer_company_id' = :id
+      OR audited_changes -> 'cc_scope' -> 'after' ->> 'issuer_company_id' = :id
     SQL
   end
 end

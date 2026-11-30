@@ -25,6 +25,7 @@ const text = {
   actor: t('JRC_CONTACT_CENTER.CONFIGURATION_AUDIT.ACTOR'),
   correlation: t('JRC_CONTACT_CENTER.CONFIGURATION_AUDIT.CORRELATION'),
   unit: t('JRC_CONTACT_CENTER.ADMIN.UNIT'),
+  company: t('JRC_CONTACT_CENTER.CONFIGURATION_AUDIT.COMPANY'),
   all: t('JRC_CONTACT_CENTER.ADMIN.ALL'),
   filter: t('JRC_CONTACT_CENTER.ADMIN.FILTER'),
   clear: t('JRC_CONTACT_CENTER.ADMIN.CLEAR'),
@@ -85,6 +86,7 @@ const filterKeys = [
   'operation',
   'actor_id',
   'unit_id',
+  'issuer_company_id',
   'correlation_id',
   'history',
 ];
@@ -425,6 +427,27 @@ onBeforeUnmount(() => {
             :value="String(unit.id)"
           >
             {{ unit.name }}
+          </option>
+        </select>
+      </label>
+      <label
+        v-if="context.corporate?.companies?.length || filters.issuer_company_id"
+        class="text-sm"
+      >
+        <span>{{ text.company }}</span>
+        <select
+          v-model="filters.issuer_company_id"
+          data-audit-company-filter
+          :disabled="loading || exporting"
+          class="mt-1 w-full rounded-lg border border-n-weak bg-n-solid-1 p-2"
+        >
+          <option value="">{{ text.all }}</option>
+          <option
+            v-for="company in context.corporate?.companies || []"
+            :key="company.id"
+            :value="String(company.id)"
+          >
+            {{ company.name }}
           </option>
         </select>
       </label>

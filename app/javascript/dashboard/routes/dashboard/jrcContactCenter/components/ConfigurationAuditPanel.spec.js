@@ -105,6 +105,85 @@ beforeEach(() => {
 });
 
 describe('scoped administrative audit interface', () => {
+  it('keeps the selected authorized company in list, pagination and export requests', async () => {
+    mocks.route.query.audit_config_issuer_company_id = '31';
+    API.configurationAudits.mockResolvedValue(
+      response([event], { total: 21, pages: 2 })
+    );
+    API.exportConfigurationAudits.mockRejectedValueOnce({
+      response: { status: 404 },
+    });
+    const wrapper = render();
+    await wrapper.setProps({
+      context: {
+        ...context(true),
+        corporate: {
+          companies: [{ id: 31, name: 'Authorized issuer' }],
+        },
+      },
+    });
+    await flushPromises();
+    expect(wrapper.get('[data-audit-company-filter]').element.value).toBe('31');
+    expect(API.configurationAudits).toHaveBeenLastCalledWith(
+      '1',
+      expect.objectContaining({ issuer_company_id: '31' })
+    );
+    await wrapper
+      .findAll('button')
+      .find(button => button.text() === 'JRC_CONTACT_CENTER.ADMIN.NEXT')
+      .trigger('click');
+    await flushPromises();
+    expect(API.configurationAudits).toHaveBeenLastCalledWith(
+      '1',
+      expect.objectContaining({ issuer_company_id: '31', page: '2' })
+    );
+    await wrapper.get('[data-audit-export]').trigger('click');
+    await flushPromises();
+    expect(API.exportConfigurationAudits).toHaveBeenCalledWith(
+      '1',
+      expect.objectContaining({ issuer_company_id: '31' })
+    );
+    expect(wrapper.get('[data-audit-export-error]').text()).toContain('DENIED');
+  });
+
+  it('applies and clears the company filter without removing other navigation context', async () => {
+    const wrapper = render();
+    await wrapper.setProps({
+      context: {
+        ...context(true),
+        corporate: {
+          companies: [{ id: 31, name: 'Authorized issuer' }],
+        },
+      },
+    });
+    await flushPromises();
+    await wrapper.get('[data-audit-company-filter]').setValue('31');
+    await wrapper.get('form').trigger('submit');
+    await flushPromises();
+    expect(mocks.route.query).toMatchObject({
+      audit_config_issuer_company_id: '31',
+      audit_config_page: '1',
+      unrelated_filter: 'preserved',
+    });
+    await wrapper
+      .findAll('button')
+      .find(button => button.text() === 'JRC_CONTACT_CENTER.ADMIN.CLEAR')
+      .trigger('click');
+    await flushPromises();
+    expect(mocks.route.query.audit_config_issuer_company_id).toBeUndefined();
+    expect(mocks.route.query.unrelated_filter).toBe('preserved');
+    expect(API.configurationAudits).toHaveBeenLastCalledWith(
+      '1',
+      expect.objectContaining({ issuer_company_id: '' })
+    );
+  });
+
+  it('does not invent company choices when the current context offers none', async () => {
+    const wrapper = render();
+    await flushPromises();
+    expect(wrapper.find('[data-audit-company-filter]').exists()).toBe(false);
+  });
+
   it.each([
     ['audio_folder', 'JRC_CONTACT_CENTER.AUDIO_FOLDERS.TITLE'],
     ['team_source', 'JRC_CONTACT_CENTER.CONFIGURATION_AUDIT.TEAM_SOURCE'],

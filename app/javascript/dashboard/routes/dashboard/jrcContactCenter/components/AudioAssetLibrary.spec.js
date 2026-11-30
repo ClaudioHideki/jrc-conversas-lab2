@@ -126,6 +126,108 @@ beforeEach(() => {
 });
 
 describe('unit scoped private audio metadata UI', () => {
+  it('retries a temporary list failure once with the applied filters and page intact', async () => {
+    mocks.route.query = {
+      audio_file_q: 'SYNTHETIC applied',
+      audio_file_source: 'user_upload',
+      audio_file_purpose: 'SYNTHETIC purpose',
+      audio_file_format: 'audio/wav',
+      audio_file_inspection: 'clean',
+      audio_file_page: 2,
+      audio_file_size: 50,
+    };
+    API.audioAssets.mockRejectedValueOnce({ response: { status: 503 } });
+    const wrapper = fixture();
+    await flushPromises();
+    expect(wrapper.find('[data-audio-asset="44"]').exists()).toBe(false);
+    await wrapper
+      .get('[data-audio-file-search]')
+      .setValue('SYNTHETIC unapplied');
+    const retry = wrapper.get('[data-retry-audio-assets]');
+    expect(retry.text()).toBe('JRC_CONTACT_CENTER.AUDIO_FOLDERS.RETRY');
+    await Promise.all([retry.trigger('click'), retry.trigger('click')]);
+    await flushPromises();
+    expect(API.audioAssets).toHaveBeenCalledTimes(2);
+    expect(API.audioAssets.mock.calls[1]).toEqual([
+      '1',
+      {
+        unit_id: '10',
+        folder_id: '',
+        q: 'SYNTHETIC applied',
+        source_kind: 'user_upload',
+        purpose: 'SYNTHETIC purpose',
+        content_type: 'audio/wav',
+        inspection_state: 'clean',
+        page: 2,
+        per_page: 50,
+      },
+    ]);
+    expect(mocks.replace).not.toHaveBeenCalled();
+    expect(wrapper.get('[data-audio-file-search]').element.value).toBe(
+      'SYNTHETIC unapplied'
+    );
+    expect(wrapper.find('[data-audio-asset="44"]').exists()).toBe(true);
+    expect(wrapper.find('[data-retry-audio-assets]').exists()).toBe(false);
+  });
+
+  it('ignores a delayed retry response after the account and unit change', async () => {
+    let finish;
+    API.audioAssets.mockRejectedValueOnce({ response: { status: 503 } });
+    API.audioAssets.mockImplementationOnce(
+      () =>
+        new Promise(resolve => {
+          finish = resolve;
+        })
+    );
+    API.audioAssets.mockResolvedValueOnce({
+      data: {
+        items: [{ ...row, id: '55', unit_id: '20', name: 'SYNTHETIC current' }],
+        meta: { page: 1, pages: 1, total: 1 },
+        max_upload_bytes: 1000,
+      },
+    });
+    const wrapper = fixture();
+    await flushPromises();
+    await wrapper.get('[data-retry-audio-assets]').trigger('click');
+    await wrapper.setProps({
+      accountId: '2',
+      unitId: '20',
+      context: { capabilities: { configure: true }, units: [{ id: '20' }] },
+    });
+    await flushPromises();
+    finish({
+      data: {
+        items: [row],
+        meta: { page: 1, pages: 1, total: 1 },
+        max_upload_bytes: 1000,
+      },
+    });
+    await flushPromises();
+    expect(wrapper.text()).toContain('SYNTHETIC current');
+    expect(wrapper.text()).not.toContain(row.name);
+    expect(API.audioAssets).toHaveBeenLastCalledWith(
+      '2',
+      expect.objectContaining({ unit_id: '20' })
+    );
+    expect(wrapper.find('[data-retry-audio-assets]').exists()).toBe(false);
+  });
+
+  it('removes list recovery when the retry reveals revoked access', async () => {
+    API.audioAssets.mockRejectedValueOnce({ response: { status: 503 } });
+    API.audioAssets.mockRejectedValueOnce({ response: { status: 403 } });
+    const wrapper = fixture();
+    await flushPromises();
+    await wrapper.get('[data-retry-audio-assets]').trigger('click');
+    await flushPromises();
+    expect(wrapper.find('[data-retry-audio-assets]').exists()).toBe(false);
+    expect(wrapper.find('[data-audio-asset]').exists()).toBe(false);
+    expect(wrapper.get('[role="alert"]').text()).toBe(
+      'JRC_CONTACT_CENTER.AUDIO_FILES.ERROR'
+    );
+    expect(wrapper.emitted('denied')).toHaveLength(1);
+    expect(API.audioAssets).toHaveBeenCalledTimes(2);
+  });
+
   it('keeps direct row playback unavailable for unverified versions without reading private details', async () => {
     const wrapper = fixture({ AudioLibraryPreview: true });
     await flushPromises();

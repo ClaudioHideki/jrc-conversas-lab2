@@ -88,6 +88,100 @@ beforeEach(() => {
 });
 
 describe('unit scoped institutional folder UI', () => {
+  it('retries a temporary list failure once without changing the applied folder filters or page', async () => {
+    mocks.route.query = {
+      audio_unit: '10',
+      audio_parent: '9',
+      audio_q: 'SYNTHETIC applied',
+      audio_page: 2,
+    };
+    API.audioFolders.mockRejectedValueOnce({ response: { status: 503 } });
+    const wrapper = setup();
+    await flushPromises();
+    expect(wrapper.find('[data-audio-folder="9"]').exists()).toBe(false);
+    await wrapper.get('[data-audio-search]').setValue('SYNTHETIC unapplied');
+    const retry = wrapper.get('[data-retry-audio-folders]');
+    expect(retry.text()).toBe('JRC_CONTACT_CENTER.AUDIO_FOLDERS.RETRY');
+    await Promise.all([retry.trigger('click'), retry.trigger('click')]);
+    await flushPromises();
+    expect(API.audioFolders).toHaveBeenCalledTimes(2);
+    expect(API.audioFolders.mock.calls[1]).toEqual([
+      '1',
+      {
+        unit_id: '10',
+        parent_id: undefined,
+        q: 'SYNTHETIC applied',
+        page: 2,
+        per_page: 20,
+      },
+    ]);
+    expect(API.audioFolder).toHaveBeenCalledWith('1', '9');
+    expect(mocks.replace).not.toHaveBeenCalled();
+    expect(wrapper.get('[data-audio-search]').element.value).toBe(
+      'SYNTHETIC unapplied'
+    );
+    expect(wrapper.find('[data-audio-folder="9"]').exists()).toBe(true);
+    expect(wrapper.find('[data-retry-audio-folders]').exists()).toBe(false);
+  });
+
+  it('ignores a delayed retry response after changing the account and unit', async () => {
+    let finish;
+    API.audioFolders.mockRejectedValueOnce({ response: { status: 503 } });
+    API.audioFolders.mockImplementationOnce(
+      () =>
+        new Promise(resolve => {
+          finish = resolve;
+        })
+    );
+    API.audioFolders.mockResolvedValueOnce({
+      data: {
+        items: [record({ id: '55', unit_id: '20', name: 'SYNTHETIC current' })],
+        meta: { page: 1, pages: 1, total: 1 },
+      },
+    });
+    const wrapper = setup();
+    await flushPromises();
+    await wrapper.get('[data-retry-audio-folders]').trigger('click');
+    await wrapper.setProps({
+      accountId: '2',
+      context: { capabilities: { configure: true }, units: [{ id: '20' }] },
+    });
+    await flushPromises();
+    finish({
+      data: {
+        items: [record()],
+        meta: { page: 1, pages: 1, total: 1 },
+      },
+    });
+    await flushPromises();
+    expect(wrapper.text()).toContain('SYNTHETIC current');
+    expect(wrapper.text()).not.toContain('SYNTHETIC root');
+    expect(API.audioFolders).toHaveBeenLastCalledWith(
+      '2',
+      expect.objectContaining({ unit_id: '20' })
+    );
+    expect(wrapper.find('[data-retry-audio-folders]').exists()).toBe(false);
+  });
+
+  it('removes list recovery and private context when a retry reveals revoked access', async () => {
+    API.audioFolders.mockRejectedValueOnce({ response: { status: 503 } });
+    API.audioFolders.mockRejectedValueOnce({ response: { status: 403 } });
+    const wrapper = setup();
+    await flushPromises();
+    await wrapper.get('[data-retry-audio-folders]').trigger('click');
+    await flushPromises();
+    expect(wrapper.find('[data-retry-audio-folders]').exists()).toBe(false);
+    expect(wrapper.find('[data-audio-folder]').exists()).toBe(false);
+    expect(wrapper.find('[data-audio-folder-path]').exists()).toBe(false);
+    expect(wrapper.findComponent({ name: 'AudioAssetLibrary' }).exists()).toBe(
+      false
+    );
+    expect(wrapper.get('[role="alert"]').text()).toBe(
+      'JRC_CONTACT_CENTER.AUDIO_FOLDERS.ERROR'
+    );
+    expect(API.audioFolders).toHaveBeenCalledTimes(2);
+  });
+
   it('uses scoped lazy children for navigation and clears the library when their native request loses permission', async () => {
     const wrapper = setup();
     await flushPromises();

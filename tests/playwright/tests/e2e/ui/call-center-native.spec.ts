@@ -3153,6 +3153,53 @@ test('local IVR scoped records and forced URLs obey corporate coverage and fresh
   await expect(page).toHaveURL(/contact-center\/ura/);
   await expect(page.locator(`[data-ivr-draft="${own.id}"]`)).toBeVisible();
   await expect(page.locator(`[data-ivr-draft="${denied.id}"]`)).toHaveCount(0);
+  await page.locator('#ivr-search').fill(own.name);
+  await page.locator('#ivr-status').selectOption('draft');
+  await page
+    .locator('#ivr-filter-unit')
+    .selectOption(String(target.allowed_unit_id));
+  await page
+    .getByRole('button', { name: 'Aplicar filtros', exact: true })
+    .click();
+  await expect(page).toHaveURL(url =>
+    url.searchParams.get('ivr_q') === own.name &&
+    url.searchParams.get('ivr_status') === 'draft' &&
+    url.searchParams.get('ivr_unit') === String(target.allowed_unit_id)
+  );
+  const preservedQuery = new URL(page.url()).search;
+  const navigationMenu = page.locator(
+    '[data-native-contact-center-layout] > header button[aria-expanded]'
+  );
+  if (await navigationMenu.isVisible()) await navigationMenu.click();
+  await page
+    .locator(
+      '[data-contact-center-destination="jrc_contact_center_control_desk"]'
+    )
+    .click();
+  await expect(page).toHaveURL(url =>
+    url.pathname ===
+      `/app/accounts/${target.account_id}/contact-center/control-desk` &&
+    url.search === preservedQuery
+  );
+  await page.locator('[data-card="ivr"]').click();
+  await localEditor.click();
+  await expect(page).toHaveURL(url =>
+    url.pathname === `/app/accounts/${target.account_id}/contact-center/ura` &&
+    url.search === preservedQuery
+  );
+  await expect(page.locator('#ivr-search')).toHaveValue(own.name);
+  await expect(page.locator('#ivr-status')).toHaveValue('draft');
+  await expect(page.locator('#ivr-filter-unit')).toHaveValue(
+    String(target.allowed_unit_id)
+  );
+  await expect(page.locator(`[data-ivr-draft="${own.id}"]`)).toBeVisible();
+  await page
+    .locator('[data-ivr-workspace]')
+    .getByRole('button', { name: 'Limpar', exact: true })
+    .click();
+  await expect(page.locator('#ivr-search')).toHaveValue('');
+  await expect(page.locator(`[data-ivr-draft="${own.id}"]`)).toBeVisible();
+  await expect(page.locator(`[data-ivr-draft="${denied.id}"]`)).toHaveCount(0);
   for (const suffix of ['', '/versions', '/versions/1', '/export?revision=1']) {
     const result = await page.request.get(endpoint + '/' + denied.id + suffix, {
       headers: target.scoped,

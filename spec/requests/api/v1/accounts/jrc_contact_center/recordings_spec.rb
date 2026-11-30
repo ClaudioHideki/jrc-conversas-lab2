@@ -479,4 +479,87 @@ RSpec.describe 'Control Desk recordings through both native scoped domains', :pa
     expect(response.parsed_body.fetch('summary')).to include('total' => 0, 'duration_seconds' => nil)
     expect(response.parsed_body.fetch('items')).to be_empty
   end
+
+  context 'with an explicitly linked native customer filter' do
+    before do
+      account.enable_features!('jrc_customer_master')
+      role.update!(permissions: rights + ['contact_manage'])
+      contact = create(:contact, account: account, master_company: company, name: 'SYNTHETIC recording customer')
+      source_call.update!(contact: contact, company: company)
+    end
+
+    it 'filters exact native links before pagination and duration totals without exposing customer data' do
+      contact = source_call.contact
+      other_contact = create(:contact, account: account, master_company: company)
+      other_call = source_call.dup
+      other_call.update!(contact: other_contact, external_session_id: 'SYNTHETIC-other-customer', correlation_id: 'SYNTHETIC-other-customer')
+      other_leg = source_call.legs.sole.dup
+      other_leg.update!(call_session: other_call)
+      other_record = record.dup
+      other_record.update!(external_unique_id: other_call.external_session_id, duration_seconds: 900)
+      record.update!(duration_seconds: 125)
+      get path, headers: headers, params: { contact_id: contact.id.to_s, per_page: 1 }
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body.fetch('items').pluck('id')).to eq([record.id.to_s])
+      expect(response.parsed_body.fetch('summary')).to include('total' => 1, 'duration_seconds' => 125)
+      expect(response.body).not_to include(contact.name, other_record.external_unique_id)
+      get path, headers: headers, params: { contact_id: contact.id.to_s, per_page: 1, page: 2 }
+      expect(response.parsed_body.fetch('items')).to be_empty
+      expect(response.parsed_body.fetch('meta')).to include('total' => 1, 'pages' => 1)
+    end
+
+    it 'does not infer a customer link from matching telephone numbers or rewrite the native call' do
+      contact = source_call.contact
+      contact.update!(phone_number: "+#{record.caller}")
+      source_call.update!(contact: nil, company: nil)
+      get path, headers: headers, params: { contact_id: contact.id.to_s }
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body.fetch('items')).to be_empty
+      expect(response.parsed_body.fetch('summary')).to include('total' => 0, 'duration_seconds' => nil)
+      expect(source_call.reload.contact_id).to be_nil
+      get path, headers: headers
+      expect(response.parsed_body.fetch('items').pluck('id')).to eq([record.id.to_s])
+    end
+
+    it 'preserves personal recording visibility even when the linked customer is accessible in the directory' do
+      contact = source_call.contact
+      source_call.legs.sole.update!(account_user_id: nil)
+      get path, headers: headers, params: { contact_id: contact.id.to_s }
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body.fetch('items')).to be_empty
+      expect(response.parsed_body.dig('meta', 'total')).to eq(0)
+    end
+
+    it 'rejects a foreign-account contact and an uncovered same-account customer before listing recordings' do
+      foreign = create(:contact, account: create(:account))
+      hidden_company = account.master_companies.create!(name: 'SYNTHETIC inaccessible customer company', relationship_type: 'internal')
+      hidden = create(:contact, account: account, master_company: hidden_company)
+      [foreign, hidden].each do |customer|
+        get path, headers: headers, params: { contact_id: customer.id.to_s }
+        expect(response).to have_http_status(:not_found)
+        expect(response.body).not_to include(record.external_unique_id, customer.name)
+        expect(response.parsed_body).not_to have_key('summary')
+      end
+    end
+
+    it 'requires current directory authority only when a customer filter is explicitly supplied' do
+      contact = source_call.contact
+      role.update!(permissions: rights)
+      get path, headers: headers, params: { contact_id: contact.id.to_s }
+      expect(response).to have_http_status(:unauthorized)
+      expect(response.parsed_body).not_to have_key('items')
+      get path, headers: headers
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body.fetch('items').pluck('id')).to eq([record.id.to_s])
+    end
+
+    ['0', '-1', '1x', '9223372036854775808', %w[1 2], { id: '1' }].each do |value|
+      it "rejects malformed customer filter #{value.inspect} without a broader successful query" do
+        get path, headers: headers, params: { contact_id: value }
+        expect(response).to have_http_status(:unprocessable_entity)
+        expect(response.parsed_body.fetch('error')).to eq('invalid_recording_filter')
+        expect(response.parsed_body).not_to have_key('items')
+      end
+    end
+  end
 end

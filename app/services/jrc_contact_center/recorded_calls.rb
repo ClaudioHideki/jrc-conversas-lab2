@@ -37,6 +37,7 @@ class JrcContactCenter::RecordedCalls
   def filtered(params)
     @period = period_for(params)
     relation = records.where(started_at: @period)
+    relation = with_customer_filter(relation, params[:contact_id])
     relation = with_result_filters(with_operating_filters(relation, params), params)
     search(relation, params[:q]).order(started_at: :desc, id: :desc)
   end
@@ -91,6 +92,15 @@ class JrcContactCenter::RecordedCalls
   def authorize!(action)
     allowed = @access.policy.public_send("recordings_#{action}?") && @member.user.active_for_authentication?
     raise Pundit::NotAuthorizedError unless allowed
+  end
+
+  def with_customer_filter(relation, value)
+    return relation if filter_missing?(value)
+
+    # Directory access narrows the existing call scope; matching numbers never establish identity.
+    contact = JrcCustomers::ContactDirectory.new(account: @account, actor: @member.user).find(identifier!(value))
+    matching = calls.where(contact_id: contact.id).select(:external_session_id)
+    relation.where(external_unique_id: matching)
   end
 
   def with_result_filters(relation, params)

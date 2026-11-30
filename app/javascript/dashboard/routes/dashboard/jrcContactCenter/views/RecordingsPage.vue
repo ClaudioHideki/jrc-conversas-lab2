@@ -7,6 +7,7 @@ import Icon from 'dashboard/components-next/icon/Icon.vue';
 import RecordingDetailsDialog from '../components/RecordingDetailsDialog.vue';
 import RecordingQualitySummary from '../components/RecordingQualitySummary.vue';
 import RecordingReportExport from '../components/RecordingReportExport.vue';
+import RecordingCustomerFilter from '../components/RecordingCustomerFilter.vue';
 import { accountMembershipAccess } from 'dashboard/helper/accountMembershipAccess';
 import AcwRuleTarget from '../components/AcwRuleTarget.vue';
 import { useScopedRecordings } from '../composables/useScopedRecordings';
@@ -284,6 +285,12 @@ const duration = value =>
           class="mt-1 block w-full rounded-lg border border-n-weak bg-n-solid-2 p-2"
         />
       </label>
+      <RecordingCustomerFilter
+        v-if="capabilities.recordings_view === true"
+        v-model="filters.contact_id"
+        :account-id="accountId"
+        :disabled="loading"
+      />
       <div class="min-w-0 text-sm">
         {{ copy('UNIT') }}
         <AcwRuleTarget

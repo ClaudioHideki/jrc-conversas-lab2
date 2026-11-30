@@ -163,6 +163,14 @@ const canEditRoles = computed(
   () => key.value === 'permissions' && props.context.native_links?.role_editor
 );
 const label = name => t(`JRC_CONTACT_CENTER.ADMIN.${name}`);
+const queueStrategyLabels = new Map([
+  ['provider', t('JRC_CONTACT_CENTER.CONFIGURATION_AUDIT.PROVIDER')],
+  ['round_robin', t('JRC_CONTACT_CENTER.CONFIGURATION_AUDIT.ROUND_ROBIN')],
+]);
+const queueStatusLabels = new Map([
+  ['active', label('ACTIVE')],
+  ['inactive', label('INACTIVE')],
+]);
 const invalid = name => invalidAttributes.value.includes(name) || undefined;
 const title = computed(() =>
   ['audit', 'events'].includes(key.value)
@@ -972,6 +980,26 @@ onBeforeUnmount(() => {
                   : row.service_kind
               }}
             </p>
+            <dl
+              v-if="resource === 'queues' && (row.strategy || row.status)"
+              class="mt-1 grid min-w-0 gap-2 text-sm text-n-slate-11 sm:grid-cols-2"
+              data-queue-summary
+            >
+              <div v-if="row.strategy" class="min-w-0">
+                <dt class="font-medium">
+                  {{ t('JRC_CONTACT_CENTER.CONFIGURATION_AUDIT.STRATEGY') }}
+                </dt>
+                <dd class="break-words" data-queue-strategy>
+                  {{ queueStrategyLabels.get(row.strategy) ?? row.strategy }}
+                </dd>
+              </div>
+              <div v-if="row.status" class="min-w-0">
+                <dt class="font-medium">{{ label('STATUS') }}</dt>
+                <dd class="break-words" data-queue-status>
+                  {{ queueStatusLabels.get(row.status) ?? row.status }}
+                </dd>
+              </div>
+            </dl>
             <p v-if="resource === 'extensions'" class="text-sm text-n-slate-11">
               {{
                 label(row.enabled ? 'EXTENSION_ENABLED' : 'EXTENSION_DISABLED')

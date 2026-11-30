@@ -319,7 +319,10 @@ onBeforeUnmount(() => {
                 :to="{
                   name: item.name,
                   params: { accountId },
-                  query: item.query || {},
+                  query:
+                    item.name === 'jrc_contact_center_control_desk'
+                      ? route.query
+                      : item.query || {},
                 }"
                 :data-contact-center-destination="item.key || item.name"
                 class="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-n-slate-11 transition hover:bg-n-alpha-2 hover:text-n-slate-12"

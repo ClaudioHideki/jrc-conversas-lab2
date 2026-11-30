@@ -215,4 +215,49 @@ RSpec.describe 'Native recording metadata CSV with current authority and unchang
     expect(Pabx::Provider).not_to have_received(:new)
     expect(JrcVoiceQuality::SupabaseClient).not_to have_received(:new)
   end
+
+  context 'with the same authorized customer filter as the recording list' do
+    let(:contact) { create(:contact, account: account, master_company: company, name: 'SYNTHETIC exported customer') }
+
+    before do
+      account.enable_features!('jrc_customer_master')
+      role.update!(permissions: role.permissions + ['contact_manage'])
+    end
+
+    it 'exports only explicitly linked calls and keeps an omitted customer filter compatible with the full native scope' do
+      another_record
+      source_call.update!(contact: contact, company: company)
+      criteria = { contact_id: contact.id.to_s }
+      get "/api/v1/accounts/#{account.id}/jrc_contact_center/recordings", headers: headers, params: criteria
+      expect(response).to have_http_status(:ok)
+      selected = response.parsed_body.fetch('items').pluck('id')
+      get path, headers: headers, params: criteria
+      expect(response).to have_http_status(:ok)
+      expect(rows.drop(1).map(&:first)).to eq(selected)
+      expect(selected).to eq([record.id.to_s])
+      get path, headers: headers
+      expect(response).to have_http_status(:ok)
+      expect(CSV.parse(response.body).drop(1).map(&:first)).to contain_exactly(record.id.to_s, another_record.id.to_s)
+    end
+
+    it 'does not export a broader list after directory access is removed' do
+      source_call.update!(contact: contact, company: company)
+      role.update!(permissions: role.permissions - ['contact_manage'])
+      get path, headers: headers, params: { contact_id: contact.id.to_s }
+      expect(response).to have_http_status(:unauthorized)
+      expect(response.headers['X-Content-SHA256']).to be_nil
+      expect(response.body).not_to include(record.external_unique_id)
+      expect(Audited.audit_class.where(auditable: account, action: 'read')).to be_empty
+    end
+
+    it 'rejects an inaccessible customer without generating a successful export receipt' do
+      foreign = create(:contact, account: create(:account))
+      get path, headers: headers, params: { contact_id: foreign.id.to_s }
+      expect(response).to have_http_status(:not_found)
+      expect(response.headers['X-Content-SHA256']).to be_nil
+      expect(Audited.audit_class.where(auditable: account, action: 'read')).to be_empty
+      expect(Pabx::Provider).not_to have_received(:new)
+      expect(JrcVoiceQuality::SupabaseClient).not_to have_received(:new)
+    end
+  end
 end

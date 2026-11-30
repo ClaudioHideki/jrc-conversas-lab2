@@ -44,6 +44,7 @@ const labels = computed(() => ({
   RECORD_NEW: t('JRC_CONTACT_CENTER.AUDIO_FILES.RECORD_NEW'),
   LOADING: t('JRC_CONTACT_CENTER.AUDIO_FILES.LOADING'),
   ERROR: t('JRC_CONTACT_CENTER.AUDIO_FILES.ERROR'),
+  RETRY: t('JRC_CONTACT_CENTER.AUDIO_FOLDERS.RETRY'),
   EMPTY: t('JRC_CONTACT_CENTER.AUDIO_FILES.EMPTY'),
   NO_ACCESS: t('JRC_CONTACT_CENTER.AUDIO_FILES.NO_ACCESS'),
   VERSION: t('JRC_CONTACT_CENTER.AUDIO_FILES.VERSION'),
@@ -185,6 +186,7 @@ const metadataLimits = ref({ max_entries: 0 });
 const selectionPurpose = ref('download');
 const loading = ref(false);
 const error = ref(false);
+const retryAvailable = ref(false);
 const q = ref('');
 const sourceFilter = ref('');
 const purposeFilter = ref('');
@@ -288,6 +290,7 @@ const forget = () => {
   meta.value = { total: 0, pages: 0 };
   maxBytes.value = 0;
   loading.value = false;
+  retryAvailable.value = false;
   historyDialog.value?.close();
   clearHistory();
 };
@@ -361,6 +364,7 @@ const load = async () => {
   maxBytes.value = 0;
   loading.value = false;
   error.value = false;
+  retryAvailable.value = false;
   if (!canManage.value) return;
   loading.value = true;
   try {
@@ -402,7 +406,10 @@ const load = async () => {
   } catch (failure) {
     if (version === generation) {
       if ([401, 403, 404].includes(failure?.response?.status)) denied();
-      else error.value = true;
+      else {
+        error.value = true;
+        retryAvailable.value = true;
+      }
     }
   } finally {
     if (version === generation) loading.value = false;
@@ -441,6 +448,17 @@ const {
   reviewed,
   canSave,
 } = editor;
+const retry = () => {
+  if (
+    !retryAvailable.value ||
+    !canManage.value ||
+    loading.value ||
+    opening.value ||
+    saving.value
+  )
+    return;
+  load();
+};
 const revision = editor.revision;
 const folderLoading = ref(false);
 const sourceMethod = ref('upload');
@@ -794,9 +812,23 @@ onBeforeUnmount(() => {
     >
       {{ label('LOADING') }}
     </p>
-    <p v-else-if="error" role="alert" class="text-sm text-n-ruby-11">
-      {{ label('ERROR') }}
-    </p>
+    <div
+      v-else-if="error"
+      role="alert"
+      class="space-y-2 text-sm text-n-ruby-11"
+    >
+      <p>{{ label('ERROR') }}</p>
+      <button
+        v-if="retryAvailable"
+        type="button"
+        data-retry-audio-assets
+        :disabled="loading || opening || saving"
+        class="rounded-lg border border-n-blue-6 px-3 py-2 text-n-blue-11 disabled:opacity-40"
+        @click="retry"
+      >
+        {{ label('RETRY') }}
+      </button>
+    </div>
     <p v-else-if="!items.length" class="text-sm text-n-slate-11">
       {{ label('EMPTY') }}
     </p>

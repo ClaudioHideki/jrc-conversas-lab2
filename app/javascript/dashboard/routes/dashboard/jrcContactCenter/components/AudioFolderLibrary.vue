@@ -34,6 +34,7 @@ const labels = computed(() => ({
   UP: t('JRC_CONTACT_CENTER.AUDIO_FOLDERS.UP'),
   LOADING: t('JRC_CONTACT_CENTER.AUDIO_FOLDERS.LOADING'),
   ERROR: t('JRC_CONTACT_CENTER.AUDIO_FOLDERS.ERROR'),
+  RETRY: t('JRC_CONTACT_CENTER.AUDIO_FOLDERS.RETRY'),
   EMPTY: t('JRC_CONTACT_CENTER.AUDIO_FOLDERS.EMPTY'),
   EDIT: t('JRC_CONTACT_CENTER.AUDIO_FOLDERS.EDIT'),
   PAGINATION: t('JRC_CONTACT_CENTER.AUDIO_FOLDERS.PAGINATION'),
@@ -79,6 +80,7 @@ const paginationLabel = computed(
 );
 const loading = ref(false);
 const error = ref(false);
+const retryAvailable = ref(false);
 const opening = ref(false);
 const saving = ref(false);
 const saveError = ref(false);
@@ -161,12 +163,14 @@ clearDeniedContext = () => {
   saving.value = false;
   parentLoading.value = false;
   error.value = true;
+  retryAvailable.value = false;
 };
 const load = async () => {
   generation += 1;
   const version = generation;
   forgetPrivateRecords();
   error.value = false;
+  retryAvailable.value = false;
   loading.value = false;
   if (!canManage.value) return;
   loading.value = true;
@@ -191,11 +195,29 @@ const load = async () => {
     items.value = response.data.items;
     meta.value = response.data.meta;
     currentFolder.value = parent?.data.item || null;
-  } catch {
-    if (version === generation) error.value = true;
+  } catch (failure) {
+    if (version === generation) {
+      if ([401, 403, 404].includes(failure?.response?.status))
+        clearDeniedContext();
+      else {
+        error.value = true;
+        retryAvailable.value = true;
+      }
+    }
   } finally {
     if (version === generation) loading.value = false;
   }
+};
+const retry = () => {
+  if (
+    !retryAvailable.value ||
+    !canManage.value ||
+    loading.value ||
+    opening.value ||
+    saving.value
+  )
+    return;
+  load();
 };
 const loadParents = async () => {
   parentGeneration += 1;
@@ -487,9 +509,23 @@ onBeforeUnmount(() => {
         >
           {{ label('LOADING') }}
         </p>
-        <p v-else-if="error" role="alert" class="text-sm text-n-ruby-11">
-          {{ label('ERROR') }}
-        </p>
+        <div
+          v-else-if="error"
+          role="alert"
+          class="space-y-2 text-sm text-n-ruby-11"
+        >
+          <p>{{ label('ERROR') }}</p>
+          <button
+            v-if="retryAvailable && canManage"
+            type="button"
+            data-retry-audio-folders
+            :disabled="loading || opening || saving"
+            class="rounded-lg border border-n-blue-6 px-3 py-2 text-n-blue-11 disabled:opacity-40"
+            @click="retry"
+          >
+            {{ label('RETRY') }}
+          </button>
+        </div>
         <p
           v-else-if="canManage && !items.length"
           class="text-sm text-n-slate-11"

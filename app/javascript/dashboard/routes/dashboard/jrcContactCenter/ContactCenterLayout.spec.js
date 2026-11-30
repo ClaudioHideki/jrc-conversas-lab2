@@ -227,6 +227,63 @@ it('links to the existing authorized recording page and quality query rather tha
     wrapper.findAll('[data-contact-center-destination="quality"]')
   ).toHaveLength(1);
 });
+it.each([
+  'jrc_contact_center_recordings',
+  'jrc_contact_center_ivr',
+  'jrc_contact_center_pabx',
+])('preserves the Control Desk query when returning from %s', async name => {
+  API.context.mockResolvedValueOnce(response({ configure: true }));
+  mocks.route.name = name;
+  mocks.route.query = {
+    queues_tab: 'teams',
+    teams_q: 'SYNTHETIC support',
+    teams_page: '2',
+    teams_status: 'active',
+    audio_unit: '12',
+  };
+  const wrapper = render();
+  await flushPromises();
+  expect(
+    wrapper
+      .getComponent(
+        '[data-contact-center-destination="jrc_contact_center_control_desk"]'
+      )
+      .props('to')
+  ).toEqual({
+    name: 'jrc_contact_center_control_desk',
+    params: { accountId: '1' },
+    query: mocks.route.query,
+  });
+});
+it('keeps other destinations independent of the preserved Control Desk filters', async () => {
+  API.context.mockResolvedValueOnce(
+    response({
+      configure: true,
+      recordings_view: true,
+      recordings_listen: true,
+    })
+  );
+  mocks.route.name = 'jrc_contact_center_admin_section';
+  mocks.route.query = {
+    queues_tab: 'teams',
+    teams_q: 'SYNTHETIC support',
+    recordings_mode: 'quality',
+  };
+  const wrapper = render();
+  await flushPromises();
+  const target = name =>
+    wrapper
+      .getComponent(`[data-contact-center-destination="${name}"]`)
+      .props('to');
+  expect(target('quality')).toEqual({
+    name: 'jrc_contact_center_recordings',
+    params: { accountId: '1' },
+    query: { recordings_mode: 'quality' },
+  });
+  expect(target('jrc_contact_center_recordings').query).toEqual({});
+  expect(target('jrc_contact_center_ivr').query).toEqual({});
+  expect(target('jrc_contact_center_cockpit').query).toEqual({});
+});
 it('identifies the active recording mode without marking both same-route links as the current page', async () => {
   API.context.mockResolvedValueOnce(
     response({ recordings_view: true, recordings_listen: true })

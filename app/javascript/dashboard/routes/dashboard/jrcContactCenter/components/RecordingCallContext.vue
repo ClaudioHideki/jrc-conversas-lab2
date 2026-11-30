@@ -49,6 +49,7 @@ const text = key => labels.value[key];
 const call = ref(null);
 const loading = ref(false);
 const error = ref('');
+const recordsRevision = ref(0);
 let generation = 0;
 const customer = computed(() => call.value?.customer);
 const linked = computed(() => {
@@ -191,6 +192,7 @@ onBeforeUnmount(() => {
         :call-session-id="callSessionId"
         :call-id="callId"
         :enabled="operationalContextAllowed"
+        :revision="recordsRevision"
       />
       <RecordingTicketAction
         v-if="linked && recordingId"
@@ -211,6 +213,7 @@ onBeforeUnmount(() => {
         :call-id="callId"
         :contact-id="call.contact_id"
         :enabled="operationalContextAllowed"
+        @changed="recordsRevision += 1"
       />
       <p class="text-xs text-n-slate-11">{{ text('NATIVE_MASTER_LIMIT') }}</p>
     </template>

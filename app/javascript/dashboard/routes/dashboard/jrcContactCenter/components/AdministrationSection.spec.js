@@ -599,6 +599,122 @@ describe('administrative workflow', () => {
     expect(wrapper.get('legend').classes()).toContain('text-n-slate-12');
   });
 
+  it.each([
+    ['provider', 'active', 'PROVIDER', 'ACTIVE'],
+    ['round_robin', 'inactive', 'ROUND_ROBIN', 'INACTIVE'],
+  ])(
+    'shows the authorized queue strategy %s and local status %s without provider confirmation',
+    async (strategy, status, strategyLabel, statusLabel) => {
+      mocks.route.query = {
+        queues_q: 'SYNTHETIC scoped',
+        queues_status: status,
+        queues_page: 2,
+      };
+      API.queues.mockResolvedValueOnce({
+        data: {
+          items: [
+            {
+              id: 12,
+              name: 'SYNTHETIC scoped queue',
+              code: 'QUEUE',
+              unit_name: 'Authorized unit',
+              service_kind: 'voice',
+              strategy,
+              status,
+            },
+          ],
+        },
+      });
+      const wrapper = mountSection('queues');
+      await flushPromises();
+      const row = wrapper.get('[data-resource-id="12"]');
+      expect(row.get('[data-queue-strategy]').text()).toBe(
+        `JRC_CONTACT_CENTER.CONFIGURATION_AUDIT.${strategyLabel}`
+      );
+      expect(row.get('[data-queue-status]').text()).toBe(
+        `JRC_CONTACT_CENTER.ADMIN.${statusLabel}`
+      );
+      expect(row.text()).toContain('Authorized unit');
+      expect(row.text()).toContain('JRC_CONTACT_CENTER.ADMIN.VOICE');
+      expect(wrapper.text()).toContain('JRC_CONTACT_CENTER.ADMIN.LOCAL_ONLY');
+      expect(wrapper.find('[data-publish]').exists()).toBe(false);
+      expect(API.queues).toHaveBeenCalledWith('1', {
+        page: 2,
+        per_page: 20,
+        q: 'SYNTHETIC scoped',
+        status,
+      });
+      expect(API.queueMemberships).not.toHaveBeenCalled();
+      expect(API.saveQueue).not.toHaveBeenCalled();
+    }
+  );
+
+  it('preserves unfamiliar queue values as escaped text instead of inferring a strategy or applied state', async () => {
+    API.queues.mockResolvedValueOnce({
+      data: {
+        items: [
+          {
+            id: 12,
+            name: 'SYNTHETIC scoped queue',
+            strategy: 'SYNTHETIC <future-strategy>',
+            status: 'SYNTHETIC <future-status>',
+          },
+        ],
+      },
+    });
+    const wrapper = mountSection('queues');
+    await flushPromises();
+    const summary = wrapper.get('[data-queue-summary]');
+    expect(summary.get('[data-queue-strategy]').text()).toBe(
+      'SYNTHETIC <future-strategy>'
+    );
+    expect(summary.get('[data-queue-status]').text()).toBe(
+      'SYNTHETIC <future-status>'
+    );
+    expect(summary.find('future-strategy, future-status').exists()).toBe(false);
+    expect(summary.text()).not.toContain(
+      'JRC_CONTACT_CENTER.CONFIGURATION_AUDIT.ROUND_ROBIN'
+    );
+    expect(summary.text()).not.toContain('JRC_CONTACT_CENTER.ADMIN.ACTIVE');
+    expect(API.saveQueue).not.toHaveBeenCalled();
+  });
+
+  it('does not manufacture a strategy or status when the queue response omits them', async () => {
+    API.queues.mockResolvedValueOnce({
+      data: {
+        items: [
+          { id: 12, name: 'SYNTHETIC missing metadata' },
+          {
+            id: 13,
+            name: 'SYNTHETIC empty metadata',
+            strategy: null,
+            status: null,
+          },
+        ],
+      },
+    });
+    const wrapper = mountSection('queues');
+    await flushPromises();
+    expect(wrapper.findAll('[data-resource-row]')).toHaveLength(2);
+    expect(wrapper.find('[data-queue-summary]').exists()).toBe(false);
+    expect(API.queueMemberships).not.toHaveBeenCalled();
+  });
+
+  it('keeps queue metadata out of other resource summaries', async () => {
+    API.units.mockResolvedValueOnce({
+      data: {
+        items: [{ id: 1, name: 'SYNTHETIC unit', status: 'active' }],
+        meta: { page: 1, pages: 1, total: 1 },
+      },
+    });
+    const wrapper = mountSection('general');
+    await flushPromises();
+    expect(wrapper.get('[data-resource-id="1"]').text()).toContain(
+      'SYNTHETIC unit'
+    );
+    expect(wrapper.find('[data-queue-summary]').exists()).toBe(false);
+  });
+
   it('preserves a non-voice queue channel while editing its name', async () => {
     API.queues.mockResolvedValue({
       data: {
@@ -1197,4 +1313,59 @@ describe('native administrative counter errors remain independent from panel acc
     expect(wrapper.get('[data-card="queues"] .text-xl').text()).toBe('0');
     expect(wrapper.get('[data-card="general"] .text-xl').text()).toBe('3');
   });
+
+  it('shows the server observation time separately from the provider synchronization time', async () => {
+    const value = panel(0);
+    value.data.observed_at = '2026-11-30T12:30:00Z';
+    value.data.provider.last_sync_at = '2026-11-29T10:00:00Z';
+    API.administration.mockReset().mockResolvedValue(value);
+    const wrapper = mountOverview();
+    await flushPromises();
+    const observed = wrapper.get('[data-admin-observed-at]');
+    expect(observed.text()).toContain(
+      'JRC_CONTACT_CENTER.NATIVE_PABX.OBSERVED_UTC'
+    );
+    expect(observed.get('time').attributes('datetime')).toBe(
+      '2026-11-30T12:30:00.000Z'
+    );
+    expect(observed.text()).not.toContain(value.data.provider.last_sync_at);
+    expect(wrapper.text()).toContain(value.data.provider.last_sync_at);
+  });
+
+  it('removes the previous observation when refresh fails and shows the next successful reading', async () => {
+    const initial = panel(3);
+    initial.data.observed_at = '2026-11-30T12:30:00Z';
+    const refreshed = panel(0);
+    refreshed.data.observed_at = '2026-11-30T12:35:00Z';
+    API.administration
+      .mockReset()
+      .mockResolvedValueOnce(initial)
+      .mockRejectedValueOnce(new Error('Synthetic read failure'))
+      .mockResolvedValueOnce(refreshed);
+    const wrapper = mountOverview();
+    await flushPromises();
+    expect(wrapper.find('[data-admin-observed-at]').exists()).toBe(true);
+    await wrapper.get('button').trigger('click');
+    await flushPromises();
+    expect(wrapper.find('[data-admin-observed-at]').exists()).toBe(false);
+    expect(wrapper.find('[data-card="queues"]').exists()).toBe(false);
+    await wrapper.get('button').trigger('click');
+    await flushPromises();
+    expect(wrapper.get('[data-admin-observed-at] time').text()).toBe(
+      '2026-11-30T12:35:00.000Z'
+    );
+  });
+
+  it.each([null, '', 'invalid-time'])(
+    'does not manufacture an observation time for %s',
+    async observedAt => {
+      const value = panel(0);
+      value.data.observed_at = observedAt;
+      API.administration.mockReset().mockResolvedValue(value);
+      const wrapper = mountOverview();
+      await flushPromises();
+      expect(wrapper.find('[data-admin-observed-at]').exists()).toBe(false);
+      expect(wrapper.get('[data-card="queues"] .text-xl').text()).toBe('0');
+    }
+  );
 });

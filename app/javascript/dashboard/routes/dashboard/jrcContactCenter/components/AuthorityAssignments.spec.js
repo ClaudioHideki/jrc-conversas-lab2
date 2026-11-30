@@ -234,6 +234,245 @@ describe('native subject authorizations', () => {
     expect(wrapper.emitted('changed')).toHaveLength(1);
   });
 
+  it('shows individual grants being added and removed without treating inherited rights as changes', async () => {
+    const saved = source({
+      allowed: [
+        'jrc_contact_center_view',
+        'jrc_contact_center_recordings_listen',
+      ],
+      inherited: ['jrc_contact_center_monitor'],
+      effective: ['jrc_contact_center_view'],
+    });
+    API.configurationRecord.mockResolvedValueOnce({ data: { item: saved } });
+    const wrapper = setup();
+    await flushPromises();
+    await wrapper.get('[data-edit-authority="9"]').trigger('click');
+    await flushPromises();
+    expect(wrapper.find('[data-authority-unchanged]').exists()).toBe(true);
+    await wrapper
+      .get('[data-allow="jrc_contact_center_recordings_listen"]')
+      .setValue(false);
+    await wrapper
+      .get('[data-allow="jrc_contact_center_reports"]')
+      .setValue(true);
+    const added = wrapper.get(
+      '[data-authority-change="allowed:jrc_contact_center_reports"]'
+    );
+    const removed = wrapper.get(
+      '[data-authority-change="allowed:jrc_contact_center_recordings_listen"]'
+    );
+    expect(added.text()).toContain('JRC_CONTACT_CENTER.ACCESS.ALLOWED');
+    expect(added.get('[data-authority-before]').text()).toBe(
+      'JRC_CONTACT_CENTER.CONFIGURATION_AUDIT.NO'
+    );
+    expect(added.get('[data-authority-after]').text()).toBe(
+      'JRC_CONTACT_CENTER.CONFIGURATION_AUDIT.YES'
+    );
+    expect(removed.get('[data-authority-before]').text()).toBe(
+      'JRC_CONTACT_CENTER.CONFIGURATION_AUDIT.YES'
+    );
+    expect(removed.get('[data-authority-after]').text()).toBe(
+      'JRC_CONTACT_CENTER.CONFIGURATION_AUDIT.NO'
+    );
+    expect(wrapper.findAll('[data-authority-change]')).toHaveLength(2);
+    expect(saved.allowed).toEqual([
+      'jrc_contact_center_view',
+      'jrc_contact_center_recordings_listen',
+    ]);
+    await wrapper.get('[data-review-authority]').setValue(true);
+    expect(wrapper.get('[data-submit]').element.disabled).toBe(false);
+    expect(API.saveAccessAuthorization).not.toHaveBeenCalled();
+  });
+
+  it('identifies added and removed individual denials separately from grants', async () => {
+    API.configurationRecord.mockResolvedValueOnce({
+      data: {
+        item: source({ denied: ['jrc_contact_center_recordings_download'] }),
+      },
+    });
+    const wrapper = setup();
+    await flushPromises();
+    await wrapper.get('[data-edit-authority="9"]').trigger('click');
+    await flushPromises();
+    await wrapper
+      .get('[data-deny="jrc_contact_center_recordings_download"]')
+      .setValue(false);
+    await wrapper
+      .get('[data-deny="jrc_contact_center_publish"]')
+      .setValue(true);
+    const added = wrapper.get(
+      '[data-authority-change="denied:jrc_contact_center_publish"]'
+    );
+    const removed = wrapper.get(
+      '[data-authority-change="denied:jrc_contact_center_recordings_download"]'
+    );
+    expect(added.text()).toContain('JRC_CONTACT_CENTER.ACCESS.DENIED');
+    expect(added.get('[data-authority-before]').text()).toBe(
+      'JRC_CONTACT_CENTER.CONFIGURATION_AUDIT.NO'
+    );
+    expect(added.get('[data-authority-after]').text()).toBe(
+      'JRC_CONTACT_CENTER.CONFIGURATION_AUDIT.YES'
+    );
+    expect(removed.get('[data-authority-before]').text()).toBe(
+      'JRC_CONTACT_CENTER.CONFIGURATION_AUDIT.YES'
+    );
+    expect(removed.get('[data-authority-after]').text()).toBe(
+      'JRC_CONTACT_CENTER.CONFIGURATION_AUDIT.NO'
+    );
+    expect(wrapper.find('[data-authority-change^="allowed:"]').exists()).toBe(
+      false
+    );
+    expect(API.saveAccessAuthorization).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [false, 'PENDING', 'ELIGIBLE'],
+    [true, 'ELIGIBLE', 'PENDING'],
+  ])(
+    'shows the change from eligible=%s before confirmation',
+    async (eligible, before, after) => {
+      API.configurationRecord.mockResolvedValueOnce({
+        data: { item: source({ eligible }) },
+      });
+      const wrapper = setup();
+      await flushPromises();
+      await wrapper.get('[data-edit-authority="9"]').trigger('click');
+      await flushPromises();
+      await wrapper.get('[data-user-eligible]').setValue(!eligible);
+      const change = wrapper.get('[data-authority-change="eligible"]');
+      expect(change.get('[data-authority-before]').text()).toBe(
+        `JRC_CONTACT_CENTER.ACCESS.${before}`
+      );
+      expect(change.get('[data-authority-after]').text()).toBe(
+        `JRC_CONTACT_CENTER.ACCESS.${after}`
+      );
+      expect(wrapper.get('[data-submit]').element.disabled).toBe(true);
+      await wrapper.get('[data-review-authority]').setValue(true);
+      expect(API.saveAccessAuthorization).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each([
+    [true, 'TEAM_ACTIVE', 'TEAM_INACTIVE'],
+    [false, 'TEAM_INACTIVE', 'TEAM_ACTIVE'],
+  ])(
+    'reviews a team source changing from active=%s without changing its grants',
+    async (active, before, after) => {
+      API.configurationRecord.mockResolvedValueOnce({
+        data: {
+          item: source({ active, allowed: ['jrc_contact_center_monitor'] }),
+        },
+      });
+      const wrapper = setup('teams');
+      await flushPromises();
+      await wrapper.get('[data-edit-authority="9"]').trigger('click');
+      await flushPromises();
+      await wrapper.get('[data-team-source-active]').setValue(!active);
+      const change = wrapper.get('[data-authority-change="active"]');
+      expect(change.get('[data-authority-before]').text()).toBe(
+        `JRC_CONTACT_CENTER.ACCESS.${before}`
+      );
+      expect(change.get('[data-authority-after]').text()).toBe(
+        `JRC_CONTACT_CENTER.ACCESS.${after}`
+      );
+      expect(wrapper.findAll('[data-authority-change]')).toHaveLength(1);
+      expect(wrapper.find('[data-user-eligible]').exists()).toBe(false);
+      expect(
+        wrapper.get('[data-allow="jrc_contact_center_monitor"]').element.checked
+      ).toBe(true);
+      await wrapper.get('[data-review-authority]').setValue(true);
+      expect(API.saveAccessAuthorization).not.toHaveBeenCalled();
+    }
+  );
+
+  it('removes reverted changes from the review and invalidates its confirmation', async () => {
+    const wrapper = setup();
+    await flushPromises();
+    await wrapper.get('[data-edit-authority="9"]').trigger('click');
+    await flushPromises();
+    await wrapper
+      .get('[data-allow="jrc_contact_center_monitor"]')
+      .setValue(true);
+    await wrapper.get('[data-review-authority]').setValue(true);
+    await wrapper
+      .get('[data-allow="jrc_contact_center_monitor"]')
+      .setValue(false);
+    expect(wrapper.findAll('[data-authority-change]')).toHaveLength(0);
+    expect(wrapper.get('[data-authority-unchanged]').text()).toBe(
+      'JRC_CONTACT_CENTER.ADMIN.ROLE_REVIEW_UNCHANGED'
+    );
+    expect(wrapper.get('[data-review-authority]').element.checked).toBe(false);
+    expect(wrapper.get('[data-submit]').element.disabled).toBe(true);
+    expect(API.saveAccessAuthorization).not.toHaveBeenCalled();
+  });
+
+  it('compares the retained draft against the current server state after a revision conflict', async () => {
+    API.configurationRecord
+      .mockResolvedValueOnce({
+        data: { item: source({ allowed: ['jrc_contact_center_view'] }) },
+      })
+      .mockResolvedValueOnce({
+        data: {
+          item: source({
+            revision: 'b'.repeat(64),
+            allowed: [
+              'jrc_contact_center_monitor',
+              'jrc_contact_center_reports',
+            ],
+          }),
+        },
+      });
+    API.saveAccessAuthorization.mockRejectedValueOnce({
+      response: { data: { error: 'stale_configuration_revision' } },
+    });
+    const wrapper = setup();
+    await flushPromises();
+    await wrapper.get('[data-edit-authority="9"]').trigger('click');
+    await flushPromises();
+    await wrapper
+      .get('[data-allow="jrc_contact_center_monitor"]')
+      .setValue(true);
+    await wrapper.get('[data-review-authority]').setValue(true);
+    await wrapper.get('[data-submit]').trigger('submit');
+    await flushPromises();
+    await wrapper.get('[data-configuration-conflict] button').trigger('click');
+    await flushPromises();
+    expect(
+      wrapper
+        .get('[data-authority-change="allowed:jrc_contact_center_view"]')
+        .get('[data-authority-before]')
+        .text()
+    ).toBe('JRC_CONTACT_CENTER.CONFIGURATION_AUDIT.NO');
+    expect(
+      wrapper
+        .get('[data-authority-change="allowed:jrc_contact_center_reports"]')
+        .get('[data-authority-after]')
+        .text()
+    ).toBe('JRC_CONTACT_CENTER.CONFIGURATION_AUDIT.NO');
+    expect(
+      wrapper
+        .find('[data-authority-change="allowed:jrc_contact_center_monitor"]')
+        .exists()
+    ).toBe(false);
+    expect(
+      wrapper.get('[data-allow="jrc_contact_center_view"]').element.checked
+    ).toBe(true);
+    expect(wrapper.get('[data-submit]').element.disabled).toBe(true);
+    await wrapper.get('[data-configuration-review]').setValue(true);
+    await wrapper.get('[data-review-authority]').setValue(true);
+    expect(API.saveAccessAuthorization).toHaveBeenCalledTimes(1);
+    await wrapper.get('[data-submit]').trigger('submit');
+    await flushPromises();
+    expect(API.saveAccessAuthorization.mock.calls[1][3]).toEqual({
+      eligible: false,
+      allowed: ['jrc_contact_center_view', 'jrc_contact_center_monitor'],
+      denied: [],
+    });
+    expect(API.saveAccessAuthorization.mock.calls[1][4]).toEqual({
+      expected_revision: 'b'.repeat(64),
+    });
+  });
+
   it('invalidates the review when the draft changes and retains independent denials', async () => {
     const wrapper = setup();
     await flushPromises();

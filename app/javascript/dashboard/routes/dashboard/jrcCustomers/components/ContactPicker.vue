@@ -24,6 +24,17 @@ const busy = ref(false);
 let timer;
 let generation = 0;
 let selectedGeneration = 0;
+const handleFailure = failure => {
+  if ([401, 403, 404].includes(failure?.response?.status)) {
+    generation += 1;
+    selectedGeneration += 1;
+    clearTimeout(timer);
+    selected.value = null;
+    results.value = [];
+    busy.value = false;
+  }
+  error.value = errorMessage(failure);
+};
 const search = async () => {
   if (props.disabled || (enabled.value && !canAccess.value)) return;
   generation += 1;
@@ -40,7 +51,7 @@ const search = async () => {
       : await ContactsAPI.search(query.value, 1);
     if (version === generation) results.value = data.payload || [];
   } catch (err) {
-    if (version === generation) error.value = errorMessage(err);
+    if (version === generation) handleFailure(err);
   } finally {
     if (version === generation) busy.value = false;
   }
@@ -92,7 +103,7 @@ watch(
       }
       selected.value = contact;
     } catch (err) {
-      if (version === selectedGeneration) error.value = errorMessage(err);
+      if (version === selectedGeneration) handleFailure(err);
     }
   },
   { immediate: true }

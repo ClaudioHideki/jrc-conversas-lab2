@@ -315,4 +315,53 @@ RSpec.describe 'Control Desk complete scoped original quality report', :pabx, ty
       expect(response.parsed_body).not_to have_key('quality_summary')
     end
   end
+
+  context 'with a current authorized customer filter' do
+    let(:contact) { create(:contact, account: account, master_company: company, name: 'SYNTHETIC quality customer') }
+
+    before do
+      account.enable_features!('jrc_customer_master')
+      role.update!(permissions: role.permissions + ['contact_manage'])
+      source_call.update!(contact: contact, company: company)
+    end
+
+    it 'uses the exact linked customer cohort for rows, denominators and the existing sentiment selector' do
+      other = another_record('unlinked')
+      other_call = JrcContactCenter::CallSession.find_by!(account: account, external_session_id: other.external_unique_id)
+      other_call.update!(contact_id: nil, company_id: nil)
+      metric_rows[other.external_unique_id] = metric_row(other.external_unique_id, sentiment: 'negativo', score: 80)
+      get path, headers: headers, params: { contact_id: contact.id.to_s, sentiment: 'positivo' }
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body.fetch('items').pluck('id')).to eq([record.id.to_s])
+      expect(response.parsed_body.fetch('quality_summary')).to include(
+        'universe' => 1, 'analyzed' => 1, 'counts' => { 'positivo' => 1, 'neutro' => 0, 'negativo' => 0 },
+        'percentages' => { 'positivo' => 100.0, 'neutro' => 0.0, 'negativo' => 0.0 }
+      )
+      expect(metric_reader).to have_received(:call).with(account_id: account.id, call_ids: [record.external_unique_id],
+                                                         observed_before: a_kind_of(Time))
+    end
+
+    it 'withdraws metrics and table when directory permission is revoked during analysis I/O' do
+      allow(metric_reader).to receive(:call) do
+        role.update!(permissions: role.permissions - ['contact_manage'])
+        metric_rows
+      end
+      get path, headers: headers, params: { contact_id: contact.id.to_s }
+      expect(response).to have_http_status(:unauthorized)
+      expect(response.parsed_body).not_to have_key('quality_summary')
+      expect(response.parsed_body).not_to have_key('items')
+    end
+
+    it 'withdraws the report when the selected customer leaves current directory coverage during analysis I/O' do
+      hidden_company = account.master_companies.create!(name: 'SYNTHETIC changed customer coverage', relationship_type: 'internal')
+      allow(metric_reader).to receive(:call) do
+        contact.update!(master_company: hidden_company)
+        metric_rows
+      end
+      get path, headers: headers, params: { contact_id: contact.id.to_s }
+      expect(response).to have_http_status(:not_found)
+      expect(response.parsed_body).not_to have_key('quality_summary')
+      expect(response.parsed_body).not_to have_key('items')
+    end
+  end
 end

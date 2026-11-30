@@ -31,6 +31,14 @@ const router = useRouter();
 const label = key => t(`JRC_CONTACT_CENTER.ACCESS.${key}`);
 const permissionLabel = key =>
   t(`CUSTOM_ROLE.PERMISSIONS.${key.toUpperCase()}`);
+const reviewText = {
+  title: t('JRC_CONTACT_CENTER.ADMIN.ROLE_REVIEW_TITLE'),
+  unchanged: t('JRC_CONTACT_CENTER.ADMIN.ROLE_REVIEW_UNCHANGED'),
+  server: t('JRC_CONTACT_CENTER.CONFIGURATION_REVISION.SERVER'),
+  draft: t('JRC_CONTACT_CENTER.CONFIGURATION_REVISION.DRAFT'),
+  yes: t('JRC_CONTACT_CENTER.CONFIGURATION_AUDIT.YES'),
+  no: t('JRC_CONTACT_CENTER.CONFIGURATION_AUDIT.NO'),
+};
 const resource = computed(() => `access_${props.subjectType}`);
 const users = computed(() => props.subjectType === 'users');
 const teamIdentity = row => {
@@ -79,6 +87,55 @@ const revision = useConfigurationRevision({
   accountId: computed(() => props.accountId),
   resource,
   draft,
+});
+const reviewChanges = computed(() => {
+  const source = revision.state.latest || selected.value;
+  if (!source) return [];
+  const fields = users.value ? ['allowed', 'denied'] : ['allowed'];
+  const changes = fields.flatMap(field => {
+    const previous = source[field] || [];
+    const next = draft.value[field];
+    const changed = [
+      ...next.filter(permission => !previous.includes(permission)),
+      ...previous.filter(permission => !next.includes(permission)),
+    ];
+    const origin = {
+      allowed: users.value ? 'ALLOWED' : 'TEAM_ALLOWED',
+      denied: 'DENIED',
+    }[field];
+    return changed.map(permission => ({
+      key: `${field}:${permission}`,
+      label: `${label(origin)} · ${permissionLabel(permission)}`,
+      before: previous.includes(permission) ? reviewText.yes : reviewText.no,
+      after: next.includes(permission) ? reviewText.yes : reviewText.no,
+    }));
+  });
+  const state = users.value
+    ? {
+        key: 'eligible',
+        label: label('ELIGIBILITY'),
+        before: source.eligible,
+        after: draft.value.eligible,
+        enabled: 'ELIGIBLE',
+        disabled: 'PENDING',
+      }
+    : {
+        key: 'active',
+        label: label('TEAM_STATUS'),
+        before: source.active !== false,
+        after: draft.value.active,
+        enabled: 'TEAM_ACTIVE',
+        disabled: 'TEAM_INACTIVE',
+      };
+  if (state.before !== state.after) {
+    changes.unshift({
+      key: state.key,
+      label: state.label,
+      before: label(state.before ? state.enabled : state.disabled),
+      after: label(state.after ? state.enabled : state.disabled),
+    });
+  }
+  return changes;
 });
 const canSave = computed(
   () =>
@@ -493,6 +550,37 @@ onBeforeUnmount(() => {
           </div>
         </fieldset>
         <p class="text-sm text-n-slate-11">{{ label('SERVER_VALIDATES') }}</p>
+        <section
+          class="min-w-0 space-y-3 rounded-xl border border-n-blue-6 bg-n-blue-2 p-3 text-sm"
+          data-authority-review
+        >
+          <h4 class="font-semibold">{{ reviewText.title }}</h4>
+          <ul v-if="reviewChanges.length" class="space-y-3">
+            <li
+              v-for="change in reviewChanges"
+              :key="change.key"
+              class="min-w-0"
+              :data-authority-change="change.key"
+            >
+              <p class="break-words font-medium">{{ change.label }}</p>
+              <dl class="mt-2 grid min-w-0 gap-3 sm:grid-cols-2">
+                <div class="min-w-0">
+                  <dt class="text-n-slate-11">{{ reviewText.server }}</dt>
+                  <dd class="break-words" data-authority-before>
+                    {{ change.before }}
+                  </dd>
+                </div>
+                <div class="min-w-0">
+                  <dt class="text-n-slate-11">{{ reviewText.draft }}</dt>
+                  <dd class="break-words" data-authority-after>
+                    {{ change.after }}
+                  </dd>
+                </div>
+              </dl>
+            </li>
+          </ul>
+          <p v-else data-authority-unchanged>{{ reviewText.unchanged }}</p>
+        </section>
         <label
           class="flex items-start gap-2 rounded-lg border border-n-blue-6 p-3 text-sm"
         >

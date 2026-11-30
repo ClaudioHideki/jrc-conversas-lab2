@@ -22,6 +22,93 @@ beforeEach(() => {
   });
 });
 describe('company voice tabulation policy', () => {
+  it('recovers a failed initial read explicitly without writing policy or duplicating the retry', async () => {
+    API.acwPolicy.mockRejectedValueOnce({ response: { status: 503 } });
+    const wrapper = mount(AcwPolicyEditor, { props: { accountId: 1 } });
+    await flushPromises();
+    expect(wrapper.find('form').exists()).toBe(false);
+    expect(wrapper.get('[role="alert"]').exists()).toBe(true);
+    const retry = wrapper.get('[data-retry-acw-policy]');
+    await Promise.all([retry.trigger('click'), retry.trigger('click')]);
+    await flushPromises();
+    expect(API.acwPolicy).toHaveBeenCalledTimes(2);
+    expect(API.acwPolicy).toHaveBeenLastCalledWith(1);
+    expect(API.updateAcwPolicy).not.toHaveBeenCalled();
+    expect(
+      wrapper.findAll('input[type="number"]').map(input => input.element.value)
+    ).toEqual(['180', '180']);
+    expect(wrapper.find('[data-retry-acw-policy]').exists()).toBe(false);
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false);
+  });
+
+  it('removes read recovery when the retry reports revoked access', async () => {
+    API.acwPolicy.mockRejectedValueOnce({ response: { status: 503 } });
+    API.acwPolicy.mockRejectedValueOnce({ response: { status: 403 } });
+    const wrapper = mount(AcwPolicyEditor, { props: { accountId: 1 } });
+    await flushPromises();
+    await wrapper.get('[data-retry-acw-policy]').trigger('click');
+    await flushPromises();
+    expect(wrapper.find('[data-retry-acw-policy]').exists()).toBe(false);
+    expect(wrapper.find('form').exists()).toBe(false);
+    expect(wrapper.get('[role="alert"]').exists()).toBe(true);
+    expect(API.updateAcwPolicy).not.toHaveBeenCalled();
+  });
+
+  it('ignores an old retry response after changing account and saves only the current account policy', async () => {
+    let finish;
+    API.acwPolicy.mockRejectedValueOnce({ response: { status: 503 } });
+    API.acwPolicy.mockImplementationOnce(
+      () =>
+        new Promise(resolve => {
+          finish = resolve;
+        })
+    );
+    API.acwPolicy.mockResolvedValueOnce({
+      data: {
+        item: { limits: { voice: 300, whatsapp: 240 }, voice_required: false },
+      },
+    });
+    const wrapper = mount(AcwPolicyEditor, { props: { accountId: 1 } });
+    await flushPromises();
+    await wrapper.get('[data-retry-acw-policy]').trigger('click');
+    await wrapper.setProps({ accountId: 2 });
+    await flushPromises();
+    finish({
+      data: {
+        item: { limits: { voice: 120, whatsapp: 120 }, voice_required: true },
+      },
+    });
+    await flushPromises();
+    expect(
+      wrapper.findAll('input[type="number"]').map(input => input.element.value)
+    ).toEqual(['300', '240']);
+    expect(
+      wrapper.get('[data-voice-tabulation-required]').element.checked
+    ).toBe(false);
+    await wrapper.get('form').trigger('submit');
+    await flushPromises();
+    expect(API.updateAcwPolicy).toHaveBeenCalledWith(
+      2,
+      { voice: 300, whatsapp: 240 },
+      { voice_required: false }
+    );
+  });
+
+  it('keeps a failed save draft editable without offering a read that would discard it', async () => {
+    API.updateAcwPolicy.mockRejectedValueOnce({ response: { status: 503 } });
+    const wrapper = mount(AcwPolicyEditor, { props: { accountId: 1 } });
+    await flushPromises();
+    await wrapper.findAll('input[type="number"]')[0].setValue(240);
+    await wrapper.get('form').trigger('submit');
+    await flushPromises();
+    expect(wrapper.get('[role="alert"]').exists()).toBe(true);
+    expect(wrapper.find('[data-retry-acw-policy]').exists()).toBe(false);
+    expect(wrapper.findAll('input[type="number"]')[0].element.value).toBe(
+      '240'
+    );
+    expect(API.acwPolicy).toHaveBeenCalledTimes(1);
+  });
+
   it('persists optional voice tabulation without changing WhatsApp limits', async () => {
     const wrapper = mount(AcwPolicyEditor, { props: { accountId: 1 } });
     await flushPromises();

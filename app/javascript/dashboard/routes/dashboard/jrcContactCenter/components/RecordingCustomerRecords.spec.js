@@ -85,6 +85,264 @@ beforeEach(() => {
 });
 
 describe('recording context reuses current native customer modules', () => {
+  it('does not open unconsulted customer panels when a related activity changes', async () => {
+    const wrapper = render();
+    await wrapper.setProps({ revision: 1 });
+    await flushPromises();
+    expect(CallCenterAPI.call).not.toHaveBeenCalled();
+    expect(CustomerAPI.contactOverview).not.toHaveBeenCalled();
+    expect(wrapper.find('[data-native-customer-records]').exists()).toBe(false);
+  });
+
+  it.each(['activities', 'history'])(
+    'revalidates and refreshes the consulted %s panel while preserving its tab',
+    async tab => {
+      const wrapper = render();
+      await load(wrapper);
+      await wrapper
+        .get(`[data-customer-records-tab="${tab}"]`)
+        .trigger('click');
+      await flushPromises();
+      const name = tab === 'history' ? 'TimelinePanel' : 'RecordsPanel';
+      const previous = wrapper.getComponent({ name }).vm;
+      await wrapper.setProps({ revision: 1 });
+      await flushPromises();
+      expect(CallCenterAPI.call).toHaveBeenCalledTimes(2);
+      expect(CustomerAPI.contactOverview).toHaveBeenCalledTimes(2);
+      expect(
+        wrapper
+          .get(`[data-customer-records-tab="${tab}"]`)
+          .attributes('aria-current')
+      ).toBe('page');
+      expect(wrapper.getComponent({ name }).vm).not.toBe(previous);
+      await wrapper.setProps({ revision: 1 });
+      await flushPromises();
+      expect(CustomerAPI.contactOverview).toHaveBeenCalledTimes(2);
+    }
+  );
+
+  it('preserves the selected tab for explicit recovery when refreshing its source fails', async () => {
+    const wrapper = render();
+    await load(wrapper);
+    await wrapper
+      .get('[data-customer-records-tab="activities"]')
+      .trigger('click');
+    CustomerAPI.contactOverview.mockRejectedValueOnce({
+      response: { status: 503 },
+    });
+    await wrapper.setProps({ revision: 1 });
+    await flushPromises();
+    expect(wrapper.get('[role="alert"]').text()).toContain('ERROR');
+    expect(wrapper.find('[data-native-customer-records]').exists()).toBe(false);
+    await load(wrapper);
+    expect(wrapper.getComponent({ name: 'RecordsPanel' }).props('kind')).toBe(
+      'activities'
+    );
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false);
+  });
+
+  it.each(['source', 'overview'])(
+    'serializes a newer context revision during the pending %s read and never restores its old response',
+    async stage => {
+      const wrapper = render();
+      await load(wrapper);
+      await wrapper
+        .get('[data-customer-records-tab="activities"]')
+        .trigger('click');
+      let finishOld;
+      let finishLatest;
+      const read =
+        stage === 'source' ? CallCenterAPI.call : CustomerAPI.contactOverview;
+      read.mockImplementationOnce(
+        () =>
+          new Promise(resolve => {
+            finishOld = resolve;
+          })
+      );
+      read.mockImplementationOnce(
+        () =>
+          new Promise(resolve => {
+            finishLatest = resolve;
+          })
+      );
+      await load(wrapper);
+      await wrapper.setProps({ revision: 1 });
+      await wrapper.setProps({ revision: 2 });
+      await flushPromises();
+      expect(CallCenterAPI.call).toHaveBeenCalledTimes(2);
+      expect(wrapper.find('[data-native-customer-records]').exists()).toBe(
+        false
+      );
+      finishOld({
+        data:
+          stage === 'source'
+            ? source()
+            : summary({ crm: false, projects: true }),
+      });
+      await flushPromises();
+      expect(CallCenterAPI.call).toHaveBeenCalledTimes(3);
+      expect(wrapper.find('[data-native-customer-records]').exists()).toBe(
+        false
+      );
+      expect(
+        wrapper.find('[data-customer-records-tab="projects"]').exists()
+      ).toBe(false);
+      finishLatest({ data: stage === 'source' ? source() : summary() });
+      await flushPromises();
+      expect(wrapper.getComponent({ name: 'RecordsPanel' }).props('kind')).toBe(
+        'activities'
+      );
+      expect(CallCenterAPI.call).toHaveBeenCalledTimes(3);
+      expect(CustomerAPI.contactOverview).toHaveBeenCalledTimes(
+        stage === 'source' ? 2 : 3
+      );
+    }
+  );
+
+  it.each(
+    [401, 403, 404].flatMap(status =>
+      ['source', 'overview'].map(stage => ({ status, stage }))
+    )
+  )(
+    'keeps a $status denial from the pending $stage read after newer revisions and requires explicit recovery',
+    async ({ status, stage }) => {
+      const wrapper = render();
+      await load(wrapper);
+      await wrapper
+        .get('[data-customer-records-tab="activities"]')
+        .trigger('click');
+      let rejectOld;
+      const read =
+        stage === 'source' ? CallCenterAPI.call : CustomerAPI.contactOverview;
+      read.mockImplementationOnce(
+        () =>
+          new Promise((resolve, reject) => {
+            rejectOld = reject;
+          })
+      );
+      await load(wrapper);
+      await wrapper.setProps({ revision: 1 });
+      await wrapper.setProps({ revision: 2 });
+      rejectOld({
+        response: { status, data: { error: 'SYNTHETIC private denial' } },
+      });
+      await flushPromises();
+      expect(CallCenterAPI.call).toHaveBeenCalledTimes(2);
+      expect(CustomerAPI.contactOverview).toHaveBeenCalledTimes(
+        stage === 'source' ? 1 : 2
+      );
+      expect(wrapper.get('[role="alert"]').text()).toContain('DENIED');
+      expect(wrapper.text()).not.toContain('SYNTHETIC private denial');
+      expect(wrapper.find('[data-native-customer-records]').exists()).toBe(
+        false
+      );
+      await wrapper.setProps({ revision: 3 });
+      await flushPromises();
+      expect(CallCenterAPI.call).toHaveBeenCalledTimes(2);
+      await load(wrapper);
+      expect(CallCenterAPI.call).toHaveBeenCalledTimes(3);
+      expect(CustomerAPI.contactOverview).toHaveBeenCalledTimes(
+        stage === 'source' ? 2 : 3
+      );
+      expect(wrapper.find('[role="alert"]').exists()).toBe(false);
+      expect(wrapper.getComponent({ name: 'RecordsPanel' }).props('kind')).toBe(
+        'deals'
+      );
+    }
+  );
+
+  it.each(['source', 'overview'])(
+    'continues with only the latest revision after a stale transient %s failure',
+    async stage => {
+      const wrapper = render();
+      await load(wrapper);
+      await wrapper
+        .get('[data-customer-records-tab="activities"]')
+        .trigger('click');
+      let rejectOld;
+      let finishLatest;
+      const read =
+        stage === 'source' ? CallCenterAPI.call : CustomerAPI.contactOverview;
+      read.mockImplementationOnce(
+        () =>
+          new Promise((resolve, reject) => {
+            rejectOld = reject;
+          })
+      );
+      read.mockImplementationOnce(
+        () =>
+          new Promise(resolve => {
+            finishLatest = resolve;
+          })
+      );
+      await load(wrapper);
+      await wrapper.setProps({ revision: 1 });
+      await wrapper.setProps({ revision: 2 });
+      expect(CallCenterAPI.call).toHaveBeenCalledTimes(2);
+      rejectOld({ response: { status: 503 } });
+      await flushPromises();
+      expect(CallCenterAPI.call).toHaveBeenCalledTimes(3);
+      expect(wrapper.find('[data-native-customer-records]').exists()).toBe(
+        false
+      );
+      finishLatest({ data: stage === 'source' ? source() : summary() });
+      await flushPromises();
+      expect(CallCenterAPI.call).toHaveBeenCalledTimes(3);
+      expect(CustomerAPI.contactOverview).toHaveBeenCalledTimes(
+        stage === 'source' ? 2 : 3
+      );
+      expect(wrapper.find('[role="alert"]').exists()).toBe(false);
+      expect(wrapper.getComponent({ name: 'RecordsPanel' }).props('kind')).toBe(
+        'activities'
+      );
+    }
+  );
+
+  it('discards an in-flight refresh after membership changes and coalesces repeated receipts during the read', async () => {
+    const wrapper = render();
+    await load(wrapper);
+    let finish;
+    CustomerAPI.contactOverview.mockImplementationOnce(
+      () =>
+        new Promise(resolve => {
+          finish = resolve;
+        })
+    );
+    await wrapper.setProps({ revision: 1 });
+    await flushPromises();
+    await wrapper.setProps({ revision: 2 });
+    await flushPromises();
+    expect(CustomerAPI.contactOverview).toHaveBeenCalledTimes(2);
+    native.identity.value = 'SYNTHETIC different current membership';
+    await flushPromises();
+    finish({ data: summary({ projects: true }) });
+    await flushPromises();
+    expect(wrapper.find('[data-native-customer-records]').exists()).toBe(false);
+    await wrapper.setProps({ revision: 3 });
+    await flushPromises();
+    expect(CallCenterAPI.call).toHaveBeenCalledTimes(2);
+    expect(CustomerAPI.contactOverview).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not restore a selected native source when refreshed permissions withdraw it', async () => {
+    const wrapper = render();
+    await load(wrapper);
+    await wrapper
+      .get('[data-customer-records-tab="activities"]')
+      .trigger('click');
+    CustomerAPI.contactOverview.mockResolvedValueOnce({
+      data: summary({ crm: false }),
+    });
+    await wrapper.setProps({ revision: 1 });
+    await flushPromises();
+    expect(
+      wrapper.find('[data-customer-records-tab="activities"]').exists()
+    ).toBe(false);
+    expect(wrapper.getComponent({ name: 'RecordsPanel' }).props('kind')).toBe(
+      'tickets'
+    );
+  });
+
   it('waits for explicit action, revalidates exact call/directory identity, then opens the existing authorized native list', async () => {
     const wrapper = render();
     expect(CallCenterAPI.call).not.toHaveBeenCalled();

@@ -40,7 +40,11 @@ const render = (props = {}) =>
     global: {
       stubs: {
         LinkedContactMaster: true,
-        RecordingRelationshipAction: true,
+        RecordingRelationshipAction: {
+          name: 'RecordingRelationshipAction',
+          emits: ['changed'],
+          template: '<div data-native-relationship-action-stub />',
+        },
         RecordingTicketAction: {
           name: 'RecordingTicketAction',
           props: [
@@ -73,6 +77,7 @@ const render = (props = {}) =>
             'callSessionId',
             'callId',
             'enabled',
+            'revision',
           ],
           template: '<div data-native-customer-records-host-stub />',
         },
@@ -83,6 +88,30 @@ enableAutoUnmount(afterEach);
 afterEach(() => vi.resetAllMocks());
 
 describe('current native call context inside recording details', () => {
+  it('refreshes only the consulted records after a Relationship receipt without unmounting its success dialog', async () => {
+    API.call.mockResolvedValue({ data: result() });
+    const wrapper = render({ recordingId: '8' });
+    await flushPromises();
+    const action = wrapper.getComponent({
+      name: 'RecordingRelationshipAction',
+    });
+    const records = wrapper.getComponent({ name: 'RecordingCustomerRecords' });
+    expect(records.props('revision')).toBe(0);
+    action.vm.$emit('changed');
+    await flushPromises();
+    expect(records.props('revision')).toBe(1);
+    expect(
+      wrapper.getComponent({ name: 'RecordingRelationshipAction' }).vm
+    ).toBe(action.vm);
+    expect(wrapper.getComponent({ name: 'RecordingCustomerRecords' }).vm).toBe(
+      records.vm
+    );
+    expect(API.call).toHaveBeenCalledTimes(1);
+    expect(wrapper.get('[data-recording-context-contact]').text()).toBe(
+      'SYNTHETIC authorized contact'
+    );
+  });
+
   it('reuses the authenticated existing call API and the native linked-master component', async () => {
     API.call.mockResolvedValue({ data: result() });
     const wrapper = render();

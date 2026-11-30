@@ -18,6 +18,7 @@ const props = defineProps({
   callSessionId: { type: [String, Number], required: true },
   callId: { type: String, required: true },
   enabled: { type: Boolean, default: false },
+  revision: { type: Number, default: 0 },
 });
 // Reuse native lists, navigation, pagination and signed timeline cursors.
 // These components are loaded only after native source and directory checks.
@@ -88,9 +89,12 @@ const clear = () => {
 };
 async function open() {
   if (!allowed.value || loading.value) return;
+  const previousTab = selected.value;
   clear();
+  selected.value = previousTab;
   const own = generation;
   const context = authority.value;
+  const readRevision = props.revision;
   loading.value = true;
   controller = new AbortController();
   try {
@@ -100,7 +104,12 @@ async function open() {
       account,
       props.callSessionId
     );
-    if (own !== generation || context !== authority.value || !allowed.value)
+    if (
+      own !== generation ||
+      context !== authority.value ||
+      readRevision !== props.revision ||
+      !allowed.value
+    )
       return;
     const call = source.item;
     const customer = call?.customer;
@@ -120,7 +129,12 @@ async function open() {
       accountId: account,
       signal: controller.signal,
     });
-    if (own !== generation || context !== authority.value || !allowed.value)
+    if (
+      own !== generation ||
+      context !== authority.value ||
+      readRevision !== props.revision ||
+      !allowed.value
+    )
       return;
     const rights = data.capabilities;
     if (
@@ -133,19 +147,34 @@ async function open() {
     capabilities.value = Object.fromEntries(
       ['crm', 'service_desk', 'projects'].map(key => [key, rights[key]])
     );
-    selected.value = tabs.value[0].key;
+    selected.value = tabs.value.some(tab => tab.key === previousTab)
+      ? previousTab
+      : tabs.value[0].key;
   } catch (failure) {
     if (own !== generation || context !== authority.value) return;
-    error.value = [401, 403, 404].includes(failure.response?.status)
-      ? 'DENIED'
-      : 'ERROR';
+    const denied = [401, 403, 404].includes(failure.response?.status);
+    if (!denied && readRevision !== props.revision) return;
+    error.value = denied ? 'DENIED' : 'ERROR';
     capabilities.value = null;
-    selected.value = '';
+    if (error.value === 'DENIED') selected.value = '';
   } finally {
-    if (own === generation && context === authority.value)
+    if (own === generation && context === authority.value) {
       loading.value = false;
+      if (
+        allowed.value &&
+        error.value !== 'DENIED' &&
+        readRevision !== props.revision
+      )
+        open();
+    }
   }
 }
+watch(
+  () => props.revision,
+  () => {
+    if (capabilities.value && allowed.value) open();
+  }
+);
 watch([authority, allowed], clear, { flush: 'sync' });
 onBeforeUnmount(clear);
 </script>

@@ -16,6 +16,8 @@ const channelLabels = computed(() => ({
 const formsOpen = ref(false);
 const limits = ref(null);
 const voiceRequired = ref(null);
+const loading = ref(false);
+const retryAvailable = ref(false);
 const saving = ref(false);
 const failed = ref(false);
 const saved = ref(false);
@@ -29,34 +31,44 @@ const revision = useConfigurationRevision({
   draft,
 });
 let generation = 0;
-watch(
-  () => props.accountId,
-  async () => {
-    generation += 1;
-    const version = generation;
-    formsOpen.value = false;
-    limits.value = null;
-    voiceRequired.value = null;
-    failed.value = false;
-    saved.value = false;
-    saving.value = false;
-    revision.capture(null);
-    try {
-      const response = await ContactCenterAPI.acwPolicy(props.accountId);
-      if (version === generation) {
-        revision.capture(response.data.item);
-        limits.value = { ...response.data.item.limits };
-        voiceRequired.value =
-          typeof response.data.item.voice_required === 'boolean'
-            ? response.data.item.voice_required
-            : null;
-      }
-    } catch {
-      if (version === generation) failed.value = true;
+const load = async () => {
+  generation += 1;
+  const version = generation;
+  formsOpen.value = false;
+  limits.value = null;
+  voiceRequired.value = null;
+  failed.value = false;
+  saved.value = false;
+  saving.value = false;
+  retryAvailable.value = false;
+  loading.value = true;
+  revision.capture(null);
+  try {
+    const response = await ContactCenterAPI.acwPolicy(props.accountId);
+    if (version === generation) {
+      revision.capture(response.data.item);
+      limits.value = { ...response.data.item.limits };
+      voiceRequired.value =
+        typeof response.data.item.voice_required === 'boolean'
+          ? response.data.item.voice_required
+          : null;
     }
-  },
-  { immediate: true }
-);
+  } catch (failure) {
+    if (version === generation) {
+      failed.value = true;
+      retryAvailable.value = ![401, 403, 404].includes(
+        failure?.response?.status
+      );
+    }
+  } finally {
+    if (version === generation) loading.value = false;
+  }
+};
+const retry = () => {
+  if (!retryAvailable.value || loading.value || saving.value) return;
+  load();
+};
+watch(() => props.accountId, load, { immediate: true });
 const save = async () => {
   if (!limits.value || saving.value || !revision.canSave.value) return;
   const version = generation;
@@ -180,6 +192,19 @@ onBeforeUnmount(() => {
     <p v-if="failed" role="alert" class="mt-3 text-sm text-n-ruby-11">
       {{ t('JRC_CONTACT_CENTER.COMMON.ERROR') }}
     </p>
+    <p v-if="loading" role="status" class="mt-3 text-sm text-n-slate-11">
+      {{ t('JRC_CONTACT_CENTER.COMMON.LOADING') }}
+    </p>
+    <button
+      v-if="retryAvailable"
+      type="button"
+      :disabled="loading || saving"
+      data-retry-acw-policy
+      class="mt-3 rounded-lg border border-n-blue-6 px-3 py-2 text-sm text-n-blue-11 disabled:opacity-50"
+      @click="retry"
+    >
+      {{ t('JRC_CONTACT_CENTER.COMMON.REFRESH') }}
+    </button>
     <p v-if="saved" role="status" class="mt-3 text-sm text-n-teal-11">
       {{ t('JRC_CONTACT_CENTER.ACW_OPERATION.POLICY_SAVED') }}
     </p>

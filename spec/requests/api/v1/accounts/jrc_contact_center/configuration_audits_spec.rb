@@ -84,7 +84,9 @@ RSpec.describe 'Call Center configuration audit API', type: :request do
   end
 
   it 'rejects nonscalar filters instead of dropping them or broadening the query' do
-    [{ from: ['2026-11-17'] }, { unit_id: [unit.id] }, { correlation_id: { value: 'x' } }, { page: ['1'] }].each do |query|
+    queries = [{ from: ['2026-11-17'] }, { unit_id: [unit.id] }, { issuer_company_id: ['1'] },
+               { correlation_id: { value: 'x' } }, { page: ['1'] }]
+    queries.each do |query|
       get url, headers: headers, params: query
       expect(response).to have_http_status(:unprocessable_entity)
       expect(response.parsed_body).to include('error' => 'invalid_audit_filter')
@@ -220,6 +222,70 @@ RSpec.describe 'Call Center configuration audit API', type: :request do
       expect(response).to have_http_status(:not_found)
       get "#{url}/export", headers: headers, params: { unit_id: other_unit.id }
       expect(response).to have_http_status(:not_found)
+    end
+
+    it 'filters list and CSV by the permitted issuer without widening business-unit coverage' do
+      allowed = audits.find_by!(auditable: unit)
+      denied = audits.find_by!(auditable: other_unit)
+      get url, headers: headers, params: { issuer_company_id: company.id }
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body.fetch('items').pluck('id')).to eq([allowed.id])
+      expect(response.parsed_body.fetch('meta').fetch('total')).to eq(1)
+      get "#{url}/export", headers: headers, params: { issuer_company_id: company.id }
+      expect(response).to have_http_status(:ok)
+      expect(CSV.parse(response.body, headers: true).map { |row| row['ID'] }).to eq([allowed.id.to_s])
+      expect(response.body).not_to include('Restricted B')
+      expect(audits.exists?(denied.id)).to be(true)
+    end
+
+    it 'rejects a company outside current coverage in both list and export' do
+      denied_company = account.master_companies.create!(name: 'SYNTHETIC excluded issuer', relationship_type: 'internal')
+      get url, headers: headers, params: { issuer_company_id: denied_company.id }
+      expect(response).to have_http_status(:not_found)
+      get "#{url}/export", headers: headers, params: { issuer_company_id: denied_company.id }
+      expect(response).to have_http_status(:not_found)
+      expect(response.body).not_to include(denied_company.name)
+    end
+
+    it 'rejects malformed company identifiers instead of silently broadening the audit' do
+      ["#{company.id}suffix", '0', '-1', '9223372036854775808'].each do |identifier|
+        get url, headers: headers, params: { issuer_company_id: identifier }
+        expect(response).to have_http_status(:unprocessable_entity)
+        expect(response.parsed_body).to include('error' => 'invalid_audit_filter')
+        expect(response.parsed_body).not_to have_key('items')
+      end
+    end
+
+    it 'matches both recorded issuer snapshots without rewriting the configuration history' do
+      previous = audits.find_by!(auditable: unit)
+      next_company = account.master_companies.create!(name: 'SYNTHETIC next issuer', relationship_type: 'internal')
+      unit.update!(settings: { issuer_company_id: next_company.id })
+      transition = audits.where(auditable: unit, action: 'update').order(:id).last!
+      query = { resource_type: 'unit', resource_id: unit.id, history: 'true' }
+      get url, headers: headers, params: query.merge(issuer_company_id: company.id)
+      expect(response).to have_attributes(status: 200, parsed_body: include('items' => []))
+      get url, headers: headers, params: query.merge(issuer_company_id: next_company.id)
+      expect(response).to have_http_status(:not_found)
+      JrcCrm::UserBusinessUnit.create!(account: account, user: operator, scope: 'GROUP', active: true, structure_managed: true)
+      get url, headers: headers, params: query.merge(issuer_company_id: company.id)
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body.fetch('items').pluck('id')).to contain_exactly(previous.id, transition.id)
+      get url, headers: headers, params: query.merge(issuer_company_id: next_company.id)
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body.fetch('items').pluck('id')).to eq([transition.id])
+      expect(previous.reload.audited_changes.dig('cc_scope', 'after', 'issuer_company_id')).to eq(company.id.to_s)
+    end
+
+    it 'rechecks issuer coverage before a later list or CSV export' do
+      get url, headers: headers, params: { issuer_company_id: company.id }
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body.fetch('items')).not_to be_empty
+      JrcCrm::UserBusinessUnit.where(account: account, user: operator).find_each { |link| link.update!(active: false) }
+      get url, headers: headers, params: { issuer_company_id: company.id }
+      expect(response).to have_http_status(:not_found)
+      get "#{url}/export", headers: headers, params: { issuer_company_id: company.id }
+      expect(response).to have_http_status(:not_found)
+      expect(response.body).not_to include(unit.name)
     end
 
     it 'protects the generic native audit endpoint from the same cross-unit disclosure' do
