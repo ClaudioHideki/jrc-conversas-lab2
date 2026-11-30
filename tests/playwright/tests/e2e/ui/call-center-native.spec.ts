@@ -2014,8 +2014,11 @@ test('native permission popup reuses the role editor and persists only explicitl
   await page.locator('[data-edit-native-role]').click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.locator('input[id^="jrc_contact_center_"]')).toHaveCount(
-    14
+    15
   );
+  await expect(
+    dialog.locator('#jrc_contact_center_recordings_share')
+  ).not.toBeChecked();
   await expect(
     dialog.locator('#jrc_contact_center_quality_review')
   ).not.toBeChecked();
