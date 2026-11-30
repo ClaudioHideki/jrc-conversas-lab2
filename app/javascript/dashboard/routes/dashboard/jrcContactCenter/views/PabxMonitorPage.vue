@@ -1,9 +1,34 @@
 <script setup>
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
+import { useI18n } from 'vue-i18n';
 import JrcContactCenterAPI from 'dashboard/api/jrcContactCenter';
 import CallHistoryPanel from '../../webphone/CallHistoryPanel.vue';
 
+const labels = {
+  title: 'JRC | Monitoramento de telefonia',
+  updated: 'Última atualização',
+  fullscreen: 'Tela cheia',
+  fullscreenError: 'Tela cheia indisponível neste navegador.',
+  navigation: 'Monitoramento PABX',
+  team: 'Equipe',
+  allTeams: 'Todas as equipes',
+  search: 'Buscar pessoa ou ramal',
+  roster: 'Equipe ao vivo',
+  agent: 'Colaborador / ramal',
+  state: 'Situação',
+  duration: 'Tempo',
+  currentCall: 'Chamada atual',
+  extension: 'Ramal {extension}',
+  queues: 'Filas de atendimento',
+  queueUnavailable: 'Métricas e alertas de fila indisponíveis.',
+  today: 'Resultado de hoje',
+  seriesUnavailable: 'Série horária indisponível.',
+};
+const { t } = useI18n({
+  useScope: 'local',
+  messages: { 'pt-BR': labels, en: labels },
+});
 const route = useRoute();
 const host = ref(null);
 const snapshot = ref(null);
@@ -174,9 +199,9 @@ async function fullscreen() {
     <header
       class="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-blue-950 px-4 py-3 text-white"
     >
-      <h1 class="text-lg font-semibold">JRC | Monitoramento de telefonia</h1>
+      <h1 class="text-lg font-semibold">{{ t('title') }}</h1>
       <div class="flex flex-wrap items-center gap-3 text-sm">
-        <span>Última atualização {{ updated }}</span>
+        <span>{{ t('updated') }} {{ updated }}</span>
         <button
           type="button"
           class="rounded border border-white/50 px-3 py-1"
@@ -190,16 +215,16 @@ async function fullscreen() {
           class="rounded border border-white/50 px-3 py-1"
           @click="fullscreen"
         >
-          Tela cheia
+          {{ t('fullscreen') }}
         </button>
       </div>
     </header>
     <p v-if="fullscreenError" role="status" class="text-sm">
-      Tela cheia indisponível neste navegador.
+      {{ t('fullscreenError') }}
     </p>
     <nav
       v-if="!tv"
-      aria-label="Monitoramento PABX"
+      :aria-label="t('navigation')"
       class="flex flex-wrap gap-2 border-b border-n-weak"
     >
       <button
@@ -228,15 +253,19 @@ async function fullscreen() {
       <span class="rounded-lg border border-n-weak px-3 py-2 text-sm">{{
         snapshot?.account_name || 'Conta atual'
       }}</span>
-      <select v-model="team" aria-label="Equipe" class="m-0 w-auto min-w-40">
-        <option value="">Todas as equipes</option>
+      <select
+        v-model="team"
+        :aria-label="t('team')"
+        class="m-0 w-auto min-w-40"
+      >
+        <option value="">{{ t('allTeams') }}</option>
         <option v-for="name in teams" :key="name">{{ name }}</option>
       </select>
       <input
         v-model="search"
         type="search"
-        aria-label="Buscar pessoa ou ramal"
-        placeholder="Buscar pessoa ou ramal"
+        :aria-label="t('search')"
+        :placeholder="t('search')"
         class="m-0 min-w-44 flex-1"
       />
     </div>
@@ -263,16 +292,16 @@ async function fullscreen() {
         v-if="tab === 'overview' || tab === 'team'"
         class="min-w-0 overflow-hidden rounded-xl border border-n-weak bg-n-solid-1"
       >
-        <h2 class="px-4 py-3 text-lg font-semibold">Equipe ao vivo</h2>
+        <h2 class="px-4 py-3 text-lg font-semibold">{{ t('roster') }}</h2>
         <div class="overflow-x-auto">
           <table class="w-full text-left text-sm">
             <thead class="bg-n-brand/10">
               <tr>
-                <th class="p-3">Colaborador / ramal</th>
-                <th class="p-3">Equipe</th>
-                <th class="p-3">Situação</th>
-                <th class="p-3">Tempo</th>
-                <th class="p-3">Chamada atual</th>
+                <th class="p-3">{{ t('agent') }}</th>
+                <th class="p-3">{{ t('team') }}</th>
+                <th class="p-3">{{ t('state') }}</th>
+                <th class="p-3">{{ t('duration') }}</th>
+                <th class="p-3">{{ t('currentCall') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -283,9 +312,9 @@ async function fullscreen() {
               >
                 <td class="px-3 py-2">
                   <strong>{{ agent.name }}</strong
-                  ><span class="block text-n-slate-11"
-                    >Ramal {{ agent.extension }}</span
-                  >
+                  ><span class="block text-n-slate-11">{{
+                    t('extension', { extension: agent.extension })
+                  }}</span>
                 </td>
                 <td class="px-3">{{ agent.teams.join(', ') || '—' }}</td>
                 <td class="px-3">
@@ -315,7 +344,7 @@ async function fullscreen() {
         v-if="tab === 'overview' || tab === 'queues'"
         class="rounded-xl border border-n-weak bg-n-solid-1 p-4"
       >
-        <h2 class="text-lg font-semibold">Filas de atendimento</h2>
+        <h2 class="text-lg font-semibold">{{ t('queues') }}</h2>
         <ul v-if="snapshot?.queues?.length" class="mt-2 space-y-2">
           <li
             v-for="queue in snapshot.queues"
@@ -333,7 +362,7 @@ async function fullscreen() {
           }}
         </p>
         <p class="mt-2 text-sm text-n-slate-11">
-          Métricas e alertas de fila indisponíveis.
+          {{ t('queueUnavailable') }}
         </p>
       </section>
     </div>
@@ -341,7 +370,7 @@ async function fullscreen() {
       v-if="tab === 'overview'"
       class="rounded-xl border border-n-weak bg-n-solid-1 p-4"
     >
-      <h2 class="text-lg font-semibold">Resultado de hoje</h2>
+      <h2 class="text-lg font-semibold">{{ t('today') }}</h2>
       <dl class="mt-2 grid grid-cols-2 gap-2 text-sm md:grid-cols-4">
         <div
           v-for="label in [
@@ -356,7 +385,7 @@ async function fullscreen() {
           <dd>—</dd>
         </div>
       </dl>
-      <p class="mt-2 text-sm text-n-slate-11">Série horária indisponível.</p>
+      <p class="mt-2 text-sm text-n-slate-11">{{ t('seriesUnavailable') }}</p>
     </section>
     <section
       v-if="tab === 'cdr'"
