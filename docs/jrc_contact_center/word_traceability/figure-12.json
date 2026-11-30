@@ -2348,5 +2348,14 @@
     "document": "docs/jrc_contact_center/calendar_weekly_exception_literal_acceptance_20261128.json",
     "whole_figure_accepted": false,
     "PABX_homologated": false
+  },
+  "parallel_internal_followup_20261130": {
+    "document": "docs/jrc_contact_center/parallel_internal_followup_20261130.md",
+    "manifest": "docs/jrc_contact_center/parallel_internal_followup_20261130.json",
+    "base_local_commit": "7bc4d08da445ba8b1556c907e37abd1e789902f8",
+    "native_and_chrome_accepted": false,
+    "criteria": [],
+    "implemented_locally": "Existing native supervision popup is accessible from an authorized team row; summary refresh and denial cleanup.",
+    "still_partial": "Does not replace the complete team/queue composition or prove external distribution."
   }
 }

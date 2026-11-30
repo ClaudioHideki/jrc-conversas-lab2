@@ -4769,5 +4769,18 @@
     "notification_draft_source_available": false,
     "remote_write_result": "403 Resource not accessible by integration",
     "scope": "Nine concrete internal gaps and regressions; this is not an exhaustive acceptance of all remaining Word requirements."
+  },
+  "parallel_internal_followup_20261130": {
+    "document": "docs/jrc_contact_center/parallel_internal_followup_20261130.md",
+    "manifest": "docs/jrc_contact_center/parallel_internal_followup_20261130.json",
+    "figures": [
+      3,
+      11,
+      12,
+      21
+    ],
+    "native_and_chrome_accepted": false,
+    "requirements_promoted": 0,
+    "remote_write": "Blocked by automatic approval review pending specific consent for public source publication."
   }
 }

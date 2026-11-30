@@ -1273,5 +1273,17 @@
     "extra_Chrome_case_identities_or_PNG": 0,
     "current_83_accepted_requirements_unchanged": true,
     "whole_figures_or_Part1_accepted": false
+  },
+  "parallel_internal_followup_20261130": {
+    "document": "docs/jrc_contact_center/parallel_internal_followup_20261130.md",
+    "manifest": "docs/jrc_contact_center/parallel_internal_followup_20261130.json",
+    "base_local_commit": "7bc4d08da445ba8b1556c907e37abd1e789902f8",
+    "native_and_chrome_accepted": false,
+    "criteria": [
+      "D2-P0245-C02",
+      "D2-P0245-C04"
+    ],
+    "implemented_locally": "Four native permission categories retain draft/revision/review; default modal fallback and hidden legacy selections preserved.",
+    "still_partial": "Native catalog only; no invented granular CRUD, whisper or intervention rights; browser verification pending."
   }
 }

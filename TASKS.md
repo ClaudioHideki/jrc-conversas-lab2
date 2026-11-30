@@ -1216,3 +1216,14 @@ O rascunho não publica configuração no PABX, não altera gravações e não e
 - [ ] Executar os 22 exemplos Rails novos e os gates integrais do SHA integrado; conferir os 304 cenários Chrome e suas capturas. Escrita no GitHub indisponível nesta conexão (403).
 - [ ] Recuperar os bytes dos 63 rascunhos de notificações preservados no Windows e continuar as lacunas internas e externas registradas. Nenhum deles foi sobreposto.
 - Evidências, limites e próxima integração: [complementos conforme Word](docs/jrc_contact_center/parallel_word_gaps_20261130.md) e manifesto JSON associado. Nenhuma figura inteira recebe aceite por esta rodada local.
+
+### Control Desk — equipes, categorias e isolamento de fontes, 30/11/2026
+
+- [x] Implementar resumos autorizados de equipes/filas e acesso ao popup nativo de supervisão, sem inferir relação equipe–fila ou elegibilidade.
+- [x] Organizar o editor nativo em quatro categorias preservando rascunho, revisão e o formulário compartilhado dos outros módulos.
+- [x] Usar somente capacidades nativas para abrir o contexto do cliente e preservar as leituras independentes após falha de Chamados.
+- [x] Aprovar 126 testes locais de componentes em oito arquivos; lint sem erros ou novos avisos. Os 21 requests Rails preparados e a prova Chrome continuam pendentes.
+- [ ] Obter autorização específica de publicação no repositório público: a revisão automática recusou a gravação antes de criar o blob. Nenhuma nova CI foi criada.
+- [ ] Integrar a cadeia revisada, executar os gates do SHA resultante e revisar as 20 capturas adicionais exigidas nos 304 cenários preservados.
+- [ ] Recuperar os bytes dos 63 arquivos de notificações do Windows e concluir os critérios compostos e contratos externos ainda abertos.
+- Evidências e limites: [equipes, permissões e contexto](docs/jrc_contact_center/parallel_internal_followup_20261130.md). Nenhum dos 554 IDs foi promovido a aceito nesta rodada.

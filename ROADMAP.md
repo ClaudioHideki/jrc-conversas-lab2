@@ -331,3 +331,7 @@ A retomada em worktree separado produziu uma correção isolada do carregador do
 ### Control Desk — complemento paralelo conforme Word, 30/11/2026
 
 A cópia Linux acrescenta nove complementos funcionais com 386 testes locais aprovados e mantém o carregador Chrome corrigido. Auditoria por emissora, gravações por cliente e atualização autorizada do contexto possuem cenários nativos preparados; o aceite depende da CI e das capturas do SHA integrado. Os 554 requisitos permanecem com seus estados anteriores. A gravação GitHub foi recusada pela integração e os 63 rascunhos de notificações ainda precisam ser transferidos do Windows. [Delta, evidências e pendências](docs/jrc_contact_center/parallel_word_gaps_20261130.md).
+
+### Control Desk — próximo aceite interno, 30/11/2026
+
+A cópia paralela acrescenta resumos autorizados de equipes/filas, quatro categorias no editor de permissões e leitura estreita das capacidades do contato para isolar falhas entre fontes. Os 126 testes locais passaram; o aceite Rails/PostgreSQL e visual continua dependente da CI do código integrado. A publicação no repositório público foi bloqueada pela revisão automática de aprovação; o pacote permanece local e revisável. Preservar a matriz de 554 requisitos, os 63 rascunhos de notificações e as dependências reais de PABX/Nico/transcrição. [Escopo e evidências](docs/jrc_contact_center/parallel_internal_followup_20261130.md).

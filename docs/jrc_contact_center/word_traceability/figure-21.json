@@ -1309,5 +1309,16 @@
     "literal_requirement": "D2-P0416-C03",
     "native_and_browser_acceptance_pending": true,
     "no_formal_status_promotion_for_the_new_flow": true
+  },
+  "parallel_internal_followup_20261130": {
+    "document": "docs/jrc_contact_center/parallel_internal_followup_20261130.md",
+    "manifest": "docs/jrc_contact_center/parallel_internal_followup_20261130.json",
+    "base_local_commit": "7bc4d08da445ba8b1556c907e37abd1e789902f8",
+    "native_and_chrome_accepted": false,
+    "criteria": [
+      "D2-P0408-C02"
+    ],
+    "implemented_locally": "Narrow authenticated contact capabilities avoid unused aggregate counts; separate native source panels continue after a Service Desk error.",
+    "still_partial": "Native Rails and full UI proof pending; shared timeline aggregation unchanged."
   }
 }

@@ -1979,5 +1979,17 @@
     "document": "docs/jrc_contact_center/calendar_weekly_exception_literal_acceptance_20261128.json",
     "whole_figure_accepted": false,
     "PABX_homologated": false
+  },
+  "parallel_internal_followup_20261130": {
+    "document": "docs/jrc_contact_center/parallel_internal_followup_20261130.md",
+    "manifest": "docs/jrc_contact_center/parallel_internal_followup_20261130.json",
+    "base_local_commit": "7bc4d08da445ba8b1556c907e37abd1e789902f8",
+    "native_and_chrome_accepted": false,
+    "criteria": [
+      "D2-P0088-C01",
+      "D2-P0088-C02"
+    ],
+    "implemented_locally": "Authorized native team roster/supervision summaries and current local queue participation/supervision counts; independent team/queue query and page preserved.",
+    "still_partial": "No inferred team-to-queue relationship, operational eligibility or PABX-applied capacity."
   }
 }
