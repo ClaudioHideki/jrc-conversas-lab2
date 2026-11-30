@@ -11,5 +11,16 @@
   ],
   "product_permissions_changed": false,
   "native_revalidation": "pending next CI",
-  "source_artifact_sha256": "d0be40db7aea2717932dc98f17e77f7b179074b1cbf345fae3190166942edf1e"
+  "source_artifact_sha256": "d0be40db7aea2717932dc98f17e77f7b179074b1cbf345fae3190166942edf1e",
+  "follow_up": {
+    "run": 46457363934,
+    "examples": 88,
+    "failures": 2,
+    "pending": 0,
+    "causes": [
+      "Revocation fixture retained administer, which explicitly authorizes configuration; revoke it without changing policy",
+      "Failure response was the local Rails detailed diagnostic including source snippets; request non-detailed HTTP response for no-link assertion"
+    ],
+    "native_revalidation": "pending"
+  }
 }

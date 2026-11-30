@@ -77,7 +77,7 @@ RSpec.describe 'Explicit Call Center team queue links', type: :request do
   it 'revalidates actor rights and corporate coverage after an earlier successful read' do
     get endpoint, headers: headers
     revision = response.parsed_body.dig('item', 'revision')
-    role.update!(permissions: %w[jrc_contact_center_view jrc_contact_center_administer])
+    role.update!(permissions: ['jrc_contact_center_view'])
     patch endpoint, headers: headers, params: { queue_ids: [queue.id.to_s], expected_revision: revision }, as: :json
     expect(response).to have_http_status(:unauthorized)
     role.update!(permissions: JrcContactCenter::ModulePolicy::PERMISSIONS)
