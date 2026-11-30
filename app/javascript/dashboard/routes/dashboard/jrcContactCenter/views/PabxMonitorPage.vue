@@ -86,7 +86,7 @@ const count = state => {
 };
 const metrics = computed(() => [
   ['Em ligação', count('in_call')],
-  ['Em espera', '—'],
+  ['Em espera', snapshot.value?.waiting_calls ?? '—'],
   ['Maior espera', '—'],
   ['Disponíveis', count('available')],
   ['Tocando', count('ringing')],
