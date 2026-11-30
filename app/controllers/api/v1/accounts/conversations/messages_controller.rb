@@ -106,6 +106,10 @@ class Api::V1::Accounts::Conversations::MessagesController < Api::V1::Accounts::
     @message_finder ||= MessageFinder.new(@conversation, params)
   end
 
+  def conversation_permission
+    action_name == 'index' ? :read? : super
+  end
+
   def permitted_params
     params.permit(:id, :target_language, :status, :external_error)
   end

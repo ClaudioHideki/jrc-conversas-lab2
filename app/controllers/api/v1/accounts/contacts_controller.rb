@@ -239,7 +239,8 @@ class Api::V1::Accounts::ContactsController < Api::V1::Accounts::BaseController
   end
 
   def group_contact_scope(contacts)
-    JrcBroker::GroupContactAccess.new(account: Current.account, user: Current.user || @resource).restrict(contacts)
+    JrcBroker::GroupContactAccess.new(account: Current.account, user: Current.user || @resource)
+                                .restrict(contacts, for_read: %w[index show search active].include?(action_name))
   end
 
   def process_avatar_from_url

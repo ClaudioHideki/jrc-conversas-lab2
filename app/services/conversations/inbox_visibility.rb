@@ -36,6 +36,13 @@ class Conversations::InboxVisibility
     member.present? && member_inbox_ids.include?(inbox_id)
   end
 
+  # Reading the history of a bound inbox is independent of assignment and write permissions.
+  def broker_member_inbox_ids
+    return [] unless @user.is_a?(User) && member
+
+    @broker_member_inbox_ids ||= JrcBrokerInboxBinding.enabled_for_account(@account).where(inbox_id: member_inbox_ids).pluck(:inbox_id)
+  end
+
   def supervised_inbox_ids
     @supervised_inbox_ids ||= exclusive_inbox_ids.select do |id|
       policy = JrcHumanAssignment::Policy.connection_for(@account, id)

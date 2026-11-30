@@ -41,6 +41,7 @@ const personalInboxView = computed(() =>
 );
 const sharedScope = ref({ enabled: false, inbox_ids: [] });
 const memberInboxIds = ref([]);
+const brokerMemberInboxIds = ref([]);
 const admittedSharedConversations = ref(new Set());
 const historicalInboxIds = ref([]);
 const historicalProofRevisions = ref({});
@@ -169,6 +170,11 @@ const historicalIdentity = conversation =>
 const acceptSharedScope = scope => {
   memberInboxIds.value = Array.isArray(scope?.member_inbox_ids)
     ? scope.member_inbox_ids.filter(id => Number.isSafeInteger(id) && id > 0)
+    : [];
+  brokerMemberInboxIds.value = Array.isArray(scope?.broker_member_inbox_ids)
+    ? scope.broker_member_inbox_ids.filter(id =>
+        memberInboxIds.value.includes(id)
+      )
     : [];
   historicalInboxIds.value = Array.isArray(scope?.historical_inbox_ids)
     ? scope.historical_inbox_ids.filter(id => memberInboxIds.value.includes(id))
@@ -316,7 +322,8 @@ const conversations = computed(() => {
             ? historicalInboxIds.value
             : []),
         ],
-        personalInboxView.value
+        personalInboxView.value,
+        brokerMemberInboxIds.value
       )
     );
 
@@ -612,6 +619,7 @@ watch(
     voiceError.value = false;
     sharedScope.value = { enabled: false, inbox_ids: [] };
     memberInboxIds.value = [];
+    brokerMemberInboxIds.value = [];
     admittedSharedConversations.value = new Set();
     historicalInboxIds.value = [];
     historicalProofRevisions.value = {};

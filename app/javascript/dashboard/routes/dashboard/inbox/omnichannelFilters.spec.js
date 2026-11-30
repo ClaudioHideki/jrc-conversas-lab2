@@ -32,6 +32,21 @@ describe('omnichannel inbox assignee filters', () => {
       )
     ).toBe(false);
   });
+  it('shows all conversations of a Broker inbox the server admits for member reading', () => {
+    const row = {
+      inbox_id: 8,
+      meta: { assignee: { id: 99 }, assignee_type: 'User' },
+    };
+    const matches = (value, ids) =>
+      matchesAssigneeFilter(value, 'me', 42, [], true, ids);
+    expect(matches(row, [8])).toBe(true);
+    expect(matches({ ...row, meta: {} }, [8])).toBe(true);
+    expect(matches({ ...row, meta: { assignee_type: 'AgentBot' } }, [8])).toBe(
+      true
+    );
+    expect(matches(row, [9])).toBe(false);
+    expect(matchesAssigneeFilter(row, 'me', 42, [], false, [8])).toBe(false);
+  });
   it('treats an AgentBot assignment as lacking a human owner without exposing it as personal or shared work', () => {
     const conversation = {
       inbox_id: 8,

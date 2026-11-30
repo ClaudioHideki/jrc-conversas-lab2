@@ -110,7 +110,14 @@ class ActionCableConnector extends BaseActionCableConnector {
   onAssigneeChanged = payload => {
     const { id } = payload;
     if (id) {
+      const selected = this.app.$store.getters.getSelectedChat;
       this.app.$store.dispatch('updateConversation', payload);
+      if (
+        selected?.id === id &&
+        typeof selected.broker_read_only === 'boolean'
+      ) {
+        this.app.$store.dispatch('refreshBrokerConversationAccess', id);
+      }
     }
     this.fetchConversationStats();
   };

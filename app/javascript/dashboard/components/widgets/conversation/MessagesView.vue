@@ -430,10 +430,11 @@ export default {
     },
 
     makeMessagesRead() {
+      if (this.currentChat.broker_read_only) return;
       this.$store.dispatch('markMessagesRead', { id: this.currentChat.id });
     },
     async handleMessageRetry(message) {
-      if (!message) return;
+      if (!message || this.currentChat.broker_read_only) return;
       const payload = useSnakeCase(message);
       await this.$store.dispatch('sendMessageWithData', payload);
     },
@@ -454,7 +455,7 @@ export default {
   >
     <div ref="topBannerRef">
       <Banner
-        v-if="!currentChat.can_reply"
+        v-if="!currentChat.broker_read_only && !currentChat.can_reply"
         color-scheme="alert"
         class="mx-2 mt-2 overflow-hidden rounded-lg"
         :banner-message="replyWindowBannerMessage"
@@ -502,7 +503,7 @@ export default {
       </template>
       <template #after>
         <ConversationLabelSuggestion
-          v-if="shouldShowLabelSuggestions"
+          v-if="shouldShowLabelSuggestions && !currentChat.broker_read_only"
           :suggested-labels="labelSuggestions"
           :chat-labels="currentChat.labels"
           :conversation-id="currentChat.id"
@@ -525,7 +526,14 @@ export default {
           />
         </div>
       </div>
+      <p
+        v-if="currentChat.broker_read_only"
+        class="py-3 text-center text-sm text-n-slate-11"
+      >
+        {{ $t('CONVERSATION.BROKER_MEMBER_READ_ONLY') }}
+      </p>
       <ResizableEditorWrapper
+        v-else
         ref="resizableEditorWrapperRef"
         :container-height="Math.max(0, containerHeight - topBannerHeight)"
       >

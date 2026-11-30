@@ -32,7 +32,7 @@ class Conversations::FilterService < FilterService
       conversations,
       @user,
       @account
-    ).perform
+    ).for_read
   end
 
   def current_page

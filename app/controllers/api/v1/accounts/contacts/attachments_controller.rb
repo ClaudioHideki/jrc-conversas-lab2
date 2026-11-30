@@ -6,7 +6,7 @@ class Api::V1::Accounts::Contacts::AttachmentsController < Api::V1::Accounts::Co
       Current.account.conversations.where(contact_id: @contact.id),
       Current.user,
       Current.account
-    ).perform
+    ).for_read
 
     @attachments = Attachment.where(message_id: Message.where(conversation_id: conversations).select(:id))
                              .includes({ file_attachment: :blob }, message: [:conversation, :inbox, { sender: { avatar_attachment: :blob } }])
@@ -14,5 +14,11 @@ class Api::V1::Accounts::Contacts::AttachmentsController < Api::V1::Accounts::Co
                              .page(params[:page])
                              .per(RESULTS_PER_PAGE)
     @attachments_count = @attachments.total_count
+  end
+
+  private
+
+  def read_conversations?
+    true
   end
 end

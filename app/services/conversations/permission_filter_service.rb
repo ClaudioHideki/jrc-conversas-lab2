@@ -11,6 +11,12 @@ class Conversations::PermissionFilterService
     restrict_inbox_visibility(user_role == 'administrator' ? conversations : accessible_conversations)
   end
 
+  def for_read
+    scope = perform
+    ids = Conversations::InboxVisibility.new(account: account, user: user).broker_member_inbox_ids
+    ids.empty? ? scope : scope.or(conversations.where(account_id: account.id, inbox_id: ids))
+  end
+
   private
 
   def restrict_inbox_visibility(scope)

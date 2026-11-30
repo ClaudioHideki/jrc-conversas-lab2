@@ -13,6 +13,13 @@ class ConversationPolicy < ApplicationPolicy
     administrator? || agent_bot? || agent_can_view_conversation?
   end
 
+  def read?
+    return false unless record.account_id == account.id
+    return true if show?
+
+    Conversations::InboxVisibility.new(account: account, user: user).broker_member_inbox_ids.include?(record.inbox_id)
+  end
+
   private
 
   def agent_can_view_conversation?

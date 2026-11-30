@@ -5,6 +5,10 @@ class Api::V1::Accounts::Contacts::BaseController < Api::V1::Accounts::BaseContr
 
   def ensure_contact
     @contact = JrcBroker::GroupContactAccess.new(account: Current.account, user: Current.user || @resource)
-                                            .restrict(Current.account.contacts).find(params[:contact_id])
+                                            .restrict(Current.account.contacts, for_read: read_conversations?).find(params[:contact_id])
+  end
+
+  def read_conversations?
+    false
   end
 end

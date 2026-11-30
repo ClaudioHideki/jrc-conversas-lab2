@@ -75,11 +75,12 @@ const validDetails = computed(() =>
         ? Boolean(selectedInstance.value)
         : Boolean(instanceName.value.trim() && selectedProvider.value))
 );
-const canAdvance = computed(() =>
-  step.value === 1
-    ? ['CREATE', 'ADOPT'].includes(setupType.value)
-    : validDetails.value
-);
+const canAdvance = computed(() => {
+  if (step.value === 1) return ['CREATE', 'ADOPT'].includes(setupType.value);
+  if (step.value === 2 || setupType.value === 'ADOPT')
+    return validDetails.value;
+  return validDetails.value && selectedAgents.value.length > 0;
+});
 const changeStep = async value => {
   step.value = value;
   await nextTick();
@@ -159,6 +160,7 @@ const create = async () => {
                 providerAccountId: providerAccountId.value,
               },
         agentIds: [...agentIds.value],
+        humanAttendance: true,
         replaceExistingWebhook: false,
       },
     };
@@ -226,7 +228,7 @@ const submitSetup = () => {
     nextStep();
     return;
   }
-  if (!validDetails.value || busy.value) return;
+  if (!canAdvance.value || busy.value) return;
   if (setupType.value === 'ADOPT') adopt(integrationId.value);
   else create();
 };
@@ -588,6 +590,9 @@ onBeforeUnmount(() => {
             class="flex flex-col gap-3"
           >
             <legend>{{ t('JRC_BROKER.AGENTS') }}</legend>
+            <p class="text-sm text-n-slate-11">
+              {{ t('JRC_BROKER.ONBOARDING.REQUIRE_AGENT') }}
+            </p>
             <label class="flex flex-col gap-2 text-sm"
               >{{ t('JRC_BROKER.SEARCH.AGENTS')
               }}<input
@@ -741,7 +746,7 @@ onBeforeUnmount(() => {
             v-else
             data-testid="create"
             type="submit"
-            :disabled="busy || !validDetails"
+            :disabled="busy || !canAdvance"
             :label="
               t(
                 uncertain

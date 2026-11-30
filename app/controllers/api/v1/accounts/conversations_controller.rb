@@ -13,6 +13,7 @@ class Api::V1::Accounts::ConversationsController < Api::V1::Accounts::BaseContro
     @conversations = result[:conversations]
     @conversations_count = result[:count]
     @shared_scope = result[:shared_scope]
+    set_broker_read_permissions(@conversations)
   end
 
   def meta
@@ -25,6 +26,7 @@ class Api::V1::Accounts::ConversationsController < Api::V1::Accounts::BaseContro
     result = conversation_finder.perform
     @conversations = result[:conversations]
     @conversations_count = result[:count]
+    set_broker_read_permissions(@conversations)
   end
 
   def attachments
@@ -36,12 +38,14 @@ class Api::V1::Accounts::ConversationsController < Api::V1::Accounts::BaseContro
                                 .per(ATTACHMENT_RESULTS_PER_PAGE)
   end
 
-  def show; end
+  def show
+    set_broker_read_permissions([@conversation])
+  end
 
   def create
     ActiveRecord::Base.transaction do
       @conversation = ConversationBuilder.new(params: params, contact_inbox: @contact_inbox).perform
-      authorize @conversation, :show? if exclusive_inbox?
+      authorize @conversation, :show? if exclusive_inbox? || JrcBrokerInboxBinding.enabled_for_account(Current.account).exists?(inbox_id: @conversation.inbox_id)
       Messages::MessageBuilder.new(Current.user, @conversation, params[:message]).perform if params[:message].present?
     end
   end
@@ -54,6 +58,7 @@ class Api::V1::Accounts::ConversationsController < Api::V1::Accounts::BaseContro
     result = ::Conversations::FilterService.new(params.permit!, current_user, current_account).perform
     @conversations = result[:conversations]
     @conversations_count = result[:count]
+    set_broker_read_permissions(@conversations)
   rescue CustomExceptions::CustomFilter::InvalidAttribute,
          CustomExceptions::CustomFilter::InvalidOperator,
          CustomExceptions::CustomFilter::InvalidQueryOperator,
@@ -199,7 +204,18 @@ class Api::V1::Accounts::ConversationsController < Api::V1::Accounts::BaseContro
 
   def conversation
     @conversation ||= Current.account.conversations.find_by!(display_id: params[:id])
-    authorize @conversation, :show?
+    authorize @conversation, %w[show attachments].include?(action_name) ? :read? : :show?
+  end
+
+  def set_broker_read_permissions(conversations)
+    ids = Conversations::InboxVisibility.new(account: Current.account, user: Current.user).broker_member_inbox_ids
+    return if ids.empty?
+
+    rows = conversations.select { |record| ids.include?(record.inbox_id) }.map(&:id)
+    return if rows.empty?
+
+    authorized = Conversations::PermissionFilterService.new(Current.account.conversations.where(id: rows), Current.user, Current.account).perform.pluck(:id)
+    @broker_read_only = rows.index_with { |id| !authorized.include?(id) }
   end
 
   def inbox

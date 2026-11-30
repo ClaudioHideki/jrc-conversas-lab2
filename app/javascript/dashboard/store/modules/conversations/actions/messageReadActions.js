@@ -3,7 +3,8 @@ import ConversationApi from '../../../../api/inbox/conversation';
 import mutationTypes from '../../../mutation-types';
 
 export default {
-  markMessagesRead: async ({ commit }, data) => {
+  markMessagesRead: async ({ commit, getters }, data) => {
+    if (getters?.getConversationById?.(data.id)?.broker_read_only) return;
     try {
       const {
         data: { id, agent_last_seen_at: lastSeen },
@@ -18,7 +19,8 @@ export default {
     }
   },
 
-  markMessagesUnread: async ({ commit }, { id }) => {
+  markMessagesUnread: async ({ commit, getters }, { id }) => {
+    if (getters?.getConversationById?.(id)?.broker_read_only) return;
     try {
       const {
         data: { agent_last_seen_at: lastSeen, unread_count: unreadCount },

@@ -49,8 +49,22 @@ const fetchConversationById = async () => {
   isConversationLoading.value = true;
   isConversationFailed.value = false;
   try {
-    if (!conversationById.value(conversationId.value)) {
-      await store.dispatch('getConversation', conversationId.value);
+    const cached = conversationById.value(conversationId.value);
+    const inbox =
+      cached && store.getters['inboxes/getInboxById']?.(cached.inbox_id);
+    if (
+      !cached ||
+      inbox?.jrc_broker_bound ||
+      typeof cached.broker_read_only === 'boolean'
+    ) {
+      const verified = await store.dispatch(
+        'getConversation',
+        conversationId.value
+      );
+      if (cached && !verified) {
+        if (version === generation) isConversationFailed.value = true;
+        return;
+      }
     }
     if (version !== generation) return;
     const conversation = conversationById.value(conversationId.value);

@@ -201,6 +201,42 @@ describe('omnichannel inbox', () => {
     expect(ConversationAPI.sharedContext).toHaveBeenCalledWith(2, 'member');
   });
 
+  it('uses the signed-in members Broker scope to show colleague and bot rows even when live routing is unavailable', async () => {
+    const scope = {
+      enabled: false,
+      inbox_ids: [],
+      member_inbox_ids: [11],
+      broker_member_inbox_ids: [11, 12],
+    };
+    ConversationAPI.sharedContext.mockResolvedValue({
+      data: { meta: { shared_scope: scope } },
+    });
+    store.state.sharedScopeResult = scope;
+    store.state.conversationPayload = [
+      {
+        id: 900,
+        inbox_id: 11,
+        status: 'open',
+        meta: { assignee: { id: 99 }, assignee_type: 'User' },
+      },
+      {
+        id: 901,
+        inbox_id: 11,
+        status: 'resolved',
+        meta: { assignee: { id: 20 }, assignee_type: 'AgentBot' },
+      },
+      { id: 902, inbox_id: 12, status: 'open', meta: {} },
+    ];
+    const wrapper = mountInbox();
+    await flushPromises();
+    expect(
+      wrapper
+        .findAll('[data-testid="conversation"]')
+        .map(row => row.text())
+        .sort()
+    ).toEqual(['900', '901']);
+  });
+
   it('shows only server-proven resolved history while remote live routing is unavailable', async () => {
     const scope = {
       enabled: false,

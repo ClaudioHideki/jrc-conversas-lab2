@@ -41,7 +41,7 @@ class SearchService
                                               'conversations.last_activity_at')
     end
 
-    @conversations = Conversations::PermissionFilterService.new(conversations_query, current_user, current_account).perform
+    @conversations = Conversations::PermissionFilterService.new(conversations_query, current_user, current_account).for_read
                                                            .order('conversations.created_at DESC')
                                                            .page(params[:page])
                                                            .per(15)
@@ -65,8 +65,7 @@ class SearchService
   end
 
   def should_run_advanced_search?
-    Conversations::InboxVisibility.new(account: current_account, user: current_user).exclusive_inbox_ids.empty? &&
-      ChatwootApp.advanced_search_allowed? && current_account.feature_enabled?('advanced_search')
+    !needs_conversation_scope? && ChatwootApp.advanced_search_allowed? && current_account.feature_enabled?('advanced_search')
   end
 
   def advanced_search; end
@@ -112,13 +111,18 @@ class SearchService
     query = Message.from(current_account.messages.with_broker_delivery_display, :messages)
                    .where('created_at >= ?', 3.months.ago)
     query = query.where(inbox_id: accessable_inbox_ids) unless should_skip_inbox_filtering?
-    return query if Conversations::InboxVisibility.new(account: current_account, user: current_user).exclusive_inbox_ids.empty?
+    return query unless needs_conversation_scope?
 
     query.where(conversation_id: visible_conversations.select(:id))
   end
 
   def visible_conversations
-    Conversations::PermissionFilterService.new(current_account.conversations, current_user, current_account).perform
+    Conversations::PermissionFilterService.new(current_account.conversations, current_user, current_account).for_read
+  end
+
+  def needs_conversation_scope?
+    visibility = @inbox_visibility ||= Conversations::InboxVisibility.new(account: current_account, user: current_user)
+    visibility.exclusive_inbox_ids.any? || (account_user&.custom_role_id.present? && visibility.broker_member_inbox_ids.any?)
   end
 
   def apply_message_filters(query)
@@ -173,7 +177,7 @@ class SearchService
   end
 
   def filter_contacts
-    contacts_query = JrcBroker::GroupContactAccess.new(account: current_account, user: current_user).restrict(current_account.contacts).where(
+    contacts_query = JrcBroker::GroupContactAccess.new(account: current_account, user: current_user).restrict(current_account.contacts, for_read: true).where(
       "name ILIKE :search OR email ILIKE :search OR phone_number
       ILIKE :search OR identifier ILIKE :search", search: "%#{search_query}%"
     )

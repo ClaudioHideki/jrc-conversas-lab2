@@ -22,15 +22,17 @@ class Conversations::SharedInboxScope
 
   def perform
     scope = metadata
-    permitted, shared_ids = ApplicationRecord.uncached do
-      [Conversations::PermissionFilterService.new(@conversations, @user, @account).perform, allowed? ? scope[:inbox_ids] : []]
+    permitted, shared_ids, broker_ids = ApplicationRecord.uncached do
+      [Conversations::PermissionFilterService.new(@conversations, @user, @account).perform, allowed? ? scope[:inbox_ids] : [],
+       Array(scope[:broker_member_inbox_ids]) & broker_member_inbox_ids]
     end
     mine = permitted.assigned_to(@user)
     if @include_participating
       participants = ConversationParticipant.where(account_id: @account.id, user_id: @user.id).select(:conversation_id)
       mine = mine.or(permitted.where(id: participants))
     end
-    mine.or(permitted.where(inbox_id: shared_ids, assignee_agent_bot_id: nil)).or(historical_scope(permitted))
+    shared = mine.or(permitted.where(inbox_id: shared_ids, assignee_agent_bot_id: nil)).or(historical_scope(permitted))
+    broker_ids.empty? ? shared : shared.or(@conversations.where(account_id: @account.id, inbox_id: broker_ids))
   end
 
   # A committed CHAT receipt proves retained history, not live queue authority.
@@ -59,6 +61,8 @@ class Conversations::SharedInboxScope
 
   def current_metadata(enabled, shared)
     result = { enabled: enabled, inbox_ids: enabled ? (shared & member_inbox_ids).sort : [] }
+    ids = broker_member_inbox_ids
+    result[:broker_member_inbox_ids] = ids.sort if ids.any?
     result[:member_inbox_ids] = current_member_inbox_ids if @member_inboxes_only
     result[:historical_inbox_ids] = historical_inbox_ids if @member_inboxes_only
     result[:historical_proof_revisions] = historical_proof_revisions if @member_inboxes_only
@@ -81,6 +85,10 @@ class Conversations::SharedInboxScope
 
   def member_inbox_ids
     InboxMember.where(user_id: @user.id, inbox_id: @account.inboxes.select(:id)).pluck(:inbox_id)
+  end
+
+  def broker_member_inbox_ids
+    Conversations::InboxVisibility.new(account: @account, user: @user).broker_member_inbox_ids
   end
 
   def historical_inbox_ids

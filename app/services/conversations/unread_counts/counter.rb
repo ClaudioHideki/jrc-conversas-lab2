@@ -14,7 +14,7 @@ class Conversations::UnreadCounts::Counter
   end
 
   def perform
-    return with_filtered_counts(empty_counts, build: false) if permission_mode == :none
+    return with_filtered_counts(empty_counts, build: false) if permission_mode == :none && inbox_visibility.broker_member_inbox_ids.empty?
 
     ensure_base_cache!
     ensure_assignment_cache! if assignment_mode?
@@ -161,13 +161,18 @@ class Conversations::UnreadCounts::Counter
   end
 
   def permission_mode_for(inbox_id)
-    visibility = @inbox_visibility ||= Conversations::InboxVisibility.new(account: account, user: user)
+    visibility = inbox_visibility
+    return :base if visibility.broker_member_inbox_ids.include?(inbox_id)
     return permission_mode unless visibility.exclusive_inbox_ids.include?(inbox_id)
     return permission_mode if (account_user&.administrator? && account_user.custom_role_id.nil?) ||
                               visibility.supervised_inbox_ids.include?(inbox_id)
     return :none unless visibility.member_of?(inbox_id)
 
     permission_mode == :none ? :none : :mine
+  end
+
+  def inbox_visibility
+    @inbox_visibility ||= Conversations::InboxVisibility.new(account: account, user: user)
   end
 
   def permission_mode

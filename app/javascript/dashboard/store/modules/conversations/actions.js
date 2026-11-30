@@ -20,6 +20,7 @@ import {
 } from 'dashboard/helper/voice';
 
 const activeListRequests = new WeakMap();
+const activeAccessRequests = new WeakMap();
 const accessKey = (state, rootGetters) =>
   `${rootGetters?.getCurrentAccountId}:${state?.accessVersion || 0}`;
 const accessDenied = error => [401, 403, 404].includes(error?.response?.status);
@@ -46,6 +47,29 @@ export const hasMessageFailedWithExternalError = pendingMessage => {
 
 // actions
 const actions = {
+  async refreshBrokerConversationAccess({ commit, state, rootGetters }, id) {
+    if (state.selectedChatId !== id) return;
+    const request = {};
+    const access = accessKey(state, rootGetters);
+    const current = () =>
+      activeAccessRequests.get(state) === request &&
+      accessKey(state, rootGetters) === access &&
+      state.selectedChatId === id;
+    activeAccessRequests.set(state, request);
+    // A shared assignment event contains no per-agent write permission.
+    commit(types.SET_BROKER_CONVERSATION_READ_ONLY, { id, readOnly: true });
+    try {
+      const { data } = await ConversationApi.show(id);
+      if (current() && data.id === id && typeof data.broker_read_only === 'boolean') {
+        commit(types.SET_BROKER_CONVERSATION_READ_ONLY, { id, readOnly: data.broker_read_only });
+      }
+    } catch (error) {
+      if (current() && accessDenied(error)) commit(types.DELETE_CONVERSATION, id);
+    } finally {
+      if (activeAccessRequests.get(state) === request) activeAccessRequests.delete(state);
+    }
+  },
+
   getConversation: async ({ commit, state, rootGetters }, conversationId) => {
     const access = accessKey(state, rootGetters);
     const accountId = rootGetters.getCurrentAccountId;

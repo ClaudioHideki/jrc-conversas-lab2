@@ -83,6 +83,17 @@ describe('native embedded conversation selection', () => {
       true
     );
   });
+  it('rechecks the private access of a cached Broker conversation on opening it', async () => {
+    store.state.records = [{ ...conversation, broker_read_only: true }];
+    getConversation.mockResolvedValueOnce(null);
+    const wrapper = mount(InboxView, {
+      global: { ...global, plugins: [store] },
+    });
+    await flushPromises();
+    expect(getConversation).toHaveBeenCalledTimes(1);
+    expect(setActiveChat).not.toHaveBeenCalled();
+    wrapper.unmount();
+  });
   it('shows an error instead of a blank workspace when the existing API does not return an authorized conversation', async () => {
     getConversation.mockResolvedValue(undefined);
     const wrapper = mount(InboxView, {

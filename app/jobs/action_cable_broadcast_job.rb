@@ -10,7 +10,7 @@ class ActionCableBroadcastJob < ApplicationJob
     CONVERSATION_STATUS_CHANGED
   ].freeze
 
-  def perform(members, event_name, data)
+  def perform(members, event_name, data, previously_bound = false)
     return if members.blank?
 
     data = data.deep_symbolize_keys
@@ -19,17 +19,17 @@ class ActionCableBroadcastJob < ApplicationJob
     conversation = account.conversations.find_by(reference) if reference
     return if reference && conversation.nil?
 
-    members = authorized_members(members, event_name, account, conversation)
+    members = authorized_members(members, event_name, account, conversation, previously_bound)
     broadcast_data = prepare_broadcast_data(event_name, data)
     broadcast_to_members(members, event_name, broadcast_data)
   end
 
   private
 
-  def authorized_members(members, event_name, account, conversation)
+  def authorized_members(members, event_name, account, conversation, previously_bound)
     return members unless conversation
 
-    allowed = Conversations::EventVisibility.filter_tokens(account: account, conversation: conversation, tokens: members)
+    allowed = Conversations::EventVisibility.filter_tokens(account: account, conversation: conversation, tokens: members, previously_bound: previously_bound)
     event_name == 'conversation.access_revoked' ? members - allowed : allowed
   end
 

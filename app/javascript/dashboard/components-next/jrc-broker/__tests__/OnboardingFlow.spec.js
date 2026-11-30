@@ -35,8 +35,39 @@ const prepareCreateReview = async () => {
   await wrapper.get('[data-testid="onboarding-name"]').setValue('New support');
   await wrapper.get('[data-testid="instance-session"]').setValue();
   await wrapper.get('[data-testid="onboarding-next"]').trigger('click');
+  await wrapper.get('[data-testid="agent-1"]').setValue(true);
   await wrapper.get('[data-testid="onboarding-next"]').trigger('click');
 };
+
+it('requires an agent before reviewing a new human inbox and guards form submission on the agents step', async () => {
+  wrapper = mount(OnboardingFlow, {
+    props: { accountId: 1 },
+    global: { stubs: { RouterLink: true } },
+  });
+  await flushPromises();
+  await wrapper.get('[data-testid="setup-type-create"]').setValue();
+  await wrapper.get('[data-testid="onboarding-next"]').trigger('click');
+  await wrapper.get('[data-testid="onboarding-name"]').setValue('Support');
+  await wrapper.get('[data-testid="instance-session"]').setValue();
+  await wrapper.get('[data-testid="onboarding-next"]').trigger('click');
+  expect(wrapper.get('[data-testid="onboarding-step-3"]').exists()).toBe(true);
+  expect(wrapper.get('[data-testid="onboarding-next"]').element.disabled).toBe(
+    true
+  );
+  await wrapper.get('form').trigger('submit');
+  expect(wrapper.find('[data-testid="onboarding-review"]').exists()).toBe(
+    false
+  );
+  expect(api.create).not.toHaveBeenCalled();
+  await wrapper.get('[data-testid="agent-1"]').setValue(true);
+  expect(wrapper.get('[data-testid="onboarding-next"]').element.disabled).toBe(
+    false
+  );
+  await wrapper.get('[data-testid="agent-1"]').setValue(false);
+  expect(wrapper.get('[data-testid="onboarding-next"]').element.disabled).toBe(
+    true
+  );
+});
 
 it('shows only the current wizard stage and never mutates on Next or Back', async () => {
   api.resources.mockResolvedValue(wizardResources);
@@ -249,6 +280,7 @@ it('treats early form submission as navigation and reviews a new connection prov
         providerAccountId: 'provider',
       },
       agentIds: [2],
+      humanAttendance: true,
       replaceExistingWebhook: false,
     },
     expect.any(String),

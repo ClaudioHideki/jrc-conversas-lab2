@@ -35,7 +35,7 @@ class Conversations::UnreadCounts::FilterQueryCounter < Conversations::FilterSer
   end
 
   def base_relation
-    Conversations::PermissionFilterService.new(unread_conversations, @user, @account).perform
+    Conversations::PermissionFilterService.new(unread_conversations, @user, @account).for_read
   end
 
   private

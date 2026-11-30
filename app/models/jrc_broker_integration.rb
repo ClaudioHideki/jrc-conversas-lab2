@@ -7,12 +7,17 @@ class JrcBrokerIntegration < ApplicationRecord
   validates :organization_id, uniqueness: { scope: :broker_origin }
   validates :destination_revision, numericality: { only_integer: true, greater_than: 0 }
   after_save_commit :schedule_inbox_registration
+  after_destroy_commit :reset_member_reads
 
   def serializable_hash(_options = nil)
     { 'configured' => persisted?, 'has_credential' => encrypted_control_key.present? }
   end
 
   private
+
+  def reset_member_reads
+    JrcBrokerInboxBinding.reset_member_reads(account, JrcBrokerInboxBinding.where(account_id: account_id).select(:inbox_id)) if account
+  end
 
   def schedule_inbox_registration
     JrcBroker::InboxSyncJob.enqueue_for(account)

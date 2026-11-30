@@ -47,6 +47,27 @@ describe('ActionCableConnector - Copilot Tests', () => {
     vi.clearAllTimers();
     vi.useRealTimers();
   });
+
+  it('refreshes private access only for the open Broker conversation when assignment changes', () => {
+    store.$store.getters.getSelectedChat = { id: 22, broker_read_only: false };
+    actionCable.onAssigneeChanged({ id: 23, account_id: 1 });
+    expect(mockDispatch).not.toHaveBeenCalledWith(
+      'refreshBrokerConversationAccess',
+      23
+    );
+    actionCable.onAssigneeChanged({ id: 22, account_id: 1 });
+    expect(mockDispatch).toHaveBeenCalledWith(
+      'refreshBrokerConversationAccess',
+      22
+    );
+    mockDispatch.mockClear();
+    store.$store.getters.getSelectedChat = { id: 22 };
+    actionCable.onAssigneeChanged({ id: 22, account_id: 1 });
+    expect(mockDispatch).not.toHaveBeenCalledWith(
+      'refreshBrokerConversationAccess',
+      22
+    );
+  });
   describe('copilot event handlers', () => {
     it('should register the copilot.message.created event handler', () => {
       expect(Object.keys(actionCable.events)).toContain(

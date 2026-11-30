@@ -193,7 +193,7 @@ class Conversations::UnreadCounts::FilteredCounter
       unread_conversations.open,
       user,
       account
-    ).perform
+    ).for_read
   end
 
   def unread_conversations

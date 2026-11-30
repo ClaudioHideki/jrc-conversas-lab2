@@ -175,14 +175,21 @@ const copyConversationId = async () => {
         :parent-width="width"
         class="hidden md:flex"
       />
-      <ConversationCallButton :inbox="inbox" :chat="currentChat" />
+      <ConversationCallButton
+        v-if="!currentChat.broker_read_only"
+        :inbox="inbox"
+        :chat="currentChat"
+      />
       <ConnectionButton
-        v-if="inbox?.jrc_broker_bound"
+        v-if="inbox?.jrc_broker_bound && !currentChat.broker_read_only"
         :key="`${accountId}:${inbox.id}:${chat.id}`"
         :account-id="Number(accountId)"
         :inbox="inbox"
       />
-      <MoreActions :conversation-id="currentChat.id" />
+      <MoreActions
+        v-if="!currentChat.broker_read_only"
+        :conversation-id="currentChat.id"
+      />
     </div>
   </div>
 </template>

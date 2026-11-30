@@ -2,7 +2,7 @@ name: Broker delivery reliability - disposable candidate
 
 on:
   push:
-    branches: [codex/whatsapp-delivery-reliability-20261116, codex/obrigacao-terminal-e-contexto-20261128]
+    branches: [codex/whatsapp-delivery-reliability-20261116, codex/obrigacao-terminal-e-contexto-20261128, codex/caixa-atendimento-humano-20261130]
   workflow_dispatch:
 
 permissions:
@@ -33,9 +33,13 @@ jobs:
             app/javascript/dashboard/components-next/message/specs/MessageMeta.spec.js \
             app/javascript/dashboard/components-next/message/specs/MessageError.spec.js \
             app/javascript/dashboard/helper/specs/conversationHelper.spec.js \
+            app/javascript/dashboard/helper/specs/actionCable.spec.js \
             app/javascript/dashboard/components/widgets/conversation/specs/MessagesView.spec.js \
+            app/javascript/dashboard/components-next/jrc-broker/__tests__/OnboardingFlow.spec.js \
+            app/javascript/dashboard/routes/dashboard/inbox/omnichannelFilters.spec.js \
             app/javascript/dashboard/routes/dashboard/inbox/specs/InboxList.spec.js \
             app/javascript/dashboard/routes/dashboard/inbox/InboxList.spec.js \
+            app/javascript/dashboard/routes/dashboard/inbox/InboxView.spec.js \
             app/javascript/dashboard/store/modules/specs/conversationPage/mutations.spec.js \
             app/javascript/dashboard/store/modules/conversations/specs \
             --maxWorkers=2 --minWorkers=1 --reporter=default --reporter=json --outputFile=/tmp/delivery-vitest.json
@@ -67,6 +71,24 @@ jobs:
           path: /tmp/delivery-vitest.json
           if-no-files-found: error
       - run: git diff --exit-code && git diff --check
+
+  publish-human-inbox-candidate:
+    needs: frontend-build
+    if: >-
+      github.event_name == 'push' &&
+      github.repository == 'ClaudioHideki/jrc-conversas-lab2' &&
+      github.ref == 'refs/heads/codex/caixa-atendimento-humano-20261130' &&
+      startsWith(github.event.head_commit.message, '[release-grupo-jrc] ')
+    permissions:
+      actions: read
+      contents: read
+      packages: write
+    uses: ./.github/workflows/build-ghcr.yml
+    with:
+      source_sha: ${{ github.sha }}
+      base_sha: 124f2f0d41e01e091c87c1ceef9f8aaec5c9610a
+      component: app
+      publish: true
 
   rails:
     runs-on: ubuntu-24.04
@@ -199,6 +221,11 @@ jobs:
           bundle exec rspec spec/services/search_service_spec.rb \
             --format progress --format json --out /tmp/delivery-search.json
           python3 script/jrc_delivery_evidence.py rspec /tmp/delivery-search.json 3
+      - name: Broker human onboarding and member read access
+        run: |
+          bundle exec rspec spec/requests/api/v1/accounts/{jrc_broker,broker_member_conversations}_spec.rb \
+            --format progress --format json --out /tmp/broker-member-access.json
+          python3 script/jrc_delivery_evidence.py rspec /tmp/broker-member-access.json 6
       - name: Preserved source and no schema dump
         run: git diff --exit-code && git diff --check
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
