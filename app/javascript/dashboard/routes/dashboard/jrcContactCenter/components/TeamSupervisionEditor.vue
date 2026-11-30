@@ -1,5 +1,5 @@
 <script setup>
-import { computed, getCurrentInstance, ref } from 'vue';
+import { computed, getCurrentInstance, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useMapGetter } from 'dashboard/composables/store';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
@@ -11,8 +11,9 @@ const props = defineProps({
   accountId: { type: [String, Number], required: true },
   teamId: { type: String, required: true },
   teamName: { type: String, required: true },
+  embedded: { type: Boolean, default: false },
 });
-const emit = defineEmits(['changed', 'denied']);
+const emit = defineEmits(['changed', 'denied', 'busy']);
 const { t } = useI18n();
 const { uid } = getCurrentInstance();
 const searchId = `team-supervision-search-${uid}`;
@@ -83,13 +84,13 @@ const {
   accountId: computed(() => props.accountId),
   teamId: computed(() => props.teamId),
   authority,
-  onClose: () => dialog.value?.close(),
+  onClose: () => dialog.value?.close?.(),
   onDenied: () => {
-    dialog.value?.close();
+    dialog.value?.close?.();
     emit('denied');
   },
   onSaved: () => {
-    dialog.value?.close();
+    dialog.value?.close?.();
     emit('changed');
   },
 });
@@ -116,10 +117,30 @@ const pageSummary = computed(() =>
     page: meta.value.page,
   })
 );
+const dialogAttributes = computed(() =>
+  props.embedded
+    ? {}
+    : {
+        title: label('TITLE'),
+        confirmButtonLabel: label('SAVE'),
+        cancelButtonLabel: label('CANCEL'),
+        disableConfirmButton: !canSave.value,
+        isLoading: saving.value,
+        dismissible: !saving.value,
+        showCancelButton: !saving.value,
+        contained: true,
+        useForm: true,
+      }
+);
+watch(saving, value => emit('busy', value), { flush: 'sync' });
+onMounted(() => {
+  if (props.embedded) open();
+});
 </script>
 
 <template>
   <button
+    v-if="!embedded"
     type="button"
     class="rounded-lg border border-n-blue-6 px-3 py-2 text-sm text-n-blue-11"
     :data-team-supervision-open="teamId"
@@ -128,17 +149,10 @@ const pageSummary = computed(() =>
   >
     {{ label('OPEN') }}
   </button>
-  <Dialog
+  <component
+    :is="embedded ? 'section' : Dialog"
     ref="dialog"
-    :title="label('TITLE')"
-    :confirm-button-label="label('SAVE')"
-    :cancel-button-label="label('CANCEL')"
-    :disable-confirm-button="!canSave"
-    :is-loading="saving"
-    :dismissible="!saving"
-    :show-cancel-button="!saving"
-    contained
-    use-form
+    v-bind="dialogAttributes"
     @confirm="save"
     @close="clear"
   >
@@ -371,7 +385,17 @@ const pageSummary = computed(() =>
           />
           <span>{{ label('REVIEW') }}</span>
         </label>
+        <button
+          v-if="embedded"
+          type="button"
+          :disabled="!canSave"
+          class="rounded-lg bg-n-brand px-3 py-2 text-sm text-white disabled:opacity-40"
+          data-team-supervision-save
+          @click="save"
+        >
+          {{ label('SAVE') }}
+        </button>
       </template>
     </div>
-  </Dialog>
+  </component>
 </template>

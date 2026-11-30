@@ -961,7 +961,15 @@
       "divergences": [
         "Papéis, retirada revisada e vínculos internos; horários/distribuição completos e capacidade aplicada no PABX permanecem parciais."
       ],
-      "candidate_test_reference_ids_not_approval": []
+      "candidate_test_reference_ids_not_approval": [],
+      "completion_candidate_20261130": {
+        "document": "docs/jrc_contact_center/control_desk_completion_candidate_20261130.json",
+        "groups": [
+          "native_permission_matrix"
+        ],
+        "formal_status_preserved": true,
+        "native_acceptance": false
+      }
     },
     {
       "id": "D1-P0145-C01",
@@ -1455,7 +1463,15 @@
       "divergences": [
         "Papéis, retirada revisada e vínculos internos; horários/distribuição completos e capacidade aplicada no PABX permanecem parciais."
       ],
-      "candidate_test_reference_ids_not_approval": []
+      "candidate_test_reference_ids_not_approval": [],
+      "completion_candidate_20261130": {
+        "document": "docs/jrc_contact_center/control_desk_completion_candidate_20261130.json",
+        "groups": [
+          "team_queue_and_popup"
+        ],
+        "formal_status_preserved": true,
+        "native_acceptance": false
+      }
     },
     {
       "id": "D2-P0256-C01",
@@ -1680,7 +1696,15 @@
       "divergences": [
         "Papéis, retirada revisada e vínculos internos; horários/distribuição completos e capacidade aplicada no PABX permanecem parciais."
       ],
-      "candidate_test_reference_ids_not_approval": []
+      "candidate_test_reference_ids_not_approval": [],
+      "completion_candidate_20261130": {
+        "document": "docs/jrc_contact_center/control_desk_completion_candidate_20261130.json",
+        "groups": [
+          "team_queue_and_popup"
+        ],
+        "formal_status_preserved": true,
+        "native_acceptance": false
+      }
     },
     {
       "id": "D2-P0256-C05",
@@ -1845,7 +1869,15 @@
       "divergences": [
         "Papéis, retirada revisada e vínculos internos; horários/distribuição completos e capacidade aplicada no PABX permanecem parciais."
       ],
-      "candidate_test_reference_ids_not_approval": []
+      "candidate_test_reference_ids_not_approval": [],
+      "completion_candidate_20261130": {
+        "document": "docs/jrc_contact_center/control_desk_completion_candidate_20261130.json",
+        "groups": [
+          "team_queue_and_popup"
+        ],
+        "formal_status_preserved": true,
+        "native_acceptance": false
+      }
     },
     {
       "id": "D2-P0257-C02",
@@ -2357,5 +2389,15 @@
     "criteria": [],
     "implemented_locally": "Existing native supervision popup is accessible from an authorized team row; summary refresh and denial cleanup.",
     "still_partial": "Does not replace the complete team/queue composition or prove external distribution."
+  },
+  "completion_candidate_20261130": {
+    "document": "docs/jrc_contact_center/control_desk_completion_candidate_20261130.json",
+    "groups": [
+      "team_queue_and_popup"
+    ],
+    "historical_divergences_preserved": true,
+    "current_scope_and_limits_in_candidate": true,
+    "formal_status_preserved": true,
+    "native_acceptance": false
   }
 }

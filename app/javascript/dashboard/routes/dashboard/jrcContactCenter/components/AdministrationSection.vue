@@ -22,6 +22,9 @@ import QueueWithdrawalConfirmation from './QueueWithdrawalConfirmation.vue';
 import TeamRosterWithdrawalConfirmation from './TeamRosterWithdrawalConfirmation.vue';
 import TeamSupervisionEditor from './TeamSupervisionEditor.vue';
 import TeamQueueSummary from './TeamQueueSummary.vue';
+import TeamQueueLinksEditor from './TeamQueueLinksEditor.vue';
+import TeamQueueLinksPanel from './TeamQueueLinksPanel.vue';
+import TeamQueuePolicies from './TeamQueuePolicies.vue';
 import { useQueueWithdrawalReview } from '../composables/useQueueWithdrawalReview';
 import {
   teamRosterReviewAuthority,
@@ -79,6 +82,47 @@ const saving = ref(false);
 const opening = ref(false);
 const savingMembers = ref(false);
 const savingRole = ref(false);
+const teamSectionBusy = ref(false);
+const teamEditorTab = ref('general');
+const teamVisitedTabs = ref([]);
+const teamEditorTabs = computed(() => [
+  { key: 'general', label: t('JRC_CONTACT_CENTER_TEAMS.TABS.general') },
+  { key: 'members', label: t('JRC_CONTACT_CENTER_TEAMS.TABS.members') },
+  ...(props.context.native_links?.access_editor
+    ? [
+        { key: 'queues', label: t('JRC_CONTACT_CENTER_TEAMS.TABS.queues') },
+        {
+          key: 'supervision',
+          label: t('JRC_CONTACT_CENTER_TEAMS.TABS.supervision'),
+        },
+        { key: 'hours', label: t('JRC_CONTACT_CENTER_TEAMS.TABS.hours') },
+        {
+          key: 'distribution',
+          label: t('JRC_CONTACT_CENTER_TEAMS.TABS.distribution'),
+        },
+      ]
+    : []),
+]);
+const selectTeamTab = value => {
+  if (saving.value || savingMembers.value || teamSectionBusy.value) return;
+  teamEditorTab.value = value;
+  if (!teamVisitedTabs.value.includes(value)) teamVisitedTabs.value.push(value);
+};
+const moveTeamTab = (event, index) => {
+  const count = teamEditorTabs.value.length;
+  const next = {
+    ArrowRight: (index + 1) % count,
+    ArrowLeft: (index + count - 1) % count,
+    Home: 0,
+    End: count - 1,
+  }[event.key];
+  if (next === undefined) return;
+  event.preventDefault();
+  selectTeamTab(teamEditorTabs.value[next].key);
+  event.currentTarget.parentElement
+    .querySelectorAll('[role="tab"]')
+    [next]?.focus();
+};
 const teamMemberIds = ref([]);
 const savedTeamMemberIds = ref([]);
 const membersSaved = ref(false);
@@ -325,6 +369,9 @@ const open = async row => {
   formError.value = '';
   invalidAttributes.value = [];
   membersSaved.value = false;
+  teamEditorTab.value = 'general';
+  teamVisitedTabs.value = [];
+  teamSectionBusy.value = false;
   teamMemberIds.value = [];
   draft.value = row
     ? JSON.parse(JSON.stringify(row))
@@ -431,6 +478,11 @@ const saveTeamMembers = async () => {
 };
 const save = async () => {
   if (key.value === 'permissions') return;
+  if (
+    resource.value === 'teams' &&
+    (teamSectionBusy.value || teamEditorTab.value !== 'general')
+  )
+    return;
   if (saving.value || savingMembers.value || !configurationSaveAllowed())
     return;
   if (
@@ -1046,6 +1098,18 @@ onBeforeUnmount(() => {
             @changed="load"
             @denied="load"
           />
+          <TeamQueueLinksEditor
+            v-if="
+              resource === 'teams' &&
+              context.capabilities.configure &&
+              context.native_links?.access_editor
+            "
+            :account-id="accountId"
+            :team-id="String(row.id)"
+            :team-name="row.name"
+            @changed="load"
+            @denied="load"
+          />
           <button
             v-if="resource === 'teams' && context.native_links?.access_editor"
             type="button"
@@ -1115,20 +1179,32 @@ onBeforeUnmount(() => {
       :confirm-button-label="label(resource === 'teams' ? 'SAVE_TEAM' : 'SAVE')"
       :cancel-button-label="label('CANCEL')"
       :disable-confirm-button="
-        saving || savingMembers || !configurationSaveAllowed()
+        saving ||
+        savingMembers ||
+        teamSectionBusy ||
+        !configurationSaveAllowed()
       "
       :is-loading="saving"
-      :dismissible="!saving && !savingMembers && !savingRole"
-      :show-cancel-button="key !== 'permissions' && !saving && !savingMembers"
+      :dismissible="
+        !saving && !savingMembers && !savingRole && !teamSectionBusy
+      "
+      :show-cancel-button="
+        key !== 'permissions' && !saving && !savingMembers && !teamSectionBusy
+      "
       :close-on-click-outside="false"
       :use-form="key !== 'permissions'"
-      :show-confirm-button="key !== 'permissions'"
+      :show-confirm-button="
+        key !== 'permissions' &&
+        (resource !== 'teams' || teamEditorTab === 'general')
+      "
       width="2xl"
       @confirm="save"
       @close="
         configurationRevision.capture(null);
         withdrawal.clear();
         teamWithdrawal.clear();
+        teamVisitedTabs = [];
+        teamSectionBusy = false;
       "
     >
       <NativeRoleEditor
@@ -1138,7 +1214,37 @@ onBeforeUnmount(() => {
         @busy="savingRole = $event"
         @close="closeRoleEditor"
       />
-      <div v-else class="grid min-w-0 gap-4 sm:grid-cols-2">
+      <div v-else class="grid min-w-0 gap-4 text-n-slate-12 sm:grid-cols-2">
+        <div
+          v-if="resource === 'teams' && editing"
+          role="tablist"
+          :aria-label="configurationTitle"
+          class="grid min-w-0 grid-cols-2 gap-2 sm:col-span-2 sm:grid-cols-3"
+          data-team-configuration-tabs
+        >
+          <button
+            v-for="(entry, index) in teamEditorTabs"
+            :id="`team-${editing.id}-${entry.key}-tab`"
+            :key="entry.key"
+            type="button"
+            role="tab"
+            :aria-selected="teamEditorTab === entry.key"
+            :aria-controls="`team-${editing.id}-${entry.key}-panel`"
+            :tabindex="teamEditorTab === entry.key ? 0 : -1"
+            :disabled="saving || savingMembers || teamSectionBusy"
+            :data-team-tab="entry.key"
+            class="min-w-0 flex-1 rounded-lg border border-n-blue-6 px-3 py-2 text-sm"
+            :class="
+              teamEditorTab === entry.key
+                ? 'bg-n-brand text-white'
+                : 'bg-n-blue-2 text-n-blue-11'
+            "
+            @click="selectTeamTab(entry.key)"
+            @keydown="moveTeamTab($event, index)"
+          >
+            {{ entry.label }}
+          </button>
+        </div>
         <ConfigurationRevisionConflict
           :state="configurationRevision.state"
           :draft="draft"
@@ -1258,7 +1364,22 @@ onBeforeUnmount(() => {
             }}</label
           >
         </template>
-        <template v-else>
+        <div
+          v-else
+          v-show="resource !== 'teams' || teamEditorTab === 'general'"
+          :id="
+            resource === 'teams' && editing
+              ? `team-${editing.id}-general-panel`
+              : undefined
+          "
+          :role="resource === 'teams' && editing ? 'tabpanel' : undefined"
+          :aria-labelledby="
+            resource === 'teams' && editing
+              ? `team-${editing.id}-general-tab`
+              : undefined
+          "
+          class="grid min-w-0 gap-4 sm:col-span-2 sm:grid-cols-2"
+        >
           <label class="text-sm"
             >{{ label('NAME')
             }}<input
@@ -1387,9 +1508,13 @@ onBeforeUnmount(() => {
               </select></label
             >
           </template>
-        </template>
+        </div>
         <fieldset
           v-if="resource === 'teams' && editing"
+          v-show="teamEditorTab === 'members'"
+          :id="`team-${editing.id}-members-panel`"
+          role="tabpanel"
+          :aria-labelledby="`team-${editing.id}-members-tab`"
           class="space-y-3 rounded-xl border border-n-weak p-3 sm:col-span-2"
           :disabled="saving || savingMembers"
         >
@@ -1435,8 +1560,86 @@ onBeforeUnmount(() => {
             {{ label('TEAM_MEMBERS_SAVED') }}
           </p>
         </fieldset>
+        <section
+          v-if="
+            resource === 'teams' &&
+            editing &&
+            context.native_links?.access_editor
+          "
+          v-show="teamEditorTab === 'queues'"
+          :id="`team-${editing.id}-queues-panel`"
+          role="tabpanel"
+          :aria-labelledby="`team-${editing.id}-queues-tab`"
+          class="min-w-0 sm:col-span-2"
+        >
+          <TeamQueueLinksPanel
+            v-if="teamVisitedTabs.includes('queues')"
+            :account-id="accountId"
+            :team-id="String(editing.id)"
+            @busy="teamSectionBusy = $event"
+            @changed="load"
+            @denied="
+              dialog.close();
+              load();
+            "
+          />
+        </section>
+        <section
+          v-if="
+            resource === 'teams' &&
+            editing &&
+            context.native_links?.access_editor
+          "
+          v-show="teamEditorTab === 'supervision'"
+          :id="`team-${editing.id}-supervision-panel`"
+          role="tabpanel"
+          :aria-labelledby="`team-${editing.id}-supervision-tab`"
+          class="min-w-0 sm:col-span-2"
+        >
+          <TeamSupervisionEditor
+            v-if="teamVisitedTabs.includes('supervision')"
+            :account-id="accountId"
+            :team-id="String(editing.id)"
+            :team-name="editing.name"
+            embedded
+            @busy="teamSectionBusy = $event"
+            @changed="load"
+            @denied="
+              dialog.close();
+              load();
+            "
+          />
+        </section>
+        <template
+          v-if="
+            resource === 'teams' &&
+            editing &&
+            context.native_links?.access_editor
+          "
+        >
+          <section
+            v-for="policyMode in ['hours', 'distribution']"
+            v-show="teamEditorTab === policyMode"
+            :id="`team-${editing.id}-${policyMode}-panel`"
+            :key="policyMode"
+            role="tabpanel"
+            :aria-labelledby="`team-${editing.id}-${policyMode}-tab`"
+            class="min-w-0 sm:col-span-2"
+          >
+            <TeamQueuePolicies
+              v-if="teamVisitedTabs.includes(policyMode)"
+              :account-id="accountId"
+              :team-id="String(editing.id)"
+              :mode="policyMode"
+              @denied="
+                dialog.close();
+                load();
+              "
+            />
+          </section>
+        </template>
         <p
-          v-else-if="resource === 'teams'"
+          v-if="resource === 'teams' && !editing"
           class="text-sm text-n-slate-11 sm:col-span-2"
         >
           {{ label('TEAM_SAVE_FIRST') }}

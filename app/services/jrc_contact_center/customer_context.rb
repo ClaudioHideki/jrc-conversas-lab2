@@ -87,7 +87,8 @@ class JrcContactCenter::CustomerContext
   end
 
   def module_capabilities(policy)
-    %w[operate supervise configure reports administer monitor recordings_view recordings_listen recordings_download publish approve audit]
+    %w[operate supervise configure reports administer monitor recordings_view recordings_listen
+       recordings_download recordings_share publish approve audit]
       .index_with { |action| policy.public_send("#{action}?") }.symbolize_keys
   end
 

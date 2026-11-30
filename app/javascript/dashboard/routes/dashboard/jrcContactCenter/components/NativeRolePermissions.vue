@@ -12,6 +12,7 @@ import { RELATIONSHIP_CUSTOM_ROLE_PERMISSIONS } from 'dashboard/constants/relati
 import { SERVICE_DESK_CUSTOM_ROLE_PERMISSIONS } from 'dashboard/constants/serviceDeskPermissions';
 import { PROJECT_CUSTOM_ROLE_PERMISSIONS } from 'dashboard/constants/projectPermissions';
 import { APPROVAL_CUSTOM_ROLE_PERMISSIONS } from 'dashboard/constants/approvalPermissions';
+import { nativeRoleAction, nativeRoleActions } from './nativeRoleActions';
 
 const props = defineProps({
   permissions: { type: Array, required: true },
@@ -33,6 +34,7 @@ const categoryByPermission = new Map([
   ['jrc_contact_center_recordings_view', 'special'],
   ['jrc_contact_center_recordings_listen', 'special'],
   ['jrc_contact_center_recordings_download', 'special'],
+  ['jrc_contact_center_recordings_share', 'special'],
   ['jrc_contact_center_quality_review', 'special'],
   ['jrc_contact_center_publish', 'pabx'],
   ['jrc_contact_center_approve', 'pabx'],
@@ -132,6 +134,28 @@ const categories = computed(() =>
           ].filter(group => group.permissions.length),
   }))
 );
+const matrixRows = computed(() =>
+  moduleGroups.value.map(group => ({
+    ...group,
+    cells: nativeRoleActions.map(action => ({
+      action,
+      permissions: group.permissions.filter(
+        permission => nativeRoleAction(permission) === action
+      ),
+    })),
+  }))
+);
+const actionLabels = computed(() => ({
+  view: t('JRC_CONTACT_CENTER_TEAMS.MATRIX.VIEW'),
+  create: t('JRC_CONTACT_CENTER_TEAMS.MATRIX.CREATE'),
+  edit: t('JRC_CONTACT_CENTER_TEAMS.MATRIX.EDIT'),
+  delete: t('JRC_CONTACT_CENTER_TEAMS.MATRIX.DELETE'),
+  export: t('JRC_CONTACT_CENTER_TEAMS.MATRIX.EXPORT'),
+  approve: t('JRC_CONTACT_CENTER_TEAMS.MATRIX.APPROVE'),
+  publish: t('JRC_CONTACT_CENTER_TEAMS.MATRIX.PUBLISH'),
+  manage: t('JRC_CONTACT_CENTER_TEAMS.MATRIX.MANAGE'),
+  other: t('JRC_CONTACT_CENTER_TEAMS.MATRIX.OTHER'),
+}));
 const preservedPermissions = computed(() =>
   props.modelValue.filter(permission => !props.permissions.includes(permission))
 );
@@ -197,10 +221,97 @@ const navigate = (event, index) => {
       :aria-labelledby="`${id}-${category.key}`"
       :data-role-category-panel="category.key"
       class="grid max-h-96 min-w-0 gap-3 overflow-y-auto rounded-lg border border-n-weak p-3 focus-visible:ring-2 focus-visible:ring-n-blue-7"
-      :class="{ 'md:grid-cols-2': category.key === 'modules' }"
     >
+      <template v-if="category.key === 'modules' && matrixRows.length">
+        <p class="text-sm text-n-slate-11">
+          {{ t('JRC_CONTACT_CENTER_TEAMS.MATRIX.HELP') }}
+        </p>
+        <div
+          class="min-w-0 overflow-x-auto"
+          tabindex="0"
+          role="region"
+          :aria-label="t('JRC_CONTACT_CENTER_TEAMS.MATRIX.TITLE')"
+        >
+          <table
+            class="w-full min-w-[64rem] border-collapse text-left text-sm"
+            data-native-role-matrix
+          >
+            <caption class="sr-only">
+              {{
+                t('JRC_CONTACT_CENTER_TEAMS.MATRIX.TITLE')
+              }}
+            </caption>
+            <thead>
+              <tr class="bg-n-blue-2 text-n-slate-12">
+                <th scope="col" class="min-w-32 border border-n-weak p-3">
+                  {{ t('JRC_CONTACT_CENTER_TEAMS.MATRIX.MODULE') }}
+                </th>
+                <th
+                  v-for="action in nativeRoleActions"
+                  :key="action"
+                  scope="col"
+                  class="min-w-28 border border-n-weak p-3"
+                >
+                  {{ actionLabels[action] }}
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                v-for="group in matrixRows"
+                :key="group.key"
+                :data-role-module="group.key"
+                class="align-top"
+              >
+                <th
+                  scope="row"
+                  class="border border-n-weak p-3 font-semibold text-n-slate-12"
+                >
+                  {{ group.label }}
+                </th>
+                <td
+                  v-for="cell in group.cells"
+                  :key="cell.action"
+                  class="border border-n-weak p-3"
+                  :data-role-action="cell.action"
+                >
+                  <div
+                    v-for="permission in cell.permissions"
+                    :key="permission"
+                    class="mb-2 flex min-w-0 items-start gap-2 last:mb-0"
+                  >
+                    <input
+                      :id="permission"
+                      v-model="selectedPermissions"
+                      type="checkbox"
+                      :value="permission"
+                      name="permissions"
+                      class="mt-1 shrink-0"
+                    />
+                    <label
+                      :for="permission"
+                      class="min-w-0 break-words text-sm font-normal text-n-slate-12"
+                    >
+                      {{ labelFor(permission) }}
+                    </label>
+                  </div>
+                  <span
+                    v-if="!cell.permissions.length"
+                    class="text-n-slate-10"
+                    :aria-label="
+                      t('JRC_CONTACT_CENTER_TEAMS.MATRIX.UNAVAILABLE')
+                    "
+                  >
+                    {{ t('JRC_CONTACT_CENTER_TEAMS.MATRIX.UNAVAILABLE_MARK') }}
+                  </span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </template>
       <fieldset
-        v-for="group in category.groups"
+        v-for="group in category.key === 'modules' ? [] : category.groups"
         :key="group.key"
         :data-role-module="group.key"
         class="min-w-0 rounded-lg border border-n-weak p-3"

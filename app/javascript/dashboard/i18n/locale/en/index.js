@@ -2,6 +2,10 @@ import jrcMigrations from './jrcMigrations.json';
 import jrcOperator from './jrcOperator.json';
 import jrcApprovals from './jrcApprovals.json';
 import jrcContactCenter from './jrcContactCenter.json';
+import jrcContactCenterTranscript from './jrcContactCenterTranscript.json';
+import jrcContactCenterTeams from './jrcContactCenterTeams.json';
+import recordingActionTimeline from './recordingActionTimeline.json';
+import recordingInternalShare from './recordingInternalShare.json';
 import jrcHome from './jrcHome.json';
 import relationship from './relationship.json';
 import jrcServiceDesk from './jrcServiceDesk.json';
@@ -124,4 +128,8 @@ export default {
   ...jrcBroker,
   ...jrcApprovals,
   ...jrcContactCenter,
+  ...jrcContactCenterTranscript,
+  ...jrcContactCenterTeams,
+  ...recordingActionTimeline,
+  ...recordingInternalShare,
 };

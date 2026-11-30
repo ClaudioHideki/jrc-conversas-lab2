@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, h, ref } from 'vue';
 import { flushPromises, mount } from '@vue/test-utils';
 import API from 'dashboard/api/jrcContactCenter';
+import RecordingLinksAPI from '../helpers/recordingInternalShareApi';
 import { useScopedRecordings } from './useScopedRecordings';
 import RecordingsPage from '../views/RecordingsPage.vue';
 
@@ -24,6 +25,10 @@ vi.mock('vue-router', () => ({
   }),
 }));
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: key => key }) }));
+vi.mock('../helpers/recordingInternalShareApi', async original => ({
+  ...(await original()),
+  default: { readLink: vi.fn() },
+}));
 
 vi.mock('dashboard/api/jrcContactCenter', () => ({
   default: {
@@ -73,6 +78,7 @@ const bytes = () => ({
     'x-jrc-recording-id': '11',
     'x-jrc-recording-call': '7',
     'x-jrc-recording-revision': 'a'.repeat(64),
+    'x-jrc-recording-content-sha256': 'b'.repeat(64),
   },
 });
 const fixture = (initialQuery = {}) => {
@@ -105,6 +111,9 @@ beforeEach(() => {
   API.context.mockResolvedValue(context());
   API.recordings.mockResolvedValue(page());
   API.recording.mockResolvedValue({
+    data: { account_id: '1', item: { ...row } },
+  });
+  RecordingLinksAPI.readLink.mockResolvedValue({
     data: { account_id: '1', item: { ...row } },
   });
   API.recordingBytes.mockResolvedValue(bytes());
@@ -140,6 +149,131 @@ afterEach(() => {
 
 // Boundary-mocked Vue checks, not provider, Rails or browser acceptance.
 describe('current-scope recording browser state', () => {
+  it('opens an authorized recording outside the current page through a reauthorized exact deep link without requiring share or playing media', async () => {
+    const viewer = context();
+    viewer.data.capabilities = {
+      recordings_view: true,
+      recordings_listen: false,
+      recordings_download: false,
+      recordings_share: false,
+    };
+    API.context.mockResolvedValue(viewer);
+    API.recordings.mockResolvedValue(page([]));
+    const { state } = fixture({ recording_id: '11', call_session_id: '7' });
+    await flushPromises();
+    expect(RecordingLinksAPI.readLink).toHaveBeenCalledExactlyOnceWith(
+      '1',
+      '11',
+      '7'
+    );
+    expect(state.selected.value).toEqual(row);
+    expect(state.items.value).toEqual([]);
+    expect(API.recording).not.toHaveBeenCalled();
+    expect(API.recordingBytes).not.toHaveBeenCalled();
+    expect(API.recordingReproduction).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { recording_id: '11' },
+    { recording_id: '01', call_session_id: '7' },
+    { recording_id: ['11'], call_session_id: '7' },
+    { recording_id: '11', call_session_id: ['7'] },
+    { recording_id: '9223372036854775808', call_session_id: '7' },
+  ])(
+    'rejects an invalid or incomplete deep link %j before requesting metadata',
+    async query => {
+      const { state } = fixture(query);
+      await flushPromises();
+      expect(state.error.value).toBe('INVALID_LINK');
+      expect(state.selected.value).toBeNull();
+      expect(RecordingLinksAPI.readLink).not.toHaveBeenCalled();
+      expect(API.context).not.toHaveBeenCalled();
+    }
+  );
+
+  it('clears only the internal link when closing while retaining unrelated filters and avoiding automatic replay', async () => {
+    const { state, routeQuery } = fixture({
+      recording_id: '11',
+      call_session_id: '7',
+      recordings_q: 'retained',
+    });
+    await flushPromises();
+    await state.close();
+    await flushPromises();
+    expect(routeQuery.value).toEqual({
+      preserved_other_module: 'yes',
+      recordings_q: 'retained',
+    });
+    expect(state.selected.value).toBeNull();
+    expect(RecordingLinksAPI.readLink).toHaveBeenCalledTimes(1);
+    expect(API.recordingBytes).not.toHaveBeenCalled();
+  });
+
+  it('does not disclose a changed link response and allows dismissal back to the scoped list', async () => {
+    RecordingLinksAPI.readLink.mockResolvedValueOnce({
+      data: { account_id: '1', item: { ...row, call_session_id: '8' } },
+    });
+    const { state, routeQuery } = fixture({
+      recording_id: '11',
+      call_session_id: '7',
+    });
+    await flushPromises();
+    expect(state.selected.value).toBeNull();
+    expect(state.mediaError.value).toBe('LINK_CHANGED');
+    await state.close();
+    await flushPromises();
+    expect(routeQuery.value).not.toHaveProperty('recording_id');
+    expect(state.items.value).toEqual([row]);
+  });
+
+  it('honors a server identity conflict before opening details', async () => {
+    RecordingLinksAPI.readLink.mockRejectedValueOnce({
+      response: { status: 409, data: { error: 'recording_link_changed' } },
+    });
+    const { state } = fixture({ recording_id: '11', call_session_id: '7' });
+    await flushPromises();
+    expect(state.selected.value).toBeNull();
+    expect(state.mediaError.value).toBe('LINK_CHANGED');
+    expect(API.recordingBytes).not.toHaveBeenCalled();
+  });
+
+  it('withdraws metadata and capabilities when the recipient is not authorized for the deep-link record', async () => {
+    RecordingLinksAPI.readLink.mockRejectedValueOnce({
+      response: { status: 403 },
+    });
+    const { state } = fixture({ recording_id: '11', call_session_id: '7' });
+    await flushPromises();
+    expect(state.selected.value).toBeNull();
+    expect(state.capabilities.value).toEqual({});
+    expect(state.error.value).toBe('DENIED');
+    expect(API.recordings).not.toHaveBeenCalled();
+  });
+
+  it('ignores a delayed link response after the user closes or changes authenticated scope', async () => {
+    let resolve;
+    RecordingLinksAPI.readLink.mockImplementationOnce(
+      () =>
+        new Promise(done => {
+          resolve = done;
+        })
+    );
+    const { state, actorScope } = fixture({
+      recording_id: '11',
+      call_session_id: '7',
+    });
+    await flushPromises();
+    RecordingLinksAPI.readLink.mockRejectedValueOnce({
+      response: { status: 403 },
+    });
+    actorScope.value = 'another-native-user';
+    await flushPromises();
+    resolve({ data: { account_id: '1', item: { ...row } } });
+    await flushPromises();
+    expect(state.selected.value).toBeNull();
+    expect(state.error.value).toBe('DENIED');
+    expect(API.recordingBytes).not.toHaveBeenCalled();
+  });
+
   it('uses current native capabilities and scoped server totals instead of fabricated metrics', async () => {
     const { state } = fixture();
     await flushPromises();
@@ -356,8 +490,10 @@ describe('current-scope recording browser state', () => {
       expect.any(AbortSignal)
     );
     expect(state.url.value).toBe('blob:synthetic-recording');
+    expect(state.mediaHash.value).toBe('b'.repeat(64));
     expect(URL.createObjectURL).toHaveBeenCalledOnce();
     state.close();
+    expect(state.mediaHash.value).toBe('');
     expect(URL.revokeObjectURL).toHaveBeenCalledWith(
       'blob:synthetic-recording'
     );
@@ -374,6 +510,31 @@ describe('current-scope recording browser state', () => {
     expect(URL.createObjectURL).not.toHaveBeenCalled();
     expect(state.mediaError.value).toBe('MEDIA_ERROR');
     expect(state.selected.value).toEqual(row);
+  });
+  it('keeps existing media playable without claiming timing identity when an older response has no content digest', async () => {
+    const response = bytes();
+    delete response.headers['x-jrc-recording-content-sha256'];
+    API.recordingBytes.mockResolvedValueOnce(response);
+    const { state } = fixture();
+    await flushPromises();
+    await state.select(row);
+    await state.bytes('playback');
+    expect(state.url.value).toBe('blob:synthetic-recording');
+    expect(state.mediaHash.value).toBe('');
+    expect(state.mediaError.value).toBe('');
+  });
+  it('rejects a malformed supplied content digest before creating a local media URL', async () => {
+    const response = bytes();
+    response.headers['x-jrc-recording-content-sha256'] = 'not-an-audio-digest';
+    API.recordingBytes.mockResolvedValueOnce(response);
+    const { state } = fixture();
+    await flushPromises();
+    await state.select(row);
+    await state.bytes('playback');
+    expect(state.url.value).toBe('');
+    expect(state.mediaHash.value).toBe('');
+    expect(state.mediaError.value).toBe('MEDIA_ERROR');
+    expect(URL.createObjectURL).not.toHaveBeenCalled();
   });
   it('keeps the selected metadata for a recoverable media failure without inventing a successful player', async () => {
     const { state } = fixture();

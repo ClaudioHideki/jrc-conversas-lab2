@@ -215,7 +215,15 @@
       "divergences": [
         "Consulta/processamento existentes não equivalem ao painel agregado real, denominadores, filtros e insights do Word."
       ],
-      "candidate_test_reference_ids_not_approval": []
+      "candidate_test_reference_ids_not_approval": [],
+      "completion_candidate_20261130": {
+        "document": "docs/jrc_contact_center/control_desk_completion_candidate_20261130.json",
+        "groups": [
+          "native_transcript_timing"
+        ],
+        "formal_status_preserved": true,
+        "native_acceptance": false
+      }
     },
     {
       "id": "D1-P0210-C01",
@@ -295,7 +303,15 @@
       "divergences": [
         "Consulta/processamento existentes não equivalem ao painel agregado real, denominadores, filtros e insights do Word."
       ],
-      "candidate_test_reference_ids_not_approval": []
+      "candidate_test_reference_ids_not_approval": [],
+      "completion_candidate_20261130": {
+        "document": "docs/jrc_contact_center/control_desk_completion_candidate_20261130.json",
+        "groups": [
+          "recording_action_timeline"
+        ],
+        "formal_status_preserved": true,
+        "native_acceptance": false
+      }
     },
     {
       "id": "D1-P0213-C01",
@@ -430,7 +446,15 @@
       "divergences": [
         "Consulta/processamento existentes não equivalem ao painel agregado real, denominadores, filtros e insights do Word."
       ],
-      "candidate_test_reference_ids_not_approval": []
+      "candidate_test_reference_ids_not_approval": [],
+      "completion_candidate_20261130": {
+        "document": "docs/jrc_contact_center/control_desk_completion_candidate_20261130.json",
+        "groups": [
+          "native_transcript_timing"
+        ],
+        "formal_status_preserved": true,
+        "native_acceptance": false
+      }
     },
     {
       "id": "D1-P0216-C01",

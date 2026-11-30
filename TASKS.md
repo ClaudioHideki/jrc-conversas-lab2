@@ -3,6 +3,8 @@
 
 ## Em progresso (WIP)
 
+- [ ] **CALL-CENTER-PART1-COMPLETION-20261130:** Recuperados os seis commits do pacote até `56ec6323`. Implementadas associação explícita de equipes/filas, composição dos popups, matriz de direitos nativos, compartilhamento interno auditado, histórico consolidado e sincronização da transcrição condicionada a tempos reais e digest do áudio. Regressão ampla de 2.690 testes e 381 verificações suplementares de navegador registradas no [relatório](docs/jrc_contact_center/control_desk_completion_candidate_20261130.md); execução Rails/RuboCop, CI do SHA final, integrações PABX e implantação continuam pendentes. Os 63 caminhos reservados de notificações permanecem preservados; faltam os arquivos originais externos ao pacote.
+
 - [ ] **CALL-CENTER-RECORDING-TOTALS-20261127:** Quantidade e duração conhecidas do período filtrado, antes da paginação, com ausências distintas de zero e os escopos nativos preservados. Quatro novos casos Rails e seis Vue preparados; os quatro cenários Chrome de gravações serão ampliados. Candidata sem aceite: docs/jrc_contact_center/recording_period_totals_candidate_20261127.json.
 
 - [ ] **CALL-CENTER-NATIVE-TASK-FLOW-20261127:** Nova ação pela gravação com tarefa/editor nativos, persistência, autorização atual, recibo e estado de origem. Correção do isolamento das fixtures commitadas agrupada na mesma CI. Código preparado; requer testes nativos e Chrome, sem alegar aceite integral da figura 22 ou Parte 1. [Candidata](docs/jrc_contact_center/manual_recording_task_candidate_20261127.json).

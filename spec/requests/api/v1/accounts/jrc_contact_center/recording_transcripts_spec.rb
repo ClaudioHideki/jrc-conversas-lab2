@@ -11,6 +11,70 @@ RSpec.describe 'Native authorized original recording transcript', :pabx do
     Audited.audit_class.where(auditable: record, associated: account, comment: JrcContactCenter::RecordingAudit::COMMENTS.first)
   end
 
+  context 'when the native analysis preserves audio-bound segment timestamps' do
+    let(:timing) do
+      JrcVoiceQuality::TranscriptionTiming.capture(
+        payload: { 'duration' => 8.5, 'segments' => [
+          { 'id' => 'seg_001', 'start' => 0.2, 'end' => 7.9, 'text' => 'SYNTHETIC original transcript', 'speaker' => 'A' }
+        ] },
+        text: analysis.fetch(:texto_transcrito), model: 'gpt-4o-transcribe-diarize',
+        call_id: record.external_unique_id, audio_sha256: 'b' * 64
+      )
+    end
+
+    before { analysis.fetch(:payload_completo)[JrcVoiceQuality::TranscriptionTiming::KEY] = timing }
+
+    it 'returns only the supplied timestamps and matching audio identity without fetching media or modifying the original' do
+      original = Marshal.load(Marshal.dump(analysis))
+      get path, headers: headers, as: :json
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body).to include(
+        'text' => analysis.fetch(:texto_transcrito), 'segments' => timing.fetch('segments'),
+        'temporal_alignment' => 'native_source_timestamps', 'timing_schema_version' => 1,
+        'duration_seconds' => 8.5, 'audio_sha256' => 'b' * 64
+      )
+      expect(response.body).not_to include(record.recording_reference, 'synthetic-password')
+      expect(audit_rows.sole.audited_changes.to_json).not_to include('SYNTHETIC original transcript', 'b' * 64)
+      expect(analysis).to eq(original)
+    end
+
+    it 'refuses timestamps after the original transcript changes without a corresponding source digest' do
+      analysis[:texto_transcrito] = 'SYNTHETIC changed original'
+      get path, headers: headers, as: :json
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body.fetch('error')).to eq('quality_analysis_source_unavailable')
+      expect(response.body).not_to include('SYNTHETIC changed original', 'b' * 64)
+      expect(audit_rows).to be_empty
+    end
+
+    it 'refuses timings copied from another call even with a matching transcript digest' do
+      timing['call_id'] = 'SYNTHETIC-foreign-call'
+      get path, headers: headers, as: :json
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.body).not_to include('SYNTHETIC original transcript', 'SYNTHETIC-foreign-call')
+      expect(audit_rows).to be_empty
+    end
+
+    it 'does not disclose fetched timestamps after listening rights are withdrawn during source I/O' do
+      allow(provider).to receive(:find_analysis) do
+        role.update!(permissions: recording_rights - ['jrc_contact_center_recordings_listen'])
+        analysis
+      end
+      get path, headers: headers, as: :json
+      expect(response).to have_http_status(:unauthorized)
+      expect(response.body).not_to include('SYNTHETIC original transcript', 'b' * 64)
+      expect(audit_rows).to be_empty
+    end
+  end
+
+  it 'distinguishes a bounded storage omission from a source that never supplied timestamps' do
+    analysis.fetch(:payload_completo)[JrcVoiceQuality::TranscriptionTiming::OMISSION_KEY] = 'snapshot_size_limit'
+    get path, headers: headers, as: :json
+    expect(response).to have_http_status(:ok)
+    expect(response.parsed_body).to include('text' => analysis.fetch(:texto_transcrito), 'segments' => [],
+                                            'temporal_alignment' => 'not_available_within_source_limit')
+  end
+
   it 'returns the unchanged original only after native authorization and writes a scoped metadata-only read receipt' do
     original = Marshal.load(Marshal.dump(analysis))
     get path, headers: headers, as: :json

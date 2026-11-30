@@ -1777,6 +1777,7 @@ test('native team popup and member editor persist without granting queue partici
     { headers: session.administrator }
   );
   const count = (await before.json()).meta.total;
+  await dialog.locator('[data-team-tab="members"]').click();
   await dialog
     .locator(`[data-team-member="${session.viewer_user_id}"]`)
     .check();
@@ -1790,6 +1791,7 @@ test('native team popup and member editor persist without granting queue partici
     path: `.codex/call-center-native-e2e/${info.project.name}-team.png`,
     fullPage: true,
   });
+  await dialog.locator('[data-team-tab="general"]').click();
   await dialog
     .getByLabel('Descrição', { exact: true })
     .fill('Synthetic revised description');
@@ -1802,9 +1804,11 @@ test('native team popup and member editor persist without granting queue partici
     'Synthetic revised description'
   );
   await page.locator('[data-edit]').click();
+  await dialog.locator('[data-team-tab="members"]').click();
   await expect(
     dialog.locator(`[data-team-member="${session.viewer_user_id}"]`)
   ).toBeChecked();
+  await dialog.locator('[data-team-tab="general"]').click();
   await dialog.getByLabel('Nome', { exact: true }).fill('Discard this edit');
   await page.keyboard.press('Escape');
   await expect(dialog).not.toBeVisible();
@@ -4898,6 +4902,7 @@ test('team roster last eligible withdrawal uses real native review, persistence 
   await expectContainedDialog(page);
   const dialog = page.getByRole('dialog');
   await expect(dialog).toContainText('Equipes — Editar');
+  await dialog.locator('[data-team-tab="members"]').click();
   const rosterLegend = dialog.getByText('Participantes da equipe nativa', {
     exact: true,
   });

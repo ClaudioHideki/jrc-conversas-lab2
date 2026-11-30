@@ -2,6 +2,7 @@
 import ast
 from pathlib import Path
 import re
+import shlex
 import sys
 
 HEADER = re.compile(r"^( +)python3 -B - <<'([A-Z_]+)'$")
@@ -49,8 +50,152 @@ def validate_owned_ticket_step(text):
         raise ValueError('The actual native recording Ticket contention spec must execute')
 
 
+COMPLETION_NATIVE = {
+    'spec/models/jrc_contact_center/team_queue_link_spec.rb': 3,
+    'spec/requests/api/v1/accounts/jrc_contact_center/team_queue_links_spec.rb': 11,
+    'spec/requests/api/v1/accounts/jrc_contact_center/recording_action_timelines_spec.rb': 9,
+    'spec/requests/api/v1/accounts/jrc_contact_center/recording_action_timeline_tickets_spec.rb': 1,
+    'spec/requests/api/v1/accounts/jrc_contact_center/recording_action_timeline_relationship_spec.rb': 1,
+    'spec/services/jrc_voice_quality/transcription_timing_spec.rb': 20,
+    'spec/services/jrc_voice_quality/openai_client_spec.rb': 11,
+    'spec/services/jrc_voice_quality/processor_spec.rb': 6,
+    'spec/services/jrc_contact_center/add_contact_center_recording_share_authority_spec.rb': 8,
+    'spec/services/jrc_contact_center/module_policy_recording_share_spec.rb': 6,
+    'spec/requests/api/v1/accounts/jrc_contact_center/recording_internal_shares_spec.rb': 12,
+}
+COMPLETION_VUE = {
+    'app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/TeamQueueLinksPanel.spec.js': 15,
+    'app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/TeamQueuePolicies.spec.js': 7,
+    'app/javascript/dashboard/routes/dashboard/jrcContactCenter/helpers/teamQueueLinksApi.spec.js': 7,
+    'app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingActionTimeline.spec.js': 19,
+    'app/javascript/dashboard/routes/dashboard/jrcContactCenter/helpers/recordingActionTimelineApi.spec.js': 9,
+    'app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/TeamSupervisionEditor.spec.js': 8,
+    'app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingInternalShare.spec.js': 13,
+    'app/javascript/dashboard/routes/dashboard/jrcContactCenter/helpers/recordingInternalShareApi.spec.js': 16,
+}
+
+
+def workflow_step(text, identity):
+    blocks = [block for block in text.split('      - name: ')
+              if f'\n        id: {identity}\n' in block]
+    if len(blocks) != 1:
+        raise ValueError(f'Exactly one {identity} gate is required')
+    if '\n        if:' in blocks[0] or '\n        continue-on-error:' in blocks[0]:
+        raise ValueError(f'{identity} must not skip or tolerate a failing acceptance gate')
+    return blocks[0]
+
+
+def expected_literal(block):
+    """Read the contract literal without executing report checks or imports."""
+    lines = block.splitlines()
+    dictionaries = []
+    for bounds in validate_source(block, 'completion gate'):
+        prefix = HEADER.fullmatch(lines[bounds['line'] - 1]).group(1)
+        source = '\n'.join(line[len(prefix):] for line in lines[bounds['line']:bounds['end'] - 1])
+        tree = ast.parse(source)
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Assign) and any(isinstance(target, ast.Name) and target.id == 'expected' for target in node.targets):
+                dictionaries.append(ast.literal_eval(node.value))
+    if len(dictionaries) != 1:
+        raise ValueError('Each completion gate requires one literal expected file/count inventory')
+    return dictionaries[0]
+
+
+def require_tokens(block, tokens):
+    for token in tokens:
+        if token not in block:
+            raise ValueError(f'Missing strict completion guard: {token}')
+
+
+def require_command(block, arguments):
+    prefix = ' '.join(arguments[:3])
+    commands = [shlex.split(line.strip()) for line in block.splitlines() if line.strip().startswith(prefix + ' ')]
+    if commands != [arguments]:
+        raise ValueError('Completion gate must execute exactly its reviewed spec inventory without filters')
+
+
+def validate_completion_gates(text):
+    native = workflow_step(text, 'word_completion_native')
+    if expected_literal(native) != COMPLETION_NATIVE:
+        raise ValueError('Native completion file/count inventory changed')
+    require_command(native, ['bundle', 'exec', 'rspec', *COMPLETION_NATIVE,
+                             '--format', 'progress', '--format', 'json', '--out', '/tmp/call-center-word-completion-rspec.json'])
+    require_tokens(native, ["== len(report['examples']) == sum(expected.values()) == 88",
+                            "== 0 for key in ['failure_count', 'pending_count', 'errors_outside_of_examples_count']",
+                            "assert Counter(row['file_path'].removeprefix('./') for row in report['examples']) == expected",
+                            "assert len({row['id'] for row in report['examples']}) == 88",
+                            "assert all(row['status'] == 'passed' for row in report['examples'])"])
+
+    vue = workflow_step(text, 'word_completion_vue')
+    if expected_literal(vue) != {Path(path).name: count for path, count in COMPLETION_VUE.items()}:
+        raise ValueError('Vue completion file/count inventory changed')
+    require_command(vue, ['pnpm', 'exec', 'vitest', 'run', *COMPLETION_VUE,
+                          '--maxWorkers=1', '--minWorkers=1', '--no-file-parallelism', '--reporter=default', '--reporter=json',
+                          '--outputFile=/tmp/call-center-word-completion-vitest.json'])
+    require_tokens(vue, ["report['numTotalTests'] == report['numPassedTests'] == sum(expected.values()) == 94",
+                        "report['numFailedTests'] == report['numPendingTests'] == 0",
+                        "len(report['testResults']) == len(expected) == 8",
+                        "{Path(row['name']).name: len(row['assertionResults']) for row in report['testResults']} == expected",
+                        "len({case['fullName'] for case in suite['assertionResults']}) == len(suite['assertionResults'])",
+                        "case['status'] == 'passed' and not case.get('failureMessages')"])
+
+    fresh = workflow_step(text, 'native_schema')
+    probe = 'JrcContactCenter::SyntheticTeamQueueSchemaProbe.record("fresh")'
+    require_tokens(fresh, ['bundle exec rails db:migrate', probe])
+    if fresh.index('bundle exec rails db:migrate') > fresh.index(probe):
+        raise ValueError('Fresh team queue probe must follow the real migrations')
+    reload = workflow_step(text, 'team_queue_schema_reload')
+    require_tokens(reload, ['\n        env:\n          POSTGRES_DATABASE: jrc_cc_access_schema_reload_synthetic\n',
+                           'JrcContactCenter::SyntheticTeamQueueSchemaProbe.record("reload")',
+                           "assert receipts[0]['structure'] == receipts[1]['structure']",
+                           "receipt['product_sha'] == os.environ['GITHUB_SHA']",
+                           "receipt['migration_version'] == '20261130150000' and receipt['verified'] is True",
+                           "assert receipt['table_count'] == 0", "== len(report['examples']) == sum(expected.values()) == 3"])
+    model = 'spec/models/jrc_contact_center/team_queue_link_spec.rb'
+    if expected_literal(reload) != {model: 3}:
+        raise ValueError('Reload must retain all three actual account/uniqueness constraint cases')
+    require_command(reload, ['bundle', 'exec', 'rspec', model, '--format', 'progress', '--format', 'json',
+                             '--out', '/tmp/call-center-team-queue-reload-rspec.json'])
+
+    share_probe = 'JrcContactCenter::SyntheticRecordingShareSchemaProbe.record("fresh")'
+    require_tokens(fresh, [share_probe])
+    if fresh.index('bundle exec rails db:migrate') > fresh.index(share_probe):
+        raise ValueError('Fresh recording share probe must follow the real migrations')
+    share_reload = workflow_step(text, 'recording_share_schema_reload')
+    require_tokens(share_reload, ['\n        env:\n          POSTGRES_DATABASE: jrc_cc_access_schema_reload_synthetic\n',
+                                 'JrcContactCenter::SyntheticRecordingShareSchemaProbe.record("reload")',
+                                 "assert receipts[0]['structure'] == receipts[1]['structure']",
+                                 "receipt['product_sha'] == os.environ['GITHUB_SHA']",
+                                 "receipt['migration_version'] == '20261130153000' and receipt['verified'] is True",
+                                 "assert receipt['table_count'] == 0",
+                                 "len(receipt['structure']['capabilities']) == len(set(receipt['structure']['capabilities'])) == 15",
+                                 "len(receipt['structure']['checks']) == 4 and all(row['validated'] for row in receipt['structure']['checks'])"])
+    share_spec = 'spec/services/jrc_contact_center/add_contact_center_recording_share_authority_spec.rb'
+    if expected_literal(share_reload) != {share_spec: 8}:
+        raise ValueError('Reload must retain all eight share migration preservation and rejection cases')
+    require_command(share_reload, ['bundle', 'exec', 'rspec', share_spec, '--format', 'progress', '--format', 'json',
+                                   '--out', '/tmp/call-center-recording-share-reload-rspec.json'])
+    require_tokens(share_reload, ["== len(report['examples']) == sum(expected.values()) == 8",
+                                 "== 0 for key in ['failure_count', 'pending_count', 'errors_outside_of_examples_count']",
+                                 "assert len({row['id'] for row in report['examples']}) == 8",
+                                 "assert all(row['status'] == 'passed' for row in report['examples'])"])
+
+    for identity, threshold in [('quality_review_upgrade', '20261126193000'), ('recording_task_upgrade', '20261127003000')]:
+        upgrade = workflow_step(text, identity)
+        require_tokens(upgrade, [
+            'assert values[-1] == 20261130153000 and values.count(20261130153000) == values.count(20261130150000) == values.count(20261127003000) == values.count(20261126193000) == 1',
+            'assert len(values) == len(set(values))', f'max(value for value in values if value < {threshold})',
+            'bundle exec rails db:migrate VERSION="$baseline"',
+        ])
+
+    require_tokens(text, ["assert vue['numPassedTests'] == vue['numTotalTests'] == 2690",
+                          "assert vue['numFailedTests'] == vue['numPendingTests'] == 0",
+                          "assert len(vue['testResults']) == 208 and all(row['status'] == 'passed' for row in vue['testResults'])"])
+
+
 if __name__ == '__main__':
     path = Path(sys.argv[1])
     blocks = validate_source(path.read_text(encoding='utf-8'), str(path))
     validate_owned_ticket_step(path.read_text(encoding='utf-8'))
-    print(f'Compiled {len(blocks)} embedded Python blocks; no commands executed')
+    validate_completion_gates(path.read_text(encoding='utf-8'))
+    print(f'Compiled {len(blocks)} embedded Python blocks; verified exact completion gates and unchanged upgrade baselines; no commands executed')

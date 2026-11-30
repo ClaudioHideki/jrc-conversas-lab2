@@ -215,7 +215,15 @@
       "divergences": [
         "Popup de cinco abas, transcrição/gráfico/player sincronizados e segmentos reais ainda sem prova completa."
       ],
-      "candidate_test_reference_ids_not_approval": []
+      "candidate_test_reference_ids_not_approval": [],
+      "completion_candidate_20261130": {
+        "document": "docs/jrc_contact_center/control_desk_completion_candidate_20261130.json",
+        "groups": [
+          "native_transcript_timing"
+        ],
+        "formal_status_preserved": true,
+        "native_acceptance": false
+      }
     },
     {
       "id": "D1-P0210-C01",
@@ -295,7 +303,15 @@
       "divergences": [
         "Popup de cinco abas, transcrição/gráfico/player sincronizados e segmentos reais ainda sem prova completa."
       ],
-      "candidate_test_reference_ids_not_approval": []
+      "candidate_test_reference_ids_not_approval": [],
+      "completion_candidate_20261130": {
+        "document": "docs/jrc_contact_center/control_desk_completion_candidate_20261130.json",
+        "groups": [
+          "recording_action_timeline"
+        ],
+        "formal_status_preserved": true,
+        "native_acceptance": false
+      }
     },
     {
       "id": "D1-P0213-C01",
@@ -430,7 +446,15 @@
       "divergences": [
         "Popup de cinco abas, transcrição/gráfico/player sincronizados e segmentos reais ainda sem prova completa."
       ],
-      "candidate_test_reference_ids_not_approval": []
+      "candidate_test_reference_ids_not_approval": [],
+      "completion_candidate_20261130": {
+        "document": "docs/jrc_contact_center/control_desk_completion_candidate_20261130.json",
+        "groups": [
+          "native_transcript_timing"
+        ],
+        "formal_status_preserved": true,
+        "native_acceptance": false
+      }
     },
     {
       "id": "D1-P0216-C01",
@@ -500,7 +524,15 @@
       "divergences": [
         "Popup de cinco abas, transcrição/gráfico/player sincronizados e segmentos reais ainda sem prova completa."
       ],
-      "candidate_test_reference_ids_not_approval": []
+      "candidate_test_reference_ids_not_approval": [],
+      "completion_candidate_20261130": {
+        "document": "docs/jrc_contact_center/control_desk_completion_candidate_20261130.json",
+        "groups": [
+          "native_transcript_timing"
+        ],
+        "formal_status_preserved": true,
+        "native_acceptance": false
+      }
     },
     {
       "id": "D2-P0394-C01",
@@ -530,7 +562,15 @@
       "divergences": [
         "Popup de cinco abas, transcrição/gráfico/player sincronizados e segmentos reais ainda sem prova completa."
       ],
-      "candidate_test_reference_ids_not_approval": []
+      "candidate_test_reference_ids_not_approval": [],
+      "completion_candidate_20261130": {
+        "document": "docs/jrc_contact_center/control_desk_completion_candidate_20261130.json",
+        "groups": [
+          "native_transcript_timing"
+        ],
+        "formal_status_preserved": true,
+        "native_acceptance": false
+      }
     },
     {
       "id": "D2-P0394-C02",
@@ -560,7 +600,15 @@
       "divergences": [
         "Popup de cinco abas, transcrição/gráfico/player sincronizados e segmentos reais ainda sem prova completa."
       ],
-      "candidate_test_reference_ids_not_approval": []
+      "candidate_test_reference_ids_not_approval": [],
+      "completion_candidate_20261130": {
+        "document": "docs/jrc_contact_center/control_desk_completion_candidate_20261130.json",
+        "groups": [
+          "native_transcript_timing"
+        ],
+        "formal_status_preserved": true,
+        "native_acceptance": false
+      }
     },
     {
       "id": "D2-P0394-C03",
@@ -618,6 +666,14 @@
         ],
         "prepared_real_Chrome": "tests/playwright/tests/e2e/ui/call-center-recording-context-native.mjs",
         "native_permissions_reused_without_automatic_grants": true
+      },
+      "completion_candidate_20261130": {
+        "document": "docs/jrc_contact_center/control_desk_completion_candidate_20261130.json",
+        "groups": [
+          "native_transcript_timing"
+        ],
+        "formal_status_preserved": true,
+        "native_acceptance": false
       }
     },
     {
@@ -708,7 +764,15 @@
       "divergences": [
         "Popup de cinco abas, transcrição/gráfico/player sincronizados e segmentos reais ainda sem prova completa."
       ],
-      "candidate_test_reference_ids_not_approval": []
+      "candidate_test_reference_ids_not_approval": [],
+      "completion_candidate_20261130": {
+        "document": "docs/jrc_contact_center/control_desk_completion_candidate_20261130.json",
+        "groups": [
+          "native_transcript_timing"
+        ],
+        "formal_status_preserved": true,
+        "native_acceptance": false
+      }
     },
     {
       "id": "D2-P0395-C02",
@@ -798,7 +862,15 @@
       "divergences": [
         "Popup de cinco abas, transcrição/gráfico/player sincronizados e segmentos reais ainda sem prova completa."
       ],
-      "candidate_test_reference_ids_not_approval": []
+      "candidate_test_reference_ids_not_approval": [],
+      "completion_candidate_20261130": {
+        "document": "docs/jrc_contact_center/control_desk_completion_candidate_20261130.json",
+        "groups": [
+          "native_transcript_timing"
+        ],
+        "formal_status_preserved": true,
+        "native_acceptance": false
+      }
     },
     {
       "id": "D2-P0396-C02",
@@ -998,6 +1070,14 @@
         "source_sha": "62f8f4b1defc467c3f5a14fd4817e36385beaebf",
         "family": "native_transcript",
         "new_followup_behaviour_not_accepted_by_this_record": true
+      },
+      "completion_candidate_20261130": {
+        "document": "docs/jrc_contact_center/control_desk_completion_candidate_20261130.json",
+        "groups": [
+          "native_transcript_timing"
+        ],
+        "formal_status_preserved": true,
+        "native_acceptance": false
       }
     },
     {
@@ -1074,6 +1154,14 @@
         "source_sha": "62f8f4b1defc467c3f5a14fd4817e36385beaebf",
         "family": "native_transcript",
         "new_followup_behaviour_not_accepted_by_this_record": true
+      },
+      "completion_candidate_20261130": {
+        "document": "docs/jrc_contact_center/control_desk_completion_candidate_20261130.json",
+        "groups": [
+          "native_transcript_timing"
+        ],
+        "formal_status_preserved": true,
+        "native_acceptance": false
       }
     },
     {
@@ -1104,7 +1192,15 @@
       "divergences": [
         "Popup de cinco abas, transcrição/gráfico/player sincronizados e segmentos reais ainda sem prova completa."
       ],
-      "candidate_test_reference_ids_not_approval": []
+      "candidate_test_reference_ids_not_approval": [],
+      "completion_candidate_20261130": {
+        "document": "docs/jrc_contact_center/control_desk_completion_candidate_20261130.json",
+        "groups": [
+          "native_transcript_timing"
+        ],
+        "formal_status_preserved": true,
+        "native_acceptance": false
+      }
     },
     {
       "id": "D2-P0400-C01",
@@ -1256,5 +1352,15 @@
     "unproved_synchronization_clause": "D2-P0396-C01",
     "requirements_promoted": 0,
     "whole_figure_accepted": false
+  },
+  "completion_candidate_20261130": {
+    "document": "docs/jrc_contact_center/control_desk_completion_candidate_20261130.json",
+    "groups": [
+      "native_transcript_timing"
+    ],
+    "historical_divergences_preserved": true,
+    "current_scope_and_limits_in_candidate": true,
+    "formal_status_preserved": true,
+    "native_acceptance": false
   }
 }

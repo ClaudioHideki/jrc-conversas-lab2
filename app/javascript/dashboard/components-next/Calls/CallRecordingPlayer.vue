@@ -5,6 +5,7 @@ import {
   onBeforeUnmount,
   ref,
   useTemplateRef,
+  watch,
 } from 'vue';
 import { downloadFile } from '@chatwoot/utils';
 import { useEmitter } from 'dashboard/composables/emitter';
@@ -22,6 +23,7 @@ const props = defineProps({
     default: true,
   },
   beforePlayback: { type: Function, default: null },
+  seekRequest: { type: Object, default: null },
   volumeLabel: { type: String, default: '' },
   fallbackDuration: {
     type: Number,
@@ -29,7 +31,7 @@ const props = defineProps({
   },
 });
 
-const emit = defineEmits(['error']);
+const emit = defineEmits(['error', 'positionChange']);
 const PLAYBACK_SPEEDS = [1, 1.5, 2];
 
 const audioPlayer = useTemplateRef('audioPlayer');
@@ -41,11 +43,65 @@ const currentTime = ref(0);
 const duration = ref(props.fallbackDuration);
 const playbackSpeed = ref(1);
 const volume = ref(1);
+let pendingSeek = null;
+
+const reportPosition = seconds => {
+  currentTime.value = seconds;
+  emit('positionChange', { src: props.src, seconds });
+};
+const seekTo = seconds => {
+  const player = audioPlayer.value;
+  if (
+    !player ||
+    !Number.isFinite(player.duration) ||
+    player.duration <= 0 ||
+    !Number.isFinite(seconds) ||
+    seconds < 0 ||
+    seconds > player.duration
+  )
+    return false;
+  player.currentTime = seconds;
+  reportPosition(seconds);
+  return true;
+};
 
 const onLoadedMetadata = () => {
   const loadedDuration = audioPlayer.value?.duration;
   if (Number.isFinite(loadedDuration)) duration.value = loadedDuration;
+  if (pendingSeek?.src === props.src) seekTo(pendingSeek.seconds);
+  pendingSeek = null;
 };
+
+watch(
+  () => props.src,
+  () => {
+    pendingSeek = null;
+    audioPlayer.value?.pause();
+    isPlaying.value = false;
+    reportPosition(0);
+  },
+  { flush: 'sync' }
+);
+watch(
+  () => props.seekRequest,
+  request => {
+    pendingSeek = null;
+    if (
+      !request ||
+      request.src !== props.src ||
+      !Number.isFinite(request.seconds) ||
+      request.seconds < 0
+    )
+      return;
+    // Positioning never starts playback or bypasses beforePlayback.
+    if (
+      !seekTo(request.seconds) &&
+      !Number.isFinite(audioPlayer.value?.duration)
+    )
+      pendingSeek = { src: props.src, seconds: request.seconds };
+  },
+  { immediate: true, flush: 'post' }
+);
 
 const formatTime = time => {
   if (!time || Number.isNaN(time)) return '00:00';
@@ -102,13 +158,12 @@ const playOrPause = async () => {
 };
 
 const onTimeUpdate = () => {
-  currentTime.value = audioPlayer.value?.currentTime;
+  const seconds = audioPlayer.value?.currentTime;
+  if (Number.isFinite(seconds) && seconds >= 0) reportPosition(seconds);
 };
 
 const seek = event => {
-  const time = Number(event.target.value);
-  audioPlayer.value.currentTime = time;
-  currentTime.value = time;
+  seekTo(Number(event.target.value));
 };
 
 const changeVolume = event => {
@@ -121,7 +176,8 @@ const changeVolume = event => {
 
 const onEnd = () => {
   isPlaying.value = false;
-  currentTime.value = 0;
+  audioPlayer.value.currentTime = 0;
+  reportPosition(0);
 };
 
 const changePlaybackSpeed = () => {

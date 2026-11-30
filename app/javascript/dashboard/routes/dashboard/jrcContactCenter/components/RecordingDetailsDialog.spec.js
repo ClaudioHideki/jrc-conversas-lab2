@@ -53,6 +53,8 @@ const create = overrides =>
         RecordingManualTasks: true,
         RecordingTicketAction: true,
         RecordingLinkedTickets: true,
+        RecordingActionTimeline: true,
+        RecordingInternalShare: true,
         RecordingTaskCreate: {
           name: 'RecordingTaskCreate',
           props: ['accountId', 'recordingId', 'authorityKey'],
@@ -64,6 +66,157 @@ const create = overrides =>
   });
 
 describe('authorized native recording details popup', () => {
+  it('shows internal sharing only for its independent capability and passes the exact selected call identity', async () => {
+    const wrapper = create({
+      capabilities: {
+        recordings_view: true,
+        recordings_listen: true,
+        recordings_download: true,
+        administer: true,
+      },
+    });
+    expect(
+      wrapper.findComponent({ name: 'RecordingInternalShare' }).exists()
+    ).toBe(false);
+    await wrapper.setProps({
+      capabilities: {
+        recordings_view: true,
+        recordings_share: true,
+        recordings_listen: false,
+        recordings_download: false,
+      },
+    });
+    const share = wrapper.getComponent({ name: 'RecordingInternalShare' });
+    expect(share.props()).toMatchObject({
+      accountId: 1,
+      recordingId: item.id,
+      callSessionId: item.call_session_id,
+      authorized: true,
+    });
+    share.vm.$emit('denied');
+    expect(wrapper.emitted('access-denied')).toHaveLength(1);
+    await wrapper.setProps({
+      capabilities: { recordings_view: true, recordings_share: false },
+    });
+    expect(
+      wrapper.findComponent({ name: 'RecordingInternalShare' }).exists()
+    ).toBe(false);
+    expect(wrapper.emitted('playback')).toBeUndefined();
+    expect(wrapper.emitted('download')).toBeUndefined();
+  });
+
+  it('connects a timed transcript to the existing media player only for the same authorized identity and audio bytes', async () => {
+    const mediaHash = 'b'.repeat(64);
+    const wrapper = create({ url: 'blob:synthetic', mediaHash });
+    await wrapper.get('[data-recording-transcript-open]').trigger('click');
+    const transcript = wrapper.getComponent({ name: 'RecordingTranscript' });
+    const player = wrapper.getComponent({ name: 'CallRecordingPlayer' });
+    expect(transcript.props()).toMatchObject({ mediaHash, currentTime: 0 });
+    transcript.vm.$emit('seek', {
+      accountId: '1',
+      recordingId: item.id,
+      callId: item.unique_id,
+      audioHash: mediaHash,
+      seconds: 12.5,
+    });
+    await flushPromises();
+    expect(player.props('seekRequest')).toEqual({
+      src: 'blob:synthetic',
+      seconds: 12.5,
+    });
+    player.vm.$emit('positionChange', { src: 'blob:synthetic', seconds: 13 });
+    await flushPromises();
+    expect(transcript.props('currentTime')).toBe(13);
+    expect(wrapper.emitted('playback')).toBeUndefined();
+    expect(wrapper.emitted('download')).toBeUndefined();
+  });
+
+  it.each([
+    { accountId: '2' },
+    { recordingId: '99' },
+    { callId: 'SYNTHETIC-other' },
+    { audioHash: 'c'.repeat(64) },
+    { seconds: -1 },
+    { seconds: '12' },
+  ])(
+    'ignores transcript commands with changed identity or invalid time: %j',
+    async mismatch => {
+      const mediaHash = 'b'.repeat(64);
+      const wrapper = create({ url: 'blob:synthetic', mediaHash });
+      await wrapper.get('[data-recording-transcript-open]').trigger('click');
+      wrapper.getComponent({ name: 'RecordingTranscript' }).vm.$emit('seek', {
+        accountId: '1',
+        recordingId: item.id,
+        callId: item.unique_id,
+        audioHash: mediaHash,
+        seconds: 12,
+        ...mismatch,
+      });
+      await flushPromises();
+      expect(
+        wrapper
+          .getComponent({ name: 'CallRecordingPlayer' })
+          .props('seekRequest')
+      ).toBeNull();
+    }
+  );
+
+  it('clears playback position and pending transcript commands when media changes, and ignores events from the old player', async () => {
+    const mediaHash = 'b'.repeat(64);
+    const wrapper = create({ url: 'blob:synthetic', mediaHash });
+    await wrapper.get('[data-recording-transcript-open]').trigger('click');
+    const oldPlayer = wrapper.getComponent({ name: 'CallRecordingPlayer' });
+    oldPlayer.vm.$emit('positionChange', { src: 'blob:synthetic', seconds: 9 });
+    await flushPromises();
+    await wrapper.setProps({
+      url: 'blob:replacement',
+      mediaHash: 'c'.repeat(64),
+    });
+    const transcript = wrapper.getComponent({ name: 'RecordingTranscript' });
+    expect(transcript.props('currentTime')).toBe(0);
+    const currentPlayer = wrapper.getComponent({ name: 'CallRecordingPlayer' });
+    currentPlayer.vm.$emit('positionChange', {
+      src: 'blob:synthetic',
+      seconds: 9,
+    });
+    await flushPromises();
+    expect(transcript.props('currentTime')).toBe(0);
+    expect(currentPlayer.props('seekRequest')).toBeNull();
+    await wrapper.setProps({ capabilities: { recordings_listen: false } });
+    expect(
+      wrapper.findComponent({ name: 'RecordingTranscript' }).exists()
+    ).toBe(false);
+    expect(
+      wrapper.findComponent({ name: 'CallRecordingPlayer' }).exists()
+    ).toBe(false);
+  });
+
+  it('opens the consolidated native action timeline only with listening authority and passes the current scope', async () => {
+    const wrapper = create({
+      capabilities: { recordings_listen: true, audit: true },
+    });
+    expect(
+      wrapper.findComponent({ name: 'RecordingActionTimeline' }).exists()
+    ).toBe(false);
+    await wrapper.get('[data-recording-audit-open]').trigger('click');
+    expect(
+      wrapper.getComponent({ name: 'RecordingActionTimeline' }).props()
+    ).toMatchObject({
+      accountId: 1,
+      recordingId: item.id,
+      callSessionId: item.call_session_id,
+      callId: item.unique_id,
+      revision: 0,
+    });
+    await wrapper.setProps({
+      capabilities: { recordings_listen: false, audit: true },
+    });
+    await wrapper.get('[data-recording-audit-open]').trigger('click');
+    expect(
+      wrapper.findComponent({ name: 'RecordingActionTimeline' }).exists()
+    ).toBe(false);
+  });
+
   it('reuses native ending controls only explicitly and removes them when listening or operation authority is withdrawn', async () => {
     const wrapper = create({
       capabilities: { recordings_listen: true, operate: true, audit: false },

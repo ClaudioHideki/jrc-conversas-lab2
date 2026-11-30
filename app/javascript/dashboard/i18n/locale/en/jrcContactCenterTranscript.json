@@ -1,0 +1,12 @@
+{
+  "JRC_CONTACT_CENTER_TRANSCRIPT": {
+    "TIMED": "Trechos com marcações de tempo fornecidas pela transcrição.",
+    "LOAD_AUDIO": "Carregue a gravação para selecionar os trechos e acompanhar o áudio.",
+    "AUDIO_MISMATCH": "O áudio carregado não corresponde ao usado nesta transcrição. A sincronização está indisponível.",
+    "SEEK": "Ir para {time}",
+    "SPEAKER": "Voz {speaker}",
+    "CURRENT": "Trecho na posição atual do áudio",
+    "FULL_ORIGINAL": "Ver transcrição original completa",
+    "SIZE_LIMIT": "Esta transcrição foi preservada sem sincronização porque os trechos ultrapassam o limite de leitura da fonte."
+  }
+}

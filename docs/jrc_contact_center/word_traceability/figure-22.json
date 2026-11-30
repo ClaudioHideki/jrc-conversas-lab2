@@ -282,7 +282,15 @@
       "divergences": [
         "Serviços nativos são fontes, não prova da orquestração Nova Ação/Salvar e Concluir/recibos independentes."
       ],
-      "candidate_test_reference_ids_not_approval": []
+      "candidate_test_reference_ids_not_approval": [],
+      "completion_candidate_20261130": {
+        "document": "docs/jrc_contact_center/control_desk_completion_candidate_20261130.json",
+        "groups": [
+          "native_transcript_timing"
+        ],
+        "formal_status_preserved": true,
+        "native_acceptance": false
+      }
     },
     {
       "id": "D1-P0210-C01",
@@ -370,7 +378,15 @@
       "divergences": [
         "Serviços nativos são fontes, não prova da orquestração Nova Ação/Salvar e Concluir/recibos independentes."
       ],
-      "candidate_test_reference_ids_not_approval": []
+      "candidate_test_reference_ids_not_approval": [],
+      "completion_candidate_20261130": {
+        "document": "docs/jrc_contact_center/control_desk_completion_candidate_20261130.json",
+        "groups": [
+          "recording_action_timeline"
+        ],
+        "formal_status_preserved": true,
+        "native_acceptance": false
+      }
     },
     {
       "id": "D1-P0213-C01",
@@ -517,7 +533,15 @@
       "divergences": [
         "Serviços nativos são fontes, não prova da orquestração Nova Ação/Salvar e Concluir/recibos independentes."
       ],
-      "candidate_test_reference_ids_not_approval": []
+      "candidate_test_reference_ids_not_approval": [],
+      "completion_candidate_20261130": {
+        "document": "docs/jrc_contact_center/control_desk_completion_candidate_20261130.json",
+        "groups": [
+          "native_transcript_timing"
+        ],
+        "formal_status_preserved": true,
+        "native_acceptance": false
+      }
     },
     {
       "id": "D1-P0216-C01",
@@ -595,7 +619,15 @@
       "divergences": [
         "Serviços nativos são fontes, não prova da orquestração Nova Ação/Salvar e Concluir/recibos independentes."
       ],
-      "candidate_test_reference_ids_not_approval": []
+      "candidate_test_reference_ids_not_approval": [],
+      "completion_candidate_20261130": {
+        "document": "docs/jrc_contact_center/control_desk_completion_candidate_20261130.json",
+        "groups": [
+          "recording_action_timeline"
+        ],
+        "formal_status_preserved": true,
+        "native_acceptance": false
+      }
     },
     {
       "id": "D2-P0416-C01",
@@ -634,6 +666,14 @@
         "document": "docs/jrc_contact_center/manual_recording_task_candidate_20261127.json",
         "sha256": "8874729d776f25ed09be7af4133a9d9960c383697fdab3ab4cef9be4a6314252",
         "native_or_browser_accepted": false
+      },
+      "completion_candidate_20261130": {
+        "document": "docs/jrc_contact_center/control_desk_completion_candidate_20261130.json",
+        "groups": [
+          "recording_action_timeline"
+        ],
+        "formal_status_preserved": true,
+        "native_acceptance": false
       }
     },
     {
@@ -725,6 +765,14 @@
         "document": "docs/jrc_contact_center/native_recording_relationship_candidate_20261128.json",
         "state": "implemented privately; native and browser validation pending",
         "native_source_authorities_reused": true
+      },
+      "completion_candidate_20261130": {
+        "document": "docs/jrc_contact_center/control_desk_completion_candidate_20261130.json",
+        "groups": [
+          "recording_action_timeline"
+        ],
+        "formal_status_preserved": true,
+        "native_acceptance": false
       }
     },
     {
@@ -840,7 +888,15 @@
       "divergences": [
         "Serviços nativos são fontes, não prova da orquestração Nova Ação/Salvar e Concluir/recibos independentes."
       ],
-      "candidate_test_reference_ids_not_approval": []
+      "candidate_test_reference_ids_not_approval": [],
+      "completion_candidate_20261130": {
+        "document": "docs/jrc_contact_center/control_desk_completion_candidate_20261130.json",
+        "groups": [
+          "recording_action_timeline"
+        ],
+        "formal_status_preserved": true,
+        "native_acceptance": false
+      }
     },
     {
       "id": "D2-P0417-C02",
@@ -879,6 +935,14 @@
         "document": "docs/jrc_contact_center/manual_recording_task_candidate_20261127.json",
         "sha256": "8874729d776f25ed09be7af4133a9d9960c383697fdab3ab4cef9be4a6314252",
         "native_or_browser_accepted": false
+      },
+      "completion_candidate_20261130": {
+        "document": "docs/jrc_contact_center/control_desk_completion_candidate_20261130.json",
+        "groups": [
+          "recording_action_timeline"
+        ],
+        "formal_status_preserved": true,
+        "native_acceptance": false
       }
     },
     {
@@ -1090,6 +1154,14 @@
         "source_sha": "62f8f4b1defc467c3f5a14fd4817e36385beaebf",
         "family": "native_manual_task",
         "new_followup_behaviour_not_accepted_by_this_record": true
+      },
+      "completion_candidate_20261130": {
+        "document": "docs/jrc_contact_center/control_desk_completion_candidate_20261130.json",
+        "groups": [
+          "recording_action_timeline"
+        ],
+        "formal_status_preserved": true,
+        "native_acceptance": false
       }
     },
     {
@@ -1124,7 +1196,15 @@
       "divergences": [
         "Serviços nativos são fontes, não prova da orquestração Nova Ação/Salvar e Concluir/recibos independentes."
       ],
-      "candidate_test_reference_ids_not_approval": []
+      "candidate_test_reference_ids_not_approval": [],
+      "completion_candidate_20261130": {
+        "document": "docs/jrc_contact_center/control_desk_completion_candidate_20261130.json",
+        "groups": [
+          "recording_action_timeline"
+        ],
+        "formal_status_preserved": true,
+        "native_acceptance": false
+      }
     },
     {
       "id": "D2-P0421-C01",
@@ -1328,5 +1408,15 @@
     "literal_requirement": "D2-P0416-C03",
     "native_and_browser_acceptance_pending": true,
     "no_formal_status_promotion_for_the_new_flow": true
+  },
+  "completion_candidate_20261130": {
+    "document": "docs/jrc_contact_center/control_desk_completion_candidate_20261130.json",
+    "groups": [
+      "recording_action_timeline"
+    ],
+    "historical_divergences_preserved": true,
+    "current_scope_and_limits_in_candidate": true,
+    "formal_status_preserved": true,
+    "native_acceptance": false
   }
 }

@@ -12,6 +12,7 @@ class JrcContactCenter::ModulePolicy < ApplicationPolicy
     jrc_contact_center_recordings_view
     jrc_contact_center_recordings_listen
     jrc_contact_center_recordings_download
+    jrc_contact_center_recordings_share
     jrc_contact_center_publish
     jrc_contact_center_approve
     jrc_contact_center_audit
@@ -60,6 +61,10 @@ class JrcContactCenter::ModulePolicy < ApplicationPolicy
 
   def recordings_download?
     recordings_view? && allowed?('recordings_download')
+  end
+
+  def recordings_share?
+    recordings_view? && allowed?('recordings_share')
   end
 
   # Review is independent and never inherits an administrator/configure fallback.

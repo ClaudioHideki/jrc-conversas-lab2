@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require 'digest'
+
 # Read-only facade over the existing provider/recording domain; no recording catalogue or provider aliases are created.
 class Api::V1::Accounts::JrcContactCenter::RecordingsController < Api::V1::Accounts::JrcContactCenter::BaseController
   MEDIA_SIGNATURES = {
@@ -32,6 +34,9 @@ class Api::V1::Accounts::JrcContactCenter::RecordingsController < Api::V1::Accou
     with_recording_authority do
       reader = current_reader
       record, call = reader.find(params[:id])
+      if params.key?(:call_session_id) && params[:call_session_id] != call.id.to_s
+        raise JrcContactCenter::OperationError.new('recording_link_changed', status: :conflict)
+      end
       audit_read!(record, call, :view)
       render json: base_payload.merge(item: reader.present(record))
     end
@@ -116,6 +121,7 @@ class Api::V1::Accounts::JrcContactCenter::RecordingsController < Api::V1::Accou
     response.headers['X-Jrc-Recording-Id'] = current.id.to_s
     response.headers['X-Jrc-Recording-Call'] = call.id.to_s
     response.headers['X-Jrc-Recording-Revision'] = recording_revision(current, call)
+    response.headers['X-Jrc-Recording-Content-Sha256'] = Digest::SHA256.hexdigest(result.fetch(:body))
     send_data result.fetch(:body), type: type, filename: "call-#{current.id}.#{MEDIA_EXTENSIONS.fetch(type)}", disposition: disposition
   end
 

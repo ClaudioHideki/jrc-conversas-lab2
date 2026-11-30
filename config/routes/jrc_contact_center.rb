@@ -46,6 +46,9 @@ namespace :api, defaults: { format: 'json' } do
         resources :team_supervisions, only: %i[show update] do
           get :candidates, on: :member
         end
+        resources :team_queue_links, only: %i[show update] do
+          get :candidates, on: :member
+        end
         resources :ivr_drafts, only: %i[index show create update] do
           post :preview, on: :collection
           get :versions, on: :member
@@ -109,6 +112,8 @@ namespace :api, defaults: { format: 'json' } do
             get :transcript
           end
           resource :ending_context, only: [:show], controller: 'recording_ending_contexts'
+          resource :action_timeline, only: [:show], controller: 'recording_action_timelines'
+          resource :internal_share, only: [:create], controller: 'recording_internal_shares'
           resources :tasks, only: %i[index create], controller: 'recording_tasks'
           resources :relationship_activities, only: %i[index create], controller: 'recording_relationship_activities'
           resource :ticket_intake, only: [:show], controller: 'recording_ticket_intakes'

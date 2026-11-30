@@ -10,6 +10,19 @@ const mountSummary = props =>
   });
 
 describe('native team and queue summary boundaries', () => {
+  it('shows only explicit queue-link counts with current administration authority', async () => {
+    const wrapper = mountSummary({
+      record: { linked_queue_count: 3, native_member_count: 7 },
+      canManageSupervision: true,
+    });
+    expect(
+      wrapper.get('[data-summary-field="linked_queue_count"]').text()
+    ).toBe('3');
+    await wrapper.setProps({ canManageSupervision: false });
+    expect(
+      wrapper.find('[data-summary-field="linked_queue_count"]').exists()
+    ).toBe(false);
+  });
   it('labels native roster members without presenting them as eligible agents or linked queues', () => {
     const wrapper = mountSummary({
       record: { native_member_count: 4 },

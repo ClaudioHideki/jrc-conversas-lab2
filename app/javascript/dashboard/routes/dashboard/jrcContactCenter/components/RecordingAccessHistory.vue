@@ -36,6 +36,7 @@ const operations = computed(() => ({
   download: t('JRC_CONTACT_CENTER.RECORDINGS.ACCESS_HISTORY.DOWNLOAD'),
   reproduce: t('JRC_CONTACT_CENTER.RECORDINGS.ACCESS_HISTORY.REPRODUCE'),
   transcript: t('JRC_CONTACT_CENTER.RECORDINGS.ACCESS_HISTORY.TRANSCRIPT'),
+  share: t('RECORDING_INTERNAL_SHARE.AUDIT_OPERATION'),
 }));
 const rows = ref([]);
 const loading = ref(false);

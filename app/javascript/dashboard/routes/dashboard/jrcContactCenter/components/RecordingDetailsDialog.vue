@@ -20,19 +20,28 @@ import QualityReviewHistory from './QualityReviewHistory.vue';
 import RecordingEndingActions from './RecordingEndingActions.vue';
 import RecordingAnalysis from './RecordingAnalysis.vue';
 import RecordingManualTasks from './RecordingManualTasks.vue';
+import RecordingActionTimeline from './RecordingActionTimeline.vue';
+import RecordingInternalShare from './RecordingInternalShare.vue';
 
 const props = defineProps({
   accountId: { type: [String, Number], required: true },
   item: { type: Object, required: true },
   capabilities: { type: Object, required: true },
   url: { type: String, default: '' },
+  mediaHash: { type: String, default: '' },
   authorizePlayback: { type: Function, required: true },
   formattedDuration: { type: String, default: '' },
   loading: { type: Boolean, default: false },
   error: { type: String, default: '' },
 });
 
-const emit = defineEmits(['close', 'playback', 'download', 'playback-error']);
+const emit = defineEmits([
+  'close',
+  'playback',
+  'download',
+  'playback-error',
+  'access-denied',
+]);
 
 const RecordingTaskCreate = defineAsyncComponent(
   () => import('./RecordingTaskCreate.vue')
@@ -48,6 +57,48 @@ const showActions = ref(false);
 const showTaskCreate = ref(false);
 const manualTasksRevision = ref(0);
 const qualityReadRevision = ref(0);
+const currentTime = ref(0);
+const seekRequest = ref(null);
+const seekTranscript = target => {
+  if (
+    !props.capabilities.recordings_listen ||
+    !props.url ||
+    !target ||
+    target.accountId !== String(props.accountId) ||
+    target.recordingId !== String(props.item.id) ||
+    target.callId !== props.item.unique_id ||
+    !/^[0-9a-f]{64}$/.test(props.mediaHash) ||
+    target.audioHash !== props.mediaHash ||
+    !Number.isFinite(target.seconds) ||
+    target.seconds < 0
+  )
+    return;
+  seekRequest.value = { src: props.url, seconds: target.seconds };
+};
+const updatePosition = position => {
+  if (
+    props.capabilities.recordings_listen &&
+    position.src === props.url &&
+    Number.isFinite(position.seconds) &&
+    position.seconds >= 0
+  )
+    currentTime.value = position.seconds;
+};
+watch(
+  () => [
+    props.accountId,
+    props.item.id,
+    props.item.unique_id,
+    props.url,
+    props.mediaHash,
+    props.capabilities.recordings_listen,
+  ],
+  () => {
+    currentTime.value = 0;
+    seekRequest.value = null;
+  },
+  { flush: 'sync' }
+);
 const closeDetails = () => {
   if (!showTaskCreate.value) emit('close');
 };
@@ -228,6 +279,14 @@ onMounted(() => dialog.value.open());
       class="min-w-0 space-y-4 text-sm text-n-slate-12"
       data-recording-selected
     >
+      <RecordingInternalShare
+        v-if="capabilities.recordings_share === true"
+        :account-id="accountId"
+        :recording-id="item.id"
+        :call-session-id="item.call_session_id"
+        authorized
+        @denied="emit('access-denied')"
+      />
       <nav
         class="flex flex-wrap gap-2"
         role="tablist"
@@ -345,6 +404,9 @@ onMounted(() => dialog.value.open());
         :account-id="accountId"
         :recording-id="item.id"
         :call-id="item.unique_id"
+        :media-hash="mediaHash"
+        :current-time="currentTime"
+        @seek="seekTranscript"
       />
       <CallRecordingPlayer
         v-if="url && capabilities.recordings_listen"
@@ -354,6 +416,8 @@ onMounted(() => dialog.value.open());
         :can-download="false"
         :volume-label="text('VOLUME')"
         :before-playback="authorizePlayback"
+        :seek-request="seekRequest"
+        @position-change="updatePosition"
         @error="emit('playback-error')"
       />
       <RecordingCallContext
@@ -375,6 +439,16 @@ onMounted(() => dialog.value.open());
         :aria-labelledby="identity('tab', 'actions')"
         class="space-y-4"
       >
+        <RecordingActionTimeline
+          v-if="capabilities.recordings_listen"
+          :key="`timeline-${accountId}-${item.id}`"
+          :account-id="accountId"
+          :recording-id="item.id"
+          :call-session-id="item.call_session_id"
+          :call-id="item.unique_id"
+          :authority-key="JSON.stringify([accountId, item.id, capabilities])"
+          :revision="qualityReadRevision + manualTasksRevision"
+        />
         <RecordingTicketAction
           v-if="capabilities.recordings_listen && capabilities.operate"
           :key="`ticket-${accountId}-${item.id}`"

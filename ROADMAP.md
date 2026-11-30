@@ -24,6 +24,10 @@ Referência inicial: INIT solicitado pelo usuário em 2026-11-13. É uma trilha 
 
 Veja [TASKS.md](TASKS.md). Roadmaps e planos anteriores continuam válidos no seu escopo.
 
+### Continuação da Parte 1 — 30/11/2026
+
+O pacote até `56ec6323` foi recuperado em uma worktree própria. A candidata acrescenta vínculos explícitos entre equipes e filas, popup composto, matriz dos direitos reais, compartilhamento interno auditado de gravações, histórico de ações das fontes nativas e suporte a segmentos temporais de transcrição vinculados ao áudio. As evidências locais e os limites estão no [relatório da continuação](docs/jrc_contact_center/control_desk_completion_candidate_20261130.md). O próximo aceite requer CI no SHA final e homologação das dependências externas; não encerra as 23 figuras nem converte implementação em implantação.
+
 
 ### Incremento autorizado de 15/11/2026
 

@@ -11,6 +11,7 @@ class JrcContactCenter::ConfigurationAuditSnapshot
     'JrcContactCenter::AccessGrant' => %w[account_user_id team_id eligible allowed denied],
     'JrcContactCenter::TeamState' => %w[team_id active lock_version],
     'JrcContactCenter::TeamSupervision' => %w[team_id account_user_id kind],
+    'JrcContactCenter::TeamQueueLink' => %w[team_id queue_id],
     'JrcContactCenter::AudioFolder' => %w[unit_id parent_id name description lock_version],
     'JrcContactCenter::AudioAsset' => %w[unit_id folder_id name description purpose lock_version],
     'JrcContactCenter::AudioVersion' => %w[unit_id audio_asset_id number source_kind content_type byte_size sha256 created_by_id],
@@ -72,7 +73,7 @@ class JrcContactCenter::ConfigurationAuditSnapshot
 
   def self.queue_for(record)
     return record if record.is_a?(JrcContactCenter::Queue)
-    return unless record.is_a?(JrcContactCenter::QueueMembership)
+    return unless record.is_a?(JrcContactCenter::QueueMembership) || record.is_a?(JrcContactCenter::TeamQueueLink)
 
     JrcContactCenter::Queue.find_by!(account_id: record.account_id, id: record.queue_id)
   end

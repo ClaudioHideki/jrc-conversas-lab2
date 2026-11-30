@@ -20,38 +20,28 @@ class JrcVoiceQuality::OpenaiClient
   end
 
   def transcribe!(tempfile:, filename:, content_type:)
+    transcribe_with_timing!(tempfile: tempfile, filename: filename, content_type: content_type).fetch(:text)
+  end
+
+  def transcribe_with_timing!(tempfile:, filename:, content_type:, call_id: nil)
     unless configured?
-      raise JrcVoiceQuality::TranscriptionError.new(
-        'Provedor de IA da conta nao configurado para transcricao.',
-        code: :openai_not_configured
-      )
+      raise JrcVoiceQuality::TranscriptionError.new('Provedor de IA da conta nao configurado para transcricao.', code: :openai_not_configured)
     end
 
     tempfile.rewind
-
+    model = transcription_model
     response = multipart_connection.post('audio/transcriptions') do |request|
-      request.body = {
-        model: transcription_model,
-        language: 'pt',
-        file: Faraday::UploadIO.new(
-          tempfile.path,
-          content_type.presence || 'audio/mpeg',
-          filename
-        )
-      }
-    end
-
-    payload = parse_response(response, :transcription)
-    text = payload['text'].to_s.strip
-
-    if text.blank?
-      raise JrcVoiceQuality::TranscriptionError.new(
-        'A OpenAI nao retornou texto transcrito.',
-        code: :transcription_failed
+      request.body = JrcVoiceQuality::TranscriptionTiming.request_body(
+        model: model, tempfile: tempfile, filename: filename, content_type: content_type
       )
     end
-
-    text
+    JrcVoiceQuality::TranscriptionTiming.transcription(
+      payload: parse_response(response, :transcription), model: model, call_id: call_id, audio_path: tempfile.path
+    )
+  rescue JrcVoiceQuality::TranscriptionTiming::InvalidSource
+    raise JrcVoiceQuality::TranscriptionError.new('O provedor retornou marcacoes de tempo invalidas.', code: :transcription_timing_invalid)
+  rescue JSON::ParserError
+    raise JrcVoiceQuality::TranscriptionError.new('O provedor retornou uma transcricao invalida.', code: :transcription_failed)
   end
 
   def analyze!(transcript)

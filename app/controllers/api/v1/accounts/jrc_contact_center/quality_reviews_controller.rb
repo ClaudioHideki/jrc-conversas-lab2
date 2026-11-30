@@ -33,11 +33,14 @@ class Api::V1::Accounts::JrcContactCenter::QualityReviewsController < Api::V1::A
       text = snapshot.data['texto_transcrito']
       raise JrcContactCenter::OperationError, 'quality_analysis_source_unavailable' unless text.nil? || text.is_a?(String)
 
+      timing = JrcVoiceQuality::TranscriptionTiming.from_analysis(snapshot.data)
       audit_transcript!(record, call)
       render json: base_payload.merge(recording_id: record.id.to_s, call_session_id: call.id.to_s,
                                       call_id: record.external_unique_id, source_sha256: snapshot.sha256,
-                                      text: text, segments: [], temporal_alignment: 'not_supplied_by_native_source')
+                                      text: text).merge(transcript_timing_payload(timing, snapshot.data.fetch('payload_completo')))
     end
+  rescue JrcVoiceQuality::TranscriptionTiming::InvalidSource
+    raise JrcContactCenter::OperationError, 'quality_analysis_source_unavailable'
   end
 
   def history
@@ -49,6 +52,16 @@ class Api::V1::Accounts::JrcContactCenter::QualityReviewsController < Api::V1::A
   end
 
   private
+
+  def transcript_timing_payload(timing, payload)
+    if !timing && payload[JrcVoiceQuality::TranscriptionTiming::OMISSION_KEY] == 'snapshot_size_limit'
+      return { segments: [], temporal_alignment: 'not_available_within_source_limit' }
+    end
+    return { segments: [], temporal_alignment: 'not_supplied_by_native_source' } unless timing
+
+    { segments: timing.fetch('segments'), temporal_alignment: 'native_source_timestamps', timing_schema_version: 1,
+      duration_seconds: timing.fetch('duration_seconds'), audio_sha256: timing.fetch('audio_sha256') }
+  end
 
   def reader
     JrcContactCenter::QualityReviewSource.new(account: Current.account, member: Current.account_user, action: :recordings_listen)

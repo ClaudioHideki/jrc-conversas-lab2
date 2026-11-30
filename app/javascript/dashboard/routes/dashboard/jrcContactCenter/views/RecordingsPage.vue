@@ -76,6 +76,8 @@ const labels = computed(() => ({
   EMPTY: t('JRC_CONTACT_CENTER.RECORDINGS.EMPTY'),
   LOADING: t('JRC_CONTACT_CENTER.RECORDINGS.LOADING'),
   ERROR: t('JRC_CONTACT_CENTER.RECORDINGS.ERROR'),
+  INVALID_LINK: t('RECORDING_INTERNAL_SHARE.INVALID_LINK'),
+  LINK_CHANGED: t('RECORDING_INTERNAL_SHARE.LINK_CHANGED'),
   INVALID_RANGE: t('JRC_CONTACT_CENTER.RECORDINGS.INVALID_RANGE'),
   DENIED: t('JRC_CONTACT_CENTER.RECORDINGS.DENIED'),
   MEDIA_ERROR: t('JRC_CONTACT_CENTER.RECORDINGS.MEDIA_ERROR'),
@@ -575,6 +577,15 @@ const duration = value =>
     >
       {{ copy(mediaError) }}
     </p>
+    <button
+      v-if="error === 'INVALID_LINK' || mediaError === 'LINK_CHANGED'"
+      type="button"
+      class="rounded-lg border border-n-blue-6 px-3 py-2 text-sm text-n-blue-11"
+      data-recording-dismiss-link
+      @click="state.close"
+    >
+      {{ t('RECORDING_INTERNAL_SHARE.DISMISS_LINK') }}
+    </button>
     <RecordingDetailsDialog
       v-if="selected"
       :key="`${accountId}-${actorScope}-${selected.id}`"
@@ -583,6 +594,7 @@ const duration = value =>
       :formatted-duration="duration(selected.talk_duration_seconds)"
       :capabilities="capabilities"
       :url="url"
+      :media-hash="state.mediaHash.value"
       :loading="mediaLoading"
       :error="mediaError"
       :authorize-playback="state.authorizePlayback"
@@ -590,6 +602,7 @@ const duration = value =>
       @playback="state.bytes('playback')"
       @download="state.bytes('download')"
       @playback-error="state.playbackFailed"
+      @access-denied="state.load"
     />
   </section>
 </template>

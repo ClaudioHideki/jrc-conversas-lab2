@@ -29,6 +29,11 @@ const entries = computed(() => {
     );
   }
   if (props.resource === 'teams') {
+    if (props.canManageSupervision)
+      addCount(
+        'linked_queue_count',
+        t('JRC_CONTACT_CENTER_TEAMS.LINKED_COUNT')
+      );
     if (props.canManageTeams)
       addCount(
         'native_member_count',

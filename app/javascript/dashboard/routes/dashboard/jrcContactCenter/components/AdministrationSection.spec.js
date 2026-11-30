@@ -68,7 +68,8 @@ const context = {
 const mountSection = (
   key = 'general',
   state = 'available',
-  selectedContext = context
+  selectedContext = context,
+  extraStubs = {}
 ) =>
   mount(AdministrationSection, {
     props: { accountId: '1', card: { key, state }, context: selectedContext },
@@ -82,6 +83,7 @@ const mountSection = (
           template:
             '<section data-scoped-rule-dialog><span>{{ accountId }}</span><button data-scoped-rule-close @click="$emit(\'close\')">Close</button></section>',
         },
+        ...extraStubs,
       },
     },
   });
@@ -986,13 +988,16 @@ describe('administrative workflow', () => {
     await flushPromises();
     await wrapper.get('[data-edit]').trigger('click');
     await flushPromises();
+    await wrapper.get('[data-team-tab="members"]').trigger('click');
     await wrapper.get('[data-team-member="8"]').setValue(true);
+    await wrapper.get('[data-team-tab="general"]').trigger('click');
     await wrapper.get('[data-dialog]').trigger('submit');
     await flushPromises();
     expect(TeamsAPI.update).not.toHaveBeenCalled();
     expect(wrapper.get('[role="alert"]').text()).toBe(
       'JRC_CONTACT_CENTER.ADMIN.TEAM_MEMBERS_UNSAVED'
     );
+    await wrapper.get('[data-team-tab="members"]').trigger('click');
     await wrapper.get('[data-save-team-members]').trigger('click');
     await flushPromises();
     expect(TeamsAPI.updateAgents).toHaveBeenCalledWith({
@@ -1002,6 +1007,59 @@ describe('administrative workflow', () => {
     expect(TeamsAPI.update).not.toHaveBeenCalled();
     expect(API.saveQueueMembership).not.toHaveBeenCalled();
     expect(wrapper.find('[data-dialog]').exists()).toBe(true);
+  });
+
+  it('preserves general, member and linked queue drafts across the composite team tabs without automatic writes', async () => {
+    mocks.route.query = { queues_tab: 'teams' };
+    API.administrativeList.mockResolvedValue({
+      data: {
+        items: [{ id: 4, name: 'Native team', description: 'Original' }],
+        agents: [{ user_id: 8, name: 'Eligible member' }],
+        can_manage: true,
+      },
+    });
+    TeamsAPI.getAgents.mockResolvedValue({ data: [] });
+    const linkedPanel = {
+      setup: () => ({ selection: ref('') }),
+      template: '<input v-model="selection" data-linked-draft />',
+    };
+    const wrapper = mountSection(
+      'queues',
+      'available',
+      { ...context, native_links: { access_editor: true } },
+      {
+        TeamQueueLinksPanel: linkedPanel,
+        TeamQueueLinksEditor: true,
+        TeamSupervisionEditor: true,
+        TeamQueuePolicies: true,
+      }
+    );
+    await flushPromises();
+    await wrapper.get('[data-edit]').trigger('click');
+    await flushPromises();
+    expect(wrapper.findAll('[data-team-tab]')).toHaveLength(6);
+    await wrapper.get('[name="name"]').setValue('SYNTHETIC unsaved team');
+    await wrapper.get('[data-team-tab="members"]').trigger('click');
+    await wrapper.get('[data-team-member="8"]').setValue(true);
+    await wrapper.get('[data-team-tab="queues"]').trigger('click');
+    await wrapper
+      .get('[data-linked-draft]')
+      .setValue('SYNTHETIC selected queue');
+    await wrapper.get('[data-team-tab="hours"]').trigger('click');
+    await wrapper.get('[data-team-tab="distribution"]').trigger('click');
+    await wrapper.get('[data-team-tab="queues"]').trigger('click');
+    expect(wrapper.get('[data-linked-draft]').element.value).toBe(
+      'SYNTHETIC selected queue'
+    );
+    await wrapper.get('[data-team-tab="members"]').trigger('click');
+    expect(wrapper.get('[data-team-member="8"]').element.checked).toBe(true);
+    await wrapper.get('[data-team-tab="general"]').trigger('click');
+    expect(wrapper.get('[name="name"]').element.value).toBe(
+      'SYNTHETIC unsaved team'
+    );
+    expect(TeamsAPI.update).not.toHaveBeenCalled();
+    expect(TeamsAPI.updateAgents).not.toHaveBeenCalled();
+    expect(API.saveQueueMembership).not.toHaveBeenCalled();
   });
 
   it('keeps selected native team members on a failed write without granting queue roles', async () => {
@@ -1021,6 +1079,7 @@ describe('administrative workflow', () => {
     await flushPromises();
     await wrapper.get('[data-edit]').trigger('click');
     await flushPromises();
+    await wrapper.get('[data-team-tab="members"]').trigger('click');
     await wrapper.get('[data-team-member="8"]').setValue(true);
     await wrapper.get('[data-save-team-members]').trigger('click');
     await flushPromises();
@@ -1069,6 +1128,7 @@ describe('administrative workflow', () => {
     await flushPromises();
     await wrapper.get('[data-edit]').trigger('click');
     await flushPromises();
+    await wrapper.get('[data-team-tab="members"]').trigger('click');
     await wrapper.get('[data-team-member="8"]').setValue(false);
     await wrapper.get('[data-save-team-members]').trigger('click');
     await flushPromises();

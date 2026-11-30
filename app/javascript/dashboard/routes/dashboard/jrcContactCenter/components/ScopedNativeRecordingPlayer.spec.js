@@ -20,6 +20,7 @@ const Button = defineComponent({
       ]);
   },
 });
+
 const fixture = (props = {}) => {
   const wrapper = mount(Player, {
     props: { src: 'blob:synthetic-recording', ...props },
@@ -163,5 +164,116 @@ describe('reuse of the native recording player without implicit download authori
       '1'
     );
     expect(HTMLMediaElement.prototype.play).not.toHaveBeenCalled();
+  });
+});
+
+describe('native player position synchronization', () => {
+  it('seeks a loaded recording without starting sound and still authorizes its next playback', async () => {
+    const authorize = vi.fn().mockResolvedValue(false);
+    const wrapper = fixture({ beforePlayback: authorize, canDownload: false });
+    const audio = wrapper.get('audio');
+    Object.defineProperty(audio.element, 'duration', {
+      value: 60,
+      configurable: true,
+    });
+    await audio.trigger('loadedmetadata');
+    await wrapper.setProps({
+      seekRequest: { src: 'blob:synthetic-recording', seconds: 12.5 },
+    });
+    expect(audio.element.currentTime).toBe(12.5);
+    expect(wrapper.emitted('positionChange').at(-1)).toEqual([
+      { src: 'blob:synthetic-recording', seconds: 12.5 },
+    ]);
+    expect(authorize).not.toHaveBeenCalled();
+    expect(HTMLMediaElement.prototype.play).not.toHaveBeenCalled();
+    await wrapper.get('[data-native-recording-play]').trigger('click');
+    await flushPromises();
+    expect(authorize).toHaveBeenCalledOnce();
+    expect(HTMLMediaElement.prototype.play).not.toHaveBeenCalled();
+  });
+
+  it('waits for real metadata before applying a pending transcript position', async () => {
+    const wrapper = fixture({ fallbackDuration: 90 });
+    const audio = wrapper.get('audio');
+    await wrapper.setProps({
+      seekRequest: { src: 'blob:synthetic-recording', seconds: 8 },
+    });
+    expect(audio.element.currentTime).toBe(0);
+    Object.defineProperty(audio.element, 'duration', {
+      value: 12,
+      configurable: true,
+    });
+    await audio.trigger('loadedmetadata');
+    expect(audio.element.currentTime).toBe(8);
+    expect(HTMLMediaElement.prototype.play).not.toHaveBeenCalled();
+  });
+
+  it('discards pending timing after the source changes', async () => {
+    const wrapper = fixture();
+    const audio = wrapper.get('audio');
+    await wrapper.setProps({
+      seekRequest: { src: 'blob:synthetic-recording', seconds: 8 },
+    });
+    await wrapper.setProps({ src: 'blob:other' });
+    Object.defineProperty(audio.element, 'duration', {
+      value: 12,
+      configurable: true,
+    });
+    await audio.trigger('loadedmetadata');
+    expect(audio.element.currentTime).toBe(0);
+    expect(HTMLMediaElement.prototype.play).not.toHaveBeenCalled();
+  });
+
+  it.each([-1, Number.NaN, Number.POSITIVE_INFINITY, 13, '8'])(
+    'rejects an invalid or out-of-media position %s',
+    async seconds => {
+      const wrapper = fixture();
+      const audio = wrapper.get('audio');
+      Object.defineProperty(audio.element, 'duration', {
+        value: 12,
+        configurable: true,
+      });
+      await audio.trigger('loadedmetadata');
+      await wrapper.setProps({
+        seekRequest: { src: 'blob:synthetic-recording', seconds },
+      });
+      expect(audio.element.currentTime).toBe(0);
+      expect(wrapper.emitted('positionChange')).toBeUndefined();
+      expect(HTMLMediaElement.prototype.play).not.toHaveBeenCalled();
+    }
+  );
+
+  it('ignores a seek request addressed to another source', async () => {
+    const wrapper = fixture();
+    const audio = wrapper.get('audio');
+    Object.defineProperty(audio.element, 'duration', {
+      value: 12,
+      configurable: true,
+    });
+    await audio.trigger('loadedmetadata');
+    await wrapper.setProps({ seekRequest: { src: 'blob:other', seconds: 8 } });
+    expect(audio.element.currentTime).toBe(0);
+  });
+
+  it('reports actual playback and slider positions with source identity', async () => {
+    const wrapper = fixture();
+    const audio = wrapper.get('audio');
+    Object.defineProperty(audio.element, 'duration', {
+      value: 12,
+      configurable: true,
+    });
+    await audio.trigger('loadedmetadata');
+    audio.element.currentTime = 7;
+    await audio.trigger('timeupdate');
+    expect(wrapper.emitted('positionChange').at(-1)).toEqual([
+      { src: 'blob:synthetic-recording', seconds: 7 },
+    ]);
+    await wrapper.get('[data-native-recording-seek]').setValue('4');
+    expect(audio.element.currentTime).toBe(4);
+    await audio.trigger('ended');
+    expect(audio.element.currentTime).toBe(0);
+    expect(wrapper.emitted('positionChange').at(-1)).toEqual([
+      { src: 'blob:synthetic-recording', seconds: 0 },
+    ]);
   });
 });

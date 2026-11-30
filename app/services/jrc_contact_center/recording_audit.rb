@@ -3,8 +3,9 @@
 # Reuses the approved configuration-audit corporate snapshot filters. A native
 # recording scope is also required: audit rights never grant another call.
 class JrcContactCenter::RecordingAudit < JrcContactCenter::ConfigurationAuditScope
-  COMMENTS = %w[jrc_contact_center_recording_access_v1 jrc_contact_center_recording_reproduction_v1].freeze
-  OPERATIONS = %w[view listen download reproduce transcript].freeze
+  COMMENTS = %w[jrc_contact_center_recording_access_v1 jrc_contact_center_recording_reproduction_v1
+                jrc_contact_center_recording_internal_share_v1].freeze
+  OPERATIONS = %w[view listen download reproduce transcript share].freeze
 
   def call
     return @relation.none unless history_available?

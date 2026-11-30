@@ -1,6 +1,7 @@
 """Regress the original evidence-manifest indentation failure before expensive CI."""
 import unittest
-from jrc_call_center_workflow_check import validate_source, validate_owned_ticket_step
+from pathlib import Path
+from jrc_call_center_workflow_check import validate_source, validate_owned_ticket_step, validate_completion_gates
 
 PREFIX = "          python3 -B - <<'PY'\n"
 SUFFIX = "          PY\n"
@@ -62,6 +63,67 @@ class OwnedRecordingTicketWorkflowTest(unittest.TestCase):
     def test_does_not_accept_a_duplicate_gate_as_proof(self):
         with self.assertRaisesRegex(ValueError, 'Exactly one'):
             validate_owned_ticket_step(self.workflow() + self.workflow())
+
+
+class CompletionWorkflowTest(unittest.TestCase):
+    @staticmethod
+    def workflow():
+        return (Path(__file__).resolve().parents[1] / '.github/workflows/call-center-administration.yml').read_text()
+
+    def test_accepts_the_exact_native_and_vue_gates_without_execution(self):
+        validate_completion_gates(self.workflow())
+
+    def test_refuses_removal_or_conditional_skipping_of_a_required_gate(self):
+        for identity in ['word_completion_native', 'word_completion_vue', 'team_queue_schema_reload', 'recording_share_schema_reload']:
+            with self.subTest(identity=identity):
+                old = f'        id: {identity}\n'
+                for replacement in ['', old + '        if: false\n', old + '        continue-on-error: true\n']:
+                    with self.assertRaises(ValueError):
+                        validate_completion_gates(self.workflow().replace(old, replacement))
+
+    def test_refuses_weakening_an_exact_count_to_a_lower_bound(self):
+        for guard in ["== len(report['examples']) == sum(expected.values()) == 88",
+                      "report['numTotalTests'] == report['numPassedTests'] == sum(expected.values()) == 94",
+                      "vue['numPassedTests'] == vue['numTotalTests'] == 2690", "len(vue['testResults']) == 208"]:
+            with self.subTest(guard=guard), self.assertRaises(ValueError):
+                validate_completion_gates(self.workflow().replace(guard, guard.replace('==', '>=')))
+
+    def test_refuses_reducing_counts_or_omitting_a_source_file(self):
+        for old, new in [("'spec/services/jrc_voice_quality/processor_spec.rb': 6", "'spec/services/jrc_voice_quality/processor_spec.rb': 5"),
+                         ('spec/services/jrc_voice_quality/processor_spec.rb spec/services/', 'spec/services/'),
+                         ('--no-file-parallelism --reporter=default --reporter=json --outputFile=/tmp/call-center-word-completion-vitest.json',
+                          '--passWithNoTests --reporter=default --reporter=json --outputFile=/tmp/call-center-word-completion-vitest.json')]:
+            with self.subTest(old=old), self.assertRaises(ValueError):
+                validate_completion_gates(self.workflow().replace(old, new))
+
+    def test_refuses_exported_schema_validation_in_another_database(self):
+        text = self.workflow().replace('        id: team_queue_schema_reload\n        env:\n          POSTGRES_DATABASE: jrc_cc_access_schema_reload_synthetic',
+                                       '        id: team_queue_schema_reload\n        env:\n          POSTGRES_DATABASE: unowned_database')
+        with self.assertRaisesRegex(ValueError, 'strict completion guard'):
+            validate_completion_gates(text)
+
+    def test_refuses_missing_migrated_and_reloaded_schema_proofs(self):
+        for probe in ['SyntheticTeamQueueSchemaProbe', 'SyntheticRecordingShareSchemaProbe']:
+            for stage in ['fresh', 'reload']:
+                with self.subTest(probe=probe, stage=stage), self.assertRaises(ValueError):
+                    validate_completion_gates(self.workflow().replace(f'JrcContactCenter::{probe}.record("{stage}")', 'removed_probe'))
+
+    def test_requires_all_fifteen_recording_share_capabilities_and_validated_checks(self):
+        for guard in ["== len(set(receipt['structure']['capabilities'])) == 15", " and all(row['validated'] for row in receipt['structure']['checks'])"]:
+            with self.subTest(guard=guard), self.assertRaises(ValueError):
+                validate_completion_gates(self.workflow().replace(guard, ''))
+
+    def test_updates_latest_migration_without_rebasing_the_historical_upgrades(self):
+        for threshold in ['20261126193000', '20261127003000']:
+            old = f'max(value for value in values if value < {threshold})'
+            with self.subTest(threshold=threshold), self.assertRaises(ValueError):
+                validate_completion_gates(self.workflow().replace(old, 'max(value for value in values if value < 20261130150000)'))
+
+    def test_requires_both_new_and_historical_migration_uniqueness(self):
+        for old in ['values.count(20261130153000) == ', 'values.count(20261130150000) == ', 'values.count(20261127003000) == ',
+                    'values.count(20261126193000) == ', '          assert len(values) == len(set(values))\n']:
+            with self.subTest(guard=old), self.assertRaises(ValueError):
+                validate_completion_gates(self.workflow().replace(old, ''))
 
 
 if __name__ == '__main__':

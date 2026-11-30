@@ -31,23 +31,7 @@ class JrcVoiceQuality::Processor
       allowed_content_type_prefixes: AUDIO_CONTENT_TYPE_PREFIXES,
       allowed_content_types: AUDIO_CONTENT_TYPES
     ) do |download|
-      transcript = @openai.transcribe!(
-        tempfile: download.tempfile,
-        filename: download.filename,
-        content_type: download.content_type
-      )
-      persist_transcription(transcript, registered_call['id'])
-
-      analysis, mode = analyze(transcript)
-      persist_analysis(analysis, registered_call['id'])
-      result = {
-        status: 'analyzed',
-        already_analyzed: false,
-        mode: mode,
-        call_id: call_id,
-        chamada_id: registered_call['id'],
-        analysis: response_payload(analysis, registered_call['id'])
-      }
+      result = process_recording(download, registered_call.fetch('id'))
     end
 
     result
@@ -69,6 +53,28 @@ class JrcVoiceQuality::Processor
   end
 
   private
+
+  def transcribe(download)
+    @openai.transcribe_with_timing!(
+      tempfile: download.tempfile, filename: download.filename, content_type: download.content_type, call_id: call_id
+    )
+  end
+
+  def process_recording(download, registered_call_id)
+    transcription = transcribe(download)
+    transcript = transcription.fetch(:text)
+    persist_transcription(transcript, registered_call_id)
+    analysis, mode = analyze(transcript)
+    # Only the audio response supplies timing; analysis cannot manufacture it.
+    JrcVoiceQuality::TranscriptionTiming.attach_to_analysis!(
+      analysis: analysis, timing: transcription.fetch(:timing), call_id: call_id, text: transcript
+    )
+    persist_analysis(analysis, registered_call_id)
+    {
+      status: 'analyzed', already_analyzed: false, mode: mode, call_id: call_id,
+      chamada_id: registered_call_id, analysis: response_payload(analysis, registered_call_id)
+    }
+  end
 
   def persist_transcription(transcript, registered_call_id)
     @supabase.save_transcription!(account_id: @account.id, chamada_id: registered_call_id, text: transcript, model: @openai.transcription_model)

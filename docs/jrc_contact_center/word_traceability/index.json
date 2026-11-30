@@ -4782,5 +4782,28 @@
     "native_and_chrome_accepted": false,
     "requirements_promoted": 0,
     "remote_write": "Blocked by automatic approval review pending specific consent for public source publication."
+  },
+  "completion_candidate_20261130": {
+    "document": "docs/jrc_contact_center/control_desk_completion_candidate_20261130.json",
+    "parent_sha": "56ec632392749afb6602d0e522b5451a4e149476",
+    "groups": [
+      "team_queue_and_popup",
+      "native_permission_matrix",
+      "internal_recording_share",
+      "native_transcript_timing",
+      "recording_action_timeline"
+    ],
+    "figures": [
+      3,
+      11,
+      12,
+      17,
+      20,
+      22
+    ],
+    "formal_requirement_statuses_preserved": true,
+    "historical_divergences_describe_their_own_checkpoints": true,
+    "current_scope_and_limits_in_candidate": true,
+    "native_or_whole_figure_acceptance": false
   }
 }

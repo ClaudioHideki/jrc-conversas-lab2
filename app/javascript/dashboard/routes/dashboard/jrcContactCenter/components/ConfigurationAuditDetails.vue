@@ -144,6 +144,9 @@ const permissionLabels = {
   jrc_contact_center_recordings_download: t(
     'CUSTOM_ROLE.PERMISSIONS.JRC_CONTACT_CENTER_RECORDINGS_DOWNLOAD'
   ),
+  jrc_contact_center_recordings_share: t(
+    'CUSTOM_ROLE.PERMISSIONS.JRC_CONTACT_CENTER_RECORDINGS_SHARE'
+  ),
 };
 const enumLabels = {
   primary: t('JRC_CONTACT_CENTER.TEAM_SUPERVISION.PRIMARY'),

@@ -4,11 +4,13 @@ class JrcContactCenter::TeamDirectorySummary
   def initialize(context:)
     @account = context.fetch(:account)
     @supervisions = JrcContactCenter::TeamSupervisions.new(context: context)
+    @team_queues = JrcContactCenter::TeamQueueLinks.new(context: context)
   end
 
   def append_summaries(payload, include_roster:)
     append_roster_counts(payload.fetch(:items)) if include_roster
     append_supervision_summaries(payload)
+    append_queue_summaries(payload)
   end
 
   private
@@ -26,6 +28,12 @@ class JrcContactCenter::TeamDirectorySummary
   rescue Pundit::NotAuthorizedError
     # Listing teams requires configure; supervisory metadata retains its
     # independent native administration and corporate-coverage authorization.
+    payload
+  end
+
+  def append_queue_summaries(payload)
+    @team_queues.append_summaries(payload)
+  rescue Pundit::NotAuthorizedError
     payload
   end
 end

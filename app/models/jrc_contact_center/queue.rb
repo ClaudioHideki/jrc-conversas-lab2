@@ -8,6 +8,7 @@ class JrcContactCenter::Queue < JrcContactCenter::ApplicationRecord
 
   belongs_to :unit, class_name: 'JrcContactCenter::Unit'
   has_many :memberships, class_name: 'JrcContactCenter::QueueMembership', dependent: :restrict_with_error
+  has_many :team_links, class_name: 'JrcContactCenter::TeamQueueLink', inverse_of: :queue, dependent: :restrict_with_error
 
   validates :code, :name, :service_kind, :strategy, presence: true
   validates :code, uniqueness: { scope: :account_id }, length: { maximum: 80 }

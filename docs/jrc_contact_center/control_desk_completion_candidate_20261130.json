@@ -1,0 +1,469 @@
+{
+  "format_version": 1,
+  "candidate_id": "control-desk-completion-20261130",
+  "date": "2026-11-30",
+  "status": "implemented_candidate_native_validation_pending",
+  "source_identity": {
+    "remote_base_sha": "c64edc26da5002a6f9afb7152fcbc33653e45050",
+    "received_parent_sha": "56ec632392749afb6602d0e522b5451a4e149476",
+    "branch": "codex/control-desk-completion-20261130",
+    "final_commit_recorded_in_delivery_manifest": true
+  },
+  "input_documents": [
+    {
+      "file": "JRC_Conversas_Call_Center_Parte_1_Especificacao_DEV_Com_Imagens.docx",
+      "sha256": "5db370d9b7598a720d32f7f60eba4e22b4b61878327bd4459176ff729fe7a2c8"
+    },
+    {
+      "file": "JRC_Conversas_Call_Center_Parte_1_Detalhamento_Funcional_23_Imagens.docx",
+      "sha256": "8f9300cf1940012f71be1a97903a192f7b5a18667e6da6664b9f972866e7e88b"
+    }
+  ],
+  "groups": {
+    "team_queue_and_popup": {
+      "figures": [
+        3,
+        12
+      ],
+      "requirements": [
+        "D2-P0086-C01",
+        "D2-P0088-C01",
+        "D2-P0089-C01",
+        "D2-P0255-C01",
+        "D2-P0256-C04",
+        "D2-P0257-C01"
+      ],
+      "implemented": "Associação explícita equipe–fila, catálogo autorizado, revisão otimista e popup composto por Geral, Participantes, Filas vinculadas, Supervisão, Horários e Distribuição.",
+      "limits": [
+        "Participação e supervisão individuais permanecem nas fontes nativas; um vínculo administrativo não inscreve todos os integrantes.",
+        "Aplicação da distribuição no PABX depende do contrato e da resposta operacional.",
+        "Migration e cenários Rails preparados, ainda sem execução nativa desta candidata."
+      ],
+      "code_paths": [
+        "app/models/jrc_contact_center/team_queue_link.rb",
+        "app/services/jrc_contact_center/team_queue_links.rb",
+        "app/services/jrc_contact_center/team_queue_scope.rb",
+        "app/controllers/api/v1/accounts/jrc_contact_center/team_queue_links_controller.rb",
+        "db/migrate/20261130150000_create_contact_center_team_queue_links.rb",
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/AdministrationSection.vue",
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/TeamQueueLinksPanel.vue",
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/TeamQueuePolicies.vue",
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/TeamQueueSummary.vue"
+      ],
+      "test_paths": [
+        "spec/models/jrc_contact_center/team_queue_link_spec.rb",
+        "spec/requests/api/v1/accounts/jrc_contact_center/team_queue_links_spec.rb",
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/AdministrationSection.spec.js",
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/TeamQueueLinksPanel.spec.js",
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/TeamQueuePolicies.spec.js",
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/TeamQueueSummary.spec.js",
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/TeamSupervisionEditor.spec.js",
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/helpers/teamQueueLinksApi.spec.js"
+      ]
+    },
+    "native_permission_matrix": {
+      "figures": [
+        11
+      ],
+      "requirements": [
+        "D1-P0144-C01",
+        "D2-P0244-C01",
+        "D2-P0245-C03"
+      ],
+      "implemented": "Matriz de permissões por módulo e operação com um controle por direito nativo; preservar direitos agregados e rascunhos de outros módulos.",
+      "limits": [
+        "A matriz não cria uma separação CRUD inexistente nas políticas dos módulos; direitos agregados continuam agregados.",
+        "Aceite literal de todas as alçadas e validação nativa permanecem pendentes."
+      ],
+      "code_paths": [
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/NativeRolePermissions.vue",
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/nativeRoleActions.js"
+      ],
+      "test_paths": [
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/NativeRoleEditor.spec.js"
+      ]
+    },
+    "internal_recording_share": {
+      "figures": [
+        17
+      ],
+      "requirements": [
+        "D1-P0194-C01",
+        "D1-P0197-C01",
+        "D2-P0348-C05",
+        "D2-P0350-C01",
+        "D2-P0350-C02",
+        "D2-P0351-C01"
+      ],
+      "implemented": "Link interno autenticado para a gravação e a chamada, direito próprio, auditoria idempotente, abertura com a autoridade atual do destinatário e cópia explícita do endereço.",
+      "limits": [
+        "Preparar ou copiar um link não comprova envio a um destinatário.",
+        "O link não concede autorização para consultar, ouvir ou baixar mídia.",
+        "Não há URL pública ou acesso ao provedor nesta operação.",
+        "Migration e cenários Rails preparados, ainda sem execução nativa desta candidata."
+      ],
+      "code_paths": [
+        "app/services/jrc_contact_center/recording_internal_share.rb",
+        "app/controllers/api/v1/accounts/jrc_contact_center/recording_internal_shares_controller.rb",
+        "app/policies/jrc_contact_center/module_policy.rb",
+        "db/migrate/20261130153000_add_contact_center_recording_share_authority.rb",
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingInternalShare.vue",
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/helpers/recordingInternalShareApi.js",
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/composables/useScopedRecordings.js",
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/views/RecordingsPage.vue",
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/ConfigurationAuditDetails.vue"
+      ],
+      "test_paths": [
+        "spec/requests/api/v1/accounts/jrc_contact_center/recording_internal_shares_spec.rb",
+        "spec/services/jrc_contact_center/module_policy_recording_share_spec.rb",
+        "spec/services/jrc_contact_center/add_contact_center_recording_share_authority_spec.rb",
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingInternalShare.spec.js",
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/helpers/recordingInternalShareApi.spec.js",
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/composables/useScopedRecordings.spec.js"
+      ]
+    },
+    "native_transcript_timing": {
+      "figures": [
+        20
+      ],
+      "requirements": [
+        "D1-P0209-C01",
+        "D1-P0215-C01",
+        "D2-P0393-C01",
+        "D2-P0394-C01",
+        "D2-P0394-C02",
+        "D2-P0394-C03",
+        "D2-P0395-C01",
+        "D2-P0396-C01",
+        "D2-P0397-C01",
+        "D2-P0397-C02",
+        "D2-P0399-C01"
+      ],
+      "implemented": "Preservação de segmentos reais da transcrição com proveniência, vínculo ao áudio e à chamada, salto sem reprodução automática e destaque pela posição real do player.",
+      "limits": [
+        "Análises antigas ou fontes sem tempos continuam em texto, sem inferir timestamps.",
+        "Curva e classificação de sentimento por instante dependem de uma fonte temporal de sentimento; segmentos de fala não comprovam esse requisito composto.",
+        "A inspeção suplementar usa áudio e transporte sintéticos; não é aceite nativo ou prova do fornecedor.",
+        "Cenários Rails preparados, ainda sem execução nativa desta candidata."
+      ],
+      "code_paths": [
+        "app/services/jrc_voice_quality/transcription_timing.rb",
+        "app/services/jrc_voice_quality/openai_client.rb",
+        "app/services/jrc_voice_quality/processor.rb",
+        "app/services/jrc_contact_center/quality_analysis_snapshot.rb",
+        "app/controllers/api/v1/accounts/jrc_contact_center/quality_reviews_controller.rb",
+        "app/controllers/api/v1/accounts/jrc_contact_center/recordings_controller.rb",
+        "app/javascript/dashboard/components-next/Calls/CallRecordingPlayer.vue",
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingTranscript.vue",
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/composables/recordingTranscriptTiming.js",
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingDetailsDialog.vue"
+      ],
+      "test_paths": [
+        "spec/services/jrc_voice_quality/transcription_timing_spec.rb",
+        "spec/services/jrc_voice_quality/openai_client_spec.rb",
+        "spec/services/jrc_voice_quality/processor_spec.rb",
+        "spec/requests/api/v1/accounts/jrc_contact_center/recording_transcripts_spec.rb",
+        "spec/requests/api/v1/accounts/jrc_contact_center/recordings_spec.rb",
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingTranscript.spec.js",
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/ScopedNativeRecordingPlayer.spec.js",
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingDetailsDialog.spec.js"
+      ]
+    },
+    "recording_action_timeline": {
+      "figures": [
+        22
+      ],
+      "requirements": [
+        "D1-P0211-C01",
+        "D2-P0415-C01",
+        "D2-P0416-C01",
+        "D2-P0416-C03",
+        "D2-P0417-C01",
+        "D2-P0417-C02",
+        "D2-P0419-C02",
+        "D2-P0419-C03"
+      ],
+      "implemented": "Projeção cronológica de seis fontes nativas, com falhas e paginação independentes, links autorizados e situação, responsável e prazo consultados nos objetos atuais.",
+      "limits": [
+        "Eventos das páginas carregadas não constituem histórico completo de fontes ainda não paginadas ou indisponíveis.",
+        "A análise Nico mostra a versão disponível na fonte, não revisões anteriores inexistentes.",
+        "A trilha de notificações depende da recuperação dos arquivos originais ainda ausentes; tentativas de automação não são prova de notificação entregue.",
+        "Cenários Rails preparados, ainda sem execução nativa desta candidata."
+      ],
+      "code_paths": [
+        "app/controllers/api/v1/accounts/jrc_contact_center/recording_action_timelines_controller.rb",
+        "app/services/jrc_contact_center/recording_action_timeline.rb",
+        "app/services/jrc_contact_center/recording_action_timeline_events.rb",
+        "app/services/jrc_contact_center/recording_action_timeline_origins.rb",
+        "app/services/jrc_contact_center/recording_action_timeline_target.rb",
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingActionTimeline.vue",
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/helpers/recordingActionTimelineApi.js"
+      ],
+      "test_paths": [
+        "spec/requests/api/v1/accounts/jrc_contact_center/recording_action_timelines_spec.rb",
+        "spec/requests/api/v1/accounts/jrc_contact_center/recording_action_timeline_relationship_spec.rb",
+        "spec/requests/api/v1/accounts/jrc_contact_center/recording_action_timeline_tickets_spec.rb",
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingActionTimeline.spec.js",
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/helpers/recordingActionTimelineApi.spec.js"
+      ]
+    }
+  },
+  "traceability": {
+    "unique_historical_requirement_ids": 554,
+    "historical_occurrences": 712,
+    "formal_status_changes": 0,
+    "annotated_unique_requirement_ids": 34,
+    "annotated_occurrences": 50,
+    "whole_figure_or_part1_acceptance": false,
+    "part2_inferred_or_added": false
+  },
+  "validation": {
+    "vue_final": {
+      "executed": true,
+      "passed": 2690,
+      "test_files": 208,
+      "failed": 0,
+      "pending": 0,
+      "snapshot_unchanged_during_run": true,
+      "fingerprinted_files": 6574,
+      "report": "evidence/completion-wide-vitest-final.json",
+      "report_sha256": "499ec83c7816c10f347b7aa4967a38a185226026e7d3f78fbfcd2addfeb18d1c",
+      "source_hashes": "evidence/completion-wide-final-source-hashes.json",
+      "node": "v24.22.3"
+    },
+    "browser_supplemental": {
+      "executed": true,
+      "passed_assertions": 381,
+      "reports": {
+        "report.json": {
+          "sha256": "c63ad264bb6dfb1a4fa7198226673831a250251f968754feb92314f8c7f6d02f",
+          "passed": 165
+        },
+        "admin-recheck.json": {
+          "sha256": "8ce4debfd1f3d1128014ec7012b3834c61edf2f9491de01cedaa7b7d705c4683",
+          "passed": 84
+        },
+        "timeline-recheck.json": {
+          "sha256": "6859663835d87b65c0103c79da0c05c450ce328c9cc5b8ce093960a439828669",
+          "passed": 32
+        },
+        "share-report.json": {
+          "sha256": "70f8410d22b40bdfd050efd347c666719c94d7930783e9c71bc904449d3ad70a",
+          "passed": 100
+        }
+      },
+      "unique_screenshots_inspected_scratch_only": 42,
+      "screenshots_in_delivery": false,
+      "chromium": "147.0.7727.0",
+      "playwright": "1.59.1",
+      "viewports": [
+        "1440x1000",
+        "390x844"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "synthetic_api_and_audio": true,
+      "real_dom_media_element_and_isolated_clipboard": true,
+      "native_gate_equivalent": false,
+      "rails_database_audit_and_provider_not_executed": true,
+      "incremental_snapshots_and_rechecks_documented_in_each_report": true
+    },
+    "native": {
+      "rails_rspec_executed": false,
+      "rubocop_executed": false,
+      "migrations_executed": false,
+      "native_chrome_gate_executed": false,
+      "reason": "Ruby/Bundler/PostgreSQL/Redis indisponíveis neste runtime; análise Prism e navegador suplementar não substituem a execução nativa.",
+      "new_completion_group_prepared": {
+        "files": 11,
+        "examples": 88,
+        "executed": false
+      }
+    },
+    "overlapping_focused_and_wide_tests_must_not_be_summed": true,
+    "post_wide_presentation_delta": {
+      "description": "After the frozen broad run, add the existing translated share permission label to the audit presentation map (three source lines). No test count or operation changed.",
+      "changed_sources": [
+        {
+          "path": "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/ConfigurationAuditDetails.vue",
+          "wide_run_sha256": "3ffab8f1ab60fba54cd29917b492d6e97068ef025cd2bf43baff659fc2b69c0e",
+          "candidate_sha256": "bfa79e2e55b135da2c6d2ca7e80c9d3ef5eb717db3bc028829f0cd4c627a149f"
+        }
+      ],
+      "targeted_existing_tests_passed": 9,
+      "targeted_test_files": 1,
+      "eslint_errors": 0,
+      "eslint_warnings": 3,
+      "baseline_warnings": 3,
+      "new_lint_warnings": 0,
+      "existing_translation": "CUSTOM_ROLE.PERMISSIONS.JRC_CONTACT_CENTER_RECORDINGS_SHARE",
+      "broad_suite_not_repeated_for_presentation_only_delta": true,
+      "targeted_tests_overlap_broad_suite": true
+    },
+    "additional_legacy_targets": {
+      "executed": true,
+      "files": 2,
+      "passed": 38,
+      "failed": 0,
+      "pending": 0,
+      "report": "/workspace/scratch/94bcd4ae6e81/audit/completion-recordings-outside-wide-vitest.json"
+    },
+    "eslint": {
+      "files": 40,
+      "errors": 0,
+      "warnings": 35,
+      "baseline_warnings": 35,
+      "new_warnings": 0,
+      "comparison": "rule, severity and message; line offsets excluded",
+      "report": "evidence/completion-final-eslint-summary.json"
+    },
+    "ruby_syntax": {
+      "parser": "@ruby/prism",
+      "parserVersion": "2.1.0",
+      "syntaxVersion": "3.4.0",
+      "runtimeExecution": false,
+      "scope": "Syntax analysis only; does not replace MRI, Rails, RuboCop or native tests.",
+      "fileCount": 44,
+      "errorCount": 0,
+      "warningCount": 0
+    },
+    "workflow_and_migration_admission": {
+      "migration_admission_tests_passed": 964,
+      "workflow_validator_tests_passed": 20,
+      "embedded_python_blocks_compiled_only": 76,
+      "new_vue_preflight_passed": 94,
+      "new_vue_preflight_files": 8,
+      "native_commands_executed": false,
+      "detailed_report": "evidence/completion-workflow-inventory.json"
+    },
+    "migration_admission_cli_after_commit": "Result is recorded in the delivery manifest, after a candidate commit exists."
+  },
+  "release": {
+    "push": false,
+    "native_ci_on_final_sha": false,
+    "main_merge": false,
+    "image_publish": false,
+    "deployment": false,
+    "provider_commands": false,
+    "messages_sent": false,
+    "public_repository": "ClaudioHideki/jrc-conversas-lab2",
+    "public_publication_requires_specific_confirmation": "A revisão automática de aprovação registrada no pacote anterior recusou a publicação neste repositório público e exigiu autorização específica; esta candidata foi preparada para revisão sem contornar a recusa.",
+    "last_observed_remote_candidate_sha": "c64edc26da5002a6f9afb7152fcbc33653e45050"
+  },
+  "outstanding": [
+    "Execução nativa no commit final, incluindo migrations, políticas, banco e gates Chrome.",
+    "Recuperar os bytes originais das alterações de notificações em 63 caminhos protegidos.",
+    "Concluir critérios compostos não comprovados pela matriz nativa e pelo vínculo administrativo equipe–fila.",
+    "Obter fontes temporais de sentimento e os contratos operacionais de PABX, Nico, uso, capacidade e retenção.",
+    "Publicação e implantação com evidências próprias."
+  ],
+  "code_source_hashes": {
+    ".github/workflows/call-center-administration.yml": "4c73c065def27fa6c189827dca0417f00dd1f16e85a19ab35aed816ac84f26e2",
+    "app/controllers/api/v1/accounts/jrc_contact_center/quality_reviews_controller.rb": "1395fecc095666e58474a66c2250fe80463a1f7af8561cb2009ed7cdf413e839",
+    "app/controllers/api/v1/accounts/jrc_contact_center/recording_action_timelines_controller.rb": "fc75533a12ac9a97543482435de93ac78b58dcc1341ec6e7939c46fddcc818e7",
+    "app/controllers/api/v1/accounts/jrc_contact_center/recording_internal_shares_controller.rb": "5c8d5c371c79a6168ca12f1ea5d25aa978661099287647d977f49fa8763c0821",
+    "app/controllers/api/v1/accounts/jrc_contact_center/recordings_controller.rb": "36c95d1d9f992353e797f5decb040a7700876d0c82c8de74ec7f10bb621da994",
+    "app/controllers/api/v1/accounts/jrc_contact_center/team_queue_links_controller.rb": "a2a2cb595137e5029fe6934057b5e6ceeef4dc74f4df3039d6ad90d1ce570224",
+    "app/javascript/dashboard/api/jrcContactCenterTeamQueues.js": "df38c81f73a3e316d713f1dac744005be7b1073d1a5d1ba51be2c582537c5b4a",
+    "app/javascript/dashboard/components-next/Calls/CallRecordingPlayer.vue": "580907694c80f4040f3795ebf45e0f815ea78ca3b5e03f1c30bc34fbaecc9d1a",
+    "app/javascript/dashboard/constants/contactCenterPermissions.js": "3cfdbcd45e014cb27b25f90c9be2e65e7200feacdcda303bbb81613a73b8d015",
+    "app/javascript/dashboard/i18n/locale/en/customRole.json": "873ebd7832b1a950d14a3284732938ad89433cc076fb64148579b079cf8b1e9b",
+    "app/javascript/dashboard/i18n/locale/en/index.js": "a8479b32fc1dd8d353c6e8b852488195ad1760e9dc20e15a04fd5f30b90143b6",
+    "app/javascript/dashboard/i18n/locale/en/jrcContactCenterTeams.json": "81df0f717db9e88abb0f4286e9133631dc99aa29287792b29711f03542adb061",
+    "app/javascript/dashboard/i18n/locale/en/jrcContactCenterTranscript.json": "766e5bb4918a54d27eb4fe6bba3c800204cfe05746e53252b089093f73cc69eb",
+    "app/javascript/dashboard/i18n/locale/en/recordingActionTimeline.json": "d0610feb62b85b05fa265512d979bc310b9df76c0ccf5ea9e033b11787ef508e",
+    "app/javascript/dashboard/i18n/locale/en/recordingInternalShare.json": "443403ba97a14e6adf50dba6b2430ad5add2cd9aeff6e0d57098f5d36f252846",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/AdministrationSection.spec.js": "2963d7212c56785c8af59b023760128308752220ead324d58e5db97f8fe6f7a3",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/AdministrationSection.vue": "1388ac055a80f6e2ff6d68913b909ad975ad5ee59529083ecbbe44db00f80022",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/ConfigurationAuditDetails.vue": "bfa79e2e55b135da2c6d2ca7e80c9d3ef5eb717db3bc028829f0cd4c627a149f",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/ConfigurationAuditPanel.vue": "acb7f241c816c18207d902a3c5059619dec2b95c5bad28a27d0e38eb4487a4b6",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/NativeRoleEditor.spec.js": "2b70d8778a7d02b4689b326663fe518585144f3865bfb392009de48dec7203d2",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/NativeRolePermissions.vue": "26e6c0fc0ff40f86433b2dbe017864cc0600936a7c46acd19825101cd4065f40",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingAccessHistory.vue": "7cbfeff5a1a9a65ac358d58a0537fe75ea90bde685973c4db0a2ba447cd5833e",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingActionTimeline.spec.js": "7dd1084e971c60b40e289c5e1bf8f8f2f0cf20335ad920dfa8f1195ee35e1525",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingActionTimeline.vue": "aa771f0cb53d17f0d05391d02ed51e074812e1a79975b73575446759586eddc3",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingDetailsDialog.spec.js": "f17ef63291c7852068e1c58514c8183fd93e7dca4aeca168466518767982e7a1",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingDetailsDialog.vue": "93e662bcfd1ca1d573ce18d6f8deb80becb219d0696e71b03874ef8c7f2f3bba",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingInternalShare.spec.js": "91a873f7ff212e0ea1222555aee41457e4ff125db6c075fd0216388e507d9574",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingInternalShare.vue": "1474985477089f926df4d9f8bd4793954695fc4e005e777c1de7bacd69484474",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingTranscript.spec.js": "1092abf53dd26d4cd658ff4185e5ed4b535707e7a26c37bee73828fa0f0ffd71",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingTranscript.vue": "651b5435d8265dbb0db6edb3669d22dcd6f3d5cc220f2c3d2ad3ce3c66658a9a",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/ScopedNativeRecordingPlayer.spec.js": "e1680d87eebb6ad98da98ec44c1711b9064af575ef52fee9585df9b19e4ae9cc",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/TeamQueueLinksEditor.vue": "98bf8c95b6cb93d5af3ce7ec10f245ce9bbab7ea690490175e41febc129dcdcd",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/TeamQueueLinksPanel.spec.js": "04f5b39ac23ee4350700cea2a7d2d021c163b94b020bcee444ccb8112b596c73",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/TeamQueueLinksPanel.vue": "e4e3147d8fe2e2559ff46833b24cab2a1a794e6d5c49d8d053c635ea792fd804",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/TeamQueuePolicies.spec.js": "ed10f0c51eae7900f669b0943b25b90f20a819204d3b401fac02c4858f067db3",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/TeamQueuePolicies.vue": "4f8cfbabd86d607ff056af227ffe80dcdcb8c09ab15c19c63e2a115503c27805",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/TeamQueueSummary.spec.js": "867b2c6519bbd1558c5bcf47bfe6341b3b10c5506a482ee62e5acad4f2dd8a46",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/TeamQueueSummary.vue": "b29d68a545d9bb353415d0c5a40ec04de06ec9f929ab35da1f5e71e473f9566a",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/TeamSupervisionEditor.spec.js": "4c055d847bf96c12d2d3de9dea7e067aa2726e95c912d8e221e24b081db4a5a5",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/TeamSupervisionEditor.vue": "8a07eb71c37654bcba74ff073d6586ad0016b39e49765979e5875f5615da2ac8",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/nativeRoleActions.js": "7d49881e936f0663e51d63e0648ccf0e179460e2b648f424162eb4e0ef68c655",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/composables/recordingTranscriptTiming.js": "d08d34c3784e2eb1f7430bc589a158143d7bf52b11466b32017a824f494e9616",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/composables/useScopedRecordings.js": "2551031f51d6b30005c66a8e4d97af8d093684e689fe860425738a40c733f0d7",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/composables/useScopedRecordings.spec.js": "24f2d9251e57fb6687a35446669cfce865d1d523db4ce6e976471d97a4c469b4",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/composables/useTeamQueueLinks.js": "1b7c53bc7cb630e2b399ce905a06c5ef3d9a2be141fba31bf617cbfbf76f1044",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/helpers/recordingActionTimelineApi.js": "05bb0558469f2adfd16ddaf2ace000031558c53f91af472bffe373d59a477cd6",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/helpers/recordingActionTimelineApi.spec.js": "9463b95be9736fa7a23c716e4c51d7f40d585e9324263eefbe3b5dbb456b339b",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/helpers/recordingInternalShareApi.js": "24c201e08fec80b879c0e2404c221f90f824759ee9ba7196ba5da7218209be9f",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/helpers/recordingInternalShareApi.spec.js": "1599f50fbce825d5f0183d1bb284207451f5d0f3bafa37048471f131847e7be3",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/helpers/teamQueueLinksApi.spec.js": "d1c9e38dcfb263d12fda2f5b7a3f77d3ea7e8ddd5c20fcba84607987546da24c",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/views/RecordingsPage.vue": "27fd109dac556abaaceae47bac8c7c70d9a119503b605443ca3f92970bef640e",
+    "app/models/jrc_contact_center/queue.rb": "911f55a91b0951c5d9f89a790086720c11d0737d7d53aef8ccf899e95d010008",
+    "app/models/jrc_contact_center/team_queue_link.rb": "4158fbc020b247dd4791165b4b743e21f8b5385618d55667393f871510c02015",
+    "app/models/team.rb": "bee8adb6bb155eec7ab9549bb1480708320ffef66042b402926468d2697ca2f7",
+    "app/policies/jrc_contact_center/module_policy.rb": "eb9d39cb2f0d5d93632b8f4af4ad387e6a6e34af5da7f6bcb190ca6548c578b9",
+    "app/services/jrc_contact_center/configuration_audit_query.rb": "2d3acc333e190fe6880a7cf6315db169f460795aa6ecc8f1ea324465c5398b68",
+    "app/services/jrc_contact_center/configuration_audit_snapshot.rb": "30eee191460b98733c6eeb9ea51097a059b4f9989fd72dc98ceb807fe0870925",
+    "app/services/jrc_contact_center/customer_context.rb": "6c04783fd9f8cef0f368f2d4390d225862086af7225f468b40158a09da33b35d",
+    "app/services/jrc_contact_center/quality_analysis_snapshot.rb": "bd9b5af5ee41334e598b2bd7d416e9bbf60f30224fce84df5a7157e87cb950a0",
+    "app/services/jrc_contact_center/recording_action_timeline.rb": "984e07cf4acaaeb313dd138006cdb7bdb9de2ab226935ee932b99d420ff71100",
+    "app/services/jrc_contact_center/recording_action_timeline_events.rb": "c22a5f29cde84b9ff78f48ed84e86b9f3dca428297a0a7047b2db27c5f43f312",
+    "app/services/jrc_contact_center/recording_action_timeline_origins.rb": "0b1cb9725b236014ec057f68cae2a830446d00705f6d0d3d83c94b9395367f08",
+    "app/services/jrc_contact_center/recording_action_timeline_target.rb": "b3ab726ce641bde4f075a68bafa3620fd0310dcd0cf3ae93b99bccb6581dde04",
+    "app/services/jrc_contact_center/recording_audit.rb": "9379233639d98960fc725bf425b2aa02ee508c99ea9e97f3240b8b8411ae5407",
+    "app/services/jrc_contact_center/recording_internal_share.rb": "ac59c44c94db624c2817e89039f3cbb42d9d2fdb718382ee7596ac70bbbde59f",
+    "app/services/jrc_contact_center/team_directory_summary.rb": "7168368d66571c437dbefaec764e99094ba7dd268b44cbe3dbadf8049fe04091",
+    "app/services/jrc_contact_center/team_queue_links.rb": "ce4d45671fbeb9e8987b2f036d66fec6c606edb38e02aeec779e455fb156a25d",
+    "app/services/jrc_contact_center/team_queue_scope.rb": "e51b0aa065ce366f93b3d5c95370bdba98115a878124d0661f659e818229b267",
+    "app/services/jrc_voice_quality/openai_client.rb": "71563b5278282515db19a354a604dde8d2334c2c63b7343eeebd389deee789c3",
+    "app/services/jrc_voice_quality/processor.rb": "f2fa297ba8f96d49dc5fad9659c785df8dbd08985c2e0f733138c1053e87bf5a",
+    "app/services/jrc_voice_quality/transcription_timing.rb": "eada3a6e0faecc8d7fe6196decf5890d2e63bfbd56212d31f7695b8f8dbfeb29",
+    "config/routes/jrc_contact_center.rb": "d4372524b776f35ff4f69f4afca7e9b15e35746e90a1dcab7a48fe9a5bb0207e",
+    "db/migrate/20261130150000_create_contact_center_team_queue_links.rb": "7f8485331bf3c4565ae8590eb599a0d68faf0bbde868107048fa430b60a1fa30",
+    "db/migrate/20261130153000_add_contact_center_recording_share_authority.rb": "c011eff90a95d16beae55cf19f1f70f2f2f680fea7864a38cd50b1b49c288cd8",
+    "script/jrc_call_center_recording_share_schema_probe.rb": "f7a791948a9d0238db0792ae459c45d365b8ec2ef6abb9bba8b6f48e37b105f5",
+    "script/jrc_call_center_team_queue_schema_probe.rb": "4fda3ae6add144f73859d48b1f36813cf4ca0b097c7c8d9b8ee8dee95a1760b7",
+    "script/jrc_call_center_workflow_check.py": "7c7f37c776472b5e04823993d6edf8cf3619aeab7f20d5e8016cec781982bddc",
+    "script/jrc_call_center_workflow_check_test.py": "92a857e375ef5155261be6126aef5849c53f15c7c617a3bfde5609d9856c2ef1",
+    "script/validate_cc_access_migration.mjs": "138b418cfa22129b5a715132311615322025bc6c2adcf583105456fbe3e937a1",
+    "script/validate_cc_completion_admission.test.mjs": "56a81fed78bfcd8e7768cdb8ef5f6a88ecd55557a692b462ace1c7984087ff38",
+    "spec/models/jrc_contact_center/team_queue_link_spec.rb": "bf846925579d8990dd1f0d3fd36cb386286f774ce36e337a128880b8d21b47f5",
+    "spec/requests/api/v1/accounts/jrc_contact_center/recording_action_timeline_relationship_spec.rb": "51473870964c4e3678c0dbdc5a022e4065d5ee5973d200194d0cc5e9ae13adbe",
+    "spec/requests/api/v1/accounts/jrc_contact_center/recording_action_timeline_tickets_spec.rb": "9da9bc88050cacc7eb2482096bb5c6bbef6e9ba7cef3a86fdf9da805e39951c2",
+    "spec/requests/api/v1/accounts/jrc_contact_center/recording_action_timelines_spec.rb": "3fad8aa0965e516471f612fa3325adcefad55f830febb13fc6e2bda535c1d6f3",
+    "spec/requests/api/v1/accounts/jrc_contact_center/recording_internal_shares_spec.rb": "664f94aee747952ffb811b220ad0835074b2e85bc88bf67e6addfcb5962aad79",
+    "spec/requests/api/v1/accounts/jrc_contact_center/recording_transcripts_spec.rb": "5fba48355a30380d7ec30793d8fa0e3922fdb994d835eec8113f509a9dce889a",
+    "spec/requests/api/v1/accounts/jrc_contact_center/recordings_spec.rb": "5a53cf4a0a9207eb06d3c0caddec6f3b5ffe7a3e14bfc69d78c04b6a921d79c5",
+    "spec/requests/api/v1/accounts/jrc_contact_center/team_queue_links_spec.rb": "58759470e7a9ecd675f4de537a1c4446451842745bd7d745df71fcce1ca4cc7c",
+    "spec/services/jrc_contact_center/add_contact_center_quality_review_authority_spec.rb": "19c495993b927e08b400571cd969e0090e2977c0dfbaf788b38986a5f9ac2a7d",
+    "spec/services/jrc_contact_center/add_contact_center_recording_share_authority_spec.rb": "8c683fbbcdedcb887214dad2c22f9b9e757c5357b67f92dab2e93a14f8da4539",
+    "spec/services/jrc_contact_center/module_policy_recording_share_spec.rb": "d55d0d5ef566a3b3017ad9b721bd40b4d0f08751ac49dddae201188f513629ed",
+    "spec/services/jrc_voice_quality/openai_client_spec.rb": "93b910efcf46272c259ca4c2897e4651573b3b20433ab8d1170ae2ec8a547f0a",
+    "spec/services/jrc_voice_quality/processor_spec.rb": "659843ad56d9deb0e0f515941748357868b7a784c1b19a80b363a85bda32d01d",
+    "spec/services/jrc_voice_quality/transcription_timing_spec.rb": "5a91db5592d71cbfac779a63dd74ef005d4c60e755ef6ff70dc4a273a63142ef",
+    "tests/playwright/tests/e2e/ui/call-center-native.spec.ts": "24daccd64b879641c5cfe524da2e60702a0c86068c2a55ff517586dcfb4bd245"
+  },
+  "preserved": {
+    "protected_notification_paths": 63,
+    "existing_paths_unchanged": 24,
+    "expected_absent_paths_still_absent": 39,
+    "dependency_manifests_and_locks_unchanged": true,
+    "historical_migrations_unchanged": true,
+    "original_workflow_branch_guard": "codex/call-center-control-desk-20261116",
+    "workflow_runner_permissions_services_concurrency_unchanged": true,
+    "evidence": "evidence/completion-protected-notification-paths-final.json"
+  }
+}

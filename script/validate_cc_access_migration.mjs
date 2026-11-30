@@ -343,12 +343,50 @@ export function verifyRecordingTaskMigrations(changes, readCurrent, schema) {
   return validateNewMigrationTimestamps(schema, rows.filter(row => row.startsWith('A\tdb/migrate/')).map(row => row.slice(2)));
 }
 
+// M25 admits one empty local association table. Every M1-M24 verifier and
+// historical source pin above still runs against its exact previous inputs.
+export const teamQueueMigrationPin = Object.freeze({
+  path: 'db/migrate/20261130150000_create_contact_center_team_queue_links.rb',
+  sha256: '7f8485331bf3c4565ae8590eb599a0d68faf0bbde868107048fa430b60a1fa30',
+});
+
+function verifyAdditiveMigration(changes, readCurrent, schema, pin, previous) {
+  const rows = changes.trim().split('\n').filter(Boolean);
+  const addition = `A\t${pin.path}`;
+  if (rows.filter(row => row === addition).length !== 1)
+    throw new Error(`Missing or duplicate reviewed migration: ${pin.path}`);
+  const raw = readCurrent(pin.path);
+  if (!Buffer.isBuffer(raw) || raw.length < 1 || raw.length > 400_000 ||
+      createHash('sha256').update(raw).digest('hex') !== pin.sha256)
+    throw new Error(`Reviewed migration source differs: ${pin.path}`);
+  previous(rows.filter(row => row !== addition).join('\n'), readCurrent, schema);
+  return validateNewMigrationTimestamps(schema,
+    rows.filter(row => row.startsWith('A\tdb/migrate/')).map(row => row.slice(2)));
+}
+
+export function verifyTeamQueueMigrations(changes, readCurrent, schema) {
+  return verifyAdditiveMigration(changes, readCurrent, schema, teamQueueMigrationPin, verifyRecordingTaskMigrations);
+}
+
+// M26 expands only the two reviewed capability CHECKs. It does not change a
+// grant, denial, eligibility or membership; the full M1-M25 chain still runs.
+export const recordingShareMigrationPin = Object.freeze({
+  path: 'db/migrate/20261130153000_add_contact_center_recording_share_authority.rb',
+  sha256: 'c011eff90a95d16beae55cf19f1f70f2f2f680fea7864a38cd50b1b49c288cd8',
+});
+
+export function verifyRecordingShareMigrations(changes, readCurrent, schema) {
+  return verifyAdditiveMigration(changes, readCurrent, schema, recordingShareMigrationPin, verifyTeamQueueMigrations);
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const changes = execFileSync('git', ['diff', '--name-status', base, 'HEAD', '--', 'db/migrate', 'db/schema.rb', 'db/sql', 'db/functions'], { encoding: 'utf8' });
   const schema = execFileSync('git', ['show', `${base}:db/schema.rb`], { encoding: 'utf8' });
-  const result = verifyRecordingTaskMigrations(changes, readFileSync, schema);
+  const result = verifyRecordingShareMigrations(changes, readFileSync, schema);
   console.log(JSON.stringify({ protectedBase: base, reviewedMigrations: { ...reviewedMigrations,
     [pauseApprovalMigrationPath]: pauseApprovalMigrationHash, [endingConfirmationMigrationPath]: endingConfirmationMigrationHash, [endingActionScopeMigrationPath]: endingActionScopeMigrationHash, [endingActionVersionMigrationPath]: endingActionVersionMigrationHash },
     pauseApprovalSqlSources, endingConfirmationSources, endingActionScopeSources, endingActionVersionSources, endingOriginPins,
-    recordingTaskPins, nicoDispatchIntentMigration: { path: nicoDispatchIntentMigrationPath, sha256: nicoDispatchIntentMigrationHash }, ...result }));
+    recordingTaskPins, teamQueueMigrationPin, recordingShareMigrationPin,
+    nicoDispatchIntentMigration: { path: nicoDispatchIntentMigrationPath, sha256: nicoDispatchIntentMigrationHash },
+    ...result, static_only: true, native_schema_or_execution_accepted: false }));
 }

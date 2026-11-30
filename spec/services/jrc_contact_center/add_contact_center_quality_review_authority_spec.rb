@@ -15,6 +15,12 @@ RSpec.describe AddContactCenterQualityReviewAuthority, type: :model do
     databases = %w[jrc_sd_bc_portal_concurrency_20261025_test jrc_cc_access_schema_reload_synthetic]
     owned = Rails.env.test? && ENV['POSTGRES_HOST'] == '127.0.0.1' && databases.include?(connection.current_database)
     raise 'Owned synthetic migration database required' unless owned
+
+    # Reconstruct this historical checkpoint inside the example transaction.
+    # The later recording-share expansion has its own forward-migration tests.
+    described_class::FIELDS.each do |field|
+      replace_constraint(field, described_class::LEGACY_CAPABILITIES + [review])
+    end
   end
 
   def expression(field, capabilities)

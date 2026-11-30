@@ -8,6 +8,7 @@ import portugueseSettingsLocale from 'dashboard/i18n/locale/pt_BR/settings.json'
 import settingsLocale from 'dashboard/i18n/locale/en/settings.json';
 import serviceDeskLocale from 'dashboard/i18n/locale/en/jrcServiceDesk.json';
 import contactCenterLocale from 'dashboard/i18n/locale/en/jrcContactCenter.json';
+import teamsLocale from 'dashboard/i18n/locale/en/jrcContactCenterTeams.json';
 import { CONTACT_CENTER_CUSTOM_ROLE_PERMISSIONS } from 'dashboard/constants/contactCenterPermissions';
 import { AVAILABLE_CUSTOM_ROLE_PERMISSIONS } from 'dashboard/constants/permissions';
 import { SERVICE_DESK_CUSTOM_ROLE_PERMISSIONS } from 'dashboard/constants/serviceDeskPermissions';
@@ -47,6 +48,7 @@ const global = {
           ...settingsLocale,
           ...serviceDeskLocale,
           ...contactCenterLocale,
+          ...teamsLocale,
         },
       },
     }),
@@ -80,6 +82,50 @@ beforeEach(() => {
 });
 
 describe('native Call Center role categories', () => {
+  it('maps native operations to a matrix without turning aggregate management into separate grants', async () => {
+    features.value = ['jrc_contact_center', 'jrc_service_desk', 'jrc_projects'];
+    const wrapper = mountEditor();
+    await flushPromises();
+    const row = wrapper.get('[data-role-module="service_desk"]');
+    expect(
+      row
+        .get('[data-role-action="create"] #jrc_service_desk_tickets_create')
+        .exists()
+    ).toBe(true);
+    expect(
+      row
+        .get('[data-role-action="edit"] #jrc_service_desk_tickets_edit')
+        .exists()
+    ).toBe(true);
+    expect(
+      row
+        .get('[data-role-action="manage"] #jrc_service_desk_queues_manage')
+        .exists()
+    ).toBe(true);
+    expect(row.get('[data-role-action="delete"]').find('input').exists()).toBe(
+      false
+    );
+    expect(wrapper.find('#jrc_contact_center_delete').exists()).toBe(false);
+    expect(wrapper.find('#jrc_contact_center_create').exists()).toBe(false);
+    expect(
+      wrapper
+        .get('[data-role-action="edit"] #jrc_projects_task_update')
+        .exists()
+    ).toBe(true);
+    expect(
+      wrapper
+        .get('[data-role-action="edit"] #jrc_projects_project_update')
+        .exists()
+    ).toBe(true);
+    await row.get('#jrc_service_desk_queues_manage').setValue(true);
+    expect(row.get('#jrc_service_desk_tickets_create').element.checked).toBe(
+      false
+    );
+    expect(row.get('#jrc_service_desk_tickets_edit').element.checked).toBe(
+      false
+    );
+    expect(store.dispatch).not.toHaveBeenCalled();
+  });
   it('organizes each existing Call Center right exactly once without granting any category', async () => {
     const wrapper = mountEditor();
     await flushPromises();
@@ -96,6 +142,7 @@ describe('native Call Center role categories', () => {
         'recordings_view',
         'recordings_listen',
         'recordings_download',
+        'recordings_share',
         'quality_review',
       ],
       pabx: ['publish', 'approve', 'audit'],
@@ -410,9 +457,9 @@ describe('native Call Center role categories', () => {
       },
       global,
     });
-    expect(wrapper.get('[data-role-module="other"] legend').text()).toBe(
-      'Permissions'
-    );
+    expect(
+      wrapper.get('[data-role-module="other"] th[scope="row"]').text()
+    ).toBe('Permissions');
     expect(wrapper.get('label[for="future_native_permission"]').text()).toBe(
       'future_native_permission'
     );
@@ -457,11 +504,17 @@ describe('native Call Center role categories', () => {
       locale: 'pt_BR',
       fallbackLocale: 'en',
       messages: {
-        en: { ...roleLocale, ...settingsLocale, ...contactCenterLocale },
+        en: {
+          ...roleLocale,
+          ...settingsLocale,
+          ...contactCenterLocale,
+          ...teamsLocale,
+        },
         pt_BR: {
           ...portugueseRoleLocale,
           ...portugueseSettingsLocale,
           ...contactCenterLocale,
+          ...teamsLocale,
         },
       },
     });
@@ -473,9 +526,9 @@ describe('native Call Center role categories', () => {
     expect(wrapper.get('[data-role-category="special"]').text()).toBe(
       'Acesso especial'
     );
-    expect(wrapper.get('[data-role-module="contacts"] legend').text()).toBe(
-      'Contatos'
-    );
+    expect(
+      wrapper.get('[data-role-module="contacts"] th[scope="row"]').text()
+    ).toBe('Contatos');
     await wrapper.get('[data-role-category="special"]').trigger('click');
     expect(
       wrapper.get('label[for="jrc_contact_center_recordings_listen"]').text()
@@ -483,9 +536,9 @@ describe('native Call Center role categories', () => {
     await wrapper.get('#jrc_contact_center_recordings_listen').setValue(true);
     i18n.global.locale.value = 'en';
     await flushPromises();
-    expect(wrapper.get('[data-role-module="contacts"] legend').text()).toBe(
-      'Contacts'
-    );
+    expect(
+      wrapper.get('[data-role-module="contacts"] th[scope="row"]').text()
+    ).toBe('Contacts');
     expect(
       wrapper.get('[data-role-category="special"]').attributes('aria-selected')
     ).toBe('true');

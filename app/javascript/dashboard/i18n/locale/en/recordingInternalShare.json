@@ -1,0 +1,21 @@
+{
+  "RECORDING_INTERNAL_SHARE": {
+    "TITLE": "Compartilhar link interno",
+    "DESCRIPTION": "O link abre esta gravação na plataforma. Quem receber precisa entrar na conta e ter seu próprio acesso à gravação.",
+    "PREPARE": "Preparar link interno",
+    "PREPARING": "Preparando link…",
+    "LINK": "Link interno da gravação",
+    "COPY": "Copiar link",
+    "COPIED": "Link copiado.",
+    "COPY_FAILED": "Não foi possível copiar automaticamente. Selecione o link abaixo para copiá-lo manualmente.",
+    "SELECT": "Selecionar link",
+    "PREPARED": "Link preparado e registrado na auditoria.",
+    "ERROR": "Não foi possível preparar o link. Tente novamente.",
+    "UNCERTAIN": "Não foi possível confirmar o preparo. Tente novamente para consultar o mesmo pedido.",
+    "CONFLICT": "A gravação ou o pedido mudou. Reabra os detalhes da gravação para preparar um novo link.",
+    "INVALID_LINK": "O link da gravação está incompleto ou inválido.",
+    "LINK_CHANGED": "O link não corresponde mais à chamada consultada. Reabra a gravação pela lista autorizada.",
+    "DISMISS_LINK": "Voltar à lista de gravações",
+    "AUDIT_OPERATION": "Preparação de link interno"
+  }
+}

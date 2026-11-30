@@ -2,12 +2,19 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import API from 'dashboard/api/jrcContactCenter';
+import {
+  transcriptTimeLabel,
+  validTranscriptTiming,
+} from '../composables/recordingTranscriptTiming';
 
 const props = defineProps({
   accountId: { type: [String, Number], required: true },
   recordingId: { type: [String, Number], required: true },
   callId: { type: String, required: true },
+  mediaHash: { type: String, default: '' },
+  currentTime: { type: Number, default: 0 },
 });
+const emit = defineEmits(['seek']);
 const { t } = useI18n();
 const labels = computed(() => ({
   TITLE: t('JRC_CONTACT_CENTER.RECORDINGS.TRANSCRIPT.TITLE'),
@@ -29,6 +36,38 @@ const error = ref('');
 const query = ref('');
 let generation = 0;
 const original = computed(() => source.value?.text || '');
+const timed = computed(
+  () => source.value?.temporal_alignment === 'native_source_timestamps'
+);
+const synchronized = computed(
+  () => timed.value && props.mediaHash === source.value.audio_sha256
+);
+const audioBindingLabel = computed(() =>
+  props.mediaHash
+    ? t('JRC_CONTACT_CENTER_TRANSCRIPT.AUDIO_MISMATCH')
+    : t('JRC_CONTACT_CENTER_TRANSCRIPT.LOAD_AUDIO')
+);
+const segments = computed(() => {
+  const value = query.value.trim().toLocaleLowerCase('pt-BR');
+  return (source.value?.segments || []).filter(segment =>
+    segment.text.toLocaleLowerCase('pt-BR').includes(value)
+  );
+});
+const currentSegment = segment =>
+  synchronized.value &&
+  Number.isFinite(props.currentTime) &&
+  props.currentTime >= segment.start &&
+  props.currentTime < segment.end;
+const seek = segment => {
+  if (!synchronized.value || !source.value.segments.includes(segment)) return;
+  emit('seek', {
+    accountId: String(props.accountId),
+    recordingId: String(props.recordingId),
+    callId: props.callId,
+    audioHash: source.value.audio_sha256,
+    seconds: segment.start,
+  });
+};
 const filtered = computed(() => {
   const value = query.value.trim().toLocaleLowerCase('pt-BR');
   return original.value
@@ -54,9 +93,7 @@ async function load() {
       (data.text === null || typeof data.text === 'string') &&
       typeof data.source_sha256 === 'string' &&
       /^[0-9a-f]{64}$/.test(data.source_sha256) &&
-      Array.isArray(data.segments) &&
-      !data.segments.length &&
-      data.temporal_alignment === 'not_supplied_by_native_source';
+      validTranscriptTiming(data);
     if (!valid) throw new Error('transcript_source_identity_mismatch');
     source.value = data;
   } catch (failure) {
@@ -107,11 +144,24 @@ onBeforeUnmount(() => {
     <template v-else-if="source">
       <p class="text-xs text-n-slate-11">{{ labels.ORIGINAL }}</p>
       <p
+        v-if="!timed"
         class="rounded-lg bg-n-alpha-1 p-3 text-n-slate-11"
         data-transcript-timing-limit
       >
-        {{ labels.NO_TIMESTAMPS }}
+        {{
+          source.temporal_alignment === 'not_available_within_source_limit'
+            ? t('JRC_CONTACT_CENTER_TRANSCRIPT.SIZE_LIMIT')
+            : labels.NO_TIMESTAMPS
+        }}
       </p>
+      <template v-else>
+        <p class="text-n-slate-11" data-transcript-timed>
+          {{ t('JRC_CONTACT_CENTER_TRANSCRIPT.TIMED') }}
+        </p>
+        <p v-if="!synchronized" role="status" data-transcript-audio-binding>
+          {{ audioBindingLabel }}
+        </p>
+      </template>
       <p v-if="!original.trim()" data-transcript-empty>{{ labels.EMPTY }}</p>
       <template v-else>
         <label class="block min-w-0">
@@ -130,7 +180,52 @@ onBeforeUnmount(() => {
           class="max-h-72 min-w-0 overflow-y-auto rounded-lg border border-n-weak p-3"
           data-transcript-text
         >
-          <p v-if="!query.trim()" class="m-0 whitespace-pre-wrap break-words">
+          <template v-if="timed">
+            <p v-if="!segments.length" data-transcript-no-matches>
+              {{ labels.NO_MATCHES }}
+            </p>
+            <button
+              v-for="segment in segments"
+              :key="segment.id"
+              type="button"
+              :disabled="!synchronized"
+              :aria-current="currentSegment(segment) ? 'true' : undefined"
+              :aria-label="
+                t('JRC_CONTACT_CENTER_TRANSCRIPT.SEEK', {
+                  time: transcriptTimeLabel(segment.start),
+                })
+              "
+              :class="
+                currentSegment(segment)
+                  ? 'border-n-violet-8 bg-n-alpha-2'
+                  : 'border-transparent'
+              "
+              class="mb-2 block w-full rounded-lg border p-2 text-left disabled:cursor-default"
+              data-transcript-segment
+              @click="seek(segment)"
+            >
+              <span class="mr-2 font-mono text-xs text-n-violet-11">
+                {{ transcriptTimeLabel(segment.start) }}
+              </span>
+              <span v-if="segment.speaker" class="text-xs text-n-slate-11">
+                {{
+                  t('JRC_CONTACT_CENTER_TRANSCRIPT.SPEAKER', {
+                    speaker: segment.speaker,
+                  })
+                }}
+              </span>
+              <span class="block whitespace-pre-wrap break-words">{{
+                segment.text
+              }}</span>
+              <span v-if="currentSegment(segment)" class="sr-only">
+                {{ t('JRC_CONTACT_CENTER_TRANSCRIPT.CURRENT') }}
+              </span>
+            </button>
+          </template>
+          <p
+            v-else-if="!query.trim()"
+            class="m-0 whitespace-pre-wrap break-words"
+          >
             {{ original }}
           </p>
           <template v-else>
@@ -147,6 +242,17 @@ onBeforeUnmount(() => {
             </p>
           </template>
         </div>
+        <details v-if="timed" class="rounded-lg border border-n-weak p-3">
+          <summary class="cursor-pointer text-n-slate-11">
+            {{ t('JRC_CONTACT_CENTER_TRANSCRIPT.FULL_ORIGINAL') }}
+          </summary>
+          <p
+            class="mt-3 whitespace-pre-wrap break-words"
+            data-transcript-original
+          >
+            {{ original }}
+          </p>
+        </details>
       </template>
       <p class="break-all text-xs text-n-slate-11" data-transcript-source>
         {{ `${labels.SOURCE}: ${source.source_sha256}` }}

@@ -177,6 +177,7 @@ RSpec.describe 'Control Desk recordings through both native scoped domains', :pa
     expect(response).to have_http_status(:ok)
     expect(response.body.b).to eq(audio)
     expect(response.headers['Content-Disposition']).to include('inline')
+    expect(response.headers['X-Jrc-Recording-Content-Sha256']).to eq(Digest::SHA256.hexdigest(audio))
     audit = Audited.audit_class.where(auditable: record, comment: 'jrc_contact_center_recording_access_v1').sole
     expect(audit.audited_changes).to include('operation' => 'listen', 'call_session_id' => source_call.id.to_s)
     expect(audit.audited_changes.to_json).not_to include('/var/spool', '551100000001', 'synthetic-password')
@@ -192,6 +193,7 @@ RSpec.describe 'Control Desk recordings through both native scoped domains', :pa
     expect(response).to have_http_status(:ok)
     expect(response.body.b).to eq(audio)
     expect(response.headers['Content-Disposition']).to include('attachment')
+    expect(response.headers['X-Jrc-Recording-Content-Sha256']).to eq(Digest::SHA256.hexdigest(audio))
     expect(response.headers).to include('X-Jrc-Recording-Account' => account.id.to_s, 'X-Jrc-Recording-Call' => source_call.id.to_s)
     audit = Audited.audit_class.where(auditable: record, comment: 'jrc_contact_center_recording_access_v1').sole
     expect(audit.audited_changes.fetch('operation')).to eq('download')

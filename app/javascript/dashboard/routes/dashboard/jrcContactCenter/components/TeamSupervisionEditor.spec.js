@@ -102,6 +102,34 @@ beforeEach(() => {
 });
 
 describe('team supervision native popup (transport fixtures)', () => {
+  it('reuses the native reviewed editor inside team tabs without a nested dialog or separate write contract', async () => {
+    const wrapper = mount(TeamSupervisionEditor, {
+      props: {
+        accountId: '1',
+        teamId: '4',
+        teamName: 'SYNTHETIC team',
+        embedded: true,
+      },
+      global: { stubs: { Dialog } },
+    });
+    await flushPromises();
+    expect(wrapper.find('[role="dialog"]').exists()).toBe(false);
+    expect(wrapper.find('[data-team-supervision-open]').exists()).toBe(false);
+    await wrapper
+      .get('[data-team-supervision-choose-primary="7"]')
+      .trigger('click');
+    await wrapper.get('[data-team-supervision-review]').setValue(true);
+    await wrapper.get('[data-team-supervision-save]').trigger('click');
+    await flushPromises();
+    expect(API.saveTeamSupervision).toHaveBeenCalledExactlyOnceWith(
+      '1',
+      '4',
+      { primary_account_user_id: '7', additional_account_user_ids: [] },
+      { expected_revision: 'a'.repeat(64) }
+    );
+    expect(wrapper.emitted('changed')).toHaveLength(1);
+    expect(wrapper.find('[data-team-supervision-editor]').exists()).toBe(true);
+  });
   it('opens deliberately with real candidate names and no invented primary or automatic request', async () => {
     const wrapper = fixture();
     expect(API.configurationRecord).not.toHaveBeenCalled();

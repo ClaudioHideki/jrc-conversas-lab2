@@ -245,7 +245,15 @@
       ],
       "candidate_test_reference_ids_not_approval": [
         0
-      ]
+      ],
+      "completion_candidate_20261130": {
+        "document": "docs/jrc_contact_center/control_desk_completion_candidate_20261130.json",
+        "groups": [
+          "native_permission_matrix"
+        ],
+        "formal_status_preserved": true,
+        "native_acceptance": false
+      }
     },
     {
       "id": "D1-P0145-C01",
@@ -627,7 +635,15 @@
       ],
       "candidate_test_reference_ids_not_approval": [
         0
-      ]
+      ],
+      "completion_candidate_20261130": {
+        "document": "docs/jrc_contact_center/control_desk_completion_candidate_20261130.json",
+        "groups": [
+          "native_permission_matrix"
+        ],
+        "formal_status_preserved": true,
+        "native_acceptance": false
+      }
     },
     {
       "id": "D2-P0245-C01",
@@ -750,7 +766,15 @@
       ],
       "candidate_test_reference_ids_not_approval": [
         0
-      ]
+      ],
+      "completion_candidate_20261130": {
+        "document": "docs/jrc_contact_center/control_desk_completion_candidate_20261130.json",
+        "groups": [
+          "native_permission_matrix"
+        ],
+        "formal_status_preserved": true,
+        "native_acceptance": false
+      }
     },
     {
       "id": "D2-P0245-C04",
@@ -1285,5 +1309,15 @@
     ],
     "implemented_locally": "Four native permission categories retain draft/revision/review; default modal fallback and hidden legacy selections preserved.",
     "still_partial": "Native catalog only; no invented granular CRUD, whisper or intervention rights; browser verification pending."
+  },
+  "completion_candidate_20261130": {
+    "document": "docs/jrc_contact_center/control_desk_completion_candidate_20261130.json",
+    "groups": [
+      "native_permission_matrix"
+    ],
+    "historical_divergences_preserved": true,
+    "current_scope_and_limits_in_candidate": true,
+    "formal_status_preserved": true,
+    "native_acceptance": false
   }
 }

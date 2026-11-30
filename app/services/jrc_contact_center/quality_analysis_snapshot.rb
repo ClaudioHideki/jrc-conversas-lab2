@@ -6,6 +6,7 @@ require 'json'
 # Private value captured ONLY after native call/recording authorization and a scoped source read.
 # A fingerprint is not authority. This class neither fetches nor changes provider data.
 class JrcContactCenter::QualityAnalysisSnapshot
+  MAX_BYTES = 1.megabyte
   FIELDS = %w[id chamada_id call_id status nota_final classificacao_ligacao sentimento_cliente sentimento_atendente
               temperatura_conversa risco_churn risco_reclamacao resumo_conversa alerta_supervisao motivo_alerta
               confianca_transcricao observacao_transcricao texto_transcrito payload_completo created_at].freeze
@@ -34,7 +35,7 @@ class JrcContactCenter::QualityAnalysisSnapshot
     unavailable! unless source_keys?(analysis)
 
     json = JSON.generate(analysis, max_nesting: 32)
-    unavailable! unless json.bytesize <= 1.megabyte
+    unavailable! unless json.bytesize <= MAX_BYTES
 
     JSON.parse(json, max_nesting: 32)
   end

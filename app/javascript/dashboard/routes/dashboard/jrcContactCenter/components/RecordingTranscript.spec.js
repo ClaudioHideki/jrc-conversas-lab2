@@ -20,9 +20,14 @@ const payload = (overrides = {}) => ({
   temporal_alignment: 'not_supplied_by_native_source',
   ...overrides,
 });
-const create = () =>
+const create = (props = {}) =>
   mount(RecordingTranscript, {
-    props: { accountId: 1, recordingId: 15, callId: 'SYNTHETIC-call' },
+    props: {
+      accountId: 1,
+      recordingId: 15,
+      callId: 'SYNTHETIC-call',
+      ...props,
+    },
   });
 
 describe('authorized original transcript without invented timing', () => {
@@ -158,5 +163,190 @@ describe('authorized original transcript without invented timing', () => {
     expect(API.recordingTranscript).toHaveBeenCalledTimes(1);
     expect(wrapper.find('[data-transcript-text]').exists()).toBe(false);
     expect(wrapper.emitted()).not.toHaveProperty('playback');
+  });
+});
+
+const timedPayload = () =>
+  payload({
+    text: 'Agente: SYNTHETIC abertura\nCliente: Entrega pendente',
+    temporal_alignment: 'native_source_timestamps',
+    timing_schema_version: 1,
+    duration_seconds: 16,
+    audio_sha256: 'b'.repeat(64),
+    segments: [
+      {
+        id: 'seg_001',
+        start: 0,
+        end: 3.5,
+        text: 'SYNTHETIC abertura',
+        speaker: 'Agente',
+      },
+      {
+        id: 'seg_002',
+        start: 5.2,
+        end: 15,
+        text: 'Entrega pendente',
+        speaker: 'Cliente',
+      },
+    ],
+  });
+
+describe('transcript timing from the authorized native source', () => {
+  it('preserves the full diarized original and positions only the matching recording using the supplied times', async () => {
+    const data = timedPayload();
+    API.recordingTranscript.mockResolvedValue({ data });
+    const wrapper = create({ mediaHash: data.audio_sha256 });
+    await flushPromises();
+    expect(wrapper.find('[data-transcript-timing-limit]').exists()).toBe(false);
+    expect(wrapper.get('[data-transcript-original]').text()).toBe(data.text);
+    expect(wrapper.findAll('[data-transcript-segment]')).toHaveLength(2);
+    await wrapper.findAll('[data-transcript-segment]')[1].trigger('click');
+    expect(wrapper.emitted('seek')).toEqual([
+      [
+        {
+          accountId: '1',
+          recordingId: '15',
+          callId: 'SYNTHETIC-call',
+          audioHash: data.audio_sha256,
+          seconds: 5.2,
+        },
+      ],
+    ]);
+    expect(API.recordingTranscript).toHaveBeenCalledTimes(1);
+    expect(wrapper.find('audio').exists()).toBe(false);
+  });
+
+  it('requires the loaded audio digest and shows a mismatch without changing or fetching any audio', async () => {
+    const data = timedPayload();
+    API.recordingTranscript.mockResolvedValue({ data });
+    const wrapper = create();
+    await flushPromises();
+    expect(wrapper.get('[data-transcript-audio-binding]').text()).toContain(
+      'LOAD_AUDIO'
+    );
+    await wrapper.get('[data-transcript-segment]').trigger('click');
+    expect(wrapper.emitted('seek')).toBeUndefined();
+    await wrapper.setProps({ mediaHash: 'c'.repeat(64) });
+    expect(wrapper.get('[data-transcript-audio-binding]').text()).toContain(
+      'AUDIO_MISMATCH'
+    );
+    expect(
+      wrapper.get('[data-transcript-segment]').attributes('disabled')
+    ).toBeDefined();
+    await wrapper.setProps({ mediaHash: data.audio_sha256 });
+    expect(wrapper.find('[data-transcript-audio-binding]').exists()).toBe(
+      false
+    );
+    expect(
+      wrapper.get('[data-transcript-segment]').attributes('disabled')
+    ).toBeUndefined();
+    expect(wrapper.emitted('seek')).toBeUndefined();
+  });
+
+  it('follows actual playback position and does not highlight a gap or a different audio source', async () => {
+    const data = timedPayload();
+    API.recordingTranscript.mockResolvedValue({ data });
+    const wrapper = create({ mediaHash: data.audio_sha256, currentTime: 1 });
+    await flushPromises();
+    expect(wrapper.get('[aria-current=true]').text()).toContain(
+      'SYNTHETIC abertura'
+    );
+    await wrapper.setProps({ currentTime: 4 });
+    expect(wrapper.find('[aria-current=true]').exists()).toBe(false);
+    await wrapper.setProps({ currentTime: 10 });
+    expect(wrapper.get('[aria-current=true]').text()).toContain(
+      'Entrega pendente'
+    );
+    await wrapper.setProps({ mediaHash: '' });
+    expect(wrapper.find('[aria-current=true]').exists()).toBe(false);
+  });
+
+  it('filters timed segments locally while retaining the untouched complete source text', async () => {
+    const data = timedPayload();
+    API.recordingTranscript.mockResolvedValue({ data });
+    const wrapper = create({ mediaHash: data.audio_sha256 });
+    await flushPromises();
+    await wrapper.get('[data-transcript-search]').setValue('ENTREGA');
+    expect(wrapper.findAll('[data-transcript-segment]')).toHaveLength(1);
+    expect(wrapper.get('[data-transcript-segment]').text()).toContain('00:05');
+    expect(wrapper.get('[data-transcript-original]').text()).toBe(data.text);
+    await wrapper.get('[data-transcript-search]').setValue('inexistente');
+    expect(wrapper.find('[data-transcript-no-matches]').exists()).toBe(true);
+    expect(API.recordingTranscript).toHaveBeenCalledTimes(1);
+  });
+
+  it('explains a timing size limit without discarding the readable original', async () => {
+    API.recordingTranscript.mockResolvedValue({
+      data: payload({
+        temporal_alignment: 'not_available_within_source_limit',
+      }),
+    });
+    const wrapper = create();
+    await flushPromises();
+    expect(wrapper.get('[data-transcript-timing-limit]').text()).toContain(
+      'SIZE_LIMIT'
+    );
+    expect(wrapper.get('[data-transcript-text]').text()).toContain(
+      'SYNTHETIC original'
+    );
+    expect(wrapper.find('[data-transcript-segment]').exists()).toBe(false);
+  });
+
+  it.each([
+    data => {
+      data.segments[0].start = -1;
+    },
+    data => {
+      data.segments[0].start = '0';
+    },
+    data => {
+      data.segments[1].end = 17;
+    },
+    data => {
+      data.segments[1].id = data.segments[0].id;
+    },
+    data => {
+      data.segments.reverse();
+    },
+    data => {
+      data.segments[0].text = '';
+    },
+    data => {
+      data.audio_sha256 = '';
+    },
+    data => {
+      data.timing_schema_version = 2;
+    },
+    data => {
+      data.segments[0].speaker = { secret: 'invalid' };
+    },
+  ])(
+    'rejects malformed timing without exposing a partial transcript (%#)',
+    async damage => {
+      const data = timedPayload();
+      damage(data);
+      API.recordingTranscript.mockResolvedValue({ data });
+      const wrapper = create({ mediaHash: 'b'.repeat(64) });
+      await flushPromises();
+      expect(wrapper.get('[role=alert]').text()).toContain('ERROR');
+      expect(wrapper.find('[data-transcript-text]').exists()).toBe(false);
+      expect(wrapper.text()).not.toContain('Entrega pendente');
+      expect(wrapper.emitted('seek')).toBeUndefined();
+    }
+  );
+
+  it('removes timed controls immediately when selection changes and the new scope is denied', async () => {
+    const data = timedPayload();
+    API.recordingTranscript.mockResolvedValueOnce({ data });
+    const wrapper = create({ mediaHash: data.audio_sha256 });
+    await flushPromises();
+    API.recordingTranscript.mockRejectedValueOnce({
+      response: { status: 403 },
+    });
+    await wrapper.setProps({ recordingId: '22', callId: 'SYNTHETIC-other' });
+    await flushPromises();
+    expect(wrapper.find('[data-transcript-segment]').exists()).toBe(false);
+    expect(wrapper.text()).not.toContain('Entrega pendente');
+    expect(wrapper.get('[role=alert]').text()).toContain('DENIED');
   });
 });

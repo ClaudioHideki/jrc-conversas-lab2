@@ -1242,7 +1242,15 @@
       "divergences": [
         "Equipe/fila, elegibilidade, supervisão e calendário internos; aplicar DAC/voz no PABX depende de contrato e ACK."
       ],
-      "candidate_test_reference_ids_not_approval": []
+      "candidate_test_reference_ids_not_approval": [],
+      "completion_candidate_20261130": {
+        "document": "docs/jrc_contact_center/control_desk_completion_candidate_20261130.json",
+        "groups": [
+          "team_queue_and_popup"
+        ],
+        "formal_status_preserved": true,
+        "native_acceptance": false
+      }
     },
     {
       "id": "D2-P0087-C01",
@@ -1482,7 +1490,15 @@
       "divergences": [
         "Equipe/fila, elegibilidade, supervisão e calendário internos; aplicar DAC/voz no PABX depende de contrato e ACK."
       ],
-      "candidate_test_reference_ids_not_approval": []
+      "candidate_test_reference_ids_not_approval": [],
+      "completion_candidate_20261130": {
+        "document": "docs/jrc_contact_center/control_desk_completion_candidate_20261130.json",
+        "groups": [
+          "team_queue_and_popup"
+        ],
+        "formal_status_preserved": true,
+        "native_acceptance": false
+      }
     },
     {
       "id": "D2-P0088-C02",
@@ -1626,7 +1642,15 @@
       "divergences": [
         "Equipe/fila, elegibilidade, supervisão e calendário internos; aplicar DAC/voz no PABX depende de contrato e ACK."
       ],
-      "candidate_test_reference_ids_not_approval": []
+      "candidate_test_reference_ids_not_approval": [],
+      "completion_candidate_20261130": {
+        "document": "docs/jrc_contact_center/control_desk_completion_candidate_20261130.json",
+        "groups": [
+          "team_queue_and_popup"
+        ],
+        "formal_status_preserved": true,
+        "native_acceptance": false
+      }
     },
     {
       "id": "D2-P0089-C02",
@@ -1991,5 +2015,15 @@
     ],
     "implemented_locally": "Authorized native team roster/supervision summaries and current local queue participation/supervision counts; independent team/queue query and page preserved.",
     "still_partial": "No inferred team-to-queue relationship, operational eligibility or PABX-applied capacity."
+  },
+  "completion_candidate_20261130": {
+    "document": "docs/jrc_contact_center/control_desk_completion_candidate_20261130.json",
+    "groups": [
+      "team_queue_and_popup"
+    ],
+    "historical_divergences_preserved": true,
+    "current_scope_and_limits_in_candidate": true,
+    "formal_status_preserved": true,
+    "native_acceptance": false
   }
 }

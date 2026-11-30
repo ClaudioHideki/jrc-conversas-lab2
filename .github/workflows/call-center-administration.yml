@@ -104,6 +104,7 @@ jobs:
           node --test script/validate_cc_typed_destination_admission.test.mjs
           node --test script/validate_cc_quality_review_admission.test.mjs
           node --test script/validate_cc_recording_task_admission.test.mjs
+          node --test script/validate_cc_completion_admission.test.mjs
           node script/validate_cc_access_migration.mjs
       - name: Frozen frontend dependencies
         id: frontend_dependencies
@@ -172,10 +173,10 @@ jobs:
           import json
           from pathlib import Path
           report = json.loads(Path('/tmp/call-center-pabx-native-vitest.json').read_text())
-          assert report['numTotalTests'] == report['numPassedTests'] == 95
+          assert report['numTotalTests'] == report['numPassedTests'] == 97
           assert report['numFailedTests'] == report['numPendingTests'] == 0
           assert len(report['testResults']) == 4 and all(row['status'] == 'passed' for row in report['testResults'])
-          expected = {'PabxNativePage.spec.js': 21, 'AdministrationSection.spec.js': 52, 'TeamQueueSummary.spec.js': 12, 'PauseOperationalWorkspace.spec.js': 10}
+          expected = {'PabxNativePage.spec.js': 21, 'AdministrationSection.spec.js': 53, 'TeamQueueSummary.spec.js': 13, 'PauseOperationalWorkspace.spec.js': 10}
           assert {Path(row['name']).name: len(row['assertionResults']) for row in report['testResults']} == expected
           assert all(case['status'] == 'passed' and not case.get('failureMessages') for row in report['testResults'] for case in row['assertionResults'])
           PY
@@ -199,12 +200,32 @@ jobs:
           import json
           from pathlib import Path
           report = json.loads(Path('/tmp/call-center-native-role-categories-vitest.json').read_text())
-          assert report['numTotalTests'] == report['numPassedTests'] == 22
+          assert report['numTotalTests'] == report['numPassedTests'] == 23
           assert report['numFailedTests'] == report['numPendingTests'] == 0
-          expected = {'NativeRoleEditor.spec.js': 15, 'NativeRoleRevision.spec.js': 5, 'rolePermissions.spec.js': 2}
+          expected = {'NativeRoleEditor.spec.js': 16, 'NativeRoleRevision.spec.js': 5, 'rolePermissions.spec.js': 2}
           assert {Path(row['name']).name: len(row['assertionResults']) for row in report['testResults']} == expected
           assert all(row['status'] == 'passed' and all(case['status'] == 'passed' and not case.get('failureMessages') for case in row['assertionResults']) for row in report['testResults'])
           PY_ROLE
+      - name: Explicit team queues consolidated timeline and recording share controls
+        id: word_completion_vue
+        run: |
+          pnpm exec vitest run app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/TeamQueueLinksPanel.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/TeamQueuePolicies.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/helpers/teamQueueLinksApi.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingActionTimeline.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/helpers/recordingActionTimelineApi.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/TeamSupervisionEditor.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingInternalShare.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/helpers/recordingInternalShareApi.spec.js --maxWorkers=1 --minWorkers=1 --no-file-parallelism --reporter=default --reporter=json --outputFile=/tmp/call-center-word-completion-vitest.json
+          python3 -B - <<'PY_COMPLETION'
+          import json
+          from pathlib import Path
+          report = json.loads(Path('/tmp/call-center-word-completion-vitest.json').read_text())
+          expected = {'TeamQueueLinksPanel.spec.js': 15, 'TeamQueuePolicies.spec.js': 7, 'teamQueueLinksApi.spec.js': 7,
+                      'RecordingActionTimeline.spec.js': 19, 'recordingActionTimelineApi.spec.js': 9, 'TeamSupervisionEditor.spec.js': 8,
+                      'RecordingInternalShare.spec.js': 13, 'recordingInternalShareApi.spec.js': 16}
+          assert report['numTotalTests'] == report['numPassedTests'] == sum(expected.values()) == 94
+          assert report['numFailedTests'] == report['numPendingTests'] == 0
+          assert len(report['testResults']) == len(expected) == 8
+          assert {Path(row['name']).name: len(row['assertionResults']) for row in report['testResults']} == expected
+          for suite in report['testResults']:
+              assert suite['status'] == 'passed'
+              assert len({case['fullName'] for case in suite['assertionResults']}) == len(suite['assertionResults'])
+              assert all(case['status'] == 'passed' and not case.get('failureMessages') for case in suite['assertionResults'])
+          PY_COMPLETION
       - name: Local recording policy native popup revision and failure controls
         run: |
           pnpm exec vitest run app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingPolicyDraftEditor.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/AdministrationSection.spec.js --reporter=default --reporter=json --outputFile=/tmp/call-center-recording-policy-draft-vitest.json
@@ -212,7 +233,7 @@ jobs:
           import json
           from pathlib import Path
           report = json.loads(Path('/tmp/call-center-recording-policy-draft-vitest.json').read_text())
-          assert report['numTotalTests'] == report['numPassedTests'] == 73
+          assert report['numTotalTests'] == report['numPassedTests'] == 74
           assert report['numFailedTests'] == report['numPendingTests'] == 0 and len(report['testResults']) == 2
           assert all(suite['status'] == 'passed' and all(row['status'] == 'passed' and not row.get('failureMessages') for row in suite['assertionResults']) for suite in report['testResults'])
           PY
@@ -254,10 +275,10 @@ jobs:
           import json
           from pathlib import Path
           report = json.loads(Path('/tmp/call-center-recordings-preflight-vitest.json').read_text())
-          assert report['numTotalTests'] == report['numPassedTests'] == 470
+          assert report['numTotalTests'] == report['numPassedTests'] == 518
           assert report['numFailedTests'] == report['numPendingTests'] == 0
           assert len(report['testResults']) == 34 and all(row['status'] == 'passed' for row in report['testResults'])
-          expected = {'RecordingReportExport.spec.js': 17, 'jrcContactCenterRecordingExport.spec.js': 2, 'useScopedRecordings.spec.js': 44, 'ScopedNativeRecordingPlayer.spec.js': 11, 'AcwRuleTarget.spec.js': 10, 'RecordingDetailsDialog.spec.js': 18, 'RecordingAccessHistory.spec.js': 13, 'QualityReviewDialog.spec.js': 14, 'RecordingTranscript.spec.js': 10, 'RecordingCallContext.spec.js': 15, 'RecordingCustomerLink.spec.js': 19, 'RecordingCustomerRecords.spec.js': 29, 'QualityReviewHistory.spec.js': 10, 'RecordingEndingActions.spec.js': 11, 'RecordingAnalysis.spec.js': 12}
+          expected = {'RecordingReportExport.spec.js': 17, 'jrcContactCenterRecordingExport.spec.js': 2, 'useScopedRecordings.spec.js': 57, 'ScopedNativeRecordingPlayer.spec.js': 21, 'AcwRuleTarget.spec.js': 10, 'RecordingDetailsDialog.spec.js': 28, 'RecordingAccessHistory.spec.js': 13, 'QualityReviewDialog.spec.js': 14, 'RecordingTranscript.spec.js': 25, 'RecordingCallContext.spec.js': 15, 'RecordingCustomerLink.spec.js': 19, 'RecordingCustomerRecords.spec.js': 29, 'QualityReviewHistory.spec.js': 10, 'RecordingEndingActions.spec.js': 11, 'RecordingAnalysis.spec.js': 12}
           expected.update({'EndingTaskState.spec.js': 19, 'RecordingManualTasks.spec.js': 14, 'RecordingTaskCreate.spec.js': 9, 'SupervisorPage.spec.js': 28, 'LinkedContactMaster.spec.js': 10, 'ContactDetailsDialog.spec.js': 3, 'Contact360Panel.spec.js': 7})
           expected.update({'RecordingLinkedTickets.spec.js': 14, 'RecordingTicketAction.spec.js': 12, 'useRecordingTicketContext.spec.js': 13, 'recordingTicketSource.spec.js': 13, 'RecordingTicketForm.spec.js': 7, 'serviceDeskOperationsRecording.spec.js': 12})
           expected.update({'recordingQualitySummary.spec.js': 20})
@@ -407,8 +428,38 @@ jobs:
           bundle exec rspec spec/models/jrc_nico/helpdesk/dispatch_intent_spec.rb --format progress --format json --out /tmp/call-center-nico-intent-fresh-rspec.json
           bundle exec rails runner 'require Rails.root.join("script/jrc_call_center_typed_destination_schema_probe"); JrcContactCenter::SyntheticTypedDestinationSchemaProbe.record("fresh")'
           bundle exec rails runner 'require Rails.root.join("script/jrc_call_center_quality_schema_probe"); JrcContactCenter::SyntheticQualitySchemaProbe.record("fresh")'
+          bundle exec rails runner 'require Rails.root.join("script/jrc_call_center_team_queue_schema_probe"); JrcContactCenter::SyntheticTeamQueueSchemaProbe.record("fresh")'
+          bundle exec rails runner 'require Rails.root.join("script/jrc_call_center_recording_share_schema_probe"); JrcContactCenter::SyntheticRecordingShareSchemaProbe.record("fresh")'
           } > /tmp/call-center-initial-schema.log 2>&1
           cat /tmp/call-center-initial-schema.log
+      - name: Native team queues recording timeline sharing and timed transcript pipeline
+        id: word_completion_native
+        run: |
+          bundle exec rspec spec/models/jrc_contact_center/team_queue_link_spec.rb spec/requests/api/v1/accounts/jrc_contact_center/team_queue_links_spec.rb spec/requests/api/v1/accounts/jrc_contact_center/recording_action_timelines_spec.rb spec/requests/api/v1/accounts/jrc_contact_center/recording_action_timeline_tickets_spec.rb spec/requests/api/v1/accounts/jrc_contact_center/recording_action_timeline_relationship_spec.rb spec/services/jrc_voice_quality/transcription_timing_spec.rb spec/services/jrc_voice_quality/openai_client_spec.rb spec/services/jrc_voice_quality/processor_spec.rb spec/services/jrc_contact_center/add_contact_center_recording_share_authority_spec.rb spec/services/jrc_contact_center/module_policy_recording_share_spec.rb spec/requests/api/v1/accounts/jrc_contact_center/recording_internal_shares_spec.rb --format progress --format json --out /tmp/call-center-word-completion-rspec.json
+          python3 -B - <<'PY_COMPLETION'
+          from collections import Counter
+          import json
+          from pathlib import Path
+          report = json.loads(Path('/tmp/call-center-word-completion-rspec.json').read_text())
+          expected = {
+              'spec/models/jrc_contact_center/team_queue_link_spec.rb': 3,
+              'spec/requests/api/v1/accounts/jrc_contact_center/team_queue_links_spec.rb': 11,
+              'spec/requests/api/v1/accounts/jrc_contact_center/recording_action_timelines_spec.rb': 9,
+              'spec/requests/api/v1/accounts/jrc_contact_center/recording_action_timeline_tickets_spec.rb': 1,
+              'spec/requests/api/v1/accounts/jrc_contact_center/recording_action_timeline_relationship_spec.rb': 1,
+              'spec/services/jrc_voice_quality/transcription_timing_spec.rb': 20,
+              'spec/services/jrc_voice_quality/openai_client_spec.rb': 11,
+              'spec/services/jrc_voice_quality/processor_spec.rb': 6,
+              'spec/services/jrc_contact_center/add_contact_center_recording_share_authority_spec.rb': 8,
+              'spec/services/jrc_contact_center/module_policy_recording_share_spec.rb': 6,
+              'spec/requests/api/v1/accounts/jrc_contact_center/recording_internal_shares_spec.rb': 12,
+          }
+          assert report['summary']['example_count'] == len(report['examples']) == sum(expected.values()) == 88
+          assert all(report['summary'][key] == 0 for key in ['failure_count', 'pending_count', 'errors_outside_of_examples_count'])
+          assert Counter(row['file_path'].removeprefix('./') for row in report['examples']) == expected
+          assert len({row['id'] for row in report['examples']}) == 88
+          assert all(row['status'] == 'passed' for row in report['examples'])
+          PY_COMPLETION
       - name: Native local recording policy authorization revision privacy and audit
         id: recording_policy_draft_preflight
         run: |
@@ -718,7 +769,7 @@ jobs:
           import json
           from pathlib import Path
           report = json.loads(Path('/tmp/call-center-quality-review-preflight.json').read_text())
-          expected = {'spec/models/jrc_contact_center/quality_review_revision_spec.rb': 5, 'spec/requests/api/v1/accounts/jrc_contact_center/quality_reviews_spec.rb': 16, 'spec/services/jrc_contact_center/create_contact_center_quality_reviews_spec.rb': 5, 'spec/services/jrc_contact_center/quality_review_source_spec.rb': 12, 'spec/services/jrc_contact_center/quality_review_write_spec.rb': 8, 'spec/services/jrc_contact_center/synthetic_quality_review_upgrade_spec.rb': 4, 'spec/services/jrc_contact_center/synthetic_recorded_call_quality_spec.rb': 6, 'spec/requests/api/v1/accounts/jrc_contact_center/recording_transcripts_spec.rb': 9, 'spec/requests/api/v1/accounts/jrc_contact_center/recording_native_context_spec.rb': 6, 'spec/requests/api/v1/accounts/jrc_contact_center/recording_ending_contexts_spec.rb': 9, 'spec/services/jrc_customers/timeline_spec.rb': 5, 'spec/services/jrc_contact_center/synthetic_quality_persistence_failure_spec.rb': 2}
+          expected = {'spec/models/jrc_contact_center/quality_review_revision_spec.rb': 5, 'spec/requests/api/v1/accounts/jrc_contact_center/quality_reviews_spec.rb': 16, 'spec/services/jrc_contact_center/create_contact_center_quality_reviews_spec.rb': 5, 'spec/services/jrc_contact_center/quality_review_source_spec.rb': 12, 'spec/services/jrc_contact_center/quality_review_write_spec.rb': 8, 'spec/services/jrc_contact_center/synthetic_quality_review_upgrade_spec.rb': 4, 'spec/services/jrc_contact_center/synthetic_recorded_call_quality_spec.rb': 6, 'spec/requests/api/v1/accounts/jrc_contact_center/recording_transcripts_spec.rb': 14, 'spec/requests/api/v1/accounts/jrc_contact_center/recording_native_context_spec.rb': 6, 'spec/requests/api/v1/accounts/jrc_contact_center/recording_ending_contexts_spec.rb': 9, 'spec/services/jrc_customers/timeline_spec.rb': 5, 'spec/services/jrc_contact_center/synthetic_quality_persistence_failure_spec.rb': 2}
           assert report['summary']['example_count'] == len(report['examples']) == sum(expected.values())
           assert all(report['summary'][key] == 0 for key in ['failure_count', 'pending_count', 'errors_outside_of_examples_count'])
           actual, identities = {}, set()
@@ -859,6 +910,68 @@ jobs:
           assert all(row['status'] == 'passed' for row in report['examples'])
           assert Counter(row['file_path'].removeprefix('./') for row in report['examples']) == {'spec/models/jrc_contact_center/recording_task_link_spec.rb': 5, 'spec/services/jrc_contact_center/create_contact_center_recording_task_links_spec.rb': 4}
           PY
+      - name: Team queue exported schema reload preserves native account boundaries
+        id: team_queue_schema_reload
+        env:
+          POSTGRES_DATABASE: jrc_cc_access_schema_reload_synthetic
+        run: |
+          test "$RAILS_ENV" = test
+          test "$POSTGRES_HOST" = 127.0.0.1
+          test "$POSTGRES_DATABASE" = jrc_cc_access_schema_reload_synthetic
+          bundle exec rails runner 'require Rails.root.join("script/jrc_call_center_team_queue_schema_probe"); JrcContactCenter::SyntheticTeamQueueSchemaProbe.record("reload")'
+          bundle exec rspec spec/models/jrc_contact_center/team_queue_link_spec.rb --format progress --format json --out /tmp/call-center-team-queue-reload-rspec.json
+          python3 -B - <<'PY_COMPLETION'
+          from collections import Counter
+          import hashlib, json, os
+          from pathlib import Path
+          report = json.loads(Path('/tmp/call-center-team-queue-reload-rspec.json').read_text())
+          expected = {'spec/models/jrc_contact_center/team_queue_link_spec.rb': 3}
+          assert report['summary']['example_count'] == len(report['examples']) == sum(expected.values()) == 3
+          assert all(report['summary'][key] == 0 for key in ['failure_count', 'pending_count', 'errors_outside_of_examples_count'])
+          assert Counter(row['file_path'].removeprefix('./') for row in report['examples']) == expected
+          assert len({row['id'] for row in report['examples']}) == 3
+          assert all(row['status'] == 'passed' for row in report['examples'])
+          receipts = [json.loads(Path('/tmp', f'call-center-team-queue-schema-{stage}.json').read_text()) for stage in ['fresh', 'reload']]
+          assert receipts[0]['structure'] == receipts[1]['structure']
+          for stage, receipt in zip(['fresh', 'reload'], receipts):
+              assert receipt['stage'] == stage and receipt['product_sha'] == os.environ['GITHUB_SHA']
+              assert receipt['migration_version'] == '20261130150000' and receipt['verified'] is True
+              assert receipt['table_count'] == 0
+              encoded = json.dumps(receipt['structure'], ensure_ascii=False, separators=(',', ':')).encode()
+              assert hashlib.sha256(encoded).hexdigest() == receipt['structure_sha256']
+          PY_COMPLETION
+      - name: Recording share exported schema preserves exact grants and subject constraints
+        id: recording_share_schema_reload
+        env:
+          POSTGRES_DATABASE: jrc_cc_access_schema_reload_synthetic
+        run: |
+          test "$RAILS_ENV" = test
+          test "$POSTGRES_HOST" = 127.0.0.1
+          test "$POSTGRES_DATABASE" = jrc_cc_access_schema_reload_synthetic
+          bundle exec rails runner 'require Rails.root.join("script/jrc_call_center_recording_share_schema_probe"); JrcContactCenter::SyntheticRecordingShareSchemaProbe.record("reload")'
+          bundle exec rspec spec/services/jrc_contact_center/add_contact_center_recording_share_authority_spec.rb --format progress --format json --out /tmp/call-center-recording-share-reload-rspec.json
+          python3 -B - <<'PY_COMPLETION'
+          from collections import Counter
+          import hashlib, json, os
+          from pathlib import Path
+          report = json.loads(Path('/tmp/call-center-recording-share-reload-rspec.json').read_text())
+          expected = {'spec/services/jrc_contact_center/add_contact_center_recording_share_authority_spec.rb': 8}
+          assert report['summary']['example_count'] == len(report['examples']) == sum(expected.values()) == 8
+          assert all(report['summary'][key] == 0 for key in ['failure_count', 'pending_count', 'errors_outside_of_examples_count'])
+          assert Counter(row['file_path'].removeprefix('./') for row in report['examples']) == expected
+          assert len({row['id'] for row in report['examples']}) == 8
+          assert all(row['status'] == 'passed' for row in report['examples'])
+          receipts = [json.loads(Path('/tmp', f'call-center-recording-share-schema-{stage}.json').read_text()) for stage in ['fresh', 'reload']]
+          assert receipts[0]['structure'] == receipts[1]['structure']
+          for stage, receipt in zip(['fresh', 'reload'], receipts):
+              assert receipt['stage'] == stage and receipt['product_sha'] == os.environ['GITHUB_SHA']
+              assert receipt['migration_version'] == '20261130153000' and receipt['verified'] is True
+              assert receipt['table_count'] == 0
+              assert len(receipt['structure']['capabilities']) == len(set(receipt['structure']['capabilities'])) == 15
+              assert len(receipt['structure']['checks']) == 4 and all(row['validated'] for row in receipt['structure']['checks'])
+              encoded = json.dumps(receipt['structure'], ensure_ascii=False, separators=(',', ':')).encode()
+              assert hashlib.sha256(encoded).hexdigest() == receipt['structure_sha256']
+          PY_COMPLETION
       - name: Human quality review exported schema reload and immutability
         id: quality_review_reload
         env:
@@ -1053,7 +1166,8 @@ jobs:
           python3 -B - <<'PY'
           from pathlib import Path
           values = sorted(int(path.name.split('_')[0]) for path in Path('db/migrate').glob('[0-9]*_*.rb'))
-          assert values[-1] == 20261127003000 and values.count(20261127003000) == values.count(20261126193000) == 1
+          assert values[-1] == 20261130153000 and values.count(20261130153000) == values.count(20261130150000) == values.count(20261127003000) == values.count(20261126193000) == 1
+          assert len(values) == len(set(values))
           Path('/tmp/call-center-quality-baseline.txt').write_text(str(max(value for value in values if value < 20261126193000)))
           PY
           baseline=$(cat /tmp/call-center-quality-baseline.txt)
@@ -1077,7 +1191,8 @@ jobs:
           python3 -B - <<'PY'
           from pathlib import Path
           values = sorted(int(path.name.split('_')[0]) for path in Path('db/migrate').glob('[0-9]*_*.rb'))
-          assert values[-1] == 20261127003000 and values.count(20261127003000) == values.count(20261126193000) == 1
+          assert values[-1] == 20261130153000 and values.count(20261130153000) == values.count(20261130150000) == values.count(20261127003000) == values.count(20261126193000) == 1
+          assert len(values) == len(set(values))
           Path('/tmp/call-center-recording-task-baseline.txt').write_text(str(max(value for value in values if value < 20261127003000)))
           PY
           baseline=$(cat /tmp/call-center-recording-task-baseline.txt)
@@ -1764,7 +1879,7 @@ jobs:
                   'spec/services/jrc_contact_center/quality_review_write_spec.rb': 8,
                   'spec/services/jrc_contact_center/synthetic_quality_review_upgrade_spec.rb': 4,
                   'spec/services/jrc_contact_center/synthetic_recorded_call_quality_spec.rb': 6,
-                  'spec/requests/api/v1/accounts/jrc_contact_center/recording_transcripts_spec.rb': 9,
+                  'spec/requests/api/v1/accounts/jrc_contact_center/recording_transcripts_spec.rb': 14,
                   'spec/requests/api/v1/accounts/jrc_contact_center/recording_native_context_spec.rb': 6,
                   'spec/requests/api/v1/accounts/jrc_contact_center/recording_ending_contexts_spec.rb': 9,
                   'spec/services/jrc_customers/timeline_spec.rb': 5,
@@ -2214,8 +2329,9 @@ jobs:
           assert len(history_navigation) == 1 and len(history_navigation[0]['assertionResults']) == 9
           assert all(row['status'] == 'passed' for row in history_navigation[0]['assertionResults'])
           vue = json.loads(Path('/tmp/call-center-vitest.json').read_text())
-          assert vue['numPassedTests'] == vue['numTotalTests'] == 2552
+          assert vue['numPassedTests'] == vue['numTotalTests'] == 2690
           assert vue['numFailedTests'] == vue['numPendingTests'] == 0
+          assert len(vue['testResults']) == 208 and all(row['status'] == 'passed' for row in vue['testResults'])
           selected_vue = [row for row in vue['testResults'] if row['name'].replace('\\', '/').endswith('/app/javascript/dashboard/routes/dashboard/inbox/usePendingEndingRun.spec.js')]
           assert len(selected_vue) == 1 and selected_vue[0]['status'] == 'passed'
           selected_cases = selected_vue[0]['assertionResults']

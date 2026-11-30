@@ -1,6 +1,10 @@
 import { onBeforeUnmount, ref, watch } from 'vue';
 import API from 'dashboard/api/jrcContactCenter';
 import { validRecordingQualitySummary } from './recordingQualitySummary';
+import RecordingLinksAPI, {
+  nativeRecordingId,
+  recordingLinkTarget,
+} from '../helpers/recordingInternalShareApi';
 
 // Native recording rows are intersected on the server. IDs and filters never grant access.
 export const useScopedRecordings = ({
@@ -36,6 +40,7 @@ export const useScopedRecordings = ({
   const mediaError = ref('');
   const selected = ref(null);
   const url = ref('');
+  const mediaHash = ref('');
   let generation = 0;
   let mediaGeneration = 0;
   let controller;
@@ -49,15 +54,28 @@ export const useScopedRecordings = ({
     url.value = '';
     downloadUrl = '';
     mediaRevision = '';
+    mediaHash.value = '';
     mediaLoading.value = false;
     mediaError.value = '';
   };
-  const close = () => {
+  const resetSelection = () => {
     clearMedia();
     selected.value = null;
   };
+  const dropLink = () => {
+    const query = { ...routeQuery.value };
+    if (query.recording_id === undefined && query.call_session_id === undefined)
+      return Promise.resolve();
+    delete query.recording_id;
+    delete query.call_session_id;
+    return replaceQuery(query);
+  };
+  const close = () => {
+    resetSelection();
+    return dropLink();
+  };
   const withdraw = () => {
-    close();
+    resetSelection();
     items.value = [];
     period.value = null;
     appliedReportCriteria.value = null;
@@ -67,10 +85,55 @@ export const useScopedRecordings = ({
     capabilities.value = {};
   };
   const denied = failure => [401, 403, 404].includes(failure?.response?.status);
+  const select = async (row, { fromLink = false } = {}) => {
+    const actor = actorScope.value;
+    const account = String(accountId.value);
+    if (
+      !fromLink &&
+      (routeQuery.value.recording_id !== undefined ||
+        routeQuery.value.call_session_id !== undefined)
+    )
+      await dropLink();
+    if (actor !== actorScope.value || account !== String(accountId.value))
+      return;
+    resetSelection();
+    const version = mediaGeneration;
+    mediaLoading.value = true;
+    try {
+      const response = fromLink
+        ? await RecordingLinksAPI.readLink(account, row.id, row.call_session_id)
+        : await API.recording(account, row.id);
+      if (version !== mediaGeneration) return;
+      const current = response.data.item;
+      if (
+        String(response.data.account_id) !== String(accountId.value) ||
+        String(current?.id) !== String(row.id) ||
+        current.call_session_id !== row.call_session_id
+      )
+        throw Object.assign(new Error('Changed native recording selection'), {
+          code: 'recording_link_changed',
+        });
+      selected.value = current;
+    } catch (failure) {
+      if (version !== mediaGeneration) return;
+      if (denied(failure)) {
+        withdraw();
+        error.value = 'DENIED';
+      } else
+        mediaError.value =
+          fromLink &&
+          (failure?.response?.status === 409 ||
+            failure?.code === 'recording_link_changed')
+            ? 'LINK_CHANGED'
+            : 'ERROR';
+    } finally {
+      if (version === mediaGeneration) mediaLoading.value = false;
+    }
+  };
   const load = async () => {
     generation += 1;
     const version = generation;
-    close();
+    resetSelection();
     items.value = [];
     period.value = null;
     appliedReportCriteria.value = null;
@@ -80,6 +143,15 @@ export const useScopedRecordings = ({
     error.value = '';
     loading.value = true;
     const account = String(accountId.value);
+    let target;
+    try {
+      nativeRecordingId(accountId.value);
+      target = recordingLinkTarget(routeQuery.value);
+    } catch {
+      loading.value = false;
+      error.value = 'INVALID_LINK';
+      return;
+    }
     try {
       const context = await API.context(account);
       if (version !== generation) return;
@@ -99,6 +171,14 @@ export const useScopedRecordings = ({
         withdraw();
         error.value = 'DENIED';
         return;
+      }
+      if (target) {
+        await select(target, { fromLink: true });
+        if (
+          version !== generation ||
+          capabilities.value.recordings_view !== true
+        )
+          return;
       }
       const criteria = { ...filters.value, page: page.value, per_page: 20 };
       const response = qualityMode.value
@@ -178,31 +258,6 @@ export const useScopedRecordings = ({
       if (version === generation) loading.value = false;
     }
   };
-  const select = async row => {
-    close();
-    const version = mediaGeneration;
-    mediaLoading.value = true;
-    try {
-      const response = await API.recording(accountId.value, row.id);
-      if (version !== mediaGeneration) return;
-      const current = response.data.item;
-      if (
-        String(response.data.account_id) !== String(accountId.value) ||
-        String(current?.id) !== String(row.id) ||
-        current.call_session_id !== row.call_session_id
-      )
-        throw new Error('Changed native recording selection');
-      selected.value = current;
-    } catch (failure) {
-      if (version !== mediaGeneration) return;
-      if (denied(failure)) {
-        withdraw();
-        error.value = 'DENIED';
-      } else mediaError.value = 'ERROR';
-    } finally {
-      if (version === mediaGeneration) mediaLoading.value = false;
-    }
-  };
   const bytes = async action => {
     if (!['playback', 'download'].includes(action)) return;
     const allowed =
@@ -219,6 +274,7 @@ export const useScopedRecordings = ({
     if (action === 'playback' && url.value) {
       URL.revokeObjectURL(url.value);
       url.value = '';
+      mediaHash.value = '';
     }
     try {
       const response = await API.recordingBytes(
@@ -229,6 +285,7 @@ export const useScopedRecordings = ({
       );
       if (version !== mediaGeneration) return;
       const headers = response.headers;
+      const contentHash = headers['x-jrc-recording-content-sha256'] || '';
       if (
         headers['x-jrc-recording-account'] !== account ||
         headers['x-jrc-recording-id'] !== String(current.id) ||
@@ -236,7 +293,8 @@ export const useScopedRecordings = ({
         !(response.data instanceof Blob) ||
         response.data.size <= 0 ||
         !response.data.type.startsWith('audio/') ||
-        !/^[0-9a-f]{64}$/.test(headers['x-jrc-recording-revision'] || '')
+        !/^[0-9a-f]{64}$/.test(headers['x-jrc-recording-revision'] || '') ||
+        (contentHash && !/^[0-9a-f]{64}$/.test(contentHash))
       )
         throw new Error('Invalid private recording bytes');
       const disposition = headers['content-disposition'] || '';
@@ -254,6 +312,7 @@ export const useScopedRecordings = ({
       if (action === 'playback') {
         if (url.value) URL.revokeObjectURL(url.value);
         mediaRevision = headers['x-jrc-recording-revision'];
+        mediaHash.value = contentHash;
         url.value = created;
       } else {
         if (downloadUrl) URL.revokeObjectURL(downloadUrl);
@@ -443,6 +502,7 @@ export const useScopedRecordings = ({
     mediaError,
     selected,
     url,
+    mediaHash,
     load,
     apply,
     clearFilters,
