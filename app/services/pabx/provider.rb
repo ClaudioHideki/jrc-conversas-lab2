@@ -87,7 +87,7 @@ class Pabx::Provider
   def monitor_waiting_calls(queue_ids)
     return if queue_ids.empty?
 
-    payload = @client.request(:post, '/api/v1/admin/dashboard-queue/search', { queue: queue_ids })
+    payload = @client.request(:post, '/api/v1/admin/dashboard-queue/search', { 'queue' => queue_ids }, recording: false)
     return unless payload.is_a?(Hash) && payload['status'] == 'success'
 
     details = payload['payload']

@@ -14,20 +14,20 @@ RSpec.describe Pabx::Provider, :pabx do
     end
 
     it 'accepts a count only for the same requested queues' do
-      allow(client).to receive(:request).with(:post, path, { queue: [2, 1] }).and_return(response)
+      allow(client).to receive(:request).with(:post, path, { 'queue' => [2, 1] }, recording: false).and_return(response)
 
       expect(provider.monitor_waiting_calls([2, 1])).to eq(2)
     end
 
     it 'rejects a response scoped to a different tenant' do
       response['payload']['filters']['accountcode'] = '12'
-      allow(client).to receive(:request).with(:post, path, { queue: [1, 2] }).and_return(response)
+      allow(client).to receive(:request).with(:post, path, { 'queue' => [1, 2] }, recording: false).and_return(response)
 
       expect(provider.monitor_waiting_calls([1, 2])).to be_nil
     end
 
     it 'rejects a response missing the requested queues' do
-      allow(client).to receive(:request).with(:post, path, { queue: [2] }).and_return(response)
+      allow(client).to receive(:request).with(:post, path, { 'queue' => [2] }, recording: false).and_return(response)
 
       expect(provider.monitor_waiting_calls([2])).to be_nil
     end
