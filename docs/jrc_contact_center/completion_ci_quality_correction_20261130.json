@@ -3,8 +3,14 @@
   "authorized_bundle_sha": "521b12ba7842b2176544d9a10a16ec361a8e664f",
   "source_parent": "5b486cd95aa976bbb48215a223f3743e51fabb50",
   "branch": "codex/call-center-control-desk-20261116",
-  "failed_runs_preserved": [46444443496, 46447229328],
-  "first_native_lint": {"new_offenses": 98, "affected_files": 25},
+  "failed_runs_preserved": [
+    46444443496,
+    46447229328
+  ],
+  "first_native_lint": {
+    "new_offenses": 98,
+    "affected_files": 25
+  },
   "native_formatter_recovery": {
     "run": 46447229328,
     "artifact_id": 15392967726,
@@ -49,5 +55,15 @@
   "whole_Part1_accepted": false,
   "lint_rules_exclusions_or_security_checks_disabled": false,
   "main_original_pending_files_and_63_notification_draft_paths_preserved": true,
-  "merge_image_publication_deploy_or_production_changes": false
+  "merge_image_publication_deploy_or_production_changes": false,
+  "follow_up_native_lint": {
+    "run": 46450731855,
+    "sha": "53472bcb27ff55a4bcc100286e6a381673ba7bfd",
+    "inspected_Ruby_files": 886,
+    "new_offenses": 8,
+    "overall_conclusion": "failure",
+    "root_cause_progress": "98 to8 without suppressions",
+    "minor_correction_requires_new_CI": true,
+    "team_route_expansion_matches_original": true
+  }
 }

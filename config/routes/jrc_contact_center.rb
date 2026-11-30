@@ -43,10 +43,7 @@ namespace :api, defaults: { format: 'json' } do
           get :form_context, on: :member
         end
         resources :access_authorizations, path: 'access_authorizations/:subject_type', only: %i[index show update]
-        resources :team_supervisions, only: %i[show update] do
-          get :candidates, on: :member
-        end
-        draw :jrc_contact_center_team_queue_links
+        draw :jrc_contact_center_team_administration
         resources :ivr_drafts, only: %i[index show create update] do
           post :preview, on: :collection
           get :versions, on: :member

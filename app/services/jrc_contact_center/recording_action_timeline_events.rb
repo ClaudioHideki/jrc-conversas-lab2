@@ -24,9 +24,9 @@ class JrcContactCenter::RecordingActionTimelineEvents
 
   private
 
-  def page(rows, &block)
+  def page(rows, &)
     total = rows.count
-    items = rows.order(created_at: :desc, id: :desc).offset((@page - 1) * 20).limit(20).map(&block)
+    items = rows.order(created_at: :desc, id: :desc).offset((@page - 1) * 20).limit(20).map(&)
     { items: items, meta: { page: @page, per_page: 20, total: total, pages: (total / 20.0).ceil } }
   end
 

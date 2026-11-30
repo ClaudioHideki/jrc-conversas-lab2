@@ -122,7 +122,7 @@ class JrcVoiceQuality::TranscriptionTiming
   private_class_method :valid_text_binding?
 
   def self.valid_sequence?(rows)
-    rows.map { |row| row['id'] }.uniq.length == rows.length &&
+    rows.pluck('id').uniq.length == rows.length &&
       rows.each_cons(2).all? { |first, last| first['start'] <= last['start'] } &&
       rows.sum { |row| row.fetch('text').bytesize } <= 500_000
   end

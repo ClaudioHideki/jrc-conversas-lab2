@@ -30,10 +30,11 @@ RSpec.describe JrcVoiceQuality::TranscriptionTiming do
       'schema_version' => 1, 'source' => 'audio_transcription', 'model' => 'whisper-1', 'call_id' => call_id,
       'text_sha256' => Digest::SHA256.hexdigest(text), 'audio_sha256' => audio_sha256, 'duration_seconds' => 4.0
     )
-    expect(timing.fetch('segments')).to eq([
-                                             { 'id' => '0', 'start' => 0.0, 'end' => 1.25, 'text' => 'Bom dia.' },
+    segments = [
+      { 'id' => '0', 'start' => 0.0, 'end' => 1.25, 'text' => 'Bom dia.' },
       { 'id' => '1', 'start' => 1.25, 'end' => 3.5, 'text' => 'Como posso ajudar?' }
-                                           ])
+    ]
+    expect(timing.fetch('segments')).to eq(segments)
     expect(payload.fetch('segments').first).to include('id' => 0, 'tokens' => [1, 2])
   end
 
