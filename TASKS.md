@@ -120,3 +120,10 @@ Uma tarefa deve registrar problema, escopo, critério de aceite, evidência/arqu
 - O formulário de proposta vinculada ocultava o catálogo, e a criação pela API copiava somente os itens do negócio. A proposta agora combina os itens herdados com produtos adicionais autorizados. A etapa **Revisão e envio** oferece prévia do PDF e escolha de canal a partir do rascunho salvo.
 - Aceite local com dados sintéticos: adicionar produto mantendo os itens herdados, salvar o rascunho, abrir prévia e destinatário e acionar o envio apenas pelo canal escolhido. Passaram 90 testes de frontend, 59 exemplos Rails e o fluxo simulado no Chrome. A regressão em `spec/requests/api/v1/accounts/crm/proposal_homologation_spec.rb` verifica os itens e o total persistido.
 - Escopo local, sem CI remoto, publicação, implantação ou envio real.
+
+## CRM somente layout — 30/11/2026
+
+- [x] Preparar candidata visual independente sobre `eef23c3f` e manter o checkpoint funcional `22c4203c` separado.
+- [x] Adaptar as referências e registrar os controles que a base oferece. [Mapa das 11 telas](docs/adr/crm-layout-11-telas-20261130.md)
+- [x] Verificar as telas no Chrome com transporte sintético e testar os endpoints existentes no PostgreSQL descartável.
+- [ ] Homologar a interface com o aplicativo autenticado e executar o CI antes de uma publicação autorizada.

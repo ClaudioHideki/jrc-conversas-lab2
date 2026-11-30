@@ -75,3 +75,7 @@ Candidata isolada sobre LAB2 e6bd4cc9: registro confirmado e estimado separado, 
 ### Fluxo de Campanhas — 27/11/2026
 
 > Levar o fluxo validado de Campanhas do GoPure ao JRC Conversas com aprovação de público e recibos por caixa. O aceite exige validação sobre o SHA consolidado. [Escopo](docs/adr/0014-campanhas-fluxo-validado-gopure.md)
+
+### CRM somente layout — 30/11/2026
+
+Adaptar as onze referências de organização e configurações sobre a imagem publicada `eef23c3f`. Usar os cadastros e permissões nativos. O pacote funcional permanece em seu próprio checkpoint. [Escopo e diferenças por tela](docs/adr/crm-layout-11-telas-20261130.md).

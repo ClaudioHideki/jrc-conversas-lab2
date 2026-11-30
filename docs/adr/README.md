@@ -30,3 +30,5 @@ Não marcar uma proposta como aceita sem a decisão correspondente. Preserve os 
 - [0007-nico-consumo-confirmado-limites-provedor](0007-nico-consumo-confirmado-limites-provedor.md): controle pelo provedor, teto local opcional e consumo incerto preservado.
 
 - [0014-campanhas-fluxo-validado-gopure](0014-campanhas-fluxo-validado-gopure.md) — fluxo validado integrado ao JRC Conversas.
+
+- [CRM somente layout — 11 telas](crm-layout-11-telas-20261130.md) — reaproveitamento dos cadastros e limites dos controles na base publicada.
