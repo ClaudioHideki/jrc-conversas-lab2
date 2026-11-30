@@ -12,6 +12,10 @@ Referência inicial: INIT solicitado pelo usuário em 2026-11-13. É uma trilha 
 
 ## Fase 2: Operação e desenvolvimento ativo
 
+- CRM com navegação por área, ordenação de contatos e acesso à agenda após criar o negócio. Os layouts de Pipelines, Propostas e Gestão de equipe usam os dados disponíveis no módulo. [Validação local](TASKS.md).
+
+- Negócios com visualizações Lista e Kanban e abertura contextual de chamados na Empresa 360°. Validação local registrada em [TASKS.md](TASKS.md).
+
 - Relatórios gerenciais do Service Desk a partir de 2026 com filtros, gráficos, indicadores de SLA e exportações HTML, XLSX, PDF e CSV. [Escopo](docs/adr/0012-relatorios-gerenciais-service-desk.md) · [Indicadores e exportações](docs/adr/0013-indicadores-e-exportacoes-gerenciais-service-desk.md).
 
 - Manual de Cultura JRC: candidata local com portal HTTPS próprio, ciência por versão, administração e arquivos privados. [Homologação](docs/jrc_consolidation/manual-de-cultura-homologacao-20261123.md).
@@ -71,3 +75,7 @@ Candidata isolada sobre LAB2 e6bd4cc9: registro confirmado e estimado separado, 
 ### Fluxo de Campanhas — 27/11/2026
 
 > Levar o fluxo validado de Campanhas do GoPure ao JRC Conversas com aprovação de público e recibos por caixa. O aceite exige validação sobre o SHA consolidado. [Escopo](docs/adr/0014-campanhas-fluxo-validado-gopure.md)
+
+### CRM somente layout — 30/11/2026
+
+Adaptar as onze referências de organização e configurações sobre a imagem publicada `eef23c3f`. Usar os cadastros e permissões nativos. O pacote funcional permanece em seu próprio checkpoint. [Escopo e diferenças por tela](docs/adr/crm-layout-11-telas-20261130.md).

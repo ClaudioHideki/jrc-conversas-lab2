@@ -7,6 +7,9 @@ import { createStore } from 'vuex';
 import { routeLocationKey } from 'vue-router';
 
 vi.mock('dashboard/api/crm', () => ({ leadsAPI: { create: vi.fn() } }));
+vi.mock('dashboard/api/crm/products', () => ({
+  default: { list: async () => ({ data: [] }) },
+}));
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
 vi.mock('dashboard/api/jrcCustomers', () => ({
   default: { contact: vi.fn(), contacts: vi.fn() },
@@ -29,6 +32,8 @@ const mountForm = (props, customerMaster = false) =>
       provide: { [routeLocationKey]: { params: { accountId: '1' } } },
       stubs: {
         Teleport: true,
+        ContactCreateModal: true,
+        CompanyEditorDialog: true,
         CompanyPicker: {
           emits: ['selected'],
           template: `<div>
@@ -70,6 +75,55 @@ describe('Shared lead creation form', () => {
     expect(wrapper.emitted('created')[0][0].contact_id).toBe(141);
   });
 
+  it('selects the newly created company and contact without losing lead notes', async () => {
+    CustomersAPI.contacts.mockResolvedValue({ data: { payload: [] } });
+    const person = {
+      id: 94,
+      name: 'Pessoa Teste',
+      email: 'pessoa@example.test',
+      company_id: 91,
+    };
+    CustomersAPI.contact.mockResolvedValue({ data: { payload: person } });
+    leadsAPI.create.mockResolvedValue({ status: 201, data: { id: 27 } });
+
+    const wrapper = mountForm(undefined, true);
+    await wrapper.get('[name="notes"]').setValue('Rascunho em andamento');
+    await wrapper
+      .findAll('button')
+      .find(row => row.text() === messages.CRM.CREATION.NEW_COMPANY)
+      .trigger('click');
+    wrapper.getComponent({ name: 'CompanyEditorDialog' }).vm.$emit('saved', {
+      id: 91,
+      name: 'Empresa nova',
+    });
+    await flushPromises();
+
+    await wrapper
+      .findAll('button')
+      .find(row => row.text() === messages.CRM.CREATION.NEW_CONTACT)
+      .trigger('click');
+    const editor = wrapper.getComponent({ name: 'ContactCreateModal' });
+    expect(editor.props('companyId')).toBe(91);
+    editor.vm.$emit('created', person);
+    await flushPromises();
+
+    expect(wrapper.get('[name="name"]').element.value).toBe(person.name);
+    expect(wrapper.get('[name="email"]').element.value).toBe(person.email);
+    expect(wrapper.get('[name="notes"]').element.value).toBe(
+      'Rascunho em andamento'
+    );
+    await wrapper.get('form').trigger('submit');
+    await flushPromises();
+    expect(leadsAPI.create).toHaveBeenLastCalledWith({
+      lead: expect.objectContaining({
+        company_id: 91,
+        company_name: 'Empresa nova',
+        contact_id: 94,
+      }),
+    });
+    wrapper.unmount();
+  });
+
   it('uses the same endpoint for manual creation without inventing a contact ID', async () => {
     leadsAPI.create.mockResolvedValue({
       status: 201,
@@ -92,6 +146,7 @@ describe('Shared lead creation form', () => {
     });
     const wrapper = mountForm();
     await wrapper.get('[name="name"]').setValue('Não perder');
+    await wrapper.get('[name="email"]').setValue('valido@example.test');
     await wrapper.get('form').trigger('submit');
     await flushPromises();
     expect(wrapper.get('[role="alert"]').text()).toBe(
@@ -112,6 +167,8 @@ describe('Shared lead creation form', () => {
         })
     );
     const wrapper = mountForm();
+    await wrapper.get('[name="name"]').setValue('Pessoa nova');
+    await wrapper.get('[name="email"]').setValue('valido@example.test');
     await wrapper.get('form').trigger('submit');
     await wrapper.get('form').trigger('submit');
     expect(leadsAPI.create).toHaveBeenCalledTimes(1);
@@ -162,11 +219,13 @@ describe('Shared lead creation form', () => {
   });
 
   it('discards an old search when the company changes and keeps the form open on an outside release', async () => {
-    let finishFirstSearch;
+    sessionStorage.clear();
+    CustomersAPI.contacts.mockClear();
+    const pendingSearches = [];
     CustomersAPI.contacts.mockImplementation(({ company_id: companyId }) =>
       companyId === 42
         ? new Promise(resolve => {
-            finishFirstSearch = resolve;
+            pendingSearches.push(resolve);
           })
         : Promise.resolve({ data: { payload: [] } })
     );
@@ -180,12 +239,16 @@ describe('Shared lead creation form', () => {
     };
     await switchCompany(42);
     await switchCompany(43);
-    expect(
-      CustomersAPI.contacts.mock.calls.map(([params]) => params.company_id)
-    ).toEqual([42, 43]);
-    finishFirstSearch({
-      data: { payload: [{ id: 88, name: 'Pessoa da empresa anterior' }] },
-    });
+    const companyScopes = CustomersAPI.contacts.mock.calls.map(
+      ([params]) => params.company_id
+    );
+    expect([...new Set(companyScopes)]).toEqual([42, 43]);
+    expect(companyScopes.at(-1)).toBe(43);
+    pendingSearches.forEach(resolve =>
+      resolve({
+        data: { payload: [{ id: 88, name: 'Pessoa da empresa anterior' }] },
+      })
+    );
     await flushPromises();
     expect(wrapper.text()).not.toContain('Pessoa da empresa anterior');
     await wrapper.get('[name="name"]').setValue('Nome para copiar');

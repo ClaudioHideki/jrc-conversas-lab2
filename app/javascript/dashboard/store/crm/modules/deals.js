@@ -267,6 +267,9 @@ export default {
             pipeline_id: pipelineId || undefined,
             owner_id: filters.owner_id || undefined,
             search: filters.search,
+            ...(filters.customer_segment_id
+              ? { customer_segment_id: filters.customer_segment_id }
+              : {}),
           }),
         ]);
         if (

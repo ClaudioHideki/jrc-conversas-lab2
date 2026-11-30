@@ -5,6 +5,7 @@ import { useCustomerSegmentFilter } from '../../helpers/useCustomerSegmentFilter
 import ApprovalGateBadge from 'dashboard/routes/dashboard/approvals/ApprovalGateBadge.vue';
 import {
   computed,
+  nextTick,
   onMounted,
   onBeforeUnmount,
   reactive,
@@ -28,6 +29,7 @@ import CrmStatCard from '../../components/shared/CrmStatCard.vue';
 import ProposalRecipientDelivery from './ProposalRecipientDelivery.vue';
 import CommercialGratuityFields from './CommercialGratuityFields.vue';
 import { formatCrmDate } from '../../utils/dateTime';
+import { crmControlClasses } from '../../crmControlClasses';
 import { moneyCents, centsInput } from '../../utils/moneyCents';
 
 const store = useStore();
@@ -84,9 +86,59 @@ const creationItems = ref([]);
 const operatingUnits = ref([]);
 const businessUnitId = ref(null);
 const showForm = ref(false);
+const creationDialog = ref(null);
+const creationSection = ref('client');
+const creationSections = [
+  ['client', 'CLIENT', 'i-lucide-user-round'],
+  ['items', 'ITEMS', 'i-lucide-layers-3'],
+  ['terms', 'TERMS', 'i-lucide-file-text'],
+  ['delivery', 'DELIVERY', 'i-lucide-send'],
+];
+const goToCreationSection = key => {
+  creationSection.value = key;
+  creationDialog.value
+    ?.querySelector(`#new-proposal-${key}`)
+    ?.scrollIntoView?.({ block: 'start' });
+};
+const creationDeal = computed(() =>
+  deals.value.find(deal => String(deal.id) === String(dealId.value))
+);
+const inheritedItems = computed(() =>
+  origin.value === 'deal' ? creationDeal.value?.deal_products || [] : []
+);
+const draftItems = computed(() => [
+  ...inheritedItems.value,
+  ...creationItems.value,
+]);
+const draftItemTotal = item =>
+  Math.max(
+    0,
+    Number(item.quantity) * Number(item.unit_price_cents) -
+      Number(item.discount_cents || 0)
+  );
+const draftItemsTotal = computed(() =>
+  draftItems.value.reduce((total, item) => total + draftItemTotal(item), 0)
+);
 const saving = ref(false);
 const selectedProposal = ref(null);
 const proposalDialog = ref(null);
+const reviewingDelivery = ref(false);
+const deliveryHeading = ref(null);
+const pdfPreviewUrl = ref('');
+const closePdfPreview = () => {
+  if (!pdfPreviewUrl.value) return;
+  URL.revokeObjectURL(pdfPreviewUrl.value);
+  pdfPreviewUrl.value = '';
+};
+const openDeliveryReview = async () => {
+  reviewingDelivery.value = true;
+  await nextTick();
+  deliveryHeading.value?.focus();
+};
+const closeDeliveryReview = () => {
+  reviewingDelivery.value = false;
+  closePdfPreview();
+};
 watch(
   () => Boolean(selectedProposal.value),
   visible => {
@@ -107,6 +159,11 @@ const itemForm = reactive({
   commercial_gratuity: {},
 });
 const hasPendingItem = computed(() => Boolean(itemForm.product_id));
+const canCreateProposal = computed(() =>
+  origin.value === 'deal'
+    ? Boolean(dealId.value)
+    : Boolean(companyId.value || contactId.value)
+);
 const proposalForm = reactive({
   title: '',
   solution_description: '',
@@ -138,55 +195,91 @@ const proposalForm = reactive({
   follow_up_days: 3,
 });
 const initialProposalForm = { ...proposalForm };
-const creationDraft = useFormDraft('crm:new_proposal', {
-  active: showForm,
-  snapshot: () => ({
-    origin: origin.value,
-    deal_id: dealId.value,
-    company_id: companyId.value,
-    contact_id: contactId.value,
-    business_unit_id: businessUnitId.value,
-    commercial: { ...proposalForm },
-    discount: proposalDiscount.value,
-    items: creationItems.value,
-    pending_item: { ...itemForm },
-  }),
-  restore: draft => {
-    origin.value = draft.origin || 'deal';
-    dealId.value = draft.deal_id || '';
-    companyId.value = draft.company_id || null;
-    contactId.value = draft.contact_id || null;
-    businessUnitId.value = draft.business_unit_id || null;
-    Object.assign(proposalForm, draft.commercial || {});
-    proposalDiscount.value = draft.discount || '';
-    creationItems.value = draft.items || [];
-    Object.assign(itemForm, draft.pending_item || {});
-  },
-  reset: () => {
-    // The creation draft shares these fields with the detail editor. Preserve
-    // the active detail until its own native draft key watcher has saved it.
-    if (selectedProposal.value) return;
-    origin.value = 'deal';
-    dealId.value = '';
-    companyId.value = null;
-    contactId.value = null;
-    businessUnitId.value = null;
-    creationItems.value = [];
-    proposalDiscount.value = '';
-    Object.assign(proposalForm, initialProposalForm);
-    Object.assign(itemForm, {
-      product_id: '',
-      quantity: 1,
-      unit_price: '',
-      discount: '',
-      commercial_gratuity: {},
-    });
-  },
+const requestedDealId = computed(() => {
+  const id = route.query.dealId;
+  return route.query.new === '1' &&
+    typeof id === 'string' &&
+    /^[1-9]\d*$/.test(id)
+    ? id
+    : '';
 });
+const creationDraft = useFormDraft(
+  () =>
+    requestedDealId.value
+      ? `crm:new_proposal:deal:${requestedDealId.value}`
+      : 'crm:new_proposal',
+  {
+    active: showForm,
+    snapshot: () => ({
+      origin: origin.value,
+      deal_id: dealId.value,
+      company_id: companyId.value,
+      contact_id: contactId.value,
+      business_unit_id: businessUnitId.value,
+      commercial: { ...proposalForm },
+      discount: proposalDiscount.value,
+      items: creationItems.value,
+      pending_item: { ...itemForm },
+    }),
+    restore: draft => {
+      origin.value = draft.origin || 'deal';
+      dealId.value = draft.deal_id || '';
+      companyId.value = draft.company_id || null;
+      contactId.value = draft.contact_id || null;
+      businessUnitId.value = draft.business_unit_id || null;
+      Object.assign(proposalForm, draft.commercial || {});
+      proposalDiscount.value = draft.discount || '';
+      creationItems.value = draft.items || [];
+      Object.assign(itemForm, draft.pending_item || {});
+    },
+    reset: () => {
+      // The creation draft shares these fields with the detail editor. Preserve
+      // the active detail until its own native draft key watcher has saved it.
+      if (selectedProposal.value) return;
+      origin.value = 'deal';
+      dealId.value = '';
+      companyId.value = null;
+      contactId.value = null;
+      businessUnitId.value = null;
+      creationItems.value = [];
+      proposalDiscount.value = '';
+      Object.assign(proposalForm, initialProposalForm);
+      Object.assign(itemForm, {
+        product_id: '',
+        quantity: 1,
+        unit_price: '',
+        discount: '',
+        commercial_gratuity: {},
+      });
+    },
+  }
+);
 const formSnapshot = () =>
   JSON.stringify([proposalForm, proposalDiscount.value]);
 const hasUnsavedChanges = computed(
   () => Boolean(selectedProposal.value) && savedForm.value !== formSnapshot()
+);
+const proposalHasItems = computed(
+  () =>
+    Number(
+      selectedProposal.value?.items_count ??
+        selectedProposal.value?.items?.length ??
+        0
+    ) > 0
+);
+const deliveryBlocked = computed(
+  () =>
+    !proposalHasItems.value ||
+    Boolean(sendingChannel.value || actionWorking.value) ||
+    loadingDetails.value ||
+    saving.value ||
+    itemSaving.value ||
+    hasUnsavedChanges.value ||
+    hasPendingItem.value ||
+    itemUpdateFailed.value ||
+    ['accepted', 'canceled', 'rejected', 'expired'].includes(
+      selectedProposal.value?.status
+    )
 );
 const withoutMonthlyFee = computed({
   get: () => !proposalForm.has_monthly_fee,
@@ -337,6 +430,8 @@ function resetEditing() {
 }
 
 function closeProposal() {
+  closePdfPreview();
+  reviewingDelivery.value = false;
   if (selectedProposal.value && hasUnsavedChanges.value) detailDraft.flush();
   const dialog = proposalDialog.value;
   detailActive.value = false;
@@ -362,21 +457,32 @@ const openForm = async () => {
   try {
     const { data } = await dealsAPI.list({ status: 'open' });
     if (!currentContext(context)) return;
+    const pinnedDeal = requestedDealId.value;
     const selectedContactId = route.query.contactId;
-    deals.value =
-      typeof selectedContactId === 'string' && /^\d+$/.test(selectedContactId)
-        ? data.filter(
-            deal =>
-              String(deal.contact_id) === selectedContactId ||
-              deal.contacts?.some(
-                contact => String(contact.id) === selectedContactId
-              )
+    let eligible = data;
+    if (pinnedDeal) {
+      eligible = data.filter(deal => String(deal.id) === pinnedDeal);
+    } else if (
+      typeof selectedContactId === 'string' &&
+      /^\d+$/.test(selectedContactId)
+    ) {
+      eligible = data.filter(
+        deal =>
+          String(deal.contact_id) === selectedContactId ||
+          deal.contacts?.some(
+            contact => String(contact.id) === selectedContactId
           )
-        : data;
+      );
+    }
+    deals.value = eligible;
     const restored = creationDraft.open();
-    if (!restored)
+    if (restored) useAlert(t('CRM.CREATION.RECOVERED'));
+    if (pinnedDeal) {
+      origin.value = 'deal';
+      dealId.value = deals.value[0]?.id || '';
+    } else if (!restored) {
       dealId.value = deals.value.length === 1 ? deals.value[0].id : '';
-    else useAlert(t('CRM.CREATION.RECOVERED'));
+    }
     if (proposalsAPI.creationOptions) {
       const options = await proposalsAPI.creationOptions();
       if (!currentContext(context)) return;
@@ -386,6 +492,7 @@ const openForm = async () => {
     }
     await loadProducts();
     if (!currentContext(context)) return;
+    creationSection.value = 'client';
     showForm.value = true;
   } catch {
     if (currentContext(context))
@@ -429,6 +536,8 @@ const hydrateProposalForm = data => {
 };
 
 const openProposal = async proposal => {
+  closePdfPreview();
+  reviewingDelivery.value = false;
   detailDraft.flush();
   detailActive.value = false;
   viewGeneration += 1;
@@ -464,15 +573,47 @@ const openProposal = async proposal => {
   }
 };
 
-const createProposal = async () => {
+const returnToDeal = () => {
+  if (saving.value || !requestedDealId.value) return;
+  creationDraft.flush();
+  router.push({
+    name: 'crm_deals',
+    params: { accountId: route.params.accountId },
+    query: { dealId: requestedDealId.value },
+  });
+};
+const createProposal = async event => {
+  if (!canCreateProposal.value || saving.value) return;
+  if (hasPendingItem.value) {
+    goToCreationSection('items');
+    useAlert(t('CRM.PROPOSAL_LAYOUT.PENDING_ITEM'));
+    return;
+  }
+  const reviewDelivery = event?.submitter?.value === 'review-delivery';
+  if (requestedDealId.value && String(dealId.value) !== requestedDealId.value)
+    return;
   const context = captureContext();
   const savingDraftKey = creationDraft.key.value;
-  if (saving.value) return;
   saving.value = true;
   try {
+    const dealOverrides = {
+      ...(proposalForm.title ? { title: proposalForm.title } : {}),
+      ...(proposalForm.valid_until
+        ? { valid_until: proposalForm.valid_until }
+        : {}),
+    };
     const payload =
       origin.value === 'deal'
-        ? { deal_id: dealId.value, business_unit_id: businessUnitId.value }
+        ? {
+            deal_id: dealId.value,
+            business_unit_id: businessUnitId.value,
+            ...(creationItems.value.length
+              ? { items: creationItems.value }
+              : {}),
+            ...(Object.keys(dealOverrides).length
+              ? { proposal: dealOverrides }
+              : {}),
+          }
         : {
             company_id: companyId.value,
             contact_id: contactId.value,
@@ -521,6 +662,7 @@ const createProposal = async () => {
     await refresh();
     if (!currentContext(context)) return;
     if (!(await openProposal(data))) return;
+    if (reviewDelivery) await openDeliveryReview();
     useAlert(
       origin.value === 'deal'
         ? 'Proposta criada com os dados do negócio.'
@@ -538,12 +680,30 @@ const createProposal = async () => {
 };
 
 const addCreationItem = () => {
-  if (!itemForm.product_id) return;
+  if (!itemForm.product_id || saving.value) return;
+  const quantity = Number(itemForm.quantity);
+  let unitPrice;
+  let discount;
+  try {
+    unitPrice = centsFromInput(itemForm.unit_price);
+    discount = centsFromInput(itemForm.discount);
+  } catch {
+    useAlert(t('CRM.SALES_FLOW.INVALID_PRODUCT'));
+    return;
+  }
+  if (
+    !Number.isFinite(quantity) ||
+    quantity <= 0 ||
+    discount > unitPrice * quantity
+  ) {
+    useAlert(t('CRM.SALES_FLOW.INVALID_PRODUCT'));
+    return;
+  }
   creationItems.value.push({
     product_id: itemForm.product_id,
-    quantity: Number(itemForm.quantity || 1),
-    unit_price_cents: centsFromInput(itemForm.unit_price),
-    discount_cents: centsFromInput(itemForm.discount),
+    quantity,
+    unit_price_cents: unitPrice,
+    discount_cents: discount,
     commercial_gratuity: itemForm.commercial_gratuity,
   });
   Object.assign(itemForm, {
@@ -761,18 +921,10 @@ const publicProposalUrl = proposal =>
     ? `${window.location.origin}${proposal.public_path}`
     : '');
 
-const previewProposal = () => {
-  if (loadingDetails.value) return;
-  const url = publicProposalUrl(selectedProposal.value);
-  if (url)
-    window.open(
-      `${url}${url.includes('?') ? '&' : '?'}preview=1`,
-      '_blank',
-      'noopener'
-    );
-};
-
-const downloadPdf = async (proposal = selectedProposal.value) => {
+const downloadPdf = async (
+  proposal = selectedProposal.value,
+  preview = false
+) => {
   const context = captureContext();
   if (
     !proposal ||
@@ -794,6 +946,12 @@ const downloadPdf = async (proposal = selectedProposal.value) => {
     const { data } = await proposalsAPI.pdf(proposal.id);
     if (!currentContext(context)) return;
     const url = URL.createObjectURL(data);
+    if (preview) {
+      closePdfPreview();
+      pdfPreviewUrl.value = url;
+      await openDeliveryReview();
+      return;
+    }
     const link = document.createElement('a');
     link.href = url;
     link.download = `proposta-${proposal.id}-v${proposal.version_number || 1}.pdf`;
@@ -811,6 +969,21 @@ const downloadPdf = async (proposal = selectedProposal.value) => {
   } finally {
     if (currentContext(context)) pdfLoading.value = false;
   }
+};
+
+const previewProposal = () => {
+  if (loadingDetails.value) return;
+  if (!selectedProposal.value?.sent_at) {
+    downloadPdf(selectedProposal.value, true);
+    return;
+  }
+  const url = publicProposalUrl(selectedProposal.value);
+  if (url)
+    window.open(
+      `${url}${url.includes('?') ? '&' : '?'}preview=1`,
+      '_blank',
+      'noopener'
+    );
 };
 
 const copyPublicLink = async () => {
@@ -944,8 +1117,9 @@ const sendProposal = async channel => {
     return;
   sendingChannel.value = channel;
   try {
-    const saved = await persistCommercialData(false);
-    if (!saved || !currentContext(context)) return;
+    if (hasUnsavedChanges.value && !(await persistCommercialData(false)))
+      return;
+    if (!currentContext(context)) return;
     const { data } = await proposalsAPI.sendProposal(
       selectedProposal.value.id,
       channel
@@ -1015,6 +1189,7 @@ const previewFromRow = async proposal => {
   if (await openProposal(proposal)) previewProposal();
 };
 const closeCreationForm = () => {
+  if (saving.value || showContactForm.value) return;
   viewGeneration += 1;
   showForm.value = false;
   resetWorking();
@@ -1056,6 +1231,7 @@ watch(
   { flush: 'sync' }
 );
 onBeforeUnmount(() => {
+  closePdfPreview();
   disposed = true;
   listGeneration += 1;
   clearAuthorityView();
@@ -1235,256 +1411,584 @@ onBeforeUnmount(() => {
       </table>
     </div>
 
-    <div
-      v-if="showForm"
-      class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4"
-      @click.self="closeCreationForm"
-      @keydown.esc="closeCreationForm"
-    >
-      <form
-        class="max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-xl bg-n-solid-2 p-6 shadow-xl"
-        @submit.prevent="createProposal"
+    <Teleport to="body">
+      <div
+        v-if="showForm"
+        :class="crmControlClasses"
+        class="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/55 p-3 sm:p-6"
+        @click.self="closeCreationForm"
+        @keydown.esc="closeCreationForm"
       >
-        <div class="flex items-center justify-between gap-3">
-          <h3 class="text-lg font-bold text-n-slate-12">Criar proposta</h3>
-          <button
-            type="button"
-            class="rounded-lg p-2"
-            :aria-label="t('CRM.CREATION.CLOSE')"
-            :disabled="saving"
-            @click="closeCreationForm"
+        <form
+          ref="creationDialog"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="new-proposal-title"
+          class="flex max-h-[94dvh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-n-blue-5 bg-n-solid-2 shadow-2xl"
+          @submit.prevent="createProposal"
+        >
+          <header
+            class="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-n-blue-5 bg-gradient-to-r from-n-blue-4 to-n-solid-2 p-4 sm:px-6"
           >
-            <i class="i-lucide-x size-5" />
-          </button>
-        </div>
-        <fieldset class="mt-4 flex flex-wrap gap-3">
-          <legend class="mb-2 text-sm font-semibold">
-            {{ t('CRM.CREATION.ORIGIN') }}
-          </legend>
-          <label
-            ><input v-model="origin" type="radio" value="deal" />
-            {{ t('CRM.CREATION.FROM_DEAL') }}</label
-          >
-          <label v-if="hasCustomerMaster"
-            ><input v-model="origin" type="radio" value="customer" />
-            {{ t('CRM.CREATION.FROM_CUSTOMER') }}</label
-          >
-        </fieldset>
-        <label
-          v-if="origin === 'deal'"
-          class="mt-5 block text-sm font-medium text-n-slate-11"
-          >Negócio
-          <select
-            v-model="dealId"
-            required
-            class="mt-1 w-full rounded-lg border border-n-weak px-3 py-2"
-          >
-            <option disabled value="">Selecione</option>
-            <option v-for="deal in deals" :key="deal.id" :value="deal.id">
-              {{ deal.title
-              }}{{ deal.contact?.name ? ' — ' + deal.contact.name : '' }}
-            </option>
-          </select>
-        </label>
-        <template v-if="operatingUnits.length">
-          <label class="mt-4 block text-sm"
-            >{{ t('CRM.CREATION.UNIT') }}
-            <select
-              v-model="businessUnitId"
-              required
-              class="mt-1 w-full rounded-lg border border-n-weak px-3 py-2"
-            >
-              <option value="">Selecione</option>
-              <option
-                v-for="unit in operatingUnits"
-                :key="unit.id"
-                :value="unit.id"
-              >
-                {{ unit.name }}
-              </option>
-            </select>
-          </label>
-        </template>
-        <div v-if="origin === 'customer'" class="mt-4 space-y-4">
-          <div>
-            <span class="text-sm font-semibold">{{
-              t('CRM.CREATION.CUSTOMER')
-            }}</span
-            ><CompanyPicker v-model="companyId" />
-          </div>
-          <div>
-            <span class="text-sm font-semibold">{{
-              t('CRM.CREATION.CONTACT')
-            }}</span
-            ><ContactPicker v-model="contactId" :company-id="companyId" />
-            <button
-              type="button"
-              class="mt-2 rounded-lg border border-n-weak px-3 py-2"
-              @click="showContactForm = true"
-            >
-              {{ t('CRM.CREATION.NEW_CONTACT') }}
-            </button>
-          </div>
-          <label class="block"
-            >{{ t('CRM.CREATION.TITLE')
-            }}<input
-              v-model="proposalForm.title"
-              class="mt-1 w-full rounded-lg border border-n-weak px-3 py-2"
-          /></label>
-          <fieldset class="space-y-2">
-            <legend class="text-sm font-semibold">
-              {{ t('CRM.CREATION.PRODUCTS') }}
-            </legend>
-            <select
-              v-model="itemForm.product_id"
-              class="w-full rounded-lg border border-n-weak px-3 py-2"
-              @change="selectProduct"
-            >
-              <option value="">Selecione produto</option>
-              <option
-                v-for="product in products"
-                :key="product.id"
-                :value="product.id"
-              >
-                {{ product.name }}
-              </option>
-            </select>
-            <div class="grid grid-cols-2 gap-2">
-              <label
-                >Quantidade<input
-                  v-model="itemForm.quantity"
-                  type="number"
-                  min="0.01"
-                  step="0.01"
-                  class="w-full rounded-lg border border-n-weak px-3 py-2"
-              /></label>
-              <label
-                >{{ t('CRM.CREATION.UNIT_PRICE')
-                }}<input
-                  v-model="itemForm.unit_price"
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  class="w-full rounded-lg border border-n-weak px-3 py-2"
-              /></label>
-              <label
-                >{{ t('CRM.CREATION.ITEM_DISCOUNT')
-                }}<input
-                  v-model="itemForm.discount"
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  class="w-full rounded-lg border border-n-weak px-3 py-2"
-              /></label>
-            </div>
-            <button
-              type="button"
-              class="rounded-lg border border-n-weak px-3 py-2"
-              @click="addCreationItem"
-            >
-              {{ t('CRM.CREATION.ADD_ITEM') }}
-            </button>
-            <CommercialGratuityFields v-model="itemForm.commercial_gratuity" />
-            <div
-              v-for="(item, index) in creationItems"
-              :key="index"
-              class="flex items-center justify-between gap-2 text-sm"
-            >
+            <div class="flex min-w-0 items-center gap-3">
               <span
-                >{{
-                  products.find(
-                    product => String(product.id) === String(item.product_id)
-                  )?.name
-                }}
-                · {{ item.quantity }} ×
-                {{ moneyInput(item.unit_price_cents) }}</span
+                class="grid size-10 shrink-0 place-items-center rounded-xl bg-n-blue-5 text-n-blue-11"
+                aria-hidden="true"
               >
-              <button
-                type="button"
-                class="rounded-lg p-2"
-                :aria-label="t('CRM.CREATION.DISCARD')"
-                @click="creationItems.splice(index, 1)"
-              >
-                <i class="i-lucide-trash-2 size-4" />
-              </button>
+                <i class="i-lucide-file-text size-5" />
+              </span>
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <h3
+                    id="new-proposal-title"
+                    class="text-lg font-bold text-n-slate-12"
+                  >
+                    {{ t('CRM.PROPOSAL_LAYOUT.TITLE') }}
+                  </h3>
+                  <span
+                    class="rounded-full bg-n-solid-2 px-2 py-0.5 text-xs font-semibold text-n-blue-11"
+                    >{{ t('CRM.PROPOSAL_LAYOUT.DRAFT') }}</span
+                  >
+                </div>
+                <p class="text-sm text-n-slate-11">
+                  {{ t('CRM.PROPOSAL_LAYOUT.DESCRIPTION') }}
+                </p>
+              </div>
             </div>
-          </fieldset>
-          <label class="block"
-            >Desconto geral<input
-              v-model="proposalDiscount"
-              type="number"
-              min="0"
-              step="0.01"
-              class="mt-1 w-full rounded-lg border border-n-weak px-3 py-2"
-          /></label>
-          <label class="block"
-            >Condição dos valores únicos<select
-              v-model="proposalForm.payment_condition"
-              class="mt-1 w-full rounded-lg border border-n-weak px-3 py-2"
+            <button
+              type="button"
+              class="rounded-lg p-2 text-n-slate-11 hover:bg-n-alpha-2"
+              :aria-label="t('CRM.CREATION.CLOSE')"
+              :disabled="saving"
+              @click="closeCreationForm"
             >
-              <option value="cash">À vista</option>
-              <option value="installments">Parcelas</option>
-              <option value="down_payment_installments">
-                Entrada + parcelas
-              </option>
-            </select></label
+              <i class="i-lucide-x size-5" aria-hidden="true" />
+            </button>
+          </header>
+          <nav
+            class="flex shrink-0 gap-2 overflow-x-auto border-b border-n-weak px-3 pt-2 sm:px-5"
+            :aria-label="t('CRM.PROPOSAL_LAYOUT.TITLE')"
           >
-          <template v-if="proposalForm.payment_condition !== 'cash'">
-            <label class="block"
-              >Parcelas dos valores únicos<input
-                v-model="proposalForm.installments_count"
-                type="number"
-                min="1"
-                max="120"
-                class="mt-1 w-full rounded-lg border border-n-weak px-3 py-2"
-            /></label>
-          </template>
-          <label
-            v-if="
-              proposalForm.payment_condition === 'down_payment_installments'
-            "
-            class="block"
-            >Entrada<input
-              v-model="proposalForm.down_payment"
-              type="number"
-              min="0"
-              step="0.01"
-              class="mt-1 w-full rounded-lg border border-n-weak px-3 py-2"
-          /></label>
-          <label class="block"
-            >{{ t('CRM.CREATION.NOTES')
-            }}<textarea
-              v-model="proposalForm.commercial_notes"
-              class="mt-1 w-full rounded-lg border border-n-weak px-3 py-2"
-            />
-          </label>
-        </div>
-        <div class="mt-6 flex justify-end gap-3">
-          <button
-            type="button"
-            class="mr-auto rounded-lg border border-n-weak px-3 py-2"
-            :disabled="saving"
-            @click="creationDraft.discard"
+            <button
+              v-for="[key, label, icon] in creationSections"
+              :key="key"
+              type="button"
+              :aria-current="creationSection === key ? 'location' : undefined"
+              class="inline-flex shrink-0 items-center gap-2 rounded-t-lg border-b-2 px-3 py-2 text-sm font-semibold"
+              :class="
+                creationSection === key
+                  ? 'border-n-brand bg-n-blue-3 text-n-blue-11'
+                  : 'border-transparent text-n-slate-11'
+              "
+              @click="goToCreationSection(key)"
+            >
+              <i :class="icon" class="size-4" aria-hidden="true" />
+              {{ t('CRM.PROPOSAL_LAYOUT.' + label) }}
+            </button>
+          </nav>
+          <div
+            class="min-h-0 flex-1 space-y-4 overflow-y-auto bg-n-blue-1 p-4 sm:px-6"
           >
-            {{ t('CRM.CREATION.DISCARD') }}
-          </button>
-          <button
-            type="button"
-            class="rounded-lg border border-n-weak px-4 py-2"
-            @click="closeCreationForm"
+            <section
+              id="new-proposal-client"
+              class="space-y-3 rounded-xl border border-n-weak bg-n-solid-2 p-4"
+            >
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h4 class="font-bold">{{ t('CRM.PROPOSAL_LAYOUT.CLIENT') }}</h4>
+                <button
+                  v-if="requestedDealId"
+                  type="button"
+                  :disabled="saving"
+                  class="inline-flex items-center gap-2 text-sm font-semibold text-n-blue-11 hover:underline"
+                  @click="returnToDeal"
+                >
+                  <i class="i-lucide-arrow-left size-4" aria-hidden="true" />{{
+                    t('CRM.SALES_FLOW.RESTORE_DEAL')
+                  }}
+                </button>
+              </div>
+              <p
+                v-if="requestedDealId && !dealId"
+                role="alert"
+                class="rounded-lg bg-n-amber-3 p-3 text-sm text-n-amber-11"
+              >
+                {{ t('CRM.SALES_FLOW.NO_SELECTED_DEAL') }}
+              </p>
+              <fieldset
+                v-if="!requestedDealId"
+                class="flex flex-wrap gap-4 text-sm"
+              >
+                <legend class="mb-2 font-semibold">
+                  {{ t('CRM.CREATION.ORIGIN') }}
+                </legend>
+                <label class="inline-flex items-center gap-2"
+                  ><input v-model="origin" type="radio" value="deal" />
+                  {{ t('CRM.CREATION.FROM_DEAL') }}</label
+                >
+                <label
+                  v-if="hasCustomerMaster"
+                  class="inline-flex items-center gap-2"
+                  ><input v-model="origin" type="radio" value="customer" />
+                  {{ t('CRM.CREATION.FROM_CUSTOMER') }}</label
+                >
+              </fieldset>
+              <div class="grid gap-3 sm:grid-cols-2">
+                <label
+                  v-if="origin === 'deal'"
+                  class="block text-sm font-medium"
+                >
+                  {{ t('CRM.NAV.DEALS') }}
+                  <select
+                    v-model="dealId"
+                    :disabled="!!requestedDealId"
+                    required
+                    class="mt-1 w-full rounded-lg border border-n-weak bg-n-solid-1 px-3 py-2"
+                  >
+                    <option disabled value="">
+                      {{ t('CRM.PROPOSAL_LAYOUT.SELECT') }}
+                    </option>
+                    <option
+                      v-for="deal in deals"
+                      :key="deal.id"
+                      :value="deal.id"
+                    >
+                      {{ deal.title
+                      }}{{
+                        deal.contact?.name ? ' — ' + deal.contact.name : ''
+                      }}
+                    </option>
+                  </select>
+                </label>
+                <label
+                  v-if="operatingUnits.length"
+                  class="block text-sm font-medium"
+                >
+                  {{ t('CRM.CREATION.UNIT') }}
+                  <select
+                    v-model="businessUnitId"
+                    required
+                    class="mt-1 w-full rounded-lg border border-n-weak bg-n-solid-1 px-3 py-2"
+                  >
+                    <option value="">
+                      {{ t('CRM.PROPOSAL_LAYOUT.SELECT') }}
+                    </option>
+                    <option
+                      v-for="unit in operatingUnits"
+                      :key="unit.id"
+                      :value="unit.id"
+                    >
+                      {{ unit.name }}
+                    </option>
+                  </select>
+                </label>
+                <template v-if="origin === 'customer'">
+                  <div>
+                    <p class="mb-1 text-sm font-semibold">
+                      {{ t('CRM.CREATION.CUSTOMER') }}
+                    </p>
+                    <CompanyPicker
+                      v-model="companyId"
+                      hide-search-when-selected
+                    />
+                  </div>
+                  <div>
+                    <div
+                      class="mb-1 flex flex-wrap items-center justify-between gap-2 text-sm font-semibold"
+                    >
+                      <span>{{ t('CRM.CREATION.CONTACT') }}</span>
+                      <button
+                        type="button"
+                        class="text-n-blue-11 hover:underline"
+                        @click="showContactForm = true"
+                      >
+                        {{ t('CRM.CREATION.NEW_CONTACT') }}
+                      </button>
+                    </div>
+                    <ContactPicker
+                      v-model="contactId"
+                      :company-id="companyId"
+                    />
+                  </div>
+                </template>
+                <template v-else-if="creationDeal">
+                  <div class="rounded-lg bg-n-blue-2 px-3 py-2 text-sm">
+                    <p class="text-xs text-n-slate-11">
+                      {{ t('CRM.CREATION.CUSTOMER') }}
+                    </p>
+                    <p class="font-semibold">
+                      {{ creationDeal.company_name || '—' }}
+                    </p>
+                  </div>
+                  <div class="rounded-lg bg-n-blue-2 px-3 py-2 text-sm">
+                    <p class="text-xs text-n-slate-11">
+                      {{ t('CRM.CREATION.CONTACT') }}
+                    </p>
+                    <p class="font-semibold">
+                      {{ creationDeal.contact?.name || '—' }}
+                    </p>
+                  </div>
+                </template>
+                <label class="block text-sm font-medium sm:col-span-2">
+                  {{ t('CRM.CREATION.TITLE') }}
+                  <input
+                    v-model.trim="proposalForm.title"
+                    :placeholder="creationDeal?.title"
+                    class="mt-1 w-full rounded-lg border border-n-weak bg-n-solid-1 px-3 py-2"
+                  />
+                </label>
+              </div>
+            </section>
+
+            <div
+              class="grid items-start gap-4 lg:grid-cols-[2fr_minmax(14rem,1fr)]"
+            >
+              <section
+                id="new-proposal-items"
+                class="min-w-0 overflow-hidden rounded-xl border border-n-weak bg-n-solid-2"
+              >
+                <h4
+                  class="border-b border-n-blue-5 bg-n-blue-3 px-4 py-3 font-bold"
+                >
+                  {{ t('CRM.PROPOSAL_LAYOUT.ITEMS') }}
+                </h4>
+                <div class="space-y-3 p-4">
+                  <p v-if="origin === 'deal'" class="text-sm text-n-slate-11">
+                    {{ t('CRM.PROPOSAL_LAYOUT.DEAL_ITEMS') }}
+                  </p>
+                  <fieldset
+                    v-if="products.length"
+                    :disabled="saving"
+                    class="min-w-0 space-y-3"
+                  >
+                    <div
+                      class="grid gap-2 sm:grid-cols-[minmax(9rem,2fr)_repeat(3,minmax(5rem,1fr))]"
+                    >
+                      <label class="text-xs font-medium">
+                        <span id="proposal-catalog-product-label">
+                          {{ t('CRM.CREATION.PRODUCTS') }}
+                        </span>
+                        <select
+                          v-model="itemForm.product_id"
+                          name="proposal-catalog-product"
+                          aria-labelledby="proposal-catalog-product-label"
+                          class="mt-1 w-full rounded-lg border border-n-weak bg-n-solid-1 p-2"
+                          @change="selectProduct"
+                        >
+                          <option value="">
+                            {{ t('CRM.PROPOSAL_LAYOUT.SELECT') }}
+                          </option>
+                          <option
+                            v-for="product in products"
+                            :key="product.id"
+                            :value="product.id"
+                          >
+                            {{ product.name }}
+                          </option>
+                        </select>
+                      </label>
+                      <label class="text-xs font-medium"
+                        >{{ t('CRM.SALES_FLOW.QUANTITY')
+                        }}<input
+                          v-model="itemForm.quantity"
+                          name="proposal-item-quantity"
+                          type="number"
+                          min="0.01"
+                          step="0.01"
+                          class="mt-1 w-full rounded-lg border border-n-weak p-2"
+                      /></label>
+                      <label class="text-xs font-medium"
+                        >{{ t('CRM.CREATION.UNIT_PRICE')
+                        }}<input
+                          v-model="itemForm.unit_price"
+                          type="number"
+                          min="0"
+                          step="0.01"
+                          class="mt-1 w-full rounded-lg border border-n-weak p-2"
+                      /></label>
+                      <label class="text-xs font-medium"
+                        >{{ t('CRM.CREATION.ITEM_DISCOUNT')
+                        }}<input
+                          v-model="itemForm.discount"
+                          type="number"
+                          min="0"
+                          step="0.01"
+                          class="mt-1 w-full rounded-lg border border-n-weak p-2"
+                      /></label>
+                    </div>
+                    <CommercialGratuityFields
+                      v-model="itemForm.commercial_gratuity"
+                    />
+                    <button
+                      type="button"
+                      :disabled="!itemForm.product_id"
+                      class="rounded-lg border border-n-blue-6 px-3 py-2 text-sm font-semibold text-n-blue-11"
+                      @click="addCreationItem"
+                    >
+                      {{ t('CRM.CREATION.ADD_ITEM') }}
+                    </button>
+                  </fieldset>
+                  <p v-else class="text-sm text-n-slate-11">
+                    {{ t('CRM.PROPOSAL_LAYOUT.NO_CATALOG') }}
+                  </p>
+                  <div
+                    v-if="draftItems.length"
+                    class="overflow-x-auto rounded-lg border border-n-weak"
+                  >
+                    <table class="w-full min-w-[400px] text-left text-sm">
+                      <thead class="bg-n-blue-2 text-xs">
+                        <tr>
+                          <th class="px-3 py-2">
+                            {{ t('CRM.CREATION.PRODUCTS') }}
+                          </th>
+                          <th class="px-3 py-2 text-right">
+                            {{ t('CRM.SALES_FLOW.QUANTITY') }}
+                          </th>
+                          <th class="px-3 py-2 text-right">
+                            {{ t('CRM.CREATION.UNIT_PRICE') }}
+                          </th>
+                          <th class="px-3 py-2 text-right">
+                            {{ t('CRM.CREATION.ITEM_DISCOUNT') }}
+                          </th>
+                          <th class="px-3 py-2 text-right">
+                            {{ t('CRM.PROPOSAL_LAYOUT.ITEM_TOTAL') }}
+                          </th>
+                          <th scope="col" class="sr-only">
+                            {{ t('CRM.HOMOLOGATION.ACTIONS') }}
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody class="divide-y divide-n-weak">
+                        <tr
+                          v-for="(item, index) in draftItems"
+                          :key="
+                            index < inheritedItems.length
+                              ? `inherited-${item.id || index}`
+                              : `added-${index}`
+                          "
+                        >
+                          <td class="px-3 py-2 font-medium">
+                            {{
+                              item.product?.name ||
+                              products.find(
+                                product =>
+                                  String(product.id) === String(item.product_id)
+                              )?.name ||
+                              '—'
+                            }}
+                            <span
+                              v-if="index < inheritedItems.length"
+                              class="block text-xs font-normal text-n-slate-11"
+                              >{{
+                                t('CRM.PROPOSAL_LAYOUT.INHERITED_ITEM')
+                              }}</span
+                            >
+                          </td>
+                          <td class="px-3 py-2 text-right tabular-nums">
+                            {{ item.quantity }}
+                          </td>
+                          <td class="px-3 py-2 text-right">
+                            <CrmValueDisplay
+                              :cents="Number(item.unit_price_cents || 0)"
+                            />
+                          </td>
+                          <td class="px-3 py-2 text-right">
+                            <CrmValueDisplay
+                              :cents="Number(item.discount_cents || 0)"
+                            />
+                          </td>
+                          <td class="px-3 py-2 text-right">
+                            <CrmValueDisplay :cents="draftItemTotal(item)" />
+                          </td>
+                          <td class="p-2 text-right">
+                            <button
+                              v-if="index >= inheritedItems.length"
+                              type="button"
+                              :disabled="saving"
+                              class="rounded-lg p-1.5 text-n-ruby-11"
+                              :aria-label="t('CRM.CREATION.DISCARD')"
+                              @click="
+                                creationItems.splice(
+                                  index - inheritedItems.length,
+                                  1
+                                )
+                              "
+                            >
+                              <i class="i-lucide-trash-2 size-4" />
+                            </button>
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                  <p
+                    v-else
+                    class="rounded-lg bg-n-blue-2 p-3 text-sm text-n-slate-11"
+                  >
+                    {{ t('CRM.PROPOSAL_LAYOUT.NO_ITEMS') }}
+                  </p>
+                </div>
+              </section>
+              <aside
+                class="overflow-hidden rounded-xl border border-n-weak bg-n-solid-2"
+              >
+                <h4
+                  class="flex items-center gap-2 border-b border-n-blue-5 bg-n-blue-3 px-4 py-3 font-bold"
+                >
+                  <i
+                    class="i-lucide-coins size-4 text-n-blue-11"
+                    aria-hidden="true"
+                  />{{ t('CRM.PROPOSAL_LAYOUT.SUMMARY') }}
+                </h4>
+                <div class="space-y-3 p-4 text-sm">
+                  <div
+                    class="flex items-center justify-between gap-2 rounded-lg bg-n-teal-3 p-3 font-semibold text-n-teal-11"
+                  >
+                    <span>{{ t('CRM.PROPOSAL_LAYOUT.ITEM_TOTAL') }}</span
+                    ><CrmValueDisplay :cents="draftItemsTotal" />
+                  </div>
+                  <p class="text-xs text-n-slate-11">
+                    {{ t('CRM.PROPOSAL_LAYOUT.FINANCIAL_HINT') }}
+                  </p>
+                  <label class="block text-xs font-medium"
+                    >{{ t('CRM.PROPOSAL_LAYOUT.VALID_UNTIL')
+                    }}<input
+                      v-model="proposalForm.valid_until"
+                      type="date"
+                      class="mt-1 w-full rounded-lg border border-n-weak bg-n-solid-1 p-2"
+                  /></label>
+                </div>
+              </aside>
+            </div>
+
+            <section
+              id="new-proposal-terms"
+              class="space-y-3 rounded-xl border border-n-weak bg-n-solid-2 p-4"
+            >
+              <h4 class="font-bold">{{ t('CRM.PROPOSAL_LAYOUT.TERMS') }}</h4>
+              <template v-if="origin === 'customer'">
+                <div class="grid gap-3 sm:grid-cols-2">
+                  <label class="block text-sm"
+                    >{{ t('CRM.PROPOSAL_LAYOUT.GLOBAL_DISCOUNT')
+                    }}<input
+                      v-model="proposalDiscount"
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      class="mt-1 w-full rounded-lg border border-n-weak px-3 py-2"
+                  /></label>
+                  <label class="block text-sm"
+                    >{{ t('CRM.PROPOSAL_LAYOUT.PAYMENT_TERMS') }}
+                    <select
+                      v-model="proposalForm.payment_condition"
+                      name="proposal-payment-condition"
+                      class="mt-1 w-full rounded-lg border border-n-weak px-3 py-2"
+                    >
+                      <option value="cash">
+                        {{ t('CRM.PROPOSAL_LAYOUT.CASH') }}
+                      </option>
+                      <option value="installments">
+                        {{ t('CRM.PROPOSAL_LAYOUT.INSTALLMENTS') }}
+                      </option>
+                      <option value="down_payment_installments">
+                        {{ t('CRM.PROPOSAL_LAYOUT.WITH_DOWN_PAYMENT') }}
+                      </option>
+                    </select>
+                  </label>
+                  <label
+                    v-if="proposalForm.payment_condition !== 'cash'"
+                    class="block text-sm"
+                    >{{ t('CRM.PROPOSAL_LAYOUT.INSTALLMENT_COUNT')
+                    }}<input
+                      v-model="proposalForm.installments_count"
+                      name="proposal-installments-count"
+                      type="number"
+                      min="1"
+                      max="120"
+                      class="mt-1 w-full rounded-lg border border-n-weak px-3 py-2"
+                  /></label>
+                  <label
+                    v-if="
+                      proposalForm.payment_condition ===
+                      'down_payment_installments'
+                    "
+                    class="block text-sm"
+                    >{{ t('CRM.PROPOSAL_LAYOUT.DOWN_PAYMENT')
+                    }}<input
+                      v-model="proposalForm.down_payment"
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      class="mt-1 w-full rounded-lg border border-n-weak px-3 py-2"
+                  /></label>
+                </div>
+                <label class="block text-sm"
+                  >{{ t('CRM.CREATION.NOTES')
+                  }}<textarea
+                    v-model="proposalForm.commercial_notes"
+                    class="mt-1 w-full rounded-lg border border-n-weak px-3 py-2"
+                  />
+                </label>
+              </template>
+              <p v-else class="text-sm text-n-slate-11">
+                {{ t('CRM.PROPOSAL_LAYOUT.AFTER_DRAFT') }}
+              </p>
+            </section>
+            <section
+              id="new-proposal-delivery"
+              class="space-y-2 rounded-xl border border-n-blue-5 bg-n-blue-2 p-4"
+            >
+              <h4 class="flex items-center gap-2 font-bold">
+                <i
+                  class="i-lucide-send size-4 text-n-blue-11"
+                  aria-hidden="true"
+                />{{ t('CRM.PROPOSAL_LAYOUT.DELIVERY') }}
+              </h4>
+              <p class="text-sm text-n-slate-11">
+                {{ t('CRM.PROPOSAL_LAYOUT.DELIVERY_DRAFT_HINT') }}
+              </p>
+            </section>
+          </div>
+          <footer
+            class="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-n-blue-5 bg-n-solid-2 px-4 py-3 sm:px-6"
           >
-            Cancelar</button
-          ><button
-            :disabled="
-              saving || (origin === 'customer' && !companyId && !contactId)
-            "
-            class="rounded-lg bg-n-brand px-4 py-2 font-semibold text-white disabled:opacity-50"
-          >
-            Criar proposta
-          </button>
-        </div>
-      </form>
-    </div>
+            <button
+              type="button"
+              class="mr-auto rounded-lg px-3 py-2 text-sm text-n-slate-11 hover:bg-n-alpha-2"
+              :disabled="saving"
+              @click="creationDraft.discard"
+            >
+              {{ t('CRM.CREATION.DISCARD') }}
+            </button>
+            <button
+              type="button"
+              class="rounded-lg border border-n-weak px-4 py-2 text-sm"
+              :disabled="saving"
+              @click="closeCreationForm"
+            >
+              {{ t('CRM.CANCEL') }}
+            </button>
+            <button
+              type="submit"
+              :disabled="saving || !canCreateProposal"
+              class="inline-flex items-center gap-2 rounded-lg border border-n-blue-6 px-4 py-2 text-sm font-semibold text-n-blue-11 disabled:opacity-50"
+            >
+              <i class="i-lucide-save size-4" aria-hidden="true" />{{
+                t('CRM.PROPOSAL_LAYOUT.SAVE_DRAFT')
+              }}
+            </button>
+            <button
+              type="submit"
+              value="review-delivery"
+              :disabled="saving || !canCreateProposal"
+              class="inline-flex items-center gap-2 rounded-lg bg-n-brand px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+            >
+              <i class="i-lucide-send size-4" aria-hidden="true" />
+              {{ t('CRM.PROPOSAL_LAYOUT.SAVE_AND_REVIEW') }}
+            </button>
+          </footer>
+        </form>
+      </div>
+    </Teleport>
 
     <dialog
       v-if="selectedProposal"
@@ -1592,55 +2096,12 @@ onBeforeUnmount(() => {
               </button>
               <button
                 type="button"
-                class="rounded-xl bg-[#16a765] px-3 py-2 text-sm font-semibold text-white shadow-sm disabled:opacity-50"
-                :disabled="
-                  Boolean(sendingChannel) ||
-                  loadingDetails ||
-                  selectedProposal.status === 'accepted' ||
-                  selectedProposal.status === 'canceled'
-                "
-                @click="sendProposal('whatsapp')"
-              >
-                <i class="i-lucide-message-circle mr-1" />
-                {{
-                  sendingChannel === 'whatsapp'
-                    ? 'Enviando…'
-                    : 'Enviar WhatsApp'
-                }}
-              </button>
-              <ProposalRecipientDelivery
-                :key="`${identity}:${selectedProposal.id}`"
-                :proposal-id="selectedProposal.id"
-                :public-url="publicProposalUrl(selectedProposal)"
-                :disabled="
-                  Boolean(sendingChannel) ||
-                  loadingDetails ||
-                  Boolean(actionWorking) ||
-                  saving ||
-                  itemSaving ||
-                  loadingDetails ||
-                  hasUnsavedChanges ||
-                  hasPendingItem ||
-                  itemUpdateFailed ||
-                  ['accepted', 'canceled', 'rejected', 'expired'].includes(
-                    selectedProposal.status
-                  )
-                "
-                @submitted="recipientDeliverySubmitted"
-              />
-              <button
-                type="button"
                 class="rounded-xl bg-n-brand px-3 py-2 text-sm font-semibold text-white shadow-sm disabled:opacity-50"
-                :disabled="
-                  Boolean(sendingChannel) ||
-                  loadingDetails ||
-                  selectedProposal.status === 'accepted' ||
-                  selectedProposal.status === 'canceled'
-                "
-                @click="sendProposal('email')"
+                :disabled="loadingDetails"
+                @click="openDeliveryReview"
               >
-                <i class="i-lucide-mail mr-1" />
-                {{ sendingChannel === 'email' ? 'Enviando…' : 'Enviar e-mail' }}
+                <i class="i-lucide-send mr-1" aria-hidden="true" />
+                {{ t('CRM.PROPOSAL_LAYOUT.DELIVERY') }}
               </button>
               <button
                 v-if="selectedProposal.status === 'accepted'"
@@ -1711,6 +2172,127 @@ onBeforeUnmount(() => {
           class="m-6 rounded-2xl border border-n-weak bg-n-solid-2 p-8 text-center text-n-slate-10 shadow-sm"
         >
           Carregando proposta…
+        </div>
+        <div
+          v-else-if="reviewingDelivery"
+          class="min-h-0 flex-1 overflow-auto p-5"
+        >
+          <section
+            aria-labelledby="proposal-delivery-heading"
+            class="overflow-hidden rounded-2xl border border-n-blue-5 bg-n-solid-2 shadow-sm"
+          >
+            <div
+              class="flex flex-wrap items-start justify-between gap-3 border-b border-n-blue-5 bg-n-blue-2 px-4 py-3"
+            >
+              <div>
+                <h4
+                  id="proposal-delivery-heading"
+                  ref="deliveryHeading"
+                  tabindex="-1"
+                  class="flex items-center gap-2 font-bold text-n-slate-12"
+                >
+                  <i
+                    class="i-lucide-send size-4 text-n-blue-11"
+                    aria-hidden="true"
+                  />
+                  {{ t('CRM.PROPOSAL_LAYOUT.DELIVERY') }}
+                </h4>
+                <p class="mt-1 text-sm text-n-slate-11">
+                  {{ t('CRM.PROPOSAL_LAYOUT.DELIVERY_HINT') }}
+                </p>
+              </div>
+              <button
+                type="button"
+                class="rounded-lg px-2 py-1 text-sm font-semibold text-n-blue-11 hover:bg-n-blue-3"
+                @click="closeDeliveryReview"
+              >
+                {{ t('CRM.PROPOSAL_LAYOUT.BACK_TO_DATA') }}
+              </button>
+            </div>
+            <div class="space-y-3 p-4">
+              <p
+                v-if="!proposalHasItems"
+                class="rounded-lg bg-n-amber-2 p-3 text-sm text-n-amber-11"
+              >
+                {{ t('CRM.PROPOSAL_LAYOUT.DELIVERY_REQUIRES_ITEMS') }}
+              </p>
+              <div class="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  class="inline-flex items-center gap-2 rounded-lg border border-n-blue-6 px-3 py-2 text-sm font-semibold text-n-blue-11 disabled:opacity-50"
+                  :disabled="
+                    pdfLoading ||
+                    saving ||
+                    itemSaving ||
+                    hasUnsavedChanges ||
+                    hasPendingItem ||
+                    itemUpdateFailed
+                  "
+                  @click="downloadPdf(selectedProposal, true)"
+                >
+                  <i class="i-lucide-eye size-4" aria-hidden="true" />
+                  {{ t('CRM.PROPOSAL_LAYOUT.PDF_PREVIEW') }}
+                </button>
+                <ProposalRecipientDelivery
+                  :key="`${identity}:${selectedProposal.id}`"
+                  :proposal-id="Number(selectedProposal.id)"
+                  :public-url="publicProposalUrl(selectedProposal)"
+                  :disabled="deliveryBlocked"
+                  @submitted="recipientDeliverySubmitted"
+                />
+                <button
+                  type="button"
+                  class="rounded-lg bg-n-teal-9 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50"
+                  :disabled="deliveryBlocked"
+                  @click="sendProposal('whatsapp')"
+                >
+                  <i class="i-lucide-message-circle mr-1" aria-hidden="true" />
+                  {{
+                    sendingChannel === 'whatsapp'
+                      ? t('CRM.PROPOSAL_LAYOUT.SENDING')
+                      : t('CRM.PROPOSAL_LAYOUT.SEND_WHATSAPP')
+                  }}
+                </button>
+                <button
+                  type="button"
+                  class="rounded-lg bg-n-brand px-3 py-2 text-sm font-semibold text-white disabled:opacity-50"
+                  :disabled="deliveryBlocked"
+                  @click="sendProposal('email')"
+                >
+                  <i class="i-lucide-mail mr-1" aria-hidden="true" />
+                  {{
+                    sendingChannel === 'email'
+                      ? t('CRM.PROPOSAL_LAYOUT.SENDING')
+                      : t('CRM.PROPOSAL_LAYOUT.SEND_EMAIL')
+                  }}
+                </button>
+              </div>
+              <div
+                v-if="pdfPreviewUrl"
+                class="overflow-hidden rounded-xl border border-n-weak"
+              >
+                <div
+                  class="flex items-center justify-between bg-n-blue-2 px-3 py-2"
+                >
+                  <span class="text-sm font-semibold">{{
+                    t('CRM.PROPOSAL_LAYOUT.PDF_PREVIEW')
+                  }}</span>
+                  <button
+                    type="button"
+                    class="rounded-lg px-2 py-1 text-sm text-n-blue-11 hover:bg-n-blue-3"
+                    @click="closePdfPreview"
+                  >
+                    {{ t('CRM.CREATION.CLOSE') }}
+                  </button>
+                </div>
+                <iframe
+                  :src="pdfPreviewUrl"
+                  :title="t('CRM.PROPOSAL_LAYOUT.PDF_PREVIEW')"
+                  class="block h-[55dvh] w-full"
+                />
+              </div>
+            </div>
+          </section>
         </div>
         <div
           v-else

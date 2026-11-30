@@ -5,6 +5,10 @@
 
 - Contact Center / Chamada ativa usa os controles do softphone para a sessão SIP deste navegador. Um atendimento selecionado exige correspondência de conta, provedor e identificador da sessão. A Central de Relatórios reúne Atendimento, CRM, Service Desk e Projetos com os filtros, exportações e regras de acesso de cada módulo. Validação local com 109 testes Vue e SIP e Chrome com chamadas sintéticas, abas e diálogos. O painel de ramais é mantido no repositório separado do monitor.
 
+- [x] **Navegação e layouts do CRM — validação local em 2026-11-28:** Ordenação A–Z em Contatos usa a listagem paginada. Na última etapa do negócio, Salvar e abrir agenda grava a atividade no mesmo fluxo de criação e navega para a data selecionada. O menu agrupa todos os destinos existentes e abre diretamente Pipelines e etapas. Nova proposta, Gestão de equipe e Relacionamento/CS usam informações dos registros existentes. Validação direcionada com 166 testes Vue e seis fluxos no Chrome com dados sintéticos. CI, imagem e implantação nesta revisão estão pendentes.
+
+- [x] **Negócios e Empresa 360° — validação local em 2026-11-28:** Negócios só montava a lista e abria o carregamento do detalhe em um painel lateral. A Empresa 360° abria o formulário por navegação ao Service Desk. A tela de Negócios agora alterna Lista e Kanban no mesmo endereço, abre o mesmo detalhe e usa a mesma largura nos diálogos. A tela completa da empresa tem a ação Fechar. Na Empresa 360°, crie um chamado sintético, feche o comprovante e confirme que o painel da mesma empresa continua aberto com o contador atualizado. Cenários executados no Chrome com respostas sintéticas e 163 testes Vue direcionados aprovados. Validação na branch local. CI, imagem e implantação pendentes.
+
 - [x] **SD-SAVE-403-20261123 — implementação e validação locais:** Causa comprovada na API isolada, `IntakeRuleApplication#record_sla!` na linha 28 da base b6cfb57 exigia permissão manual para aplicar SLA publicado. Persistência compartilhada, autorização manual preservada e frontend mantém formulário após 403. 1.068 cenários Rails cobertos com revalidação dos 19 de abertura após corrigir a expectativa nativa 404; 22 concorrentes e 1.153 Vue aprovados, além de 74 verificações finais direcionadas. Sem push, merge ou deploy; homologação produtiva pendente. [Relatório](docs/jrc_consolidation/service-desk-save-403-validacao-20261123.md); [ADR0009](docs/adr/0009-sla-publicado-na-criacao-autorizada.md).
 
   Ajuste final de destinatários: fila padrão de serviço inativa não antecede o destino interno válido; destinatários exigem autenticação nativa ativa. 176 Rails e 87 Vue revalidados, incluindo 25 casos de abertura e escolhas de outras equipes/filas, padrão desabilitado, replay e negação de destinos inválidos. Sem exceções por usuário ou novas permissões.
@@ -112,3 +116,16 @@ Uma tarefa deve registrar problema, escopo, critério de aceite, evidência/arqu
 
 - [x] Integrar o assistente e as regras de Campanhas, preservando permissões e conectores do JRC. [Decisão](docs/adr/0014-campanhas-fluxo-validado-gopure.md)
 - [ ] Confirmar a regressão da candidata, a equivalência das referências remotas e a imagem publicada por digest.
+
+## Catálogo e envio de propostas no CRM — 28/11/2026
+
+- O formulário de proposta vinculada ocultava o catálogo, e a criação pela API copiava somente os itens do negócio. A proposta agora combina os itens herdados com produtos adicionais autorizados. A etapa **Revisão e envio** oferece prévia do PDF e escolha de canal a partir do rascunho salvo.
+- Aceite local com dados sintéticos: adicionar produto mantendo os itens herdados, salvar o rascunho, abrir prévia e destinatário e acionar o envio apenas pelo canal escolhido. Passaram 90 testes de frontend, 59 exemplos Rails e o fluxo simulado no Chrome. A regressão em `spec/requests/api/v1/accounts/crm/proposal_homologation_spec.rb` verifica os itens e o total persistido.
+- Escopo local, sem CI remoto, publicação, implantação ou envio real.
+
+## CRM somente layout — 30/11/2026
+
+- [x] Preparar candidata visual independente sobre `eef23c3f` e manter o checkpoint funcional `22c4203c` separado.
+- [x] Adaptar as referências e registrar os controles que a base oferece. [Mapa das 11 telas](docs/adr/crm-layout-11-telas-20261130.md)
+- [x] Verificar as telas no Chrome com transporte sintético e testar os endpoints existentes no PostgreSQL descartável.
+- [ ] Homologar a interface com o aplicativo autenticado e executar o CI antes de uma publicação autorizada.

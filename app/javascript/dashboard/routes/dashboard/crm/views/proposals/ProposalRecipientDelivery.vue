@@ -114,6 +114,7 @@ onBeforeUnmount(() => {
 <template>
   <ComposeConversation
     ref="composer"
+    native-dialog
     :initial-message="initialMessage"
     :inbox-filter="whatsappInbox"
     :submit-handler="submitDelivery"

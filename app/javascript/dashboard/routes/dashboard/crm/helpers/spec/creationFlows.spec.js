@@ -10,7 +10,7 @@ import DealsIndex from '../../views/deals/DealsIndex.vue';
 import ProposalsIndex from '../../views/proposals/ProposalsIndex.vue';
 import ContactPicker from '../../../jrcCustomers/components/ContactPicker.vue';
 import ContactCreateModal from '../../../jrcCustomers/components/ContactCreateModal.vue';
-import { draftKey, readDraft } from '../formDrafts';
+import { draftKey, readDraft, saveDraft } from '../formDrafts';
 
 vi.mock('vue-router', () => ({ useRoute: vi.fn(), useRouter: vi.fn() }));
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
@@ -22,7 +22,12 @@ vi.mock('dashboard/api/crm', () => ({
   pipelinesAPI: { list: vi.fn() },
   stagesAPI: { list: vi.fn() },
   productsAPI: { list: vi.fn() },
-  proposalsAPI: { create: vi.fn(), show: vi.fn(), creationOptions: vi.fn() },
+  proposalsAPI: {
+    create: vi.fn(),
+    show: vi.fn(),
+    creationOptions: vi.fn(),
+    sendProposal: vi.fn(),
+  },
 }));
 vi.mock('dashboard/api/contacts', () => ({ default: { get: vi.fn().mockResolvedValue({ data: { payload: [] } }) } }));
 vi.mock('dashboard/api/agents', () => ({ default: { get: vi.fn().mockResolvedValue({ data: [] }) } }));
@@ -47,7 +52,7 @@ const page = async (component, full = false, props = {}) => {
   store.commit = vi.fn();
   const wrapper = (full ? mount : shallowMount)(component, {
     props, global: { plugins: [store], stubs: {
-      Teleport: true, RouterLink: true,
+      Teleport: true, RouterLink: true, CrmListingHeader: false,
       CrmPageHeader: { template: '<header><slot /><slot name="actions" /></header>' },
     } },
   });
@@ -56,6 +61,12 @@ const page = async (component, full = false, props = {}) => {
   return wrapper;
 };
 beforeEach(() => {
+  HTMLDialogElement.prototype.showModal = vi.fn(function showModal() {
+    this.open = true;
+  });
+  HTMLDialogElement.prototype.close = vi.fn(function closeDialog() {
+    this.open = false;
+  });
   wrappers = [];
   route = { name: 'crm_deals', query: {}, params: { accountId: '1' } };
   useRoute.mockReturnValue(route);
@@ -77,19 +88,20 @@ afterEach(() => {
 
 it('DRAFT-01 restores all deal fields and selected products after closing with X', async () => {
   const wrapper = await page(DealsIndex);
-  await button(wrapper, 'Novo Negócio').trigger('click');
+  await button(wrapper, 'New deal').trigger('click');
   await flushPromises();
   await input(wrapper, 'Título do negócio').setValue('Nexora completo');
   await input(wrapper, 'Observações').setValue('Notas que devem permanecer');
   await input(wrapper, 'Probabilidade').setValue(70);
   wrapper.findComponent({ name: 'CompanyPicker' }).vm.$emit('update:modelValue', 33);
   wrapper.findComponent({ name: 'ContactPicker' }).vm.$emit('update:modelValue', 44);
+  await wrapper.get('#deal-tab-products').trigger('click');
   const productSelect = wrapper.findAll('select').find(row => row.text().includes('Selecionar produto'));
   await productSelect.setValue(12);
   await button(wrapper, '+ Adicionar').trigger('click');
   await wrapper.get('button[aria-label="Fechar"]').trigger('click');
   expect(readDraft(key('crm:new_deal')).items).toHaveLength(1);
-  await button(wrapper, 'Novo Negócio').trigger('click');
+  await button(wrapper, 'New deal').trigger('click');
   await flushPromises();
   expect(input(wrapper, 'Título do negócio').element.value).toBe('Nexora completo');
   expect(input(wrapper, 'Observações').element.value).toBe('Notas que devem permanecer');
@@ -100,16 +112,18 @@ it('DRAFT-01 restores all deal fields and selected products after closing with X
 
 it('DRAFT-02 clears only after a successful atomic save and preserves on an API failure', async () => {
   const wrapper = await page(DealsIndex);
-  await button(wrapper, 'Novo Negócio').trigger('click');
+  await button(wrapper, 'New deal').trigger('click');
   await flushPromises();
   await input(wrapper, 'Título do negócio').setValue('Não perder');
   dealsAPI.create.mockRejectedValueOnce({ response: { data: { errors: ['Falha'] } } });
+  await wrapper.get('#deal-tab-next-action').trigger('click');
   await wrapper.get('form').trigger('submit');
   await flushPromises();
   await wrapper.get('button[aria-label="Fechar"]').trigger('click');
   expect(readDraft(key('crm:new_deal')).form.title).toBe('Não perder');
-  await button(wrapper, 'Novo Negócio').trigger('click');
+  await button(wrapper, 'New deal').trigger('click');
   await flushPromises();
+  await wrapper.get('#deal-tab-next-action').trigger('click');
   await wrapper.get('form').trigger('submit');
   await flushPromises();
   expect(dealsAPI.create).toHaveBeenLastCalledWith(expect.objectContaining({
@@ -120,11 +134,11 @@ it('DRAFT-02 clears only after a successful atomic save and preserves on an API 
 
 it('DRAFT-03 discards explicitly while ESC preserves the current draft', async () => {
   const wrapper = await page(DealsIndex);
-  await button(wrapper, 'Novo Negócio').trigger('click');
+  await button(wrapper, 'New deal').trigger('click');
   await flushPromises();
   await input(wrapper, 'Título do negócio').setValue('Rascunho ESC');
   await wrapper.get('form').trigger('keydown', { key: 'Escape' });
-  await button(wrapper, 'Novo Negócio').trigger('click');
+  await button(wrapper, 'New deal').trigger('click');
   await flushPromises();
   expect(input(wrapper, 'Título do negócio').element.value).toBe('Rascunho ESC');
   await button(wrapper, 'Descartar rascunho').trigger('click');
@@ -134,7 +148,7 @@ it('DRAFT-03 discards explicitly while ESC preserves the current draft', async (
 
 it('DEAL-04 selects an inline native contact while keeping all parent deal fields', async () => {
   const wrapper = await page(DealsIndex);
-  await button(wrapper, 'Novo Negócio').trigger('click');
+  await button(wrapper, 'New deal').trigger('click');
   await flushPromises();
   await input(wrapper, 'Título do negócio').setValue('Negócio já preenchido');
   await input(wrapper, 'Observações').setValue('Escopo');
@@ -155,12 +169,12 @@ it('DRAFT-04 restores direct proposal identity, commercial conditions and discou
   wrapper.findComponent({ name: 'CompanyPicker' }).vm.$emit('update:modelValue', 33);
   wrapper.findComponent({ name: 'ContactPicker' }).vm.$emit('update:modelValue', 44);
   await input(wrapper, 'Título').setValue('Proposta recuperável');
-  await wrapper.findAll('select').find(row => row.text().includes('Selecione produto')).setValue(12);
-  await input(wrapper, 'Quantidade').setValue(2);
+  await wrapper.get('#new-proposal-items select').setValue(12);
+  await wrapper.get('[name="proposal-item-quantity"]').setValue(2);
   await input(wrapper, 'Desconto do item').setValue(5);
   await button(wrapper, 'Adicionar item').trigger('click');
-  await input(wrapper, 'Condição dos valores únicos').setValue('installments');
-  await input(wrapper, 'Parcelas dos valores únicos').setValue(4);
+  await wrapper.get('[name="proposal-payment-condition"]').setValue('installments');
+  await wrapper.get('[name="proposal-installments-count"]').setValue(4);
   await input(wrapper, 'Observações').setValue('Condição acordada');
   await wrapper.get('button[aria-label="Fechar"]').trigger('click');
   const draft = readDraft(key('crm:new_proposal'));
@@ -187,13 +201,74 @@ it('DRAFT-04 restores direct proposal identity, commercial conditions and discou
   await flushPromises();
   expect(wrapper.get('input[value="customer"]').element.checked).toBe(true);
   expect(input(wrapper, 'Título').element.value).toBe('Proposta recuperável');
-  expect(input(wrapper, 'Condição dos valores únicos').element.value).toBe(
+  expect(wrapper.get('[name="proposal-payment-condition"]').element.value).toBe(
     'installments'
   );
-  expect(input(wrapper, 'Parcelas dos valores únicos').element.value).toBe('4');
+  expect(wrapper.get('[name="proposal-installments-count"]').element.value).toBe('4');
   expect(input(wrapper, 'Observações').element.value).toBe('Condição acordada');
   expect(wrapper.findComponent({ name: 'CompanyPicker' }).props('modelValue')).toBe(33);
   expect(wrapper.findComponent({ name: 'ContactPicker' }).props('modelValue')).toBe(44);
+});
+
+it('restores catalog items for a linked deal and opens delivery review without sending the draft', async () => {
+  dealsAPI.list.mockResolvedValue({
+    data: [
+      {
+        id: 2,
+        title: 'Linked deal',
+        deal_products: [
+          {
+            id: 15,
+            product_id: 3,
+            product: { name: 'Inherited product' },
+            quantity: 1,
+            unit_price_cents: 2500,
+          },
+        ],
+      },
+    ],
+  });
+  productsAPI.list.mockResolvedValue({
+    data: [{ id: 7, name: 'Catalog product', unit_price_cents: 1000 }],
+  });
+  const proposal = {
+    id: 1,
+    title: 'Saved proposal',
+    items_count: 2,
+    items: [],
+    status: 'draft',
+  };
+  proposalsAPI.create.mockResolvedValue({ data: proposal });
+  proposalsAPI.show.mockResolvedValue({ data: proposal });
+  route.query = { new: '1', dealId: '2' };
+  const extraItem = {
+    product_id: 7,
+    quantity: 1,
+    unit_price_cents: 1000,
+    discount_cents: 0,
+  };
+  saveDraft(key('crm:new_proposal:deal:2'), { items: [extraItem] });
+  const wrapper = await page(ProposalsIndex);
+  const items = wrapper.get('#new-proposal-items');
+  expect(items.text()).toContain('Inherited product');
+  const select = items.get('[name="proposal-catalog-product"]');
+  expect(select.findAll('option').map(option => option.text())).toContain(
+    'Catalog product'
+  );
+  expect(items.get('tbody').findAll('tr')).toHaveLength(2);
+  const form = wrapper.get('form[aria-labelledby="new-proposal-title"]');
+  await form.trigger('submit', {
+    submitter: form.get('[value="review-delivery"]').element,
+  });
+  await flushPromises();
+
+  expect(proposalsAPI.create).toHaveBeenCalledWith({
+    deal_id: 2,
+    business_unit_id: null,
+    items: [extraItem],
+  });
+  expect(wrapper.get('#proposal-delivery-heading').exists()).toBe(true);
+  expect(proposalsAPI.sendProposal).not.toHaveBeenCalled();
 });
 
 it('DEAL-01/02 queries the official paginated master contacts and limits the result height', async () => {
@@ -223,20 +298,26 @@ it('DEAL-03 submits inline contact to the official master endpoint and returns i
 });
 
 
-it('opens the existing opportunity form over the current page without following its detail query', async () => {
+it('uses the current page for global creation and opens the newly created deal after saving', async () => {
   route.name = 'jrc_cockpit';
   route.query = { dealId: '999', page: '3', search: 'preservar' };
   const wrapper = await page(DealsIndex, false, { creationOnly: true });
   expect(wrapper.find('form[role="dialog"]').exists()).toBe(true);
   expect(wrapper.find('table').exists()).toBe(false);
   expect(input(wrapper, 'Título do negócio').element.value).toBe('');
+  expect(useRouter().push).not.toHaveBeenCalled();
   await input(wrapper, 'Título do negócio').setValue('Oportunidade no contexto atual');
+  await wrapper.get('#deal-tab-next-action').trigger('click');
   await wrapper.get('form').trigger('submit');
   await flushPromises();
   expect(dealsAPI.create).toHaveBeenCalledWith(expect.objectContaining({
     deal: expect.objectContaining({ title: 'Oportunidade no contexto atual', pipeline_id: 10, stage_id: 11 }),
   }));
-  expect(useRouter().push).not.toHaveBeenCalled();
+  expect(useRouter().push).toHaveBeenCalledWith({
+    name: 'crm_deals',
+    params: { accountId: '1' },
+    query: { dealId: 20 },
+  });
   expect(useRouter().replace).not.toHaveBeenCalled();
   expect(route.query).toEqual({ dealId: '999', page: '3', search: 'preservar' });
   expect(wrapper.emitted('close')).toHaveLength(1);

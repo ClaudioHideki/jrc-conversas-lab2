@@ -1,6 +1,6 @@
 <script setup>
 import { accountMembershipAccess } from 'dashboard/helper/accountMembershipAccess';
-import { ref, watch, reactive } from 'vue';
+import { computed, ref, watch, reactive } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useStore } from 'vuex';
 import { useI18n } from 'vue-i18n';
@@ -14,6 +14,7 @@ import MetricDrilldownPanel from './MetricDrilldownPanel.vue';
 import {
   message,
   money as formatMoney,
+  date as formatDate,
   inputClass,
   buttonClass,
 } from './definitions';
@@ -22,6 +23,7 @@ const props = defineProps({
   endDate: String,
   search: { type: String, default: '' },
   refresh: Number,
+  compact: Boolean,
 });
 const route = useRoute();
 const router = useRouter();
@@ -29,6 +31,16 @@ const store = useStore();
 const { t } = useI18n();
 const rows = ref([]);
 const metrics = ref(null);
+const showAllMetrics = ref(!props.compact);
+const showAllColumns = ref(!props.compact);
+const descending = ref(false);
+const sortNames = new Intl.Collator('pt-BR', { sensitivity: 'base' });
+const orderedRows = computed(() =>
+  [...rows.value].sort(
+    (a, b) =>
+      sortNames.compare(a.user.name, b.user.name) * (descending.value ? -1 : 1)
+  )
+);
 const drilldown = ref(null);
 const error = ref('');
 const busy = ref(false);
@@ -110,6 +122,22 @@ const keys = [
   'csat',
   'first_action_minutes',
 ];
+const essentialColumns = [
+  'customers',
+  'overdue_actions',
+  'without_contact',
+  'renewals_60',
+  'csat',
+  'at_risk',
+];
+const visibleColumns = computed(() =>
+  showAllColumns.value
+    ? [
+        ...essentialColumns,
+        ...keys.filter(key => !essentialColumns.includes(key)),
+      ]
+    : essentialColumns
+);
 watch(
   [
     () => route.params.accountId,
@@ -167,6 +195,12 @@ watch(
   { immediate: true }
 );
 const money = value => formatMoney(value, metadata.value?.formatting);
+const priorities = ['at_risk', 'without_contact', 'overdue_actions'];
+const upcoming = computed(() =>
+  (metrics.value?.priority_actions || [])
+    .filter(action => Date.parse(action.due_at) >= Date.now())
+    .sort((a, b) => Date.parse(a.due_at) - Date.parse(b.due_at))
+);
 </script>
 
 <template>
@@ -184,51 +218,79 @@ const money = value => formatMoney(value, metadata.value?.formatting);
     >
       {{ error }}
     </p>
-    <form
+    <details
       v-if="metadata"
-      class="flex flex-wrap items-end gap-3"
-      @submit.prevent="localRefresh += 1"
+      :open="!compact"
+      class="rounded-xl border border-n-weak bg-n-solid-2"
     >
-      <label
-        v-for="key in ['segment_id', 'product_id', 'business_unit_id']"
-        :key="key"
-        class="text-xs"
-        >{{ t(`RELATIONSHIP.FIELDS.${key}`)
-        }}<select
-          v-model="filters[key]"
-          :class="inputClass"
-        >
-          <option value="">{{ t('RELATIONSHIP.ALL') }}</option>
-          <option
-            v-for="item in metadata[
-              {
-                segment_id: 'segments',
-                product_id: 'products',
-                business_unit_id: 'units',
-              }[key]
-            ] || []"
-            :key="item[0]"
-            :value="item[0]"
+      <summary
+        class="cursor-pointer px-3 py-2 text-sm font-semibold text-n-blue-11"
+      >
+        {{ t('CRM.DIRECTORY.MORE_FILTERS') }}
+      </summary>
+      <form
+        class="flex flex-wrap items-end gap-3 border-t border-n-weak p-3"
+        @submit.prevent="localRefresh += 1"
+      >
+        <label
+          v-for="key in ['segment_id', 'product_id', 'business_unit_id']"
+          :key="key"
+          class="text-xs"
+          >{{ t(`RELATIONSHIP.FIELDS.${key}`)
+          }}<select
+            v-model="filters[key]"
+            :class="inputClass"
           >
-            {{ item[1] }}
-          </option>
-        </select></label
+            <option value="">{{ t('RELATIONSHIP.ALL') }}</option>
+            <option
+              v-for="item in metadata[
+                {
+                  segment_id: 'segments',
+                  product_id: 'products',
+                  business_unit_id: 'units',
+                }[key]
+              ] || []"
+              :key="item[0]"
+              :value="item[0]"
+            >
+              {{ item[1] }}
+            </option>
+          </select></label
+        >
+        <label class="text-xs"
+          >{{ t('RELATIONSHIP.FIELDS.complexity')
+          }}<input
+            v-model="filters.complexity"
+            :class="inputClass" /></label
+        ><button
+          type="submit"
+          :class="buttonClass"
+          :disabled="busy"
+        >
+          {{ t('RELATIONSHIP.FILTER') }}
+        </button>
+      </form>
+    </details>
+    <div
+      v-if="metrics"
+      class="flex justify-end"
+    >
+      <button
+        type="button"
+        class="rounded-lg border border-n-blue-6 px-3 py-2 text-sm font-semibold text-n-blue-11"
+        :aria-pressed="showAllMetrics"
+        @click="showAllMetrics = !showAllMetrics"
       >
-      <label class="text-xs"
-        >{{ t('RELATIONSHIP.FIELDS.complexity')
-        }}<input
-          v-model="filters.complexity"
-          :class="inputClass" /></label
-      ><button
-        type="submit"
-        :class="buttonClass"
-        :disabled="busy"
-      >
-        {{ t('RELATIONSHIP.FILTER') }}
+        {{
+          showAllMetrics
+            ? t('CRM.TEAM_LAYOUT.FEWER_INDICATORS')
+            : t('CRM.TEAM_LAYOUT.MORE_INDICATORS')
+        }}
       </button>
-    </form>
+    </div>
     <MetricsPanel
       v-if="metrics"
+      :mode="showAllMetrics ? 'all' : 'team'"
       :metrics="metrics"
       :metadata="metadata"
       inspect
@@ -244,9 +306,108 @@ const money = value => formatMoney(value, metadata.value?.formatting);
         inspectMetric({ metric: drilldown.metric, day: drilldown.day }, $event)
       "
     />
+    <div
+      v-if="rows.length"
+      class="overflow-hidden rounded-xl border border-n-weak bg-n-solid-2 shadow-sm"
+    >
+      <header
+        class="flex flex-wrap items-center justify-between gap-3 border-b border-n-blue-5 bg-n-blue-2 px-4 py-3"
+      >
+        <h3 class="font-bold text-n-slate-12">
+          {{ t('CRM.TEAM_LAYOUT.ANALYST_PORTFOLIO') }}
+        </h3>
+        <button
+          type="button"
+          class="rounded-lg border border-n-blue-6 px-3 py-1.5 text-sm font-semibold text-n-blue-11"
+          :aria-pressed="showAllColumns"
+          @click="showAllColumns = !showAllColumns"
+        >
+          {{
+            showAllColumns
+              ? t('CRM.TEAM_LAYOUT.FEWER_COLUMNS')
+              : t('CRM.TEAM_LAYOUT.MORE_COLUMNS')
+          }}
+        </button>
+      </header>
+      <div class="overflow-x-auto">
+        <table class="w-full min-w-[760px] text-left text-sm">
+          <thead class="bg-n-blue-3 text-xs font-semibold text-n-slate-12">
+            <tr>
+              <th
+                class="p-3"
+                :aria-sort="descending ? 'descending' : 'ascending'"
+              >
+                <button
+                  type="button"
+                  class="inline-flex items-center gap-1.5"
+                  @click="descending = !descending"
+                >
+                  {{ t('RELATIONSHIP.FIELDS.owner_id') }}
+                  <span class="text-n-blue-11">{{
+                    descending ? 'Z–A' : 'A–Z'
+                  }}</span>
+                </button>
+              </th>
+              <th
+                v-for="key in visibleColumns"
+                :key="key"
+                class="p-3"
+              >
+                {{ t(`RELATIONSHIP.METRICS.${key}`) }}
+              </th>
+              <th
+                scope="col"
+                class="p-3"
+              >
+                {{ t('CRM.HOMOLOGATION.ACTIONS') }}
+              </th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-n-weak">
+            <tr
+              v-for="row in orderedRows"
+              :key="row.user.id"
+              class="hover:bg-n-blue-2"
+            >
+              <td class="p-3 font-semibold">
+                <span class="inline-flex items-center gap-2 whitespace-nowrap">
+                  <span
+                    class="grid size-7 shrink-0 place-items-center rounded-full bg-n-blue-4 text-xs text-n-blue-11"
+                    aria-hidden="true"
+                    >{{ row.user.name.slice(0, 2).toUpperCase() }}</span
+                  >
+                  {{ row.user.name }}
+                </span>
+              </td>
+              <td
+                v-for="key in visibleColumns"
+                :key="key"
+                class="p-3"
+              >
+                {{
+                  key.endsWith('_cents')
+                    ? money(row.metrics[key])
+                    : (row.metrics[key] ?? '—')
+                }}
+              </td>
+              <td class="p-3">
+                <button
+                  type="button"
+                  class="whitespace-nowrap"
+                  :class="buttonClass"
+                  @click="capacityAnalyst = row.user.id"
+                >
+                  {{ t('RELATIONSHIP.CAPACITY.CURRENT_OPEN') }}
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
     <form
       data-testid="withdrawal-entry"
-      class="mb-3 flex flex-wrap gap-2"
+      class="flex flex-wrap items-end gap-2 rounded-xl border border-n-blue-5 bg-n-blue-2 p-3"
       @submit.prevent="withdrawalAnalyst = Number(withdrawalUser)"
     >
       <label class="min-w-0 text-sm">
@@ -303,51 +464,92 @@ const money = value => formatMoney(value, metadata.value?.formatting);
       </button>
     </form>
     <div
-      v-if="rows.length"
-      class="overflow-x-auto rounded-xl border border-n-weak"
+      v-if="metrics && compact"
+      class="grid gap-4 lg:grid-cols-2"
     >
-      <table class="w-full text-left text-sm">
-        <thead class="bg-n-alpha-2">
-          <tr>
-            <th class="p-3">{{ t('RELATIONSHIP.FIELDS.owner_id') }}</th>
-            <th
-              v-for="key in keys"
-              :key="key"
-              class="p-3"
-            >
-              {{ t(`RELATIONSHIP.METRICS.${key}`) }}
-            </th>
-          </tr>
-        </thead>
-        <tbody class="divide-y divide-n-weak">
-          <tr
-            v-for="row in rows"
-            :key="row.user.id"
+      <section
+        class="overflow-hidden rounded-xl border border-n-weak bg-n-solid-2"
+      >
+        <h3
+          class="flex items-center gap-2 bg-n-blue-3 px-4 py-3 font-bold text-n-slate-12"
+        >
+          <i
+            class="i-lucide-target size-4 text-n-blue-11"
+            aria-hidden="true"
+          />
+          {{ t('CRM.TEAM_LAYOUT.RELATIONSHIP_PRIORITIES') }}
+        </h3>
+        <div class="space-y-2 p-3">
+          <button
+            v-for="key in priorities"
+            :key="key"
+            type="button"
+            :disabled="metrics[key] == null"
+            class="flex w-full items-center gap-2 rounded-lg bg-n-amber-2 px-3 py-2 text-left text-sm hover:bg-n-amber-3 disabled:opacity-60"
+            @click="inspectMetric(key)"
           >
-            <td class="p-3 font-semibold">
-              {{ row.user.name }}
-              <button
-                type="button"
-                :class="buttonClass"
-                @click="capacityAnalyst = row.user.id"
-              >
-                {{ t('RELATIONSHIP.CAPACITY.CURRENT_OPEN') }}
-              </button>
-            </td>
-            <td
-              v-for="key in keys"
-              :key="key"
-              class="p-3"
+            <strong class="text-n-amber-11">{{ metrics[key] ?? '—' }}</strong>
+            {{ t(`RELATIONSHIP.METRICS.${key}`) }}
+            <i
+              class="i-lucide-chevron-right ml-auto size-4"
+              aria-hidden="true"
+            />
+          </button>
+        </div>
+      </section>
+      <section
+        class="overflow-hidden rounded-xl border border-n-weak bg-n-solid-2"
+      >
+        <h3
+          class="flex items-center gap-2 bg-n-blue-3 px-4 py-3 font-bold text-n-slate-12"
+        >
+          <i
+            class="i-lucide-calendar-days size-4 text-n-blue-11"
+            aria-hidden="true"
+          />
+          {{ t('CRM.TEAM_LAYOUT.UPCOMING_ACTIONS') }}
+        </h3>
+        <ul
+          v-if="upcoming.length"
+          class="divide-y divide-n-weak text-sm"
+        >
+          <li
+            v-for="action in upcoming"
+            :key="action.id"
+            class="flex items-center justify-between gap-3 px-4 py-2"
+          >
+            <RouterLink
+              class="min-w-0 text-n-blue-11 hover:underline"
+              :to="{
+                name: 'jrc_relationship_customers',
+                params: route.params,
+                query: {
+                  assignment_id: action.assignment_id,
+                  customer_segment_id: route.query.customer_segment_id,
+                },
+              }"
             >
-              {{
-                key.endsWith('_cents')
-                  ? money(row.metrics[key])
-                  : (row.metrics[key] ?? '—')
-              }}
-            </td>
-          </tr>
-        </tbody>
-      </table>
+              <span class="block truncate font-semibold">{{
+                action.customer
+              }}</span>
+              <span class="block truncate text-n-slate-11">{{
+                action.reason
+              }}</span>
+            </RouterLink>
+            <time
+              class="shrink-0 text-xs text-n-slate-11"
+              :datetime="action.due_at"
+              >{{ formatDate(action.due_at, metadata?.formatting) }}</time
+            >
+          </li>
+        </ul>
+        <p
+          v-else
+          class="p-4 text-sm text-n-slate-11"
+        >
+          {{ t('CRM.TEAM_LAYOUT.NO_UPCOMING_ACTIONS') }}
+        </p>
+      </section>
     </div>
     <p
       v-if="!busy && !error && !rows.length"

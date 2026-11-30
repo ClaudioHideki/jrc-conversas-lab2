@@ -22,7 +22,9 @@ import CalendarServerList from './CalendarServerList.vue';
 
 const store = useStore();
 const route = useRoute();
-const calendarView = ref(route.query.view === 'list' ? 'list' : 'week');
+const calendarView = ref(
+  ['list', 'day'].includes(route.query.view) ? route.query.view : 'week'
+);
 const { t } = useI18n();
 let disposed = false;
 let generation = 0;

@@ -44,13 +44,14 @@ const clearFilters = () => {
       <div class="flex-1 min-w-[200px]">
         <div class="relative">
           <i
-            class="i-lucide-search absolute left-3 top-1/2 transform -translate-y-1/2 text-n-slate-10"
+            class="i-lucide-search pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-n-slate-10"
+            aria-hidden="true"
           />
           <input
             v-model="localFilters.search"
             type="text"
             placeholder="Buscar negócios..."
-            class="h-10 w-full rounded-xl border border-n-weak bg-n-solid-2 py-2 pl-9 pr-3 text-sm focus:border-n-brand"
+            class="h-10 w-full rounded-xl border border-n-weak bg-n-solid-2 py-2 !ps-9 pe-3 text-sm focus:border-n-brand"
             @input="onFilterChange"
           />
         </div>

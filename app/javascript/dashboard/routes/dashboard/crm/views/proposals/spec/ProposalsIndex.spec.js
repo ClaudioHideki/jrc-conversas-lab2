@@ -39,6 +39,7 @@ const mountPage = async (query = { proposalId: '1' }) => {
   wrapper = shallowMount(ProposalsIndex, {
     global: {
       plugins: [store],
+      stubs: { Teleport: true },
     },
   });
   await flushPromises();
@@ -215,8 +216,8 @@ it('filters contact context from the authorized deals and uses a scrolling creat
   expect(dealsAPI.list).toHaveBeenCalledWith({ status: 'open' });
   expect(wrapper.get('form select').element.value).toBe('2');
   expect(wrapper.get('form').text()).not.toContain('Other');
-  expect(wrapper.get('form').classes()).toContain('overflow-y-auto');
-  expect(wrapper.get('form').classes()).toContain('max-h-[85vh]');
+  expect(wrapper.get('form .overflow-y-auto').exists()).toBe(true);
+  expect(wrapper.get('form').classes()).toContain('max-h-[94dvh]');
 });
 
 it('does not open a proposal rejected by the account-scoped endpoint', async () => {

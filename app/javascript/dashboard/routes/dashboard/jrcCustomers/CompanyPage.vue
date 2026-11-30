@@ -1,5 +1,11 @@
 <script setup>
-import { computed, ref, watch, onBeforeUnmount } from 'vue';
+import {
+  computed,
+  defineAsyncComponent,
+  ref,
+  watch,
+  onBeforeUnmount,
+} from 'vue';
 import { useRoute } from 'vue-router';
 import API from 'dashboard/api/jrcCustomers';
 import RelationshipPanel from '../jrcRelationship/Customer360Relationship.vue';
@@ -29,13 +35,18 @@ import {
 const props = defineProps({
   subjectId: { type: [Number, String], default: null },
   embedded: { type: Boolean, default: false },
+  initialTab: { type: String, default: 'overview' },
 });
 const emit = defineEmits(['updated', 'denied', 'navigateCompany']);
+const CustomerTicketDialog = defineAsyncComponent(
+  () => import('../serviceDesk/views/CustomerTicketDialog.vue')
+);
 const route = useRoute();
 const { t } = useI18n();
 const { accountId, identity, accountScopedRoute, date } = useCustomerMaster();
 const companyId = computed(() => props.subjectId ?? route.params.companyId);
 const company = ref(null);
+const ticketOpen = ref(false);
 const addresses = ref([]);
 const branches = ref([]);
 const branchesTotal = ref(0);
@@ -268,7 +279,9 @@ watch(
     overview.value = null;
     section.value = 'overview';
     tab.value = 'overview';
+    selectRelationKind(props.initialTab);
     editing.value = false;
+    ticketOpen.value = false;
     load();
   },
   { immediate: true }
@@ -295,13 +308,27 @@ onBeforeUnmount(() => {
     class="w-full bg-n-solid-1 text-n-slate-12"
     :class="embedded ? 'p-1' : 'h-full overflow-auto p-5 md:p-8'"
   >
-    <RouterLink
+    <div
       v-if="!embedded"
-      :to="accountScopedRoute('jrc_customer_companies')"
-      class="text-sm text-n-brand"
+      class="flex items-center justify-between gap-3"
     >
-      {{ `${T.customers} / ${T.companies}` }}
-    </RouterLink>
+      <RouterLink
+        :to="accountScopedRoute('jrc_customer_companies', {}, route.query)"
+        class="text-sm text-n-brand"
+      >
+        {{ `${T.customers} / ${T.companies}` }}
+      </RouterLink>
+      <RouterLink
+        :to="accountScopedRoute('jrc_customer_companies', {}, route.query)"
+        class="inline-flex shrink-0 items-center gap-2 rounded-lg border border-n-weak bg-n-solid-2 px-3 py-2 text-sm font-semibold text-n-slate-12"
+      >
+        <span
+          class="i-lucide-x size-4"
+          aria-hidden="true"
+        />
+        {{ T.close }}
+      </RouterLink>
+    </div>
 
     <p
       v-if="error"
@@ -459,6 +486,14 @@ onBeforeUnmount(() => {
         v-if="overview.capabilities.service_desk"
         :company-id="company.id"
         class="mb-4"
+        in-place
+        @open="ticketOpen = true"
+      />
+      <CustomerTicketDialog
+        v-if="ticketOpen"
+        :company-id="company.id"
+        @close="ticketOpen = false"
+        @created="refreshOverview"
       />
       <section class="rounded-xl border border-n-weak bg-n-solid-2 p-5">
         <template v-if="tab === 'overview'">
