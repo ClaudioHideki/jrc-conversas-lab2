@@ -2,10 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 
-const require = createRequire(
-  new URL('../../../../../package.json', import.meta.url)
-);
-const postcssRequire = createRequire(require.resolve('postcss'));
+const rootRequire = createRequire(path.resolve('package.json'));
+const postcssRequire = createRequire(rootRequire.resolve('postcss'));
 const { SourceMapConsumer } = postcssRequire('source-map-js');
 const observations = new WeakMap();
 const ownedOrigins = new Set([
