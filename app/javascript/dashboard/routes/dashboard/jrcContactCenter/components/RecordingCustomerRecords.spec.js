@@ -354,6 +354,7 @@ describe('recording context reuses current native customer modules', () => {
       expect.objectContaining({
         accountId: '1',
         signal: expect.any(AbortSignal),
+        params: { view: 'capabilities' },
       })
     );
     expect(CallCenterAPI.call.mock.invocationCallOrder[0]).toBeLessThan(

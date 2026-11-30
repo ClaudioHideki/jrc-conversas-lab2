@@ -128,6 +128,7 @@ async function open() {
     const { data } = await CustomerAPI.contactOverview(contact, {
       accountId: account,
       signal: controller.signal,
+      params: { view: 'capabilities' },
     });
     if (
       own !== generation ||
@@ -239,6 +240,9 @@ onBeforeUnmount(clear);
         class="min-w-0 [&_article]:min-w-0 [&_article>div]:min-w-0 [&_a]:break-words"
         data-native-customer-records
       >
+        <h4 class="mb-2 font-semibold" data-native-customer-source>
+          {{ tabLabels[selected] }}
+        </h4>
         <TimelinePanel
           v-if="selected === 'history'"
           :key="`${authority}-history`"

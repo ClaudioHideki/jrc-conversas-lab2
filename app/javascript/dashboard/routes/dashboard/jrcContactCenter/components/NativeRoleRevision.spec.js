@@ -2,6 +2,7 @@ import { mount, flushPromises, enableAutoUnmount } from '@vue/test-utils';
 import { createI18n } from 'vue-i18n';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import roleLocale from 'dashboard/i18n/locale/en/customRole.json';
+import settingsLocale from 'dashboard/i18n/locale/en/settings.json';
 import contactCenterLocale from 'dashboard/i18n/locale/en/jrcContactCenter.json';
 import NativeRoleEditor from './NativeRoleEditor.vue';
 import Modal from 'dashboard/routes/dashboard/settings/customRoles/component/CustomRoleModal.vue';
@@ -27,7 +28,9 @@ const global = {
     createI18n({
       legacy: false,
       locale: 'en',
-      messages: { en: { ...roleLocale, ...contactCenterLocale } },
+      messages: {
+        en: { ...roleLocale, ...settingsLocale, ...contactCenterLocale },
+      },
     }),
   ],
   stubs: {

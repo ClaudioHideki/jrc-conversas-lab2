@@ -2,17 +2,22 @@
 
 class Api::V1::Accounts::JrcContactCenter::QueuesController < Api::V1::Accounts::JrcContactCenter::BaseController
   def index
+    response.headers['Cache-Control'] = 'no-store'
     authorize_contact_center!
     queues = search_records(contact_center_access.queues).includes(:unit).order(:name, :id)
     queues = queues.where(unit_id: params[:unit_id]) if params[:unit_id].present?
-    render json: list_payload(queues) { |queue| serialize(queue) }
+    payload = list_payload(queues) { |queue| serialize(queue) }
+    append_membership_summaries(payload.fetch(:items))
+    render json: payload
   end
 
   def show
     response.headers['Cache-Control'] = 'no-store'
     authorize_contact_center!(:access?)
     queue = contact_center_access.queues.find(params[:id])
-    render json: base_payload.merge(item: serialize(queue))
+    item = serialize(queue)
+    append_membership_summaries([item])
+    render json: base_payload.merge(item: item)
   end
 
   def create
@@ -28,6 +33,11 @@ class Api::V1::Accounts::JrcContactCenter::QueuesController < Api::V1::Accounts:
   end
 
   private
+
+  def append_membership_summaries(items)
+    summaries = JrcContactCenter::QueueMembershipSummary.new(access: contact_center_access).call(items.pluck('id'))
+    items.each { |item| item.merge!(summaries.fetch(item.fetch('id'), {})) }
+  end
 
   def queue_params
     permitted = params.require(:queue).permit(:unit_id, :code, :name, :external_ref, :service_kind, :strategy, :status,

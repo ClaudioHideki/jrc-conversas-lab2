@@ -138,6 +138,14 @@
       "JRC_CONTACT_CENTER_AUDIT": "Call Center: consultar auditoria",
       "JRC_CONTACT_CENTER_QUALITY_REVIEW": "Call Center: revisar análises do Nico (exige acesso à gravação)"
     },
+    "PERMISSION_CATEGORIES": {
+      "MODULES": "Permissões por módulo",
+      "SPECIAL": "Acesso especial",
+      "ADDITIONAL": "Configurações adicionais",
+      "EMPTY": "Nenhuma permissão disponível nesta categoria.",
+      "PRESERVED": "Permissões mantidas fora do catálogo disponível",
+      "PRESERVED_HELP": "Estas seleções permanecem no rascunho, sem edição. Sua validade será conferida novamente ao salvar."
+    },
     "FORM": {
       "NAME": {
         "LABEL": "Name",

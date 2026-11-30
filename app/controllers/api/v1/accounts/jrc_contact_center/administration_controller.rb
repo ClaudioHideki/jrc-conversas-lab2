@@ -27,20 +27,26 @@ class Api::V1::Accounts::JrcContactCenter::AdministrationController < Api::V1::A
   end
 
   def render_teams
+    response.headers['Cache-Control'] = 'no-store'
     authorize ::Team, :index?
     organizational = JrcContactCenter::OrganizationalScope.new(account: Current.account, account_user: Current.account_user)
     relation = Current.account.teams.order(:name, :id)
     relation = relation.where(id: TeamMember.where(user: Current.user).select(:team_id)) if organizational.restricted?
+    render json: team_directory_payload(relation, organizational)
+  end
+
+  def team_directory_payload(relation, organizational)
     payload = team_list_payload(filter_team_activity(relation))
     payload[:can_manage] = team_management_allowed?(organizational)
     payload[:agents] = team_agent_options if payload[:can_manage]
-    render json: payload
+    summary = JrcContactCenter::TeamDirectorySummary.new(context: pundit_user)
+    summary.append_summaries(payload, include_roster: payload[:can_manage])
   end
 
   def team_list_payload(relation)
     inactive = JrcContactCenter::TeamState.where(account: Current.account, team_id: relation.select(:id), active: false).pluck(:team_id)
     list_payload(search_records(relation, fields: ['name'])) do |team|
-      team.as_json(only: %i[id name description updated_at]).merge('cc_active' => inactive.exclude?(team.id))
+      team.as_json(only: %i[id name description updated_at]).symbolize_keys.merge(cc_active: inactive.exclude?(team.id))
     end
   end
 

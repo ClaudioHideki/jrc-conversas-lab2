@@ -4,6 +4,7 @@ import { watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import CustomRoleAPI from 'dashboard/api/customRole';
 import CustomRoleModal from 'dashboard/routes/dashboard/settings/customRoles/component/CustomRoleModal.vue';
+import NativeRolePermissions from './NativeRolePermissions.vue';
 
 const props = defineProps({
   roles: { type: Array, required: true },
@@ -51,5 +52,21 @@ watch(
     :selected-role="selectedRole || {}"
     :save-error-message="t('JRC_CONTACT_CENTER.ADMIN.SAVE_ERROR')"
     @close="emit('close')"
-  />
+  >
+    <template
+      #permissions="{
+        permissions,
+        selectedPermissions,
+        updatePermissions,
+        permissionLabel,
+      }"
+    >
+      <NativeRolePermissions
+        :permissions="permissions"
+        :model-value="selectedPermissions"
+        :permission-label="permissionLabel"
+        @update:model-value="updatePermissions"
+      />
+    </template>
+  </CustomRoleModal>
 </template>

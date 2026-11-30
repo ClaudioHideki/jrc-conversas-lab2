@@ -94,6 +94,9 @@ const visiblePermissions = computed(() => [
 const name = ref('');
 const description = ref('');
 const selectedPermissions = ref([]);
+const updatePermissions = value => {
+  selectedPermissions.value = value;
+};
 const reviewing = ref(false);
 const revision = ref(props.selectedRole.revision);
 const revisionConflict = ref(false);
@@ -333,25 +336,33 @@ const isSubmitDisabled = computed(
         >
           {{ t('JRC_SERVICE_DESK.NATIVE.role_help') }}
         </p>
-        <div class="flex flex-col gap-2.5 mb-4 mt-2">
-          <div
-            v-for="permission in visiblePermissions"
-            :key="permission"
-            class="flex items-center"
-          >
-            <input
-              :id="permission"
-              v-model="selectedPermissions"
-              type="checkbox"
-              :value="permission"
-              name="permissions"
-              class="ltr:mr-2 rtl:ml-2"
-            />
-            <label :for="permission" class="text-sm font-normal">
-              {{ permissionLabel(permission) }}
-            </label>
+        <slot
+          name="permissions"
+          :permissions="visiblePermissions"
+          :selected-permissions="selectedPermissions"
+          :update-permissions="updatePermissions"
+          :permission-label="permissionLabel"
+        >
+          <div class="flex flex-col gap-2.5 mb-4 mt-2">
+            <div
+              v-for="permission in visiblePermissions"
+              :key="permission"
+              class="flex items-center"
+            >
+              <input
+                :id="permission"
+                v-model="selectedPermissions"
+                type="checkbox"
+                :value="permission"
+                name="permissions"
+                class="ltr:mr-2 rtl:ml-2"
+              />
+              <label :for="permission" class="text-sm font-normal">
+                {{ permissionLabel(permission) }}
+              </label>
+            </div>
           </div>
-        </div>
+        </slot>
       </div>
 
       <section

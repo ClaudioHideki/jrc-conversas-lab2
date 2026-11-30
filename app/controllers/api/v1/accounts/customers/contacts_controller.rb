@@ -20,6 +20,11 @@ class Api::V1::Accounts::Customers::ContactsController < Api::V1::Accounts::Cust
   end
 
   def overview
+    if params[:view] == 'capabilities'
+      response.headers['Cache-Control'] = 'no-store'
+      return render json: { capabilities: contact_capabilities }
+    end
+
     render json: context(contact: @contact).overview
   end
 
@@ -109,6 +114,11 @@ class Api::V1::Accounts::Customers::ContactsController < Api::V1::Accounts::Cust
   end
 
   private
+
+  def contact_capabilities
+    visibility = JrcCustomers::Visibility.new(account: Current.account, user: Current.user, account_user: Current.account_user)
+    { conversations: true, crm: visibility.crm?, service_desk: visibility.service_desk?, projects: visibility.projects? }
+  end
 
   def set_contact
     @contact = directory_people.find(params[:id])

@@ -20,6 +20,8 @@ import CalendarLibrary from './CalendarLibrary.vue';
 import RecordingPolicyDraftEditor from './RecordingPolicyDraftEditor.vue';
 import QueueWithdrawalConfirmation from './QueueWithdrawalConfirmation.vue';
 import TeamRosterWithdrawalConfirmation from './TeamRosterWithdrawalConfirmation.vue';
+import TeamSupervisionEditor from './TeamSupervisionEditor.vue';
+import TeamQueueSummary from './TeamQueueSummary.vue';
 import { useQueueWithdrawalReview } from '../composables/useQueueWithdrawalReview';
 import {
   teamRosterReviewAuthority,
@@ -88,6 +90,13 @@ const resource = computed(() =>
   key.value === 'queues'
     ? tab.value
     : { general: 'units', closures: 'acw_policy' }[key.value] || key.value
+);
+const administrationAuthority = computed(() =>
+  JSON.stringify({
+    actor: teamRosterReviewAuthority(currentUser.value, props.accountId),
+    capabilities: props.context.capabilities,
+    nativeLinks: props.context.native_links,
+  })
 );
 const configurationRevision = useConfigurationRevision({
   accountId: computed(() => props.accountId),
@@ -242,6 +251,8 @@ const load = async () => {
   const version = generation;
   opening.value = false;
   items.value = [];
+  agents.value = [];
+  teamManage.value = false;
   meta.value = { page: page.value, pages: 0, total: 0 };
   failed.value = false;
   if (
@@ -574,6 +585,7 @@ watch(
     page,
     () => queryValue('q'),
     () => queryValue('status'),
+    administrationAuthority,
   ],
   () => {
     q.value = queryValue('q') || '';
@@ -1000,6 +1012,16 @@ onBeforeUnmount(() => {
                 </dd>
               </div>
             </dl>
+            <TeamQueueSummary
+              v-if="['teams', 'queues'].includes(resource)"
+              :resource="resource"
+              :record="row"
+              :can-configure="context.capabilities.configure === true"
+              :can-manage-teams="teamManage"
+              :can-manage-supervision="
+                context.native_links?.access_editor === true
+              "
+            />
             <p v-if="resource === 'extensions'" class="text-sm text-n-slate-11">
               {{
                 label(row.enabled ? 'EXTENSION_ENABLED' : 'EXTENSION_DISABLED')
@@ -1012,6 +1034,18 @@ onBeforeUnmount(() => {
               }}
             </p>
           </div>
+          <TeamSupervisionEditor
+            v-if="
+              resource === 'teams' &&
+              context.capabilities.configure &&
+              context.native_links?.access_editor
+            "
+            :account-id="accountId"
+            :team-id="String(row.id)"
+            :team-name="row.name"
+            @changed="load"
+            @denied="load"
+          />
           <button
             v-if="resource === 'teams' && context.native_links?.access_editor"
             type="button"

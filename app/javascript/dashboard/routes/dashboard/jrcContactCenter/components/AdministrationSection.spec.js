@@ -5,6 +5,7 @@ import API from 'dashboard/api/jrcContactCenter';
 import TeamsAPI from 'dashboard/api/teams';
 import CustomRoleAPI from 'dashboard/api/customRole';
 import AdministrationSection from './AdministrationSection.vue';
+import TeamSupervisionEditor from './TeamSupervisionEditor.vue';
 import ControlDeskPage from '../views/ControlDeskPage.vue';
 
 const mocks = vi.hoisted(() => ({ route: null, replace: vi.fn(), user: null }));
@@ -64,9 +65,13 @@ const context = {
   queues: [],
   corporate: { companies: [], units: [] },
 };
-const mountSection = (key = 'general', state = 'available') =>
+const mountSection = (
+  key = 'general',
+  state = 'available',
+  selectedContext = context
+) =>
   mount(AdministrationSection, {
-    props: { accountId: '1', card: { key, state }, context },
+    props: { accountId: '1', card: { key, state }, context: selectedContext },
     global: {
       stubs: {
         Dialog,
@@ -597,6 +602,180 @@ describe('administrative workflow', () => {
       'JRC_CONTACT_CENTER.ADMIN.RESOURCES.teams — JRC_CONTACT_CENTER.ADMIN.EDIT'
     );
     expect(wrapper.get('legend').classes()).toContain('text-n-slate-12');
+  });
+
+  it('restores independent searches, status and pagination when switching between teams and queues', async () => {
+    mocks.route.query = {
+      queues_tab: 'teams',
+      teams_q: 'SYNTHETIC team search',
+      teams_status: 'inactive',
+      teams_page: 3,
+      queues_q: 'SYNTHETIC queue search',
+      queues_status: 'active',
+      queues_page: 2,
+    };
+    const wrapper = mountSection('queues');
+    await flushPromises();
+    expect(API.administrativeList).toHaveBeenLastCalledWith('1', 'teams', {
+      page: 3,
+      per_page: 20,
+      q: 'SYNTHETIC team search',
+      status: 'inactive',
+    });
+    mocks.route.query.queues_tab = 'queues';
+    await flushPromises();
+    expect(API.queues).toHaveBeenLastCalledWith('1', {
+      page: 2,
+      per_page: 20,
+      q: 'SYNTHETIC queue search',
+      status: 'active',
+    });
+    expect(wrapper.get('input[type="search"]').element.value).toBe(
+      'SYNTHETIC queue search'
+    );
+    mocks.route.query.queues_tab = 'teams';
+    await flushPromises();
+    expect(API.administrativeList).toHaveBeenLastCalledWith('1', 'teams', {
+      page: 3,
+      per_page: 20,
+      q: 'SYNTHETIC team search',
+      status: 'inactive',
+    });
+    expect(wrapper.get('input[type="search"]').element.value).toBe(
+      'SYNTHETIC team search'
+    );
+    expect(mocks.route.query.queues_page).toBe(2);
+    expect(mocks.replace).not.toHaveBeenCalled();
+  });
+
+  it('uses the existing separate supervision popup from an authorized team row and refreshes its saved summary', async () => {
+    mocks.route.query.queues_tab = 'teams';
+    API.administrativeList.mockResolvedValueOnce({
+      data: {
+        can_manage: true,
+        items: [
+          {
+            id: 25,
+            name: 'SYNTHETIC team',
+            native_member_count: 2,
+            primary_supervisor: 'SYNTHETIC supervisor',
+            additional_supervisor_count: 1,
+          },
+        ],
+      },
+    });
+    const wrapper = mountSection('queues', 'available', {
+      ...context,
+      native_links: { access_editor: true },
+    });
+    await flushPromises();
+    const editor = wrapper.findComponent(TeamSupervisionEditor);
+    expect(editor.props()).toMatchObject({
+      accountId: '1',
+      teamId: '25',
+      teamName: 'SYNTHETIC team',
+    });
+    expect(
+      wrapper.get('[data-summary-field="native_member_count"]').text()
+    ).toBe('2');
+    expect(
+      wrapper.get('[data-summary-field="primary_supervisor"]').text()
+    ).toBe('SYNTHETIC supervisor');
+    expect(
+      wrapper.get('[data-team-supervision-open="25"]').element.closest('form')
+    ).toBeNull();
+    API.administrativeList.mockResolvedValueOnce({
+      data: {
+        can_manage: true,
+        items: [
+          {
+            id: 25,
+            name: 'SYNTHETIC team',
+            native_member_count: 2,
+            primary_supervisor: null,
+            additional_supervisor_count: 0,
+          },
+        ],
+      },
+    });
+    editor.vm.$emit('changed');
+    await flushPromises();
+    expect(
+      wrapper.get('[data-summary-field="primary_supervisor"]').text()
+    ).toBe('JRC_CONTACT_CENTER.TEAM_SUPERVISION.NONE');
+    expect(TeamsAPI.updateAgents).not.toHaveBeenCalled();
+    expect(API.saveQueueMembership).not.toHaveBeenCalled();
+  });
+
+  it('clears old summaries after a profile change and ignores the previous in-flight team response', async () => {
+    mocks.route.query.queues_tab = 'teams';
+    let finish;
+    API.administrativeList.mockImplementationOnce(
+      () =>
+        new Promise(resolve => {
+          finish = resolve;
+        })
+    );
+    const wrapper = mountSection('queues');
+    await flushPromises();
+    API.administrativeList.mockRejectedValueOnce({ response: { status: 403 } });
+    mocks.user.value = { ...mocks.user.value, id: 9 };
+    await flushPromises();
+    finish({
+      data: {
+        can_manage: true,
+        items: [
+          {
+            id: 25,
+            name: 'SYNTHETIC old private team',
+            native_member_count: 99,
+          },
+        ],
+      },
+    });
+    await flushPromises();
+    expect(API.administrativeList).toHaveBeenCalledTimes(2);
+    expect(wrapper.text()).not.toContain('SYNTHETIC old private team');
+    expect(
+      wrapper.find('[data-summary-field="native_member_count"]').exists()
+    ).toBe(false);
+    expect(wrapper.find('[data-create]').exists()).toBe(false);
+  });
+
+  it('clears private team summaries when the supervision popup reports a denied request', async () => {
+    mocks.route.query.queues_tab = 'teams';
+    API.administrativeList.mockResolvedValueOnce({
+      data: {
+        can_manage: true,
+        items: [
+          {
+            id: 25,
+            name: 'SYNTHETIC team',
+            native_member_count: 2,
+            primary_supervisor: 'SYNTHETIC private supervisor',
+            additional_supervisor_count: 1,
+          },
+        ],
+      },
+    });
+    const wrapper = mountSection('queues', 'available', {
+      ...context,
+      native_links: { access_editor: true },
+    });
+    await flushPromises();
+    expect(wrapper.text()).toContain('SYNTHETIC private supervisor');
+    API.administrativeList.mockRejectedValueOnce({ response: { status: 403 } });
+    wrapper.findComponent(TeamSupervisionEditor).vm.$emit('denied');
+    await flushPromises();
+    expect(wrapper.text()).not.toContain('SYNTHETIC private supervisor');
+    expect(
+      wrapper.find('[data-summary-field="native_member_count"]').exists()
+    ).toBe(false);
+    expect(wrapper.find('[data-team-supervision-open]').exists()).toBe(false);
+    expect(wrapper.find('[data-create]').exists()).toBe(false);
+    expect(wrapper.get('[role="alert"]').text()).toBe(
+      'JRC_CONTACT_CENTER.COMMON.ERROR'
+    );
   });
 
   it.each([

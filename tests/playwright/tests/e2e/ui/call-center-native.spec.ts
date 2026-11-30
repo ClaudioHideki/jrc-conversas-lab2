@@ -148,6 +148,35 @@ test('team supervision native metadata persists reviewed roles, pages candidates
   await expect(page.locator('[data-authority-assignments]')).toContainText(
     target.primary_supervisor_name
   );
+  const directoryUrl = `${own}/administration/teams?q=${encodeURIComponent(target.team_name)}`;
+  const directory = await page.request.get(directoryUrl, {
+    headers: target.administrator,
+  });
+  expect(directory.status()).toBe(200);
+  const summary = (await directory.json()).items.find(
+    row => String(row.id) === String(target.team_id)
+  );
+  expect(summary.primary_supervisor).toBe(target.primary_supervisor_name);
+  expect(summary.additional_supervisor_count).toBe(1);
+  expect(Number.isSafeInteger(summary.native_member_count)).toBe(true);
+  await page.goto(
+    `/app/accounts/${target.account_id}/contact-center/control-desk/queues?queues_tab=teams&teams_q=${encodeURIComponent(target.team_name)}`
+  );
+  const directoryRow = page.locator(`[data-resource-id="${target.team_id}"]`);
+  await expect(
+    directoryRow.locator('[data-summary-field="primary_supervisor"]')
+  ).toHaveText(target.primary_supervisor_name);
+  await expect(
+    directoryRow.locator('[data-summary-field="additional_supervisor_count"]')
+  ).toHaveText('1');
+  await expect(
+    directoryRow.locator('[data-summary-field="native_member_count"]')
+  ).toHaveText(String(summary.native_member_count));
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)
+  ).toBe(true);
+  const directoryScreenshot = `.codex/call-center-native-e2e/${info.project.name}-team-directory-summary.png`;
+  await page.screenshot({ path: directoryScreenshot, fullPage: true });
   await openButton.click();
   await expectContainedDialog(page);
   await expect(editor.locator('[data-team-supervision-primary]')).toHaveText(
@@ -210,6 +239,7 @@ test('team supervision native metadata persists reviewed roles, pages candidates
   await save.click();
   expect((await refused).status()).toBe(401);
   await expect(dialog).not.toBeVisible();
+  await expect(directoryRow).toHaveCount(0);
   const final = await page.request.get(endpoint, {
     headers: target.administrator,
   });
@@ -232,6 +262,10 @@ test('team supervision native metadata persists reviewed roles, pages candidates
       stale: 409,
       denied: 401,
       restricted: 401,
+      directory_summary_matches_native_read: true,
+      native_member_count: summary.native_member_count,
+      directory_screenshot: directoryScreenshot,
+      directory_cleared_after_denial: true,
       no_queue_membership_or_provider_writes: true,
       horizontal_overflow: false,
     })
@@ -1984,8 +2018,29 @@ test('native permission popup reuses the role editor and persists only explicitl
   await dialog
     .getByLabel('Descrição', { exact: true })
     .fill('SYNTHETIC explicitly reviewed permissions');
+  await expect(dialog.locator('[data-role-category]')).toHaveCount(4);
+  await dialog.locator('[data-role-category="additional"]').click();
   await dialog.locator('#jrc_contact_center_configure').check();
   await expect(dialog.locator('#jrc_contact_center_publish')).not.toBeChecked();
+  for (const category of ['modules', 'special', 'pabx', 'additional']) {
+    const tab = dialog.locator(`[data-role-category="${category}"]`);
+    await tab.click();
+    await expect(tab).toHaveAttribute('aria-selected', 'true');
+    await expect(
+      dialog.locator(`[data-role-category-panel="${category}"]`)
+    ).toBeVisible();
+    await expect(dialog.locator('#jrc_contact_center_configure')).toBeChecked();
+    await expect(dialog.getByLabel('Descrição', { exact: true })).toHaveValue(
+      'SYNTHETIC explicitly reviewed permissions'
+    );
+    expect(
+      await dialog.evaluate(element => element.scrollWidth <= element.clientWidth)
+    ).toBe(true);
+    await page.screenshot({
+      path: `.codex/call-center-native-e2e/${info.project.name}-permissions-${category}.png`,
+      fullPage: true,
+    });
+  }
   expect(
     await dialog.evaluate(element => element.scrollWidth <= element.clientWidth)
   ).toBe(true);
@@ -2106,6 +2161,7 @@ test('native role denied creation keeps the draft and never persists an unauthor
     .getByLabel('Descrição', { exact: true })
     .fill('SYNTHETIC denied grant retained for review');
   await dialog.locator('#jrc_contact_center_view').check();
+  await dialog.locator('[data-role-category="pabx"]').click();
   await dialog.locator('#jrc_contact_center_publish').check();
   await dialog
     .getByRole('button', { name: 'Revisar alterações', exact: true })
