@@ -3258,7 +3258,7 @@ test('local IVR scoped records and forced URLs obey corporate coverage and fresh
   await expect(page.locator(`[data-ivr-draft="${own.id}"]`)).toBeVisible();
   await page
     .locator('[data-ivr-workspace]')
-    .getByRole('button', { name: 'Limpar', exact: true })
+    .getByRole('button', { name: 'Limpar filtros', exact: true })
     .click();
   await expect(page.locator('#ivr-search')).toHaveValue('');
   await expect(page.locator(`[data-ivr-draft="${own.id}"]`)).toBeVisible();

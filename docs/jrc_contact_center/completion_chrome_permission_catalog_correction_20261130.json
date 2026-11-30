@@ -11,5 +11,13 @@
   "correction": "Expect exactly 15 and explicitly require share unchecked; preserve exact persisted rights equality (configure, view only)",
   "product_or_permissions_changed": false,
   "Rails_and_Vue_and_migrations": "workflow steps passed; independent artifact audit pending",
-  "revalidation": "pending"
+  "revalidation": "pending",
+  "ivr_selector_follow_up": {
+    "run": 46479874435,
+    "sha": "8e0b0d7856ad6125403f84149d5aae62c2ebbeb3",
+    "cause": "Exact browser accessible-name selector expected Limpar while workspace renders canonical ADMIN.CLEAR = Limpar filtros",
+    "correction": "Use exact existing accessible label; preserve filter-clearing, navigation, corporate scope and denied API assertions",
+    "product_changed": false,
+    "revalidation": "pending"
+  }
 }
