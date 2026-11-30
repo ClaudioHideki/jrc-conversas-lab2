@@ -70,7 +70,7 @@ RSpec.describe 'Reading conversations as a Broker inbox member', type: :request 
     payload = { account_id: account.id, conversation_id: conversation.display_id }
     tokens = [reader.pubsub_token]
     expect(Conversations::EventVisibility.tokens(conversation)).to include(reader.pubsub_token)
-    expect(Conversations::EventVisibility.broker_event?(account, 'message.created', payload)).to be(true)
+    expect(Conversations::EventVisibility.broker_conversation(account, 'message.created', payload)).to eq(conversation)
     allow(ActionCable.server).to receive(:broadcast)
     ActionCableBroadcastJob.perform_now(tokens, 'message.created', payload, true)
     membership.destroy!
@@ -87,7 +87,8 @@ RSpec.describe 'Reading conversations as a Broker inbox member', type: :request 
     elsewhere = create(:conversation, inbox: other, account: account, assignee: owner)
     visible = create(:message, account: account, inbox: inbox, conversation: conversation, content: 'ScopedTestMessage')
     create(:message, account: account, inbox: other, conversation: elsewhere, content: 'ScopedTestMessage')
-    result = SearchService.new(current_user: reader, current_account: account, search_type: 'Message', params: { q: 'ScopedTestMessage' }).perform
-    expect(result.fetch(:messages).pluck(:id)).to contain_exactly(visible.id)
+    get "/api/v1/accounts/#{account.id}/search/messages", params: { q: 'ScopedTestMessage' }, headers: headers
+    expect(response).to have_http_status(:ok)
+    expect(response.parsed_body.dig('payload', 'messages').pluck('id')).to contain_exactly(visible.id)
   end
 end

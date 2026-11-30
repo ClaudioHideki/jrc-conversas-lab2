@@ -10,7 +10,35 @@ class ActionCableBroadcastJob < ApplicationJob
     CONVERSATION_STATUS_CHANGED
   ].freeze
 
+  # Older workers consume the original three arguments. The extra recipients
+  # stay in job metadata so only consumers that recheck Broker membership use them.
+  attr_accessor :broker_only_tokens
+
+  def self.enqueue_broker(members, event_name, payload, conversation)
+    visibility = Conversations::EventVisibility.new(account: conversation.account, conversation: conversation, tokens: members)
+    legacy = visibility.filter(previously_bound: true, grant_broker_reads: false)
+    legacy = members - legacy if event_name == 'conversation.access_revoked'
+    job = new(legacy, event_name, payload)
+    job.broker_only_tokens = members - legacy
+    job.enqueue
+  end
+
+  def serialize
+    data = super
+    data['jrc_broker_only_tokens'] = broker_only_tokens if broker_only_tokens
+    data
+  end
+
+  def deserialize(job_data)
+    super
+    self.broker_only_tokens = job_data['jrc_broker_only_tokens']
+  end
+
   def perform(members, event_name, data, previously_bound = false)
+    if broker_only_tokens
+      members |= broker_only_tokens
+      previously_bound = true
+    end
     return if members.blank?
 
     data = data.deep_symbolize_keys

@@ -226,6 +226,12 @@ jobs:
           bundle exec rspec spec/requests/api/v1/accounts/{jrc_broker,broker_member_conversations}_spec.rb \
             --format progress --format json --out /tmp/broker-member-access.json
           python3 script/jrc_delivery_evidence.py rspec /tmp/broker-member-access.json 6
+      - name: Consume old and new broadcast jobs across a Sidekiq rollback
+        run: |
+          git fetch --no-tags --depth=1 origin 6bc4402dcc2b3a41357c41f539385b741ca469e0
+          bundle exec rspec spec/homologation/broker_broadcast_rollback_spec.rb \
+            --format documentation --format json --out /tmp/delivery-worker-rollback.json
+          python3 script/jrc_delivery_evidence.py rspec /tmp/delivery-worker-rollback.json 3
       - name: Preserved source and no schema dump
         run: git diff --exit-code && git diff --check
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

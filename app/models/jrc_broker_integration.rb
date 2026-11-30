@@ -7,6 +7,7 @@ class JrcBrokerIntegration < ApplicationRecord
   validates :organization_id, uniqueness: { scope: :broker_origin }
   validates :destination_revision, numericality: { only_integer: true, greater_than: 0 }
   after_save_commit :schedule_inbox_registration
+  after_update_commit :reset_member_reads, if: -> { previous_changes.keys.intersect?(%w[organization_id broker_origin destination_revision]) }
   after_destroy_commit :reset_member_reads
 
   def serializable_hash(_options = nil)

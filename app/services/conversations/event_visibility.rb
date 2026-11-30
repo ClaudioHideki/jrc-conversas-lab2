@@ -9,9 +9,11 @@ class Conversations::EventVisibility
     new(account: account, conversation: conversation, tokens: tokens).filter(previously_bound: previously_bound)
   end
 
-  def self.broker_event?(account, event_name, payload)
+  def self.broker_conversation(account, event_name, payload)
     lookup = reference(event_name, payload)
-    lookup && JrcBrokerInboxBinding.enabled_for_account(account).where(inbox_id: account.conversations.where(lookup).select(:inbox_id)).exists?
+    return unless lookup
+
+    account.conversations.where(inbox_id: JrcBrokerInboxBinding.enabled_for_account(account).select(:inbox_id)).find_by(lookup)
   end
 
   def self.reference(event_name, data)
@@ -36,8 +38,8 @@ class Conversations::EventVisibility
     @policy = JrcHumanAssignment::Policy.connection_for(account, conversation.inbox_id)
   end
 
-  def filter(previously_bound: false)
-    @bound = JrcBrokerInboxBinding.enabled_for_account(@account).exists?(inbox_id: @conversation.inbox_id)
+  def filter(previously_bound: false, grant_broker_reads: true)
+    @bound = grant_broker_reads && JrcBrokerInboxBinding.enabled_for_account(@account).exists?(inbox_id: @conversation.inbox_id)
     @exclusive = @policy&.fetch('visibility', nil) == 'assigned_only'
     return @tokens unless @exclusive || @bound || previously_bound
 
