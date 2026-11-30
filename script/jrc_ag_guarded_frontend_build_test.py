@@ -62,6 +62,12 @@ class BuildAdmissionTest(unittest.TestCase):
 
     def test_terminal_push_requires_exact_branch_sha_and_hosted_first_attempt(self):
         ref = 'refs/heads/codex/obrigacao-terminal-e-contexto-20261128'
+        self.check_delivery_push(ref)
+
+    def test_human_inbox_push_requires_exact_branch_sha_and_hosted_first_attempt(self):
+        self.check_delivery_push('refs/heads/codex/caixa-atendimento-humano-20261130')
+
+    def check_delivery_push(self, ref):
         candidate = {**self.env, 'GITHUB_REF': ref, 'GITHUB_EVENT_NAME': 'push'}
         with patch('jrc_ag_guarded_frontend_build.sys.platform', 'linux'):
             authorize(candidate, self.sha)
