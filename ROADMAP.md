@@ -327,3 +327,7 @@ Registrar uma entrega a cada 24 horas efetivas de trabalho, com funcionalidades 
 ### Continuidade paralela — 30/11/2026
 
 A retomada em worktree separado produziu uma correção isolada do carregador dos diagnósticos Chrome (`678ba196`), com importação aprovada e os 304 cenários descobertos. A execução funcional e a homologação visual continuam pendentes; a branch local ainda não foi publicada porque a integração GitHub recusou a gravação. Incorporar o delta após revisão, mantendo as 63 preparações de notificações e os 554 requisitos separados desse aceite. [Evidências e integração](docs/jrc_contact_center/parallel_resume_20261130.md).
+
+### Control Desk — complemento paralelo conforme Word, 30/11/2026
+
+A cópia Linux acrescenta nove complementos funcionais com 386 testes locais aprovados e mantém o carregador Chrome corrigido. Auditoria por emissora, gravações por cliente e atualização autorizada do contexto possuem cenários nativos preparados; o aceite depende da CI e das capturas do SHA integrado. Os 554 requisitos permanecem com seus estados anteriores. A gravação GitHub foi recusada pela integração e os 63 rascunhos de notificações ainda precisam ser transferidos do Windows. [Delta, evidências e pendências](docs/jrc_contact_center/parallel_word_gaps_20261130.md).

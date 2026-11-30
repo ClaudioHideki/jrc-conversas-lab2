@@ -502,10 +502,22 @@
         "spec/services/jrc_contact_center/ending_actions/destination_operation_definition_spec.rb"
       ],
       "divergences": [
+        "Projetos, CRM e Service Desk já possuem implementações e evidências nativas delimitadas. O aceite de d881005f inclui falha parcial CRM-concluído/Service-Desk-falhou e repetição somente do destino pendente, preservando os demais recibos. O aceite literal de 62f8f4b1 registra histórico e reprocessamento idempotente. Esses fluxos não devem ser reconstruídos com base nas descrições históricas anteriores.",
+        "A figura completa permanece parcial. Os rascunhos de notificações do responsável nativo continuam reservados ao ambiente original, sem conteúdo transferido ou aceite neste ambiente. Demais controles sem prova literal e a homologação externa do PABX permanecem separados. O sucesso de checkpoints anteriores não aprova a candidata c64edc26 nem alterações posteriores."
+      ],
+      "native_automation_clause_reconciliation_sha": "ea09a785d0e9a635d7e1e10fb0895c1153293826",
+      "historical_summary_before_parallel_review_20261130": [
         "Projetos possui efeito nativo, auditoria, sucesso e resultado de tentativa persistidos atomicamente, com idempotência e revalidação do agente original. A habilitação prospectiva foi validada pela interface. As provas internas não constituem homologação do PABX ou de todos os destinos. O histórico autorizado com paginação e links nativos foi validado em Chrome real. Três cenários com Sidekiq/Redis/PostgreSQL próprios e recibos do worker foram validados. Uma pendência selecionada de Projetos pode ser confirmada pelo agente original, sem repetir outra regra ou resultado terminal. A identidade imutável do cliente e o adaptador de Lead CRM possuem provas nativas de autorização atual, inclusive escopo organizacional; o fluxo operacional completo de oportunidade, atividade e resultado ainda não está habilitado. O adaptador Service Desk, os formatos estritos dos destinos e a entrega NICO prospectiva após commit possuem provas nativas, sem backfill de eventos nem execução operacional CRM/SD liberada. A atividade CRM nativa possui provas de autoria original, auditoria, rollback e disputa PostgreSQL; o adaptador não constitui execução operacional idempotente sem o recibo CC independente. A atualização nativa de chamado vinculado possui provas de cliente original, permissão atual, versão esperada e auditoria; transições e atribuição não podem ser feitas pelo comando comum de edição. Os formatos prospectivos explícitos preservam o contrato antigo; validar os parâmetros não habilita novos destinos, não concede acesso nem substitui os recibos CC independentes.",
         "Continuam pendentes: CRM, Service Desk, notificações e NICO operacionais; modo manual; recuperação operacional em escala. F10-B entre CRM e Service Desk e o PABX externo não foram homologados."
       ],
-      "native_automation_clause_reconciliation_sha": "ea09a785d0e9a635d7e1e10fb0895c1153293826"
+      "parallel_summary_reconciliation_20261130": {
+        "source_documents": [
+          "docs/jrc_contact_center/mixed_destinations_and_recording_popup_native_acceptance_20261126.json",
+          "docs/jrc_contact_center/literal_recording_and_execution_acceptance_20261127.json"
+        ],
+        "requirements_promoted": 0,
+        "whole_figure_accepted": false
+      }
     },
     {
       "figure": 11,
@@ -833,13 +845,27 @@
         "spec/services/jrc_voice_quality/supabase_client_scope_spec.rb"
       ],
       "divergences": [
-        "Transcrição autorizada, sincronização por timestamps válidos, controle de áudio e revisão humana têm aceite literal em62f8f4b1; não devem ser reconstruídos.",
-        "A figura inteira permanece parcial. A homologação do fornecedor Nico e os critérios sem prova literal continuam separados."
+        "A fonte nativa atual entrega transcrição autorizada sem alinhamento temporal: QualityReviewsController#transcript retorna segments vazio e temporal_alignment=not_supplied_by_native_source. O componente informa essa limitação e não salta para posições inventadas. O aceite de 62f8f4b1 cobre essa ausência explícita, as permissões e a revisão humana, não a sincronização por timestamps válidos.",
+        "A sincronização da transcrição com o áudio e F20-A continuam sem prova enquanto a fonte nativa não fornecer timestamps reais. A figura inteira e a homologação externa do fornecedor Nico permanecem abertas."
       ],
       "historical_divergences_before_accepted_literal_reconciliation": [
         "Popup de cinco abas, transcrição/gráfico/player sincronizados e segmentos reais ainda sem prova completa."
       ],
-      "current_candidate_not_accepted_by_historical_evidence": true
+      "current_candidate_not_accepted_by_historical_evidence": true,
+      "historical_summary_before_parallel_review_20261130": [
+        "Transcrição autorizada, sincronização por timestamps válidos, controle de áudio e revisão humana têm aceite literal em62f8f4b1; não devem ser reconstruídos.",
+        "A figura inteira permanece parcial. A homologação do fornecedor Nico e os critérios sem prova literal continuam separados."
+      ],
+      "parallel_summary_reconciliation_20261130": {
+        "code": [
+          "app/controllers/api/v1/accounts/jrc_contact_center/quality_reviews_controller.rb",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingTranscript.vue"
+        ],
+        "accepted_absence_clause": "D2-P0397-C01",
+        "unproved_synchronization_clause": "D2-P0396-C01",
+        "requirements_promoted": 0,
+        "whole_figure_accepted": false
+      }
     },
     {
       "figure": 21,
@@ -4729,5 +4755,19 @@
     "source_sha": "62f8f4b1defc467c3f5a14fd4817e36385beaebf",
     "native_reexecuted": false,
     "whole_figure_accepted": false
+  },
+  "parallel_word_gap_increment_20261130": {
+    "branch": "codex/call-center-parallel-20261130",
+    "remote_parent_sha": "c64edc26da5002a6f9afb7152fcbc33653e45050",
+    "report": "docs/jrc_contact_center/parallel_word_gaps_20261130.json",
+    "summary": "docs/jrc_contact_center/parallel_word_gaps_20261130.md",
+    "status": "implemented_local_checks_passed_native_acceptance_pending",
+    "requirements_promoted": 0,
+    "requirements_or_statuses_changed": false,
+    "whole_figures_accepted": [],
+    "full_part1_complete": false,
+    "notification_draft_source_available": false,
+    "remote_write_result": "403 Resource not accessible by integration",
+    "scope": "Nine concrete internal gaps and regressions; this is not an exhaustive acceptance of all remaining Word requirements."
   }
 }

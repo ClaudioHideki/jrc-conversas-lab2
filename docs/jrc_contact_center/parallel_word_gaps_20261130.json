@@ -1,0 +1,328 @@
+{
+  "format_version": 1,
+  "created_at": "2026-11-30T12:57:49.341108+00:00",
+  "status": "local_implementation_verified_native_and_visual_acceptance_pending",
+  "branch": "codex/call-center-parallel-20261130",
+  "remote_base_sha": "c64edc26da5002a6f9afb7152fcbc33653e45050",
+  "implementation_parent_sha": "1c0d1955747717379a62f1ffa6ea6d9e50b94542",
+  "implementation_commit": "8ef702bbcb3f9e65a00b13812f2298e5322c1641",
+  "prior_loader_fix_commit": "678ba196a1dcd615f716793abb5d4ce24e5e465a",
+  "word_references": {
+    "specification": "5db370d9b7598a720d32f7f60eba4e22b4b61878327bd4459176ff729fe7a2c8",
+    "functional_detail": "8f9300cf1940012f71be1a97903a192f7b5a18667e6da6664b9f972866e7e88b"
+  },
+  "continuity_sha256": "71bb605e116ba760d814085b9c90b0785a8c9df6931521086c8b0c025235f448",
+  "summary": "docs/jrc_contact_center/parallel_word_gaps_20261130.md",
+  "implemented_scopes": [
+    {
+      "name": "Return preserves applied navigation context",
+      "figures": [
+        2
+      ],
+      "clauses": [
+        "D2-P0069-C01"
+      ]
+    },
+    {
+      "name": "Panel observation timestamp and explicit stale failure",
+      "figures": [
+        2,
+        4
+      ],
+      "clauses": [
+        "D2-P0067-C02"
+      ]
+    },
+    {
+      "name": "Queue strategy and status from the authorized row",
+      "figures": [
+        3
+      ],
+      "clauses": [
+        "D2-P0088-C02"
+      ],
+      "partial_clause": true
+    },
+    {
+      "name": "Visible grant/denial, individual eligibility and team-source review",
+      "figures": [
+        11
+      ],
+      "clauses": [
+        "D2-P0245-C04"
+      ]
+    },
+    {
+      "name": "Explicit audio library retry preserving applied query",
+      "figures": [
+        6,
+        16
+      ],
+      "scope": "Recovery complement; no external audio acceptance"
+    },
+    {
+      "name": "Explicit initial ACW policy read retry",
+      "figures": [
+        9
+      ],
+      "scope": "Recovery only; operational ACW behavior unchanged"
+    },
+    {
+      "name": "Issuer-company audit filter under current and historical scopes",
+      "figures": [
+        14
+      ],
+      "clauses": [
+        "D2-P0290-C01",
+        "D2-P0295-C01"
+      ]
+    },
+    {
+      "name": "Customer filter for recordings, quality and CSV with shared picker privacy",
+      "figures": [
+        17,
+        18,
+        19
+      ],
+      "clauses": [
+        "D2-P0348-C01",
+        "D2-P0383-C01"
+      ]
+    },
+    {
+      "name": "Revalidate and refresh consulted customer records after Relationship save",
+      "figures": [
+        21,
+        22
+      ],
+      "clauses": [
+        "D2-P0405-C01",
+        "D2-P0419-C02"
+      ]
+    }
+  ],
+  "validation": {
+    "targeted_vue": {
+      "executed": true,
+      "tests": 386,
+      "passed": 386,
+      "failed": 0,
+      "pending": 0,
+      "files": {
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/ContactCenterLayout.spec.js": 21,
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/composables/recordingQualitySummary.spec.js": 20,
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/composables/useScopedRecordings.spec.js": 44,
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/AcwPolicyEditor.spec.js": 9,
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/AdministrationSection.spec.js": 48,
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/AudioAssetLibrary.spec.js": 63,
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/AudioFolderLibrary.spec.js": 20,
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/AuthorityAssignments.spec.js": 28,
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/ConfigurationAuditPanel.spec.js": 26,
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingCallContext.spec.js": 15,
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingCustomerFilter.spec.js": 7,
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingCustomerRecords.spec.js": 29,
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingRelationshipAction.spec.js": 20,
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingReportExport.spec.js": 17,
+        "app/javascript/dashboard/routes/dashboard/crm/helpers/spec/creationFlows.spec.js": 19
+      },
+      "transport": "mocked component/unit tests"
+    },
+    "eslint": {
+      "files": 26,
+      "errors": 0,
+      "historical_warnings": 54,
+      "new_warnings": 0
+    },
+    "main_vue_collection": {
+      "collected": 2517,
+      "previous_assertions_preserved": 2452,
+      "additional_main_assertions": 65,
+      "executed": false,
+      "comparison": "Occurrences and full test names preserved; no deduplication. Arithmetic estimate corrected using actual collection."
+    },
+    "shared_picker_tests": {
+      "group": "focused recordings",
+      "tests": 19,
+      "previous_tests": 8,
+      "new_tests": 11,
+      "included_in_main_vue_count": false
+    },
+    "native_rails": {
+      "new_examples_prepared": 22,
+      "executed": false,
+      "rubocop_executed": false,
+      "postgresql_executed": false,
+      "expected_spec_counts": {
+        "configuration_audits_spec.rb": 27,
+        "recordings_spec.rb": 53,
+        "recording_quality_reports_spec.rb": 23,
+        "recording_report_exports_spec.rb": 25
+      }
+    },
+    "chrome": {
+      "collected": 304,
+      "executed": false,
+      "current_screenshots_reviewed": false,
+      "existing_navigation_case_extended": true
+    },
+    "workflow": {
+      "yaml_valid": true,
+      "bash_syntax_blocks": 103,
+      "python_syntax_blocks": 70,
+      "commands_executed": false,
+      "gates_preserved": true,
+      "focused_recording_vue_expected": 466,
+      "focused_recording_vue_files": 33,
+      "customer_records_vue_expected": 64
+    },
+    "whole_figures_accepted": [],
+    "full_part1_complete": false
+  },
+  "integrity": {
+    "reserved_notification_path_count": 63,
+    "reserved_path_overlap": [],
+    "schema_sql_migrations_or_dependency_changes": [],
+    "matrix_unique_ids": 554,
+    "matrix_occurrences": 689,
+    "matrix_files": 25,
+    "all_requirement_records_and_statuses_preserved": true,
+    "requirements_promoted": 0,
+    "remote_refs": {
+      "refs": {
+        "refs/heads/codex/call-center-control-desk-20261116": "c64edc26da5002a6f9afb7152fcbc33653e45050",
+        "refs/heads/main": "517f278523f7d885f1a9cb25d1eb6361a8c27831"
+      },
+      "expected": {
+        "refs/heads/codex/call-center-control-desk-20261116": "c64edc26da5002a6f9afb7152fcbc33653e45050",
+        "refs/heads/main": "517f278523f7d885f1a9cb25d1eb6361a8c27831"
+      },
+      "unchanged": true,
+      "read_only": true
+    }
+  },
+  "final_source_sha256": {
+    ".github/workflows/call-center-administration.yml": "adcd3dec5221f1c92cb2347120786cd118a04f2349adbc7729f9539e8899304c",
+    "app/javascript/dashboard/routes/dashboard/crm/helpers/spec/creationFlows.spec.js": "07a79c307d1c204c754879caa4e570555bdf677a1aaa290bb6133c189b902f68",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/ContactCenterLayout.spec.js": "76324a0c33af7c2800e40bf75965c3c5aeb9ef8bd01cb3c16c420551920993db",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/ContactCenterLayout.vue": "14769beef76ae72864894cfcd53d6f7743fd63515b832caf2784d2208244e5d3",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/AcwPolicyEditor.spec.js": "914b925b723f1b39f9a08a81e8b382549e5404f79c5345b5b2662781bd788b2f",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/AcwPolicyEditor.vue": "cad9da5385d7f83e312de8c4e8d0d3d49d26288189978e794462ceedfb5ac729",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/AdministrationSection.spec.js": "dc059b456aed444731def8fea4e536c1152295589edde228b7ef58e93994d40e",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/AdministrationSection.vue": "8377359c3b912c6dff5a4d0d7fa5915709b254efa4479c626271dbfcdb4c6862",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/AudioAssetLibrary.spec.js": "926fcfd609cc4ff1ccf8c62c4930f5a100cbba25e9991ebb7271a987290b1818",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/AudioAssetLibrary.vue": "c71ce1542ecb95f4c022715d6f32fae049e0db75a4d09a6a06964d867eb880bc",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/AudioFolderLibrary.spec.js": "fd79d21dab9fab9fc20ac0f431938dfe9088f24586f4dcade8b80b8809eec940",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/AudioFolderLibrary.vue": "55a507f475374177aadfed0f2725bba43402029b6c9745de5b0a60d3d8157355",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/AuthorityAssignments.spec.js": "6670dae9fd174ee0394f480adf5cbb0cbcb12ae13bafe1f7f3699b0a64f03877",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/AuthorityAssignments.vue": "8c0e5eb10bb6dfcec38dbfe4f62762e7e27d0d60f2322d4916241fb1eda19870",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/ConfigurationAuditPanel.spec.js": "0accfd593dc8de65588a573e0c6f8553b29c702a23067ed17b7b19c7d9dcf13e",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/ConfigurationAuditPanel.vue": "24620020e05efec079de2100976d4961259e42eed4e389e789cfea7d6fce847a",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingCallContext.spec.js": "8e902f281a3cec18d624fdfb67d63b69dc00312ec63c3c1b3e79c6c14f17d60a",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingCallContext.vue": "2038ae3d484736a51becaecfc7e296f09686e93892fefebcf996179d5f8955f4",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingCustomerFilter.spec.js": "ff9640ae67506d5b761d722d9f96c654c22c025e1a93a0b9ff91243a79163383",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingCustomerFilter.vue": "6e5f1226b066d35f9d3956a5f2ec3a083f7051f1f5b84bf8493e71c31c7e008e",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingCustomerRecords.spec.js": "296bf33d9f94e74fd5ff5b2baca16622cd1119a061cd9f1f08302f1e32beb3d4",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingCustomerRecords.vue": "215f3452a0ee6b5b813645c206f490401b1579f91c0edfa0107a760eb6e6c6d9",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/composables/useScopedRecordings.js": "b3fa932c444db6d16a8a9575591d046eaaca68075a148b121a76b1dc52478275",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/composables/useScopedRecordings.spec.js": "ce2bfc7f0fe42ec9013d61575bfd31df6c978b25316e889fddfc654d4d21cd6d",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/views/ControlDeskPage.vue": "619aea98776a1ede4b98db90be0a4a73ea74dae25353cde7e3b13efe0a3c989e",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/views/RecordingsPage.vue": "536adaf59b6b9c25b3ef960ad6ffa0b0f45009c8838ae92208a4aff5bd83bb75",
+    "app/javascript/dashboard/routes/dashboard/jrcCustomers/components/ContactPicker.vue": "9a4fbfdd82e193de3ccb2b69cc39e299e69d6ed17cd92d77e833417a652c1f43",
+    "app/services/jrc_contact_center/configuration_audit_query.rb": "05efddcc3d9ebd1eaa4365b76a32fd4429bd821d8dcff3439af20a78d4371242",
+    "app/services/jrc_contact_center/recorded_calls.rb": "1a093382639a56772e92c7de4eed4f7ef4777a91351fff1143feaaee1265adee",
+    "spec/requests/api/v1/accounts/jrc_contact_center/configuration_audits_spec.rb": "8df25b2ce6faa7b48086ab67caeb21ca9b232262b824fac2da629c1b3c9a39cb",
+    "spec/requests/api/v1/accounts/jrc_contact_center/recording_quality_reports_spec.rb": "fa5c89b4570d329ea6e0138834bad7324892e787d428a9accc6fe0e23d483f58",
+    "spec/requests/api/v1/accounts/jrc_contact_center/recording_report_exports_spec.rb": "bcc73613ee854ddd99ac24b886efb0431b2f227fc508817ca2bfbe89e73e3e0f",
+    "spec/requests/api/v1/accounts/jrc_contact_center/recordings_spec.rb": "4f55c4cbbf251907c6bb20a013dea91251782673d18a1161309597e177ba0b87",
+    "tests/playwright/tests/e2e/ui/call-center-native.spec.ts": "3e429787d82d2e6b193ee872370bc9cf72a91179a85eb487e77e24a7bb86468a"
+  },
+  "evidence_files": {
+    "word-gap-final-vitest-20261130.json": {
+      "package_path": "evidence/word-gap-final-vitest-20261130.json",
+      "sha256": "55c3de564d9bd74d4a1cf0835518dec62737f80c3d70123db6d2dbaa96b49edb"
+    },
+    "word-gap-final-eslint-20261130.json": {
+      "package_path": "evidence/word-gap-final-eslint-20261130.json",
+      "sha256": "e2aab276dcb5ddc51de82136d5e30392afc184c398d9ce153d4465029b80cce5"
+    },
+    "word-gap-final-lint-comparison-20261130.json": {
+      "package_path": "evidence/word-gap-final-lint-comparison-20261130.json",
+      "sha256": "cfaa224e8558473ce35c0858864409f5f9a5c746d1e04fda3c8584c25c99a13a"
+    },
+    "word-gap-main-vue-discovery-20261130.json": {
+      "package_path": "evidence/word-gap-main-vue-discovery-20261130.json",
+      "sha256": "3e201c4731e6c5f97e20feb6a53184bf3f6c282c1b82e45938ed28d1d606c800"
+    },
+    "word-gap-main-vue-reconciliation-20261130.json": {
+      "package_path": "evidence/word-gap-main-vue-reconciliation-20261130.json",
+      "sha256": "8e88e3f53b30a63f11a1fffff9efbc801ab8fdcb0bd935a7bef4dd9c62083cfc"
+    },
+    "word-gap-chrome-discovery-20261130.json": {
+      "package_path": "evidence/word-gap-chrome-discovery-20261130.json",
+      "sha256": "160f979ee59ea26d00a40679babe2db351a398bb00b58587a50bc73f6b45825d"
+    },
+    "word-gap-workflow-static-20261130.json": {
+      "package_path": "evidence/word-gap-workflow-static-20261130.json",
+      "sha256": "6f967b1ae8fce9ef31614f659208a52d01b93e6394c9662d9fdfe2151c0d287d"
+    },
+    "word-gap-matrix-integrity-20261130.json": {
+      "package_path": "evidence/word-gap-matrix-integrity-20261130.json",
+      "sha256": "f965b4c9667eb5a3783fdaadde76fde56c9aee23cbd7e444a874019de6fa6f4c"
+    },
+    "word-gap-remote-refs-20261130.json": {
+      "package_path": "evidence/word-gap-remote-refs-20261130.json",
+      "sha256": "da1e5f2089cc819b2abc66271b0e424e824f628532b2e675d7d8e6e674da6110"
+    },
+    "context-acw-recovery-stale-before-20261130.json": {
+      "package_path": "evidence/context-acw-recovery-stale-before-20261130.json",
+      "sha256": "c9d9a811aa831772ba64e733fd1386374049c5dad02f6b816c125175c7967b43"
+    },
+    "context-acw-recovery-denied-before-20261130.json": {
+      "package_path": "evidence/context-acw-recovery-denied-before-20261130.json",
+      "sha256": "b62bafe49ce39be8829116d3594185517b93a4fbe5f6ec94e651d3184916caaf"
+    },
+    "context-acw-recovery-denied-vitest-20261130.json": {
+      "package_path": "evidence/context-acw-recovery-denied-vitest-20261130.json",
+      "sha256": "a04b3ebea041b535bc61761649696f1b2818b0c0b5f42e110b9d1fb374e81c10"
+    },
+    "recording-customer-picker-red.json": {
+      "package_path": "evidence/recording-customer-picker-red.json",
+      "sha256": "5b13781d0b70b99eba5aed05acaf2674f4130a2cbfc4b92867bfcc0f95e3a8f4"
+    },
+    "recording-customer-picker-verified.json": {
+      "package_path": "evidence/recording-customer-picker-verified.json",
+      "sha256": "9f23b5c14d4f82eaaef657926f467b4280f0edc27aaef912aa95330ce6cb6753"
+    }
+  },
+  "blockers": [
+    {
+      "kind": "integration_access",
+      "detail": "GitHub write attempt returned 403 Resource not accessible by integration; no new CI launched."
+    },
+    {
+      "kind": "missing_source_bytes",
+      "detail": "63 Windows notification draft hashes and paths are known, but their source bytes are unavailable."
+    },
+    {
+      "kind": "external_contract",
+      "detail": "Real PABX operations/ACK/codec/capacity/retention, Nico file generation and transcript timestamps require their native contracts and evidence."
+    }
+  ],
+  "remaining_internal_work": [
+    "Team/queue operational aggregates and composite dialogs under current authority",
+    "Permission categories in the existing native profile editor",
+    "Customer context failure isolation across modules",
+    "Integrate and validate reserved notifications after receiving their bytes",
+    "Complete native, visual and literal requirement acceptance using the preserved matrix"
+  ],
+  "scope_limit": "Nine concrete complements, not an exhaustive completion of all remaining Word requirements. Earlier acceptance documents do not approve this SHA.",
+  "operations": {
+    "remote_write_completed": false,
+    "new_ci_started": false,
+    "merge": false,
+    "deploy": false,
+    "production_or_provider_operations": false,
+    "windows_accessed": false,
+    "original_windows_hashes_rechecked_here": false
+  }
+}

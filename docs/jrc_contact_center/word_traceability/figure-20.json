@@ -1138,8 +1138,8 @@
     }
   ],
   "divergences": [
-    "Transcrição autorizada, sincronização por timestamps válidos, controle de áudio e revisão humana têm aceite literal em62f8f4b1; não devem ser reconstruídos.",
-    "A figura inteira permanece parcial. A homologação do fornecedor Nico e os critérios sem prova literal continuam separados."
+    "A fonte nativa atual entrega transcrição autorizada sem alinhamento temporal: QualityReviewsController#transcript retorna segments vazio e temporal_alignment=not_supplied_by_native_source. O componente informa essa limitação e não salta para posições inventadas. O aceite de 62f8f4b1 cobre essa ausência explícita, as permissões e a revisão humana, não a sincronização por timestamps válidos.",
+    "A sincronização da transcrição com o áudio e F20-A continuam sem prova enquanto a fonte nativa não fornecer timestamps reais. A figura inteira e a homologação externa do fornecedor Nico permanecem abertas."
   ],
   "previous_matrix_is_historical_not_acceptance": true,
   "complete_figure_accepted": false,
@@ -1238,6 +1238,23 @@
       "D2-P0397-C02"
     ],
     "current_candidate_Chrome_acceptance": false,
+    "whole_figure_accepted": false
+  },
+  "historical_summary_before_parallel_review_20261130": {
+    "divergences": [
+      "Transcrição autorizada, sincronização por timestamps válidos, controle de áudio e revisão humana têm aceite literal em62f8f4b1; não devem ser reconstruídos.",
+      "A figura inteira permanece parcial. A homologação do fornecedor Nico e os critérios sem prova literal continuam separados."
+    ],
+    "reason": "Reconcile the current summary with the bounded acceptance already recorded; no requirement status or prior evidence is changed."
+  },
+  "parallel_summary_reconciliation_20261130": {
+    "code": [
+      "app/controllers/api/v1/accounts/jrc_contact_center/quality_reviews_controller.rb",
+      "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingTranscript.vue"
+    ],
+    "accepted_absence_clause": "D2-P0397-C01",
+    "unproved_synchronization_clause": "D2-P0396-C01",
+    "requirements_promoted": 0,
     "whole_figure_accepted": false
   }
 }

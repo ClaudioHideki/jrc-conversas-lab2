@@ -1206,3 +1206,13 @@ O rascunho não publica configuração no PABX, não altera gravações e não e
 - [x] Verificar a importação e a coleta dos 304 cenários com as versões nativas, mantendo o diagnóstico e a ocultação de valores privados. Coleta não equivale a execução Chrome.
 - [ ] Incorporar o delta revisado na candidata e concluir a CI e as capturas do novo SHA. A tentativa de gravação GitHub foi recusada por permissão da integração; a entrega está em commits locais, bundle e patches.
 - [ ] Manter as 63 preparações de notificações separadas; obter seus bytes antes de transferir essa frente. Matriz e critérios de aceite preservados. [Evidências e integração](docs/jrc_contact_center/parallel_resume_20261130.md).
+
+### Control Desk — complementos Word em cópia isolada, 30/11/2026
+
+- [x] Implementar retorno com filtros, data da observação, estratégia/situação de filas, revisão visível de permissões e recuperação explícita das listas de áudio e da política ACW.
+- [x] Preparar auditoria por empresa e gravações por cliente com os escopos nativos; corrigir privacidade do seletor compartilhado e atualização do contexto após salvar no Relacionamento.
+- [x] Aprovar 386 testes locais de componentes, sem falhas ou pendências, e lint de 26 arquivos sem novas infrações. Esses resultados não substituem Rails, PostgreSQL ou Chrome.
+- [x] Conciliar os resumos das figuras 10 e 20 sem modificar os 554 IDs, seus estados ou o histórico de requisitos.
+- [ ] Executar os 22 exemplos Rails novos e os gates integrais do SHA integrado; conferir os 304 cenários Chrome e suas capturas. Escrita no GitHub indisponível nesta conexão (403).
+- [ ] Recuperar os bytes dos 63 rascunhos de notificações preservados no Windows e continuar as lacunas internas e externas registradas. Nenhum deles foi sobreposto.
+- Evidências, limites e próxima integração: [complementos conforme Word](docs/jrc_contact_center/parallel_word_gaps_20261130.md) e manifesto JSON associado. Nenhuma figura inteira recebe aceite por esta rodada local.
