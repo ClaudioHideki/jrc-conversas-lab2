@@ -8,7 +8,7 @@ RSpec.describe 'Explicit Call Center team queue links', type: :request do
   let(:headers) { actor.create_new_auth_token }
   let(:team) { create(:team, account: account) }
   let(:company) { account.master_companies.create!(name: 'SYNTHETIC issuer', relationship_type: 'internal') }
-  let(:business_unit) { account.jrc_crm_business_units.create!(name: 'SYNTHETIC branch', code: 'BRANCH', company: company) }
+  let(:business_unit) { account.jrc_crm_business_units.create!(name: 'SYNTHETIC branch', code: 'BRANCH', operating_company: company) }
   let(:unit) do
     JrcContactCenter::Unit.create!(account: account, code: 'LOCAL', name: 'SYNTHETIC unit', kind: 'sac',
                                    settings: { issuer_company_id: company.id, business_unit_id: business_unit.id })

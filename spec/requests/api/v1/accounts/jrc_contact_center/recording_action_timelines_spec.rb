@@ -10,7 +10,7 @@ RSpec.describe 'Read-only consolidated recording action timeline', :pabx do
   let(:writer) { JrcContactCenter::RecordingTaskWrite.new(account: account, member: member) }
 
   def read_source(source, page: 1)
-    get path, headers: headers, params: { source: source, page: page }, as: :json
+    get path, headers: headers, params: { source: source, page: page }
   end
 
   def task_counts
@@ -78,12 +78,12 @@ RSpec.describe 'Read-only consolidated recording action timeline', :pabx do
   it 'does not select another recording or another account by matching external call text' do
     writer.call(record.id, input)
     foreign = create(:account)
-    get path.sub("accounts/#{account.id}", "accounts/#{foreign.id}"), headers: headers, params: { source: 'tasks' }, as: :json
+    get path.sub("accounts/#{account.id}", "accounts/#{foreign.id}"), headers: headers, params: { source: 'tasks' }
     expect(response).to have_http_status(:unauthorized)
     other = record.dup
     other.external_unique_id = 'SYNTHETIC-other-recording'
     other.save!
-    get path.sub("recordings/#{record.id}", "recordings/#{other.id}"), headers: headers, params: { source: 'tasks' }, as: :json
+    get path.sub("recordings/#{record.id}", "recordings/#{other.id}"), headers: headers, params: { source: 'tasks' }
     expect(response).to have_http_status(:not_found)
     expect(response.body).not_to include(input.fetch('task').fetch('title'))
   end
@@ -142,7 +142,7 @@ RSpec.describe 'Read-only consolidated recording action timeline', :pabx do
     invalid = [{ source: 'all' }, { source: ['tasks'] }, { source: 'tasks', page: 0 }, { source: 'tasks', page: 1_000_001 },
                { source: 'tasks', account_id: account.id }, { source: 'tasks', user_id: actor.id }, { source: 'tasks', unit_id: unit.id }]
     invalid.each do |params|
-      get path, headers: headers, params: params, as: :json
+      get path, headers: headers, params: params
       expect(response).to have_http_status(:unprocessable_entity)
     end
     get "#{path}?source=tasks", headers: headers.merge('CONTENT_TYPE' => 'application/json'), params: { page: 1 }.to_json

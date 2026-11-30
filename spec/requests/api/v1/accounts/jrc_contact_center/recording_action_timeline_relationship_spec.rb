@@ -13,7 +13,7 @@ RSpec.describe 'Recording timeline native Relationship audit', :pabx do
     activity = account.jrc_crm_activities.find(result.fetch(:activity_id))
     before = JrcCrm::AuditEvent.where(account: account).count
     expect(provider).not_to receive(:find_analysis)
-    get path, headers: headers, params: { source: 'relationship' }, as: :json
+    get path, headers: headers, params: { source: 'relationship' }
     items = response.parsed_body.fetch('items')
     expect([response.status, items.empty?]).to eq([200, false])
     expect(items).to all(include('event_type' => 'relationship_event', 'correlation_id' => nil))
@@ -24,7 +24,7 @@ RSpec.describe 'Recording timeline native Relationship audit', :pabx do
     expect(response.body).not_to include('control_desk_recording_origin', 'control_desk_request_sha256', 'from_value', 'to_value')
     expect(JrcCrm::AuditEvent.where(account: account).count).to eq(before)
     role.update!(permissions: role.permissions - ['jrc_relationship_view'])
-    get path, headers: headers, params: { source: 'relationship' }, as: :json
+    get path, headers: headers, params: { source: 'relationship' }
     expect([response.status, response.parsed_body.key?('items')]).to eq([401, false])
   end
 end

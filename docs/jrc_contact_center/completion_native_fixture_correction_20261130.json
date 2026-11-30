@@ -1,0 +1,15 @@
+{
+  "base_sha": "de1e9851f5360369a2fde1aeed4d44483cb413e2",
+  "failed_run": 46453141319,
+  "native_examples": 88,
+  "failures": 22,
+  "pending": 0,
+  "corrections": [
+    "Use native operating_company association in synthetic unit fixture",
+    "Send normal GET query parameters; retain explicit JSON GET body rejection case",
+    "Assert HTTP 500, no internal path and no audit when required audit insert fails under show_exceptions=true"
+  ],
+  "product_permissions_changed": false,
+  "native_revalidation": "pending next CI",
+  "source_artifact_sha256": "d0be40db7aea2717932dc98f17e77f7b179074b1cbf345fae3190166942edf1e"
+}

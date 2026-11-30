@@ -16,7 +16,7 @@ RSpec.describe 'Recording timeline native Service Desk history', :pabx do
     )
     before = JrcServiceDesk::TicketEvent.where(account: account).count
     expect(provider).not_to receive(:find_analysis)
-    get path, headers: headers, params: { source: 'tickets' }, as: :json
+    get path, headers: headers, params: { source: 'tickets' }
     items = response.parsed_body.fetch('items')
     expect([response.status, items.empty?]).to eq([200, false])
     expect(items).to all(include('event_type' => 'ticket_event'))
@@ -25,7 +25,7 @@ RSpec.describe 'Recording timeline native Service Desk history', :pabx do
     expect(response.body).not_to include(ticket_input.dig('ticket', 'description'), 'recording_origin', 'requester_id', 'service_fields')
     expect(JrcServiceDesk::TicketEvent.where(account: account).count).to eq(before)
     role.update!(permissions: role.permissions - ['jrc_service_desk_history_view'])
-    get path, headers: headers, params: { source: 'tickets' }, as: :json
+    get path, headers: headers, params: { source: 'tickets' }
     expect([response.status, response.parsed_body.key?('items')]).to eq([401, false])
   end
 end
