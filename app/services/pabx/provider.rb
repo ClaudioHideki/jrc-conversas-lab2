@@ -80,8 +80,28 @@ class Pabx::Provider
       name = row['name']
       raise Pabx::Error, 'INVALID_RESPONSE' unless name.is_a?(String) && name.present? && name.length <= 120
 
-      { name: name }
+      { id: monitor_queue_id(row['id']), name: name }
     end.uniq
+  end
+
+  def monitor_waiting_calls(queue_ids)
+    return if queue_ids.empty?
+
+    payload = @client.request(:post, '/api/v1/admin/dashboard-queue/search', { 'queue' => queue_ids }, recording: false)
+    return unless payload.is_a?(Hash) && payload['status'] == 'success'
+
+    details = payload['payload']
+    return unless details.is_a?(Hash) && details['status'] == 'ok'
+
+    filters = details['filters']
+    return unless filters.is_a?(Hash)
+    return if filters['accountcode'] && filters['accountcode'].to_s != settings.data.fetch('expected_tenant').to_s
+
+    echoed = filters['queues']
+    return unless echoed.is_a?(Array) && echoed.map { |entry| monitor_queue_id(entry) }.to_set == queue_ids.to_set
+
+    waiting = payload['waitingCalls']
+    waiting if waiting.is_a?(Integer) && waiting >= 0
   end
 
   def call_history(from:, to:, page:, extension: nil)
@@ -132,5 +152,14 @@ class Pabx::Provider
     raise Pabx::Error, 'INVALID_RECORDING' unless supported.include?(result[:content_type]) && known_audio
 
     result
+  end
+
+  private
+
+  def monitor_queue_id(value)
+    return unless value.is_a?(Integer) || value.is_a?(String)
+    return unless /\A[1-9][0-9]{0,14}\z/.match?(value.to_s)
+
+    value.to_i
   end
 end

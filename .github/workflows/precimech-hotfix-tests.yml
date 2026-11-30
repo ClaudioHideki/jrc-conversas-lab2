@@ -90,6 +90,7 @@ jobs:
           spec/services/whatsapp/oneoff_campaign_service_spec.rb
           spec/services/whatsapp/incoming_message_whatsapp_cloud_service_spec.rb
           spec/jobs/send_reply_job_spec.rb
+          spec/services/pabx/provider_spec.rb
           --format progress --format json --out /tmp/whatsapp-native.json
       - name: Require positive zero-error native report
         run: >-

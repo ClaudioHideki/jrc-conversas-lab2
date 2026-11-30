@@ -24,11 +24,13 @@ class Pabx::MonitorSnapshot
     validate_dashboard!(dashboard, tenant)
     extensions = dashboard.fetch('statusMap')
     active = active_extensions(dashboard['extensionsInCall'], tenant)
+    queues = queue_inventory(provider)
     {
       status: 'ok', observed_at: Time.current.iso8601, account_name: @account.name,
       active_calls_available: !active.nil?,
       agents: agents(provider.settings, extensions, active, tenant),
-      queues: queue_inventory(provider)
+      queues: queues&.map { |queue| { name: queue.fetch(:name) } }&.uniq,
+      waiting_calls: waiting_calls(provider, queues)
     }
   end
 
@@ -74,6 +76,17 @@ class Pabx::MonitorSnapshot
         state: active&.include?(technical) ? 'in_call' : STATES.fetch(status, 'unknown')
       }
     end.sort_by { |agent| [agent[:name].downcase, agent[:extension]] }
+  end
+
+  def waiting_calls(provider, queues)
+    return if queues.nil?
+
+    ids = queues.map { |queue| queue[:id] }
+    return if ids.any?(&:nil?)
+
+    provider.monitor_waiting_calls(ids.uniq)
+  rescue Pabx::Error
+    nil
   end
 
   def queue_inventory(provider)
