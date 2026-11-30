@@ -121,9 +121,13 @@ RSpec.describe 'Authenticated internal recording links', :pabx, type: :request d
   end
 
   it 'returns no link if the audit cannot be persisted' do
+    # Rails::Engine merges env_config over request env; scope exception propagation to this example.
+    allow(Rails.application).to receive(:env_config).and_return(
+      Rails.application.env_config.merge('action_dispatch.show_exceptions' => :none)
+    )
     expect(Audited.audit_class).to receive(:create!).and_raise(ActiveRecord::StatementInvalid, 'SYNTHETIC audit failure')
     expect do
-      post endpoint, headers: headers, params: body, as: :json, env: { 'action_dispatch.show_exceptions' => :none }
+      post endpoint, headers: headers, params: body, as: :json
     end.to raise_error(ActiveRecord::StatementInvalid, 'SYNTHETIC audit failure')
     expect(Audited.audit_class.where(comment: JrcContactCenter::RecordingInternalShare::COMMENT)).to be_empty
   end

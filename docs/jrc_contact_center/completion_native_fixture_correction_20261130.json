@@ -33,5 +33,14 @@
     "rails_version": "7.1.5.2",
     "official_source": "https://github.com/rails/rails/blob/v7.1.5.2/actionpack/lib/action_dispatch/middleware/exception_wrapper.rb#L165-L185",
     "native_revalidation": "pending"
+  },
+  "engine_override_confirmed": {
+    "run": 46463098997,
+    "failures": 1,
+    "cause": "Rails::Engine#build_request merges env_config over request env, overriding request-only exception setting",
+    "official_source": "https://github.com/rails/rails/blob/v7.1.5.2/railties/lib/rails/engine.rb#L711-L717",
+    "correction": "Example-scoped RSpec env_config response copy with show_exceptions=:none; automatically restored; require exact audit exception and empty audit relation",
+    "product_changed": false,
+    "native_revalidation": "pending"
   }
 }
