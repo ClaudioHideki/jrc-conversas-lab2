@@ -122,9 +122,9 @@ RSpec.describe 'Authenticated internal recording links', :pabx, type: :request d
 
   it 'returns no link if the audit cannot be persisted' do
     expect(Audited.audit_class).to receive(:create!).and_raise(ActiveRecord::StatementInvalid, 'SYNTHETIC audit failure')
-    post endpoint, headers: headers, params: body, as: :json, env: { 'action_dispatch.show_detailed_exceptions' => false }
-    expect(response).to have_http_status(:internal_server_error)
-    expect(response.body).not_to include('/contact-center/gravacoes?')
+    expect do
+      post endpoint, headers: headers, params: body, as: :json, env: { 'action_dispatch.show_exceptions' => :none }
+    end.to raise_error(ActiveRecord::StatementInvalid, 'SYNTHETIC audit failure')
     expect(Audited.audit_class.where(comment: JrcContactCenter::RecordingInternalShare::COMMENT)).to be_empty
   end
 

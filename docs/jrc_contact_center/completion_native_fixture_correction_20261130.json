@@ -22,5 +22,16 @@
       "Failure response was the local Rails detailed diagnostic including source snippets; request non-detailed HTTP response for no-link assertion"
     ],
     "native_revalidation": "pending"
+  },
+  "exact_exception_follow_up": {
+    "run": 46460476198,
+    "examples": 88,
+    "failures": 1,
+    "pending": 0,
+    "request_only_setting": "action_dispatch.show_exceptions=:none",
+    "reason": "Assert original StatementInvalid and mandatory audit absence instead of inspecting Rails local debug HTML; no application or global exception setting changed",
+    "rails_version": "7.1.5.2",
+    "official_source": "https://github.com/rails/rails/blob/v7.1.5.2/actionpack/lib/action_dispatch/middleware/exception_wrapper.rb#L165-L185",
+    "native_revalidation": "pending"
   }
 }
