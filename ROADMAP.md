@@ -323,3 +323,7 @@ Registrar uma entrega a cada 24 horas efetivas de trabalho, com funcionalidades 
 - Parent63d: 3632 Rails and 2438 Vue passed; native lint850 clean. Chrome had six real failure families and the run timed out; no full acceptance.
 - Preserve ACW warning behavior; keep original active-pause snapshots. Native Dialog top-layer and parent scope teardown repairs, two new lifecycle Vue cases, strict native DTO checks and child-page diagnostics await exclusive CI.
 - All304 Chrome scenarios remain mandatory; stop on the first failure without accepting the unexecuted remainder. No notification activation, provider operation, image publication or deployment.
+
+### Continuidade paralela — 30/11/2026
+
+A retomada em worktree separado produziu uma correção isolada do carregador dos diagnósticos Chrome (`678ba196`), com importação aprovada e os 304 cenários descobertos. A execução funcional e a homologação visual continuam pendentes; a branch local ainda não foi publicada porque a integração GitHub recusou a gravação. Incorporar o delta após revisão, mantendo as 63 preparações de notificações e os 554 requisitos separados desse aceite. [Evidências e integração](docs/jrc_contact_center/parallel_resume_20261130.md).

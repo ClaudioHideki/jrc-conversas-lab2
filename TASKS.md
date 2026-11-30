@@ -1199,3 +1199,10 @@ O rascunho não publica configuração no PABX, não altera gravações e não e
 - Parent63d: 3632 Rails and 2438 Vue passed; native lint850 clean. Chrome had six real failure families and the run timed out; no full acceptance.
 - Preserve ACW warning behavior; keep original active-pause snapshots. Native Dialog top-layer and parent scope teardown repairs, two new lifecycle Vue cases, strict native DTO checks and child-page diagnostics await exclusive CI.
 - All304 Chrome scenarios remain mandatory; stop on the first failure without accepting the unexecuted remainder. No notification activation, provider operation, image publication or deployment.
+
+### Continuidade paralela — 30/11/2026
+
+- [x] Reproduzir e corrigir o erro de carregamento Chrome da CI `46179972692` em worktree separado da base `c64edc26`; commit local isolado `678ba196`.
+- [x] Verificar a importação e a coleta dos 304 cenários com as versões nativas, mantendo o diagnóstico e a ocultação de valores privados. Coleta não equivale a execução Chrome.
+- [ ] Incorporar o delta revisado na candidata e concluir a CI e as capturas do novo SHA. A tentativa de gravação GitHub foi recusada por permissão da integração; a entrega está em commits locais, bundle e patches.
+- [ ] Manter as 63 preparações de notificações separadas; obter seus bytes antes de transferir essa frente. Matriz e critérios de aceite preservados. [Evidências e integração](docs/jrc_contact_center/parallel_resume_20261130.md).
