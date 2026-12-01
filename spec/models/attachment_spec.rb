@@ -10,8 +10,8 @@ RSpec.describe Attachment do
     let(:reply) { conversation.messages.build(account: account, inbox: inbox, message_type: :outgoing) }
     let(:attachment) { reply.attachments.build(account: account, file_type: :file) }
     let(:blob) do
-      ActiveStorage::Blob.create_before_direct_upload!(filename: 'boundary.pdf', content_type: 'application/pdf',
-                                                       byte_size: byte_size, checksum: Digest::MD5.base64digest('synthetic'))
+      ActiveStorage::Blob.create_and_upload!(filename: 'boundary.pdf', content_type: 'application/pdf',
+                                            io: StringIO.new('x' * byte_size), identify: false)
     end
     let(:byte_size) { 20.megabytes + 1 }
 

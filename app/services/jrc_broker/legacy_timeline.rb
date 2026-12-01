@@ -45,7 +45,7 @@ class JrcBroker::LegacyTimeline
 
     duplicate_ids = verified_duplicates(page)
     payloads = page.reverse.map do |message|
-      payload(message, duplicate_ids.fetch([message.message_type_before_type_cast.to_s, message.source_id], []))
+      payload(message, duplicate_ids.fetch([message.message_type, message.source_id], []))
     end
     [payloads, next_cursor]
   end
@@ -128,8 +128,8 @@ class JrcBroker::LegacyTimeline
                           .reorder(nil)
                           .group(:message_type, Arel.sql(provider_id))
                           .having('count(*) = 1')
-                          .pluck(Arel.sql('messages.message_type::text'), Arel.sql(provider_id), Arel.sql('MIN(messages.id)'))
-    copies.to_h { |type, source_id, id| [[type, source_id], [id]] }
+                          .pluck(Arel.sql('messages.message_type AS legacy_message_type'), Arel.sql(provider_id), Arel.sql('MIN(messages.id)'))
+    copies.to_h { |type, source_id, id| [[Message.message_types.key(type), source_id], [id]] }
   end
 
   def sender_of(message)
