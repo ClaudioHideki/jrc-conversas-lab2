@@ -41,7 +41,7 @@ class JrcBroker::LegacyTimelineBinding
   end
 
   def matches_current?(binding)
-    return false unless binding && [binding.integration_id, binding.instance_id, binding.inbox_id] == current_scope
+    return false unless matches_current_scope?(binding)
 
     origin = binding.connection_state.to_h['origin']
     return false unless origin.is_a?(Hash) && !origin['suspended'] && !origin['conflict']
@@ -55,6 +55,13 @@ class JrcBroker::LegacyTimelineBinding
     E164.match?(phone) && Digest::SHA256.hexdigest(phone) == @row['number_sha256']
   end
 
+  def refreshable_current?(binding)
+    return false unless matches_current_scope?(binding)
+
+    origin = binding.connection_state.to_h['origin']
+    origin.nil? || (origin.is_a?(Hash) && origin['identityRevision'] == @row['identity_revision'] && !origin['conflict'])
+  end
+
   def matches_legacy?(inbox)
     return false unless inbox && inbox.account_id == @row['account_id'] && inbox.id == legacy_inbox_id
     return false unless [inbox.channel_type, inbox.channel_id] == @row.values_at('legacy_channel_type', 'legacy_channel_id')
@@ -63,6 +70,10 @@ class JrcBroker::LegacyTimelineBinding
   end
 
   private
+
+  def matches_current_scope?(binding)
+    binding && [binding.integration_id, binding.instance_id, binding.inbox_id] == current_scope
+  end
 
   def current_scope
     @row.values_at('integration_id', 'instance_id', 'current_inbox_id')

@@ -40,6 +40,8 @@ O Rails lê `JRC_LEGACY_TIMELINE_BINDINGS_JSON` com uma lista de vínculos atest
 
 ## Recorte operacional do Grupo JRC
 
+A leitura utiliza a prova local de identidade enquanto ela estiver válida. Quando a prova vence, uma consulta autorizada pode atualizá-la sob demanda, com prazo conjunto de dois segundos e intervalo mínimo de 30 segundos por vínculo. A leitura histórica continua fechada se o Broker não puder comprovar a mesma identidade. A primeira página do atendimento fica fora dessa consulta.
+
 - Pausar entrada, saída, automações e renovação de catálogo de grupos no fluxo QR do Grupo JRC. Preservar o histórico existente. O piloto deve medir a espera individual antes e durante a pausa e registrar o que ocorre com grupos recebidos nesse intervalo. Alterações na Evolution compartilhada ficam sujeitas à janela própria.
 - Suspender a importação retroativa automática para as caixas do recorte. Manter a consulta aos registros existentes e o importador já disponível para uso manual por administrador autorizado. Identificar os disparadores automáticos antes da alteração e manter a recuperação de mídia das mensagens novas como parte do atendimento ao vivo.
 - Usar 20 MiB por anexo como teto proposto para envio de mídia pelo atendimento via Broker. A base observada usa 16 MiB no validador do Broker e na entrada de mídia correspondente do JRC. Validar o menor limite aplicável ao tipo e ao provedor e alinhar o limite aceito na tela, nos endpoints relevantes, no proxy e nos workers. Cobrir arquivos abaixo, exatamente no teto e acima do teto. Medir o efeito em memória e tempo de processamento. As campanhas da Meta seguem seu próprio contrato de mídia.

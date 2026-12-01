@@ -59,8 +59,8 @@ class JrcBroker::Client
     request(:post, "/onboarding/#{identifier!(id)}/recover", body: { action: action }, key: key)
   end
 
-  def status(id)
-    request(:get, connection_path(id, 'status'))
+  def status(id, deadline: nil)
+    request(:get, connection_path(id, 'status'), deadline: deadline)
   end
 
   def history_sync(id)

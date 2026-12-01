@@ -89,6 +89,35 @@ RSpec.describe 'Legacy inbox history in the conversation timeline', type: :reque
     expect(response.parsed_body['payload']).to eq([])
   end
 
+  it 'refreshes the same approved number after the local proof expires' do
+    original = add_message(legacy)
+    binding = JrcBrokerInboxBinding.find_by!(account: account, inbox: current)
+    stale_health = identity_health.merge(checkedAt: 20.minutes.ago.utc.iso8601)
+    binding.update!(connection_state: { origin: stale_health, health: stale_health })
+    control = instance_double(JrcBroker::Control)
+    allow(JrcBroker::Control).to receive(:new).with(account: account, user: agent, account_user: anything, binding: binding).and_return(control)
+    expect(control).to receive(:status).with(deadline: be_a(Float)) do
+      JrcBroker::ConnectionHistory.new(binding).observe!(identity_health.stringify_keys)
+    end
+
+    get url, headers: headers
+    expect(response.parsed_body['payload'].pluck('id')).to eq([original.id])
+  end
+
+  it 'keeps stale history unavailable when refreshing the identity fails' do
+    add_message(legacy)
+    binding = JrcBrokerInboxBinding.find_by!(account: account, inbox: current)
+    stale_health = identity_health.merge(checkedAt: 20.minutes.ago.utc.iso8601)
+    binding.update!(connection_state: { origin: stale_health, health: stale_health })
+    control = instance_double(JrcBroker::Control)
+    allow(JrcBroker::Control).to receive(:new).with(account: account, user: agent, account_user: anything, binding: binding).and_return(control)
+    expect(control).to receive(:status).with(deadline: be_a(Float))
+                                       .and_raise(JrcBroker::Client::Error.new('JRC_BROKER_UNAVAILABLE', status: 503))
+
+    get url, headers: headers
+    expect(response.parsed_body['payload']).to eq([])
+  end
+
   it 'reauthorizes the original message on every download' do
     original = add_message(legacy)
     attachment = original.attachments.build(account: account, file_type: :file)

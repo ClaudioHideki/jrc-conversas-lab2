@@ -4,6 +4,8 @@ class JrcBroker::LegacyTimeline
   PAGE_SIZE = 20
   CURSOR_TTL = 15.minutes
   CURSOR_PURPOSE = 'jrc-legacy-timeline'.freeze
+  IDENTITY_REFRESH_BUDGET = 2.seconds
+  IDENTITY_REFRESH_INTERVAL = 30.seconds
   MESSAGE_METADATA = <<~SQL.squish.freeze
     CASE
       WHEN json_typeof(messages.content_attributes) = 'object' THEN messages.content_attributes::jsonb
@@ -63,23 +65,40 @@ class JrcBroker::LegacyTimeline
     return false unless @user.is_a?(User) && JrcBroker::Configuration.enabled?
 
     @binding = self.class.binding_for(@conversation)
-    return false unless @binding && authorized_target?
+    return false unless @binding
 
     @legacy_inbox = @account.inboxes.find_by(id: @binding.legacy_inbox_id)
     return false unless @binding.matches_legacy?(@legacy_inbox)
 
     @legacy_contact_inbox_id = unique_contact_inbox(@legacy_inbox.id)
-    @legacy_contact_inbox_id.present?
+    @legacy_contact_inbox_id.present? && authorized_target?(refresh_identity: true)
   end
 
-  def authorized_target?
+  def authorized_target?(refresh_identity: false)
     contact_inbox = @conversation.contact_inbox
     return false unless contact_inbox && contact_inbox.inbox_id == @conversation.inbox_id && contact_inbox.contact_id == @conversation.contact_id
     return false unless unique_contact_inbox(@conversation.inbox_id) == contact_inbox.id
     return false if JrcBroker::GroupContactAccess.new(account: @account, user: @user).group?(@conversation.contact)
 
     active = JrcBrokerInboxBinding.enabled_for_account(@account).find_by(inbox_id: @conversation.inbox_id)
-    @binding.matches_current?(active)
+    return true if @binding.matches_current?(active)
+
+    refresh_identity && active && refresh_current_identity(active)
+  end
+
+  def refresh_current_identity(active)
+    account_user = @account.account_users.find_by(user_id: @user.id)
+    policy = JrcBrokerPolicy.new({ account: @account, user: @user, account_user: account_user }, active)
+    return false unless @binding.refreshable_current?(active) && policy.status?
+
+    key = "jrc-legacy-timeline:identity-refresh:#{active.id}:#{@binding.revision}"
+    if Redis::Alfred.set(key, true, nx: true, ex: IDENTITY_REFRESH_INTERVAL.to_i)
+      deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + IDENTITY_REFRESH_BUDGET
+      JrcBroker::Control.new(account: @account, user: @user, account_user: account_user, binding: active).status(deadline: deadline)
+    end
+    @binding.matches_current?(active.reload)
+  rescue JrcBroker::Client::Error, ActiveRecord::RecordNotFound, Redis::BaseError, ConnectionPool::TimeoutError
+    false
   end
 
   def unique_contact_inbox(inbox_id)

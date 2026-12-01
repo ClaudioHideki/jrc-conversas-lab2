@@ -7,9 +7,9 @@ class JrcBroker::Control
     @history = JrcBroker::ConnectionHistory.new(binding, user: user, source_ip: source_ip)
   end
 
-  def status
+  def status(deadline: nil)
     authorize!(:status)
-    value = remote_status
+    value = deadline ? bounded_status(deadline) : remote_status
     authorize!(:status)
     @history.observe!(value)
     value['allowedActions'] = Array(value['allowedActions']).select { |action| permitted_action?(action, value) }
@@ -101,6 +101,16 @@ class JrcBroker::Control
 
   def remote_status
     JrcBroker::Response.health(context.client.status(@binding.integration_id), @binding)
+  end
+
+  def bounded_status(deadline)
+    bounded_context = JrcBroker::Context.new(account: @account, user: @user, release_connection: true, context_deadline: deadline)
+    integration = bounded_context.integration
+    snapshot = integration.attributes.slice('organization_id', 'destination_revision', 'broker_origin', 'encrypted_control_key')
+    value = bounded_context.client.status(@binding.integration_id, deadline: deadline)
+    raise JrcBroker::Client::Error, 'JRC_BROKER_INVALID_RESPONSE' unless integration.reload.attributes.slice(*snapshot.keys) == snapshot
+
+    JrcBroker::Response.health(value, @binding)
   end
 
   def permitted_action?(action, state)
