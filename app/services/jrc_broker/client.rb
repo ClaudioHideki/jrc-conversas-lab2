@@ -1,4 +1,5 @@
 require 'net/http'
+require 'timeout'
 
 class JrcBroker::Client
   class Error < StandardError
@@ -27,19 +28,19 @@ class JrcBroker::Client
     '#<JrcBroker::Client [FILTERED]>'
   end
 
-  def context
-    request(:get, '/context')
+  def context(deadline: nil)
+    request(:get, '/context', deadline: deadline)
   end
 
   def resources
     request(:get, '/resources')
   end
 
-  def routing_context(ids)
+  def routing_context(ids, deadline: nil)
     raise Error.new('JRC_BROKER_INVALID_REQUEST', status: 400) unless ids.is_a?(Array) && ids.size.between?(1, 100) && ids.uniq.size == ids.size
 
     values = ids.map { |id| identifier!(id) }.join(',')
-    request(:get, "/routing-context?integrationIds=#{values}")
+    request(:get, "/routing-context?integrationIds=#{values}", deadline: deadline)
   end
 
   def operations
@@ -140,7 +141,7 @@ class JrcBroker::Client
     connection_path(id, "conversations/#{conversation_id}/#{action}")
   end
 
-  def request(method, path, body: nil, key: nil)
+  def request(method, path, body: nil, key: nil, deadline: nil)
     if @release_connection
       pool = ActiveRecord::Base.connection_pool
       connection = pool.active_connection?
@@ -156,7 +157,10 @@ class JrcBroker::Client
     http.read_timeout = 15
     http.write_timeout = 10
     http.max_retries = 0
-    http.request(req) { |response| return read_response(response) }
+    remaining = deadline && deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    raise Timeout::Error if remaining && !remaining.positive?
+
+    Timeout.timeout(remaining, Timeout::Error) { http.request(req) { |response| return read_response(response) } }
   rescue Timeout::Error, SocketError, IOError, SystemCallError, OpenSSL::SSL::SSLError, JSON::ParserError
     raise Error.new('JRC_BROKER_UNAVAILABLE', status: 503)
   end

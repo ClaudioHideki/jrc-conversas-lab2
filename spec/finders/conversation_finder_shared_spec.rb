@@ -51,4 +51,28 @@ describe ConversationFinder do
     inbox.inbox_members.where(user: agent).delete_all
     expect(described_class.new(agent, params).perform[:conversations]).to be_empty
   end
+
+  it 'keeps local conversations and verified member reads available without a remote routing proof' do
+    allow(JrcBroker::Configuration).to receive(:enabled?).and_return(true)
+    account.enable_features!('jrc_broker')
+    broker_inbox = create(:channel_api, account: account).inbox
+    create(:inbox_member, inbox: broker_inbox, user: agent)
+    JrcBrokerIntegration.create!(account: account, broker_origin: 'https://broker.example.test', organization_id: SecureRandom.uuid,
+                                destination_revision: 1, encrypted_control_key: 'synthetic-not-used')
+    JrcBrokerInboxBinding.create!(account: account, inbox: broker_inbox, integration_id: SecureRandom.uuid, instance_id: SecureRandom.uuid)
+    allow(JrcBroker::RoutingContext).to receive(:new).and_return(double(perform: {}))
+    shared = create(:conversation, account: account, inbox: inbox, assignee: other_agent)
+    bound = create(:conversation, account: account, inbox: broker_inbox, assignee: other_agent)
+    restricted = create(:conversation, account: account, inbox: routed_inbox, assignee: other_agent)
+    restricted.update!(status: 'open')
+    create(:conversation, account: account, inbox: create(:inbox, account: account))
+
+    list = described_class.new(agent, params).perform
+    meta = described_class.new(agent, params).perform_meta_only
+
+    expect(list[:conversations].map(&:id)).to contain_exactly(shared.id, bound.id)
+    expect(meta[:count][:mine_or_shared_count]).to eq(2)
+    expect(list[:shared_scope]).to eq(meta[:shared_scope])
+    expect(meta[:shared_scope]).to eq(enabled: true, inbox_ids: [inbox.id], broker_member_inbox_ids: [broker_inbox.id])
+  end
 end

@@ -19,8 +19,9 @@ RSpec.describe JrcBroker::RoutingContext do
 
   before do
     allow(JrcBroker::Configuration).to receive(:enabled?).and_return(true)
-    allow(JrcBroker::Context).to receive(:new).with(account: account, user: agent, release_connection: true).and_return(double(client: client))
-    allow(client).to receive(:routing_context).with([binding.integration_id]).and_return(payload)
+    allow(JrcBroker::Context).to receive(:new).with(account: account, user: agent, release_connection: true, context_deadline: kind_of(Float))
+                                             .and_return(double(client: client))
+    allow(client).to receive(:routing_context).with([binding.integration_id], deadline: kind_of(Float)).and_return(payload)
   end
 
   it 'accepts only the fresh account and exact requested bindings, with no health or audit writes' do
@@ -34,6 +35,33 @@ RSpec.describe JrcBroker::RoutingContext do
     expect(described_class.new(account: account, user: agent, bindings: [binding]).perform).to eq(inbox.id => 'NONE')
     allow(client).to receive(:routing_context).and_raise(JrcBroker::Client::Error.new('JRC_BROKER_UNAVAILABLE', status: 503))
     expect(described_class.new(account: account, user: agent, bindings: [binding]).perform).to eq({})
+  end
+
+  it 'fails closed when the context and routing reads together overrun their deadline' do
+    origin = integration.broker_origin
+    prefix = "#{origin}/v1/integrations/chatwoot/control"
+    context_url = "#{prefix}/context"
+    routing_url = "#{prefix}/routing-context?integrationIds=#{binding.integration_id}"
+    context_body = payload.slice('organizationId', 'accountId', 'destinationRevision').merge('chatwootOrigin' => 'https://central.example.test')
+    routing_body = payload.to_json
+    allow(JrcBroker::Context).to receive(:new).and_call_original
+    stub_request(:get, context_url).to_return do
+      sleep 0.6
+      { status: 200, body: context_body.to_json }
+    end
+    stub_request(:get, routing_url).to_return do
+      sleep 0.6
+      { status: 200, body: routing_body }
+    end
+
+    with_modified_env(JRC_BROKER_ALLOWED_ORIGINS: origin, JRC_BROKER_CREDENTIAL_KEY: Base64.strict_encode64('r' * 32),
+                      FRONTEND_URL: 'https://central.example.test') do
+      ciphertext = JrcBroker::Configuration.credential_store.encrypt(account_id: account.id, token: 'synthetic-routing-key')
+      integration.update!(encrypted_control_key: ciphertext)
+      expect(described_class.new(account: account, user: agent, bindings: [binding]).perform).to eq({})
+    end
+    expect(WebMock).to have_requested(:get, context_url).once
+    expect(WebMock).to have_requested(:get, routing_url).once
   end
 
   ['not-a-timestamp', 42, nil].each do |timestamp|
@@ -67,7 +95,8 @@ RSpec.describe JrcBroker::RoutingContext do
     second = JrcBrokerInboxBinding.create!(account: account, inbox: second_inbox, integration_id: SecureRandom.uuid, instance_id: SecureRandom.uuid)
     response = payload.merge('data' => payload['data'] + [{ 'integrationId' => second.integration_id, 'channelId' => SecureRandom.uuid,
                                                         'inboxId' => second_inbox.id, 'state' => 'NONE', 'ownerRevision' => nil, 'bindingRevision' => nil }])
-    expect(client).to receive(:routing_context).with([binding.integration_id, second.integration_id].sort).once.and_return(response)
+    expect(client).to receive(:routing_context).with([binding.integration_id, second.integration_id].sort, deadline: kind_of(Float))
+                                               .once.and_return(response)
     reads = []
     subscriber = ActiveSupport::Notifications.subscribe('sql.active_record') do |*, event|
       reads << event[:sql] if event[:sql].match?(/SELECT.*FROM "jrc_broker_inbox_bindings"/i)
