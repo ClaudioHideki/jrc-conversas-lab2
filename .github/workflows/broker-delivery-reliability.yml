@@ -170,6 +170,7 @@ jobs:
           ruby -e 'abort "wrong runtime" unless RUBY_VERSION == "3.4.12"'
           cp db/schema.rb "$SCHEMA"
           bundle exec rails db:create db:schema:load
+          bundle exec rails runner 'ActiveRecord::Base.connection.migration_context.migrate'
       - name: Private physical MinIO fixture
         run: |
           set -euo pipefail
