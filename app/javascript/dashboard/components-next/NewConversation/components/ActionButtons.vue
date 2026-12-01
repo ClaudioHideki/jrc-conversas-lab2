@@ -3,6 +3,7 @@ import { defineAsyncComponent, ref, computed, watch, nextTick } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useUISettings } from 'dashboard/composables/useUISettings';
 import { useFileUpload } from 'dashboard/composables/useFileUpload';
+import { isBrokerQrInbox } from 'dashboard/helper/inbox';
 import { vOnClickOutside } from '@vueuse/components';
 import { useEventListener } from '@vueuse/core';
 import { ALLOWED_FILE_TYPES } from 'shared/constants/messages';
@@ -28,6 +29,7 @@ const props = defineProps({
   isDropdownActive: { type: Boolean, default: false },
   messageSignature: { type: String, default: '' },
   inboxId: { type: Number, default: null },
+  targetInbox: { type: Object, default: null },
   voiceEnabled: { type: Boolean, default: false },
 });
 
@@ -120,7 +122,9 @@ const onClickInsertEmoji = emoji => {
 };
 
 const { onFileUpload } = useFileUpload({
-  isATwilioSMSChannel: props.isTwilioSmsInbox,
+  inbox: computed(() =>
+    isBrokerQrInbox(props.targetInbox) ? props.targetInbox : null
+  ),
   attachFile: ({ blob, file }) => {
     if (!file) return;
     const reader = new FileReader();

@@ -8,7 +8,11 @@ import {
   DEFAULT_MAXIMUM_FILE_UPLOAD_SIZE,
   resolveMaximumFileUploadSize,
 } from 'shared/helpers/FileHelper';
-import { INBOX_TYPES } from 'dashboard/helper/inbox';
+import {
+  BROKER_QR_ATTACHMENT_LIMIT_MIB,
+  INBOX_TYPES,
+  isBrokerQrInbox,
+} from 'dashboard/helper/inbox';
 
 export default {
   computed: {
@@ -27,6 +31,10 @@ export default {
       // Use default/installation limit for private notes
       if (this.isOnPrivateNote) {
         return this.installationLimit;
+      }
+
+      if (isBrokerQrInbox(this.inbox)) {
+        return Math.min(BROKER_QR_ATTACHMENT_LIMIT_MIB, this.installationLimit);
       }
 
       const channelType = this.inbox?.channel_type;

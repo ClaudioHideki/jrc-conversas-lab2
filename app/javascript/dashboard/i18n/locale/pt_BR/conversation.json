@@ -53,6 +53,13 @@
     "UNKNOWN_FILE_TYPE": "Arquivo desconhecido",
     "SAVE_CONTACT": "Salvar contato",
     "NO_CONTENT": "Nenhum conteúdo a ser exibido",
+    "LEGACY_HISTORY_INBOX": "Caixa anterior · {name}",
+    "LEGACY_HISTORY_LOAD": "Carregar mensagens da caixa anterior",
+    "LEGACY_HISTORY_LOAD_OLDER": "Carregar mensagens mais antigas",
+    "LEGACY_HISTORY_ERROR": "Não foi possível carregar as mensagens da caixa anterior.",
+    "LEGACY_HISTORY_RETRY": "Tentar novamente",
+    "LEGACY_HISTORY_ATTACHMENT_UNAVAILABLE": "Anexo indisponível",
+    "LEGACY_HISTORY_DOWNLOAD": "Baixar {filename}",
     "SHARED_ATTACHMENT": {
       "CONTACT": "{sender} compartilhou um contato",
       "LOCATION": "{sender} compartilhou uma localização",

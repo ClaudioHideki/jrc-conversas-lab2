@@ -5,7 +5,7 @@ module JrcBroker::LiveIngressContract
   PROTOCOL = 'jrc-live-ingress/1'.freeze
   UUID = /\A[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\z/i
   HASH = /\A[a-f0-9]{64}\z/
-  MAX_MEDIA_BYTES = 16.megabytes
+  MAX_MEDIA_BYTES = JrcBroker::MessageMedia::MAX_ATTACHMENT_BYTES
   MAX_PENDING_BYTES = 64.megabytes
   SCOPE_KEYS = %w[protocol organization_id integration_id instance_id destination_revision].freeze
   MESSAGE_KEYS = (SCOPE_KEYS + %w[broker_message_id conversation_id message_type message_origin content media request_hash]).freeze

@@ -3,6 +3,45 @@ require 'rails_helper'
 RSpec.describe Attachment do
   let!(:message) { create(:message) }
 
+  describe 'Broker QR outbound upload size' do
+    let(:account) { create(:account) }
+    let(:inbox) { create(:channel_api, account: account).inbox }
+    let(:conversation) { create(:conversation, account: account, inbox: inbox) }
+    let(:reply) { conversation.messages.build(account: account, inbox: inbox, message_type: :outgoing) }
+    let(:attachment) { reply.attachments.build(account: account, file_type: :file) }
+    let(:blob) do
+      ActiveStorage::Blob.create_before_direct_upload!(filename: 'boundary.pdf', content_type: 'application/pdf',
+                                                       byte_size: byte_size, checksum: Digest::MD5.base64digest('synthetic'))
+    end
+    let(:byte_size) { 20.megabytes + 1 }
+
+    around { |example| with_modified_env(JRC_BROKER_ENABLED: 'true') { example.run } }
+
+    before do
+      account.enable_features!('jrc_broker')
+      JrcBrokerInboxBinding.create!(account: account, inbox: inbox, integration_id: SecureRandom.uuid, instance_id: SecureRandom.uuid)
+      attachment.file.attach(blob)
+    end
+
+    it 'rejects a signed upload with an oversized blob before persisting the reply' do
+      expect(attachment).not_to be_valid
+    end
+
+    it 'keeps private notes outside the transport limit' do
+      reply.private = true
+
+      expect(attachment).to be_valid
+    end
+
+    context 'at the limit' do
+      let(:byte_size) { 20.megabytes }
+
+      it 'accepts the signed upload' do
+        expect(attachment).to be_valid
+      end
+    end
+  end
+
   describe 'external url validations' do
     let(:attachment) { message.attachments.new(account_id: message.account_id, file_type: :image) }
 

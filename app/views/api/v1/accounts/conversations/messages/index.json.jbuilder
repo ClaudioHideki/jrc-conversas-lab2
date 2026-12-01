@@ -1,4 +1,5 @@
 json.meta do
+  json.legacy_history_configured JrcBroker::LegacyTimeline.configured?(@conversation)
   json.labels @conversation.cached_label_list_array
   json.additional_attributes @conversation.additional_attributes
   json.contact @conversation.contact.push_event_data

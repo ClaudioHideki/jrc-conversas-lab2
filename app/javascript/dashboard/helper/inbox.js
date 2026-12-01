@@ -71,6 +71,13 @@ export const TWILIO_CHANNEL_MEDIUM = {
 
 const normalizedInboxValue = value => String(value || '').toLowerCase();
 
+export const isBrokerQrInbox = inbox =>
+  (inbox?.channel_type || inbox?.channelType) === INBOX_TYPES.API &&
+  (inbox?.jrc_broker_bound === true || inbox?.jrcBrokerBound === true);
+
+// JrcBroker::MessageMedia::MAX_ATTACHMENT_BYTES in MiB.
+export const BROKER_QR_ATTACHMENT_LIMIT_MIB = 20;
+
 export const isWhatsAppInbox = inbox => {
   const channelType = inbox?.channelType || inbox?.channel_type;
   const medium = normalizedInboxValue(inbox?.medium);
@@ -83,9 +90,7 @@ export const isWhatsAppInbox = inbox => {
     return true;
   }
   if (channelType !== INBOX_TYPES.API) return false;
-  if (inbox?.jrc_broker_bound === true || inbox?.jrcBrokerBound === true) {
-    return true;
-  }
+  if (isBrokerQrInbox(inbox)) return true;
 
   const attributes =
     inbox?.additionalAttributes || inbox?.additional_attributes || {};

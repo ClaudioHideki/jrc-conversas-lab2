@@ -1,6 +1,7 @@
 require 'stringio'
 require 'json'
 require 'timeout'
+require_relative 'message_media'
 
 # Loadable before Zeitwerk; cap bytes before Rack parses multipart or JSON.
 # Namespace must exist before this middleware is required during boot.
@@ -11,7 +12,7 @@ module JrcBroker
     # UTF-8 content is bounded after JSON decoding. A control byte may occupy
     # six wire bytes (\\u0000), so valid content can exceed its decoded bound.
     JSON_LIMIT = 512 * 1024
-    MEDIA_LIMIT = (16 * 1024 * 1024) + JSON_LIMIT
+    MEDIA_LIMIT = MessageMedia::MAX_ATTACHMENT_BYTES + JSON_LIMIT
 
     def initialize(app)
       @app = app

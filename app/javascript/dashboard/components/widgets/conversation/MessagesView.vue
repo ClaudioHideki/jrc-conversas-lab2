@@ -15,6 +15,7 @@ import ResizableEditorWrapper from './ResizableEditorWrapper.vue';
 
 // stores and apis
 import { mapGetters } from 'vuex';
+import ConversationApi from 'dashboard/api/inbox/conversation';
 
 // mixins
 import inboxMixin, { INBOX_FEATURES } from 'shared/mixins/inboxMixin';
@@ -28,6 +29,8 @@ import {
   filterDuplicateSourceMessages,
   getReadMessages,
   getUnreadMessages,
+  legacyMessageKey,
+  mergeTimelineHistory,
 } from 'dashboard/helper/conversationHelper';
 
 // constants
@@ -36,6 +39,14 @@ import { REPLY_POLICY } from 'shared/constants/links';
 import wootConstants from 'dashboard/constants/globals';
 import { LOCAL_STORAGE_KEYS } from 'dashboard/constants/localStorage';
 import { INBOX_TYPES } from 'dashboard/helper/inbox';
+
+const newLegacyHistory = () => ({
+  messages: [],
+  before: null,
+  exhausted: false,
+  loading: false,
+  error: false,
+});
 
 export default {
   components: {
@@ -84,6 +95,7 @@ export default {
       isProgrammaticScroll: false,
       messageSentSinceOpened: false,
       labelSuggestions: [],
+      legacyHistory: newLegacyHistory(),
     };
   },
 
@@ -93,6 +105,7 @@ export default {
       currentUserId: 'getCurrentUserID',
       listLoadingStatus: 'getAllMessagesLoaded',
       currentAccountId: 'getCurrentAccountId',
+      conversationMetadata: 'conversationMetadata/getConversationMetadata',
     }),
     isOpen() {
       return this.currentChat?.status === wootConstants.STATUS_TYPE.OPEN;
@@ -137,15 +150,54 @@ export default {
       }
       return messages;
     },
+    legacyHistoryConfigured() {
+      return (
+        this.conversationMetadata?.(this.currentChat.id)
+          ?.legacy_history_configured === true
+      );
+    },
+    legacyHistoryContext() {
+      return this.legacyHistoryConfigured && this.currentChat.id
+        ? `${this.currentAccountId}:${this.currentChat.id}:${this.inboxId}`
+        : null;
+    },
+    legacyDuplicateIds() {
+      return new Set(
+        this.legacyHistory.messages.flatMap(
+          message => message.legacy_duplicate_message_ids || []
+        )
+      );
+    },
+    visibleCurrentMessages() {
+      if (!this.legacyDuplicateIds.size) return this.getMessages;
+
+      return this.getMessages.filter(
+        message => !this.legacyDuplicateIds.has(message.id)
+      );
+    },
+    timelineMessages() {
+      return mergeTimelineHistory(
+        this.visibleCurrentMessages,
+        this.legacyHistory.messages,
+        this.inboxId
+      );
+    },
+    canRequestOlderMessages() {
+      return (
+        this.legacyHistoryContext &&
+        this.currentChat.dataFetched === true &&
+        (!this.listLoadingStatus || !this.legacyHistory.exhausted)
+      );
+    },
     readMessages() {
       return getReadMessages(
-        this.getMessages,
+        this.visibleCurrentMessages,
         this.currentChat.agent_last_seen_at
       );
     },
     unReadMessages() {
       return getUnreadMessages(
-        this.getMessages,
+        this.visibleCurrentMessages,
         this.currentChat.agent_last_seen_at
       );
     },
@@ -246,6 +298,12 @@ export default {
   },
 
   watch: {
+    legacyHistoryContext: {
+      flush: 'sync',
+      handler() {
+        this.legacyHistory = newLegacyHistory();
+      },
+    },
     currentChat(newChat, oldChat) {
       if (newChat.id === oldChat.id) {
         return;
@@ -273,6 +331,7 @@ export default {
   },
 
   unmounted() {
+    this.legacyHistory = newLegacyHistory();
     this.removeBusListeners();
     this.removeScrollListener();
   },
@@ -386,24 +445,32 @@ export default {
       this.scrollTopBeforeLoad = this.conversationPanel.scrollTop;
     },
 
-    async fetchPreviousMessages(scrollTop = 0) {
-      this.setScrollParams();
-      const shouldLoadMoreMessages =
-        this.currentChat.dataFetched === true &&
-        !this.listLoadingStatus &&
-        !this.isLoadingPrevious;
-
+    async fetchPreviousMessages(scrollTop = 0, allowLegacy = false) {
       if (
-        scrollTop < 100 &&
-        !this.isLoadingPrevious &&
-        shouldLoadMoreMessages
+        scrollTop >= 100 ||
+        this.currentChat.dataFetched !== true ||
+        this.isLoadingPrevious
       ) {
+        return;
+      }
+
+      if (!this.listLoadingStatus) {
+        const { id: conversationId, messages } = this.currentChat;
+        const accountId = this.currentAccountId;
         this.isLoadingPrevious = true;
+        this.setScrollParams();
         try {
           await this.$store.dispatch('fetchPreviousMessages', {
-            conversationId: this.currentChat.id,
-            before: this.currentChat.messages[0].id,
+            conversationId,
+            before: messages[0]?.id,
           });
+          if (
+            this.currentChat.id !== conversationId ||
+            this.currentAccountId !== accountId
+          ) {
+            return;
+          }
+
           const heightDifference =
             this.conversationPanel.scrollHeight - this.heightBeforeLoad;
           this.conversationPanel.scrollTop =
@@ -415,10 +482,102 @@ export default {
           this.isLoadingPrevious = false;
         }
       }
+
+      if (
+        allowLegacy &&
+        !this.legacyHistory.error &&
+        this.conversationPanel.scrollTop < 100
+      ) {
+        await this.fetchLegacyHistory();
+      }
+    },
+
+    async fetchLegacyHistory() {
+      const history = this.legacyHistory;
+      if (
+        !this.canRequestOlderMessages ||
+        !this.listLoadingStatus ||
+        history.loading
+      ) {
+        return;
+      }
+
+      const panel = this.conversationPanel;
+      history.loading = true;
+      history.error = false;
+      try {
+        const { data } = await ConversationApi.getLegacyHistory({
+          accountId: this.currentAccountId,
+          conversationId: this.currentChat.id,
+          before: history.before,
+        });
+        if (history !== this.legacyHistory) return;
+
+        const { top, bottom } = panel.getBoundingClientRect();
+        const incomingDuplicateIds = new Set(
+          data.payload.flatMap(item => item.legacy_duplicate_message_ids || [])
+        );
+        const anchor = Array.from(
+          panel.querySelectorAll('.message-bubble-container')
+        ).find(message => {
+          const rect = message.getBoundingClientRect();
+          return (
+            rect.bottom > top &&
+            rect.top < bottom &&
+            !incomingDuplicateIds.has(Number(message.dataset.messageId))
+          );
+        });
+        const anchorTop = anchor?.getBoundingClientRect().top;
+
+        if (history.before && !data.payload.length) {
+          history.messages = [];
+        }
+        const seen = new Set(history.messages.map(legacyMessageKey));
+        const newMessages = data.payload.filter(message => {
+          const key = legacyMessageKey(message);
+          if (seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        });
+        history.messages.push(
+          ...newMessages.map(message => ({ ...message, legacy_history: true }))
+        );
+        history.exhausted = !data.meta.next_cursor;
+        history.before = data.meta.next_cursor;
+        this.$nextTick(() => {
+          if (history !== this.legacyHistory || !anchor?.isConnected) return;
+          const shift = anchor.getBoundingClientRect().top - anchorTop;
+          if (shift) {
+            this.isProgrammaticScroll = true;
+            panel.scrollTop += shift;
+          }
+        });
+      } catch (error) {
+        if (history !== this.legacyHistory) return;
+
+        if ([401, 403, 404].includes(error.response?.status)) {
+          history.messages = [];
+          history.exhausted = true;
+        } else {
+          if (error.response?.data?.error === 'LEGACY_HISTORY_INVALID_CURSOR') {
+            history.messages = [];
+            history.before = null;
+          }
+          history.error = true;
+        }
+      } finally {
+        history.loading = false;
+      }
+    },
+
+    requestOlderMessages() {
+      if (this.listLoadingStatus) return this.fetchLegacyHistory();
+      return this.fetchPreviousMessages(0, true);
     },
 
     handleScroll(e) {
-      if (this.isProgrammaticScroll) {
+      const wasProgrammaticScroll = this.isProgrammaticScroll;
+      if (wasProgrammaticScroll) {
         // Reset the flag
         this.isProgrammaticScroll = false;
         this.hasUserScrolled = false;
@@ -426,7 +585,7 @@ export default {
         this.hasUserScrolled = true;
       }
       emitter.emit(BUS_EVENTS.ON_MESSAGE_LIST_SCROLL);
-      this.fetchPreviousMessages(e.target.scrollTop);
+      this.fetchPreviousMessages(e.target.scrollTop, !wasProgrammaticScroll);
     },
 
     makeMessagesRead() {
@@ -434,7 +593,13 @@ export default {
       this.$store.dispatch('markMessagesRead', { id: this.currentChat.id });
     },
     async handleMessageRetry(message) {
-      if (!message || this.currentChat.broker_read_only) return;
+      if (
+        !message ||
+        message.legacyHistory ||
+        this.currentChat.broker_read_only
+      ) {
+        return;
+      }
       const payload = useSnakeCase(message);
       await this.$store.dispatch('sendMessageWithData', payload);
     },
@@ -476,7 +641,7 @@ export default {
       :first-unread-id="unReadMessages[0]?.id"
       :is-an-email-channel="isAnEmailChannel"
       :inbox-supports-reply-to="inboxSupportsReplyTo"
-      :messages="getMessages"
+      :messages="timelineMessages"
       @retry="handleMessageRetry"
     >
       <template #beforeAll>
@@ -485,7 +650,38 @@ export default {
           <li
             class="min-h-[4rem] flex flex-shrink-0 flex-grow-0 items-center flex-auto justify-center max-w-full mt-0 mr-0 mb-1 ml-0 relative first:mt-auto last:mb-0"
           >
-            <Spinner v-if="shouldShowSpinner" class="text-n-brand" />
+            <Spinner
+              v-if="shouldShowSpinner || legacyHistory.loading"
+              class="text-n-brand"
+            />
+            <div
+              v-else-if="canRequestOlderMessages"
+              class="flex flex-col items-center gap-1"
+            >
+              <p
+                v-if="legacyHistory.error"
+                role="alert"
+                class="text-sm text-n-slate-11"
+              >
+                {{ $t('CONVERSATION.LEGACY_HISTORY_ERROR') }}
+              </p>
+              <button
+                type="button"
+                class="rounded px-2 py-1 text-sm font-medium text-n-brand hover:bg-n-alpha-2"
+                data-testid="timeline-older-messages-load"
+                @click="requestOlderMessages"
+              >
+                <template v-if="legacyHistory.error">
+                  {{ $t('CONVERSATION.LEGACY_HISTORY_RETRY') }}
+                </template>
+                <template v-else-if="listLoadingStatus">
+                  {{ $t('CONVERSATION.LEGACY_HISTORY_LOAD') }}
+                </template>
+                <template v-else>
+                  {{ $t('CONVERSATION.LEGACY_HISTORY_LOAD_OLDER') }}
+                </template>
+              </button>
+            </div>
           </li>
         </transition>
       </template>

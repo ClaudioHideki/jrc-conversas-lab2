@@ -1,6 +1,7 @@
 import { useMapGetter } from 'dashboard/composables/store';
 import { useAlert } from 'dashboard/composables';
 import { useI18n } from 'vue-i18n';
+import { unref } from 'vue';
 import { DirectUpload } from 'activestorage';
 import { setDirectUploadAuthHeaders } from 'dashboard/helper/directUploadsHelper';
 import { checkFileSizeLimit } from 'shared/helpers/FileHelper';
@@ -9,12 +10,16 @@ import {
   DEFAULT_MAXIMUM_FILE_UPLOAD_SIZE,
   resolveMaximumFileUploadSize,
 } from 'shared/helpers/FileHelper';
-import { INBOX_TYPES } from 'dashboard/helper/inbox';
+import {
+  BROKER_QR_ATTACHMENT_LIMIT_MIB,
+  INBOX_TYPES,
+  isBrokerQrInbox,
+} from 'dashboard/helper/inbox';
 
 /**
  * Composable for handling file uploads in conversations
  * @param {Object} options
- * @param {Object} options.inbox - Current inbox object (has channel_type, medium, etc.)
+ * @param {Object} options.inbox - Current inbox object or reactive ref to it
  * @param {Function} options.attachFile - Callback to handle file attachment
  * @param {boolean} options.isPrivateNote - Whether the upload is for a private note
  */
@@ -36,7 +41,12 @@ export const useFileUpload = ({ inbox, attachFile, isPrivateNote = false }) => {
       return installationLimit;
     }
 
-    const channelType = inbox?.channel_type;
+    const currentInbox = unref(inbox);
+    if (isBrokerQrInbox(currentInbox)) {
+      return Math.min(BROKER_QR_ATTACHMENT_LIMIT_MIB, installationLimit);
+    }
+
+    const channelType = currentInbox?.channel_type;
 
     if (!channelType || channelType === INBOX_TYPES.WEB) {
       return installationLimit;
@@ -44,7 +54,7 @@ export const useFileUpload = ({ inbox, attachFile, isPrivateNote = false }) => {
 
     const channelLimit = getMaxUploadSizeByChannel({
       channelType,
-      medium: inbox?.medium, // e.g. 'sms' | 'whatsapp' | etc.
+      medium: currentInbox?.medium, // e.g. 'sms' | 'whatsapp' | etc.
       mime, // e.g. 'image/png'
     });
 

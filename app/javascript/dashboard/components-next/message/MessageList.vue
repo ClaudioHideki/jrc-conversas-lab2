@@ -102,6 +102,7 @@ const shouldGroupWithNext = (index, searchList) => {
   const current = searchList[index];
   const next = searchList[index + 1];
 
+  if (current.legacyHistory || next.legacyHistory) return false;
   if (next.status === 'failed') return false;
 
   const nextSenderId = next.senderId ?? next.sender?.id;
@@ -129,7 +130,7 @@ const shouldGroupWithNext = (index, searchList) => {
  * @returns {Object|null} - The message being replied to, or null if not found
  */
 const getInReplyToMessage = parentMessage => {
-  if (!parentMessage) return null;
+  if (!parentMessage || parentMessage.legacyHistory) return null;
 
   const inReplyToMessageId =
     parentMessage.contentAttributes?.inReplyTo ??
@@ -138,7 +139,9 @@ const getInReplyToMessage = parentMessage => {
   if (!inReplyToMessageId) return null;
 
   // Try to find in current messages first
-  let replyMessage = props.messages?.find(msg => msg.id === inReplyToMessageId);
+  let replyMessage = props.messages?.find(
+    msg => !msg.legacy_history && msg.id === inReplyToMessageId
+  );
 
   // Then try store messages
   if (!replyMessage && currentChat.value?.messages) {
@@ -160,25 +163,37 @@ const getInReplyToMessage = parentMessage => {
 
   return replyMessage ? useCamelCase(replyMessage) : null;
 };
+
+const messageKey = message =>
+  message.legacyHistory
+    ? `legacy:${message.inboxId}:${message.legacyOriginConversationId ?? message.conversationId}:${message.id}`
+    : message.id;
 </script>
 
 <template>
   <ul class="px-4 bg-n-surface-1">
     <slot name="beforeAll" />
-    <template v-for="(message, index) in allMessages" :key="message.id">
+    <template
+      v-for="(message, index) in allMessages"
+      :key="messageKey(message)"
+    >
       <slot
-        v-if="firstUnreadId && message.id === firstUnreadId"
+        v-if="
+          !message.legacyHistory &&
+          firstUnreadId &&
+          message.id === firstUnreadId
+        "
         name="unreadBadge"
       />
       <Message
         v-bind="message"
-        :is-email-inbox="isAnEmailChannel"
+        :is-email-inbox="!message.legacyHistory && isAnEmailChannel"
         :in-reply-to="getInReplyToMessage(message)"
         :group-with-next="shouldGroupWithNext(index, allMessages)"
         :inbox-supports-reply-to="inboxSupportsReplyTo"
         :current-user-id="currentUserId"
         data-clarity-mask="True"
-        @retry="emit('retry', message)"
+        @retry="!message.legacyHistory && emit('retry', message)"
       />
     </template>
     <slot name="after" />

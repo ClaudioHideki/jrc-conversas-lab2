@@ -51,6 +51,13 @@
     "UNKNOWN_FILE_TYPE": "Unknown File",
     "SAVE_CONTACT": "Save Contact",
     "NO_CONTENT": "No content to display",
+    "LEGACY_HISTORY_INBOX": "Previous inbox · {name}",
+    "LEGACY_HISTORY_LOAD": "Load previous inbox messages",
+    "LEGACY_HISTORY_LOAD_OLDER": "Load older messages",
+    "LEGACY_HISTORY_ERROR": "Could not load messages from the previous inbox.",
+    "LEGACY_HISTORY_RETRY": "Try again",
+    "LEGACY_HISTORY_ATTACHMENT_UNAVAILABLE": "Attachment unavailable",
+    "LEGACY_HISTORY_DOWNLOAD": "Download {filename}",
     "SHARED_ATTACHMENT": {
       "CONTACT": "{sender} has shared a contact",
       "LOCATION": "{sender} has shared a location",

@@ -41,6 +41,28 @@ export const filterDuplicateSourceMessages = (messages = []) => {
   return messagesWithoutDuplicates;
 };
 
+export const legacyMessageKey = ({
+  inbox_id,
+  legacy_origin_conversation_id,
+  conversation_id,
+  id,
+}) => `${inbox_id}:${legacy_origin_conversation_id ?? conversation_id}:${id}`;
+
+const legacyFraction = message =>
+  Number(message.legacy_created_at?.slice(-7, -1) || 0);
+
+export const mergeTimelineHistory = (messages, history, activeInboxId) => {
+  if (!history.length) return messages;
+
+  return [...messages, ...history].sort(
+    (first, second) =>
+      first.created_at - second.created_at ||
+      legacyFraction(first) - legacyFraction(second) ||
+      (first.inbox_id ?? activeInboxId) - (second.inbox_id ?? activeInboxId) ||
+      first.id - second.id
+  );
+};
+
 /**
  * Retrieves the last message from a conversation, prioritizing non-activity messages.
  * @param {Object} m - The conversation object containing messages.

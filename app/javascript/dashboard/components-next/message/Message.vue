@@ -25,6 +25,7 @@ import {
 import Avatar from 'next/avatar/Avatar.vue';
 
 import TextBubble from './bubbles/Text/Index.vue';
+import LegacyHistoryBubble from './bubbles/LegacyHistory.vue';
 import ActivityBubble from './bubbles/Activity.vue';
 import ImageBubble from './bubbles/Image.vue';
 import FileBubble from './bubbles/File.vue';
@@ -131,6 +132,9 @@ const props = defineProps({
   inboxSupportsReplyTo: { type: Object, default: () => ({}) },
   inReplyTo: { type: Object, default: null }, // eslint-disable-line vue/no-unused-properties
   isEmailInbox: { type: Boolean, default: false },
+  legacyHistory: { type: Boolean, default: false },
+  legacyInboxName: { type: String, default: '' }, // eslint-disable-line vue/no-unused-properties
+  legacyAttachmentUnavailable: { type: Boolean, default: false }, // eslint-disable-line vue/no-unused-properties
   private: { type: Boolean, default: false },
   additionalAttributes: { type: Object, default: () => ({}) }, // eslint-disable-line vue/no-unused-properties
   sender: { type: Object, default: null },
@@ -158,6 +162,7 @@ const isCaptainMessage = computed(() => {
 
 const failedToSend = computed(
   () =>
+    !props.legacyHistory &&
     props.messageType !== MESSAGE_TYPES.INCOMING &&
     props.status === MESSAGE_STATUS.FAILED
 );
@@ -298,6 +303,8 @@ const shouldShowAvatar = computed(() => {
 });
 
 const componentToRender = computed(() => {
+  if (props.legacyHistory) return LegacyHistoryBubble;
+
   if (props.isEmailInbox && !props.private) {
     const emailInboxTypes = [MESSAGE_TYPES.INCOMING, MESSAGE_TYPES.OUTGOING];
     if (emailInboxTypes.includes(props.messageType)) return EmailBubble;
@@ -361,7 +368,7 @@ const componentToRender = computed(() => {
 });
 
 const shouldShowContextMenu = computed(() => {
-  return !props.contentAttributes?.isUnsupported;
+  return !props.legacyHistory && !props.contentAttributes?.isUnsupported;
 });
 
 const isBubble = computed(() => {
@@ -419,6 +426,7 @@ const shouldRenderMessage = computed(() => {
   const hasExternalError = !!props.contentAttributes?.externalError;
 
   return (
+    props.legacyHistory ||
     hasAttachments ||
     props.content ||
     isEmailContentType ||
@@ -430,6 +438,8 @@ const shouldRenderMessage = computed(() => {
 });
 
 function openContextMenu(e) {
+  if (props.legacyHistory) return;
+
   const shouldSkipContextMenu =
     e.target?.classList.contains('skip-context-menu') ||
     ['a', 'img'].includes(e.target?.tagName.toLowerCase());
@@ -511,7 +521,10 @@ const avatarTooltip = computed(() => {
 });
 
 const setupHighlightTimer = () => {
-  if (Number(route.query.messageId) !== Number(props.id)) {
+  if (
+    props.legacyHistory ||
+    Number(route.query.messageId) !== Number(props.id)
+  ) {
     return;
   }
 
@@ -543,9 +556,9 @@ provideMessageContext({
 <template>
   <div
     v-if="shouldRenderMessage"
-    :id="`message${props.id}`"
+    :id="props.legacyHistory ? undefined : `message${props.id}`"
     class="flex w-full mb-2 message-bubble-container"
-    :data-message-id="props.id"
+    :data-message-id="props.legacyHistory ? undefined : props.id"
     :class="[
       flexOrientationClass,
       {
@@ -590,7 +603,9 @@ provideMessageContext({
       </div>
       <MessageError
         v-if="
-          contentAttributes.externalError || additionalAttributes?.whatsappRetry
+          !legacyHistory &&
+          (contentAttributes.externalError ||
+            additionalAttributes?.whatsappRetry)
         "
         class="[grid-area:meta]"
         :class="flexOrientationClass"

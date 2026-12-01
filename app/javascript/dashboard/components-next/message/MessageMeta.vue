@@ -33,6 +33,8 @@ const {
   sourceId,
   messageType,
   contentAttributes,
+  legacyHistory,
+  legacyInboxName,
 } = useMessageContext();
 
 const readableTime = computed(() =>
@@ -40,7 +42,7 @@ const readableTime = computed(() =>
 );
 
 const showStatusIndicator = computed(() => {
-  if (isPrivate.value) return false;
+  if (isPrivate.value || legacyHistory?.value) return false;
   // Don't show status for failed messages, we already show error message
   if (
     status.value === MESSAGE_STATUS.FAILED &&
@@ -206,6 +208,9 @@ const statusLabel = computed(() => {
 
 <template>
   <div class="text-xs flex items-center gap-1.5">
+    <span v-if="legacyHistory" class="font-medium">
+      {{ $t('CONVERSATION.LEGACY_HISTORY_INBOX', { name: legacyInboxName }) }}
+    </span>
     <div class="inline">
       <time class="inline">{{ readableTime }}</time>
     </div>

@@ -151,6 +151,14 @@ class ConversationApi extends ApiClient {
     return page ? axios.get(url, { params: { page } }) : axios.get(url);
   }
 
+  getLegacyHistory({ accountId, conversationId, before }) {
+    const url = this.urlForAccount(accountId);
+    return axios.get(`${url}/${conversationId}/legacy_history`, {
+      timeout: 15000,
+      params: { before },
+    });
+  }
+
   getInboxAssistant(conversationId) {
     return axios.get(`${this.url}/${conversationId}/inbox_assistant`);
   }
@@ -159,5 +167,13 @@ class ConversationApi extends ApiClient {
     return axios.delete(`${this.url}/${conversationId}`);
   }
 }
+
+export const downloadLegacyAttachment = (url, { signal }) => {
+  const route =
+    /^\/api\/v1\/accounts\/\d+\/conversations\/\d+\/legacy_history\/attachments\/\d+$/;
+  if (!route.test(url)) throw new Error('Invalid legacy attachment path');
+
+  return axios.get(url, { responseType: 'blob', signal, timeout: 30000 });
+};
 
 export default new ConversationApi();

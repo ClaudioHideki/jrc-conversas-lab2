@@ -37,6 +37,25 @@ beforeEach(() => {
 });
 
 describe('Broker outbound delivery evidence', () => {
+  it('shows the original time and previous inbox without an active receipt', () => {
+    const locale = config.global.plugins[0].global.locale;
+    const previous = locale.value;
+    locale.value = 'pt_BR';
+    try {
+      Object.assign(useMessageContext(), {
+        legacyHistory: ref(true),
+        legacyInboxName: ref('WhatsApp anterior'),
+      });
+      const wrapper = shallowMount(MessageMeta);
+
+      expect(wrapper.text()).toContain('Caixa anterior · WhatsApp anterior');
+      expect(wrapper.get('time').text()).toContain('12:00');
+      expect(wrapper.findComponent(MessageStatus).exists()).toBe(false);
+    } finally {
+      locale.value = previous;
+    }
+  });
+
   it.each(['failed', 'sent'])(
     'shows a verified unbound channel receipt on a native %s original',
     native => {

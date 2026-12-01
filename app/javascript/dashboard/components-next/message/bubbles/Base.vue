@@ -24,6 +24,7 @@ const {
   id,
   sender,
   senderType,
+  legacyHistory,
 } = useMessageContext();
 const { t } = useI18n();
 
@@ -139,7 +140,7 @@ const replyToPreview = computed(() => {
     <slot />
     <template v-if="shouldShowMeta">
       <CaptainGenerationDetails
-        v-if="isCaptainMessage"
+        v-if="isCaptainMessage && !legacyHistory"
         :message-id="id"
         class="mt-2"
       >

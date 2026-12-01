@@ -44,6 +44,7 @@ class Attachment < ApplicationRecord
   before_save :set_extension
   after_create_commit :enqueue_service_desk_scan
   validate :acceptable_file
+  validate :broker_qr_file_size, on: :create
   validates :external_url, length: { maximum: Limits::URL_LENGTH_LIMIT }
   enum file_type: { :image => 0, :audio => 1, :video => 2, :file => 3, :location => 4, :fallback => 5, :share => 6, :story_mention => 7,
                     :contact => 8, :ig_reel => 9, :ig_post => 10, :ig_story => 11, :embed => 12 }
@@ -239,6 +240,14 @@ class Attachment < ApplicationRecord
     limit_mb = 40 if limit_mb <= 0
 
     errors.add(:file, 'size is too big') if byte_size > limit_mb.megabytes
+  end
+
+  def broker_qr_file_size
+    return unless file.attached? && message&.outgoing? && !message.private?
+    return if file.byte_size <= JrcBroker::MessageMedia::MAX_ATTACHMENT_BYTES
+    return unless message.inbox&.api? && message.inbox.jrc_broker_bound?
+
+    errors.add(:file, 'size is too big')
   end
 
   def media_file?(file_content_type)

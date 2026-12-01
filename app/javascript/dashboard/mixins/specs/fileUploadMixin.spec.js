@@ -72,10 +72,26 @@ describe('FileUploadMixin', () => {
     expect(wrapper.vm.onIndirectFileUpload).toHaveBeenCalledWith({});
   });
 
+  it('caps a public Broker QR reply at 20 MiB while private notes use the installation limit', () => {
+    const context = {
+      inbox: { channel_type: 'Channel::Api', jrc_broker_bound: true },
+      installationLimit: 40,
+      isOnPrivateNote: false,
+    };
+    const maxSizeFor = fileUploadMixin.methods.maxSizeFor;
+
+    expect(maxSizeFor.call(context, 'application/pdf')).toBe(20);
+    expect(
+      maxSizeFor.call({ ...context, installationLimit: 12 }, 'application/pdf')
+    ).toBe(12);
+    expect(
+      maxSizeFor.call({ ...context, isOnPrivateNote: true }, 'application/pdf')
+    ).toBe(40);
+  });
+
   describe('onDirectFileUpload', () => {
-    it('returns early if no file is provided', () => {
-      const returnValue = wrapper.vm.onDirectFileUpload(null);
-      expect(returnValue).toBeUndefined();
+    it('reports an unsuccessful upload if no file is provided', async () => {
+      await expect(wrapper.vm.onDirectFileUpload(null)).resolves.toBe(false);
     });
 
     it('shows an alert if the file size exceeds the maximum limit', () => {
@@ -87,9 +103,8 @@ describe('FileUploadMixin', () => {
   });
 
   describe('onIndirectFileUpload', () => {
-    it('returns early if no file is provided', () => {
-      const returnValue = wrapper.vm.onIndirectFileUpload(null);
-      expect(returnValue).toBeUndefined();
+    it('reports an unsuccessful upload if no file is provided', () => {
+      expect(wrapper.vm.onIndirectFileUpload(null)).toBe(false);
     });
 
     it('shows an alert if the file size exceeds the maximum limit', () => {

@@ -59,7 +59,7 @@ RSpec.describe 'Native Broker LIVE custody', type: :request do
     post "#{base}/capability", params: scope, headers: headers, as: :json
     expect(response).to have_http_status(:ok)
     expect(response.parsed_body).to include(scope.merge('account_id' => account.id, 'inbox_id' => inbox.id,
-                                                        'supports_text' => true, 'supports_media' => true, 'max_media_bytes' => 16.megabytes))
+                                                        'supports_text' => true, 'supports_media' => true, 'max_media_bytes' => 20.megabytes))
   end
 
   it 'admits the exact UTF-8 content byte bound even when JSON escaping expands its wire size' do
@@ -376,6 +376,28 @@ RSpec.describe 'Native Broker LIVE custody', type: :request do
     def reserve_media(input = media_input, asset: 'sample.png', mime: 'image/png')
       post "#{base}/messages", params: { envelope: input.to_json,
                                          file: Rack::Test::UploadedFile.new(Rails.root.join('spec/assets', asset), mime) }, headers: headers
+    end
+
+    it 'accepts 20 MiB plus multipart framing and publishes the exact attachment bytes' do
+      payload = File.binread(Rails.root.join('spec/assets/sample.pdf')).ljust(20.megabytes, ' ')
+      input = seal(envelope.merge('media' => { 'filename' => 'boundary.pdf', 'mime_type' => 'application/pdf', 'byte_size' => payload.bytesize,
+                                             'sha256' => Digest::SHA256.hexdigest(payload) }))
+      upload = Rack::Test::UploadedFile.new(StringIO.new(payload), 'application/pdf', true, original_filename: 'boundary.pdf')
+
+      post "#{base}/messages", params: { envelope: input.to_json, file: upload }, headers: headers
+
+      expect(response).to have_http_status(:ok)
+      receipt = JrcBrokerLiveReceipt.find(response.parsed_body.fetch('receipt_id'))
+      JrcBroker::LiveIngressMediaJob.perform_now(receipt.id)
+      expect(receipt.reload.state).to eq('PERSISTED')
+      expect(Digest::SHA256.hexdigest(receipt.message.attachments.sole.file.download)).to eq(input.dig('media', 'sha256'))
+    end
+
+    it 'rejects a 20 MiB plus one byte descriptor before reserving attachment custody' do
+      input = seal(media_input.deep_merge('media' => { 'byte_size' => 20.megabytes + 1 }))
+
+      expect { reserve_media(input) }.not_to change(JrcBrokerLiveReceipt, :count)
+      expect(response).to have_http_status(:conflict)
     end
 
     { 'sample.ogg' => 'audio/ogg', 'sample.pdf' => 'application/pdf', 'synthetic-opus.ogg' => 'audio/ogg' }.each do |asset, mime|

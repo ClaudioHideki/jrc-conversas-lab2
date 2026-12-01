@@ -403,6 +403,8 @@ Rails.application.routes.draw do
               post :filter
             end
             scope module: :conversations do
+              resource :legacy_history, only: [:show]
+              get 'legacy_history/attachments/:attachment_id', to: 'legacy_histories#attachment'
               resources :messages, only: [:index, :create, :destroy, :update] do
                 member do
                   post :translate
