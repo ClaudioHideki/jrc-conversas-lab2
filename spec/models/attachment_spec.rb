@@ -19,6 +19,8 @@ RSpec.describe Attachment do
 
     before do
       account.enable_features!('jrc_broker')
+      JrcBrokerIntegration.create!(account: account, organization_id: SecureRandom.uuid, broker_origin: 'https://broker.example.test',
+                                   destination_revision: 1, encrypted_control_key: 'synthetic-not-decrypted')
       JrcBrokerInboxBinding.create!(account: account, inbox: inbox, integration_id: SecureRandom.uuid, instance_id: SecureRandom.uuid)
       attachment.file.attach(blob)
     end

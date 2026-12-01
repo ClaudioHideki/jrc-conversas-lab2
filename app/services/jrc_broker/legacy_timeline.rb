@@ -4,6 +4,15 @@ class JrcBroker::LegacyTimeline
   PAGE_SIZE = 20
   CURSOR_TTL = 15.minutes
   CURSOR_PURPOSE = 'jrc-legacy-timeline'.freeze
+  MESSAGE_METADATA = <<~SQL.squish.freeze
+    CASE
+      WHEN json_typeof(messages.content_attributes) = 'object' THEN messages.content_attributes::jsonb
+      WHEN json_typeof(messages.content_attributes) = 'string'
+       AND pg_input_is_valid(messages.content_attributes #>> '{}', 'jsonb')
+        THEN (messages.content_attributes #>> '{}')::jsonb
+      ELSE '{}'::jsonb
+    END
+  SQL
 
   def self.configured?(conversation)
     JrcBroker::Configuration.enabled? && !binding_for(conversation).nil?
@@ -35,7 +44,10 @@ class JrcBroker::LegacyTimeline
                             unique_contact_inbox(@legacy_inbox.id) == @legacy_contact_inbox_id
 
     duplicate_ids = verified_duplicates(page)
-    [page.reverse.map { |message| payload(message, duplicate_ids.fetch([message.message_type, message.source_id], [])) }, next_cursor]
+    payloads = page.reverse.map do |message|
+      payload(message, duplicate_ids.fetch([message.message_type_before_type_cast.to_s, message.source_id], []))
+    end
+    [payloads, next_cursor]
   end
 
   def attachment(attachment_id)
@@ -85,7 +97,7 @@ class JrcBroker::LegacyTimeline
 
     @account.messages.where(conversation_id: visible.select(:id), inbox_id: @legacy_inbox.id, private: false, message_type: [:incoming, :outgoing])
             .where(created_at: @binding.valid_from...@binding.cutover_at)
-            .where("messages.content_attributes->>'jrc_broker_historical' IS DISTINCT FROM 'true'")
+            .where("(#{MESSAGE_METADATA})->>'jrc_broker_historical' IS DISTINCT FROM 'true'")
             .includes(:conversation, :sender, attachments: { file_attachment: :blob })
   end
 
@@ -107,16 +119,17 @@ class JrcBroker::LegacyTimeline
     source_ids = page.filter_map { |message| message.source_id.presence }.uniq
     return {} unless proof && source_ids.present?
 
+    provider_id = "(#{MESSAGE_METADATA})->>'jrc_broker_provider_message_id'"
     copies = @conversation.messages.where(account_id: @account.id, inbox_id: @conversation.inbox_id, private: false)
-                          .where("messages.content_attributes->>'jrc_broker_historical' = 'true'")
-                          .where("messages.content_attributes->>'jrc_broker_history_account_identity' = ?", proof)
-                          .where("messages.content_attributes->>'jrc_broker_provider_message_id' IN (?)", source_ids)
-                          .where("coalesce(messages.content_attributes->>'jrc_broker_participant_jid', '') = ''")
+                          .where("(#{MESSAGE_METADATA})->>'jrc_broker_historical' = 'true'")
+                          .where("(#{MESSAGE_METADATA})->>'jrc_broker_history_account_identity' = ?", proof)
+                          .where("(#{provider_id}) IN (?)", source_ids)
+                          .where("coalesce((#{MESSAGE_METADATA})->>'jrc_broker_participant_jid', '') = ''")
                           .reorder(nil)
-                          .group(:message_type, Arel.sql("messages.content_attributes->>'jrc_broker_provider_message_id'"))
+                          .group(:message_type, Arel.sql(provider_id))
                           .having('count(*) = 1')
-                          .minimum(:id)
-    copies.transform_values { |id| [id] }
+                          .pluck(Arel.sql('messages.message_type::text'), Arel.sql(provider_id), Arel.sql('MIN(messages.id)'))
+    copies.to_h { |type, source_id, id| [[type, source_id], [id]] }
   end
 
   def sender_of(message)
