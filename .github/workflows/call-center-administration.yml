@@ -16,9 +16,9 @@ concurrency:
 jobs:
   native:
     runs-on: ubuntu-24.04
-    # Prior complete run took 102m41s; retain a finite allowance for M18's
-    # populated upgrade and 49 additional native cases without dropping gates.
-    timeout-minutes: 135
+    # Finite allowance for all native/schema gates and 304 sequential Chrome cases.
+    # Keep per-test timeouts, zero retries, resource reserves and all assertions.
+    timeout-minutes: 180
     services:
       postgres:
         image: pgvector/pgvector:pg16@sha256:7b822b0aac60967beb1ea5e576b8602c94c300a157d187f385ae3e0da199b90a

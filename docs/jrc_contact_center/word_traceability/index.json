@@ -4819,5 +4819,18 @@
     "report": "docs/jrc_contact_center/control_desk_homologacao_20261202.json",
     "status": "partial; new historical audit projection prepared, native/Chrome acceptance pending",
     "canonical_acceptance_counts_unchanged": true
+  },
+  "native_notification_parent_evidence_20261202": {
+    "sha": "e6297f7203489983b66abdec1c92c9dcb71286a6",
+    "run": 46916014499,
+    "artifact": 15633983832,
+    "sha256": "c1e2f8d27e1261a12f91077d19126383e76ef61f351303c4916c56eee2b65d16",
+    "native_notification_cases": 82,
+    "legacy_feed_cases": 61,
+    "read_only_current_state_projection_native_cases": 2,
+    "complete_browser_acceptance": false,
+    "whole_figure_accepted": false,
+    "no_formal_requirement_status_promoted": true,
+    "report": "docs/jrc_contact_center/control_desk_homologacao_20261202.json"
   }
 }

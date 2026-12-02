@@ -436,7 +436,7 @@
   ],
   "next_figure22_increment_prepared": {
     "base_sha": "f5da2d34a062de60729751b3f552bdbcf74dda9a",
-    "status": "implemented locally, pending native and browser acceptance",
+    "status": "Read-only current notice projection verified natively and in Vue at e6297f72; complete recording Chrome acceptance pending",
     "behavior": "Reuse the existing authorized automation timeline; show the closed actual in-app notification state/time read-only. No new notification store, destination execution or retry entry point.",
     "privacy": "Current native target ACL is rechecked after the history projection. Remove delivery fields when target access is lost. Exclude recipient identity and review/retry authority. Client uses existing validEndingNotification contract and rejects retry data.",
     "prepared_tests": {
@@ -454,7 +454,8 @@
     "embedded_Python_compiled": 80,
     "heavy_tests_or_builds_in_Windows": false,
     "whole_figure_accepted": false,
-    "scoped_early_Ruby_lint_added": true
+    "scoped_early_Ruby_lint_added": true,
+    "native_verified_source_sha": "e6297f7203489983b66abdec1c92c9dcb71286a6"
   },
   "chronological_notification_increment": {
     "base_sha": "e6297f7203489983b66abdec1c92c9dcb71286a6",
@@ -493,5 +494,49 @@
       "executed": false,
       "quality_capture_inventory_per_project": 22
     }
+  },
+  "latest_independently_verified_parent_CI": {
+    "sha": "e6297f7203489983b66abdec1c92c9dcb71286a6",
+    "run": 46916014499,
+    "job": 143584069461,
+    "conclusion": "failure at Chrome selector; no complete UI acceptance",
+    "artifact": 15633983832,
+    "artifact_sha256": "c1e2f8d27e1261a12f91077d19126383e76ef61f351303c4916c56eee2b65d16",
+    "sanitized_log_sha256": "210db3c426dff1994c6f01def257596dd3f23ecdfc952a666d0061986da2cc16",
+    "native_RSpec_reports_verified": 73,
+    "reports_overlap_do_not_sum_as_unique_examples": true,
+    "native_notification_examples": 82,
+    "legacy_native_feed_examples": 61,
+    "broad_Rails_examples": 3770,
+    "broad_Vue_cases": 2713,
+    "native_and_Vue_failures_pending_outside_errors": 0,
+    "M27": {
+      "fresh_reload_populated_raw_component_hashes_equal": true,
+      "exact_old_columns_and_values_preserved": true,
+      "snapshots_verified": 19,
+      "notification_receipts_backfilled": 0,
+      "populated_typed_history": false,
+      "limit": "Populated legacy v1 fixture with exact recorded rows; not a claim that old typed v2 rows were populated in this particular upgrade proof."
+    },
+    "assets_and_Chrome_bootstrap": "passed on exact parent SHA",
+    "Chrome": {
+      "passed": 43,
+      "failed": 1,
+      "not_run": 260,
+      "cause": "Nested dialog-rooted has locator failed to resolve the actual visible pause-alert caption; screenshot confirms rendered caption/checkbox.",
+      "source": "tests/playwright/tests/e2e/ui/call-center-pause-time-alert-native.mjs",
+      "minimal_fix": "CSS relative label:has([data-pause-time-alert]) within the real dialog, require exactly one label, preserve actual caption contrast threshold 4.5.",
+      "regression_acceptance": "pending next actual Chrome run"
+    },
+    "next_grouped_increment": "Historical audited notification source plus browser proof and selector fix require new native/Vue/Chrome evidence on the next SHA."
+  },
+  "validation_runtime_allowance": {
+    "job_timeout_minutes": 180,
+    "reason": "The completed failed parent spent about 90 minutes before Chrome, then 8.8 minutes on only 44 of 304 sequential cases. Keep a finite allowance for the complete suite.",
+    "no_per_test_timeout_change": true,
+    "no_retries_added": true,
+    "no_skipped_cases_accepted": true,
+    "resource_reserves_unchanged": true,
+    "no_paid_infrastructure_or_billing_change": true
   }
 }

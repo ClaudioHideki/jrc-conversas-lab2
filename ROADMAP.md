@@ -344,3 +344,8 @@ A cópia paralela acrescenta resumos autorizados de equipes/filas, quatro catego
 ### Continuidade isolada do Control Desk em 02/12/2026
 
 Integracao incremental das notificacoes nativas preservadas e correcao do seletor de edicao de pausas na branch `codex/control-desk-homologacao-20261202`, derivada de `5d82b56c`. A branch publicada original e a main permanecem preservadas. Notificacoes, migration prospectiva M27 e interface ainda exigem CI e Chrome no novo SHA. Relatorio e limites: [homologacao](docs/jrc_contact_center/control_desk_homologacao_20261202.json). Nenhuma figura ou Parte 1 e declarada concluida por este registro.
+
+
+### Control Desk 02/12 — continuation with preserved acceptance limits
+
+A CI `46916014499` de `e6297f72` teve 73 relatorios RSpec positivos (sobrepostos), incluindo 82 exemplos de notificacoes, 61 do feed nativo e 3770 da regressao Rails; 2713 casos Vue passaram. A migration M27 passou em instalacao, recarga e upgrade legado populado, sem retroatividade. O Chrome teve 43 aprovados, uma falha de seletor relativo no rotulo de alerta de pausa e 260 nao executados. A captura confirma o campo real; o seletor foi corrigido mantendo contraste 4.5. O historico cronologico reutiliza Audited e ainda depende de CI/Chrome no novo SHA. Os 554 estados formais, os tres arquivos originais e o rascunho de 63 caminhos permanecem preservados. Nenhuma figura inteira, imagem Docker ou Parte 1 e declarada concluida. [Evidencias e limites](docs/jrc_contact_center/control_desk_homologacao_20261202.json).

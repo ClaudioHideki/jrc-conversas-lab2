@@ -133,7 +133,8 @@ export async function verifyNativePauseTimeAlert(page, info, target) {
     await checkbox.setChecked(enabled);
     await checkbox.scrollIntoViewIfNeeded();
     if (takeCapture) {
-      const label = dialog.locator('label').filter({ has: checkbox });
+      const label = dialog.locator('label:has([data-pause-time-alert])');
+      await expect(label).toHaveCount(1);
       const measured = await measureLocatorTextContrast(
         label.locator('span.block').first()
       );
