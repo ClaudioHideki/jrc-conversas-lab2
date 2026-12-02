@@ -131,3 +131,10 @@ Uma tarefa deve registrar problema, escopo, critério de aceite, evidência/arqu
 - [x] Adaptar as referências e registrar os controles que a base oferece. [Mapa das 11 telas](docs/adr/crm-layout-11-telas-20261130.md)
 - [x] Verificar as telas no Chrome com transporte sintético e testar os endpoints existentes no PostgreSQL descartável.
 - [ ] Homologar a interface com o aplicativo autenticado e executar o CI antes de uma publicação autorizada.
+
+## CRM — propostas, 02/12/2026
+
+- [x] Proposta vinculada busca o negócio pelo ID e abre em Itens e valores. O formulário exibe uma seção por vez e bloqueia aberturas concorrentes.
+- [x] Envio direto inclui chave idempotente de tentativa. O formulário de destinatário mantém o conteúdo e distingue recusa de acesso, registro indisponível e conflito.
+- [x] Validação local com 39 testes Vitest de propostas e ESLint dos arquivos alterados. O teste de navegação confirma a consulta individual e a alternância entre seções.
+- [ ] Confirmar o erro original de envio e o carregamento geral de negócios com o retorno das APIs no ambiente. Publicação, implantação e aceite real seguem pendentes.

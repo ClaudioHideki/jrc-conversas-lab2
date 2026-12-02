@@ -91,11 +91,15 @@ const submitDelivery = async ({ payload }) => {
     useAlert(t('CRM.PROPOSAL_RECIPIENT.SUCCESS'));
     return data;
   } catch (error) {
-    if (current(startedFor))
-      useAlert(
-        error.response?.data?.errors?.join(', ') ||
-          t('CRM.PROPOSAL_RECIPIENT.ERROR')
-      );
+    if (!current(startedFor)) return false;
+    const { status, data } = error.response || {};
+    let feedback = 'ERROR';
+    if (status === 403) feedback = 'ACCESS_ERROR';
+    if (status === 404) feedback = 'NOT_FOUND';
+    if (status === 409) feedback = 'APPROVAL_ERROR';
+    useAlert(
+      data?.errors?.join(', ') || t(`CRM.PROPOSAL_RECIPIENT.${feedback}`)
+    );
     return false;
   } finally {
     if (current(startedFor)) working.value = false;

@@ -388,6 +388,7 @@
       "OUTCOMES": "Deal outcomes"
     },
     "PROPOSAL_LAYOUT": {
+      "OPTIONS_LOAD_ERROR": "Could not load the proposal options or product catalog. Try again.",
       "TITLE": "New proposal",
       "DELIVERY": "Review and send",
       "DELIVERY_DRAFT_HINT": "Save the proposal to preview the PDF, review approvals, and choose how to send it.",
@@ -632,6 +633,9 @@
       "STALLED": "Stalled deals"
     },
     "PROPOSAL_RECIPIENT": {
+      "ACCESS_ERROR": "You do not have access to the proposal, contact or selected inbox. Your message was kept.",
+      "NOT_FOUND": "The proposal, recipient or selected inbox is no longer available. Your message was kept.",
+      "APPROVAL_ERROR": "Review the proposal approvals and sending requirements before trying again. Your message was kept.",
       "BUTTON": "Register / select and send",
       "DESCRIPTION": "Select a recipient or register a new person without changing the proposal's customer or deal.",
       "TEMPLATE_HINT": "The PDF stays in conversation history. When the channel requires a template, choose an approved one containing the proposal link, or a document template with the PDF link. Saving a contact does not send a message.",

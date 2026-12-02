@@ -86,7 +86,8 @@ const creationItems = ref([]);
 const operatingUnits = ref([]);
 const businessUnitId = ref(null);
 const showForm = ref(false);
-const creationDialog = ref(null);
+const creationBody = ref(null);
+const openingCreation = ref(false);
 const creationSection = ref('client');
 const creationSections = [
   ['client', 'CLIENT', 'i-lucide-user-round'],
@@ -96,9 +97,7 @@ const creationSections = [
 ];
 const goToCreationSection = key => {
   creationSection.value = key;
-  creationDialog.value
-    ?.querySelector(`#new-proposal-${key}`)
-    ?.scrollIntoView?.({ block: 'start' });
+  if (creationBody.value) creationBody.value.scrollTop = 0;
 };
 const creationDeal = computed(() =>
   deals.value.find(deal => String(deal.id) === String(dealId.value))
@@ -451,18 +450,22 @@ const loadProducts = async () => {
 };
 
 const openForm = async () => {
+  if (openingCreation.value || showForm.value) return;
   if (selectedProposal.value) closeProposal();
   viewGeneration += 1;
   const context = captureContext();
+  const pinnedDeal = requestedDealId.value;
+  openingCreation.value = true;
+  let loadError = 'CRM.DEAL_CREATION.LOAD_ERROR';
   try {
-    const { data } = await dealsAPI.list({ status: 'open' });
+    const { data } = pinnedDeal
+      ? await dealsAPI.show(pinnedDeal)
+      : await dealsAPI.list({ status: 'open' });
     if (!currentContext(context)) return;
-    const pinnedDeal = requestedDealId.value;
     const selectedContactId = route.query.contactId;
-    let eligible = data;
-    if (pinnedDeal) {
-      eligible = data.filter(deal => String(deal.id) === pinnedDeal);
-    } else if (
+    let eligible = pinnedDeal ? [data] : data;
+    if (
+      !pinnedDeal &&
       typeof selectedContactId === 'string' &&
       /^\d+$/.test(selectedContactId)
     ) {
@@ -483,6 +486,7 @@ const openForm = async () => {
     } else if (!restored) {
       dealId.value = deals.value.length === 1 ? deals.value[0].id : '';
     }
+    loadError = 'CRM.PROPOSAL_LAYOUT.OPTIONS_LOAD_ERROR';
     if (proposalsAPI.creationOptions) {
       const options = await proposalsAPI.creationOptions();
       if (!currentContext(context)) return;
@@ -492,11 +496,12 @@ const openForm = async () => {
     }
     await loadProducts();
     if (!currentContext(context)) return;
-    creationSection.value = 'client';
+    creationSection.value = pinnedDeal ? 'items' : 'client';
     showForm.value = true;
   } catch {
-    if (currentContext(context))
-      useAlert('Não foi possível carregar os negócios.');
+    if (currentContext(context)) useAlert(t(loadError));
+  } finally {
+    if (currentContext(context)) openingCreation.value = false;
   }
 };
 
@@ -1106,6 +1111,7 @@ const updateApproval = async (approvalType, decision = 'approved') => {
   }
 };
 
+const directDeliveryAttempts = new Map();
 const sendProposal = async channel => {
   const context = captureContext();
   if (
@@ -1120,10 +1126,21 @@ const sendProposal = async channel => {
     if (hasUnsavedChanges.value && !(await persistCommercialData(false)))
       return;
     if (!currentContext(context)) return;
+    const proposalId = selectedProposal.value.id;
+    const attempt = JSON.stringify([
+      identity.value,
+      proposalId,
+      channel,
+      selectedProposal.value.updated_at,
+    ]);
+    if (!directDeliveryAttempts.has(attempt))
+      directDeliveryAttempts.set(attempt, crypto.randomUUID());
     const { data } = await proposalsAPI.sendProposal(
-      selectedProposal.value.id,
-      channel
+      proposalId,
+      channel,
+      directDeliveryAttempts.get(attempt)
     );
+    directDeliveryAttempts.delete(attempt);
     if (!(await applyProposalResponse(data.proposal, true, context))) return;
     useAlert(
       `Proposta enviada por ${channel === 'email' ? 'e-mail' : 'WhatsApp'} e registrada na conversa.`
@@ -1210,6 +1227,8 @@ const clearAuthorityView = () => {
   closeProposal();
   showForm.value = false;
   showContactForm.value = false;
+  openingCreation.value = false;
+  directDeliveryAttempts.clear();
   detailDraftId.value = null;
   creationItems.value = [];
   deals.value = [];
@@ -1253,6 +1272,7 @@ onBeforeUnmount(() => {
         <button
           type="button"
           class="rounded-xl bg-n-brand px-4 py-2.5 text-sm font-semibold text-white shadow-md"
+          :disabled="openingCreation"
           @click="openForm"
         >
           <i class="i-lucide-plus mr-1 size-4" /> Nova proposta
@@ -1420,11 +1440,11 @@ onBeforeUnmount(() => {
         @keydown.esc="closeCreationForm"
       >
         <form
-          ref="creationDialog"
           role="dialog"
           aria-modal="true"
           aria-labelledby="new-proposal-title"
           class="flex max-h-[94dvh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-n-blue-5 bg-n-solid-2 shadow-2xl"
+          @invalid.capture="goToCreationSection('client')"
           @submit.prevent="createProposal"
         >
           <header
@@ -1487,9 +1507,11 @@ onBeforeUnmount(() => {
             </button>
           </nav>
           <div
-            class="min-h-0 flex-1 space-y-4 overflow-y-auto bg-n-blue-1 p-4 sm:px-6"
+            ref="creationBody"
+            class="min-h-0 flex-1 overflow-y-auto p-4 sm:px-6"
           >
             <section
+              v-show="creationSection === 'client'"
               id="new-proposal-client"
               class="space-y-3 rounded-xl border border-n-weak bg-n-solid-2 p-4"
             >
@@ -1640,6 +1662,7 @@ onBeforeUnmount(() => {
             </section>
 
             <div
+              v-show="creationSection === 'items'"
               class="grid items-start gap-4 lg:grid-cols-[2fr_minmax(14rem,1fr)]"
             >
               <section
@@ -1861,6 +1884,7 @@ onBeforeUnmount(() => {
             </div>
 
             <section
+              v-show="creationSection === 'terms'"
               id="new-proposal-terms"
               class="space-y-3 rounded-xl border border-n-weak bg-n-solid-2 p-4"
             >
@@ -1934,6 +1958,7 @@ onBeforeUnmount(() => {
               </p>
             </section>
             <section
+              v-show="creationSection === 'delivery'"
               id="new-proposal-delivery"
               class="space-y-2 rounded-xl border border-n-blue-5 bg-n-blue-2 p-4"
             >

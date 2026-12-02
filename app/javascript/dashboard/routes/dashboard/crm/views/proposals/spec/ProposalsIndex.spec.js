@@ -17,7 +17,7 @@ vi.mock('dashboard/api/crm', () => ({
     updateItem: vi.fn(),
     convertToOrder: vi.fn(),
   },
-  dealsAPI: { list: vi.fn() },
+  dealsAPI: { list: vi.fn(), show: vi.fn() },
   productsAPI: { list: vi.fn() },
 }));
 
@@ -218,6 +218,18 @@ it('filters contact context from the authorized deals and uses a scrolling creat
   expect(wrapper.get('form').text()).not.toContain('Other');
   expect(wrapper.get('form .overflow-y-auto').exists()).toBe(true);
   expect(wrapper.get('form').classes()).toContain('max-h-[94dvh]');
+});
+
+it('opens items directly for a linked deal without loading the deals list', async () => {
+  dealsAPI.show.mockResolvedValue({ data: { id: 12, title: 'Linked deal' } });
+  await mountPage({ new: '1', dealId: '12' });
+  expect(dealsAPI.show).toHaveBeenCalledWith('12');
+  expect(dealsAPI.list).not.toHaveBeenCalled();
+  expect(wrapper.get('#new-proposal-items').isVisible()).toBe(true);
+  expect(wrapper.get('#new-proposal-client').isVisible()).toBe(false);
+  await wrapper.findAll('form nav button')[0].trigger('click');
+  expect(wrapper.get('#new-proposal-client').isVisible()).toBe(true);
+  expect(wrapper.get('#new-proposal-items').isVisible()).toBe(false);
 });
 
 it('does not open a proposal rejected by the account-scoped endpoint', async () => {
