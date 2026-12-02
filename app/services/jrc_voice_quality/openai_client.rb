@@ -89,7 +89,8 @@ class JrcVoiceQuality::OpenaiClient
 
     analysis = JSON.parse(content)
 
-    normalize_analysis(analysis, transcript)
+    normalized = normalize_analysis(analysis, transcript)
+    JrcVoiceQuality::AnalysisProvenance.attach!(analysis: normalized, response: payload)
   rescue JSON::ParserError
     raise JrcVoiceQuality::AnalysisError.new(
       'A OpenAI retornou uma analise em JSON invalida.',

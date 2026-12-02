@@ -23,6 +23,24 @@ RSpec.describe 'Native recorded-call human quality reviews', :pabx do
     expect(response.headers.fetch('Cache-Control')).to include('no-store')
   end
 
+  it 'preserves the source-reported model in the immutable native review without inventing confidence or changing the source' do
+    JrcVoiceQuality::AnalysisProvenance.attach!(analysis: analysis.fetch(:payload_completo), response: { 'model' => 'synthetic-reported-model' })
+    original_source = analysis.deep_dup
+    get path, headers: headers, as: :json
+    expect(response).to have_http_status(:ok)
+    expect(response.parsed_body.fetch('original')).to include(
+      'model' => 'synthetic-reported-model', 'model_provenance' => 'provider_response', 'sentiment_confidence' => nil
+    )
+
+    post path, headers: headers, params: { quality_review: values }, as: :json
+    expect(response).to have_http_status(:ok)
+    persisted = JrcContactCenter::QualityReviewRevision.where(account: account).sole
+    expect(persisted.original_analysis).to include('model' => 'synthetic-reported-model', 'model_provenance' => 'provider_response')
+    get path, headers: headers, as: :json
+    expect(response.parsed_body.fetch('latest_review').fetch('original')).to eq(persisted.original_analysis)
+    expect(analysis).to eq(original_source)
+  end
+
   it 'persists the explicit correction through the authenticated API and reads it again without replacing its source' do
     post path, headers: headers, params: { quality_review: values }, as: :json
     expect(response).to have_http_status(:ok)

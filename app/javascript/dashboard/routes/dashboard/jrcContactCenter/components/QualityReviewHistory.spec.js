@@ -45,7 +45,9 @@ afterEach(() => vi.resetAllMocks());
 
 describe('authorized immutable human revision history', () => {
   it('shows distinct original and human values, zero quality, actor and source timezone without offering writes', async () => {
-    API.qualityReviewHistory.mockResolvedValue({ data: result() });
+    const data = result();
+    data.items[0].original.model = 'synthetic-reported-source-model';
+    API.qualityReviewHistory.mockResolvedValue({ data });
     const wrapper = render();
     await flushPromises();
     expect(API.qualityReviewHistory).toHaveBeenCalledWith('1', '15', {
@@ -60,6 +62,9 @@ describe('authorized immutable human revision history', () => {
     );
     expect(wrapper.text()).toContain('19:00');
     expect(wrapper.get('[data-quality-history-quality]').text()).toMatch(/0$/);
+    expect(wrapper.get('[data-quality-history-model]').text()).toContain(
+      'synthetic-reported-source-model'
+    );
     expect(wrapper.text()).toContain('AUTHOR 4');
     expect(
       wrapper.get('[data-quality-history-source-version]').text()
@@ -80,6 +85,9 @@ describe('authorized immutable human revision history', () => {
     );
     expect(wrapper.get('[data-quality-history-adjusted]').text()).toBe(
       data.items[0].values.adjusted_summary
+    );
+    expect(wrapper.get('[data-quality-history-model]').text()).toContain(
+      'UNKNOWN'
     );
     expect(wrapper.find('script').exists()).toBe(false);
   });

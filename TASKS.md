@@ -1261,3 +1261,9 @@ A CI `46916014499` de `e6297f72` teve 73 relatorios RSpec positivos (sobrepostos
 
 - [x] Verificar logs e SHA-256 do artefato de `7043f0cb`: bootstrap aprovado; 73 relatórios RSpec e 14 Vue positivos; Chrome 71 aprovados, um timeout e 232 não executados.
 - [ ] Revalidar o cenário após usar o botão nativo Atualizar histórico. O observador anterior aguardava nova requisição ao selecionar uma aba já aberta. Nenhum timeout, permissão ou componente de produção alterado; manter os 304 casos e a QA de categorias já preparada localmente. [Causa e evidências](docs/jrc_contact_center/native_recording_timeline_refresh_QA_20261202.json).
+
+
+### Control Desk — modelo informado pela fonte, candidata interna
+
+- [x] Preparar captura do modelo da resposta fora do conteúdo gerado, persistindo apenas metadados descritivos no payload já existente e reutilizando a apresentação original e o histórico imutável. Registros antigos não recebem o modelo atual por inferência; confidência de sentimento continua desconhecida quando ausente.
+- [ ] Executar os 17 exemplos Rails novos, o preflight nativo com 120 casos exatos e a extensão do cenário Chrome existente nos quatro modos. A CI 46965626423 de `9a3da0ce` não inclui este incremento local e não foi alterada. Nenhuma chamada externa, migration, concessão ou regravação histórica. [Escopo e limites](docs/jrc_contact_center/native_analysis_model_provenance_candidate_20261202.json).

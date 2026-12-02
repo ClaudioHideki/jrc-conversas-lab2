@@ -8,8 +8,9 @@ class JrcContactCenter::QualityReviewPresentation
 
   def self.original(snapshot)
     payload = snapshot.data.fetch('payload_completo')
+    model = JrcVoiceQuality::AnalysisProvenance.from_analysis(payload)
     snapshot.data.slice(*ORIGINAL_FIELDS).merge(
-      'model' => nil, 'model_provenance' => 'not_supplied_by_native_source', 'sentiment_confidence' => nil,
+      'model' => model, 'model_provenance' => model ? 'provider_response' : 'not_supplied_by_native_source', 'sentiment_confidence' => nil,
       'themes' => THEME_FIELDS.flat_map { |key| Array(payload[key]) }.select { |value| value.is_a?(String) }.uniq,
       'recommendations' => snapshot.recommendations
     )

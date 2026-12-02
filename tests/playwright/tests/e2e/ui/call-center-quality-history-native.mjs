@@ -22,6 +22,11 @@ export async function verifyNativeQualityHistory(
   expect(headResponse.status()).toBe(200);
   const head = await headResponse.json();
   expect(head.revision).toBe(0);
+  expect(head.original).toMatchObject({
+    model: 'synthetic-provider-response-model',
+    model_provenance: 'provider_response',
+    sentiment_confidence: null,
+  });
   await Array.from({ length: 21 }).reduce(async (previous, _, index) => {
     await previous;
     const response = await parent.request.post(endpoint, {
@@ -66,6 +71,10 @@ export async function verifyNativeQualityHistory(
     Array.from({ length: 20 }, (_, index) => 21 - index)
   );
   const history = page.locator('[data-quality-review-history]');
+  await expect(history.locator('[data-quality-history-model]')).toHaveCount(20);
+  await expect(history.locator('[data-quality-history-model]')).toContainText(
+    Array.from({ length: 20 }, () => head.original.model)
+  );
   await expect(history.locator('[data-quality-history-revision]')).toHaveCount(
     20
   );
@@ -109,6 +118,10 @@ export async function verifyNativeQualityHistory(
     'SYNTHETIC authorized history revision 1'
   );
   await expect(history.locator('[data-quality-history-next]')).toBeDisabled();
+  await expect(history.locator('[data-quality-history-model]')).toHaveCount(1);
+  await expect(history.locator('[data-quality-history-model]')).toContainText(
+    head.original.model
+  );
   await capture(page, 'immutable-revision-history-second-page');
   const previousResponse = page.waitForResponse(response => {
     const url = new URL(response.url());
@@ -181,6 +194,13 @@ export async function verifyNativeQualityHistory(
   expect(
     native.actual_native_revisions.every(
       row =>
+        row.original.model === head.original.model &&
+        row.original.model_provenance === 'provider_response'
+    )
+  ).toBe(true);
+  expect(
+    native.actual_native_revisions.every(
+      row =>
         row.original.sentimento_cliente === 'positivo' &&
         row.original.nota_final === 0
     )
@@ -203,6 +223,11 @@ export async function verifyNativeQualityHistory(
         contrast,
         real_scoped_API_pagination_and_return: true,
         immutable_original_compared_with_human_revisions: true,
+        source_reported_model: head.original.model,
+        model_preserved_in_all_native_revisions:
+          native.actual_native_revisions.every(
+            row => row.original.model === head.original.model
+          ),
         listening_did_not_grant_review_writes: true,
         no_provider_homologation: true,
         actual_dark_theme: await page.evaluate(() =>

@@ -1914,5 +1914,12 @@
     ],
     "current_candidate_Chrome_acceptance": false,
     "whole_figure_accepted": false
+  },
+  "next_native_source_model_provenance_20261202": {
+    "report": "docs/jrc_contact_center/native_analysis_model_provenance_candidate_20261202.json",
+    "literal_requirement": "D2-P0428-C01",
+    "relation": "Existing original-analysis and immutable-history model display",
+    "native_and_Chrome_acceptance": false,
+    "formal_status_preserved": true
   }
 }

@@ -43,6 +43,38 @@ RSpec.describe JrcVoiceQuality::OpenaiClient do
     expect(result).to include('sentimento_cliente', 'sentimento_atendente', 'avaliacao_atendente')
   end
 
+  it 'captures the response model instead of the configured model or generated content provenance' do
+    transcript = 'SYNTHETIC source transcript'
+    analysis = JrcVoiceQuality::LocalAnalyzer.new(transcript).call
+    analysis[JrcVoiceQuality::AnalysisProvenance::KEY] = { 'model' => 'SYNTHETIC forged content' }
+    stub_request(:post, 'https://api.openai.com/v1/chat/completions').to_return(status: 200, body: {
+      model: 'synthetic-returned-model-1', choices: [{ message: { content: analysis.to_json } }]
+    }.to_json)
+
+    result = client.analyze!(transcript)
+
+    expect(JrcVoiceQuality::AnalysisProvenance.from_analysis(result)).to eq('synthetic-returned-model-1')
+    expect(result.fetch('texto_transcrito')).to eq(transcript)
+    expect(provider.reload.default_model).to eq('account-voice-model')
+    expect(result.to_json).not_to include('SYNTHETIC forged content')
+  end
+
+  it 'does not fall back to configuration or generated provenance when the response omits the model' do
+    analysis = JrcVoiceQuality::LocalAnalyzer.new('SYNTHETIC transcript').call
+    analysis[JrcVoiceQuality::AnalysisProvenance::KEY] = {
+      'schema_version' => 1, 'origin' => 'provider_response', 'model' => 'synthetic-forged-model'
+    }
+    stub_request(:post, 'https://api.openai.com/v1/chat/completions').to_return(status: 200, body: {
+      choices: [{ message: { content: analysis.to_json } }]
+    }.to_json)
+
+    result = client.analyze!('SYNTHETIC transcript')
+
+    expect(result).not_to have_key(JrcVoiceQuality::AnalysisProvenance::KEY)
+    expect(JrcVoiceQuality::AnalysisProvenance.from_analysis(result)).to be_nil
+    expect(provider.reload.default_model).to eq('account-voice-model')
+  end
+
   describe '#transcribe_with_timing!' do
     let(:call_id) { 'synthetic-call-1' }
     let(:text) { 'Bom dia. Como posso ajudar?' }

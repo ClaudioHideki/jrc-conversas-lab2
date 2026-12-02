@@ -5,6 +5,18 @@ require Rails.root.join('spec/integration/jrc_contact_center/owned_quality_sourc
 require Rails.root.join('spec/integration/jrc_contact_center/owned_quality_evidence')
 
 RSpec.describe SyntheticRecordedCallQuality do
+  it 'keeps legacy source models unknown and binds only the existing history fixture to its explicit synthetic response model' do
+    legacy = TelephonyCallRecord.new(id: 1, external_unique_id: 'synthetic-recording-owned-allowed')
+    history = TelephonyCallRecord.new(id: 2, external_unique_id: 'synthetic-recording-owned-extra-01')
+    old_source = described_class.source(legacy)
+    new_source = described_class.source(history)
+
+    expect(JrcVoiceQuality::AnalysisProvenance.from_analysis(old_source.fetch('payload_completo'))).to be_nil
+    expect(JrcVoiceQuality::AnalysisProvenance.from_analysis(new_source.fetch('payload_completo'))).to eq('synthetic-provider-response-model')
+    expect(old_source.fetch('texto_transcrito')).to eq(new_source.fetch('texto_transcrito'))
+    expect(old_source.fetch('created_at')).to eq(new_source.fetch('created_at'))
+  end
+
   it 'refuses installation outside the owned native recording server without modifying the provider client' do
     before = JrcVoiceQuality::SupabaseClient.ancestors
     with_modified_env(GITHUB_ACTIONS: 'false') do

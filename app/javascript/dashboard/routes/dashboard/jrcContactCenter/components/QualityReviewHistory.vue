@@ -190,7 +190,7 @@ onBeforeUnmount(() => {
                 {{ labels.QUALITY }}{{ labels.COLON }}
                 {{ display(row.original.nota_final) }}
               </p>
-              <p class="break-words">
+              <p class="break-words" data-quality-history-model>
                 {{ labels.MODEL }}{{ labels.COLON }}
                 {{ display(row.original.model) }}
               </p>

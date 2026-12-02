@@ -25,7 +25,7 @@ module SyntheticRecordedCallQuality
   end
 
   def self.source(record)
-    {
+    result = {
       'id' => "SYNTHETIC-analysis-#{record.id}", 'chamada_id' => "SYNTHETIC-original-#{record.id}", 'call_id' => record.external_unique_id,
       'status' => 'completed', 'sentimento_cliente' => 'positivo', 'classificacao_ligacao' => 'excelente', 'nota_final' => 0,
       'confianca_transcricao' => nil, 'resumo_conversa' => 'SYNTHETIC original immutable summary',
@@ -33,6 +33,13 @@ module SyntheticRecordedCallQuality
       'texto_transcrito' => 'SYNTHETIC original transcript never changed', 'created_at' => '2026-11-26T12:00:00Z',
       'payload_completo' => { 'assuntos_abordados' => ['SYNTHETIC service'], 'oportunidades_melhoria' => ['SYNTHETIC suggestion only'] }
     }
+    # Only the existing second history fixture has explicit synthetic model metadata.
+    # The original UI-correction fixture keeps its honest legacy unknown model.
+    if record.external_unique_id.end_with?('-extra-01')
+      JrcVoiceQuality::AnalysisProvenance.attach!(analysis: result.fetch('payload_completo'),
+                                                response: { 'model' => 'synthetic-provider-response-model' })
+    end
+    result
   end
 
   # Same explicitly synthetic original source as the existing detail dialog.
