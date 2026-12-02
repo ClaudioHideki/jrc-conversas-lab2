@@ -1980,5 +1980,13 @@
     "legacy_and_original_event_snapshots": "preserved",
     "native_or_Chrome_acceptance": false,
     "requirements_remain_at_their_existing_status": true
+  },
+  "pause_warning_contrast_correction_20261202": {
+    "source_sha": "2a914938d517015b431a47366ada685cc80ce4f5",
+    "actual_ratio": 4.266513019530755,
+    "required_ratio": 4.5,
+    "status": "Existing amber-12 text correction prepared; actual Chrome acceptance pending",
+    "report": "docs/jrc_contact_center/control_desk_homologacao_20261202.json",
+    "no_business_rule_or_permission_change": true
   }
 }

@@ -204,6 +204,11 @@ def validate_completion_gates(text):
                           "'useEndingAutomationEditor.spec.js': 36",
                           "'EndingAutomationEditor.spec.js': 20"])
 
+    require_tokens(text, ["len(pause_alerts) == 4 and {row['project'] for row in pause_alerts} == modes",
+                          "len(row['contrast']) == 3 and {item['key'] for item in row['contrast']} == {'configuration-label', 'operator-warning', 'supervisor-warning'}",
+                          "assert all(item['ratio'] >= 4.5 for item in row['contrast'])",
+                          "row['actual_dark_theme'] == row['actual_operator_dark_theme'] == row['project'].endswith('dark')"])
+
     require_tokens(text, ["'native-notification-timeline'",
                           "assert len(stages) == len(expected) == len(row['screenshots']) == 22"])
 

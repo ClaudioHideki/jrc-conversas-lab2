@@ -3,6 +3,10 @@ import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import { isBrowserApiResponse } from './call-center-browser-api.mjs';
 import { measureLocatorTextContrast } from './call-center-text-contrast.mjs';
+import {
+  observeNativeChild,
+  preserveNativeChildFailure,
+} from './call-center-native-child-failure.mjs';
 
 // Extend the existing owned duration case after its original assertions. The
 // existing explicitly synthetic zero-minute threshold gives a real elapsed
@@ -17,6 +21,7 @@ export async function verifyNativePauseTimeAlert(page, info, target) {
   const transitions = [];
   const contrast = [];
   const actor = await page.context().newPage();
+  observeNativeChild(actor);
   const dark = info.project.name.endsWith('dark');
   const track = request => {
     if (['GET', 'HEAD'].includes(request.method())) return;
@@ -216,16 +221,35 @@ export async function verifyNativePauseTimeAlert(page, info, target) {
     await expect(warning).toBeVisible();
     await warning.scrollIntoViewIfNeeded();
     const measured = await measureLocatorTextContrast(warning);
+    await info.attach('pause-operator-contrast', {
+      body: JSON.stringify({
+        sha: process.env.GITHUB_SHA,
+        project: info.project.name,
+        ...measured,
+      }),
+      contentType: 'application/json',
+    });
     expect(measured.ratio).toBeGreaterThanOrEqual(4.5);
     contrast.push({ key: 'operator-warning', ...measured });
     await capture(actor, 'operator-on');
     await page.goto(
       `/app/accounts/${account}/contact-center/supervisor?native_navigation=1`
     );
-    await expect(notice.getByRole('status')).toContainText(
-      'A pausa continua ativa'
-    );
+    const supervisorWarning = notice.getByRole('status');
+    await expect(supervisorWarning).toContainText('A pausa continua ativa');
     await notice.scrollIntoViewIfNeeded();
+    const supervisorContrast =
+      await measureLocatorTextContrast(supervisorWarning);
+    await info.attach('pause-supervisor-contrast', {
+      body: JSON.stringify({
+        sha: process.env.GITHUB_SHA,
+        project: info.project.name,
+        ...supervisorContrast,
+      }),
+      contentType: 'application/json',
+    });
+    expect(supervisorContrast.ratio).toBeGreaterThanOrEqual(4.5);
+    contrast.push({ key: 'supervisor-warning', ...supervisorContrast });
     await capture(page, 'supervisor-on');
     const final = await transition('available', next.state_version);
     expect(writes).toEqual(
@@ -280,6 +304,12 @@ export async function verifyNativePauseTimeAlert(page, info, target) {
         2
       ) + '\n'
     );
+  } catch (failure) {
+    await preserveNativeChildFailure(info, 'pause-time-alert', [
+      page,
+      actor,
+    ]).catch(() => null);
+    throw failure;
   } finally {
     page.off('request', track);
     page.off('pageerror', error);

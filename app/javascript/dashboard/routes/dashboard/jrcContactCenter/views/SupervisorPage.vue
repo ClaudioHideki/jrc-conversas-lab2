@@ -403,7 +403,7 @@ onBeforeUnmount(() => {
                     agent.pause_notice.time_alert_enabled !== false
                   "
                   role="status"
-                  class="mt-1 text-n-amber-11"
+                  class="mt-1 text-n-amber-12"
                 >
                   {{ t('JRC_CONTACT_CENTER.PAUSE_CATALOG.EXCEEDED') }}
                 </p>

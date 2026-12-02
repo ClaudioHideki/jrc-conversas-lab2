@@ -1333,6 +1333,10 @@ test('fifteen permission-bound cards, actual CSS, honest pending states and no o
     localAlerts.locator('[data-native-provider-alert] p')
   );
   expect(alertContrast.ratio).toBeGreaterThanOrEqual(4.5);
+  const providerPendingContrast = await contrast(
+    page.locator('[data-control-desk] > header [role="status"]')
+  );
+  expect(providerPendingContrast.ratio).toBeGreaterThanOrEqual(4.5);
   await providerSource.click();
   await expect(page.locator('[data-administration-section] h2')).toHaveText(
     'Integrações'
@@ -1547,6 +1551,7 @@ test('fifteen permission-bound cards, actual CSS, honest pending states and no o
           no_operational_PABX_success_inferred: true,
         },
         overview_layout: overviewLayout,
+        provider_pending_contrast: providerPendingContrast,
         local_availability_verified_against_native_HTTP: true,
         real_existing_recording_route_opened_from_administration: true,
         provider_application_not_enabled: true,

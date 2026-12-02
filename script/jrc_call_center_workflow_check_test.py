@@ -89,6 +89,16 @@ class CompletionWorkflowTest(unittest.TestCase):
             with self.subTest(guard=guard), self.assertRaises(ValueError):
                 validate_completion_gates(self.workflow().replace(guard, guard.replace('==', '>=')))
 
+    def test_requires_all_pause_warning_roles_themes_and_real_contrast(self):
+        for old, new in [
+            ("len(pause_alerts) == 4", "len(pause_alerts) == 1"),
+            ("len(row['contrast']) == 3 and {item['key']", "len(row['contrast']) == 2 and {item['key']"),
+            ("'operator-warning', 'supervisor-warning'", "'operator-warning', 'missing-supervisor'"),
+            ("assert all(item['ratio'] >= 4.5 for item in row['contrast'])", "assert all(item['ratio'] >= 3 for item in row['contrast'])"),
+        ]:
+            with self.subTest(old=old), self.assertRaises(ValueError):
+                validate_completion_gates(self.workflow().replace(old, new))
+
     def test_preserves_the_added_notification_capture_and_exact_inventory(self):
         guard = "assert len(stages) == len(expected) == len(row['screenshots']) == 22"
         for old, new in [(guard, guard.replace('22', '21')),

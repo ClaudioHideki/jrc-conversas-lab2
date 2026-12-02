@@ -129,7 +129,7 @@ onBeforeUnmount(() => {
         </button>
       </div>
       <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">
-        <p class="m-0 text-sm text-n-amber-11" role="status">
+        <p class="m-0 text-sm text-n-amber-12" role="status">
           {{ t('JRC_CONTACT_CENTER.ADMIN.PROVIDER_PENDING') }}
         </p>
         <p v-if="data" class="m-0 text-sm text-n-slate-11" data-provider-state>

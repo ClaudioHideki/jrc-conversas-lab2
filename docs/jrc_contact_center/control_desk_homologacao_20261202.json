@@ -461,7 +461,7 @@
     "base_sha": "e6297f7203489983b66abdec1c92c9dcb71286a6",
     "requirement": "D2-P0417-C01",
     "figure": 22,
-    "status": "implemented locally; native and browser acceptance pending",
+    "status": "Native committed-source and Vue validation passed at 2a914938; complete recording Chrome acceptance pending",
     "implementation": "Separate read-only notification source over existing Audited transitions. Current attendance and native destination authorization apply before count/page and again before serialization. Preserve historical transition state and timestamp; no raw metadata, recipient identity, retry authority or new ledger.",
     "prepared_tests": {
       "native_committed_delivery_history": 5,
@@ -493,42 +493,37 @@
       "limit": "Empty real source only. Historical delivery transitions remain separate native test evidence; no complete chronological/browser acceptance claimed.",
       "executed": false,
       "quality_capture_inventory_per_project": 22
-    }
+    },
+    "native_verified_source_sha": "2a914938d517015b431a47366ada685cc80ce4f5",
+    "native_verified_cases": 5
   },
   "latest_independently_verified_parent_CI": {
-    "sha": "e6297f7203489983b66abdec1c92c9dcb71286a6",
-    "run": 46916014499,
-    "job": 143584069461,
-    "conclusion": "failure at Chrome selector; no complete UI acceptance",
-    "artifact": 15633983832,
-    "artifact_sha256": "c1e2f8d27e1261a12f91077d19126383e76ef61f351303c4916c56eee2b65d16",
-    "sanitized_log_sha256": "210db3c426dff1994c6f01def257596dd3f23ecdfc952a666d0061986da2cc16",
+    "sha": "2a914938d517015b431a47366ada685cc80ce4f5",
+    "run": 46932927867,
+    "job": 143646581717,
+    "conclusion": "failure at real pause-warning contrast; no full Chrome acceptance",
+    "artifact": 15639418033,
+    "artifact_sha256": "f38158c22ead6df313b1f7fa9c92d471c9ede4eea5a199445000c8d185e68eca",
+    "sanitized_log_sha256": "5e6f8873bedbbf7876872ade7fb829bb67024039e12fcaf5169d8d70d4324bc5",
     "native_RSpec_reports_verified": 73,
-    "reports_overlap_do_not_sum_as_unique_examples": true,
-    "native_notification_examples": 82,
-    "legacy_native_feed_examples": 61,
+    "Vue_reports_verified": 14,
+    "reports_overlap_do_not_sum_as_unique": true,
+    "native_notification_examples": 87,
+    "chronological_native_cases": 5,
     "broad_Rails_examples": 3770,
-    "broad_Vue_cases": 2713,
+    "broad_Vue_cases": 2716,
     "native_and_Vue_failures_pending_outside_errors": 0,
-    "M27": {
-      "fresh_reload_populated_raw_component_hashes_equal": true,
-      "exact_old_columns_and_values_preserved": true,
-      "snapshots_verified": 19,
-      "notification_receipts_backfilled": 0,
-      "populated_typed_history": false,
-      "limit": "Populated legacy v1 fixture with exact recorded rows; not a claim that old typed v2 rows were populated in this particular upgrade proof."
-    },
-    "assets_and_Chrome_bootstrap": "passed on exact parent SHA",
+    "M27_fresh_reload_populated_raw_component_hashes_equal": true,
+    "assets_and_Chrome_bootstrap": "passed on exact SHA",
     "Chrome": {
       "passed": 43,
       "failed": 1,
       "not_run": 260,
-      "cause": "Nested dialog-rooted has locator failed to resolve the actual visible pause-alert caption; screenshot confirms rendered caption/checkbox.",
-      "source": "tests/playwright/tests/e2e/ui/call-center-pause-time-alert-native.mjs",
-      "minimal_fix": "CSS relative label:has([data-pause-time-alert]) within the real dialog, require exactly one label, preserve actual caption contrast threshold 4.5.",
-      "regression_acceptance": "pending next actual Chrome run"
-    },
-    "next_grouped_increment": "Historical audited notification source plus browser proof and selector fix require new native/Vue/Chrome evidence on the next SHA."
+      "outside_errors": 1,
+      "cause": "Actual operator pause-warning contrast 4.266513019530755 below unchanged minimum 4.5. Earlier caption locator correction progressed through actual persistence, immutable old pause and new pause checks.",
+      "capture_limit": "The failed actor page was closed in finally before the generic after-hook; available screenshots show the parent administrator page. Do not label them as the failed operator warning.",
+      "next_fix": "Use existing amber-12 for pause timer/warning and supervisor warning, preserve original test threshold, attach computed colors and capture child before cleanup."
+    }
   },
   "validation_runtime_allowance": {
     "job_timeout_minutes": 180,
@@ -565,10 +560,10 @@
     },
     "remaining_divergence": "The Word sample provider KPI strip and online state are not fabricated from unavailable PABX data. Product shell/branding remain native.",
     "paths": {
-      "app/javascript/dashboard/routes/dashboard/jrcContactCenter/views/ControlDeskPage.vue": "d5180466ab11885c8f0fabffdf901b24a34b0501f8beb9c1b0b8830ccb17a70e",
+      "app/javascript/dashboard/routes/dashboard/jrcContactCenter/views/ControlDeskPage.vue": "0d67e88cf8c6a255b022b6546e999ae78be650436ba5fe3096e525dac4782f8c",
       "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecentConfigurationActivity.vue": "3ca205b2f30113a836acc634d69c09b3e9a877d564b57e104cc7df60e4c8e5a2",
       "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/AdministrationPendingAlerts.vue": "d2c38fedaad7e519a107a630eaf81537a0f73d74ed6dfe4c681bf018614e0e00",
-      "tests/playwright/tests/e2e/ui/call-center-native.spec.ts": "e5538450ed62e341519bc3fef8c4b531838b1f60791305dccef0698f30bbf3d5"
+      "tests/playwright/tests/e2e/ui/call-center-native.spec.ts": "5acd2b0f14888f9995e7eb3ef4b48fabfeee54093f7070e010fa2fc0a151a10c"
     },
     "CI_active_not_changed": 46932927867,
     "not_published": true,
@@ -581,5 +576,58 @@
     "new_business_rule_or_data_source": false,
     "formal_acceptance_status_promoted": false,
     "pending": "Existing Vue suites and all four Chrome viewport/theme projects on the next candidate SHA."
+  },
+  "verified_CI_history": [
+    {
+      "sha": "e6297f7203489983b66abdec1c92c9dcb71286a6",
+      "run": 46916014499,
+      "job": 143584069461,
+      "conclusion": "failure at Chrome selector; no complete UI acceptance",
+      "artifact": 15633983832,
+      "artifact_sha256": "c1e2f8d27e1261a12f91077d19126383e76ef61f351303c4916c56eee2b65d16",
+      "sanitized_log_sha256": "210db3c426dff1994c6f01def257596dd3f23ecdfc952a666d0061986da2cc16",
+      "native_RSpec_reports_verified": 73,
+      "reports_overlap_do_not_sum_as_unique_examples": true,
+      "native_notification_examples": 82,
+      "legacy_native_feed_examples": 61,
+      "broad_Rails_examples": 3770,
+      "broad_Vue_cases": 2713,
+      "native_and_Vue_failures_pending_outside_errors": 0,
+      "M27": {
+        "fresh_reload_populated_raw_component_hashes_equal": true,
+        "exact_old_columns_and_values_preserved": true,
+        "snapshots_verified": 19,
+        "notification_receipts_backfilled": 0,
+        "populated_typed_history": false,
+        "limit": "Populated legacy v1 fixture with exact recorded rows; not a claim that old typed v2 rows were populated in this particular upgrade proof."
+      },
+      "assets_and_Chrome_bootstrap": "passed on exact parent SHA",
+      "Chrome": {
+        "passed": 43,
+        "failed": 1,
+        "not_run": 260,
+        "cause": "Nested dialog-rooted has locator failed to resolve the actual visible pause-alert caption; screenshot confirms rendered caption/checkbox.",
+        "source": "tests/playwright/tests/e2e/ui/call-center-pause-time-alert-native.mjs",
+        "minimal_fix": "CSS relative label:has([data-pause-time-alert]) within the real dialog, require exactly one label, preserve actual caption contrast threshold 4.5.",
+        "regression_acceptance": "pending next actual Chrome run"
+      },
+      "next_grouped_increment": "Historical audited notification source plus browser proof and selector fix require new native/Vue/Chrome evidence on the next SHA."
+    }
+  ],
+  "pause_contrast_follow_up": {
+    "base_sha": "2a914938d517015b431a47366ada685cc80ce4f5",
+    "observed_ratio": 4.266513019530755,
+    "required_ratio_unchanged": 4.5,
+    "files": [
+      "app/javascript/dashboard/routes/dashboard/jrcContactCenter/views/AgentStatePanel.vue",
+      "app/javascript/dashboard/routes/dashboard/jrcContactCenter/views/SupervisorPage.vue"
+    ],
+    "same_warning_palette_in_overview": "app/javascript/dashboard/routes/dashboard/jrcContactCenter/views/ControlDeskPage.vue",
+    "change": "Existing amber-12 text token in small pause/warning text; no state, timing, data or permission change. Overview pending text uses the same stronger token.",
+    "tests": "Actual operator/supervisor and overview header contrast in all four existing Chrome projects; same 304-case inventory.",
+    "observability": "Existing native child-page diagnostic helper before actor cleanup; actual computed-color attachments before contrast assertion. Original assertion failures are rethrown.",
+    "artifact_gate": "Four pause reports, both actual themes, exactly three contrast keys >=4.5, five actual PNGs, original event policy preserved and real new event warning enabled.",
+    "static_workflow_tests_passed": 26,
+    "new_native_or_Chrome_acceptance": false
   }
 }

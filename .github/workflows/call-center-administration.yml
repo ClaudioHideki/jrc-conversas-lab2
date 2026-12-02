@@ -2658,6 +2658,25 @@ jobs:
               assert len(row['contrast']) == 4 and all(value['ratio'] >= 4.5 for value in row['contrast'])
               assert len(row['screenshots']) == 3 and len(set(row['screenshots'])) == 3
               assert all(Path(name).is_file() for name in row['screenshots'])
+          pause_alerts = [json.loads(path.read_text()) for path in root.glob('*-pause-time-alert.json')]
+          assert len(pause_alerts) == 4 and {row['project'] for row in pause_alerts} == modes
+          for row in pause_alerts:
+              assert row['sha'] == os.environ['GITHUB_SHA'] and row['synthetic'] is True
+              assert row['actual_dark_theme'] == row['actual_operator_dark_theme'] == row['project'].endswith('dark')
+              assert row['ACW_behavior_unchanged'] is row['no_clock_or_SQL_or_old_event_manipulation'] is True
+              assert row['configuration_persisted_and_reopened'] is row['old_pause_policy_preserved_after_catalog_change'] is True
+              assert row['no_PABX_or_external_operation'] is row['existing_native_zero_threshold_reused'] is True
+              assert row['errors'] == [] and row['catalog_read_denied_to_operator'] == 401
+              assert row['disabled_pause_version'] < row['new_enabled_pause_version'] < row['final_explicit_available_version']
+              assert len(row['contrast']) == 3 and {item['key'] for item in row['contrast']} == {'configuration-label', 'operator-warning', 'supervisor-warning'}
+              assert all(item['ratio'] >= 4.5 for item in row['contrast'])
+              observations = row['original_factual_exceeded_observations']
+              assert len(observations) == 2 and [item['time_alert_enabled'] for item in observations] == [False, True]
+              assert all(item['exceeded'] is True and item['elapsed_seconds'] > 0 for item in observations)
+              assert len(row['writes']) == 2 and all(item['method'] == 'PATCH' and item['path'].endswith('/pause_catalog') for item in row['writes'])
+              assert len(row['screenshots']) == len(set(row['screenshots'])) == 5
+              assert all(Path(name).is_file() and Path(name).read_bytes().startswith(b'\x89PNG\r\n\x1a\n') for name in row['screenshots'])
+              assert row['whole_figure_or_Part1_accepted'] is False
           flows = [json.loads(path.read_text()) for path in root.glob('*-recording-quality-report.json')]
           assert len(flows) == 4 and {row['project'] for row in flows} == modes
           for row in flows:

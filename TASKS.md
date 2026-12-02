@@ -1244,3 +1244,9 @@ A CI `46916014499` de `e6297f72` teve 73 relatorios RSpec positivos (sobrepostos
 ### Control Desk — Central compacta, candidata local
 
 - [ ] Validar o agrupamento dos 15 cards e dos paineis reais de atividade/alertas contra as figuras 1/2, nos quatro projetos Chrome. Alteracoes de template preparadas sobre `2a914938`; tres scripts de producao identicos, nenhum indicador ou estado externo inventado. A CI ativa desse SHA nao inclui esta alteracao local. [Escopo](docs/jrc_contact_center/control_desk_homologacao_20261202.json).
+
+
+### Control Desk — contraste real de pausa, correcao preparada
+
+- [x] Verificar por SHA-256 o artefato de `2a914938`: 87 exemplos nativos de notificacoes, cinco novos cenarios cronologicos e 2716 casos Vue aprovados; sem aceite Chrome completo.
+- [ ] Revalidar o aviso de pausa em operador/supervisor e a Central compacta. Contraste real anterior 4,2665:1; token amber-12 preparado, limite 4.5 mantido, captura da pagina filha antes do cleanup e 304 casos preservados. Nenhuma publicacao Docker ou implantacao autorizada.

@@ -503,7 +503,7 @@ onBeforeUnmount(() => {
           </p>
           <p
             v-if="state.state === 'paused'"
-            class="mt-2 text-sm font-medium text-n-amber-11"
+            class="mt-2 text-sm font-medium text-n-amber-12"
             role="timer"
           >
             {{
@@ -527,7 +527,7 @@ onBeforeUnmount(() => {
           <p
             v-if="pauseExceeded"
             role="status"
-            class="mt-2 text-sm text-n-amber-11"
+            class="mt-2 text-sm text-n-amber-12"
             data-pause-exceeded
           >
             {{ t('JRC_CONTACT_CENTER.PAUSE_CATALOG.EXCEEDED') }}
