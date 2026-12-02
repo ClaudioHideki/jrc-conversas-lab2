@@ -1,6 +1,13 @@
 <script setup>
 /* eslint-disable vue/no-bare-strings-in-template */
-import { computed, onMounted, reactive, ref, watch } from 'vue';
+import {
+  computed,
+  defineAsyncComponent,
+  onMounted,
+  reactive,
+  ref,
+  watch,
+} from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useFormDraft } from '../../helpers/useFormDraft';
 import { useStore } from 'vuex';
@@ -14,9 +21,11 @@ import {
   salesOrdersAPI,
 } from 'dashboard/api/crm/commercialCycle';
 import productsAPI from 'dashboard/api/crm/products';
-import ProposalsIndex from '../proposals/ProposalsIndex.vue';
 import { useAlert } from 'dashboard/composables';
 import { useI18n } from 'vue-i18n';
+const ProposalsIndex = defineAsyncComponent(
+  () => import('../proposals/ProposalsIndex.vue')
+);
 const { t } = useI18n();
 
 const route = useRoute();

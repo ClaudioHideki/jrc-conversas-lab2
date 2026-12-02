@@ -1,14 +1,16 @@
 <script setup>
 /* eslint-disable vue/no-bare-strings-in-template, @intlify/vue-i18n/no-raw-text */
-import { computed, onMounted, ref } from 'vue';
+import { computed, defineAsyncComponent, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import CrmContactActions from '../../components/shared/CrmContactActions.vue';
-import ProposalsIndex from '../proposals/ProposalsIndex.vue';
 import { useCommercialLabels } from '../../composables/useCommercialLabels';
 import { customersAPI } from 'dashboard/api/crm/commercialCycle';
 import { useAlert } from 'dashboard/composables';
 import { useJrcCopilot } from 'dashboard/components-next/jrcCopilot/useJrcCopilot';
 
+const ProposalsIndex = defineAsyncComponent(() =>
+  import('../proposals/ProposalsIndex.vue')
+);
 const { statusLabel } = useCommercialLabels();
 const route = useRoute();
 const router = useRouter();

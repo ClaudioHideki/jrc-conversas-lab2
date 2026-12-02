@@ -15,6 +15,7 @@ const { enabled: hasCustomerMaster } = useCustomerMaster();
 /* eslint-disable vue/no-bare-strings-in-template, @intlify/vue-i18n/no-raw-text */
 import {
   computed,
+  defineAsyncComponent,
   nextTick,
   onMounted,
   onBeforeUnmount,
@@ -45,10 +46,12 @@ import PaginationFooter from 'dashboard/components-next/pagination/PaginationFoo
 import { useCommercialLabels } from '../../composables/useCommercialLabels';
 import CrmValueDisplay from '../../components/shared/CrmValueDisplay.vue';
 import DealWorkspaceDialog from './DealWorkspaceDialog.vue';
-import ProposalsIndex from '../proposals/ProposalsIndex.vue';
 import DealsFunnelKanban from '../../components/kanban/DealsFunnelKanban.vue';
 import InitialActivityFields from '../../components/shared/InitialActivityFields.vue';
 
+const ProposalsIndex = defineAsyncComponent(
+  () => import('../proposals/ProposalsIndex.vue')
+);
 const { projectText } = useProjects();
 const { t } = useI18n();
 const { statusLabel } = useCommercialLabels();
