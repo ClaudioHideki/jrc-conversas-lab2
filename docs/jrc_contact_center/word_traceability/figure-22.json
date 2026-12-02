@@ -1468,5 +1468,11 @@
     "complete_browser_acceptance": false,
     "whole_figure_accepted": false,
     "no_formal_requirement_status_promoted": true
+  },
+  "native_timeline_refresh_QA_20261202": {
+    "report": "docs/jrc_contact_center/native_recording_timeline_refresh_QA_20261202.json",
+    "source_sha": "7043f0cbbabd936cbb1a017ee6e22600017a0404",
+    "status": "Native and Vue reports verified; existing-tab Chrome observer corrected, next real execution pending",
+    "formal_status_preserved": true
   }
 }

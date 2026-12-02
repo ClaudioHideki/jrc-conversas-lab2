@@ -1255,3 +1255,9 @@ A CI `46916014499` de `e6297f72` teve 73 relatorios RSpec positivos (sobrepostos
 ### Control Desk — permissões: prova visual preparada durante indisponibilidade Actions
 
 - [ ] Executar a extensão do cenário existente do popup de permissões: medir as quatro abas nos quatro estados selecionados e nos quatro projetos Chrome, com contraste mínimo 4.5 e cores reais anexadas ao relatório. A captura anterior pode registrar uma transição CSS; não é prova de defeito persistente. Nenhum direito, API, fluxo de revisão ou componente de produção alterado. SHA remoto `7043f0cb` preservado; sem nova publicação ou CI. [Limites](docs/jrc_contact_center/native_role_category_visual_QA_20261202.json).
+
+
+### Control Desk — timeline: atualização nativa explícita no Chrome
+
+- [x] Verificar logs e SHA-256 do artefato de `7043f0cb`: bootstrap aprovado; 73 relatórios RSpec e 14 Vue positivos; Chrome 71 aprovados, um timeout e 232 não executados.
+- [ ] Revalidar o cenário após usar o botão nativo Atualizar histórico. O observador anterior aguardava nova requisição ao selecionar uma aba já aberta. Nenhum timeout, permissão ou componente de produção alterado; manter os 304 casos e a QA de categorias já preparada localmente. [Causa e evidências](docs/jrc_contact_center/native_recording_timeline_refresh_QA_20261202.json).

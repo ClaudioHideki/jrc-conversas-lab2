@@ -57,6 +57,13 @@ export async function verifyNativeRecordingActions(
   expect(denied.status()).toBe(401);
   const deniedBody = await denied.json();
   expect(deniedBody.items).toBeUndefined();
+  // Earlier history assertions may already have mounted this tab and completed
+  // its reads. Explicitly use the native refresh action before observing a new GET.
+  await page.locator('[data-recording-actions-open]').click();
+  const timeline = page.locator('[data-recording-action-timeline]');
+  await expect(timeline).toBeVisible();
+  const refreshTimeline = timeline.locator('[data-timeline-refresh]');
+  await expect(refreshTimeline).toBeEnabled();
   const notificationTimelinePath = `/api/v1/accounts/${account}/jrc_contact_center/recordings/${source.recording_id}/action_timeline`;
   const notificationRead = page.waitForResponse(result => {
     const url = new URL(result.url());
@@ -66,7 +73,7 @@ export async function verifyNativeRecordingActions(
       url.searchParams.get('source') === 'notifications'
     );
   });
-  await page.locator('[data-recording-actions-open]').click();
+  await refreshTimeline.click();
   const notificationResponse = await notificationRead;
   expect(notificationResponse.status()).toBe(200);
   const notificationTimeline = await notificationResponse.json();
@@ -80,7 +87,6 @@ export async function verifyNativeRecordingActions(
     items: [],
     meta: { page: 1, per_page: 20, total: 0, pages: 0 },
   });
-  const timeline = page.locator('[data-recording-action-timeline]');
   await expect(timeline.locator('[data-timeline-source]')).toHaveCount(7);
   const notificationSource = timeline.locator(
     '[data-timeline-source="notifications"]'
