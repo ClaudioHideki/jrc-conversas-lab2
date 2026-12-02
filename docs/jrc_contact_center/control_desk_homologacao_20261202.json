@@ -394,6 +394,16 @@
       "product_authorization_changed": false,
       "new_prepared_native_total": 80,
       "native_acceptance_and_Chrome": false
+    },
+    {
+      "run": 46902571988,
+      "sha": "91b73447400b1fe30b733dba802986061c29c8bc",
+      "artifact": 15617961248,
+      "artifact_sha256": "24655ce781e1e7ddc118c08236f5b5fc11e76027a68587139806ddcfad2e938b",
+      "remaining_Ruby_findings": 1,
+      "cop": "RSpec/MultipleExpectations",
+      "correction": "Compare all three current source authority booleans against [true,true,true] in one expectation. No assertion or predicate removed, no rule disabled.",
+      "native_80_examples": "not reached"
     }
   ]
 }

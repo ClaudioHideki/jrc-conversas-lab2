@@ -71,9 +71,8 @@ RSpec.describe JrcContactCenter::EndingActions::ExecuteNativeNotification do
     rights = { 'projects.project.view' => true, 'projects.task.view' => true, 'projects.task.create' => true, 'projects.task.assign' => true }
     member.update!(role: :agent, jrc_projects_permissions: rights)
     access = JrcContactCenter::AccessScope.new(user_context: { account: account, account_user: member, user: actor })
-    expect(access.policy.operate?).to be(true)
-    expect(access.queues.exists?(queue.id)).to be(true)
-    expect(access.my_call_sessions.exists?(source_call.id)).to be(true)
+    current_source = [access.policy.operate?, access.queues.exists?(queue.id), access.my_call_sessions.exists?(source_call.id)]
+    expect(current_source).to eq([true, true, true])
     command.call
     expect([delivery.reload.state, delivery.attempt_count]).to eq(['delivered', 1])
     expect(delivery.recipient_user_id).to eq(recipient_user.id)
