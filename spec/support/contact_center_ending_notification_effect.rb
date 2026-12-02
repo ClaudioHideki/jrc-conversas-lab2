@@ -39,7 +39,7 @@ RSpec.shared_context 'with an owned native ending notification effect' do
 
   around do |example|
     jobs = [JrcContactCenter::EndingDestinationJob, JrcContactCenter::EndingNotificationJob]
-    previous = jobs.index_with { |job| job._test_adapter }
+    previous = jobs.index_with(&:_test_adapter)
     jobs.each { |job| job.enable_test_adapter(ActiveJob::QueueAdapters::TestAdapter.new) }
     example.run
   ensure

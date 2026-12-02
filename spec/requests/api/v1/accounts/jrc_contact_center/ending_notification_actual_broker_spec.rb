@@ -125,23 +125,29 @@ RSpec.describe 'Actual owned native ending notification Sidekiq delivery' do
   end
 
   def preserve_notification_broker_proof(rows, mode)
-    raise 'Owned notification queue not drained' unless Sidekiq::Queue.new(broker_state.fetch(:queue)).size.zero?
+    raise 'Owned notification queue not drained' unless Sidekiq::Queue.new(broker_state.fetch(:queue)).empty?
 
     require_owned_worker_alive!
     verify_producer_redis!
 
-    proof = { source_sha: ENV.fetch('GITHUB_SHA'), synthetic: true, mode: mode, account_id: account.id,
-              delivery_id: delivery.id, execution_id: delivery.execution_id, state: delivery.reload.state,
-              result_code: delivery.result_code, attempt_count: delivery.attempt_count,
-              native_successes: JrcContactCenter::EndingDestinationExecution.where(account: account).count,
-              native_tasks: JrcProjects::Task.where(account: account).count,
-              native_notices: Notification.where(account: account, notification_type: :contact_center_ending_action).count,
-              worker_pid: broker_state.fetch(:pid), worker_receipts: rows,
-              producer_backend_pid: ApplicationRecord.connection.raw_connection.backend_pid,
-              actual_database: ApplicationRecord.connection.current_database, actual_redis_database: 15,
-              healthy_worker_before_owned_shutdown: true, owned_queue_empty_after_worker: true,
-              external_channel_or_whole_Part1_homologation: false }
+    proof = notification_effect_proof.merge(
+      source_sha: ENV.fetch('GITHUB_SHA'), synthetic: true, mode: mode, account_id: account.id,
+      worker_pid: broker_state.fetch(:pid), worker_receipts: rows,
+      producer_backend_pid: ApplicationRecord.connection.raw_connection.backend_pid,
+      actual_database: ApplicationRecord.connection.current_database, actual_redis_database: 15,
+      healthy_worker_before_owned_shutdown: true, owned_queue_empty_after_worker: true,
+      external_channel_or_whole_Part1_homologation: false
+    )
     File.write("/tmp/call-center-ending-notification-broker-#{broker_nonce}.json", JSON.pretty_generate(proof))
+  end
+
+  def notification_effect_proof
+    row = delivery.reload
+    { delivery_id: row.id, execution_id: row.execution_id, state: row.state,
+      result_code: row.result_code, attempt_count: row.attempt_count,
+      native_successes: JrcContactCenter::EndingDestinationExecution.where(account: account).count,
+      native_tasks: JrcProjects::Task.where(account: account).count,
+      native_notices: Notification.where(account: account, notification_type: :contact_center_ending_action).count }
   end
 
   def verify_producer_redis!

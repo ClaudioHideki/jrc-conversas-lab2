@@ -306,6 +306,23 @@
         "browser_syntax_passed": true,
         "native_Ruby_not_available_on_Windows": true
       }
+    },
+    {
+      "failed_run": 46886016281,
+      "failed_sha": "236a62c73a094aa4fdf0b0dd08c6d69dad501259",
+      "artifact": 15606247425,
+      "artifact_sha256": "1b5a3bc2c5156c14549431687bbe5c9c7bab1371a6a16aaccba9e1888c6de69b",
+      "Ruby_new_offenses_remaining_at_run": 5,
+      "Ruby_files_at_run": 4,
+      "previous_new_offenses": 46,
+      "focused_notification_Vue": {
+        "passed": 92,
+        "failed": 0,
+        "pending": 0,
+        "not_native_or_browser_acceptance": true
+      },
+      "corrections": "Preserve all worker proof fields in focused helpers; symbol proc; exact argument alignment; rollbackable fixture helper separation. No production SQL or pins changed.",
+      "Rails_and_Chrome": "not reached due to lint gate"
     }
   ]
 }

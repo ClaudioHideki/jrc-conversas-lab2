@@ -14,6 +14,10 @@ module ContactCenterEndingOriginSchemaDependencies
     raise 'Incomplete typed fixture dependency set' unless present.empty? || present == tables
 
     present.each { |table| connection.remove_foreign_key(table, :jrc_contact_center_ending_scope_accounts) }
+    detach_notification_scope_reference(connection)
+  end
+
+  def detach_notification_scope_reference(connection)
     notifications = :jrc_contact_center_ending_notification_deliveries
     return unless connection.table_exists?(notifications)
 

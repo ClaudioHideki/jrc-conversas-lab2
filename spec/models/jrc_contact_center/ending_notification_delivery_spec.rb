@@ -28,7 +28,7 @@ RSpec.describe JrcContactCenter::EndingNotificationDelivery do
     expect(execution.primary_key).to eq(%w[id account_id])
     expect(execution.deferrable).to eq(:deferred)
     expect(keys.map(&:to_table)).to contain_exactly('jrc_contact_center_ending_destination_executions',
-                                                 'jrc_contact_center_ending_scope_accounts')
+                                                    'jrc_contact_center_ending_scope_accounts')
     expect(described_class.connection.indexes(described_class.table_name))
       .to include(have_attributes(name: 'cc_ending_notification_once', unique: true, columns: %w[account_id execution_id]))
   end
