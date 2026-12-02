@@ -18,7 +18,7 @@ vi.mock('../../../jrcProjects/useProjects', () => ({
   useProjects: () => ({ projectText: value => value, enabled: ref(true) }),
 }));
 vi.mock('dashboard/api/crm', () => ({
-  dealsAPI: { list: vi.fn(), create: vi.fn() },
+  dealsAPI: { list: vi.fn(), show: vi.fn(), create: vi.fn() },
   pipelinesAPI: { list: vi.fn() },
   stagesAPI: { list: vi.fn() },
   productsAPI: { list: vi.fn() },
@@ -211,22 +211,20 @@ it('DRAFT-04 restores direct proposal identity, commercial conditions and discou
 });
 
 it('restores catalog items for a linked deal and opens delivery review without sending the draft', async () => {
-  dealsAPI.list.mockResolvedValue({
-    data: [
-      {
-        id: 2,
-        title: 'Linked deal',
-        deal_products: [
-          {
-            id: 15,
-            product_id: 3,
-            product: { name: 'Inherited product' },
-            quantity: 1,
-            unit_price_cents: 2500,
-          },
-        ],
-      },
-    ],
+  dealsAPI.show.mockResolvedValue({
+    data: {
+      id: 2,
+      title: 'Linked deal',
+      deal_products: [
+        {
+          id: 15,
+          product_id: 3,
+          product: { name: 'Inherited product' },
+          quantity: 1,
+          unit_price_cents: 2500,
+        },
+      ],
+    },
   });
   productsAPI.list.mockResolvedValue({
     data: [{ id: 7, name: 'Catalog product', unit_price_cents: 1000 }],
@@ -249,7 +247,9 @@ it('restores catalog items for a linked deal and opens delivery review without s
   };
   saveDraft(key('crm:new_proposal:deal:2'), { items: [extraItem] });
   const wrapper = await page(ProposalsIndex);
+  expect(dealsAPI.show).toHaveBeenCalledWith('2');
   const items = wrapper.get('#new-proposal-items');
+  expect(items.isVisible()).toBe(true);
   expect(items.text()).toContain('Inherited product');
   const select = items.get('[name="proposal-catalog-product"]');
   expect(select.findAll('option').map(option => option.text())).toContain(
