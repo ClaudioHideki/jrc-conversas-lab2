@@ -86,7 +86,7 @@ class JrcContactCenter::SyntheticRecordingsSeed
   def owned_environment!
     config = ApplicationRecord.connection_db_config
     runtime = [Rails.env.test?, ENV['GITHUB_ACTIONS'] == 'true', ENV['RUNNER_ENVIRONMENT'] == 'github-hosted',
-               %w[codex/call-center-control-desk-20261116 codex/control-desk-homologacao-20261202].include?(ENV['GITHUB_REF_NAME']),
+               %w[codex/call-center-control-desk-20261116 codex/control-desk-homologacao-20261202].include?(ENV.fetch('GITHUB_REF_NAME', nil)),
                self.class.owned_database?(config), config.configuration_hash[:host] == '127.0.0.1',
                ENV['REDIS_URL'] == 'redis://127.0.0.1:6379/15', ENV.fetch('GITHUB_SHA', '').match?(/\A[0-9a-f]{40}\z/)].all?
     raise 'Owned synthetic recording scope required' unless runtime && owned_account?

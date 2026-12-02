@@ -49,16 +49,20 @@ class JrcContactCenter::SyntheticEndingNotificationUpgrade < JrcContactCenter::S
 
   def guard!(installed:)
     config = ApplicationRecord.connection_db_config
-    owned = runner_owned? && config.configuration_hash[:host] == '127.0.0.1' && config.database == DATABASE &&
-            ApplicationRecord.connection.current_database == DATABASE && !ApplicationRecord.connection.transaction_open?
+    owned = runner_owned? && owned_database?(config) && !ApplicationRecord.connection.transaction_open?
     raise 'Exclusive committed notification upgrade database required' unless owned
     raise 'Unexpected notification installation stage' unless ApplicationRecord.connection.table_exists?(HISTORY) == installed
+
     tables = JrcContactCenter::SyntheticTypedDestinationUpgrade::TABLES
     raise 'Existing typed history schema required' unless tables.all? { |table| ApplicationRecord.connection.table_exists?(table) }
 
     ActiveJob::Base.queue_adapter = :test
     WebMock.enable!
     WebMock.disable_net_connect!(allow_localhost: true)
+  end
+
+  def owned_database?(config)
+    config.configuration_hash[:host] == '127.0.0.1' && config.database == DATABASE && ApplicationRecord.connection.current_database == DATABASE
   end
 
   def baseline!

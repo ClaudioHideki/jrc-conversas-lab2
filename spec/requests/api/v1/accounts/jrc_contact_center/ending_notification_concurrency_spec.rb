@@ -23,13 +23,17 @@ RSpec.describe 'Independent ending notification under native PostgreSQL contenti
         connection.execute("SET lock_timeout = '12s'; SET statement_timeout = '20s'")
         worker_ready << connection.select_value('SELECT pg_backend_pid()').to_i
         row = JrcContactCenter::EndingActions::ExecuteNativeNotification.new(account: Account.find(account_id), delivery_id: delivery_id).call
-        worker_results << { id: row&.id, state: row&.state }
+        worker_results << notice_result(row)
       rescue StandardError => e
         worker_results << { error_class: e.class.name }
       ensure
         connection.execute('RESET lock_timeout; RESET statement_timeout')
       end
     end
+  end
+
+  def notice_result(row)
+    { id: row&.id, state: row&.state }
   end
 
   def require_real_waiters(count)

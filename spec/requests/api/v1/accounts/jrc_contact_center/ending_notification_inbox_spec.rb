@@ -25,9 +25,9 @@ RSpec.describe 'Current authorized native ending notification inbox', type: :req
     expect(row.values_at('id', 'notification_type')).to eq([notice.id, 'contact_center_ending_action'])
     expect(row.fetch('primary_actor')).to eq('id' => delivery.execution_id, 'account_id' => account.id, 'meta' => {})
     expect(row.fetch('meta')).to eq('origin' => 'native_ending_action', 'ending_target' => {
-                                    'kind' => 'project_task', 'id' => attempt.execution.target_id.to_s,
-                                    'project_id' => JrcProjects::Task.where(account: account).sole.project_id.to_s
-                                  })
+                                      'kind' => 'project_task', 'id' => attempt.execution.target_id.to_s,
+                                      'project_id' => JrcProjects::Task.where(account: account).sole.project_id.to_s
+                                    })
     expect(response.body).not_to include('SYNTHETIC', 'private_definition', 'recipient_account_user_id')
   end
 
@@ -77,7 +77,7 @@ RSpec.describe 'Current authorized native ending notification inbox', type: :req
   it 'does not let another administrator use the native read-all actor selector as access to this notice' do
     notice
     post "#{inbox_path}/read_all", headers: actor.create_new_auth_token,
-                                  params: { primary_actor_type: notice.primary_actor_type, primary_actor_id: notice.primary_actor_id }, as: :json
+                                   params: { primary_actor_type: notice.primary_actor_type, primary_actor_id: notice.primary_actor_id }, as: :json
     expect(response).to have_http_status(:not_found)
     expect(notice.reload.read_at).to be_nil
     expect(delivery.reload.state).to eq('delivered')

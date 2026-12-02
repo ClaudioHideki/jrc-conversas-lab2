@@ -34,8 +34,8 @@ class JrcContactCenter::EndingActions::DestinationAttemptProjection
   def terminal_fields(outcome)
     execution = outcome&.execution
     fields = { outcome: outcome&.outcome || 'pending', result_code: outcome&.result_code,
-      finished_at: outcome&.created_at&.iso8601, execution_id: execution&.id&.to_s,
-      target: JrcContactCenter::EndingActions::DestinationTargetReference.new(member: @member).call(execution) }
+               finished_at: outcome&.created_at&.iso8601, execution_id: execution&.id&.to_s,
+               target: JrcContactCenter::EndingActions::DestinationTargetReference.new(member: @member).call(execution) }
     notification = JrcContactCenter::EndingActions::NativeNotificationProjection.new(member: @member).call(execution)
     notification ? fields.merge(notification: notification) : fields
   end

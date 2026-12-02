@@ -126,9 +126,9 @@ RSpec.describe 'Actual owned native ending notification Sidekiq delivery' do
 
   def preserve_notification_broker_proof(rows, mode)
     raise 'Owned notification queue not drained' unless Sidekiq::Queue.new(broker_state.fetch(:queue)).size.zero?
+
     require_owned_worker_alive!
-    identity = Sidekiq.redis { |client| client.call('CLIENT', 'INFO') }
-    raise 'Unexpected producer Redis database' unless identity.split.include?('db=15')
+    verify_producer_redis!
 
     proof = { source_sha: ENV.fetch('GITHUB_SHA'), synthetic: true, mode: mode, account_id: account.id,
               delivery_id: delivery.id, execution_id: delivery.execution_id, state: delivery.reload.state,
@@ -142,6 +142,11 @@ RSpec.describe 'Actual owned native ending notification Sidekiq delivery' do
               healthy_worker_before_owned_shutdown: true, owned_queue_empty_after_worker: true,
               external_channel_or_whole_Part1_homologation: false }
     File.write("/tmp/call-center-ending-notification-broker-#{broker_nonce}.json", JSON.pretty_generate(proof))
+  end
+
+  def verify_producer_redis!
+    identity = Sidekiq.redis { |client| client.call('CLIENT', 'INFO') }
+    raise 'Unexpected producer Redis database' unless identity.split.include?('db=15')
   end
 
   it 'dequeues duplicate real Redis deliveries into one inbox effect and one durable receipt without rerunning the native target' do

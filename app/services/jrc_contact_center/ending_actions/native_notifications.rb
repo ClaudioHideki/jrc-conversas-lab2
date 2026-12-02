@@ -41,8 +41,7 @@ class JrcContactCenter::EndingActions::NativeNotifications
   end
 
   def self.target(notification)
-    return unless notification.notification_type == TYPE && notification.primary_actor_type == ACTOR &&
-                  notification.meta&.dig('origin') == ORIGIN
+    return unless native_origin?(notification)
 
     AccountUser.uncached do
       account = Account.find(notification.account_id)
@@ -57,5 +56,9 @@ class JrcContactCenter::EndingActions::NativeNotifications
   rescue ActiveRecord::RecordNotFound, Pundit::NotAuthorizedError
     nil
   end
-  private_class_method :target
+
+  def self.native_origin?(notification)
+    notification.notification_type == TYPE && notification.primary_actor_type == ACTOR && notification.meta&.dig('origin') == ORIGIN
+  end
+  private_class_method :target, :native_origin?
 end

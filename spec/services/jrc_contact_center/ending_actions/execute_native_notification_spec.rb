@@ -46,7 +46,7 @@ RSpec.describe JrcContactCenter::EndingActions::ExecuteNativeNotification do
     completed = command.call.reload
     revision = completed.lock_version
     Notification.where(account: account, id: completed.notification_id).sole.destroy!
-    expect { command.call }.not_to change { JrcProjects::Task.where(account: account).count }
+    expect { command.call }.not_to(change { JrcProjects::Task.where(account: account).count })
     JrcContactCenter::EndingNotificationReconcileJob.perform_now(account.id)
     expect(delivery.reload.lock_version).to eq(revision)
     expect(delivery.state).to eq('delivered')
@@ -94,7 +94,7 @@ RSpec.describe JrcContactCenter::EndingActions::ExecuteNativeNotification do
     publish_typed_schema_definition('active' => true)
     command.call
     expect([delivery.reload.state, delivery.result_code]).to eq(%w[blocked deactivated])
-    expect { command.call }.not_to change { delivery.reload.lock_version }
+    expect { command.call }.not_to(change { delivery.reload.lock_version })
     expect(Notification.where(account: account, notification_type: :contact_center_ending_action)).to be_empty
     expect(attempt.reload.outcome.outcome).to eq('succeeded')
   end

@@ -8,7 +8,7 @@ require 'redis-client'
 class JrcContactCenter::EndingActions::DispatchNativeNotification
   def self.call(delivery)
     return false if delivery.class.connection.transaction_open?
-    return false unless delivery.class.where(account_id: delivery.account_id, id: delivery.id, state: 'pending').exists?
+    return false unless delivery.class.exists?(account_id: delivery.account_id, id: delivery.id, state: 'pending')
 
     job = JrcContactCenter::EndingNotificationJob.perform_later(delivery.account_id, delivery.id)
     pending_warning(delivery, 'not_enqueued') unless job

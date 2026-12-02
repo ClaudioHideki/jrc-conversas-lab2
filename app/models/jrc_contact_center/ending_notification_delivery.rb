@@ -13,8 +13,7 @@ class JrcContactCenter::EndingNotificationDelivery < JrcContactCenter::Applicati
   validates :result_code, inclusion: { in: RESULTS }, allow_nil: true
   validates :attempt_count, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
 
-  after_create_commit :dispatch_pending
-  after_update_commit :dispatch_pending, if: :saved_change_to_state?
+  after_commit :dispatch_pending, on: %i[create update], if: -> { previously_new_record? || saved_change_to_state? }
 
   private
 

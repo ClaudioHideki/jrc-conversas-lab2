@@ -44,7 +44,6 @@ class JrcContactCenter::EndingActions::RuleInput
     invalid! unless valid
     validate_execution_mode!(row)
     validate_destination_schema!(row)
-    invalid! unless JrcContactCenter::EndingActions::RuleDefinition.notification_option?(row)
   end
 
   def input_fields(row)
@@ -59,6 +58,7 @@ class JrcContactCenter::EndingActions::RuleInput
   end
 
   def validate_destination_schema!(row)
+    invalid! unless JrcContactCenter::EndingActions::RuleDefinition.notification_option?(row)
     return unless row.key?('destination_schema_version')
 
     invalid! unless row['destination_schema_version'].is_a?(Integer) && row['destination_schema_version'] == 2

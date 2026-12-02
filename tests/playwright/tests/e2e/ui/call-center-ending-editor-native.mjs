@@ -143,6 +143,36 @@ export async function verifyEndingEditor(parent, info, target, foreignHeaders) {
   await page.screenshot({ path: actionsImage });
   configurationScreenshots.push(actionsImage);
   await task.locator('[data-ending-task-apply]').click();
+  await editor
+    .locator('[data-ending-configure-destination="notifications"]')
+    .click();
+  let notification = editor.locator('[data-ending-notification-configuration]');
+  await expect(notification).toBeVisible();
+  await expect(
+    notification.locator('[data-ending-notify-owner]')
+  ).not.toBeChecked();
+  await expect(
+    notification.locator('[data-ending-notification-apply]')
+  ).toBeDisabled();
+  await notification.locator('[data-ending-notify-owner]').check();
+  await expect(
+    notification.locator('[data-ending-notification-apply]')
+  ).toBeDisabled();
+  await notification.locator('[data-ending-notification-reviewed]').check();
+  await expect(
+    notification.locator('[data-ending-notification-apply]')
+  ).toBeEnabled();
+  await notification.scrollIntoViewIfNeeded();
+  const notificationScreenshot = `.codex/call-center-native-e2e/${info.project.name}-ending-notification-configuration.png`;
+  await page.screenshot({ path: notificationScreenshot, fullPage: true });
+  configurationScreenshots.push(notificationScreenshot);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth
+    )
+  ).toBe(true);
+  await notification.locator('[data-ending-notification-apply]').click();
+  await expect(notification).toHaveCount(0);
   await expect(editor.locator('[data-ending-rule-save]')).toBeDisabled();
   await editor.locator('[data-ending-rule-reviewed]').check();
   const savedResponse = page.waitForResponse(
@@ -159,6 +189,7 @@ export async function verifyEndingEditor(parent, info, target, foreignHeaders) {
   expect(writes[0].private_rule).toMatchObject({
     execution_mode: 'agent_confirmation',
     destination_schema_version: 2,
+    notify_owner: true,
     timing: 'call_end',
     active: true,
   });
@@ -225,6 +256,21 @@ export async function verifyEndingEditor(parent, info, target, foreignHeaders) {
   expect(original.status()).toBe(200);
   const { items, revision } = await original.json();
   const current = items[0];
+  expect(current.notify_owner).toBe(true);
+  await editor
+    .locator('[data-ending-configure-destination="notifications"]')
+    .click();
+  notification = editor.locator('[data-ending-notification-configuration]');
+  await expect(
+    notification.locator('[data-ending-notify-owner]')
+  ).toBeChecked();
+  await expect(
+    notification.locator('[data-ending-notification-reviewed]')
+  ).not.toBeChecked();
+  await expect(
+    notification.locator('[data-ending-notification-apply]')
+  ).toBeDisabled();
+  await notification.locator('[data-ending-notification-cancel]').click();
   expect(current.actions[0].parameters.attributes.assignee_id).toBe(
     target.automation_assignee_id
   );
@@ -334,6 +380,10 @@ export async function verifyEndingEditor(parent, info, target, foreignHeaders) {
       list_summary_screenshot: listSummaryScreenshot,
       list_summary_contrast: listSummaryContrast,
       native_project_assignee_selected_and_reloaded: true,
+      native_owner_notification_explicitly_reviewed: true,
+      native_owner_notification_saved_and_reloaded: true,
+      notification_reopens_without_inherited_review: true,
+      notification_configuration_screenshot: notificationScreenshot,
       native_project_assignee_id: target.automation_assignee_id,
       stale_status: 409,
       reviewed_save: 200,

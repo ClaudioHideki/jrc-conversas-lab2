@@ -69,10 +69,15 @@ class JrcContactCenter::EndingActions::RequestNativeNotificationRetry
 
   def validate_review!
     valid = @review.is_a?(Hash) && @review.keys.all?(String) && @review.keys.sort == REVIEW_FIELDS
-    valid &&= @review['expected_execution_id'].is_a?(String) && @review['expected_execution_id'].match?(/\A[1-9][0-9]{0,18}\z/)
-    revision = @review['expected_lock_version'] if valid
-    valid &&= revision.is_a?(Integer) && revision.between?(0, 2_147_483_647)
-    valid &&= (JrcContactCenter::EndingNotificationDelivery::RESULTS - %w[completed deactivated]).include?(@review['expected_result_code'])
+    valid &&= valid_review_values?
     raise JrcContactCenter::OperationError, 'invalid_ending_pending_review' unless valid
+  end
+
+  def valid_review_values?
+    execution = @review['expected_execution_id']
+    revision = @review['expected_lock_version']
+    results = JrcContactCenter::EndingNotificationDelivery::RESULTS - %w[completed deactivated]
+    execution.is_a?(String) && execution.match?(/\A[1-9][0-9]{0,18}\z/) &&
+      revision.is_a?(Integer) && revision.between?(0, 2_147_483_647) && results.include?(@review['expected_result_code'])
   end
 end

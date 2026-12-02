@@ -284,5 +284,28 @@
     "case_derivation": "2690 original + 5 editor + 2 composable + 6 new configuration cases; one new file",
     "workflow_guard_tests": 21,
     "not_native_execution_evidence": true
-  }
+  },
+  "followups": [
+    {
+      "failed_run": 46882888365,
+      "failed_sha": "d2bf932de0363ab26e48bc1e3850ab1f0d28880a",
+      "artifact": 15606195446,
+      "artifact_sha256": "a4e2fb86cf76a894528b28ac46824a79767ed6e29856c6288f503c27dba0cf4f",
+      "reported_new_Ruby_offenses": 46,
+      "affected_Ruby_files": 24,
+      "reviewed_formatter_suggestions_applied": 16,
+      "functional_callback_fix": "Single create/update after_commit preserves dispatch on initial receipt and reviewed retry; new native regression prepared, not yet executed.",
+      "prospective_migration_sha256": "8bfdc464688e93d14331722c64ffaa657ec9b20bbd33d49a8c1e2cdc9dc7d705",
+      "SQL_unchanged": true,
+      "Chrome_extension": "Existing four-project editor scenario now checks explicit owner-notification review, native persistence/reload, fresh review after reopening and actual theme/overflow; not yet executed.",
+      "native_acceptance": false,
+      "static_checks": {
+        "workflow_guard_tests_passed": 21,
+        "runner_branch_tests_passed": 3,
+        "targeted_migration_admission_tests_passed": 5,
+        "browser_syntax_passed": true,
+        "native_Ruby_not_available_on_Windows": true
+      }
+    }
+  ]
 }

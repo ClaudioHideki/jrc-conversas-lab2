@@ -29,10 +29,14 @@ module JrcContactCenter::SyntheticEndingNotificationSchemaProbe
 
   def self.guard!(stage)
     config = ApplicationRecord.connection_db_config
-    owned = Rails.env.test? && ENV['GITHUB_ACTIONS'] == 'true' && ENV['RUNNER_ENVIRONMENT'] == 'github-hosted' &&
-            ENV['REDIS_URL'] == 'redis://127.0.0.1:6379/15' && config.configuration_hash[:host] == '127.0.0.1' &&
+    owned = owned_runner? && config.configuration_hash[:host] == '127.0.0.1' &&
             config.database == DATABASES.fetch(stage) && ApplicationRecord.connection.current_database == config.database
     raise 'Exclusive notification schema diagnostics required' unless owned && !ApplicationRecord.connection.transaction_open?
+  end
+
+  def self.owned_runner?
+    Rails.env.test? && ENV.fetch('GITHUB_ACTIONS', nil) == 'true' && ENV.fetch('RUNNER_ENVIRONMENT', nil) == 'github-hosted' &&
+      ENV.fetch('REDIS_URL', nil) == 'redis://127.0.0.1:6379/15'
   end
 
   def self.structure(connection)

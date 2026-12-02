@@ -15,9 +15,9 @@ module ContactCenterEndingOriginSchemaDependencies
 
     present.each { |table| connection.remove_foreign_key(table, :jrc_contact_center_ending_scope_accounts) }
     notifications = :jrc_contact_center_ending_notification_deliveries
-    if connection.table_exists?(notifications)
-      connection.remove_foreign_key(notifications, :jrc_contact_center_ending_scope_accounts)
-    end
+    return unless connection.table_exists?(notifications)
+
+    connection.remove_foreign_key(notifications, :jrc_contact_center_ending_scope_accounts)
   end
 
   def detach_ending_origin_version_reference

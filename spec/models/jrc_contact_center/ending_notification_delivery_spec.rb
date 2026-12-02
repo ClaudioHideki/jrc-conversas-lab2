@@ -12,6 +12,15 @@ RSpec.describe JrcContactCenter::EndingNotificationDelivery do
     ApplicationRecord.transaction(requires_new: true, &)
   end
 
+  # Direct SQL is intentional: these examples prove the database trigger,
+  # including writes that bypass ActiveRecord validations and callbacks.
+  def write_notification_columns(row, values)
+    connection = described_class.connection
+    columns = values.map { |key, value| "#{connection.quote_column_name(key)} = #{connection.quote(value)}" }.join(', ')
+    table = connection.quote_table_name(described_class.table_name)
+    connection.execute("UPDATE #{table} SET #{columns} WHERE id = #{connection.quote(row.id)}")
+  end
+
   it 'retains the composite native execution scope and no live inbox or user foreign key' do
     keys = described_class.connection.foreign_keys(described_class.table_name)
     execution = keys.find { |key| key.name == 'cc_ending_notification_execution_fk' }
@@ -19,9 +28,15 @@ RSpec.describe JrcContactCenter::EndingNotificationDelivery do
     expect(execution.primary_key).to eq(%w[id account_id])
     expect(execution.deferrable).to eq(:deferred)
     expect(keys.map(&:to_table)).to contain_exactly('jrc_contact_center_ending_destination_executions',
-                                                   'jrc_contact_center_ending_scope_accounts')
+                                                 'jrc_contact_center_ending_scope_accounts')
     expect(described_class.connection.indexes(described_class.table_name))
       .to include(have_attributes(name: 'cc_ending_notification_once', unique: true, columns: %w[account_id execution_id]))
+  end
+
+  it 'dispatches the newly committed pending receipt without waiting for an update' do
+    expect { delivery }.to have_enqueued_job(JrcContactCenter::EndingNotificationJob).with(account.id, kind_of(Integer))
+    expect(delivery.reload.state).to eq('pending')
+    expect(Notification.where(account: account, notification_type: :contact_center_ending_action)).to be_empty
   end
 
   it 'rejects a second intent for the same actually successful native execution' do
@@ -41,7 +56,7 @@ RSpec.describe JrcContactCenter::EndingNotificationDelivery do
     before = row.attributes
     expect { refused_notification_mutation { described_class.where(id: row.id).delete_all } }
       .to raise_error(ActiveRecord::StatementInvalid, /receipt is immutable/)
-    expect { refused_notification_mutation { described_class.where(id: row.id).update_all(execution_id: row.execution_id + 1) } }
+    expect { refused_notification_mutation { write_notification_columns(row, execution_id: row.execution_id + 1) } }
       .to raise_error(ActiveRecord::StatementInvalid, /context or terminal receipt is immutable/)
     expect(row.reload.attributes).to eq(before)
   end
@@ -50,8 +65,8 @@ RSpec.describe JrcContactCenter::EndingNotificationDelivery do
     row = delivery
     expect do
       refused_notification_mutation do
-        described_class.where(id: row.id).update_all(state: 'delivered', result_code: 'completed', attempt_count: 1,
-                                                     lock_version: 1, last_attempted_at: Time.current, delivered_at: Time.current)
+        write_notification_columns(row, state: 'delivered', result_code: 'completed', attempt_count: 1,
+                                        lock_version: 1, last_attempted_at: Time.current, delivered_at: Time.current)
       end
     end.to raise_error(ActiveRecord::StatementInvalid)
     expect([row.reload.state, row.lock_version, row.attempt_count]).to eq(['pending', 0, 0])
@@ -63,7 +78,7 @@ RSpec.describe JrcContactCenter::EndingNotificationDelivery do
     Notification.where(account: account, id: row.notification_id).sole.destroy!
     before = row.attributes
     expect do
-      refused_notification_mutation { described_class.where(id: row.id).update_all(state: 'pending', lock_version: row.lock_version + 1) }
+      refused_notification_mutation { write_notification_columns(row, state: 'pending', lock_version: row.lock_version + 1) }
     end.to raise_error(ActiveRecord::StatementInvalid, /context or terminal receipt is immutable/)
     expect(row.reload.attributes).to eq(before)
     expect(attempt.reload.outcome.outcome).to eq('succeeded')

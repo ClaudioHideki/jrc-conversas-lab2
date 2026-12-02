@@ -167,7 +167,7 @@ RSpec.describe JrcContactCenter::EndingActions::NativeNotificationRecipient do
     it 'refuses an owned Lead outside the current recipient CRM unit without granting organizational coverage' do
       lead
       other = JrcCrm::BusinessUnit.create!(account: account, operating_company: issuer,
-                                          name: 'SYNTHETIC recipient other unit', code: 'NOTICE_OTHER', active: true)
+                                           name: 'SYNTHETIC recipient other unit', code: 'NOTICE_OTHER', active: true)
       coverage = JrcCrm::UserBusinessUnit.where(account: account, user: recipient_user).sole
       coverage.update!(scope: 'BUSINESS_UNIT', company_id: issuer.id, business_unit_id: other.id)
       expect(lead.reload.owner_id).to eq(recipient_user.id)
@@ -179,8 +179,8 @@ RSpec.describe JrcContactCenter::EndingActions::NativeNotificationRecipient do
     context 'with a native CRM Activity responsible user' do
       let(:activity) do
         account.jrc_crm_activities.create!(title: 'SYNTHETIC responsible activity', activity_type: 'call', user: recipient_user,
-                                          lead: lead, business_unit_id: business.id, status: 'completed',
-                                          due_at: Time.current, completed_at: Time.current)
+                                           lead: lead, business_unit_id: business.id, status: 'completed',
+                                           due_at: Time.current, completed_at: Time.current)
       end
       let(:descriptor) do
         descriptor_class.new(account_id: account.id, destination_kind: 'crm', operation: 'create_activity',
