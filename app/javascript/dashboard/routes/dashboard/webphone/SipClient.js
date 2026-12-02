@@ -35,6 +35,7 @@ export class SipClient {
     this.held = false;
     this.wasEstablished = false;
     this.sessionOutcomes = new WeakMap();
+    this.observedPeerConnections = new WeakSet();
     this.sessionEpoch = 0;
     this.callLockRelease = null;
     this.callStarting = false;
@@ -295,15 +296,47 @@ export class SipClient {
   }
 
   attachPeerConnection(peerConnection) {
-    if (!peerConnection) return;
-    peerConnection.addEventListener('track', event => {
-      event.streams?.[0]?.getTracks().forEach(track => {
-        if (!this.remoteStream.getTracks().some(item => item.id === track.id)) {
-          this.remoteStream.addTrack(track);
-        }
+    const stream = this.remoteStream;
+    if (!peerConnection || !stream) return;
+
+    const attachTrack = track => {
+      if (
+        this.remoteStream !== stream ||
+        track?.kind !== 'audio' ||
+        track.readyState === 'ended' ||
+        stream.getTracks().some(item => item.id === track.id)
+      )
+        return;
+
+      stream.addTrack(track);
+      this.emit('onRemoteStream', stream);
+    };
+
+    if (!this.observedPeerConnections.has(peerConnection)) {
+      this.observedPeerConnections.add(peerConnection);
+      const startedAt = performance.now();
+      peerConnection.addEventListener('track', event =>
+        attachTrack(event.track)
+      );
+      peerConnection.addEventListener('icegatheringstatechange', () => {
+        if (
+          this.remoteStream === stream &&
+          peerConnection.iceGatheringState === 'complete'
+        )
+          this.logCallTiming('Coleta ICE concluída', startedAt);
       });
-      this.emit('onRemoteStream', this.remoteStream);
-    });
+      peerConnection.addEventListener('iceconnectionstatechange', () => {
+        if (
+          this.remoteStream === stream &&
+          peerConnection.iceConnectionState === 'connected'
+        )
+          this.logCallTiming('Conexão ICE estabelecida', startedAt);
+      });
+    }
+
+    peerConnection
+      .getReceivers()
+      .forEach(receiver => attachTrack(receiver.track));
   }
 
   remoteIdentity(session = this.session) {

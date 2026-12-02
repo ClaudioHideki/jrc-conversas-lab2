@@ -56,6 +56,39 @@ describe('SipClient call lifecycle', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
+  it('attaches streamless and already negotiated audio only once per call', () => {
+    const tracks = [];
+    const stream = {
+      getTracks: () => tracks,
+      addTrack: track => tracks.push(track),
+    };
+    client.remoteStream = stream;
+    client.callbacks.onRemoteStream = vi.fn();
+    const existing = { kind: 'audio', id: 'existing' };
+    const live = { kind: 'audio', id: 'streamless' };
+    const peer = {
+      getReceivers: () => [{ track: existing }],
+      addEventListener: vi.fn(),
+    };
+
+    client.attachPeerConnection(peer);
+    client.attachPeerConnection(peer);
+    const trackListener = peer.addEventListener.mock.calls.find(
+      ([event]) => event === 'track'
+    )[1];
+    trackListener({ track: live, streams: [] });
+    trackListener({ track: live, streams: [] });
+    expect(tracks).toEqual([existing, live]);
+    expect(client.callbacks.onRemoteStream).toHaveBeenCalledTimes(2);
+    expect(
+      peer.addEventListener.mock.calls.filter(([event]) => event === 'track')
+    ).toHaveLength(1);
+
+    client.remoteStream = null;
+    trackListener({ track: { kind: 'audio', id: 'late' }, streams: [] });
+    expect(tracks).toEqual([existing, live]);
+  });
+
   it('records preparation and PBX response timings without destination data', async () => {
     client.transportConnected = true;
     client.registerer = { state: 'Registered' };
