@@ -73,6 +73,12 @@ class CompletionWorkflowTest(unittest.TestCase):
     def test_accepts_the_exact_native_and_vue_gates_without_execution(self):
         validate_completion_gates(self.workflow())
 
+    def test_rejects_the_old_client_inventory_after_two_new_provenance_examples(self):
+        text = self.workflow().replace("'spec/services/jrc_voice_quality/openai_client_spec.rb': 13,",
+                                       "'spec/services/jrc_voice_quality/openai_client_spec.rb': 11,")
+        with self.assertRaisesRegex(ValueError, 'Native completion file/count inventory changed'):
+            validate_completion_gates(text)
+
     def test_refuses_removal_or_conditional_skipping_of_a_required_gate(self):
         for identity in ['word_completion_native', 'word_completion_vue', 'team_queue_schema_reload', 'recording_share_schema_reload',
                          'ending_notification_upgrade']:
@@ -83,7 +89,7 @@ class CompletionWorkflowTest(unittest.TestCase):
                         validate_completion_gates(self.workflow().replace(old, replacement))
 
     def test_refuses_weakening_an_exact_count_to_a_lower_bound(self):
-        for guard in ["== len(report['examples']) == sum(expected.values()) == 88",
+        for guard in ["== len(report['examples']) == sum(expected.values()) == 90",
                       "report['numTotalTests'] == report['numPassedTests'] == sum(expected.values()) == 100",
                       "vue['numPassedTests'] == vue['numTotalTests'] == 2729", "len(vue['testResults']) == 210"]:
             with self.subTest(guard=guard), self.assertRaises(ValueError):

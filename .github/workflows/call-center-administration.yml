@@ -500,16 +500,16 @@ jobs:
               'spec/requests/api/v1/accounts/jrc_contact_center/recording_action_timeline_tickets_spec.rb': 1,
               'spec/requests/api/v1/accounts/jrc_contact_center/recording_action_timeline_relationship_spec.rb': 1,
               'spec/services/jrc_voice_quality/transcription_timing_spec.rb': 20,
-              'spec/services/jrc_voice_quality/openai_client_spec.rb': 11,
+              'spec/services/jrc_voice_quality/openai_client_spec.rb': 13,
               'spec/services/jrc_voice_quality/processor_spec.rb': 6,
               'spec/services/jrc_contact_center/add_contact_center_recording_share_authority_spec.rb': 8,
               'spec/services/jrc_contact_center/module_policy_recordings_share_spec.rb': 6,
               'spec/requests/api/v1/accounts/jrc_contact_center/recording_internal_shares_spec.rb': 12,
           }
-          assert report['summary']['example_count'] == len(report['examples']) == sum(expected.values()) == 88
+          assert report['summary']['example_count'] == len(report['examples']) == sum(expected.values()) == 90
           assert all(report['summary'][key] == 0 for key in ['failure_count', 'pending_count', 'errors_outside_of_examples_count'])
           assert Counter(row['file_path'].removeprefix('./') for row in report['examples']) == expected
-          assert len({row['id'] for row in report['examples']}) == 88
+          assert len({row['id'] for row in report['examples']}) == 90
           assert all(row['status'] == 'passed' for row in report['examples'])
           PY_COMPLETION
       - name: Native local recording policy authorization revision privacy and audit

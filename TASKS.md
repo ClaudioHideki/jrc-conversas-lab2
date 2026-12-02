@@ -1273,3 +1273,5 @@ A CI `46916014499` de `e6297f72` teve 73 relatorios RSpec positivos (sobrepostos
 
 - [x] Substituir o atalho demonstrativo pela composição dos componentes nativos de ACW, com permissão existente, contexto atual, rascunho, revisão de conflitos, confirmação explícita e histórico. Nenhum motor paralelo, início automático ou comando PABX.
 - [ ] Validar 13 novos casos Vue e o cenário Chrome existente nos quatro modos usando a rota real, negação de chamada estrangeira, persistência/recarga, relógio visível e exatamente duas escritas. A CI anterior permanece intacta; aceite das figuras 9/10 e Parte 1 não promovido. [Escopo](docs/jrc_contact_center/native_after_call_route_candidate_20261202.json).
+
+- [x] Conciliar o preflight nativo compartilhado com os dois novos casos do cliente: 13 exemplos do arquivo e 90 totais exatos. O verificador independente rejeita a contagem antiga; 27 regressões estáticas passaram. [Inventário](docs/jrc_contact_center/native_model_preflight_inventory_20261202.json).
