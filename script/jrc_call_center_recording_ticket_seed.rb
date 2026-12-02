@@ -59,9 +59,9 @@ class JrcContactCenter::SyntheticRecordingTicketSeed
   end
 
   def self.owned_runtime?
-    required = { 'GITHUB_ACTIONS' => 'true', 'RUNNER_ENVIRONMENT' => 'github-hosted',
-                 'GITHUB_REF_NAME' => 'codex/call-center-control-desk-20261116' }
-    Rails.env.test? && required.all? { |key, value| ENV[key] == value }
+    required = { 'GITHUB_ACTIONS' => 'true', 'RUNNER_ENVIRONMENT' => 'github-hosted' }
+    branch = %w[codex/call-center-control-desk-20261116 codex/control-desk-homologacao-20261202].include?(ENV['GITHUB_REF_NAME'])
+    Rails.env.test? && branch && required.all? { |key, value| ENV[key] == value }
   end
   private_class_method :owned!, :owned_runtime?, :destination!, :references!, :bind_source!
 end

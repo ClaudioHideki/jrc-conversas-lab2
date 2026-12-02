@@ -4,7 +4,10 @@ set -euo pipefail
 test "${GITHUB_ACTIONS:-}" = true
 test "${RUNNER_ENVIRONMENT:-}" = github-hosted
 test "${GITHUB_REPOSITORY:-}" = ClaudioHideki/jrc-conversas-lab2
-test "${GITHUB_REF_NAME:-}" = codex/call-center-control-desk-20261116
+case "${GITHUB_REF_NAME:-}" in
+  codex/call-center-control-desk-20261116|codex/control-desk-homologacao-20261202) ;;
+  *) echo "Unexpected audio test branch" >&2; exit 1 ;;
+esac
 test "${RAILS_ENV:-}" = test
 test "${POSTGRES_HOST:-}" = 127.0.0.1
 test "${POSTGRES_DATABASE:-}" = jrc_sd_bc_portal_concurrency_20261025_test

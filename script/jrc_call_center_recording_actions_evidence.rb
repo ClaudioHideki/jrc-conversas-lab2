@@ -45,7 +45,7 @@ class JrcContactCenter::SyntheticRecordingActionsEvidence
     marker = @account.settings.fetch(JrcContactCenter::SyntheticRecordingsSeed::MARKER, {})
     conditions = [
       Rails.env.test?, ENV['GITHUB_ACTIONS'] == 'true', ENV['RUNNER_ENVIRONMENT'] == 'github-hosted',
-      ENV['GITHUB_REF_NAME'] == 'codex/call-center-control-desk-20261116',
+      %w[codex/call-center-control-desk-20261116 codex/control-desk-homologacao-20261202].include?(ENV['GITHUB_REF_NAME']),
       config.database == 'jrc_sd_bc_portal_concurrency_20261025_test', config.configuration_hash[:host] == '127.0.0.1',
       ENV['REDIS_URL'] == 'redis://127.0.0.1:6379/15', @account.name.start_with?('SYNTHETIC pause '),
       @account.name.end_with?('-recordings'), marker['source_sha'] == ENV.fetch('GITHUB_SHA'),

@@ -239,5 +239,17 @@
     "embedded_Python_blocks": 80,
     "Node_syntax": true,
     "native_acceptance": false
+  },
+  "runner_guard_follow_up": {
+    "run": 46879958304,
+    "sha": "68e1f65278ff51341c36cffa2175079f823f5c6d",
+    "result": "failed_before_tests",
+    "cause": "Existing disposable audio helper retained original-branch-only guard",
+    "correction": "Explicit two-branch allowlist throughout test-only runner/recording guards; no wildcard, environment spoofing or product permission change",
+    "unit_tests": 3,
+    "workflow_tests": 20,
+    "Bash_syntax": "passed with Git Bash -n; no helper execution",
+    "artifacts": "none; required upload failed because no test files existed yet; sanitized GitHub job log preserved",
+    "new_native_acceptance": false
   }
 }

@@ -67,6 +67,7 @@ jobs:
           git merge-base --is-ancestor a24adc6dd8bb660f955b76cce0172ae1638deee2 HEAD
           git diff --check a24adc6dd8bb660f955b76cce0172ae1638deee2 HEAD
           python3 -B script/jrc_call_center_workflow_check_test.py
+          python3 -B script/jrc_call_center_runner_branch_test.py
           python3 -B script/jrc_call_center_workflow_check.py .github/workflows/call-center-administration.yml
           python3 -B script/jrc_call_center_chrome_counter_test.py
           free -h

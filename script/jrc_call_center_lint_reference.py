@@ -13,8 +13,10 @@ MARKER = 'docs/jrc_contact_center/native_ending_rule_list_summary_candidate_2026
 
 def require_runner(environment):
     required = {'GITHUB_ACTIONS': 'true', 'RUNNER_ENVIRONMENT': 'github-hosted',
-                'GITHUB_REPOSITORY': 'ClaudioHideki/jrc-conversas-lab2', 'RAILS_ENV': 'test',
-                'GITHUB_REF_NAME': 'codex/call-center-control-desk-20261116'}
+                'GITHUB_REPOSITORY': 'ClaudioHideki/jrc-conversas-lab2', 'RAILS_ENV': 'test'}
+    branches = ('codex/call-center-control-desk-20261116', 'codex/control-desk-homologacao-20261202')
+    if environment.get('GITHUB_REF_NAME') not in branches:
+        raise RuntimeError('Exclusive disposable Call Center branch required')
     if any(environment.get(key) != value for key, value in required.items()):
         raise RuntimeError('Exclusive disposable Call Center runner required')
     if not re.fullmatch('[a-f0-9]{40}', environment.get('GITHUB_SHA', '')):
