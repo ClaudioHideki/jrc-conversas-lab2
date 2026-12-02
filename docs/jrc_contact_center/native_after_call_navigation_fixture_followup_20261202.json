@@ -1,0 +1,29 @@
+{
+  "failed_sha": "bdb7e61d2f5946e406b0a855f809d3bf62f088aa",
+  "run": 46984570440,
+  "job": 143834638755,
+  "artifact": 15661741452,
+  "artifact_sha256": "07758ba2c7bf1482cb6bb29d3f882cf3d0e0c0a5cf6abed35565fed45a111919",
+  "raw_log_sha256": "e5e8efff994c719b969b50421777f4debb5d0de09180ad0507a68574d5d8cbe4",
+  "sanitized_log_sha256": "1047d6db87056d84c057df27fb28249ad603b40b868800c82b2cb16bc7024337",
+  "passed_gates": [
+    "Incremental Ruby lint",
+    "Frontend lint"
+  ],
+  "failed_suite": {
+    "path": "app/javascript/dashboard/routes/dashboard/jrcContactCenter/layout.spec.js",
+    "examples": 9,
+    "failed_examples": 1,
+    "focused_three_file_report": {
+      "passed": 38,
+      "failed": 1,
+      "pending": 0
+    }
+  },
+  "cause": "The old four-page navigation fixture supplies only view permission and no operate capability, from the previous visual-only after-call route. The new native route correctly remains hidden without explicit operate capability.",
+  "correction": "Keep the four-page assertion by explicitly providing the existing operate capability in this synthetic fixture. Then withdraw it, force a same-account access refresh, require one fresh context read, three navigation links and no after-call entry. Keep the supervisor denial.",
+  "new_permissions_or_real_user_grants": false,
+  "production_navigation_or_backend_rule_relaxed": false,
+  "test_inventory_unchanged": true,
+  "native_after_call_15_and_full_Rails_Chrome": "Not reached; no acceptance claimed."
+}

@@ -1308,3 +1308,9 @@ A CI `46916014499` de `e6297f72` teve 73 relatorios RSpec positivos (sobrepostos
 
 - [x] Exibir chamada, ramal, unidade, fila, data e duração do DTO público já autorizado acima das abas. Não criar consultas, permissões nem nomes de agente inferidos.
 - [ ] Validar o caso de privacidade/seleção já existente e o histórico Chrome nos quatro modos, com identidade exata e dois contrastes por projeto. Manter os 304 casos e todas as limitações explícitas. [Escopo](docs/jrc_contact_center/native_recording_identity_candidate_20261202.json).
+
+
+### Control Desk — fixture de navegação operacional
+
+- [x] Preservar as quatro páginas quando a capacidade nativa de operação está explicitamente presente; exigir nova consulta e retirada do Pós-atendimento ao revogá-la. A fixture anterior era somente leitura e pressupunha a antiga página demonstrativa. Nenhuma regra do produto relaxada.
+- [ ] Revalidar os mesmos nove casos de layout e a suíte focada de 39, mantendo a negação de supervisão e os 15 casos da página operacional. Ruby e frontend lint passaram em `bdb7e61d`; demais gates ainda pendentes. [Diagnóstico](docs/jrc_contact_center/native_after_call_navigation_fixture_followup_20261202.json).

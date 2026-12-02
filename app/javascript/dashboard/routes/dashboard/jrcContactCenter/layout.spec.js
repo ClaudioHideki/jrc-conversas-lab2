@@ -142,6 +142,12 @@ describe('Contact Center account navigation', () => {
   });
 
   it('keeps ordinary agent navigation limited to the four attendance pages', async () => {
+    mocks.store.state.actor.accounts[0].permissions.push(
+      'jrc_contact_center_operate'
+    );
+    JrcContactCenterAPI.context.mockResolvedValue({
+      data: { capabilities: { operate: true } },
+    });
     const wrapper = mount(ContactCenterLayout, {
       global: {
         plugins: [mocks.store],
@@ -155,6 +161,20 @@ describe('Contact Center account navigation', () => {
     expect(wrapper.text()).not.toContain(
       'JRC_CONTACT_CENTER.NAV_GROUPS.SUPERVISOR'
     );
+    expect(wrapper.text()).toContain('JRC_CONTACT_CENTER.NAV.AFTER_CALL');
+    const contextReads = JrcContactCenterAPI.context.mock.calls.length;
+    JrcContactCenterAPI.context.mockResolvedValue({
+      data: { capabilities: { operate: false } },
+    });
+    mocks.store.state.actor.accounts[0].permissions = [
+      'jrc_contact_center_view',
+    ];
+    await flushPromises();
+    expect(JrcContactCenterAPI.context.mock.calls).toHaveLength(
+      contextReads + 1
+    );
+    expect(wrapper.findAllComponents({ name: 'RouterLink' })).toHaveLength(3);
+    expect(wrapper.text()).not.toContain('JRC_CONTACT_CENTER.NAV.AFTER_CALL');
   });
   it('does not replace explicit report/recording denial with configuration or supervision', async () => {
     JrcContactCenterAPI.context.mockResolvedValue({
