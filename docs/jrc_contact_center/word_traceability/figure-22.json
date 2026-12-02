@@ -238,7 +238,13 @@
       "divergences": [
         "Serviços nativos são fontes, não prova da orquestração Nova Ação/Salvar e Concluir/recibos independentes."
       ],
-      "candidate_test_reference_ids_not_approval": []
+      "candidate_test_reference_ids_not_approval": [],
+      "current_implementation_review": {
+        "document": "docs/jrc_contact_center/native_transcript_actions_traceability_refresh_20261202.json",
+        "group": "tabs_transcript",
+        "formal_status_unchanged": true,
+        "complete_browser_acceptance": false
+      }
     },
     {
       "id": "D1-P0209-C01",
@@ -290,6 +296,12 @@
         ],
         "formal_status_preserved": true,
         "native_acceptance": false
+      },
+      "current_implementation_review": {
+        "document": "docs/jrc_contact_center/native_transcript_actions_traceability_refresh_20261202.json",
+        "group": "tabs_transcript",
+        "formal_status_unchanged": true,
+        "complete_browser_acceptance": false
       }
     },
     {
@@ -334,7 +346,13 @@
       "divergences": [
         "Serviços nativos são fontes, não prova da orquestração Nova Ação/Salvar e Concluir/recibos independentes."
       ],
-      "candidate_test_reference_ids_not_approval": []
+      "candidate_test_reference_ids_not_approval": [],
+      "current_implementation_review": {
+        "document": "docs/jrc_contact_center/native_transcript_actions_traceability_refresh_20261202.json",
+        "group": "context",
+        "formal_status_unchanged": true,
+        "complete_browser_acceptance": false
+      }
     },
     {
       "id": "D1-P0211-C01",
@@ -386,6 +404,12 @@
         ],
         "formal_status_preserved": true,
         "native_acceptance": false
+      },
+      "current_implementation_review": {
+        "document": "docs/jrc_contact_center/native_transcript_actions_traceability_refresh_20261202.json",
+        "group": "actions",
+        "formal_status_unchanged": true,
+        "complete_browser_acceptance": false
       }
     },
     {
@@ -437,6 +461,12 @@
         "scope": "Read-only original analysis flag/reason, unknown distinct from false; sentiment is an AI estimate, never inferred criticality.",
         "native_and_Chrome_acceptance": false,
         "aggregate_dashboard_and_whole_figure_accepted": false
+      },
+      "current_implementation_review": {
+        "document": "docs/jrc_contact_center/native_transcript_actions_traceability_refresh_20261202.json",
+        "group": "review",
+        "formal_status_unchanged": true,
+        "complete_browser_acceptance": false
       }
     },
     {
@@ -541,6 +571,12 @@
         ],
         "formal_status_preserved": true,
         "native_acceptance": false
+      },
+      "current_implementation_review": {
+        "document": "docs/jrc_contact_center/native_transcript_actions_traceability_refresh_20261202.json",
+        "group": "tabs_transcript",
+        "formal_status_unchanged": true,
+        "complete_browser_acceptance": false
       }
     },
     {
@@ -585,7 +621,13 @@
       "divergences": [
         "Serviços nativos são fontes, não prova da orquestração Nova Ação/Salvar e Concluir/recibos independentes."
       ],
-      "candidate_test_reference_ids_not_approval": []
+      "candidate_test_reference_ids_not_approval": [],
+      "current_implementation_review": {
+        "document": "docs/jrc_contact_center/native_transcript_actions_traceability_refresh_20261202.json",
+        "group": "review",
+        "formal_status_unchanged": true,
+        "complete_browser_acceptance": false
+      }
     },
     {
       "id": "D2-P0415-C01",
@@ -627,6 +669,12 @@
         ],
         "formal_status_preserved": true,
         "native_acceptance": false
+      },
+      "current_implementation_review": {
+        "document": "docs/jrc_contact_center/native_transcript_actions_traceability_refresh_20261202.json",
+        "group": "actions",
+        "formal_status_unchanged": true,
+        "complete_browser_acceptance": false
       }
     },
     {
@@ -674,6 +722,12 @@
         ],
         "formal_status_preserved": true,
         "native_acceptance": false
+      },
+      "current_implementation_review": {
+        "document": "docs/jrc_contact_center/native_transcript_actions_traceability_refresh_20261202.json",
+        "group": "actions",
+        "formal_status_unchanged": true,
+        "complete_browser_acceptance": false
       }
     },
     {
@@ -773,6 +827,12 @@
         ],
         "formal_status_preserved": true,
         "native_acceptance": false
+      },
+      "current_implementation_review": {
+        "document": "docs/jrc_contact_center/native_transcript_actions_traceability_refresh_20261202.json",
+        "group": "actions",
+        "formal_status_unchanged": true,
+        "complete_browser_acceptance": false
       }
     },
     {
@@ -854,6 +914,12 @@
         "document": "docs/jrc_contact_center/manual_recording_task_candidate_20261127.json",
         "sha256": "8874729d776f25ed09be7af4133a9d9960c383697fdab3ab4cef9be4a6314252",
         "native_or_browser_accepted": false
+      },
+      "current_implementation_review": {
+        "document": "docs/jrc_contact_center/native_transcript_actions_traceability_refresh_20261202.json",
+        "group": "review",
+        "formal_status_unchanged": true,
+        "complete_browser_acceptance": false
       }
     },
     {
@@ -908,6 +974,12 @@
         "status": "implemented locally; pending native and Chrome acceptance",
         "formal_status_preserved": true,
         "whole_figure_accepted": false
+      },
+      "current_implementation_review": {
+        "document": "docs/jrc_contact_center/native_transcript_actions_traceability_refresh_20261202.json",
+        "group": "actions",
+        "formal_status_unchanged": true,
+        "complete_browser_acceptance": false
       }
     },
     {
@@ -955,6 +1027,12 @@
         ],
         "formal_status_preserved": true,
         "native_acceptance": false
+      },
+      "current_implementation_review": {
+        "document": "docs/jrc_contact_center/native_transcript_actions_traceability_refresh_20261202.json",
+        "group": "actions",
+        "formal_status_unchanged": true,
+        "complete_browser_acceptance": false
       }
     },
     {
@@ -999,6 +1077,12 @@
         "document": "docs/jrc_contact_center/native_recording_relationship_candidate_20261128.json",
         "state": "implemented privately; native and browser validation pending",
         "native_source_authorities_reused": true
+      },
+      "current_implementation_review": {
+        "document": "docs/jrc_contact_center/native_transcript_actions_traceability_refresh_20261202.json",
+        "group": "actions",
+        "formal_status_unchanged": true,
+        "complete_browser_acceptance": false
       }
     },
     {
@@ -1033,7 +1117,13 @@
       "divergences": [
         "Serviços nativos são fontes, não prova da orquestração Nova Ação/Salvar e Concluir/recibos independentes."
       ],
-      "candidate_test_reference_ids_not_approval": []
+      "candidate_test_reference_ids_not_approval": [],
+      "current_implementation_review": {
+        "document": "docs/jrc_contact_center/native_transcript_actions_traceability_refresh_20261202.json",
+        "group": "actions",
+        "formal_status_unchanged": true,
+        "complete_browser_acceptance": false
+      }
     },
     {
       "id": "D2-P0418-C03",
@@ -1119,6 +1209,12 @@
         "document": "docs/jrc_contact_center/manual_recording_task_candidate_20261127.json",
         "sha256": "8874729d776f25ed09be7af4133a9d9960c383697fdab3ab4cef9be4a6314252",
         "native_or_browser_accepted": false
+      },
+      "current_implementation_review": {
+        "document": "docs/jrc_contact_center/native_transcript_actions_traceability_refresh_20261202.json",
+        "group": "actions",
+        "formal_status_unchanged": true,
+        "complete_browser_acceptance": false
       }
     },
     {
@@ -1216,6 +1312,12 @@
         ],
         "formal_status_preserved": true,
         "native_acceptance": false
+      },
+      "current_implementation_review": {
+        "document": "docs/jrc_contact_center/native_transcript_actions_traceability_refresh_20261202.json",
+        "group": "review",
+        "formal_status_unchanged": true,
+        "complete_browser_acceptance": false
       }
     },
     {
@@ -1474,5 +1576,11 @@
     "source_sha": "7043f0cbbabd936cbb1a017ee6e22600017a0404",
     "status": "Native and Vue reports verified; existing-tab Chrome observer corrected, next real execution pending",
     "formal_status_preserved": true
+  },
+  "native_source_reference_refresh": {
+    "document": "docs/jrc_contact_center/native_transcript_actions_traceability_refresh_20261202.json",
+    "sha256": "2c822248ac6b87690b1c0c6dd08188ebe6cdcbeba21714b21368fd91df5c28bb",
+    "no_existing_reference_removed": true,
+    "no_status_promoted": true
   }
 }

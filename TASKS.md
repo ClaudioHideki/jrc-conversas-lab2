@@ -1284,3 +1284,9 @@ A CI `46916014499` de `e6297f72` teve 73 relatorios RSpec positivos (sobrepostos
 
 - [x] Proteger a restauração automática da seleção do novo Pós-atendimento: rascunho sujo, conflito ou gravação em andamento impedem troca da URL. Nenhuma mudança no motor compartilhado.
 - [ ] Validar dois casos adicionais (15 no componente e 2731 na suíte ampla). A CI ativa de `b8262562` não inclui essa proteção posterior; aguardar seu resultado definitivo antes de publicar. [Escopo](docs/jrc_contact_center/native_after_call_draft_restore_guard_20261202.json).
+
+
+### Control Desk — rastreabilidade nativa das figuras 20/22
+
+- [x] Relacionar 29 cláusulas aos componentes e relatórios nativos efetivamente presentes no artefato verificado de `9a3da0ce`, incluindo concorrência em seus relatórios separados. Nenhum módulo refeito, referência antiga removida ou estado formal promovido.
+- [ ] Concluir a homologação visual nos quatro modos e a fonte/gráfico de sentimento por trecho, sem deduzir emoções ou timestamps. Testes Vue com mocks e limites de fornecedores continuam identificados. [Mapa](docs/jrc_contact_center/native_transcript_actions_traceability_refresh_20261202.json).

@@ -175,7 +175,13 @@
       "divergences": [
         "Popup de cinco abas, transcrição/gráfico/player sincronizados e segmentos reais ainda sem prova completa."
       ],
-      "candidate_test_reference_ids_not_approval": []
+      "candidate_test_reference_ids_not_approval": [],
+      "current_implementation_review": {
+        "document": "docs/jrc_contact_center/native_transcript_actions_traceability_refresh_20261202.json",
+        "group": "tabs_transcript",
+        "formal_status_unchanged": true,
+        "complete_browser_acceptance": false
+      }
     },
     {
       "id": "D1-P0209-C01",
@@ -223,6 +229,12 @@
         ],
         "formal_status_preserved": true,
         "native_acceptance": false
+      },
+      "current_implementation_review": {
+        "document": "docs/jrc_contact_center/native_transcript_actions_traceability_refresh_20261202.json",
+        "group": "tabs_transcript",
+        "formal_status_unchanged": true,
+        "complete_browser_acceptance": false
       }
     },
     {
@@ -263,7 +275,13 @@
       "divergences": [
         "Popup de cinco abas, transcrição/gráfico/player sincronizados e segmentos reais ainda sem prova completa."
       ],
-      "candidate_test_reference_ids_not_approval": []
+      "candidate_test_reference_ids_not_approval": [],
+      "current_implementation_review": {
+        "document": "docs/jrc_contact_center/native_transcript_actions_traceability_refresh_20261202.json",
+        "group": "context",
+        "formal_status_unchanged": true,
+        "complete_browser_acceptance": false
+      }
     },
     {
       "id": "D1-P0211-C01",
@@ -311,6 +329,12 @@
         ],
         "formal_status_preserved": true,
         "native_acceptance": false
+      },
+      "current_implementation_review": {
+        "document": "docs/jrc_contact_center/native_transcript_actions_traceability_refresh_20261202.json",
+        "group": "actions",
+        "formal_status_unchanged": true,
+        "complete_browser_acceptance": false
       }
     },
     {
@@ -358,6 +382,12 @@
         "scope": "Read-only original analysis flag/reason, unknown distinct from false; sentiment is an AI estimate, never inferred criticality.",
         "native_and_Chrome_acceptance": false,
         "aggregate_dashboard_and_whole_figure_accepted": false
+      },
+      "current_implementation_review": {
+        "document": "docs/jrc_contact_center/native_transcript_actions_traceability_refresh_20261202.json",
+        "group": "review",
+        "formal_status_unchanged": true,
+        "complete_browser_acceptance": false
       }
     },
     {
@@ -454,6 +484,12 @@
         ],
         "formal_status_preserved": true,
         "native_acceptance": false
+      },
+      "current_implementation_review": {
+        "document": "docs/jrc_contact_center/native_transcript_actions_traceability_refresh_20261202.json",
+        "group": "tabs_transcript",
+        "formal_status_unchanged": true,
+        "complete_browser_acceptance": false
       }
     },
     {
@@ -494,7 +530,13 @@
       "divergences": [
         "Popup de cinco abas, transcrição/gráfico/player sincronizados e segmentos reais ainda sem prova completa."
       ],
-      "candidate_test_reference_ids_not_approval": []
+      "candidate_test_reference_ids_not_approval": [],
+      "current_implementation_review": {
+        "document": "docs/jrc_contact_center/native_transcript_actions_traceability_refresh_20261202.json",
+        "group": "review",
+        "formal_status_unchanged": true,
+        "complete_browser_acceptance": false
+      }
     },
     {
       "id": "D2-P0393-C01",
@@ -532,6 +574,12 @@
         ],
         "formal_status_preserved": true,
         "native_acceptance": false
+      },
+      "current_implementation_review": {
+        "document": "docs/jrc_contact_center/native_transcript_actions_traceability_refresh_20261202.json",
+        "group": "tabs_transcript",
+        "formal_status_unchanged": true,
+        "complete_browser_acceptance": false
       }
     },
     {
@@ -570,6 +618,12 @@
         ],
         "formal_status_preserved": true,
         "native_acceptance": false
+      },
+      "current_implementation_review": {
+        "document": "docs/jrc_contact_center/native_transcript_actions_traceability_refresh_20261202.json",
+        "group": "tabs_transcript",
+        "formal_status_unchanged": true,
+        "complete_browser_acceptance": false
       }
     },
     {
@@ -608,6 +662,12 @@
         ],
         "formal_status_preserved": true,
         "native_acceptance": false
+      },
+      "current_implementation_review": {
+        "document": "docs/jrc_contact_center/native_transcript_actions_traceability_refresh_20261202.json",
+        "group": "tabs_transcript",
+        "formal_status_unchanged": true,
+        "complete_browser_acceptance": false
       }
     },
     {
@@ -674,6 +734,12 @@
         ],
         "formal_status_preserved": true,
         "native_acceptance": false
+      },
+      "current_implementation_review": {
+        "document": "docs/jrc_contact_center/native_transcript_actions_traceability_refresh_20261202.json",
+        "group": "tabs_transcript",
+        "formal_status_unchanged": true,
+        "complete_browser_acceptance": false
       }
     },
     {
@@ -704,7 +770,13 @@
       "divergences": [
         "Popup de cinco abas, transcrição/gráfico/player sincronizados e segmentos reais ainda sem prova completa."
       ],
-      "candidate_test_reference_ids_not_approval": []
+      "candidate_test_reference_ids_not_approval": [],
+      "current_implementation_review": {
+        "document": "docs/jrc_contact_center/native_transcript_actions_traceability_refresh_20261202.json",
+        "group": "review",
+        "formal_status_unchanged": true,
+        "complete_browser_acceptance": false
+      }
     },
     {
       "id": "D2-P0394-C05",
@@ -734,7 +806,13 @@
       "divergences": [
         "Popup de cinco abas, transcrição/gráfico/player sincronizados e segmentos reais ainda sem prova completa."
       ],
-      "candidate_test_reference_ids_not_approval": []
+      "candidate_test_reference_ids_not_approval": [],
+      "current_implementation_review": {
+        "document": "docs/jrc_contact_center/native_transcript_actions_traceability_refresh_20261202.json",
+        "group": "actions",
+        "formal_status_unchanged": true,
+        "complete_browser_acceptance": false
+      }
     },
     {
       "id": "D2-P0395-C01",
@@ -772,6 +850,12 @@
         ],
         "formal_status_preserved": true,
         "native_acceptance": false
+      },
+      "current_implementation_review": {
+        "document": "docs/jrc_contact_center/native_transcript_actions_traceability_refresh_20261202.json",
+        "group": "tabs_transcript",
+        "formal_status_unchanged": true,
+        "complete_browser_acceptance": false
       }
     },
     {
@@ -802,7 +886,13 @@
       "divergences": [
         "Popup de cinco abas, transcrição/gráfico/player sincronizados e segmentos reais ainda sem prova completa."
       ],
-      "candidate_test_reference_ids_not_approval": []
+      "candidate_test_reference_ids_not_approval": [],
+      "current_implementation_review": {
+        "document": "docs/jrc_contact_center/native_transcript_actions_traceability_refresh_20261202.json",
+        "group": "review",
+        "formal_status_unchanged": true,
+        "complete_browser_acceptance": false
+      }
     },
     {
       "id": "D2-P0395-C03",
@@ -832,7 +922,13 @@
       "divergences": [
         "Popup de cinco abas, transcrição/gráfico/player sincronizados e segmentos reais ainda sem prova completa."
       ],
-      "candidate_test_reference_ids_not_approval": []
+      "candidate_test_reference_ids_not_approval": [],
+      "current_implementation_review": {
+        "document": "docs/jrc_contact_center/native_transcript_actions_traceability_refresh_20261202.json",
+        "group": "tabs_transcript",
+        "formal_status_unchanged": true,
+        "complete_browser_acceptance": false
+      }
     },
     {
       "id": "D2-P0396-C01",
@@ -870,6 +966,12 @@
         ],
         "formal_status_preserved": true,
         "native_acceptance": false
+      },
+      "current_implementation_review": {
+        "document": "docs/jrc_contact_center/native_transcript_actions_traceability_refresh_20261202.json",
+        "group": "tabs_transcript",
+        "formal_status_unchanged": true,
+        "complete_browser_acceptance": false
       }
     },
     {
@@ -1200,6 +1302,12 @@
         ],
         "formal_status_preserved": true,
         "native_acceptance": false
+      },
+      "current_implementation_review": {
+        "document": "docs/jrc_contact_center/native_transcript_actions_traceability_refresh_20261202.json",
+        "group": "tabs_transcript",
+        "formal_status_unchanged": true,
+        "complete_browser_acceptance": false
       }
     },
     {
@@ -1230,7 +1338,13 @@
       "divergences": [
         "Popup de cinco abas, transcrição/gráfico/player sincronizados e segmentos reais ainda sem prova completa."
       ],
-      "candidate_test_reference_ids_not_approval": []
+      "candidate_test_reference_ids_not_approval": [],
+      "current_implementation_review": {
+        "document": "docs/jrc_contact_center/native_transcript_actions_traceability_refresh_20261202.json",
+        "group": "context",
+        "formal_status_unchanged": true,
+        "complete_browser_acceptance": false
+      }
     }
   ],
   "divergences": [
@@ -1362,5 +1476,11 @@
     "current_scope_and_limits_in_candidate": true,
     "formal_status_preserved": true,
     "native_acceptance": false
+  },
+  "native_source_reference_refresh": {
+    "document": "docs/jrc_contact_center/native_transcript_actions_traceability_refresh_20261202.json",
+    "sha256": "2c822248ac6b87690b1c0c6dd08188ebe6cdcbeba21714b21368fd91df5c28bb",
+    "no_existing_reference_removed": true,
+    "no_status_promoted": true
   }
 }
