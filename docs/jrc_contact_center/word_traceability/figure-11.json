@@ -1319,5 +1319,12 @@
     "current_scope_and_limits_in_candidate": true,
     "formal_status_preserved": true,
     "native_acceptance": false
+  },
+  "next_role_category_contrast_QA_20261202": {
+    "report": "docs/jrc_contact_center/native_role_category_visual_QA_20261202.json",
+    "requirement": "D2-P0245-C02",
+    "prepared_on_sha": "7043f0cbbabd936cbb1a017ee6e22600017a0404",
+    "status": "Prepared only; native Chrome pending Actions recovery",
+    "formal_status_preserved": true
   }
 }

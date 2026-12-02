@@ -2070,6 +2070,12 @@ test('native permission popup reuses the role editor and persists only explicitl
   await dialog.locator('[data-role-category="additional"]').click();
   await dialog.locator('#jrc_contact_center_configure').check();
   await expect(dialog.locator('#jrc_contact_center_publish')).not.toBeChecked();
+  const categoryContrast = [];
+  expect(
+    await page
+      .locator('html')
+      .evaluate(element => element.classList.contains('dark'))
+  ).toBe(info.project.name.endsWith('dark'));
   for (const category of ['modules', 'special', 'pabx', 'additional']) {
     const tab = dialog.locator(`[data-role-category="${category}"]`);
     await tab.click();
@@ -2077,6 +2083,21 @@ test('native permission popup reuses the role editor and persists only explicitl
     await expect(
       dialog.locator(`[data-role-category-panel="${category}"]`)
     ).toBeVisible();
+    // Measure real computed colors after the native color transition settles.
+    // Keep every tab interactive and require the same contrast for both states.
+    for (const key of ['modules', 'special', 'pabx', 'additional']) {
+      const button = dialog.locator(`[data-role-category="${key}"]`);
+      await expect(button).toBeEnabled();
+      await expect
+        .poll(async () => (await contrast(button)).ratio)
+        .toBeGreaterThanOrEqual(4.5);
+      categoryContrast.push({
+        active_category: category,
+        category: key,
+        selected: await button.getAttribute('aria-selected'),
+        ...(await contrast(button)),
+      });
+    }
     await expect(dialog.locator('#jrc_contact_center_configure')).toBeChecked();
     await expect(dialog.getByLabel('Descrição', { exact: true })).toHaveValue(
       'SYNTHETIC explicitly reviewed permissions'
@@ -2091,6 +2112,18 @@ test('native permission popup reuses the role editor and persists only explicitl
       fullPage: true,
     });
   }
+  expect(categoryContrast).toHaveLength(16);
+  expect(categoryContrast.every(row => row.ratio >= 4.5)).toBe(true);
+  await info.attach('native-role-category-contrast', {
+    body: JSON.stringify({
+      sha: process.env.GITHUB_SHA,
+      project: info.project.name,
+      synthetic: true,
+      category_contrast: categoryContrast,
+      grants_or_business_rules_changed: false,
+    }),
+    contentType: 'application/json',
+  });
   expect(
     await dialog.evaluate(element => element.scrollWidth <= element.clientWidth)
   ).toBe(true);
