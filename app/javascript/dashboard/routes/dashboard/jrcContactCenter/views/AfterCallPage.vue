@@ -57,7 +57,13 @@ const closing = useAttendanceClosing({
   isVoice,
   now,
   showClosing: () => {},
-  restoreSelection: record =>
+  restoreSelection: record => {
+    if (
+      closing.draft.dirty.value ||
+      closing.draft.conflict.value ||
+      closing.saving.value
+    )
+      return;
     router.replace({
       query: {
         ...route.query,
@@ -68,7 +74,8 @@ const closing = useAttendanceClosing({
           ? String(record.conversation_display_id)
           : undefined,
       },
-    }),
+    });
+  },
 });
 const {
   pending,

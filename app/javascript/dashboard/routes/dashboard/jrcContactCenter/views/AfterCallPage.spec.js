@@ -214,6 +214,7 @@ it('clears access on logout without querying a new anonymous context', async () 
   ).toBe(false);
 });
 it('restores native voice or conversation selectors without creating an attendance', async () => {
+  mocks.closing.draft.dirty.value = false;
   render();
   await flushPromises();
   mocks.options.restoreSelection({ call_session_id: 18 });
@@ -228,6 +229,27 @@ it('restores native voice or conversation selectors without creating an attendan
   expect(mocks.options.isVoice.value).toBe(false);
   expect(mocks.options.props.currentConversationId).toBe('7');
 });
+it.each(['dirty', 'conflict'])(
+  'does not replace the selected attendance while a native draft needs %s review',
+  async state => {
+    mocks.closing.draft.dirty.value = false;
+    mocks.closing.draft[state].value = true;
+    const wrapper = render();
+    await flushPromises();
+    mocks.options.restoreSelection({ call_session_id: 19 });
+    expect(mocks.replace).not.toHaveBeenCalled();
+    expect(
+      wrapper.findComponent({ name: 'PendingQualificationForm' }).props('note')
+    ).toBe('SYNTHETIC draft');
+    mocks.closing.draft[state].value = false;
+    mocks.closing.saving.value = true;
+    mocks.options.restoreSelection({ call_session_id: 19 });
+    expect(mocks.replace).not.toHaveBeenCalled();
+    mocks.closing.saving.value = false;
+    mocks.options.restoreSelection({ call_session_id: 19 });
+    expect(mocks.replace).toHaveBeenCalledTimes(1);
+  }
+);
 it('distinguishes a verified empty state from an in-flight read and completed history', async () => {
   mocks.closing.pending.value = null;
   mocks.closing.agent.value = null;

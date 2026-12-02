@@ -1281,3 +1281,6 @@ A CI `46916014499` de `e6297f72` teve 73 relatorios RSpec positivos (sobrepostos
 
 - [x] Verificar o artefato e os relatórios de `9a3da0ce`: 73 RSpec e 14 Vue positivos; 22 Chrome aprovados, um erro de medição e 281 não executados. A leitura aprovada pelo poll e a leitura registrada pertenciam a frames diferentes da transição global de 200 ms.
 - [ ] Revalidar a leitura única após as transições reais, anexando as 16 medidas antes da asserção de 4.5. Não declarar cores finais conformes sem nova prova; nenhuma cor do produto, permissão ou timeout alterado. [Diagnóstico](docs/jrc_contact_center/native_role_contrast_frame_QA_20261202.json).
+
+- [x] Proteger a restauração automática da seleção do novo Pós-atendimento: rascunho sujo, conflito ou gravação em andamento impedem troca da URL. Nenhuma mudança no motor compartilhado.
+- [ ] Validar dois casos adicionais (15 no componente e 2731 na suíte ampla). A CI ativa de `b8262562` não inclui essa proteção posterior; aguardar seu resultado definitivo antes de publicar. [Escopo](docs/jrc_contact_center/native_after_call_draft_restore_guard_20261202.json).
