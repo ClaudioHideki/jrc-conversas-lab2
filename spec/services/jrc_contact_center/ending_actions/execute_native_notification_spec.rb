@@ -67,8 +67,13 @@ RSpec.describe JrcContactCenter::EndingActions::ExecuteNativeNotification do
 
   it 'uses explicit current native rights for the original nonadministrator instead of requiring an administrator label' do
     delivery
+    JrcContactCenter::QueueMembership.create!(account: account, queue: queue, account_user: member, role: 'agent', priority: 1, active: true)
     rights = { 'projects.project.view' => true, 'projects.task.view' => true, 'projects.task.create' => true, 'projects.task.assign' => true }
     member.update!(role: :agent, jrc_projects_permissions: rights)
+    access = JrcContactCenter::AccessScope.new(user_context: { account: account, account_user: member, user: actor })
+    expect(access.policy.operate?).to be(true)
+    expect(access.queues.exists?(queue.id)).to be(true)
+    expect(access.my_call_sessions.exists?(source_call.id)).to be(true)
     command.call
     expect([delivery.reload.state, delivery.attempt_count]).to eq(['delivered', 1])
     expect(delivery.recipient_user_id).to eq(recipient_user.id)

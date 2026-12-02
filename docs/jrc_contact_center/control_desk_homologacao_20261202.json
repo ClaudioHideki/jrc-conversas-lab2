@@ -373,6 +373,27 @@
         "timestamp_snapshot": "Reload persisted recipient before taking the exact no-mutation snapshot, preserving every compared field."
       },
       "Chrome_and_complete_figure_acceptance": false
+    },
+    {
+      "run": 46896307834,
+      "sha": "ad92dbb319358c6f90239862f742c95549e85fa0",
+      "artifact": 15614608218,
+      "artifact_sha256": "0d4bf08919d999acd449429c7b30a7752b9babc29a1684ed71900c1f600b3a76",
+      "native_notification_summary": {
+        "duration": 40.976713213,
+        "example_count": 79,
+        "failure_count": 3,
+        "pending_count": 0,
+        "errors_outside_of_examples_count": 0
+      },
+      "confirmed_remaining_fixture_causes": {
+        "nonadministrator": "SourceAuthority uses AccessScope.queues; the historical administrator origin fixture had no operational QueueMembership. Add one explicit synthetic membership before changing the role and assert current source authority.",
+        "ServiceDesk": "CorporateCoverage is independently required when business units are configured. The synthetic assignee had an active UnitMembership but no corporate scope. Add only an explicit mapped BUSINESS_UNIT scope for this synthetic recipient; do not grant GROUP or change production policies."
+      },
+      "additional_regression": "Revoking that corporate coverage must refuse delivery even while operational assignment remains active.",
+      "product_authorization_changed": false,
+      "new_prepared_native_total": 80,
+      "native_acceptance_and_Chrome": false
     }
   ]
 }

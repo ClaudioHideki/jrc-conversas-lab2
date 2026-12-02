@@ -222,9 +222,18 @@ RSpec.describe JrcContactCenter::EndingActions::NativeNotificationRecipient do
     let(:sd_user) { recipient_user }
     let(:sd_account_user) { recipient }
     let(:ticket) { sd_ticket(assignee_membership: sd_membership) }
+    let(:recipient_corporate_coverage) do
+      JrcCrm::UserBusinessUnit.create!(account: account, user: recipient_user, scope: 'BUSINESS_UNIT', company_id: issuer.id,
+                                       business_unit_id: business.id, active: true, structure_managed: true)
+    end
     let(:descriptor) do
       descriptor_class.new(account_id: account.id, destination_kind: 'service_desk', operation: 'create_ticket',
                            target_type: 'JrcServiceDesk::Ticket', target_id: ticket.id)
+    end
+
+    before do
+      business.update!(settings: business.settings.merge('service_desk_unit_id' => sd_unit.id.to_s))
+      recipient_corporate_coverage
     end
 
     it 'resolves the exact current-account assignee membership through the native Ticket policy' do
@@ -238,6 +247,14 @@ RSpec.describe JrcContactCenter::EndingActions::NativeNotificationRecipient do
     it 'does not treat a stored assignee as a grant after its current unit membership is inactive' do
       expect(read_current.call.first).to eq(recipient.id)
       sd_membership.update!(active: false)
+      expect { read_current.call }.to raise_error(Pundit::NotAuthorizedError)
+      expect(Notification.where(account: account)).to be_empty
+    end
+
+    it 'does not replace withdrawn corporate unit coverage with the still-active operational assignment' do
+      expect(read_current.call.first).to eq(recipient.id)
+      recipient_corporate_coverage.update!(active: false)
+      expect(sd_membership.reload.active).to be(true)
       expect { read_current.call }.to raise_error(Pundit::NotAuthorizedError)
       expect(Notification.where(account: account)).to be_empty
     end
