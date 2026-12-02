@@ -31,7 +31,6 @@ const props = defineProps({
   hideAttachments: Boolean,
   statusOnly: Boolean,
   selectionLocked: Boolean,
-  sentConversation: { type: Object, default: null },
   conversations: { type: Array, default: () => [] },
   view: { type: String, default: 'all' },
 });
@@ -106,17 +105,6 @@ const shownGroups = computed(() =>
     conversationFilter.value,
     conversationSearch.value
   )
-);
-watch(
-  () => props.sentConversation,
-  sent => {
-    const group =
-      sent && groups.value.find(row => row.conversationId === sent.id);
-    if (!group) return;
-    conversationFilter.value = 'all';
-    conversationSearch.value = '';
-    selectedConversation.value = group.key;
-  }
 );
 const activeConversation = computed(
   () =>
@@ -534,6 +522,11 @@ onBeforeUnmount(() => {
             {{ t('JRC_SERVICE_DESK.NATIVE.open_conversation') }}
           </RouterLink>
         </header>
+        <slot
+          v-if="isConversation"
+          name="conversation-actions"
+          :conversation="activeConversation"
+        />
         <State
           v-if="!['ready', 'empty'].includes(status)"
           :status="status"
@@ -797,7 +790,7 @@ onBeforeUnmount(() => {
         </p>
         <slot
           v-if="isConversation"
-          name="composer"
+          name="updates"
           :conversation="activeConversation"
         />
       </div>

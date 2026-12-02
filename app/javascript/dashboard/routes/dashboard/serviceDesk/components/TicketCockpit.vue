@@ -7,7 +7,7 @@ import LifecycleAPI from 'dashboard/api/serviceDeskLifecycle';
 import Button from 'dashboard/components-next/button/Button.vue';
 import { BUS_EVENTS } from 'shared/constants/busEvents';
 import { emitter } from 'shared/helpers/mitt';
-import TicketConversationComposer from './TicketConversationComposer.vue';
+import TicketConversationActions from './TicketConversationActions.vue';
 import State from './ServiceDeskState.vue';
 import ServiceDeskDialog from './ServiceDeskDialog.vue';
 import InteractionComposer from './InteractionComposer.vue';
@@ -33,8 +33,6 @@ const props = defineProps({
 const emit = defineEmits(['updated', 'taskEditorOpened']);
 const communicationDirty = ref(false);
 const communicationBusy = ref(false);
-const sentConversation = ref(null);
-let pendingSentDisplayId = null;
 const { t, locale } = useI18n();
 const labels = computed(() => v2Labels(t));
 const session = useServiceDesk();
@@ -190,8 +188,6 @@ watch(
   ],
   () => {
     previous.value = null;
-    sentConversation.value = null;
-    pendingSentDisplayId = null;
     lifecycle.value = null;
     lifecycleStatus.value = 'idle';
     progressionEnabled.value = false;
@@ -552,19 +548,7 @@ const linkedRequesterConversation = conversation =>
     row => row.id === conversation?.conversationId && row.customer_recipient
   );
 const refreshConversation = async () => {
-  const freshData = await load({ background: true });
-  if (!freshData) return;
-  revision.value += 1;
-  const link = freshData.conversations.find(
-    row => row.display_id === pendingSentDisplayId
-  );
-  if (!link) return;
-  pendingSentDisplayId = null;
-  sentConversation.value = { id: link.id };
-};
-const replySent = result => {
-  pendingSentDisplayId = String(result.id);
-  return refreshConversation();
+  if (await load({ background: true })) revision.value += 1;
 };
 const refreshIncoming = async ({ accountId, displayId }) => {
   if (
@@ -653,7 +637,6 @@ onBeforeUnmount(() => {
           :ticket="ticket"
           :revision="revision"
           :conversations="data.conversations"
-          :sent-conversation="sentConversation"
           :selection-locked="communicationDirty || communicationBusy"
           :hide-attachments="hideAttachments"
           :only-files="mode === 'files'"
@@ -671,19 +654,21 @@ onBeforeUnmount(() => {
         >
           <template
             v-if="mode === 'communication'"
-            #composer="{ conversation }"
+            #conversation-actions="{ conversation }"
           >
-            <TicketConversationComposer
+            <TicketConversationActions
               :ticket="ticket"
-              :conversation="linkedRequesterConversation(conversation)"
+              :conversations="data.conversations"
+              :selected-conversation="linkedRequesterConversation(conversation)"
               :focus-request="replyFocusRequest"
               :disabled="communicationDirty || communicationBusy"
-              @submitted="replySent"
             />
-            <details
-              v-if="permissions.add_note"
-              class="rounded-lg border border-n-weak px-3 py-2"
-            >
+          </template>
+          <template
+            v-if="mode === 'communication' && permissions.add_note"
+            #updates="{ conversation }"
+          >
+            <details class="rounded-lg border border-n-weak px-3 py-2">
               <summary class="cursor-pointer text-sm font-medium">
                 {{ t('JRC_SERVICE_DESK.REFINEMENT.conversations.updates') }}
               </summary>

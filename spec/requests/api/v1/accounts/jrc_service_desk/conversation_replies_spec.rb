@@ -33,6 +33,30 @@ RSpec.describe 'Service Desk replies from the ticket', type: :request do
     expect(conversation.messages.outgoing.last).to have_attributes(content: 'Reply from this ticket', sender: sd_user)
   end
 
+  it 'opens email with the requester and ticket subject, leaving delivery to the native reply action' do
+    create(:inbox_member, inbox: email_inbox, user: sd_user)
+    send_reply(email_inbox, service_desk_open: true, message: nil)
+    expect(response).to have_http_status(:ok)
+    conversation = ticket.ticket_conversations.last.conversation
+    expect(conversation).to have_attributes(contact: sd_contact, inbox: email_inbox)
+    expect(conversation.additional_attributes['mail_subject']).to eq('Ticket update')
+    expect(conversation.messages.outgoing).to be_empty
+
+    post "#{path}/#{conversation.display_id}/messages", headers: headers, params: { content: 'Native email reply' }, as: :json
+    expect(response).to have_http_status(:ok)
+    expect(conversation.messages.outgoing.last.content).to eq('Native email reply')
+  end
+
+  it 'opens and links an existing WhatsApp conversation without sending anything or requiring an open reply window' do
+    create(:inbox_member, inbox: whatsapp_inbox, user: sd_user)
+    existing = create(:conversation, inbox: whatsapp_inbox, account: sd_account, contact: sd_contact)
+    expect { send_reply(whatsapp_inbox, service_desk_open: true) }.not_to change(Conversation, :count)
+    expect(response).to have_http_status(:ok)
+    expect(response.parsed_body['id']).to eq(existing.display_id)
+    expect(ticket.ticket_conversations.last.conversation).to eq(existing)
+    expect(existing.messages.outgoing).to be_empty
+  end
+
   it 'reuses the same email thread and exposes the sent message in the ticket history' do
     create(:inbox_member, inbox: email_inbox, user: sd_user)
     send_reply(email_inbox)

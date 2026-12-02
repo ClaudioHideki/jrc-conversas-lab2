@@ -31,6 +31,7 @@ export const createConversationPayload = ({ params, contactId, files }) => {
   payload.append('assignee_id', assigneeId);
   if (params.serviceDeskTicketId) {
     payload.append('service_desk_ticket_id', params.serviceDeskTicketId);
+    if (params.serviceDeskOpen) payload.append('service_desk_open', 'true');
     if (params.serviceDeskConversationId)
       payload.append(
         'service_desk_conversation_id',

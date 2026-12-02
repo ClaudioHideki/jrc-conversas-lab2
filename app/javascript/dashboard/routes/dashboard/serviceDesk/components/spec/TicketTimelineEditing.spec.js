@@ -85,9 +85,10 @@ const originalRevokeUrl = Object.getOwnPropertyDescriptor(
 );
 let createUrl;
 let revokeUrl;
-const mountTimeline = (props = {}) => {
+const mountTimeline = (props = {}, slots = {}) => {
   const wrapper = mount(TicketTimeline, {
     props: { ticket, view: 'notes', ...props },
+    slots,
     global: {
       stubs: {
         ServiceDeskDialog: {
@@ -176,6 +177,35 @@ afterEach(() => {
 });
 
 describe('ticket timeline audience and history controls', () => {
+  it('puts the contact actions above conversation history and leaves ticket updates below it', async () => {
+    mocks.timeline.mockResolvedValue(
+      timeline([
+        row('message', '43', {
+          body: 'Existing incoming message',
+          visibility: 'customer',
+        }),
+      ])
+    );
+    const wrapper = mountTimeline(
+      { view: 'conversations' },
+      {
+        'conversation-actions': '<button type="button" data-open>Open</button>',
+        updates: '<details data-ticket-updates />',
+      }
+    );
+    await flushPromises();
+
+    const actions = wrapper.get('[data-open]').element;
+    const history = wrapper.get('article').element;
+    const updates = wrapper.get('[data-ticket-updates]').element;
+    expect(actions.compareDocumentPosition(history)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING
+    );
+    expect(history.compareDocumentPosition(updates)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING
+    );
+  });
+
   it('opens an authorized WhatsApp conversation even before its messages load', async () => {
     mocks.timeline.mockResolvedValue({ data: timeline([]) });
     const wrapper = mountTimeline({

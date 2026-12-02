@@ -7,18 +7,29 @@ import TicketCockpit from '../TicketCockpit.vue';
 const mocks = vi.hoisted(() => ({
   checkPermissions: vi.fn(),
   dispatch: vi.fn(),
+  lookup: vi.fn(),
+  push: vi.fn(),
   read: vi.fn(),
 }));
-vi.mock('vue-router', () => ({ useRouter: () => ({}) }));
+vi.mock('vue-router', () => ({ useRouter: () => ({ push: mocks.push }) }));
 vi.mock('dashboard/composables/usePolicy', () => ({
   usePolicy: () => ({ checkPermissions: mocks.checkPermissions }),
 }));
+vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
 vi.mock('dashboard/api/serviceDeskCockpit', () => ({
   default: { read: mocks.read },
 }));
 vi.mock('dashboard/composables/store', () => ({
   useStore: () => ({ dispatch: mocks.dispatch }),
+  useMapGetter: () => ({ value: [] }),
 }));
+vi.mock(
+  'dashboard/components-next/NewConversation/helpers/composeConversationHelper',
+  async importOriginal => ({
+    ...(await importOriginal()),
+    fetchContactableInboxes: mocks.lookup,
+  })
+);
 vi.mock('../../helpers/cockpitContract', () => ({
   decodeCockpit: payload => payload,
 }));
@@ -28,17 +39,6 @@ vi.mock('../../composables/useServiceDesk', () => ({
   }),
 }));
 
-const composer = {
-  name: 'ComposeConversation',
-  props: [
-    'contactId',
-    'inlineContact',
-    'inboxFilter',
-    'linkedConversation',
-    'submitHandler',
-  ],
-  template: '<textarea data-native-composer />',
-};
 const link = {
   id: '44',
   display_id: '17',
@@ -48,9 +48,9 @@ const link = {
 };
 const timeline = {
   name: 'TicketTimeline',
-  props: ['conversations', 'sentConversation', 'revision'],
+  props: ['conversations', 'revision'],
   template:
-    '<section data-conversations><slot name="composer" :conversation="{ conversationId: \'44\' }" /></section>',
+    '<section><slot name="conversation-actions" :conversation="{ conversationId: \'44\' }" /></section>',
 };
 const requester = {
   id: '12',
@@ -58,22 +58,26 @@ const requester = {
   email: 'test@example.com',
   phone_number: '+5511999999999',
 };
-const render = contact =>
+const render = (contact = requester) =>
   shallowMount(TicketCockpit, {
     props: {
       mode: 'communication',
       ticket: {
         id: '21',
         account_id: '1',
+        title: 'Ticket\n  subject',
         permissions: { view_conversations: true, link_conversation: true },
         requester: contact,
       },
     },
     global: {
       stubs: {
-        TicketConversationComposer: false,
-        ComposeConversation: composer,
+        TicketConversationActions: false,
         TicketTimeline: timeline,
+        Button: {
+          props: ['label', 'disabled'],
+          template: '<button :disabled="disabled">{{ label }}</button>',
+        },
       },
     },
   });
@@ -82,10 +86,17 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.checkPermissions.mockReturnValue(true);
   mocks.read.mockResolvedValue({ conversations: [link] });
+  mocks.lookup.mockResolvedValue([
+    { id: 31, channelType: 'Channel::Email' },
+    { id: 32, channelType: 'Channel::Email' },
+    { id: 33, channelType: 'Channel::Whatsapp' },
+    { id: 34, channelType: 'Channel::WebWidget' },
+  ]);
+  mocks.dispatch.mockResolvedValue({ id: 17, account_id: 1 });
 });
 
-it('updates a linked incoming conversation in place and leaves the editor visible if refresh fails', async () => {
-  const wrapper = render(requester);
+it('updates a linked incoming conversation and keeps the actions available if a refresh fails', async () => {
+  const wrapper = render();
   await flushPromises();
   const incoming = (accountId, displayId) =>
     emitter.emit(BUS_EVENTS.INCOMING_MESSAGE, { accountId, displayId });
@@ -99,63 +110,57 @@ it('updates a linked incoming conversation in place and leaves the editor visibl
   mocks.read.mockRejectedValueOnce(new Error('Temporary network error'));
   incoming(1, 17);
   await flushPromises();
-  expect(wrapper.get('[data-native-composer]').exists()).toBe(true);
+  expect(wrapper.findAll('button')).toHaveLength(2);
   expect(wrapper.getComponent(timeline).props('revision')).toBe(1);
   wrapper.unmount();
 });
 
-it('renders the native composer inside the timeline and only offers customer channels', async () => {
-  const wrapper = render(requester);
+it('shows only channel actions and opens the linked email for the requester without a message', async () => {
+  const wrapper = render();
   await flushPromises();
-  const existing = wrapper.getComponent(composer);
-  expect(existing.props('contactId')).toBe('12');
-  expect(existing.props('inlineContact')).toEqual(requester);
+  expect(mocks.lookup).toHaveBeenCalledExactlyOnceWith(requester.id);
   expect(
-    wrapper.get('[data-conversations] [data-native-composer]').exists()
-  ).toBe(true);
-  expect(wrapper.find('dialog').exists()).toBe(false);
-  const filter = existing.props('inboxFilter');
-  expect(filter({ channel_type: 'Channel::Whatsapp' })).toBe(true);
-  expect(filter({ channel_type: 'Channel::Email' })).toBe(true);
-  expect(filter({ channel_type: 'Channel::WebWidget' })).toBe(false);
-  await wrapper.setProps({
-    ticket: { ...wrapper.props('ticket'), requester: null },
+    wrapper.find('textarea, [contenteditable], [role="dialog"]').exists()
+  ).toBe(false);
+  expect(mocks.dispatch).not.toHaveBeenCalled();
+
+  await wrapper.findAll('button')[1].trigger('click');
+  await flushPromises();
+  expect(mocks.dispatch).toHaveBeenCalledExactlyOnceWith(
+    'contactConversations/create',
+    {
+      params: {
+        contactId: '12',
+        inboxId: 32,
+        serviceDeskTicketId: '21',
+        serviceDeskConversationId: '44',
+        serviceDeskOpen: true,
+        mailSubject: 'Ticket subject',
+      },
+    }
+  );
+  expect(mocks.push).toHaveBeenCalledExactlyOnceWith({
+    name: 'inbox_conversation',
+    params: { accountId: '1', conversation_id: 17 },
   });
-  expect(wrapper.findComponent(composer).exists()).toBe(false);
   wrapper.unmount();
 });
 
-it('submits to the selected linked inbox and reloads the history in the same panel', async () => {
-  const wrapper = render(requester);
+it('opens WhatsApp for a requester without email and never opens an inbox after permission loss', async () => {
+  const wrapper = render({ ...requester, email: '' });
   await flushPromises();
-  const native = wrapper.getComponent(composer);
-  expect(native.props('linkedConversation')).toEqual(link);
-  const payload = { inboxId: 32, contactId: 12, message: { content: 'Hello' } };
-  mocks.dispatch.mockResolvedValue({ id: 17 });
-  const result = await native.props('submitHandler')({
-    payload,
-    isFromWhatsApp: false,
-  });
+  expect(wrapper.findAll('button')).toHaveLength(1);
+  await wrapper.get('button').trigger('click');
+  await flushPromises();
   expect(mocks.dispatch).toHaveBeenCalledWith('contactConversations/create', {
-    params: {
-      ...payload,
-      serviceDeskTicketId: '21',
-      serviceDeskConversationId: '44',
-    },
-    isFromWhatsApp: false,
+    params: expect.objectContaining({ inboxId: 33, serviceDeskOpen: true }),
   });
-  native.vm.$emit('submitted', result);
-  await flushPromises();
-  expect(wrapper.getComponent(timeline).props('sentConversation')).toEqual({
-    id: '44',
-  });
-  expect(wrapper.getComponent(timeline).props('revision')).toBe(1);
   await wrapper.setProps({
     ticket: {
       ...wrapper.props('ticket'),
-      permissions: { view_conversations: true, link_conversation: false },
+      permissions: { view_conversations: true },
     },
   });
-  expect(wrapper.findComponent(composer).exists()).toBe(false);
+  expect(wrapper.find('button').exists()).toBe(false);
   wrapper.unmount();
 });

@@ -5,18 +5,26 @@ class JrcServiceDesk::ConversationReplyService < JrcServiceDesk::BaseService
     with_ticket(identifier!(ticket_id), :link_conversation?) do |ticket|
       authorize!(ticket, :view_conversations?)
       validate_destination!(ticket, inbox, contact)
-      validate_address!(inbox, contact)
-      message = params.permit(message: [:content, :cc_emails, :bcc_emails, { attachments: [], template_params: {} }]).require(:message)
-      conversation = linked_conversation(ticket, inbox, params[:service_desk_conversation_id]) || build_conversation(contact, inbox, params)
+      channel = validate_address!(inbox, contact)
+      message = reply_message(params)
+      conversation = linked_conversation(ticket, inbox, params[:service_desk_conversation_id])
+      conversation ||= open_whatsapp_conversation(contact, inbox) if channel == 'whatsapp' && !message
+      conversation ||= build_conversation(contact, inbox, params)
       authorize!(conversation, :show?)
-      ensure_reply_allowed!(conversation, message)
+      ensure_reply_allowed!(conversation, message) if message
       JrcServiceDesk::LinkConversationService.new(user_context: context.to_h).call(ticket_id: ticket.id, conversation_id: conversation.id)
-      Messages::MessageBuilder.new(context.user, conversation, message).perform
+      Messages::MessageBuilder.new(context.user, conversation, message).perform if message
       conversation
     end
   end
 
   private
+
+  def reply_message(params)
+    return if params[:service_desk_open].to_s == 'true'
+
+    params.permit(message: [:content, :cc_emails, :bcc_emails, { attachments: [], template_params: {} }]).require(:message)
+  end
 
   def identifier!(value)
     JrcServiceDesk::Input.id(value)
@@ -41,7 +49,7 @@ class JrcServiceDesk::ConversationReplyService < JrcServiceDesk::BaseService
     raise Pundit::NotAuthorizedError unless channel
 
     address = channel == 'email' ? contact.email : contact.phone_number
-    return if address.present? && JrcServiceDesk::RequesterContactDetails.notification_recipient(contact, channel)
+    return channel if address.present? && JrcServiceDesk::RequesterContactDetails.notification_recipient(contact, channel)
 
     raise ActionController::ParameterMissing, 'requester channel address'
   end
@@ -51,6 +59,13 @@ class JrcServiceDesk::ConversationReplyService < JrcServiceDesk::BaseService
 
     inbox.contact_inboxes.where(contact: contact).last ||
       ContactInboxBuilder.new(contact: contact, inbox: inbox, source_id: nil).perform
+  end
+
+  def open_whatsapp_conversation(contact, inbox)
+    contact.conversations.where(account_id: context.account.id, inbox_id: inbox.id)
+           .where.not(status: :resolved).order(last_activity_at: :desc, id: :desc).find do |conversation|
+      Pundit.policy!(context.to_h, conversation).show?
+    end
   end
 
   def linked_conversation(ticket, inbox, explicit_id)
