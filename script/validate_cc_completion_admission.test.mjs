@@ -82,7 +82,8 @@ test('preserves the original forward timestamp barrier', () => {
 
 test('the committed-diff CLI uses the complete outer verifier and makes no native acceptance claim', () => {
   const source = read('script/validate_cc_access_migration.mjs').toString('utf8');
-  assert.match(source, /const result = verifyRecordingShareMigrations\(changes, readFileSync, schema\)/);
+  assert.match(source, /const result = verifyEndingNotificationMigrations\(changes, readFileSync, schema\)/);
+  assert.match(source, /endingNotificationPins.migration, verifyRecordingShareMigrations/);
   assert.match(source, /static_only: true, native_schema_or_execution_accepted: false/);
 });
 

@@ -251,5 +251,17 @@
     "Bash_syntax": "passed with Git Bash -n; no helper execution",
     "artifacts": "none; required upload failed because no test files existed yet; sanitized GitHub job log preserved",
     "new_native_acceptance": false
+  },
+  "migration_gate_follow_up": {
+    "run": 46881010146,
+    "sha": "1751aad638c66d435b443baa43c64eda07c59bb4",
+    "cause": "CLI source contract test still expected old outer M26 after additive M27 integration",
+    "correction": "Require M27 outer CLI plus explicit delegation to unchanged M26 chain; retain static-only/no-native-acceptance assertion",
+    "focused_static_test": {
+      "executed": 1,
+      "passed": 1,
+      "failed": 0
+    },
+    "native_acceptance": false
   }
 }
