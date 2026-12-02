@@ -46,13 +46,15 @@ class JrcContactCenter::RecordingActionTimeline
   def public_source
     return reviews if @source == 'reviews'
     return automations if @source == 'automations'
-    if @source == 'notifications'
-      return JrcContactCenter::RecordingNotificationTimeline.new(account: @account, member: @member, record: @record,
-                                                               call: @call, page: @page).call
-    end
+    return notifications if @source == 'notifications'
 
     JrcContactCenter::RecordingActionTimelineEvents.new(account: @account, member: @member, record: @record, call: @call,
                                                         page: @page).call(@source)
+  end
+
+  def notifications
+    JrcContactCenter::RecordingNotificationTimeline.new(account: @account, member: @member, record: @record,
+                                                        call: @call, page: @page).call
   end
 
   def analysis(snapshot)
