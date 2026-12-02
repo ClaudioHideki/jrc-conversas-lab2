@@ -192,7 +192,10 @@ RSpec.describe 'Current authorized native ending notification inbox', type: :req
     it 'removes private target notification events from both counts and rows after current native access is withdrawn' do
       notice
       expect(notification_history.call.fetch(:meta).fetch(:total)).to eq(1)
+      JrcContactCenter::QueueMembership.create!(account: account, queue: queue, account_user: member, active: true, role: 'agent', priority: 1)
       member.update!(role: :agent, jrc_projects_enabled: false)
+      access = JrcContactCenter::AccessScope.new(user_context: { account: account, account_user: member, user: actor })
+      expect(access.call_sessions.find(source_call.id)).to eq(source_call)
       result = notification_history.call
       expect(result.fetch(:items)).to be_empty
       expect(result.fetch(:meta)).to eq(page: 1, per_page: 20, total: 0, pages: 0)
