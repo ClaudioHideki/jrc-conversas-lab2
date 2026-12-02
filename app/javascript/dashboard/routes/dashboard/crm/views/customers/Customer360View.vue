@@ -3,6 +3,7 @@
 import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import CrmContactActions from '../../components/shared/CrmContactActions.vue';
+import ProposalsIndex from '../proposals/ProposalsIndex.vue';
 import { useCommercialLabels } from '../../composables/useCommercialLabels';
 import { customersAPI } from 'dashboard/api/crm/commercialCycle';
 import { useAlert } from 'dashboard/composables';
@@ -15,6 +16,7 @@ const { openWithPrompt } = useJrcCopilot();
 const loading = ref(true);
 const data = ref(null);
 const activeTab = ref('overview');
+const proposalRequest = ref(null);
 const tabs = [
   ['overview', 'Visão Geral'], ['deals', 'Negócios'], ['proposals', 'Propostas'],
   ['orders', 'Pedidos'], ['contracts', 'Contratos'], ['timeline', 'Atividades'],
@@ -29,8 +31,8 @@ const money = cents => new Intl.NumberFormat('pt-BR', { style: 'currency', curre
 const dateTime = value => value ? new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(value)) : '—';
 const initials = computed(() => (profile.value.name || 'C').split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase());
 
-const load = async () => {
-  loading.value = true;
+const load = async (showLoading = true) => {
+  if (showLoading) loading.value = true;
   try {
     const { data: response } = await customersAPI.show(route.params.customerId);
     data.value = response;
@@ -41,9 +43,13 @@ const load = async () => {
   }
 };
 const newDeal = () => router.push({ name: 'crm_deals', params: { accountId: route.params.accountId }, query: { new: '1', contactId: profile.value.id } });
-const newProposal = () => router.push({ name: 'crm_proposals', params: { accountId: route.params.accountId }, query: { new: '1', contactId: profile.value.id } });
+const newProposal = () => {
+  proposalRequest.value = { contactId: profile.value.id };
+};
 const openDeal = id => router.push({ name: 'crm_deals', params: { accountId: route.params.accountId }, query: { dealId: id } });
-const openProposals = item => router.push({ name: 'crm_proposals', params: { accountId: route.params.accountId }, query: { proposalId: item.id } });
+const openProposals = item => {
+  proposalRequest.value = { proposalId: item.id };
+};
 
 onMounted(load);
 </script>
@@ -97,4 +103,10 @@ onMounted(load);
       <section v-else class="mt-4 rounded-2xl border border-n-weak bg-n-solid-2 p-4 shadow-sm"><h2 class="font-semibold">Timeline comercial</h2><div class="mt-4 space-y-4"><div v-for="item in data.timeline" :key="item.id" class="relative border-l-2 border-blue-100 pl-5"><span class="absolute -left-[7px] top-1 size-3 rounded-full bg-blue-500" /><strong class="text-sm">{{ item.title }}</strong><p class="text-xs text-n-slate-11">{{ item.deal?.title || 'Relacionamento' }} · {{ dateTime(item.created_at) }}</p><p v-if="item.description" class="mt-1 text-sm text-n-slate-11">{{ item.description }}</p></div><p v-if="!data.timeline?.length" class="text-sm text-n-slate-11">Ainda não há atividades comerciais registradas.</p></div></section>
     </template>
   </div>
+  <ProposalsIndex
+    v-if="proposalRequest"
+    :request="proposalRequest"
+    @close="proposalRequest = null"
+    @saved="load(false)"
+  />
 </template>

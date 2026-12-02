@@ -27,11 +27,14 @@ import CrmValueDisplay from '../../components/shared/CrmValueDisplay.vue';
 import CrmPageHeader from '../../components/shared/CrmPageHeader.vue';
 import CrmStatCard from '../../components/shared/CrmStatCard.vue';
 import ProposalRecipientDelivery from './ProposalRecipientDelivery.vue';
+import ProposalFlowTabs from './ProposalFlowTabs.vue';
 import CommercialGratuityFields from './CommercialGratuityFields.vue';
 import { formatCrmDate } from '../../utils/dateTime';
 import { crmControlClasses } from '../../crmControlClasses';
 import { moneyCents, centsInput } from '../../utils/moneyCents';
 
+const props = defineProps({ request: { type: Object, default: null } });
+const emit = defineEmits(['close', 'saved']);
 const store = useStore();
 const route = useRoute();
 const router = useRouter();
@@ -87,14 +90,16 @@ const operatingUnits = ref([]);
 const businessUnitId = ref(null);
 const showForm = ref(false);
 const creationBody = ref(null);
+const creationDialog = ref(null);
+watch(
+  showForm,
+  visible => {
+    if (visible) creationDialog.value?.showModal?.();
+  },
+  { flush: 'post' }
+);
 const openingCreation = ref(false);
 const creationSection = ref('client');
-const creationSections = [
-  ['client', 'CLIENT', 'i-lucide-user-round'],
-  ['items', 'ITEMS', 'i-lucide-layers-3'],
-  ['terms', 'TERMS', 'i-lucide-file-text'],
-  ['delivery', 'DELIVERY', 'i-lucide-send'],
-];
 const goToCreationSection = key => {
   creationSection.value = key;
   if (creationBody.value) creationBody.value.scrollTop = 0;
@@ -121,6 +126,8 @@ const draftItemsTotal = computed(() =>
 const saving = ref(false);
 const selectedProposal = ref(null);
 const editingProposal = ref(false);
+const editSection = ref('client');
+const detailBody = ref(null);
 const proposalDialog = ref(null);
 const reviewingDelivery = ref(false);
 const deliveryHeading = ref(null);
@@ -136,8 +143,19 @@ const openDeliveryReview = async () => {
   deliveryHeading.value?.focus();
 };
 const closeDeliveryReview = () => {
+  if (editingProposal.value) editSection.value = 'client';
   reviewingDelivery.value = false;
   closePdfPreview();
+};
+const goToEditSection = key => {
+  if (key === 'delivery') {
+    editSection.value = key;
+    openDeliveryReview();
+    return;
+  }
+  if (reviewingDelivery.value) closeDeliveryReview();
+  editSection.value = key;
+  if (detailBody.value) detailBody.value.scrollTop = 0;
 };
 watch(
   () => Boolean(selectedProposal.value),
@@ -196,8 +214,10 @@ const proposalForm = reactive({
 });
 const initialProposalForm = { ...proposalForm };
 const requestedDealId = computed(() => {
-  const id = route.query.dealId;
-  return route.query.new === '1' &&
+  const id = props.request
+    ? String(props.request.dealId ?? '')
+    : route.query.dealId;
+  return (props.request || route.query.new === '1') &&
     typeof id === 'string' &&
     /^[1-9]\d*$/.test(id)
     ? id
@@ -364,6 +384,7 @@ const proposalProgress = computed(() => {
 
 const { segmentParams, watchSegment } = useCustomerSegmentFilter();
 const refresh = async () => {
+  if (props.request) return;
   const authority = identity.value;
   listGeneration += 1;
   const generation = listGeneration;
@@ -429,7 +450,7 @@ function resetEditing() {
   itemUpdateFailed.value = false;
 }
 
-function closeProposal() {
+function closeProposal(notify = true) {
   closePdfPreview();
   reviewingDelivery.value = false;
   if (selectedProposal.value && hasUnsavedChanges.value) detailDraft.flush();
@@ -440,6 +461,7 @@ function closeProposal() {
   selectedProposal.value = null;
   resetEditing();
   dialog?.close();
+  if (notify && props.request) emit('close');
 }
 
 const loadProducts = async () => {
@@ -452,7 +474,7 @@ const loadProducts = async () => {
 
 const openForm = async () => {
   if (openingCreation.value || showForm.value) return;
-  if (selectedProposal.value) closeProposal();
+  if (selectedProposal.value) closeProposal(false);
   viewGeneration += 1;
   const context = captureContext();
   const pinnedDeal = requestedDealId.value;
@@ -463,7 +485,9 @@ const openForm = async () => {
       ? await dealsAPI.show(pinnedDeal)
       : await dealsAPI.list({ status: 'open' });
     if (!currentContext(context)) return;
-    const selectedContactId = route.query.contactId;
+    const selectedContactId = props.request
+      ? String(props.request.contactId ?? '')
+      : route.query.contactId;
     let eligible = pinnedDeal ? [data] : data;
     if (
       !pinnedDeal &&
@@ -486,6 +510,14 @@ const openForm = async () => {
       dealId.value = deals.value[0]?.id || '';
     } else if (!restored) {
       dealId.value = deals.value.length === 1 ? deals.value[0].id : '';
+      if (
+        props.request?.contactId &&
+        hasCustomerMaster.value &&
+        !dealId.value
+      ) {
+        origin.value = 'customer';
+        contactId.value = props.request.contactId;
+      }
     }
     loadError = 'CRM.PROPOSAL_LAYOUT.OPTIONS_LOAD_ERROR';
     if (proposalsAPI.creationOptions) {
@@ -500,7 +532,10 @@ const openForm = async () => {
     creationSection.value = pinnedDeal ? 'items' : 'client';
     showForm.value = true;
   } catch {
-    if (currentContext(context)) useAlert(t(loadError));
+    if (currentContext(context)) {
+      useAlert(t(loadError));
+      if (props.request) emit('close');
+    }
   } finally {
     if (currentContext(context)) openingCreation.value = false;
   }
@@ -543,6 +578,7 @@ const hydrateProposalForm = data => {
 
 const openProposal = async (proposal, { edit = false } = {}) => {
   editingProposal.value = edit;
+  editSection.value = 'client';
   closePdfPreview();
   reviewingDelivery.value = false;
   detailDraft.flush();
@@ -564,6 +600,7 @@ const openProposal = async (proposal, { edit = false } = {}) => {
     if (String(data.id) !== String(proposal.id))
       throw new Error('Proposal detail identity mismatch');
     selectedProposal.value = data;
+    if (data.locked) editingProposal.value = false;
     hydrateProposalForm(data);
     if (!data.locked) {
       detailDraft.open();
@@ -664,8 +701,10 @@ const createProposal = async event => {
     const { data } = await proposalsAPI.create(payload);
     if (!currentContext(context) || !creationDraft.complete(savingDraftKey))
       return;
+    creationDialog.value?.close();
     showForm.value = false;
     dealId.value = '';
+    emit('saved');
     await refresh();
     if (!currentContext(context)) return;
     if (!(await openProposal(data))) return;
@@ -818,6 +857,27 @@ const persistCommercialData = async (showSuccess = true) => {
 };
 
 const saveCommercialData = () => persistCommercialData(true);
+const saveEditedProposal = async review => {
+  if (!proposalForm.title.trim()) {
+    goToEditSection('client');
+    await nextTick();
+    detailBody.value?.querySelector('form')?.reportValidity();
+    return;
+  }
+  if (hasPendingItem.value || itemUpdateFailed.value) {
+    goToEditSection('items');
+    useAlert(
+      t(
+        hasPendingItem.value
+          ? 'CRM.PROPOSAL_LAYOUT.PENDING_ITEM'
+          : 'CRM.PROPOSAL_PDF.UNSAVED'
+      )
+    );
+    return;
+  }
+  if (!(await saveCommercialData())) return;
+  if (review) goToEditSection('delivery');
+};
 
 const selectProduct = () => {
   const product = products.value.find(
@@ -1209,14 +1269,23 @@ const previewFromRow = async proposal => {
 const closeCreationForm = () => {
   if (saving.value || showContactForm.value) return;
   viewGeneration += 1;
+  const dialog = creationDialog.value;
   showForm.value = false;
   resetWorking();
+  dialog?.close();
+  if (props.request) emit('close');
 };
 
 onMounted(async () => {
   const context = captureContext();
   await Promise.all([refresh(), store.dispatch('agents/get')]);
   if (!currentContext(context)) return;
+  if (props.request) {
+    if (props.request.proposalId)
+      await openProposal({ id: props.request.proposalId });
+    else await openForm();
+    return;
+  }
   const { proposalId } = route.query;
   if (typeof proposalId === 'string' && /^\d+$/.test(proposalId)) {
     await openProposal({ id: proposalId });
@@ -1225,7 +1294,8 @@ onMounted(async () => {
   }
 });
 const clearAuthorityView = () => {
-  closeProposal();
+  closeProposal(false);
+  creationDialog.value?.close();
   showForm.value = false;
   showContactForm.value = false;
   openingCreation.value = false;
@@ -1246,6 +1316,7 @@ watch(
   identity,
   () => {
     clearAuthorityView();
+    if (props.request) emit('close');
     return refresh();
   },
   { flush: 'sync' }
@@ -1260,9 +1331,14 @@ onBeforeUnmount(() => {
 
 <template>
   <div
-    class="relative flex h-full flex-col gap-5 overflow-auto bg-n-surface-1 p-4 sm:p-6"
+    :class="
+      request
+        ? 'contents'
+        : 'relative flex h-full flex-col gap-5 overflow-auto bg-n-surface-1 p-4 sm:p-6'
+    "
   >
     <CrmPageHeader
+      v-if="!request"
       eyebrow="Documentos comerciais"
       title="Propostas"
       description="Crie, acompanhe e envie propostas vinculadas aos negócios."
@@ -1281,7 +1357,7 @@ onBeforeUnmount(() => {
       </template>
     </CrmPageHeader>
 
-    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div v-if="!request" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
       <CrmStatCard
         v-for="item in proposalStats"
         :key="item.label"
@@ -1294,6 +1370,7 @@ onBeforeUnmount(() => {
     </div>
 
     <div
+      v-if="!request"
       class="min-h-[360px] flex-1 overflow-auto rounded-2xl border border-n-weak bg-n-solid-2 shadow-sm"
     >
       <table class="min-w-full divide-y divide-n-weak text-sm">
@@ -1434,18 +1511,17 @@ onBeforeUnmount(() => {
     </div>
 
     <Teleport to="body">
-      <div
+      <dialog
         v-if="showForm"
+        ref="creationDialog"
         :class="crmControlClasses"
-        class="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/55 p-3 sm:p-6"
+        class="fixed inset-0 m-auto w-[calc(100%-1.5rem)] max-w-6xl overflow-visible rounded-2xl border border-n-blue-5 bg-n-solid-2 p-0 shadow-2xl backdrop:bg-slate-950/55 sm:w-[calc(100%-3rem)]"
+        aria-labelledby="new-proposal-title"
         @click.self="closeCreationForm"
-        @keydown.esc="closeCreationForm"
+        @cancel.self.prevent="closeCreationForm"
       >
         <form
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="new-proposal-title"
-          class="flex h-[min(42rem,calc(100dvh_-_3rem))] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-n-blue-5 bg-n-solid-2 shadow-2xl"
+          class="flex h-[min(42rem,calc(100dvh_-_3rem))] w-full flex-col overflow-hidden rounded-2xl"
           @invalid.capture="goToCreationSection('client')"
           @submit.prevent="createProposal"
         >
@@ -1487,27 +1563,11 @@ onBeforeUnmount(() => {
               <i class="i-lucide-x size-5" aria-hidden="true" />
             </button>
           </header>
-          <nav
-            class="flex shrink-0 gap-2 overflow-x-auto border-b border-n-weak px-3 pt-2 sm:px-5"
-            :aria-label="t('CRM.PROPOSAL_LAYOUT.TITLE')"
-          >
-            <button
-              v-for="[key, label, icon] in creationSections"
-              :key="key"
-              type="button"
-              :aria-current="creationSection === key ? 'location' : undefined"
-              class="inline-flex shrink-0 items-center gap-2 rounded-t-lg border-b-2 px-3 py-2 text-sm font-semibold"
-              :class="
-                creationSection === key
-                  ? 'border-n-brand bg-n-blue-3 text-n-blue-11'
-                  : 'border-transparent text-n-slate-11'
-              "
-              @click="goToCreationSection(key)"
-            >
-              <i :class="icon" class="size-4" aria-hidden="true" />
-              {{ t('CRM.PROPOSAL_LAYOUT.' + label) }}
-            </button>
-          </nav>
+          <ProposalFlowTabs
+            :section="creationSection"
+            :label="t('CRM.PROPOSAL_LAYOUT.TITLE')"
+            @select="goToCreationSection"
+          />
           <div
             ref="creationBody"
             class="min-h-0 flex-1 overflow-y-auto p-4 sm:px-6"
@@ -1520,7 +1580,7 @@ onBeforeUnmount(() => {
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <h4 class="font-bold">{{ t('CRM.PROPOSAL_LAYOUT.CLIENT') }}</h4>
                 <button
-                  v-if="requestedDealId"
+                  v-if="requestedDealId && !request"
                   type="button"
                   :disabled="saving"
                   class="inline-flex items-center gap-2 text-sm font-semibold text-n-blue-11 hover:underline"
@@ -2011,7 +2071,7 @@ onBeforeUnmount(() => {
             </button>
           </footer>
         </form>
-      </div>
+      </dialog>
     </Teleport>
 
     <dialog
@@ -2025,8 +2085,8 @@ onBeforeUnmount(() => {
           ? 'h-[min(42rem,calc(100dvh_-_3rem))] max-w-6xl'
           : 'h-[calc(100dvh-1rem)] max-w-[90rem] sm:h-[calc(100dvh-3rem)]'
       "
-      @click.self="closeProposal"
-      @cancel.self.prevent="closeProposal"
+      @click.self="closeProposal()"
+      @cancel.self.prevent="closeProposal()"
       @close.self="selectedProposal && closeProposal()"
     >
       <aside class="flex h-full w-full flex-col overflow-hidden bg-n-surface-1">
@@ -2174,6 +2234,12 @@ onBeforeUnmount(() => {
           </div>
         </div>
 
+        <ProposalFlowTabs
+          v-if="editingProposal && !loadingDetails"
+          :section="editSection"
+          :label="t('CRM.PROPOSAL_LAYOUT.EDIT')"
+          @select="goToEditSection"
+        />
         <p
           v-if="hasUnsavedChanges || hasPendingItem || itemUpdateFailed"
           role="status"
@@ -2344,8 +2410,12 @@ onBeforeUnmount(() => {
         </div>
         <div
           v-else
+          ref="detailBody"
           class="grid min-h-0 flex-1 content-start gap-5 overflow-auto p-5"
-          :class="{ 'xl:grid-cols-[minmax(0,1fr)_340px]': !editingProposal }"
+          :class="{
+            'xl:grid-cols-[minmax(0,1fr)_340px]':
+              !editingProposal || editSection === 'items',
+          }"
         >
           <div
             v-if="!editingProposal"
@@ -2412,8 +2482,14 @@ onBeforeUnmount(() => {
           </div>
 
           <form
-            class="rounded-2xl border border-n-weak bg-n-solid-2 p-5 shadow-sm xl:col-start-1 xl:row-start-2"
-            @submit.prevent="saveCommercialData"
+            v-show="
+              !editingProposal || ['client', 'terms'].includes(editSection)
+            "
+            class="rounded-2xl border border-n-weak bg-n-solid-2 p-5 shadow-sm"
+            :class="{ 'xl:col-start-1 xl:row-start-2': !editingProposal }"
+            @submit.prevent="
+              editingProposal ? saveEditedProposal(false) : saveCommercialData()
+            "
           >
             <section
               v-if="
@@ -2450,7 +2526,15 @@ onBeforeUnmount(() => {
             <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h4 class="font-bold text-n-slate-12">
-                  Conteúdo e condições comerciais
+                  {{
+                    editingProposal
+                      ? t(
+                          editSection === 'client'
+                            ? 'CRM.PROPOSAL_LAYOUT.CLIENT'
+                            : 'CRM.PROPOSAL_LAYOUT.TERMS'
+                        )
+                      : 'Conteúdo e condições comerciais'
+                  }}
                 </h4>
                 <p class="text-xs text-n-slate-10">
                   Dados usados na visualização, no PDF, no envio e no aceite
@@ -2458,6 +2542,7 @@ onBeforeUnmount(() => {
                 </p>
               </div>
               <button
+                v-if="!editingProposal"
                 :disabled="saving || loadingDetails || selectedProposal.locked"
                 class="rounded-lg bg-n-brand px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
               >
@@ -2478,8 +2563,14 @@ onBeforeUnmount(() => {
               :disabled="selectedProposal.locked || itemSaving"
               class="space-y-6 disabled:opacity-70"
             >
-              <section>
-                <h5 class="mb-3 text-sm font-bold text-n-slate-12">
+              <section v-show="!editingProposal || editSection === 'client'">
+                <p v-if="editingProposal" class="mb-3 text-sm text-n-slate-11">
+                  {{
+                    selectedProposal.deal?.title ||
+                    selectedProposal.customer?.name
+                  }}
+                </p>
+                <h5 v-else class="mb-3 text-sm font-bold text-n-slate-12">
                   Identificação e conteúdo
                 </h5>
                 <div class="grid gap-4 md:grid-cols-2">
@@ -2535,6 +2626,10 @@ onBeforeUnmount(() => {
                       class="mt-1 w-full rounded-lg border border-n-weak px-3 py-2"
                     />
                   </label>
+                </div>
+              </section>
+              <section v-show="!editingProposal || editSection === 'terms'">
+                <div class="grid gap-4 md:grid-cols-2">
                   <label
                     class="flex items-center justify-between gap-3 rounded-xl border border-n-weak bg-n-alpha-2 p-3 text-sm font-medium text-n-slate-11 md:col-span-2"
                   >
@@ -2731,7 +2826,10 @@ onBeforeUnmount(() => {
                 </div>
               </section>
 
-              <section class="border-t border-n-weak pt-5">
+              <section
+                v-show="!editingProposal || editSection === 'terms'"
+                class="border-t border-n-weak pt-5"
+              >
                 <h5 class="mb-3 text-sm font-bold text-n-slate-12">
                   Empresa emissora e faturamento
                 </h5>
@@ -2877,10 +2975,18 @@ onBeforeUnmount(() => {
           </form>
 
           <div
-            class="rounded-2xl border border-n-weak bg-n-solid-2 p-5 shadow-sm xl:col-start-1 xl:row-start-3"
+            v-show="!editingProposal || editSection === 'items'"
+            class="rounded-2xl border border-n-weak bg-n-solid-2 p-5 shadow-sm"
+            :class="{ 'xl:col-start-1 xl:row-start-3': !editingProposal }"
           >
             <div class="mb-4">
-              <h4 class="font-bold text-n-slate-12">Produtos e descontos</h4>
+              <h4 class="font-bold text-n-slate-12">
+                {{
+                  editingProposal
+                    ? t('CRM.PROPOSAL_LAYOUT.ITEMS')
+                    : 'Produtos e descontos'
+                }}
+              </h4>
               <p class="text-xs text-n-slate-10">
                 Os produtos do negócio entram automaticamente; você pode ajustar
                 quantidade, preço e desconto antes do envio.
@@ -3092,6 +3198,35 @@ onBeforeUnmount(() => {
           </div>
 
           <div
+            v-if="editingProposal && editSection === 'items'"
+            class="self-start overflow-hidden rounded-xl border border-n-weak bg-n-solid-2"
+          >
+            <h4
+              class="border-b border-n-blue-5 bg-n-blue-3 px-4 py-3 font-bold"
+            >
+              {{ t('CRM.PROPOSAL_LAYOUT.SUMMARY') }}
+            </h4>
+            <div class="space-y-3 p-4 text-sm">
+              <div
+                class="flex items-center justify-between gap-2 rounded-lg bg-n-teal-3 p-3 font-semibold text-n-teal-11"
+              >
+                <span>{{ t('CRM.PROPOSAL_LAYOUT.FIRST_MONTH_TOTAL') }}</span>
+                <CrmValueDisplay
+                  :cents="selectedProposal.total_first_month_cents"
+                />
+              </div>
+              <label class="block text-xs font-medium">
+                {{ t('CRM.PROPOSAL_LAYOUT.VALID_UNTIL') }}
+                <input
+                  v-model="proposalForm.valid_until"
+                  type="date"
+                  class="mt-1 w-full rounded-lg border border-n-weak bg-n-solid-1 p-2"
+                />
+              </label>
+            </div>
+          </div>
+
+          <div
             v-if="!editingProposal"
             class="rounded-2xl border border-n-weak bg-n-solid-2 p-5 shadow-sm xl:col-start-2 xl:row-start-2"
           >
@@ -3147,6 +3282,7 @@ onBeforeUnmount(() => {
           </div>
 
           <div
+            v-if="!editingProposal"
             class="rounded-2xl border border-n-weak bg-n-solid-2 p-5 shadow-sm xl:col-start-2 xl:row-start-3"
           >
             <div class="flex items-center justify-between gap-3">
@@ -3255,11 +3391,42 @@ onBeforeUnmount(() => {
             </div>
           </div>
         </div>
+        <footer
+          v-if="editingProposal && !loadingDetails"
+          class="flex shrink-0 flex-wrap justify-end gap-2 border-t border-n-blue-5 bg-n-solid-2 px-4 py-3 sm:px-6"
+        >
+          <button
+            type="button"
+            class="rounded-lg border border-n-weak px-4 py-2 text-sm"
+            :disabled="saving || itemSaving || Boolean(sendingChannel)"
+            @click="closeProposal()"
+          >
+            {{ t('CRM.CANCEL') }}
+          </button>
+          <button
+            type="button"
+            class="rounded-lg border border-n-blue-6 px-4 py-2 text-sm font-semibold text-n-blue-11 disabled:opacity-50"
+            :disabled="saving || itemSaving || Boolean(sendingChannel)"
+            @click="saveEditedProposal(false)"
+          >
+            {{ t('CRM.PROPOSAL_LAYOUT.SAVE_CHANGES') }}
+          </button>
+          <button
+            v-if="!reviewingDelivery"
+            type="button"
+            class="rounded-lg bg-n-brand px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+            :disabled="saving || itemSaving"
+            @click="saveEditedProposal(true)"
+          >
+            {{ t('CRM.PROPOSAL_LAYOUT.SAVE_AND_REVIEW') }}
+          </button>
+        </footer>
       </aside>
     </dialog>
   </div>
   <ContactCreateModal
     v-if="showForm && showContactForm"
+    :teleport-to="creationDialog"
     :company-id="companyId"
     @close="showContactForm = false"
     @created="

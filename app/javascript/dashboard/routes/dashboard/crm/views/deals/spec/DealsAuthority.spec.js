@@ -46,6 +46,7 @@ vi.mock('dashboard/api/crm', () => ({
     deleteProduct: vi.fn(),
   },
   activitiesAPI: { list: vi.fn() },
+  proposalsAPI: { list: vi.fn().mockResolvedValue({ data: [] }) },
   pipelinesAPI: { list: vi.fn() },
   stagesAPI: { list: vi.fn() },
   productsAPI: { list: vi.fn() },
@@ -166,11 +167,36 @@ const render = async (query = {}, props = {}) => {
         ContactPicker: true,
         ContactCreateModal: true,
         OperationsLinks: true,
+        ProposalsIndex: {
+          name: 'ProposalsIndex',
+          props: ['request'],
+          template: '<div />',
+        },
       },
     },
   });
   await flushPromises();
 };
+it('opens a proposal on top of the current deal and closes only the proposal', async () => {
+  await render({ dealId: '1' });
+  const workspace = wrapper.getComponent({ name: 'DealWorkspaceDialog' });
+  const createButton = workspace
+    .findAll('button')
+    .find(button => button.text() === 'Create proposal');
+  await createButton.trigger('click');
+  const proposalOverlay = wrapper.getComponent({ name: 'ProposalsIndex' });
+  expect(proposalOverlay.props('request')).toEqual({ dealId: 1 });
+  expect(navigation.router.push).not.toHaveBeenCalled();
+  proposalOverlay.vm.$emit('close');
+  await flushPromises();
+  expect(wrapper.findComponent({ name: 'ProposalsIndex' }).exists()).toBe(
+    false
+  );
+  expect(
+    wrapper.getComponent({ name: 'DealWorkspaceDialog' }).props('deal').id
+  ).toBe(1);
+});
+
 const openCreation = async () => {
   await wrapper
     .findAll('button')

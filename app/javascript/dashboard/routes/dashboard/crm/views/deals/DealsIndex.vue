@@ -45,6 +45,7 @@ import PaginationFooter from 'dashboard/components-next/pagination/PaginationFoo
 import { useCommercialLabels } from '../../composables/useCommercialLabels';
 import CrmValueDisplay from '../../components/shared/CrmValueDisplay.vue';
 import DealWorkspaceDialog from './DealWorkspaceDialog.vue';
+import ProposalsIndex from '../proposals/ProposalsIndex.vue';
 import DealsFunnelKanban from '../../components/kanban/DealsFunnelKanban.vue';
 import InitialActivityFields from '../../components/shared/InitialActivityFields.vue';
 
@@ -94,9 +95,6 @@ watchSegment(() => {
   return undefined;
 });
 const showForm = ref(props.creationOnly);
-watch(showForm, visible => {
-  if (props.creationOnly && !visible) emit('close');
-});
 const showContactForm = ref(false);
 const creationForm = ref(null);
 const creationTab = ref(0);
@@ -140,12 +138,18 @@ const navigateCreationTabs = event => {
   event.preventDefault();
   switchCreationTab(index);
 };
-const openProposal = id =>
-  router.push({
-    name: 'crm_proposals',
-    params: { accountId: route.params.accountId },
-    query: { new: '1', dealId: id },
-  });
+const proposalRequest = shallowRef(null);
+const proposalRevision = ref(0);
+watch(showForm, visible => {
+  if (props.creationOnly && !visible && !proposalRequest.value) emit('close');
+});
+const openProposal = request => {
+  proposalRequest.value = request;
+};
+const closeProposalOverlay = () => {
+  proposalRequest.value = null;
+  if (props.creationOnly) emit('close');
+};
 const saving = ref(false);
 const closeForm = () => {
   if (!saving.value && !showContactForm.value) showForm.value = false;
@@ -461,6 +465,7 @@ const itemsTotal = computed(() =>
 const centsFromInput = value => Math.round(Number(value || 0) * 100);
 const moneyInput = cents => (Number(cents || 0) / 100).toFixed(2);
 const closeDetails = () => {
+  proposalRequest.value = null;
   detailViewGeneration += 1;
   detailGeneration += 1;
   loadedDetailKey.value = '';
@@ -913,7 +918,8 @@ const save = async event => {
         query: { date: activityDate, view: 'day' },
       });
     } else if (destination === 'proposal') {
-      openProposal(data.id);
+      if (!props.creationOnly) loadDeals();
+      openProposal({ dealId: data.id });
     } else if (props.creationOnly) {
       router.push({
         name: 'crm_deals',
@@ -977,6 +983,7 @@ const initialize = async () => {
   }
 };
 watch(viewIdentity, () => {
+  if (proposalRequest.value) closeProposalOverlay();
   viewGeneration += 1;
   dealDraft.flush();
   showForm.value = false;
@@ -1859,7 +1866,8 @@ onMounted(() => {
         @close="closeDetails"
         @edit="toggleDetailsEdit"
         @refresh="refreshWorkspace"
-        @proposal="openProposal(selectedDeal.id)"
+        :proposal-revision="proposalRevision"
+        @proposal="openProposal"
         @conversation="openConversation(selectedDeal.conversation)"
       >
         <template #editor>
@@ -2114,6 +2122,12 @@ onMounted(() => {
           />
         </template>
       </DealWorkspaceDialog>
+      <ProposalsIndex
+        v-if="proposalRequest"
+        :request="proposalRequest"
+        @close="closeProposalOverlay"
+        @saved="proposalRevision += 1"
+      />
     </Teleport>
   </div>
   <ContactCreateModal

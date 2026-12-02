@@ -398,6 +398,8 @@
       "OUTCOMES": "Deal outcomes"
     },
     "PROPOSAL_LAYOUT": {
+      "FIRST_MONTH_TOTAL": "First-month total",
+      "SAVE_CHANGES": "Save changes",
       "EDIT": "Edit proposal",
       "OPTIONS_LOAD_ERROR": "Could not load the proposal options or product catalog. Try again.",
       "TITLE": "New proposal",

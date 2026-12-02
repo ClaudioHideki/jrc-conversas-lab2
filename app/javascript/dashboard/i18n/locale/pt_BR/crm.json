@@ -360,6 +360,8 @@
       "OUTCOMES": "Resultados do negócio"
     },
     "PROPOSAL_LAYOUT": {
+      "FIRST_MONTH_TOTAL": "Total no primeiro mês",
+      "SAVE_CHANGES": "Salvar alterações",
       "EDIT": "Editar proposta",
       "TITLE": "Nova proposta",
       "DELIVERY": "Revisão e envio",

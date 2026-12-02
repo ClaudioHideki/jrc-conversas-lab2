@@ -98,7 +98,6 @@ const canStartCustomerConversation = computed(
     session.state.status === 'ready' &&
     session.state.context?.account_id === props.ticket.account_id &&
     permissions.value.view_conversations &&
-    !!props.ticket.requester?.id &&
     checkPermissions([
       'administrator',
       'agent',
@@ -623,9 +622,9 @@ onBeforeUnmount(() => {
       >
         <ComposeConversation
           v-if="canStartCustomerConversation"
-          :key="`${ticket.account_id}:${ticket.id}:${ticket.requester.id}`"
+          :key="`${ticket.account_id}:${ticket.id}:${ticket.requester?.id || ''}`"
           ref="customerComposer"
-          :contact-id="ticket.requester.id"
+          :contact-id="ticket.requester?.id"
           :inbox-filter="customerInbox"
           :disabled="communicationDirty || communicationBusy"
           native-dialog
@@ -636,7 +635,10 @@ onBeforeUnmount(() => {
               variant="outline"
               :label="t('CRM.CONTACT_MASTER_360.NEW_CONVERSATION')"
               :disabled="communicationDirty || communicationBusy"
-              @click="customerComposer.selectContact(ticket.requester)"
+              @click="
+                ticket.requester?.id &&
+                  customerComposer.selectContact(ticket.requester)
+              "
             />
           </template>
         </ComposeConversation>

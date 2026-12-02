@@ -34,6 +34,7 @@ const props = defineProps({
   deal: { type: Object, required: true },
   editing: { type: Boolean, default: false },
   editingBusy: { type: Boolean, default: false },
+  proposalRevision: { type: Number, default: 0 },
 });
 const emit = defineEmits([
   'close',
@@ -277,12 +278,9 @@ const safeAttachmentUrl = value =>
   (/^https?:\/\//i.test(value) || /^\/(?!\/)/.test(value))
     ? value
     : '';
-const openProposal = proposal =>
-  router.push({
-    name: 'crm_proposals',
-    params: { accountId: accountId.value },
-    query: { proposalId: proposal.id },
-  });
+const openProposal = proposal => emit('proposal', { proposalId: proposal.id });
+const createProposal = () => emit('proposal', { dealId: props.deal.id });
+watch(() => props.proposalRevision, loadProposals);
 const beginSchedule = () => {
   isScheduling.value = !isScheduling.value;
   formError.value = '';
@@ -410,7 +408,7 @@ onBeforeUnmount(() => {
             v-if="deal.status === 'open'"
             type="button"
             :class="primary"
-            @click="emit('proposal')"
+            @click="createProposal"
           >
             <i class="i-lucide-plus size-4" />{{ label('CREATE_PROPOSAL') }}
           </button>
@@ -815,7 +813,7 @@ onBeforeUnmount(() => {
                 {{ label('NO_PROPOSALS') }}
               </p>
               <div v-if="deal.status === 'open'" class="px-4 pb-4">
-                <button type="button" :class="action" @click="emit('proposal')">
+                <button type="button" :class="action" @click="createProposal">
                   <i class="i-lucide-plus size-4" />{{
                     label('CREATE_PROPOSAL')
                   }}

@@ -24,7 +24,7 @@ vi.mock('dashboard/api/crm', () => ({
 let wrapper;
 let proposal;
 let click;
-const mountPage = async (query = { proposalId: '1' }) => {
+const mountPage = async (query = { proposalId: '1' }, request = null) => {
   useRoute.mockReturnValue({ query, params: { accountId: '1' } });
   useRouter.mockReturnValue({ push: vi.fn() });
   const store = createStore({
@@ -37,9 +37,10 @@ const mountPage = async (query = { proposalId: '1' }) => {
   });
   store.dispatch = vi.fn().mockResolvedValue();
   wrapper = shallowMount(ProposalsIndex, {
+    props: { request },
     global: {
       plugins: [store],
-      stubs: { Teleport: true },
+      stubs: { Teleport: true, ProposalFlowTabs: false },
     },
   });
   await flushPromises();
@@ -235,8 +236,48 @@ it('opens items directly for a linked deal without loading the deals list', asyn
   expect(wrapper.get('#new-proposal-items').isVisible()).toBe(true);
   expect(wrapper.get('#new-proposal-client').isVisible()).toBe(false);
   await wrapper.findAll('form nav button')[0].trigger('click');
-  expect(wrapper.get('#new-proposal-client').isVisible()).toBe(true);
+  expect(wrapper.get('#new-proposal-client').element.style.display).not.toBe(
+    'none'
+  );
   expect(wrapper.get('#new-proposal-items').isVisible()).toBe(false);
+});
+
+it('creates a proposal overlay linked to the deal without routing to the proposal list', async () => {
+  dealsAPI.show.mockResolvedValue({ data: { id: 12, title: 'Linked deal' } });
+  await mountPage({}, { dealId: 12 });
+  expect(wrapper.find('table').exists()).toBe(false);
+  expect(wrapper.get('dialog').element.open).toBe(true);
+  expect(wrapper.get('#new-proposal-items').isVisible()).toBe(true);
+  await wrapper.get('dialog').trigger('cancel');
+  expect(wrapper.emitted('close')).toHaveLength(1);
+  expect(useRouter.mock.results.at(-1).value.push).not.toHaveBeenCalled();
+});
+
+it('edits a saved proposal with the same four tabs and saves that record before review', async () => {
+  proposalsAPI.update.mockResolvedValue({ data: proposal });
+  await mountPage({});
+  await wrapper.get('button[title="Editar"]').trigger('click');
+  await flushPromises();
+  const tabs = wrapper.findAll('dialog nav button');
+  expect(tabs.map(tab => tab.text())).toEqual([
+    messages.CRM.PROPOSAL_LAYOUT.CLIENT,
+    messages.CRM.PROPOSAL_LAYOUT.ITEMS,
+    messages.CRM.PROPOSAL_LAYOUT.TERMS,
+    messages.CRM.PROPOSAL_LAYOUT.DELIVERY,
+  ]);
+  await tabs[1].trigger('click');
+  expect(tabs[1].attributes('aria-current')).toBe('location');
+  expect(wrapper.get('dialog form').isVisible()).toBe(false);
+  await tabs[2].trigger('click');
+  expect(tabs[2].attributes('aria-current')).toBe('location');
+  expect(wrapper.get('dialog form').element.style.display).not.toBe('none');
+  const saveAndReview = wrapper.findAll('dialog footer button').at(-1);
+  await saveAndReview.trigger('click');
+  await flushPromises();
+  expect(proposalsAPI.update).toHaveBeenCalledWith(1, {
+    proposal: expect.objectContaining({ title: 'JRC' }),
+  });
+  expect(wrapper.get('#proposal-delivery-heading').isVisible()).toBe(true);
 });
 
 it('does not open a proposal rejected by the account-scoped endpoint', async () => {

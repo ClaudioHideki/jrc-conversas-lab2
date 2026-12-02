@@ -256,7 +256,7 @@ it('restores catalog items for a linked deal and opens delivery review without s
     'Catalog product'
   );
   expect(items.get('tbody').findAll('tr')).toHaveLength(2);
-  const form = wrapper.get('form[aria-labelledby="new-proposal-title"]');
+  const form = wrapper.get('dialog[aria-labelledby="new-proposal-title"] form');
   await form.trigger('submit', {
     submitter: form.get('[value="review-delivery"]').element,
   });
