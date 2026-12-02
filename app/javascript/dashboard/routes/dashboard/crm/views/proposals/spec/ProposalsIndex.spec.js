@@ -109,6 +109,11 @@ it('downloads an authenticated blob without window.open or navigating the JRC re
   await wrapper.get('button[title="Editar"]').trigger('click');
   await flushPromises();
   expect(wrapper.get('dialog').element.open).toBe(true);
+  expect(wrapper.get('#proposal-dialog-title').text()).toBe(
+    messages.CRM.PROPOSAL_LAYOUT.EDIT
+  );
+  expect(wrapper.get('dialog form').exists()).toBe(true);
+  expect(pdfButton()).toBeUndefined();
   await wrapper.get('dialog').trigger('click');
   expect(wrapper.find('dialog').exists()).toBe(false);
   await wrapper.get('button[title="Editar"]').trigger('click');
@@ -217,7 +222,9 @@ it('filters contact context from the authorized deals and uses a scrolling creat
   expect(wrapper.get('form select').element.value).toBe('2');
   expect(wrapper.get('form').text()).not.toContain('Other');
   expect(wrapper.get('form .overflow-y-auto').exists()).toBe(true);
-  expect(wrapper.get('form').classes()).toContain('max-h-[94dvh]');
+  expect(wrapper.get('form').classes()).toContain(
+    'h-[min(42rem,calc(100dvh_-_3rem))]'
+  );
 });
 
 it('opens items directly for a linked deal without loading the deals list', async () => {

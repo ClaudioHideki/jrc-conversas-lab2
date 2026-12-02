@@ -9,7 +9,7 @@
       },
       "fields": {
         "TITLE": "Campos adicionais",
-        "DESCRIPTION": "As definições disponíveis para contatos e conversas são mantidas nas configurações da conta.",
+        "DESCRIPTION": "Escolha os campos que aparecem no cadastro de um lead.",
         "ACTION": "Gerenciar campos de contatos e conversas"
       },
       "sources": {
@@ -306,6 +306,31 @@
       "COMPLETED": "Concluído",
       "COMPLETE": "Marcar como concluído"
     },
+    "LEAD_FIELD_SETTINGS": {
+      "TITLE": "Campos do lead",
+      "NOTE": "Os campos cadastrados aparecem no formulário de Novo lead desta conta.",
+      "EMPTY": "Nenhum campo configurado.",
+      "SAVE": "Salvar campos",
+      "CANCEL": "Cancelar alterações",
+      "SAVED": "Campos do lead salvos.",
+      "LOAD_ERROR": "Não foi possível carregar os campos do lead.",
+      "SAVE_ERROR": "Não foi possível salvar os campos. Confira se há nomes vazios ou repetidos."
+    },
+    "ACTIVITY_EDIT": {
+      "TITLE": "Editar atividade",
+      "NOTE": "Atualize o título, a data ou as observações.",
+      "SAVE": "Salvar alterações",
+      "SUBJECT": "Título",
+      "DUE_AT": "Data e hora agendadas",
+      "DESCRIPTION": "Observações",
+      "ZONE": "Fuso horário da conta ({zone})",
+      "CLOSED": "Esta atividade já foi concluída ou cancelada.",
+      "UNAVAILABLE": "A atividade está indisponível ou você não tem permissão para acessá-la.",
+      "FAILED": "Não foi possível salvar. Confira os campos e tente novamente.",
+      "CONFLICT": "A atividade foi alterada. Recarregue o registro antes de tentar novamente.",
+      "RELOAD": "Descartar rascunho e recarregar",
+      "RETRY": "Tentar novamente"
+    },
     "NAV_DESCRIPTIONS": {
       "crm_indicators": "Acompanhe os indicadores comerciais",
       "crm_leads": "Qualifique contatos e oportunidades",
@@ -335,6 +360,7 @@
       "OUTCOMES": "Resultados do negócio"
     },
     "PROPOSAL_LAYOUT": {
+      "EDIT": "Editar proposta",
       "TITLE": "Nova proposta",
       "DELIVERY": "Revisão e envio",
       "DELIVERY_DRAFT_HINT": "Salve a proposta para visualizar o PDF, conferir as aprovações e escolher o canal de envio.",

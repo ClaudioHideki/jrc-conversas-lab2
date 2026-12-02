@@ -11,6 +11,7 @@ import {
 } from 'dashboard/api/crm';
 import { crmControlClasses } from '../../crmControlClasses';
 import OrganizationalStructureSettings from './OrganizationalStructureSettings.vue';
+import LeadFieldSettings from './LeadFieldSettings.vue';
 
 const { t } = useI18n();
 const store = useStore();
@@ -693,8 +694,9 @@ watch(
           </header>
           <div
             v-if="tab === 'fields'"
-            class="rounded-xl border border-n-weak bg-n-solid-2 p-4"
+            class="space-y-4 rounded-xl border border-n-weak bg-n-solid-2 p-4"
           >
+            <LeadFieldSettings :account-id="accountId" :can-edit="isAdmin" />
             <RouterLink
               v-if="isAdmin && featureEnabled('custom_attributes')"
               :to="{ name: 'attributes_list', params: { accountId } }"
@@ -702,9 +704,6 @@ watch(
             >
               {{ t('CRM.SETTINGS_LAYOUT.fields.ACTION') }}
             </RouterLink>
-            <p v-else class="text-sm text-n-slate-11">
-              {{ t('CRM.SETTINGS_LAYOUT.UNAVAILABLE') }}
-            </p>
           </div>
           <div
             v-else-if="tab === 'approvals'"

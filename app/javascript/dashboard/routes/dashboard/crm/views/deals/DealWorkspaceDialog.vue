@@ -369,14 +369,14 @@ onBeforeUnmount(() => {
   <dialog
     ref="dialog"
     :class="[crmControlClasses, expanded ? 'max-w-none' : 'max-w-6xl']"
-    class="fixed inset-0 m-auto max-h-[94dvh] w-[calc(100%-2rem)] overflow-hidden rounded-2xl border border-n-blue-5 bg-n-solid-2 p-0 text-n-slate-12 shadow-2xl backdrop:bg-slate-950/55 sm:w-[calc(100%-3rem)]"
+    class="fixed inset-0 m-auto h-[min(42rem,calc(100dvh_-_3rem))] max-h-none w-[calc(100%-2rem)] overflow-hidden rounded-2xl border border-n-blue-5 bg-n-solid-2 p-0 text-n-slate-12 shadow-2xl backdrop:bg-slate-950/55 sm:w-[calc(100%-3rem)]"
     aria-labelledby="deal-workspace-title"
     @cancel.prevent="close"
     @click.self="close"
   >
-    <div class="flex max-h-[94dvh] min-h-0 flex-col">
+    <div class="flex h-full min-h-0 flex-col">
       <header
-        class="border-b border-n-blue-5 bg-gradient-to-r from-n-blue-3 to-n-solid-2 px-4 py-4 sm:px-6"
+        class="shrink-0 border-b border-n-blue-5 bg-gradient-to-r from-n-blue-3 to-n-solid-2 px-4 py-4 sm:px-6"
       >
         <div class="flex flex-wrap items-center gap-3">
           <span

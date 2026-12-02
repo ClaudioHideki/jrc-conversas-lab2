@@ -112,6 +112,28 @@ const activeConversation = computed(
     shownGroups.value[0] ||
     null
 );
+const activeConversationRoute = computed(() => {
+  const { context, status: sessionStatus } = session.state;
+  if (
+    sessionStatus !== 'ready' ||
+    !props.ticket.permissions?.view_conversations ||
+    String(context?.account_id) !== String(props.ticket.account_id)
+  )
+    return null;
+
+  const link = props.conversations.find(
+    row =>
+      String(row.id) === activeConversation.value?.conversationId &&
+      row.channel === activeConversation.value.channel &&
+      ['email', 'whatsapp'].includes(row.channel)
+  );
+  if (!link || !/^[1-9]\d*$/.test(String(link.display_id))) return null;
+
+  return {
+    name: 'inbox_conversation',
+    params: { accountId: context.account_id, conversation_id: link.display_id },
+  };
+});
 const displayedItems = computed(() =>
   isConversation.value
     ? activeConversation.value?.rows || []
@@ -407,12 +429,9 @@ onBeforeUnmount(() => {
         v-if="isConversation"
         class="min-w-0 self-start rounded-xl border border-n-weak bg-n-solid-1 p-3"
       >
-        <h3 class="text-sm font-semibold">
+        <h3 class="mb-2 text-sm font-semibold">
           {{ t('JRC_SERVICE_DESK.REFINEMENT.conversations.title') }}
         </h3>
-        <p class="my-2 text-xs text-n-slate-11">
-          {{ t('JRC_SERVICE_DESK.REFINEMENT.conversations.loaded_only') }}
-        </p>
         <input
           v-model="conversationSearch"
           :disabled="selectionLocked"
@@ -489,10 +508,19 @@ onBeforeUnmount(() => {
       >
         <header
           v-if="isConversation && activeConversation"
-          class="border-b border-n-weak pb-3 text-sm font-semibold"
+          class="flex flex-wrap items-center justify-between gap-2 border-b border-n-weak pb-3 text-sm font-semibold"
         >
-          {{ channelLabel(activeConversation.channel) }} /
-          {{ groupTitle(activeConversation) }}
+          <span>
+            {{ channelLabel(activeConversation.channel) }} /
+            {{ groupTitle(activeConversation) }}
+          </span>
+          <RouterLink
+            v-if="activeConversationRoute && !selectionLocked"
+            :to="activeConversationRoute"
+            class="rounded-lg border border-n-blue-6 px-3 py-1.5 text-n-blue-11 hover:bg-n-blue-3"
+          >
+            {{ t('JRC_SERVICE_DESK.NATIVE.open_conversation') }}
+          </RouterLink>
         </header>
         <State
           v-if="!['ready', 'empty'].includes(status)"
@@ -590,13 +618,22 @@ onBeforeUnmount(() => {
             >
               {{ labels.reasons[row.reason] || labels.unavailable }}
             </p>
-            <p class="whitespace-pre-wrap break-words text-sm">
+            <p
+              v-if="!isConversation"
+              class="whitespace-pre-wrap break-words text-sm"
+            >
               {{ row.content }}
             </p>
             <details class="text-xs text-n-slate-11">
               <summary class="cursor-pointer">
                 {{ t('JRC_SERVICE_DESK.REDESIGN_DETAIL.delivery_details') }}
               </summary>
+              <p
+                v-if="isConversation && row.content"
+                class="whitespace-pre-wrap break-words text-sm"
+              >
+                {{ row.content }}
+              </p>
               <p>
                 {{ labels.attempt }} {{ row.attempt_number }} ·
                 {{ labels.policy_version }} {{ row.policy_version }}

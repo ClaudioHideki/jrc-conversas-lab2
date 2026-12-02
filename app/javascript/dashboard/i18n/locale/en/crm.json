@@ -9,7 +9,7 @@
       },
       "fields": {
         "TITLE": "Custom fields",
-        "DESCRIPTION": "Contact and conversation definitions are managed in account settings.",
+        "DESCRIPTION": "Choose the fields that appear when creating a lead.",
         "ACTION": "Manage contact and conversation fields"
       },
       "sources": {
@@ -344,6 +344,16 @@
       "LOAD_ERROR": "Related deals could not be loaded. Check your access and try again.",
       "RETRY": "Try again"
     },
+    "LEAD_FIELD_SETTINGS": {
+      "TITLE": "Lead fields",
+      "NOTE": "These fields appear when creating leads in this account.",
+      "EMPTY": "No fields configured.",
+      "SAVE": "Save fields",
+      "CANCEL": "Cancel changes",
+      "SAVED": "Lead fields saved.",
+      "LOAD_ERROR": "Could not load the lead fields.",
+      "SAVE_ERROR": "Could not save the lead fields. Check for blank or repeated names."
+    },
     "ACTIVITY_EDIT": {
       "TITLE": "Edit or reschedule activity",
       "NOTE": "Update the original CRM commitment. Its owner, source links and activity type are preserved.",
@@ -388,6 +398,7 @@
       "OUTCOMES": "Deal outcomes"
     },
     "PROPOSAL_LAYOUT": {
+      "EDIT": "Edit proposal",
       "OPTIONS_LOAD_ERROR": "Could not load the proposal options or product catalog. Try again.",
       "TITLE": "New proposal",
       "DELIVERY": "Review and send",

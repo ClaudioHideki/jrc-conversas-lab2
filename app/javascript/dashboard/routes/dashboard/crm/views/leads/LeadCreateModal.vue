@@ -20,6 +20,7 @@ import { useFormDraft } from '../../helpers/useFormDraft';
 import { useI18n } from 'vue-i18n';
 import { leadsAPI } from 'dashboard/api/crm';
 import productsAPI from 'dashboard/api/crm/products';
+import leadFieldsAPI from 'dashboard/api/crm/leadFields';
 import AgentsAPI from 'dashboard/api/agents';
 import InitialActivityFields from '../../components/shared/InitialActivityFields.vue';
 import { useAlert } from 'dashboard/composables';
@@ -86,10 +87,14 @@ const form = reactive({
 
 const products = ref([]);
 const agents = ref([]);
+const configuredFields = ref([]);
 const metadataError = ref('');
 const loadOptions = async () => {
   metadataError.value = '';
   const requests = [
+    leadFieldsAPI.get(route.params.accountId).then(({ data }) => {
+      if (isCurrent()) configuredFields.value = data.fields;
+    }),
     productsAPI.list({ active: true }).then(({ data }) => {
       if (isCurrent()) products.value = data;
     }),
@@ -117,6 +122,7 @@ const newQualification = () => ({
   segment: '',
   city: '',
   fields: [],
+  configured_values: {},
 });
 const qualification = reactive(newQualification());
 const newActivity = () => ({
@@ -130,14 +136,25 @@ const schedule = ref(false);
 const inputClass =
   'mt-1 w-full rounded-lg border border-n-weak bg-n-solid-1 px-3 py-2 text-n-slate-12 read-only:bg-n-alpha-1';
 const qualificationPayload = () => {
-  const { budget, fields, ...values } = qualification;
+  const {
+    budget,
+    fields,
+    configured_values: configuredValues,
+    ...values
+  } = qualification;
+  const configured = configuredFields.value.map(label => ({
+    label,
+    value: configuredValues[`field:${label}`] || '',
+  }));
   const product = products.value.find(item => item.id === values.product_id);
   return Object.fromEntries(
     Object.entries({
       ...values,
       product_interest: product?.name || values.product_interest,
       budget_cents: budget === '' ? '' : Math.round(Number(budget) * 100),
-      fields: fields.filter(field => field.label.trim() && field.value.trim()),
+      fields: [...configured, ...fields].filter(
+        field => field.label.trim() && field.value.trim()
+      ),
     }).filter(
       ([, value]) => value !== '' && (!Array.isArray(value) || value.length)
     )
@@ -578,6 +595,16 @@ const save = async event => {
               <label>
                 {{ t('CRM.SALES_FLOW.CITY') }}
                 <input v-model.trim="qualification.city" :class="inputClass" />
+              </label>
+              <label v-for="label in configuredFields" :key="label">
+                {{ label }}
+                <input
+                  v-model.trim="
+                    qualification.configured_values[`field:${label}`]
+                  "
+                  maxlength="500"
+                  :class="inputClass"
+                />
               </label>
             </div>
             <div

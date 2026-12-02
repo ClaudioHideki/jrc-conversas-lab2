@@ -120,6 +120,7 @@ const draftItemsTotal = computed(() =>
 );
 const saving = ref(false);
 const selectedProposal = ref(null);
+const editingProposal = ref(false);
 const proposalDialog = ref(null);
 const reviewingDelivery = ref(false);
 const deliveryHeading = ref(null);
@@ -540,7 +541,8 @@ const hydrateProposalForm = data => {
   savedForm.value = formSnapshot();
 };
 
-const openProposal = async proposal => {
+const openProposal = async (proposal, { edit = false } = {}) => {
+  editingProposal.value = edit;
   closePdfPreview();
   reviewingDelivery.value = false;
   detailDraft.flush();
@@ -709,7 +711,6 @@ const addCreationItem = () => {
     quantity,
     unit_price_cents: unitPrice,
     discount_cents: discount,
-    commercial_gratuity: itemForm.commercial_gratuity,
   });
   Object.assign(itemForm, {
     product_id: '',
@@ -1384,10 +1385,11 @@ onBeforeUnmount(() => {
                   <i class="i-lucide-trash-2 size-4" />
                 </button>
                 <button
+                  v-if="!proposal.locked"
                   type="button"
                   class="rounded-lg border border-n-weak p-2"
                   title="Editar"
-                  @click="openProposal(proposal)"
+                  @click="openProposal(proposal, { edit: true })"
                 >
                   <i class="i-lucide-pencil size-4" />
                 </button>
@@ -1443,7 +1445,7 @@ onBeforeUnmount(() => {
           role="dialog"
           aria-modal="true"
           aria-labelledby="new-proposal-title"
-          class="flex max-h-[94dvh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-n-blue-5 bg-n-solid-2 shadow-2xl"
+          class="flex h-[min(42rem,calc(100dvh_-_3rem))] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-n-blue-5 bg-n-solid-2 shadow-2xl"
           @invalid.capture="goToCreationSection('client')"
           @submit.prevent="createProposal"
         >
@@ -1738,9 +1740,6 @@ onBeforeUnmount(() => {
                           class="mt-1 w-full rounded-lg border border-n-weak p-2"
                       /></label>
                     </div>
-                    <CommercialGratuityFields
-                      v-model="itemForm.commercial_gratuity"
-                    />
                     <button
                       type="button"
                       :disabled="!itemForm.product_id"
@@ -2020,7 +2019,12 @@ onBeforeUnmount(() => {
       ref="proposalDialog"
       aria-labelledby="proposal-dialog-title"
       aria-modal="true"
-      class="fixed inset-0 m-auto h-[calc(100dvh-1rem)] max-h-[calc(100dvh-1rem)] w-[calc(100vw-1rem)] max-w-[90rem] overflow-hidden rounded-2xl border border-n-weak bg-n-surface-1 p-0 text-n-slate-12 shadow-2xl backdrop:bg-n-alpha-black1 backdrop:backdrop-blur-sm sm:h-[calc(100dvh-3rem)] sm:max-h-[calc(100dvh-3rem)] sm:w-[calc(100vw-3rem)]"
+      class="fixed inset-0 m-auto max-h-[calc(100dvh-1rem)] w-[calc(100vw-1rem)] overflow-hidden rounded-2xl border border-n-weak bg-n-surface-1 p-0 text-n-slate-12 shadow-2xl backdrop:bg-n-alpha-black1 backdrop:backdrop-blur-sm sm:max-h-[calc(100dvh-3rem)] sm:w-[calc(100vw-3rem)]"
+      :class="
+        editingProposal
+          ? 'h-[min(42rem,calc(100dvh_-_3rem))] max-w-6xl'
+          : 'h-[calc(100dvh-1rem)] max-w-[90rem] sm:h-[calc(100dvh-3rem)]'
+      "
       @click.self="closeProposal"
       @cancel.self.prevent="closeProposal"
       @close.self="selectedProposal && closeProposal()"
@@ -2041,13 +2045,19 @@ onBeforeUnmount(() => {
                 id="proposal-dialog-title"
                 class="mt-1 text-2xl font-bold text-n-slate-12"
               >
-                {{ selectedProposal.title || 'Proposta comercial' }}
+                {{
+                  editingProposal
+                    ? t('CRM.PROPOSAL_LAYOUT.EDIT')
+                    : selectedProposal.title || 'Proposta comercial'
+                }}
               </h3>
               <ApprovalGateBadge
+                v-if="!editingProposal"
                 resource-key="crm.proposal_send"
                 :resource-id="selectedProposal.id"
               />
               <ApprovalGateBadge
+                v-if="!editingProposal"
                 resource-key="crm.proposal_convert"
                 :resource-id="selectedProposal.id"
               />
@@ -2062,86 +2072,90 @@ onBeforeUnmount(() => {
               </p>
             </div>
             <div class="flex flex-wrap justify-end gap-2">
-              <button
-                type="button"
-                class="rounded-xl border border-n-weak bg-n-solid-2 px-3 py-2 text-sm font-semibold shadow-sm"
-                @click="previewProposal"
-              >
-                <i class="i-lucide-eye mr-1" /> Visualizar
-              </button>
-              <button
-                type="button"
-                class="rounded-xl bg-n-ruby-9 px-3 py-2 text-sm font-semibold text-white shadow-sm"
-                :disabled="pdfLoading || loadingDetails || saving || itemSaving"
-                @click="downloadPdf()"
-              >
-                <i class="i-lucide-file-text mr-1" />
-                {{
-                  pdfLoading
-                    ? t('CRM.PROPOSAL_PDF.LOADING')
-                    : t('CRM.PROPOSAL_PDF.DOWNLOAD')
-                }}
-              </button>
-              <button
-                type="button"
-                class="rounded-xl bg-n-teal-9 px-3 py-2 text-sm font-semibold text-white shadow-sm"
-                @click="copyPublicLink"
-              >
-                <i class="i-lucide-link mr-1" /> Copiar link
-              </button>
-              <button
-                v-if="
-                  !selectedProposal.locked &&
-                  selectedProposal.approval?.status !== 'pending'
-                "
-                type="button"
-                class="rounded-xl bg-n-amber-9 px-3 py-2 text-sm font-semibold text-n-on-amber shadow-sm disabled:opacity-100"
-                :disabled="
-                  Boolean(actionWorking) ||
-                  loadingDetails ||
-                  saving ||
-                  itemSaving
-                "
-                @click="requestApproval"
-              >
-                <i class="i-lucide-shield-check mr-1" /> Solicitar aprovação
-              </button>
-              <button
-                type="button"
-                class="rounded-xl border border-n-weak bg-n-solid-2 px-3 py-2 text-sm font-semibold shadow-sm disabled:opacity-50"
-                :disabled="
-                  Boolean(actionWorking) ||
-                  loadingDetails ||
-                  saving ||
-                  itemSaving
-                "
-                @click="duplicateProposal"
-              >
-                <i class="i-lucide-copy-plus mr-1" /> Duplicar
-              </button>
-              <button
-                type="button"
-                class="rounded-xl bg-n-brand px-3 py-2 text-sm font-semibold text-white shadow-sm disabled:opacity-50"
-                :disabled="loadingDetails"
-                @click="openDeliveryReview"
-              >
-                <i class="i-lucide-send mr-1" aria-hidden="true" />
-                {{ t('CRM.PROPOSAL_LAYOUT.DELIVERY') }}
-              </button>
-              <button
-                v-if="selectedProposal.status === 'accepted'"
-                type="button"
-                class="rounded-xl bg-emerald-700 px-3 py-2 text-sm font-semibold text-white shadow-sm disabled:opacity-50"
-                :disabled="
-                  Boolean(actionWorking) ||
-                  loadingDetails ||
-                  saving ||
-                  itemSaving
-                "
-                @click="convertProposalToOrder"
-              >
-                <i class="i-lucide-shopping-cart mr-1" /> Converter em pedido
-              </button>
+              <template v-if="!editingProposal">
+                <button
+                  type="button"
+                  class="rounded-xl border border-n-weak bg-n-solid-2 px-3 py-2 text-sm font-semibold shadow-sm"
+                  @click="previewProposal"
+                >
+                  <i class="i-lucide-eye mr-1" /> Visualizar
+                </button>
+                <button
+                  type="button"
+                  class="rounded-xl bg-n-ruby-9 px-3 py-2 text-sm font-semibold text-white shadow-sm"
+                  :disabled="
+                    pdfLoading || loadingDetails || saving || itemSaving
+                  "
+                  @click="downloadPdf()"
+                >
+                  <i class="i-lucide-file-text mr-1" />
+                  {{
+                    pdfLoading
+                      ? t('CRM.PROPOSAL_PDF.LOADING')
+                      : t('CRM.PROPOSAL_PDF.DOWNLOAD')
+                  }}
+                </button>
+                <button
+                  type="button"
+                  class="rounded-xl bg-n-teal-9 px-3 py-2 text-sm font-semibold text-white shadow-sm"
+                  @click="copyPublicLink"
+                >
+                  <i class="i-lucide-link mr-1" /> Copiar link
+                </button>
+                <button
+                  v-if="
+                    !selectedProposal.locked &&
+                    selectedProposal.approval?.status !== 'pending'
+                  "
+                  type="button"
+                  class="rounded-xl bg-n-amber-9 px-3 py-2 text-sm font-semibold text-n-on-amber shadow-sm disabled:opacity-100"
+                  :disabled="
+                    Boolean(actionWorking) ||
+                    loadingDetails ||
+                    saving ||
+                    itemSaving
+                  "
+                  @click="requestApproval"
+                >
+                  <i class="i-lucide-shield-check mr-1" /> Solicitar aprovação
+                </button>
+                <button
+                  type="button"
+                  class="rounded-xl border border-n-weak bg-n-solid-2 px-3 py-2 text-sm font-semibold shadow-sm disabled:opacity-50"
+                  :disabled="
+                    Boolean(actionWorking) ||
+                    loadingDetails ||
+                    saving ||
+                    itemSaving
+                  "
+                  @click="duplicateProposal"
+                >
+                  <i class="i-lucide-copy-plus mr-1" /> Duplicar
+                </button>
+                <button
+                  type="button"
+                  class="rounded-xl bg-n-brand px-3 py-2 text-sm font-semibold text-white shadow-sm disabled:opacity-50"
+                  :disabled="loadingDetails"
+                  @click="openDeliveryReview"
+                >
+                  <i class="i-lucide-send mr-1" aria-hidden="true" />
+                  {{ t('CRM.PROPOSAL_LAYOUT.DELIVERY') }}
+                </button>
+                <button
+                  v-if="selectedProposal.status === 'accepted'"
+                  type="button"
+                  class="rounded-xl bg-emerald-700 px-3 py-2 text-sm font-semibold text-white shadow-sm disabled:opacity-50"
+                  :disabled="
+                    Boolean(actionWorking) ||
+                    loadingDetails ||
+                    saving ||
+                    itemSaving
+                  "
+                  @click="convertProposalToOrder"
+                >
+                  <i class="i-lucide-shopping-cart mr-1" /> Converter em pedido
+                </button>
+              </template>
               <button
                 type="button"
                 class="flex size-9 items-center justify-center rounded-xl border border-n-weak bg-n-solid-2 text-n-slate-10 shadow-sm"
@@ -2161,7 +2175,10 @@ onBeforeUnmount(() => {
         >
           {{ t('CRM.PROPOSAL_PDF.UNSAVED') }}
         </p>
-        <div class="shrink-0 border-b border-n-weak bg-n-solid-2 px-5 py-3">
+        <div
+          v-if="!editingProposal"
+          class="shrink-0 border-b border-n-weak bg-n-solid-2 px-5 py-3"
+        >
           <ol class="grid grid-cols-2 gap-2 sm:grid-cols-5">
             <li
               v-for="(step, index) in proposalProgress"
@@ -2321,9 +2338,11 @@ onBeforeUnmount(() => {
         </div>
         <div
           v-else
-          class="grid min-h-0 flex-1 gap-5 overflow-auto p-5 xl:grid-cols-[minmax(0,1fr)_340px]"
+          class="grid min-h-0 flex-1 content-start gap-5 overflow-auto p-5"
+          :class="{ 'xl:grid-cols-[minmax(0,1fr)_340px]': !editingProposal }"
         >
           <div
+            v-if="!editingProposal"
             class="grid gap-3 rounded-2xl border border-n-weak bg-n-solid-2 p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-4 xl:col-span-2 xl:grid-cols-7"
           >
             <div>
@@ -2392,6 +2411,7 @@ onBeforeUnmount(() => {
           >
             <section
               v-if="
+                !editingProposal &&
                 selectedProposal.financials?.financial_version >= 3 &&
                 selectedProposal.financials.recurring_months_count > 0
               "
@@ -3066,6 +3086,7 @@ onBeforeUnmount(() => {
           </div>
 
           <div
+            v-if="!editingProposal"
             class="rounded-2xl border border-n-weak bg-n-solid-2 p-5 shadow-sm xl:col-start-2 xl:row-start-2"
           >
             <h4 class="font-bold text-n-slate-12">Resumo e entrega</h4>

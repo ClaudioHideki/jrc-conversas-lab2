@@ -104,6 +104,11 @@ const mountTimeline = (props = {}) => {
             '<select :aria-label="label" :value="modelValue" @change="$emit(\'update:modelValue\', $event.target.value)"><option value="">All</option><option value="7">Synthetic author</option></select>',
         },
         NotificationControls: true,
+        RouterLink: {
+          name: 'RouterLink',
+          props: ['to'],
+          template: '<a><slot /></a>',
+        },
       },
     },
   });
@@ -171,6 +176,26 @@ afterEach(() => {
 });
 
 describe('ticket timeline audience and history controls', () => {
+  it('opens an authorized WhatsApp conversation even before its messages load', async () => {
+    mocks.timeline.mockResolvedValue({ data: timeline([]) });
+    const wrapper = mountTimeline({
+      view: 'conversations',
+      conversations: [{ id: '200', display_id: '19', channel: 'whatsapp' }],
+    });
+    await flushPromises();
+    expect(wrapper.getComponent({ name: 'RouterLink' }).props('to')).toEqual({
+      name: 'inbox_conversation',
+      params: { accountId: ticket.account_id, conversation_id: '19' },
+    });
+    await wrapper.setProps({
+      ticket: {
+        ...ticket,
+        permissions: { ...ticket.permissions, view_conversations: false },
+      },
+    });
+    expect(wrapper.findComponent({ name: 'RouterLink' }).exists()).toBe(false);
+  });
+
   it('requests the selected view and keeps private content out of conversations when a mixed projection is received', async () => {
     mocks.timeline.mockResolvedValue(
       timeline([

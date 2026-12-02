@@ -5,6 +5,9 @@ import { useRouter } from 'vue-router';
 import API from 'dashboard/api/serviceDeskCockpit';
 import LifecycleAPI from 'dashboard/api/serviceDeskLifecycle';
 import Button from 'dashboard/components-next/button/Button.vue';
+import ComposeConversation from 'dashboard/components-next/NewConversation/ComposeConversation.vue';
+import { usePolicy } from 'dashboard/composables/usePolicy';
+import { CHANNEL_TYPES, getInboxChannelKey } from 'dashboard/helper/inbox';
 import State from './ServiceDeskState.vue';
 import ServiceDeskDialog from './ServiceDeskDialog.vue';
 import InteractionComposer from './InteractionComposer.vue';
@@ -33,6 +36,12 @@ const { t, locale } = useI18n();
 const labels = computed(() => v2Labels(t));
 const session = useServiceDesk();
 const router = useRouter();
+const { checkPermissions } = usePolicy();
+const customerComposer = ref(null);
+const customerInbox = inbox =>
+  [CHANNEL_TYPES.WHATSAPP, CHANNEL_TYPES.EMAIL].includes(
+    getInboxChannelKey(inbox)
+  );
 const knowledge = () =>
   router.push({
     name: serviceDeskRouteName('knowledge'),
@@ -83,6 +92,21 @@ const active = () =>
   session.state.status === 'ready' &&
   session.state.context?.account_id === props.ticket.account_id;
 const permissions = computed(() => props.ticket.permissions || {});
+const canStartCustomerConversation = computed(
+  () =>
+    props.mode === 'communication' &&
+    session.state.status === 'ready' &&
+    session.state.context?.account_id === props.ticket.account_id &&
+    permissions.value.view_conversations &&
+    !!props.ticket.requester?.id &&
+    checkPermissions([
+      'administrator',
+      'agent',
+      'conversation_manage',
+      'conversation_unassigned_manage',
+      'conversation_participating_manage',
+    ])
+);
 const audiences = computed(() => [
   'internal',
   ...(permissions.value.technical_notes && props.ticket.team
@@ -597,6 +621,25 @@ onBeforeUnmount(() => {
         v-if="showInteractions"
         class="grid gap-3"
       >
+        <ComposeConversation
+          v-if="canStartCustomerConversation"
+          :key="`${ticket.account_id}:${ticket.id}:${ticket.requester.id}`"
+          ref="customerComposer"
+          :contact-id="ticket.requester.id"
+          :inbox-filter="customerInbox"
+          :disabled="communicationDirty || communicationBusy"
+          native-dialog
+        >
+          <template #trigger>
+            <Button
+              size="sm"
+              variant="outline"
+              :label="t('CRM.CONTACT_MASTER_360.NEW_CONVERSATION')"
+              :disabled="communicationDirty || communicationBusy"
+              @click="customerComposer.selectContact(ticket.requester)"
+            />
+          </template>
+        </ComposeConversation>
         <TicketTimeline
           :ticket="ticket"
           :revision="revision"

@@ -1,6 +1,7 @@
 import { mount, flushPromises } from '@vue/test-utils';
 import { leadsAPI } from 'dashboard/api/crm';
 import CustomersAPI from 'dashboard/api/jrcCustomers';
+import leadFieldsAPI from 'dashboard/api/crm/leadFields';
 import messages from 'dashboard/i18n/locale/en/crm.json';
 import LeadCreateModal from '../LeadCreateModal.vue';
 import { createStore } from 'vuex';
@@ -11,6 +12,9 @@ vi.mock('dashboard/api/crm/products', () => ({
   default: { list: async () => ({ data: [] }) },
 }));
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
+vi.mock('dashboard/api/crm/leadFields', () => ({
+  default: { get: vi.fn(async () => ({ data: { fields: [] } })) },
+}));
 vi.mock('dashboard/api/jrcCustomers', () => ({
   default: { contact: vi.fn(), contacts: vi.fn() },
 }));
@@ -46,6 +50,31 @@ const mountForm = (props, customerMaster = false) =>
   });
 
 describe('Shared lead creation form', () => {
+  it('includes configured account fields in the existing qualification payload', async () => {
+    leadFieldsAPI.get.mockResolvedValueOnce({
+      data: { fields: ['Região', 'Turno'] },
+    });
+    leadsAPI.create.mockResolvedValue({ status: 201, data: { id: 51 } });
+    const wrapper = mountForm();
+    await flushPromises();
+    expect(leadFieldsAPI.get).toHaveBeenLastCalledWith('1');
+    await wrapper.get('[name="name"]').setValue('Pessoa Teste');
+    await wrapper.get('[name="email"]').setValue('pessoa@example.test');
+    await wrapper
+      .findAll('label')
+      .find(label => label.text() === 'Região')
+      .get('input')
+      .setValue('Sudeste');
+    await wrapper.get('form').trigger('submit');
+    await flushPromises();
+    expect(leadsAPI.create).toHaveBeenLastCalledWith({
+      lead: expect.objectContaining({
+        qualification: { fields: [{ label: 'Região', value: 'Sudeste' }] },
+      }),
+    });
+    wrapper.unmount();
+  });
+
   it('prefills the selected Contact and posts the same contact ID', async () => {
     leadsAPI.create.mockResolvedValue({
       status: 201,

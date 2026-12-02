@@ -937,6 +937,8 @@ Rails.application.routes.draw do
             end
             resources :customers, only: [:show]
             resources :lost_reasons
+            get 'lead_fields', to: 'settings#lead_fields'
+            patch 'lead_fields', to: 'settings#update_lead_fields'
             resource :wallet, only: :show
             resources :timeline, only: :index
             get 'public/proposals/:token', to: 'public_proposals#show'

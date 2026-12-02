@@ -154,12 +154,6 @@ watch(files, selected => {
       >
         {{ t('JRC_SERVICE_DESK.REDESIGN_DETAIL.internal_help') }}
       </p>
-      <p
-        v-else-if="mode === 'conversation'"
-        class="text-sm text-n-slate-11"
-      >
-        {{ t('JRC_SERVICE_DESK.REDESIGN_DETAIL.communication_help') }}
-      </p>
       <label class="text-sm">
         {{ t('JRC_SERVICE_DESK.COCKPIT.audience') }}
         <select

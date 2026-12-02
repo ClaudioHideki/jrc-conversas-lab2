@@ -123,7 +123,9 @@ const switchCreationTab = async index => {
   await nextTick();
   const element = creationForm.value;
   if (!element) return;
-  element.scrollTop = 0;
+  element
+    .querySelector(`#deal-panel-${creationTabs[index].id}`)
+    ?.scrollTo?.(0, 0);
   element.querySelector(`#deal-tab-${creationTabs[index].id}`)?.focus();
 };
 const navigateCreationTabs = event => {
@@ -1405,10 +1407,10 @@ onMounted(() => {
           aria-modal="true"
           aria-labelledby="deal-create-title"
           novalidate
-          class="max-h-[94dvh] w-full max-w-6xl overflow-auto rounded-2xl border border-n-blue-5 bg-n-solid-2 p-4 shadow-2xl sm:p-6"
+          class="flex h-[min(42rem,calc(100dvh_-_3rem))] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-n-blue-5 bg-n-solid-2 p-4 shadow-2xl sm:p-6"
           @submit.prevent="save"
         >
-          <div class="flex items-start justify-between gap-4">
+          <div class="flex shrink-0 items-start justify-between gap-4">
             <div>
               <div class="flex items-center gap-3">
                 <span
@@ -1443,7 +1445,7 @@ onMounted(() => {
           </div>
           <div
             role="tablist"
-            class="my-5 grid gap-2 text-sm font-semibold sm:grid-cols-3"
+            class="my-3 flex shrink-0 gap-2 overflow-x-auto text-sm font-semibold sm:my-5"
             :aria-label="t('CRM.SALES_FLOW.DEAL_DATA')"
             @keydown="navigateCreationTabs"
           >
@@ -1461,7 +1463,7 @@ onMounted(() => {
                   ? 'border-n-brand bg-n-brand text-white'
                   : 'border-n-weak bg-n-solid-2 text-n-slate-11 hover:bg-n-slate-3'
               "
-              class="flex items-center gap-2 rounded-xl border px-3 py-2.5 text-left"
+              class="flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl border px-3 py-2.5 text-left sm:flex-1"
               :disabled="saving"
               @click="switchCreationTab(index)"
             >
@@ -1486,7 +1488,7 @@ onMounted(() => {
             aria-labelledby="deal-tab-information"
             data-tab-index="0"
             tabindex="0"
-            class="rounded-2xl border border-n-weak p-4"
+            class="min-h-0 flex-1 overflow-y-auto rounded-2xl border border-n-weak p-4"
           >
             <h4
               class="mb-3 flex items-center gap-2 font-semibold text-n-slate-12"
@@ -1626,7 +1628,7 @@ onMounted(() => {
             aria-labelledby="deal-tab-products"
             data-tab-index="1"
             tabindex="0"
-            class="mt-4 rounded-2xl border border-n-weak p-4"
+            class="min-h-0 flex-1 overflow-y-auto rounded-2xl border border-n-weak p-4"
           >
             <h4
               class="mb-3 flex items-center gap-2 font-semibold text-n-slate-12"
@@ -1759,7 +1761,7 @@ onMounted(() => {
             aria-labelledby="deal-tab-next-action"
             data-tab-index="2"
             tabindex="0"
-            class="mt-4 space-y-3 rounded-2xl border border-n-teal-5 bg-n-teal-2 p-4"
+            class="min-h-0 flex-1 space-y-3 overflow-y-auto rounded-2xl border border-n-teal-5 bg-n-teal-2 p-4"
           >
             <h4 class="flex items-center gap-2 font-semibold text-n-slate-12">
               <i class="i-lucide-file-text size-4 text-n-teal-11" />{{
@@ -1776,7 +1778,7 @@ onMounted(() => {
             </label>
             <InitialActivityFields v-if="form.schedule" v-model="activity" />
           </section>
-          <div class="mt-5 flex flex-wrap justify-end gap-2">
+          <div class="mt-3 flex shrink-0 flex-wrap justify-end gap-2 sm:mt-5">
             <button
               type="button"
               class="mr-auto rounded-lg border border-n-weak px-3 py-2 text-sm"

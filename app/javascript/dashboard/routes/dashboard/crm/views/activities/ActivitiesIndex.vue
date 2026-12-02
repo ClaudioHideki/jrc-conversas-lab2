@@ -229,7 +229,10 @@ const complete = async id => {
   completingIds.add(id);
   try {
     await activitiesAPI.complete(id);
-    if (isCurrent(context)) await load();
+    if (isCurrent(context)) {
+      agendaRefresh.value += 1;
+      await load();
+    }
   } catch {
     if (isCurrent(context)) useAlert('Não foi possível concluir a atividade.');
   } finally {
@@ -558,32 +561,10 @@ onMounted(async () => {
                   <div class="inline-flex gap-1">
                     <button
                       type="button"
-                      disabled
-                      :aria-label="t('CRM.HOMOLOGATION.EXECUTE_ACTIVITY')"
-                      aria-describedby="crm-activity-action-note"
-                      :title="t('CRM.HOMOLOGATION.START_ACTION_UNAVAILABLE')"
-                      class="grid size-8 cursor-not-allowed place-content-center rounded-lg bg-n-slate-3 text-n-slate-11"
-                    >
-                      <i class="i-lucide-phone size-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      :disabled="
-                        Boolean(activity.completed_at) ||
-                        activity.status === 'cancelled'
-                      "
-                      :aria-label="t('CRM.HOMOLOGATION.RESCHEDULE')"
-                      :title="t('CRM.ACTIVITY_EDIT.TITLE')"
-                      class="grid size-8 place-content-center rounded-lg bg-n-amber-3 text-n-amber-11 disabled:cursor-not-allowed disabled:opacity-50"
-                      @click="editingActivityId = activity.id"
-                    >
-                      <i class="i-lucide-calendar-days size-3.5" />
-                    </button>
-                    <button
-                      type="button"
                       class="grid size-8 place-content-center rounded-lg bg-[#0f9f95] text-white disabled:cursor-not-allowed disabled:bg-n-slate-3 disabled:text-n-slate-11"
                       :disabled="
                         Boolean(activity.completed_at) ||
+                        ['completed', 'cancelled'].includes(activity.status) ||
                         completingIds.has(activity.id)
                       "
                       title="Concluir"
@@ -595,7 +576,7 @@ onMounted(async () => {
                       type="button"
                       :disabled="
                         Boolean(activity.completed_at) ||
-                        activity.status === 'cancelled'
+                        ['completed', 'cancelled'].includes(activity.status)
                       "
                       :aria-label="t('CRM.HOMOLOGATION.EDIT_ACTIVITY')"
                       :title="t('CRM.ACTIVITY_EDIT.TITLE')"

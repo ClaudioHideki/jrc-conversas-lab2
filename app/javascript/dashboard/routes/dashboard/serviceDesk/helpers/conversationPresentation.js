@@ -10,7 +10,12 @@ export function conversationGroups(rows, conversations = []) {
       )
       .map(row => [String(row.id), row.channel])
   );
-  const groups = new Map();
+  const groups = new Map(
+    Array.from(channels, ([conversationId, channel]) => {
+      const key = `conversation:${conversationId}:${channel}`;
+      return [key, { key, conversationId, channel, rows: [] }];
+    })
+  );
   rows
     .filter(
       row =>
@@ -53,6 +58,8 @@ export function filterConversations(groups, channel, query) {
     group =>
       (channel === 'all' || group.channel === channel) &&
       (!search ||
+        group.channel.includes(search) ||
+        group.conversationId?.includes(search) ||
         group.rows.some(row =>
           [
             row.body,
