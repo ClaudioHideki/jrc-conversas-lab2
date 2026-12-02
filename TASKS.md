@@ -1296,3 +1296,9 @@ A CI `46916014499` de `e6297f72` teve 73 relatorios RSpec positivos (sobrepostos
 
 - [x] Corrigir `exclude?`, retirar a variável intermediária desnecessária da análise e aplicar somente o alinhamento exato da fonte sintética confirmado por hash. Não alterar regras, baseline ou sugestões de arquivos alheios.
 - [ ] Reexecutar lint e testes afetados; a CI de `b8262562` parou antes de Rails/Vue/Chrome. A infração histórica de tamanho do método é diferenciada do acréscimo novo, sem exclusão. [Diagnóstico](docs/jrc_contact_center/native_model_lint_followup_20261202.json).
+
+
+### Control Desk — eventos nativos no teste de Pós-atendimento
+
+- [x] Corrigir os dois nomes de eventos para `confirmReason` e `useRemote`, conforme as declarações existentes; ajustar somente três avisos do link novo. O Ruby incremental já passou em `42ace42c`.
+- [ ] Executar os 15 casos Vue e demais gates: a CI anterior parou no lint frontend, sem resultados funcionais novos. [Diagnóstico](docs/jrc_contact_center/native_after_call_lint_followup_20261202.json).

@@ -134,7 +134,7 @@ it('reuses the native draft, explicit confirmation, completion and independent h
   const form = wrapper.findComponent({ name: 'PendingQualificationForm' });
   expect(form.props('note')).toBe('SYNTHETIC draft');
   form.vm.$emit('save');
-  form.vm.$emit('confirm-reason');
+  form.vm.$emit('confirmReason');
   form.vm.$emit('complete');
   expect(mocks.closing.saveDraft).toHaveBeenCalledTimes(1);
   expect(mocks.closing.confirmReason).toHaveBeenCalledTimes(1);
@@ -273,7 +273,7 @@ it('keeps conflict reconciliation explicit and delegates each choice to the nati
   await flushPromises();
   const review = wrapper.findComponent({ name: 'QualificationDraftReview' });
   expect(review.props('current')).toEqual({ notes: 'SYNTHETIC remote' });
-  review.vm.$emit('use-remote');
+  review.vm.$emit('useRemote');
   review.vm.$emit('reapply');
   expect(mocks.closing.draft.useRemote).toHaveBeenCalledTimes(1);
   expect(mocks.closing.draft.reapply).toHaveBeenCalledTimes(1);

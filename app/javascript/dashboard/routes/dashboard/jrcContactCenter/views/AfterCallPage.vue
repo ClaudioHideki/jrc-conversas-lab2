@@ -168,8 +168,9 @@ onBeforeUnmount(() => {
       <RouterLink
         :to="{ name: 'jrc_contact_center_cockpit', params: { accountId } }"
         class="inline-block text-sm text-n-blue-11"
-        >{{ t('JRC_CONTACT_CENTER.NAV.COCKPIT') }}</RouterLink
       >
+        <span>{{ t('JRC_CONTACT_CENTER.NAV.COCKPIT') }}</span>
+      </RouterLink>
       <p class="text-sm text-n-slate-11">
         {{ t('JRC_CONTACT_CENTER.ACW_OPERATION.POLICY_REQUIRED') }}
       </p>
