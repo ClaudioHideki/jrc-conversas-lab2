@@ -110,17 +110,9 @@ describe('native recording action timeline', () => {
       notification_state: 'blocked',
       occurred_at: '2026-11-30T13:00:00Z',
     });
+    const items = { notifications: [notice], tasks: [event(1)] };
     API.page.mockImplementation((_account, _record, source) =>
-      Promise.resolve({
-        data: body(
-          source,
-          source === 'notifications'
-            ? [notice]
-            : source === 'tasks'
-              ? [event(1)]
-              : []
-        ),
-      })
+      Promise.resolve({ data: body(source, items[source] || []) })
     );
     const wrapper = render();
     await flushPromises();
