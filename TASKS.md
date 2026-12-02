@@ -1314,3 +1314,10 @@ A CI `46916014499` de `e6297f72` teve 73 relatorios RSpec positivos (sobrepostos
 
 - [x] Preservar as quatro páginas quando a capacidade nativa de operação está explicitamente presente; exigir nova consulta e retirada do Pós-atendimento ao revogá-la. A fixture anterior era somente leitura e pressupunha a antiga página demonstrativa. Nenhuma regra do produto relaxada.
 - [ ] Revalidar os mesmos nove casos de layout e a suíte focada de 39, mantendo a negação de supervisão e os 15 casos da página operacional. Ruby e frontend lint passaram em `bdb7e61d`; demais gates ainda pendentes. [Diagnóstico](docs/jrc_contact_center/native_after_call_navigation_fixture_followup_20261202.json).
+
+
+### Control Desk — destinos renderizados e checks rápidos
+
+- [x] Corrigir o stub de navegação para renderizar rótulos e verificar os quatro destinos exatos, sem substituir o requisito por mera contagem. A contagem com operação explícita já passou; a falha seguinte era o slot descartado pelo stub automático.
+- [x] Antecipar lint frontend e Vue focado, mantendo os dois checks Ruby demorados byte a byte idênticos e obrigatórios após eles. Nenhum baseline, condição, contador ou runner alterado; 27 verificações estáticas passaram.
+- [ ] Revalidar a fixture, os 15 casos operacionais e o restante da CI. [Diagnóstico e prova de preservação](docs/jrc_contact_center/native_navigation_rendered_stub_and_fast_checks_20261202.json).

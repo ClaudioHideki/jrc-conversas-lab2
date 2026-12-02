@@ -133,14 +133,6 @@ jobs:
       - name: Native recording metadata CSV and exact seed source lint
         run: |
           bundle exec rubocop app/controllers/api/v1/accounts/jrc_contact_center/reports_controller.rb spec/requests/api/v1/accounts/jrc_contact_center/recording_report_exports_spec.rb spec/requests/api/v1/accounts/jrc_contact_center/recording_quality_reports_spec.rb spec/integration/jrc_contact_center/owned_recording_report_access.rb script/jrc_call_center_recording_report_access.rb script/jrc_call_center_e2e_seed.rb --format json --out /tmp/call-center-recording-export-lint.json
-      - name: Exact old-input native parity of the batched lint transport
-        run: python3 -B script/jrc_call_center_lint_reference.py
-      - name: Incremental Ruby lint without suppressing new offenses
-        id: ruby_lint
-        if: success() && steps.ruby_runtime.outcome == 'success'
-        run: |
-          python3 -B script/jrc_call_center_lint_test.py
-          python3 -B script/jrc_call_center_lint.py
       - name: Frontend lint of changed sources
         id: frontend_lint
         run: |
@@ -243,6 +235,14 @@ jobs:
           assert all(row['status'] == 'passed' and not row.get('failureMessages') for row in report['testResults'][0]['assertionResults'])
           PY
 
+      - name: Exact old-input native parity of the batched lint transport
+        run: python3 -B script/jrc_call_center_lint_reference.py
+      - name: Incremental Ruby lint without suppressing new offenses
+        id: ruby_lint
+        if: success() && steps.ruby_runtime.outcome == 'success'
+        run: |
+          python3 -B script/jrc_call_center_lint_test.py
+          python3 -B script/jrc_call_center_lint.py
       - name: Explicit team queues consolidated timeline and recording share controls
         id: word_completion_vue
         run: |

@@ -151,12 +151,24 @@ describe('Contact Center account navigation', () => {
     const wrapper = mount(ContactCenterLayout, {
       global: {
         plugins: [mocks.store],
-        stubs: { RouterLink: true, RouterView: true },
+        stubs: {
+          RouterLink: {
+            props: ['to'],
+            template: '<a :data-route="to.name"><slot /></a>',
+          },
+          RouterView: true,
+        },
       },
     });
     await flushPromises();
-    const links = wrapper.findAllComponents({ name: 'RouterLink' });
-    expect(links.map(link => link.attributes('to'))).toHaveLength(4);
+    const links = wrapper.findAll('[data-route]');
+    expect(links).toHaveLength(4);
+    expect(links.map(link => link.attributes('data-route'))).toEqual([
+      'jrc_contact_center_cockpit',
+      'jrc_contact_center_call',
+      'jrc_contact_center_after_call',
+      'jrc_contact_center_customer_360',
+    ]);
     expect(wrapper.text()).toContain('JRC_CONTACT_CENTER.NAV_GROUPS.AGENT');
     expect(wrapper.text()).not.toContain(
       'JRC_CONTACT_CENTER.NAV_GROUPS.SUPERVISOR'
@@ -173,7 +185,14 @@ describe('Contact Center account navigation', () => {
     expect(JrcContactCenterAPI.context.mock.calls).toHaveLength(
       contextReads + 1
     );
-    expect(wrapper.findAllComponents({ name: 'RouterLink' })).toHaveLength(3);
+    expect(wrapper.findAll('[data-route]')).toHaveLength(3);
+    expect(
+      wrapper.findAll('[data-route]').map(link => link.attributes('data-route'))
+    ).toEqual([
+      'jrc_contact_center_cockpit',
+      'jrc_contact_center_call',
+      'jrc_contact_center_customer_360',
+    ]);
     expect(wrapper.text()).not.toContain('JRC_CONTACT_CENTER.NAV.AFTER_CALL');
   });
   it('does not replace explicit report/recording denial with configuration or supervision', async () => {
