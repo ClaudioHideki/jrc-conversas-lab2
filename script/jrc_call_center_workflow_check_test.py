@@ -84,9 +84,17 @@ class CompletionWorkflowTest(unittest.TestCase):
     def test_refuses_weakening_an_exact_count_to_a_lower_bound(self):
         for guard in ["== len(report['examples']) == sum(expected.values()) == 88",
                       "report['numTotalTests'] == report['numPassedTests'] == sum(expected.values()) == 94",
-                      "vue['numPassedTests'] == vue['numTotalTests'] == 2703", "len(vue['testResults']) == 209"]:
+                      "vue['numPassedTests'] == vue['numTotalTests'] == 2710", "len(vue['testResults']) == 209"]:
             with self.subTest(guard=guard), self.assertRaises(ValueError):
                 validate_completion_gates(self.workflow().replace(guard, guard.replace('==', '>=')))
+
+    def test_preserves_expanded_notification_editor_inventory(self):
+        for old, new in [("'useEndingAutomationEditor.spec.js': 36", "'useEndingAutomationEditor.spec.js': 29"),
+                         ("'EndingAutomationEditor.spec.js': 20", "'EndingAutomationEditor.spec.js': 15"),
+                         ("report['numTotalTests'] == report['numPassedTests'] == 141",
+                          "report['numTotalTests'] == report['numPassedTests'] == 127")]:
+            with self.subTest(old=old), self.assertRaises(ValueError):
+                validate_completion_gates(self.workflow().replace(old, new))
 
     def test_refuses_reducing_counts_or_omitting_a_source_file(self):
         for old, new in [("'spec/services/jrc_voice_quality/processor_spec.rb': 6", "'spec/services/jrc_voice_quality/processor_spec.rb': 5"),

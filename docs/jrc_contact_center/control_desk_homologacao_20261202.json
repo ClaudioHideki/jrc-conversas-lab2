@@ -323,6 +323,33 @@
       },
       "corrections": "Preserve all worker proof fields in focused helpers; symbol proc; exact argument alignment; rollbackable fixture helper separation. No production SQL or pins changed.",
       "Rails_and_Chrome": "not reached due to lint gate"
+    },
+    {
+      "run": 46888101781,
+      "sha": "a509f956ce2cd22d50488b400f6fac2d610f8fbb",
+      "artifact": 15608881900,
+      "artifact_sha256": "476cbe8f87a68df0db01eb33290bfe076c05266929077c85fc3406464596bbcb",
+      "incremental_Ruby_files": 918,
+      "new_Ruby_findings": 0,
+      "focused_Vue_reports": {
+        "notifications": 92,
+        "ending_ServiceDesk_audio": 141,
+        "CRM_activity": 30,
+        "CRM_lead": 37
+      },
+      "all_focused_examples_passed": true,
+      "failure_cause": "Stale exact focused total 127 versus 141 passing cases; composable was 27+9 parameter-expanded cases, not 27+2.",
+      "strict_inventory_corrected": {
+        "composable": 36,
+        "editor": 20,
+        "focused_total": 141,
+        "broad_control_desk_total": 2710,
+        "broad_files": 209,
+        "broad_derivation": "2690 historical + 5 editor + 9 composable + 6 new configuration cases; no tests removed"
+      },
+      "static_workflow_regressions": 22,
+      "embedded_Python_compiled": 80,
+      "native_and_Chrome_acceptance": false
     }
   ]
 }

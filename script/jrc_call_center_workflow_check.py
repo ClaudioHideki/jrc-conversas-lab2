@@ -188,7 +188,11 @@ def validate_completion_gates(text):
             'bundle exec rails db:migrate VERSION="$baseline"',
         ])
 
-    require_tokens(text, ["assert vue['numPassedTests'] == vue['numTotalTests'] == 2703",
+    require_tokens(text, ["assert report['numTotalTests'] == report['numPassedTests'] == 141",
+                          "'useEndingAutomationEditor.spec.js': 36",
+                          "'EndingAutomationEditor.spec.js': 20"])
+
+    require_tokens(text, ["assert vue['numPassedTests'] == vue['numTotalTests'] == 2710",
                           "assert vue['numFailedTests'] == vue['numPendingTests'] == 0",
                           "assert len(vue['testResults']) == 209 and all(row['status'] == 'passed' for row in vue['testResults'])"])
 
