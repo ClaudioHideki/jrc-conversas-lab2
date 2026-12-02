@@ -3,7 +3,7 @@
 # A read projection over the existing stores, never a new action ledger. Each
 # source is paged independently so failures and partial coverage stay visible.
 class JrcContactCenter::RecordingActionTimeline
-  SOURCES = %w[analysis reviews tasks tickets relationship automations].freeze
+  SOURCES = %w[analysis reviews tasks tickets relationship automations notifications].freeze
   PER_PAGE = 20
 
   def initialize(account:, member:, source:, page: 1)
@@ -46,6 +46,10 @@ class JrcContactCenter::RecordingActionTimeline
   def public_source
     return reviews if @source == 'reviews'
     return automations if @source == 'automations'
+    if @source == 'notifications'
+      return JrcContactCenter::RecordingNotificationTimeline.new(account: @account, member: @member, record: @record,
+                                                               call: @call, page: @page).call
+    end
 
     JrcContactCenter::RecordingActionTimelineEvents.new(account: @account, member: @member, record: @record, call: @call,
                                                         page: @page).call(@source)

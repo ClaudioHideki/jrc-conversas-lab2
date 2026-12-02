@@ -59,7 +59,8 @@
       "tasks": "Tarefas de Projetos",
       "tickets": "Histórico do Service Desk",
       "relationship": "Atividades e ações do Relacionamento",
-      "automations": "Tentativas de automação do atendimento"
+      "automations": "Tentativas de automação do atendimento",
+      "notifications": "Notificações do atendimento"
     },
     "EVENTS": {
       "analysis": "Análise Nico disponível",
@@ -72,7 +73,8 @@
       "task_event": "Evento da tarefa",
       "ticket_event": "Evento do chamado",
       "relationship_event": "Evento do Relacionamento",
-      "automation_attempt": "Tentativa de automação registrada"
+      "automation_attempt": "Tentativa de automação registrada",
+      "notification_delivery": "Evento de notificação registrado"
     }
   }
 }

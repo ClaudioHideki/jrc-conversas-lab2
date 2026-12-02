@@ -455,5 +455,29 @@
     "heavy_tests_or_builds_in_Windows": false,
     "whole_figure_accepted": false,
     "scoped_early_Ruby_lint_added": true
+  },
+  "chronological_notification_increment": {
+    "base_sha": "e6297f7203489983b66abdec1c92c9dcb71286a6",
+    "requirement": "D2-P0417-C01",
+    "figure": 22,
+    "status": "implemented locally; native and browser acceptance pending",
+    "implementation": "Separate read-only notification source over existing Audited transitions. Current attendance and native destination authorization apply before count/page and again before serialization. Preserve historical transition state and timestamp; no raw metadata, recipient identity, retry authority or new ledger.",
+    "prepared_tests": {
+      "native_committed_delivery_history": 5,
+      "Vue_component": 2,
+      "transport": 1,
+      "HTTP_denial_and_account_isolation": "extended existing examples"
+    },
+    "strict_counts": {
+      "timeline_component": 24,
+      "timeline_transport": 10,
+      "word_completion": 100,
+      "broad_Vue": 2716,
+      "broad_files": 209
+    },
+    "static_workflow_tests_passed": 24,
+    "Windows_heavy_tests": false,
+    "whole_figure_accepted": false,
+    "remaining": "Native execution and desktop/mobile clear/dark browser evidence; remaining Nico/provider chronology is not fabricated."
   }
 }

@@ -78,8 +78,10 @@ RSpec.describe 'Read-only consolidated recording action timeline', :pabx do
   it 'does not select another recording or another account by matching external call text' do
     writer.call(record.id, input)
     foreign = create(:account)
-    get path.sub("accounts/#{account.id}", "accounts/#{foreign.id}"), headers: headers, params: { source: 'tasks' }
-    expect(response).to have_http_status(:unauthorized)
+    %w[tasks notifications].each do |source|
+      get path.sub("accounts/#{account.id}", "accounts/#{foreign.id}"), headers: headers, params: { source: source }
+      expect(response).to have_http_status(:unauthorized)
+    end
     other = record.dup
     other.external_unique_id = 'SYNTHETIC-other-recording'
     other.save!
@@ -92,7 +94,7 @@ RSpec.describe 'Read-only consolidated recording action timeline', :pabx do
     writer.call(record.id, input)
     account.jrc_crm_user_business_units.where(user: actor).find_each { |coverage| coverage.update!(active: false) }
     expect(provider).not_to receive(:find_analysis)
-    %w[analysis reviews tasks tickets relationship automations].each do |source|
+    %w[analysis reviews tasks tickets relationship automations notifications].each do |source|
       read_source(source)
       expect(response).to have_http_status(:not_found)
       expect(response.parsed_body).not_to have_key('items')
@@ -132,9 +134,11 @@ RSpec.describe 'Read-only consolidated recording action timeline', :pabx do
   end
 
   it 'returns a denied automation source without audit/operate grants instead of a fabricated empty success' do
-    read_source('automations')
-    expect(response).to have_http_status(:unauthorized)
-    expect(response.parsed_body).not_to have_key('items')
+    %w[automations notifications].each do |source|
+      read_source(source)
+      expect(response).to have_http_status(:unauthorized)
+      expect(response.parsed_body).not_to have_key('items')
+    end
     expect(JrcContactCenter::Qualification.where(account: account)).to be_empty
   end
 

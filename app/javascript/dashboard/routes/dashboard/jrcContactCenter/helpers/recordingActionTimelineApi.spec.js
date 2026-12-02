@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import API from './recordingActionTimelineApi';
+import API, { timelineSources } from './recordingActionTimelineApi';
 
 let http;
 beforeEach(() => {
@@ -9,6 +9,27 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('recording action timeline transport', () => {
+  it('keeps the audited notification source on the same authorized read-only endpoint', () => {
+    expect(timelineSources).toEqual([
+      'analysis',
+      'reviews',
+      'tasks',
+      'tickets',
+      'relationship',
+      'automations',
+      'notifications',
+    ]);
+    API.page('1', '5', 'notifications', 2);
+    expect(http.get).toHaveBeenCalledWith(
+      '/api/v1/accounts/1/jrc_contact_center/recordings/5/action_timeline',
+      {
+        params: { source: 'notifications', page: 2 },
+        signal: undefined,
+        timeout: 20000,
+      }
+    );
+  });
+
   it('uses one read-only source endpoint, preserving bigint IDs and abort signals', () => {
     const signal = new AbortController().signal;
     API.page('1', '9007199254740993', 'tasks', 2, { signal });

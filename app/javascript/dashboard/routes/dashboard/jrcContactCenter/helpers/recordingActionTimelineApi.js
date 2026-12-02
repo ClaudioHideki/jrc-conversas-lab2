@@ -8,6 +8,7 @@ export const timelineSources = [
   'tickets',
   'relationship',
   'automations',
+  'notifications',
 ];
 
 const identifier = value =>
@@ -68,6 +69,7 @@ const eventTypes = {
   tickets: ['ticket_event'],
   relationship: ['relationship_event'],
   automations: ['automation_attempt'],
+  notifications: ['notification_delivery'],
 };
 const validEvent = (row, source) =>
   row &&
@@ -82,6 +84,12 @@ const validEvent = (row, source) =>
   target(row.target) &&
   state(row.current) &&
   (row.target !== null || row.current === null) &&
+  (source === 'notifications'
+    ? row.target !== null &&
+      ['pending', 'failed', 'blocked', 'delivered'].includes(
+        row.notification_state
+      )
+    : row.notification_state === undefined) &&
   (source !== 'automations' ||
     (text(row.outcome, 100) &&
       (row.result_code === null || text(row.result_code, 100)) &&

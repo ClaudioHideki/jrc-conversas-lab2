@@ -126,4 +126,94 @@ RSpec.describe 'Current authorized native ending notification inbox', type: :req
       expect(JrcProjects::Task.where(account: account).count).to eq(1)
     end
   end
+
+  # Actual committed delivery/audit services. Recording/provider HTTP access
+  # remains a separate boundary, not something these service calls can prove.
+  context 'with chronological native notification events' do
+    let(:notification_history) do
+      JrcContactCenter::RecordingNotificationTimeline.new(account: account, member: member, record: nil, call: source_call, page: 1)
+    end
+
+    def execute_notice
+      JrcContactCenter::EndingActions::ExecuteNativeNotification.new(account: account, delivery_id: delivery.id).call
+    end
+
+    def review_notice_retry
+      review = JrcContactCenter::EndingActions::NativeNotificationProjection.new(member: member).call(delivery.execution).fetch(:review)
+      JrcContactCenter::EndingActions::RequestNativeNotificationRetry.new(
+        account: account, member: member, qualification_id: qualification.id, delivery_id: delivery.id,
+        review: review.deep_stringify_keys
+      ).call
+    end
+
+    it 'keeps real blocked reviewed and delivered events instead of rewriting them to the current receipt state' do
+      delivery
+      recipient.update!(jrc_projects_enabled: false)
+      execute_notice
+      recipient.update!(jrc_projects_enabled: true)
+      review_notice_retry
+      execute_notice
+      result = notification_history.call
+      items = result.fetch(:items)
+      expect(items.pluck(:notification_state)).to eq(%w[delivered pending blocked])
+      expect(result.fetch(:meta)).to eq(page: 1, per_page: 20, total: 3, pages: 1)
+      expect(items.map { |row| row.fetch(:actor).fetch(:id) }.uniq).to eq([actor.id.to_s])
+      expect(items.pluck(:id).uniq.size).to eq(3)
+      items.each do |row|
+        audit = Audited.audit_class.find(row.fetch(:id).delete_prefix('notice:'))
+        expect(row.fetch(:occurred_at)).to eq(audit.created_at.iso8601(6))
+      end
+      counts = [JrcProjects::Task.where(account: account).count, JrcContactCenter::EndingDestinationExecution.where(account: account).count,
+                Notification.where(account: account, notification_type: :contact_center_ending_action).count]
+      expect(counts).to eq([1, 1, 1])
+      expect([delivery.reload.state, delivery.attempt_count]).to eq(['delivered', 2])
+    end
+
+    it 'counts and pages more than twenty actual reviewed attempts without replaying the destination' do
+      delivery
+      recipient.update!(jrc_projects_enabled: false)
+      execute_notice
+      10.times do
+        recipient.update!(jrc_projects_enabled: true)
+        review_notice_retry
+        recipient.update!(jrc_projects_enabled: false)
+        execute_notice
+      end
+      first = notification_history.call
+      second = JrcContactCenter::RecordingNotificationTimeline.new(account: account, member: member, record: nil, call: source_call, page: 2).call
+      expect(first.fetch(:meta)).to eq(page: 1, per_page: 20, total: 21, pages: 2)
+      expect(first.fetch(:items).size).to eq(20)
+      expect(second.fetch(:items).size).to eq(1)
+      expect(first.fetch(:items).pluck(:id) & second.fetch(:items).pluck(:id)).to be_empty
+      expect([delivery.reload.state, delivery.attempt_count]).to eq(['blocked', 11])
+      expect(JrcProjects::Task.where(account: account).count).to eq(1)
+    end
+
+    it 'removes private target notification events from both counts and rows after current native access is withdrawn' do
+      notice
+      expect(notification_history.call.fetch(:meta).fetch(:total)).to eq(1)
+      member.update!(role: :agent, jrc_projects_enabled: false)
+      result = notification_history.call
+      expect(result.fetch(:items)).to be_empty
+      expect(result.fetch(:meta)).to eq(page: 1, per_page: 20, total: 0, pages: 0)
+      expect(delivery.reload.state).to eq('delivered')
+      expect(JrcProjects::Task.where(account: account).count).to eq(1)
+    end
+
+    it 'refuses missing current attendance authority instead of inventing an empty successful source' do
+      notice
+      JrcContactCenter::AccessGrant.find_by!(account: account, account_user: member).update!(eligible: false)
+      expect { notification_history.call }.to raise_error(Pundit::NotAuthorizedError)
+      expect(delivery.reload.state).to eq('delivered')
+    end
+
+    it 'refuses a foreign enabled account even when the supplied original member is an administrator' do
+      notice
+      other = create(:account)
+      other.enable_features!('jrc_contact_center', 'jrc_projects')
+      source = JrcContactCenter::RecordingNotificationTimeline.new(account: other, member: member, record: nil, call: source_call, page: 1)
+      expect { source.call }.to raise_error(Pundit::NotAuthorizedError)
+      expect(delivery.reload.state).to eq('delivered')
+    end
+  end
 end

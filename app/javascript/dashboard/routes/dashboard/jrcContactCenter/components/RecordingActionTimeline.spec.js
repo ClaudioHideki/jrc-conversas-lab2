@@ -102,6 +102,67 @@ beforeEach(() => {
 });
 
 describe('native recording action timeline', () => {
+  it('merges separate audited notification events with native tasks in chronological order', async () => {
+    const notice = event(2, {
+      id: 'notice:2',
+      event_type: 'notification_delivery',
+      native_event: 'ending_notification.blocked',
+      notification_state: 'blocked',
+      occurred_at: '2026-11-30T13:00:00Z',
+    });
+    API.page.mockImplementation((_account, _record, source) =>
+      Promise.resolve({
+        data: body(
+          source,
+          source === 'notifications'
+            ? [notice]
+            : source === 'tasks'
+              ? [event(1)]
+              : []
+        ),
+      })
+    );
+    const wrapper = render();
+    await flushPromises();
+    const rows = wrapper.findAll('[data-timeline-event]');
+    expect(rows).toHaveLength(2);
+    expect(rows[0].get('[data-timeline-notification-event]').text()).toContain(
+      '.ENDING_NOTIFICATIONS.BLOCKED'
+    );
+    expect(rows[1].find('[data-timeline-notification-event]').exists()).toBe(
+      false
+    );
+    expect(wrapper.find('[data-review-ending-notification]').exists()).toBe(
+      false
+    );
+  });
+
+  it('refuses an unknown notification audit state without exposing its target', async () => {
+    API.page.mockImplementation((_account, _record, source) =>
+      Promise.resolve({
+        data: body(
+          source,
+          source === 'notifications'
+            ? [
+                event(2, {
+                  id: 'notice:2',
+                  event_type: 'notification_delivery',
+                  native_event: 'ending_notification.unknown',
+                  notification_state: 'unknown',
+                }),
+              ]
+            : []
+        ),
+      })
+    );
+    const wrapper = render();
+    await flushPromises();
+    const source = wrapper.get('[data-timeline-source="notifications"]');
+    expect(source.find('[role="alert"]').exists()).toBe(true);
+    expect(wrapper.find('[data-timeline-event]').exists()).toBe(false);
+    expect(wrapper.text()).not.toContain('SYNTHETIC native task');
+  });
+
   it('shows the authorized native notification state and recorded time without a retry action', async () => {
     API.page.mockImplementation((_account, _record, source) =>
       Promise.resolve({
@@ -309,7 +370,7 @@ describe('native recording action timeline', () => {
     expect(wrapper.find('[data-timeline-current]').exists()).toBe(false);
     await flushPromises();
     expect(wrapper.find('[data-timeline-open]').exists()).toBe(false);
-    expect(wrapper.findAll('[role="alert"]')).toHaveLength(6);
+    expect(wrapper.findAll('[role="alert"]')).toHaveLength(7);
     expect(wrapper.find('[data-timeline-empty]').exists()).toBe(false);
   });
 
@@ -330,7 +391,7 @@ describe('native recording action timeline', () => {
     finish({ data: body('tasks', [event(1)]) });
     await flushPromises();
     expect(wrapper.find('[data-timeline-event]').exists()).toBe(false);
-    expect(API.page).toHaveBeenCalledTimes(6);
+    expect(API.page).toHaveBeenCalledTimes(7);
   });
 
   it.each([
@@ -395,7 +456,7 @@ describe('native recording action timeline', () => {
     await flushPromises();
     await wrapper.setProps({ revision: 1 });
     await flushPromises();
-    expect(API.page).toHaveBeenCalledTimes(12);
+    expect(API.page).toHaveBeenCalledTimes(14);
     API.page.mockReturnValue(new Promise(() => {}));
     await wrapper.get('[data-timeline-refresh]').trigger('click');
     const signal = API.page.mock.lastCall[4].signal;

@@ -60,6 +60,9 @@ const labels = computed(() => ({
   'SOURCE_LABELS.automations': t(
     'RECORDING_ACTION_TIMELINE.SOURCE_LABELS.automations'
   ),
+  'SOURCE_LABELS.notifications': t(
+    'RECORDING_ACTION_TIMELINE.SOURCE_LABELS.notifications'
+  ),
   'EVENTS.analysis': t('RECORDING_ACTION_TIMELINE.EVENTS.analysis'),
   'EVENTS.review': t('RECORDING_ACTION_TIMELINE.EVENTS.review'),
   'EVENTS.task_created': t('RECORDING_ACTION_TIMELINE.EVENTS.task_created'),
@@ -76,6 +79,9 @@ const labels = computed(() => ({
   ),
   'EVENTS.automation_attempt': t(
     'RECORDING_ACTION_TIMELINE.EVENTS.automation_attempt'
+  ),
+  'EVENTS.notification_delivery': t(
+    'RECORDING_ACTION_TIMELINE.EVENTS.notification_delivery'
   ),
 }));
 const label = (key, values) =>
@@ -370,6 +376,19 @@ onBeforeUnmount(() => {
               >
                 {{ timestamp(event.finished_at, event.timezone) }}
               </time>
+            </dd>
+          </div>
+          <div
+            v-if="event.event_type === 'notification_delivery'"
+            class="min-w-0 sm:col-span-2"
+          >
+            <dt class="text-n-slate-11">{{ label('OUTCOME') }}</dt>
+            <dd class="break-words" data-timeline-notification-event>
+              {{
+                t(
+                  `JRC_CONTACT_CENTER.ENDING_NOTIFICATIONS.${event.notification_state.toUpperCase()}`
+                )
+              }}
             </dd>
           </div>
         </dl>

@@ -896,6 +896,18 @@
         ],
         "formal_status_preserved": true,
         "native_acceptance": false
+      },
+      "chronological_notice_candidate_20261202": {
+        "requirement": "D2-P0417-C01",
+        "report": "docs/jrc_contact_center/control_desk_homologacao_20261202.json",
+        "source": "app/services/jrc_contact_center/recording_notification_timeline.rb",
+        "component": "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingActionTimeline.vue",
+        "native_tests": "spec/requests/api/v1/accounts/jrc_contact_center/ending_notification_inbox_spec.rb",
+        "HTTP_boundary_tests": "spec/requests/api/v1/accounts/jrc_contact_center/recording_action_timelines_spec.rb",
+        "Vue_tests": "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingActionTimeline.spec.js",
+        "status": "implemented locally; pending native and Chrome acceptance",
+        "formal_status_preserved": true,
+        "whole_figure_accepted": false
       }
     },
     {
@@ -1418,5 +1430,17 @@
     "current_scope_and_limits_in_candidate": true,
     "formal_status_preserved": true,
     "native_acceptance": false
+  },
+  "chronological_notice_candidate_20261202": {
+    "requirement": "D2-P0417-C01",
+    "report": "docs/jrc_contact_center/control_desk_homologacao_20261202.json",
+    "source": "app/services/jrc_contact_center/recording_notification_timeline.rb",
+    "component": "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingActionTimeline.vue",
+    "native_tests": "spec/requests/api/v1/accounts/jrc_contact_center/ending_notification_inbox_spec.rb",
+    "HTTP_boundary_tests": "spec/requests/api/v1/accounts/jrc_contact_center/recording_action_timelines_spec.rb",
+    "Vue_tests": "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingActionTimeline.spec.js",
+    "status": "implemented locally; pending native and Chrome acceptance",
+    "formal_status_preserved": true,
+    "whole_figure_accepted": false
   }
 }

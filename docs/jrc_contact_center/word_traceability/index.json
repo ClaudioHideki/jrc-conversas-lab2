@@ -4813,5 +4813,11 @@
     "native_acceptance": false,
     "notifications_figure10_and22": "integrated in isolated branch; native and browser acceptance pending",
     "reference_documents_hashes_rechecked": true
+  },
+  "chronological_notification_followup_20261202": {
+    "requirement": "D2-P0417-C01",
+    "report": "docs/jrc_contact_center/control_desk_homologacao_20261202.json",
+    "status": "partial; new historical audit projection prepared, native/Chrome acceptance pending",
+    "canonical_acceptance_counts_unchanged": true
   }
 }
