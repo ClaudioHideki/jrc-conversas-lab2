@@ -35,20 +35,19 @@ const destination = section => ({
 </script>
 
 <template>
-  <div class="min-w-0">
+  <div v-if="providerAlert || pendingAcw" class="min-w-0">
     <section
-      v-if="providerAlert || pendingAcw"
       class="min-w-0 space-y-3 rounded-xl border border-n-amber-6 bg-n-solid-2 p-4"
       data-administration-pending-alerts
     >
-      <h2 class="flex items-center gap-2 font-semibold text-n-slate-12">
+      <h2 class="m-0 flex items-center gap-2 font-semibold text-n-slate-12">
         <Icon
           icon="i-lucide-triangle-alert"
           class="size-5 shrink-0 text-n-amber-11"
         />
         {{ t('JRC_CONTACT_CENTER.ADMIN.PENDING_ALERTS.TITLE') }}
       </h2>
-      <ul class="space-y-3 text-sm text-n-slate-12">
+      <ul class="m-0 list-none space-y-3 p-0 text-sm text-n-slate-12">
         <li
           v-if="providerAlert"
           class="min-w-0 space-y-1"

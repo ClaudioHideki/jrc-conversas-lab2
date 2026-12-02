@@ -173,7 +173,9 @@ test('team supervision native metadata persists reviewed roles, pages candidates
     directoryRow.locator('[data-summary-field="native_member_count"]')
   ).toHaveText(String(summary.native_member_count));
   expect(
-    await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth
+    )
   ).toBe(true);
   const directoryScreenshot = `.codex/call-center-native-e2e/${info.project.name}-team-directory-summary.png`;
   await page.screenshot({ path: directoryScreenshot, fullPage: true });
@@ -1484,6 +1486,39 @@ test('fifteen permission-bound cards, actual CSS, honest pending states and no o
       () => document.documentElement.scrollWidth <= innerWidth
     )
   ).toBe(true);
+  const overviewLayout = await page
+    .locator('[data-control-desk]')
+    .evaluate(element => {
+      const box = (node: Element | null) => {
+        if (!node) throw new Error('Native overview panel missing');
+        const rect = node.getBoundingClientRect();
+        return { x: rect.x, y: rect.y, width: rect.width, height: rect.height };
+      };
+      return {
+        viewport: window.innerWidth,
+        cards: Array.from(element.querySelectorAll('[data-card]'), box),
+        activity: box(element.querySelector('[data-recent-configuration]')),
+        alerts: box(
+          element.querySelector('[data-administration-pending-alerts]')
+        ),
+      };
+    });
+  expect(overviewLayout.cards).toHaveLength(15);
+  if (overviewLayout.viewport >= 1024) {
+    expect(
+      Math.max(...overviewLayout.cards.map(card => card.height))
+    ).toBeLessThanOrEqual(240);
+    expect(
+      Math.abs(overviewLayout.activity.y - overviewLayout.alerts.y)
+    ).toBeLessThanOrEqual(1);
+    expect(
+      overviewLayout.activity.x + overviewLayout.activity.width
+    ).toBeLessThanOrEqual(overviewLayout.alerts.x);
+  } else {
+    expect(overviewLayout.alerts.y).toBeGreaterThanOrEqual(
+      overviewLayout.activity.y + overviewLayout.activity.height
+    );
+  }
   const out = path.resolve('.codex/call-center-native-e2e');
   fs.mkdirSync(out, { recursive: true });
   await page.screenshot({
@@ -1511,6 +1546,7 @@ test('fifteen permission-bound cards, actual CSS, honest pending states and no o
           ),
           no_operational_PABX_success_inferred: true,
         },
+        overview_layout: overviewLayout,
         local_availability_verified_against_native_HTTP: true,
         real_existing_recording_route_opened_from_administration: true,
         provider_application_not_enabled: true,
@@ -2041,7 +2077,9 @@ test('native permission popup reuses the role editor and persists only explicitl
       'SYNTHETIC explicitly reviewed permissions'
     );
     expect(
-      await dialog.evaluate(element => element.scrollWidth <= element.clientWidth)
+      await dialog.evaluate(
+        element => element.scrollWidth <= element.clientWidth
+      )
     ).toBe(true);
     await page.screenshot({
       path: `.codex/call-center-native-e2e/${info.project.name}-permissions-${category}.png`,
@@ -3224,10 +3262,11 @@ test('local IVR scoped records and forced URLs obey corporate coverage and fresh
   await page
     .getByRole('button', { name: 'Aplicar filtros', exact: true })
     .click();
-  await expect(page).toHaveURL(url =>
-    url.searchParams.get('ivr_q') === own.name &&
-    url.searchParams.get('ivr_status') === 'draft' &&
-    url.searchParams.get('ivr_unit') === String(target.allowed_unit_id)
+  await expect(page).toHaveURL(
+    url =>
+      url.searchParams.get('ivr_q') === own.name &&
+      url.searchParams.get('ivr_status') === 'draft' &&
+      url.searchParams.get('ivr_unit') === String(target.allowed_unit_id)
   );
   const preservedQuery = new URL(page.url()).search;
   const navigationMenu = page.locator(
@@ -3239,16 +3278,19 @@ test('local IVR scoped records and forced URLs obey corporate coverage and fresh
       '[data-contact-center-destination="jrc_contact_center_control_desk"]'
     )
     .click();
-  await expect(page).toHaveURL(url =>
-    url.pathname ===
-      `/app/accounts/${target.account_id}/contact-center/control-desk` &&
-    url.search === preservedQuery
+  await expect(page).toHaveURL(
+    url =>
+      url.pathname ===
+        `/app/accounts/${target.account_id}/contact-center/control-desk` &&
+      url.search === preservedQuery
   );
   await page.locator('[data-card="ivr"]').click();
   await localEditor.click();
-  await expect(page).toHaveURL(url =>
-    url.pathname === `/app/accounts/${target.account_id}/contact-center/ura` &&
-    url.search === preservedQuery
+  await expect(page).toHaveURL(
+    url =>
+      url.pathname ===
+        `/app/accounts/${target.account_id}/contact-center/ura` &&
+      url.search === preservedQuery
   );
   await expect(page.locator('#ivr-search')).toHaveValue(own.name);
   await expect(page.locator('#ivr-status')).toHaveValue('draft');

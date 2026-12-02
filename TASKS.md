@@ -1239,3 +1239,8 @@ Integracao incremental das notificacoes nativas preservadas e correcao do seleto
 ### Control Desk 02/12 — native evidence and remaining Chrome acceptance
 
 A CI `46916014499` de `e6297f72` teve 73 relatorios RSpec positivos (sobrepostos), incluindo 82 exemplos de notificacoes, 61 do feed nativo e 3770 da regressao Rails; 2713 casos Vue passaram. A migration M27 passou em instalacao, recarga e upgrade legado populado, sem retroatividade. O Chrome teve 43 aprovados, uma falha de seletor relativo no rotulo de alerta de pausa e 260 nao executados. A captura confirma o campo real; o seletor foi corrigido mantendo contraste 4.5. O historico cronologico reutiliza Audited e ainda depende de CI/Chrome no novo SHA. Os 554 estados formais, os tres arquivos originais e o rascunho de 63 caminhos permanecem preservados. Nenhuma figura inteira, imagem Docker ou Parte 1 e declarada concluida. [Evidencias e limites](docs/jrc_contact_center/control_desk_homologacao_20261202.json).
+
+
+### Control Desk — Central compacta, candidata local
+
+- [ ] Validar o agrupamento dos 15 cards e dos paineis reais de atividade/alertas contra as figuras 1/2, nos quatro projetos Chrome. Alteracoes de template preparadas sobre `2a914938`; tres scripts de producao identicos, nenhum indicador ou estado externo inventado. A CI ativa desse SHA nao inclui esta alteracao local. [Escopo](docs/jrc_contact_center/control_desk_homologacao_20261202.json).

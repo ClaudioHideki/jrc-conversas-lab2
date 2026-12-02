@@ -183,13 +183,13 @@ onBeforeUnmount(() => {
 
 <template>
   <section
-    class="min-w-0 space-y-4 rounded-xl border border-n-blue-6 bg-n-solid-2 p-4"
+    class="min-w-0 space-y-3 rounded-xl border border-n-blue-6 bg-n-solid-2 p-4"
     data-recent-configuration
   >
     <header class="flex flex-wrap items-start justify-between gap-3">
       <div class="min-w-0">
-        <h2 class="font-semibold text-n-slate-12">{{ labels.title }}</h2>
-        <p class="mt-1 text-sm text-n-slate-11">
+        <h2 class="m-0 font-semibold text-n-slate-12">{{ labels.title }}</h2>
+        <p class="mb-0 mt-1 text-sm text-n-slate-11">
           {{ t('JRC_CONTACT_CENTER.CONFIGURATION_AUDIT.LOCAL_ONLY') }}
         </p>
       </div>
@@ -231,11 +231,11 @@ onBeforeUnmount(() => {
       <p v-if="!items.length" class="text-sm text-n-slate-11">
         {{ labels.empty }}
       </p>
-      <ul v-else class="space-y-2">
+      <ul v-else class="m-0 list-none space-y-1 p-0">
         <li v-for="row in items" :key="row.id">
           <button
             type="button"
-            class="w-full min-w-0 rounded-lg border border-n-blue-6 p-3 text-left hover:bg-n-blue-2 focus-visible:ring-2 focus-visible:ring-n-blue-7"
+            class="w-full min-w-0 rounded-lg border border-n-blue-6 p-2 text-left hover:bg-n-blue-2 focus-visible:ring-2 focus-visible:ring-n-blue-7"
             :data-recent-event="row.id"
             @click="showDetail(row)"
           >

@@ -102,8 +102,8 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="min-w-0 space-y-5 p-4 sm:p-6" data-control-desk>
-    <header class="rounded-2xl border border-n-blue-6 bg-n-blue-2 p-5 sm:p-6">
+  <div class="min-w-0 space-y-4 p-4 sm:p-6" data-control-desk>
+    <header class="rounded-2xl border border-n-blue-6 bg-n-blue-2 p-4 sm:p-5">
       <div class="flex flex-wrap items-start justify-between gap-4">
         <div class="flex min-w-0 items-start gap-3">
           <Icon
@@ -111,10 +111,10 @@ onBeforeUnmount(() => {
             class="size-9 shrink-0 text-n-blue-11"
           />
           <div class="min-w-0">
-            <h1 class="text-2xl font-bold text-n-slate-12">
+            <h1 class="m-0 text-2xl font-bold text-n-slate-12">
               {{ t('JRC_CONTACT_CENTER.ADMIN.TITLE') }}
             </h1>
-            <p class="mt-2 text-sm text-n-slate-11">
+            <p class="mb-0 mt-1 text-sm text-n-slate-11">
               {{ t('JRC_CONTACT_CENTER.ADMIN.DESCRIPTION') }}
             </p>
           </div>
@@ -128,34 +128,36 @@ onBeforeUnmount(() => {
           {{ t('JRC_CONTACT_CENTER.COMMON.REFRESH') }}
         </button>
       </div>
-      <p class="mt-4 text-sm text-n-amber-11" role="status">
-        {{ t('JRC_CONTACT_CENTER.ADMIN.PROVIDER_PENDING') }}
-      </p>
-      <p v-if="data" class="mt-2 text-sm text-n-slate-11" data-provider-state>
-        {{
-          data.provider.configured
-            ? t('JRC_CONTACT_CENTER.ADMIN.CONNECTION_SAVED')
-            : t('JRC_CONTACT_CENTER.ADMIN.CONNECTION_MISSING')
-        }}
-      </p>
-      <p
-        v-if="data?.provider.last_sync_at"
-        class="mt-2 break-words text-xs text-n-slate-11"
-      >
-        {{ t('JRC_CONTACT_CENTER.ADMIN.LAST_SYNC') }}:
-        {{ data.provider.last_sync_at }}
-      </p>
-      <p v-if="data?.provider.last_error" class="mt-2 text-sm text-n-ruby-11">
-        {{ t('JRC_CONTACT_CENTER.ADMIN.SYNC_ERROR') }}
-      </p>
-      <p
-        v-if="observedAt"
-        class="mt-2 break-words text-xs text-n-slate-11"
-        data-admin-observed-at
-      >
-        {{ t('JRC_CONTACT_CENTER.NATIVE_PABX.OBSERVED_UTC') }}
-        <time :datetime="observedAt">{{ observedAt }}</time>
-      </p>
+      <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">
+        <p class="m-0 text-sm text-n-amber-11" role="status">
+          {{ t('JRC_CONTACT_CENTER.ADMIN.PROVIDER_PENDING') }}
+        </p>
+        <p v-if="data" class="m-0 text-sm text-n-slate-11" data-provider-state>
+          {{
+            data.provider.configured
+              ? t('JRC_CONTACT_CENTER.ADMIN.CONNECTION_SAVED')
+              : t('JRC_CONTACT_CENTER.ADMIN.CONNECTION_MISSING')
+          }}
+        </p>
+        <p
+          v-if="data?.provider.last_sync_at"
+          class="m-0 break-words text-xs text-n-slate-11"
+        >
+          {{ t('JRC_CONTACT_CENTER.ADMIN.LAST_SYNC') }}:
+          {{ data.provider.last_sync_at }}
+        </p>
+        <p v-if="data?.provider.last_error" class="m-0 text-sm text-n-ruby-11">
+          {{ t('JRC_CONTACT_CENTER.ADMIN.SYNC_ERROR') }}
+        </p>
+        <p
+          v-if="observedAt"
+          class="m-0 break-words text-xs text-n-slate-11"
+          data-admin-observed-at
+        >
+          {{ t('JRC_CONTACT_CENTER.NATIVE_PABX.OBSERVED_UTC') }}
+          <time :datetime="observedAt">{{ observedAt }}</time>
+        </p>
+      </div>
     </header>
 
     <p v-if="loading" role="status" class="text-sm text-n-slate-11">
@@ -192,12 +194,6 @@ onBeforeUnmount(() => {
       >
         {{ t('JRC_CONTACT_CENTER.LOCAL_IVR.TITLE') }}
       </RouterLink>
-      <AdministrationPendingAlerts
-        v-if="!section"
-        :account-id="accountId"
-        :context="data"
-        :query="route.query"
-      />
       <div
         v-if="!section"
         class="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5"
@@ -207,29 +203,43 @@ onBeforeUnmount(() => {
           :key="card.key"
           :to="destination(card.key)"
           :data-card="card.key"
-          class="flex min-w-0 flex-col gap-3 rounded-xl border border-n-blue-6 bg-n-solid-2 p-4 transition hover:border-n-blue-8 focus-visible:ring-2 focus-visible:ring-n-blue-7"
+          class="flex min-w-0 flex-col gap-2 rounded-xl border border-n-blue-6 bg-n-solid-2 p-3 transition hover:border-n-blue-8 focus-visible:ring-2 focus-visible:ring-n-blue-7"
         >
-          <Icon :icon="icons[card.key]" class="size-7 text-n-blue-11" />
-          <h2 class="text-base font-semibold text-n-slate-12">
-            {{ t(`JRC_CONTACT_CENTER.ADMIN.CARDS.${card.key}.NAME`) }}
-          </h2>
-          <p class="text-sm text-n-slate-11">
+          <div class="flex min-w-0 items-center gap-2">
+            <Icon
+              :icon="icons[card.key]"
+              class="size-7 shrink-0 text-n-blue-11"
+            />
+            <h2
+              class="m-0 min-w-0 break-words text-base font-semibold text-n-slate-12"
+            >
+              {{ t(`JRC_CONTACT_CENTER.ADMIN.CARDS.${card.key}.NAME`) }}
+            </h2>
+          </div>
+          <p class="m-0 text-sm text-n-slate-11">
             {{ t(`JRC_CONTACT_CENTER.ADMIN.CARDS.${card.key}.DESCRIPTION`) }}
           </p>
-          <span
+          <div
             v-if="card.count !== null && !card.count_error"
-            class="text-xl font-bold text-n-slate-12"
-            >{{ card.count }}</span
+            class="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1"
           >
-          <span
-            v-if="
-              card.count !== null && !card.count_error && countLabels[card.key]
-            "
-            class="text-xs text-n-slate-11"
-            data-card-count-label
-          >
-            {{ countLabels[card.key] }}
-          </span>
+            <span
+              v-if="card.count !== null && !card.count_error"
+              class="text-xl font-bold text-n-slate-12"
+              >{{ card.count }}</span
+            >
+            <span
+              v-if="
+                card.count !== null &&
+                !card.count_error &&
+                countLabels[card.key]
+              "
+              class="text-xs text-n-slate-11"
+              data-card-count-label
+            >
+              {{ countLabels[card.key] }}
+            </span>
+          </div>
           <p
             v-if="card.count_error"
             role="alert"
@@ -246,11 +256,22 @@ onBeforeUnmount(() => {
       <p v-if="!section && !data.cards.length" class="text-sm text-n-slate-11">
         {{ t('JRC_CONTACT_CENTER.ADMIN.NO_CARDS') }}
       </p>
-      <RecentConfigurationActivity
-        v-if="!section && data.capabilities.configuration_audit"
-        :key="contextKey"
-        :account-id="accountId"
-      />
+      <div
+        v-if="!section"
+        class="grid min-w-0 grid-cols-1 gap-4 lg:grid-flow-col lg:auto-cols-fr lg:grid-cols-none"
+        data-admin-overview-panels
+      >
+        <RecentConfigurationActivity
+          v-if="data.capabilities.configuration_audit"
+          :key="contextKey"
+          :account-id="accountId"
+        />
+        <AdministrationPendingAlerts
+          :account-id="accountId"
+          :context="data"
+          :query="route.query"
+        />
+      </div>
       <RoutingDraftWorkspace
         v-if="section === 'distribution' && selected"
         :key="contextKey"

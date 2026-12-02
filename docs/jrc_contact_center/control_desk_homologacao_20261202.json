@@ -538,5 +538,48 @@
     "no_skipped_cases_accepted": true,
     "resource_reserves_unchanged": true,
     "no_paid_infrastructure_or_billing_change": true
+  },
+  "next_central_layout_candidate": {
+    "base": "2a914938d517015b431a47366ada685cc80ce4f5",
+    "figures": [
+      1,
+      2
+    ],
+    "Word_reference_sha256": "5a08f2b212179f10e95a538f5fb458a481ae1526f4acc2e45b3901f4aeb5cb18",
+    "parent_screenshot": "e629-desktop-light-central.png",
+    "status": "implemented locally; unit and real Chrome acceptance pending",
+    "changes": [
+      "Compact existing cards with explicit margins and icon/title row",
+      "Keep real counts with their original labels",
+      "Place unchanged recent activity and pending alerts beside each other on desktop and stack on mobile",
+      "Remove an empty alert wrapper when there are no actual alerts"
+    ],
+    "production_script_blocks_unchanged": 3,
+    "new_API_or_permissions_or_provider_status": false,
+    "prepared_Chrome_geometry": {
+      "same_existing_test_not_extra_case": true,
+      "cards": 15,
+      "desktop_max_card_height": 240,
+      "desktop_panels_side_by_side": true,
+      "mobile_panels_stacked": true
+    },
+    "remaining_divergence": "The Word sample provider KPI strip and online state are not fabricated from unavailable PABX data. Product shell/branding remain native.",
+    "paths": {
+      "app/javascript/dashboard/routes/dashboard/jrcContactCenter/views/ControlDeskPage.vue": "d5180466ab11885c8f0fabffdf901b24a34b0501f8beb9c1b0b8830ccb17a70e",
+      "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecentConfigurationActivity.vue": "3ca205b2f30113a836acc634d69c09b3e9a877d564b57e104cc7df60e4c8e5a2",
+      "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/AdministrationPendingAlerts.vue": "d2c38fedaad7e519a107a630eaf81537a0f73d74ed6dfe4c681bf018614e0e00",
+      "tests/playwright/tests/e2e/ui/call-center-native.spec.ts": "e5538450ed62e341519bc3fef8c4b531838b1f60791305dccef0698f30bbf3d5"
+    },
+    "CI_active_not_changed": 46932927867,
+    "not_published": true,
+    "reference_document": "JRC_Conversas_Call_Center_Parte_1_Especificacao_DEV_Com_Imagens.docx",
+    "tests_reused_not_reexecuted_locally": [
+      "AdministrationSection.spec.js",
+      "RecentConfigurationActivity.spec.js",
+      "AdministrationPendingAlerts.spec.js"
+    ],
+    "new_business_rule_or_data_source": false,
+    "formal_acceptance_status_promoted": false,
+    "pending": "Existing Vue suites and all four Chrome viewport/theme projects on the next candidate SHA."
   }
 }
