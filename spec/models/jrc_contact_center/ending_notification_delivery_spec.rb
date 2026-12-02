@@ -34,7 +34,11 @@ RSpec.describe JrcContactCenter::EndingNotificationDelivery do
   end
 
   it 'dispatches the newly committed pending receipt without waiting for an update' do
-    expect { delivery }.to have_enqueued_job(JrcContactCenter::EndingNotificationJob).with(account.id, kind_of(Integer))
+    adapter = JrcContactCenter::EndingNotificationJob.queue_adapter
+    previous = adapter.enqueued_jobs.length
+    row = delivery
+    enqueued = adapter.enqueued_jobs.drop(previous)
+    expect(enqueued.map { |job| job.values_at(:job, :args) }).to eq([[JrcContactCenter::EndingNotificationJob, [account.id, row.id]]])
     expect(delivery.reload.state).to eq('pending')
     expect(Notification.where(account: account, notification_type: :contact_center_ending_action)).to be_empty
   end

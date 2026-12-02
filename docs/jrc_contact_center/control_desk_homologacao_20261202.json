@@ -350,6 +350,29 @@
       "static_workflow_regressions": 22,
       "embedded_Python_compiled": 80,
       "native_and_Chrome_acceptance": false
+    },
+    {
+      "run": 46890416341,
+      "sha": "df34abb80c5c7a0b9ebe220e0b39f2af45ef18c3",
+      "artifact": 15612030160,
+      "artifact_sha256": "290a280887d56f63b3a7e7d4ae9b224e6acb1e6452d977675d21a8e0811be60e",
+      "approved_native_reports": 28,
+      "example_executions_with_overlap_not_unique": 1186,
+      "notification_native": {
+        "examples": 78,
+        "failures": 10,
+        "pending": 0,
+        "errors_outside_examples": 0
+      },
+      "corrections": {
+        "ServiceDesk_owner": "Reuse Ticket.assignee_membership and assignee_account_user; no nonexistent assignee_account_user_id.",
+        "queue_API": "Actual Sidekiq::Queue.size remains nonnegative and must be zero; Queue has no empty? method.",
+        "initial_dispatch_regression": "Inspect the dedicated EndingNotificationJob TestAdapter, not ActiveJob::Base. Actual broker already reached delivery assertions; preserve production commit callback.",
+        "nonadministrator_fixture": "Explicit synthetic projects.task.assign is required for the configured nonempty assignee; no permission is automatically added in product.",
+        "CRM_revocation_fixture": "Native permissions, not crm_enabled, govern recipient read access. Withdraw through an explicitly empty synthetic CustomRole; add regression preserving legacy flag compatibility.",
+        "timestamp_snapshot": "Reload persisted recipient before taking the exact no-mutation snapshot, preserving every compared field."
+      },
+      "Chrome_and_complete_figure_acceptance": false
     }
   ]
 }

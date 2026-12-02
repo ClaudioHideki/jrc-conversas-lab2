@@ -72,9 +72,7 @@ class JrcContactCenter::EndingActions::NativeNotificationRecipient
     when JrcProjects::Task then target.assignee_id
     when JrcCrm::Lead then target.owner_id
     when JrcCrm::Activity then target.user_id
-    when JrcServiceDesk::Ticket
-      assignment_id = target.assignee_account_user_id
-      @account.account_users.find(assignment_id).user_id if assignment_id
+    when JrcServiceDesk::Ticket then target.assignee_account_user&.user_id
     else raise JrcContactCenter::OperationError, 'ending_notification_target_unavailable'
     end
   end

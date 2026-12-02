@@ -125,7 +125,7 @@ RSpec.describe 'Actual owned native ending notification Sidekiq delivery' do
   end
 
   def preserve_notification_broker_proof(rows, mode)
-    raise 'Owned notification queue not drained' unless Sidekiq::Queue.new(broker_state.fetch(:queue)).empty?
+    raise 'Owned notification queue not drained' if Sidekiq::Queue.new(broker_state.fetch(:queue)).size.positive?
 
     require_owned_worker_alive!
     verify_producer_redis!

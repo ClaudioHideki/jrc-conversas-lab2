@@ -67,7 +67,7 @@ RSpec.describe JrcContactCenter::EndingActions::ExecuteNativeNotification do
 
   it 'uses explicit current native rights for the original nonadministrator instead of requiring an administrator label' do
     delivery
-    rights = { 'projects.project.view' => true, 'projects.task.view' => true, 'projects.task.create' => true }
+    rights = { 'projects.project.view' => true, 'projects.task.view' => true, 'projects.task.create' => true, 'projects.task.assign' => true }
     member.update!(role: :agent, jrc_projects_permissions: rights)
     command.call
     expect([delivery.reload.state, delivery.attempt_count]).to eq(['delivered', 1])

@@ -42,7 +42,7 @@ RSpec.describe JrcContactCenter::EndingActions::NativeNotificationRecipient do
 
   it 'does not send, enqueue or grant anything while resolving current ownership' do
     task
-    expected = [Notification.count, JrcContactCenter::EndingDestinationAttempt.count, recipient.attributes]
+    expected = [Notification.count, JrcContactCenter::EndingDestinationAttempt.count, recipient.reload.attributes]
     read_current.call
     expect([Notification.count, JrcContactCenter::EndingDestinationAttempt.count, recipient.reload.attributes]).to eq(expected)
   end
@@ -151,8 +151,18 @@ RSpec.describe JrcContactCenter::EndingActions::NativeNotificationRecipient do
 
     it 'does not retain CRM authority after the current recipient module access is withdrawn' do
       expect(read_current.call.first).to eq(recipient.id)
-      recipient.update!(crm_enabled: false)
+      restricted = create(:custom_role, account: account, permissions: [])
+      recipient.update!(custom_role: restricted)
+      expect(recipient.reload.permissions).not_to include('jrc_crm')
       expect { read_current.call }.to raise_error(Pundit::NotAuthorizedError)
+      expect(Notification.where(account: account)).to be_empty
+    end
+
+    it 'preserves native CRM read authority when only the legacy creation flag changes' do
+      expect(read_current.call.first).to eq(recipient.id)
+      recipient.update!(crm_enabled: false)
+      expect(recipient.reload.permissions).to include('jrc_crm')
+      expect(read_current.call.first).to eq(recipient.id)
       expect(Notification.where(account: account)).to be_empty
     end
 
@@ -197,7 +207,9 @@ RSpec.describe JrcContactCenter::EndingActions::NativeNotificationRecipient do
 
       it 'revalidates Activity ownership and module access before returning a later recipient' do
         expect(read_current.call.first).to eq(recipient.id)
-        recipient.update!(crm_enabled: false)
+        restricted = create(:custom_role, account: account, permissions: [])
+        recipient.update!(custom_role: restricted)
+        expect(recipient.reload.permissions).not_to include('jrc_crm')
         expect { read_current.call }.to raise_error(Pundit::NotAuthorizedError)
         expect(Notification.where(account: account)).to be_empty
       end
@@ -209,7 +221,7 @@ RSpec.describe JrcContactCenter::EndingActions::NativeNotificationRecipient do
     let(:sd_account) { account }
     let(:sd_user) { recipient_user }
     let(:sd_account_user) { recipient }
-    let(:ticket) { sd_ticket(assignee_account_user_id: recipient.id) }
+    let(:ticket) { sd_ticket(assignee_membership: sd_membership) }
     let(:descriptor) do
       descriptor_class.new(account_id: account.id, destination_kind: 'service_desk', operation: 'create_ticket',
                            target_type: 'JrcServiceDesk::Ticket', target_id: ticket.id)
@@ -219,7 +231,7 @@ RSpec.describe JrcContactCenter::EndingActions::NativeNotificationRecipient do
       result = read_current.call
       expect(result.first).to eq(recipient.id)
       expect(result.last).to eq(kind: 'service_desk_ticket', id: ticket.id.to_s)
-      expect(ticket.reload.assignee_account_user_id).to eq(recipient.id)
+      expect(ticket.reload.assignee_account_user.id).to eq(recipient.id)
       expect(Notification.where(account: account)).to be_empty
     end
 
@@ -231,12 +243,12 @@ RSpec.describe JrcContactCenter::EndingActions::NativeNotificationRecipient do
     end
 
     it 'does not replace an unassigned Ticket with a team, supervisor or administrator recipient' do
-      ticket.update!(assignee_account_user_id: nil)
+      ticket.update!(assignee_membership: nil)
       expect { read_current.call }.to raise_error(JrcContactCenter::OperationError) do |error|
         expect(error.code).to eq('ending_notification_recipient_unassigned')
       end
       expect(Notification.where(account: account)).to be_empty
-      expect(ticket.reload.assignee_account_user_id).to be_nil
+      expect(ticket.reload.assignee_account_user).to be_nil
     end
   end
 end
