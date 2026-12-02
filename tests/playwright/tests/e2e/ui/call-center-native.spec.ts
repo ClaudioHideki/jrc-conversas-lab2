@@ -2083,19 +2083,26 @@ test('native permission popup reuses the role editor and persists only explicitl
     await expect(
       dialog.locator(`[data-role-category-panel="${category}"]`)
     ).toBeVisible();
-    // Measure real computed colors after the native color transition settles.
-    // Keep every tab interactive and require the same contrast for both states.
+    // The global native button rule transitions all colors for 200 ms. Wait for
+    // those real CSS transitions, then retain exactly the measured frame rather
+    // than passing a poll on one frame and recording another during the fade.
+    await dialog.locator('[data-role-category]').evaluateAll(async buttons => {
+      buttons.forEach(button => getComputedStyle(button).backgroundColor);
+      await Promise.all(
+        buttons.flatMap(button =>
+          button.getAnimations().map(animation => animation.finished)
+        )
+      );
+    });
     for (const key of ['modules', 'special', 'pabx', 'additional']) {
       const button = dialog.locator(`[data-role-category="${key}"]`);
       await expect(button).toBeEnabled();
-      await expect
-        .poll(async () => (await contrast(button)).ratio)
-        .toBeGreaterThanOrEqual(4.5);
+      const measured = await contrast(button);
       categoryContrast.push({
         active_category: category,
         category: key,
         selected: await button.getAttribute('aria-selected'),
-        ...(await contrast(button)),
+        ...measured,
       });
     }
     await expect(dialog.locator('#jrc_contact_center_configure')).toBeChecked();
@@ -2112,8 +2119,6 @@ test('native permission popup reuses the role editor and persists only explicitl
       fullPage: true,
     });
   }
-  expect(categoryContrast).toHaveLength(16);
-  expect(categoryContrast.every(row => row.ratio >= 4.5)).toBe(true);
   await info.attach('native-role-category-contrast', {
     body: JSON.stringify({
       sha: process.env.GITHUB_SHA,
@@ -2124,6 +2129,8 @@ test('native permission popup reuses the role editor and persists only explicitl
     }),
     contentType: 'application/json',
   });
+  expect(categoryContrast).toHaveLength(16);
+  expect(categoryContrast.every(row => row.ratio >= 4.5)).toBe(true);
   expect(
     await dialog.evaluate(element => element.scrollWidth <= element.clientWidth)
   ).toBe(true);

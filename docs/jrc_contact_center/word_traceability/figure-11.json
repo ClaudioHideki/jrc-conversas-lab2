@@ -1326,5 +1326,12 @@
     "prepared_on_sha": "7043f0cbbabd936cbb1a017ee6e22600017a0404",
     "status": "Prepared only; native Chrome pending Actions recovery",
     "formal_status_preserved": true
+  },
+  "native_category_color_frame_followup": {
+    "document": "docs/jrc_contact_center/native_role_contrast_frame_QA_20261202.json",
+    "sha256": "d9112f1d800f3c64a9bb23339c603a0a602f3b876c3991fca5abaaa17ff30d04",
+    "failed_run": 46965626423,
+    "all_four_modes_not_accepted": true,
+    "product_or_grants_changed": false
   }
 }

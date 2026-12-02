@@ -1,0 +1,39 @@
+{
+  "failed_sha": "9a3da0ce819bbec10b2c5aeeb0eb1afa06b2d845",
+  "run": 46965626423,
+  "job": 143765633387,
+  "artifact": 15657383948,
+  "artifact_sha256": "f03283a9f725c51b241a8c71a126749869e478a27f3e34876e8cb2f9940c1bf4",
+  "raw_log_sha256": "db4ccbe172295bb3f3516cfeadf24a58824cd9d186d06216b37b388868eb29a6",
+  "sanitized_log_sha256": "af98ea8a77dd6977507885d7b250b5a3304060081d0364caa521d99891e261f3",
+  "native_reports_verified": {
+    "RSpec_reports": 73,
+    "Vue_reports": 14,
+    "broad_Vue_cases": 2716,
+    "broad_Vue_files": 209,
+    "zero_failures_pending_and_external_errors": true,
+    "overlapping_reports_not_added_as_unique_examples": true
+  },
+  "Chrome": {
+    "passed": 22,
+    "failed": 1,
+    "not_executed": 281,
+    "flaky": 0,
+    "external_error": "Testing stopped early after 1 maximum allowed failures.",
+    "accepted": false
+  },
+  "confirmed_probe_defect": "Every button passed a contrast poll, then a second independent frame was recorded. The final aggregate rejected that recorded set. Native _base.scss applies transition-all duration-200 to every button; the probe neither waited for these actual CSS transitions nor retained the polled frame.",
+  "evidence_limit": "The failed raw contrast set was not attached because the aggregate assertion preceded its attachment. No exact failed ratio or compliant final color is claimed. A real final-state color defect remains possible until the corrected Chrome run.",
+  "minimal_correction": [
+    "Flush native computed styles and await the actual CSS transitions using the browser Web Animations API, without arbitrary sleeps or disabling animations.",
+    "Measure each button once after transitions finish and retain that exact measurement.",
+    "Attach all sixteen raw foreground/background/ratio records before asserting the unchanged 4.5 minimum.",
+    "Preserve all four selected states, four projects, draft values, role revision and explicit reviewed persistence assertions."
+  ],
+  "product_or_permission_changes": false,
+  "new_functional_commits_also_pending": [
+    "4cfb0a8d822b69516118581b8c1f372ebfd13d58",
+    "76325479"
+  ],
+  "whole_figure_or_Part1_accepted": false
+}
