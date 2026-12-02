@@ -38,6 +38,8 @@ const props = defineProps({
   isSubmitting: { type: Boolean, default: false },
   disabled: { type: Boolean, default: false },
   nativeDialog: { type: Boolean, default: false },
+  inlineContact: { type: Object, default: null },
+  linkedConversation: { type: Object, default: null },
   contactId: {
     type: String,
     default: null,
@@ -61,6 +63,7 @@ const popoverRef = ref(null);
 const contacts = ref([]);
 const selectedContact = ref(null);
 const targetInbox = ref(null);
+const submitting = ref(false);
 const isCreatingContact = ref(false);
 const isFetchingInboxes = ref(false);
 const isSearching = ref(false);
@@ -100,6 +103,18 @@ const directUploadsEnabled = computed(
 );
 
 const activeContact = computed(() => contactById.value(props.contactId));
+const inline = computed(() => !!props.inlineContact);
+const InlineCompose = (_, { slots }) => slots.content?.();
+InlineCompose.inheritAttrs = false;
+const replying = computed(
+  () =>
+    !!props.linkedConversation &&
+    String(targetInbox.value?.id) === props.linkedConversation.inbox_id
+);
+const resetMessage = () => {
+  clearFormState();
+  formState.message = props.initialMessage;
+};
 
 const onContactSearch = debounce(
   async query => {
@@ -203,7 +218,7 @@ const clearSelectedContact = () => {
 const closeCompose = () => {
   selectionVersion += 1;
   isFetchingInboxes.value = false;
-  popoverRef.value?.hide();
+  popoverRef.value?.hide?.();
   if (!props.contactId) {
     // If contactId is passed as prop
     // Then don't allow to remove the selected contact
@@ -214,12 +229,14 @@ const closeCompose = () => {
 };
 
 const discardCompose = () => {
-  clearFormState();
-  formState.message = props.initialMessage;
+  resetMessage();
+  if (inline.value) return;
   closeCompose();
 };
 
 const createConversation = async ({ payload, isFromWhatsApp }) => {
+  if (props.disabled || props.isSubmitting || submitting.value) return false;
+  submitting.value = true;
   try {
     if (props.submitHandler) {
       const result = await props.submitHandler({ payload, isFromWhatsApp });
@@ -247,6 +264,8 @@ const createConversation = async ({ payload, isFromWhatsApp }) => {
         : t('COMPOSE_NEW_CONVERSATION.FORM.ERROR_MESSAGE')
     );
     return false; // Return failure
+  } finally {
+    submitting.value = false;
   }
 };
 
@@ -277,11 +296,15 @@ const activateQuickAction = async key => {
 };
 watch(() => route.params.accountId, discardCompose);
 watch(() => store.getters.getCurrentUserID, discardCompose);
-onBeforeUnmount(() => emitter.emit(BUS_EVENTS.NEW_CONVERSATION_MODAL, false));
+onBeforeUnmount(() => {
+  selectionVersion += 1;
+  if (!inline.value) emitter.emit(BUS_EVENTS.NEW_CONVERSATION_MODAL, false);
+});
 
 watch(
   activeContact,
   (currentContact, previousContact) => {
+    if (inline.value) return;
     if (currentContact && props.contactId) {
       // Reset on contact change
       if (currentContact?.id !== previousContact?.id) {
@@ -306,11 +329,31 @@ watch(
   { immediate: true, deep: true }
 );
 
+watch(
+  () => props.inlineContact?.id,
+  async id => {
+    if (id) await selectContact(props.inlineContact);
+  },
+  { immediate: true }
+);
+watch(
+  [() => props.linkedConversation?.inbox_id, isFetchingInboxes],
+  ([inboxId, fetching]) => {
+    if (!inline.value || fetching) return;
+    const inboxes = selectedContact.value?.contactInboxes || [];
+    const inbox = inboxes.find(row => String(row.id) === inboxId);
+    if (inbox) handleTargetInbox(inbox);
+    else if (!targetInbox.value && inboxes.length === 1)
+      handleTargetInbox(inboxes[0]);
+  }
+);
+
 onMounted(() => resetContacts());
 </script>
 
 <template>
-  <Popover
+  <component
+    :is="inline ? InlineCompose : Popover"
     ref="popoverRef"
     :align="align"
     :show-content-border="false"
@@ -339,12 +382,16 @@ onMounted(() => resetContacts());
         :is-direct-uploads-enabled="directUploadsEnabled"
         :contact-conversations-ui-flags="{
           ...uiFlags,
-          isCreating: uiFlags?.isCreating || isSubmitting,
+          isCreating: uiFlags?.isCreating || isSubmitting || submitting,
         }"
         :contacts-ui-flags="contactsUiFlags"
         :message-signature="messageSignature"
         :send-with-signature="sendWithSignature"
-        workspace
+        :workspace="!inline"
+        :inline="inline"
+        :replying="replying"
+        :can-reply="replying && linkedConversation.can_reply"
+        :disabled="disabled"
         @search-contacts="onContactSearch"
         @reset-contact-search="resetContacts"
         @update-selected-contact="handleSelectedContact"
@@ -359,5 +406,5 @@ onMounted(() => resetContacts());
         </template>
       </ComposeNewConversationForm>
     </template>
-  </Popover>
+  </component>
 </template>

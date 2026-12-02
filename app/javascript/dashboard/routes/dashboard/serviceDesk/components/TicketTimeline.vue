@@ -31,6 +31,7 @@ const props = defineProps({
   hideAttachments: Boolean,
   statusOnly: Boolean,
   selectionLocked: Boolean,
+  sentConversation: { type: Object, default: null },
   conversations: { type: Array, default: () => [] },
   view: { type: String, default: 'all' },
 });
@@ -105,6 +106,17 @@ const shownGroups = computed(() =>
     conversationFilter.value,
     conversationSearch.value
   )
+);
+watch(
+  () => props.sentConversation,
+  sent => {
+    const group =
+      sent && groups.value.find(row => row.conversationId === sent.id);
+    if (!group) return;
+    conversationFilter.value = 'all';
+    conversationSearch.value = '';
+    selectedConversation.value = group.key;
+  }
 );
 const activeConversation = computed(
   () =>

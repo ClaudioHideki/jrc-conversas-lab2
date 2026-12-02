@@ -47,7 +47,7 @@ const publication = (outcome = 'saved') => ({
 });
 const cockpit = {
   name: 'TicketCockpit',
-  props: ['ticket', 'mode', 'createTaskOnOpen'],
+  props: ['ticket', 'mode', 'createTaskOnOpen', 'replyFocusRequest'],
   emits: ['updated', 'taskEditorOpened'],
   template: '<div data-cockpit />',
 };
@@ -129,6 +129,25 @@ afterEach(() => {
   wrappers.splice(0).forEach(wrapper => {
     if (!wrapper.vm.$.isUnmounted) wrapper.unmount();
   });
+});
+
+it('focuses the inline reply in Conversas without navigating away from the ticket', async () => {
+  mocks.session.detail.record.permissions.view_conversations = true;
+  const wrapper = render();
+  await flushPromises();
+  const reply = wrapper
+    .findAll('button')
+    .find(button => button.text() === 'JRC_SERVICE_DESK.REDESIGN_DETAIL.reply');
+  await reply.trigger('click');
+  const panel = wrapper.getComponent(cockpit);
+  expect(panel.props('mode')).toBe('communication');
+  expect(panel.props('ticket').id).toBe('3');
+  expect(panel.props('replyFocusRequest')).toBe(1);
+  expect(wrapper.find('[role="dialog"]').exists()).toBe(false);
+  expect(mocks.replace).toHaveBeenCalledWith({
+    query: { tab: 'conversation' },
+  });
+  expect(mocks.push).not.toHaveBeenCalled();
 });
 
 describe('verified publication confirmation in the ticket detail', () => {

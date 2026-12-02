@@ -95,6 +95,14 @@ jobs:
       - name: Require positive zero-error native report
         run: >-
           ruby -rjson -e 'ARGV.each { |path| s=JSON.parse(File.read(path)).fetch("summary"); abort "Empty, failed or pending native gate: #{path}" unless s.fetch("example_count").positive? && s.fetch("failure_count").zero? && s.fetch("pending_count").zero? && s.fetch("errors_outside_of_examples_count").zero? }' /tmp/whatsapp-native.json
+      - name: Service Desk inline replies and native inbox permissions
+        if: github.ref_name == 'codex/crm-dialogos-estaveis-20261202'
+        run: >-
+          bundle exec rspec
+          spec/requests/api/v1/accounts/jrc_service_desk/conversation_replies_spec.rb
+          spec/requests/api/v1/accounts/jrc_service_desk/v2_cockpit_spec.rb
+          spec/requests/api/v1/accounts/jrc_service_desk/r2_communication_spec.rb
+          spec/requests/api/v1/accounts/broker_member_conversations_spec.rb
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:

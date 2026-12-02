@@ -29,6 +29,7 @@ const props = defineProps({
   messageSignature: { type: String, default: '' },
   inboxId: { type: Number, default: null },
   voiceEnabled: { type: Boolean, default: false },
+  eventScope: { type: Object, default: null },
 });
 
 const emit = defineEmits([
@@ -144,10 +145,16 @@ const sendButtonLabel = computed(() => {
   });
 });
 
+const eventInScope = event =>
+  !props.eventScope ||
+  (props.eventScope.contains(event.target) &&
+    !!event.target.closest?.('[contenteditable="true"]'));
+
 const keyboardEvents = {
   Enter: {
-    action: () => {
+    action: event => {
       if (
+        eventInScope(event) &&
         isEditorHotKeyEnabled('enter') &&
         isRegularMessageMode.value &&
         !props.isDropdownActive
@@ -157,8 +164,9 @@ const keyboardEvents = {
     },
   },
   '$mod+Enter': {
-    action: () => {
+    action: event => {
       if (
+        eventInScope(event) &&
         isEditorHotKeyEnabled('cmd_enter') &&
         isRegularMessageMode.value &&
         !props.isDropdownActive
@@ -171,7 +179,7 @@ const keyboardEvents = {
 useKeyboardEvents(keyboardEvents);
 
 const onPaste = e => {
-  if (!props.isEmailOrWebWidgetInbox) return;
+  if (!props.isEmailOrWebWidgetInbox || !eventInScope(e)) return;
 
   const files = e.clipboardData?.files;
   if (!files?.length) return;

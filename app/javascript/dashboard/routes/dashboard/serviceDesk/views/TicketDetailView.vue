@@ -286,6 +286,11 @@ const selectTab = value => {
   tab.value = value;
   router.replace({ query: { ...route.query, tab: value } });
 };
+const replyFocusRequest = ref(0);
+const reply = () => {
+  selectTab('conversation');
+  replyFocusRequest.value += 1;
+};
 const navigateTabs = event => {
   if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
   event.preventDefault();
@@ -422,12 +427,13 @@ const deleteTicket = async () => {
             />
             <Button
               v-if="ticket.permissions.view_conversations"
+              type="button"
               size="xs"
               color="slate"
               variant="outline"
               icon="i-lucide-reply"
               :label="t('JRC_SERVICE_DESK.REDESIGN_DETAIL.reply')"
-              @click="selectTab('conversation')"
+              @click="reply"
             />
             <Button
               v-if="ticket.permissions.lifecycle_inspect"
@@ -631,6 +637,9 @@ const deleteTicket = async () => {
               :ticket="ticket"
               :mode="tab === 'conversation' ? 'communication' : tab"
               :create-task-on-open="createTaskOnOpen"
+              :reply-focus-request="
+                tab === 'conversation' ? replyFocusRequest : 0
+              "
               :hide-attachments="
                 sidebarOpen && ticket.permissions.view_notes && tab !== 'files'
               "

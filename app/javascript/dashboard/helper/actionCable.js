@@ -145,6 +145,12 @@ class ActionCableConnector extends BaseActionCableConnector {
       lastActivityAt,
       conversationId,
     });
+    if (data.message_type === 0 && !data.private) {
+      emitter.emit(BUS_EVENTS.INCOMING_MESSAGE, {
+        accountId: data.account_id,
+        displayId: conversationId,
+      });
+    }
   };
 
   // eslint-disable-next-line class-methods-use-this

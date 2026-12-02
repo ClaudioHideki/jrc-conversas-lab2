@@ -4,7 +4,8 @@ class Api::V1::Accounts::ConversationsController < Api::V1::Accounts::BaseContro
   include HmacConcern
 
   before_action :conversation, except: [:index, :meta, :search, :create, :filter]
-  before_action :inbox, :contact, :contact_inbox, only: [:create]
+  before_action :inbox, :contact, only: [:create]
+  before_action :contact_inbox, only: [:create], unless: :service_desk_reply?
 
   ATTACHMENT_RESULTS_PER_PAGE = 100
 
@@ -43,6 +44,8 @@ class Api::V1::Accounts::ConversationsController < Api::V1::Accounts::BaseContro
   end
 
   def create
+    return create_service_desk_reply if service_desk_reply?
+
     ActiveRecord::Base.transaction do
       @conversation = ConversationBuilder.new(params: params, contact_inbox: @contact_inbox).perform
       authorize @conversation, :show? if exclusive_inbox? || JrcBrokerInboxBinding.enabled_for_account(Current.account).exists?(inbox_id: @conversation.inbox_id)
@@ -216,6 +219,16 @@ class Api::V1::Accounts::ConversationsController < Api::V1::Accounts::BaseContro
 
     authorized = Conversations::PermissionFilterService.new(Current.account.conversations.where(id: rows), Current.user, Current.account).perform.pluck(:id)
     @broker_read_only = rows.index_with { |id| !authorized.include?(id) }
+  end
+
+  def service_desk_reply?
+    params.key?(:service_desk_ticket_id)
+  end
+
+  def create_service_desk_reply
+    @conversation = JrcServiceDesk::ConversationReplyService.new(user_context: pundit_user).call(
+      ticket_id: params[:service_desk_ticket_id], inbox: @inbox, contact: @contact, params: params
+    )
   end
 
   def inbox

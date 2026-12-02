@@ -1,0 +1,75 @@
+# frozen_string_literal: true
+
+class JrcServiceDesk::ConversationReplyService < JrcServiceDesk::BaseService
+  def call(ticket_id:, inbox:, contact:, params:)
+    with_ticket(identifier!(ticket_id), :link_conversation?) do |ticket|
+      authorize!(ticket, :view_conversations?)
+      validate_destination!(ticket, inbox, contact)
+      validate_address!(inbox, contact)
+      message = params.permit(message: [:content, :cc_emails, :bcc_emails, { attachments: [], template_params: {} }]).require(:message)
+      conversation = linked_conversation(ticket, inbox, params[:service_desk_conversation_id]) || build_conversation(contact, inbox, params)
+      authorize!(conversation, :show?)
+      ensure_reply_allowed!(conversation, message)
+      JrcServiceDesk::LinkConversationService.new(user_context: context.to_h).call(ticket_id: ticket.id, conversation_id: conversation.id)
+      Messages::MessageBuilder.new(context.user, conversation, message).perform
+      conversation
+    end
+  end
+
+  private
+
+  def identifier!(value)
+    JrcServiceDesk::Input.id(value)
+  rescue ArgumentError
+    raise ActiveRecord::RecordNotFound
+  end
+
+  def build_conversation(contact, inbox, params)
+    attributes = params.permit(additional_attributes: [:mail_subject])
+    attributes[:assignee_id] = context.user.id
+    ConversationBuilder.new(params: attributes, contact_inbox: contact_inbox(contact, inbox)).perform
+  end
+
+  def validate_destination!(ticket, inbox, contact)
+    return if inbox&.account_id == ticket.account_id && contact&.id == ticket.requester_id && contact.account_id == ticket.account_id
+
+    raise Pundit::NotAuthorizedError
+  end
+
+  def validate_address!(inbox, contact)
+    channel = JrcServiceDesk::NotificationEngine.channel(inbox)
+    raise Pundit::NotAuthorizedError unless channel
+
+    address = channel == 'email' ? contact.email : contact.phone_number
+    return if address.present? && JrcServiceDesk::RequesterContactDetails.notification_recipient(contact, channel)
+
+    raise ActionController::ParameterMissing, 'requester channel address'
+  end
+
+  def contact_inbox(contact, inbox)
+    return ContactInboxBuilder.new(contact: contact, inbox: inbox, source_id: nil).perform unless inbox.api?
+
+    inbox.contact_inboxes.where(contact: contact).last ||
+      ContactInboxBuilder.new(contact: contact, inbox: inbox, source_id: nil).perform
+  end
+
+  def linked_conversation(ticket, inbox, explicit_id)
+    links = ticket.ticket_conversations.joins(:conversation).includes(:conversation)
+                  .where(conversations: { account_id: ticket.account_id, contact_id: ticket.requester_id, inbox_id: inbox.id })
+    if explicit_id.present?
+      requested = links.find_by!(conversation_id: identifier!(explicit_id))
+      authorize!(requested, :show?)
+      return requested.conversation
+    end
+
+    links.order(id: :desc).find do |link|
+      JrcServiceDesk::TicketConversationPolicy.new(context.to_h, link).show?
+    end&.conversation
+  end
+
+  def ensure_reply_allowed!(conversation, message)
+    return if conversation.can_reply? || message[:template_params].present?
+
+    raise Pundit::NotAuthorizedError
+  end
+end

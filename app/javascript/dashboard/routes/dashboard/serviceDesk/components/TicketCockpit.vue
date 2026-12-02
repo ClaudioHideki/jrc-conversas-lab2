@@ -5,9 +5,9 @@ import { useRouter } from 'vue-router';
 import API from 'dashboard/api/serviceDeskCockpit';
 import LifecycleAPI from 'dashboard/api/serviceDeskLifecycle';
 import Button from 'dashboard/components-next/button/Button.vue';
-import ComposeConversation from 'dashboard/components-next/NewConversation/ComposeConversation.vue';
-import { usePolicy } from 'dashboard/composables/usePolicy';
-import { CHANNEL_TYPES, getInboxChannelKey } from 'dashboard/helper/inbox';
+import { BUS_EVENTS } from 'shared/constants/busEvents';
+import { emitter } from 'shared/helpers/mitt';
+import TicketConversationComposer from './TicketConversationComposer.vue';
 import State from './ServiceDeskState.vue';
 import ServiceDeskDialog from './ServiceDeskDialog.vue';
 import InteractionComposer from './InteractionComposer.vue';
@@ -28,20 +28,17 @@ const props = defineProps({
   mode: { type: String, default: 'all' },
   createTaskOnOpen: Boolean,
   hideAttachments: Boolean,
+  replyFocusRequest: { type: Number, default: 0 },
 });
 const emit = defineEmits(['updated', 'taskEditorOpened']);
 const communicationDirty = ref(false);
 const communicationBusy = ref(false);
+const sentConversation = ref(null);
+let pendingSentDisplayId = null;
 const { t, locale } = useI18n();
 const labels = computed(() => v2Labels(t));
 const session = useServiceDesk();
 const router = useRouter();
-const { checkPermissions } = usePolicy();
-const customerComposer = ref(null);
-const customerInbox = inbox =>
-  [CHANNEL_TYPES.WHATSAPP, CHANNEL_TYPES.EMAIL].includes(
-    getInboxChannelKey(inbox)
-  );
 const knowledge = () =>
   router.push({
     name: serviceDeskRouteName('knowledge'),
@@ -53,6 +50,7 @@ const numberPrefix = '#';
 const data = ref(null);
 const observedAt = ref(new Date().toISOString());
 const status = ref('loading');
+const refreshFailed = ref(false);
 const feedback = ref(null);
 const failureReason = ref('');
 const busy = ref(false);
@@ -92,20 +90,6 @@ const active = () =>
   session.state.status === 'ready' &&
   session.state.context?.account_id === props.ticket.account_id;
 const permissions = computed(() => props.ticket.permissions || {});
-const canStartCustomerConversation = computed(
-  () =>
-    props.mode === 'communication' &&
-    session.state.status === 'ready' &&
-    session.state.context?.account_id === props.ticket.account_id &&
-    permissions.value.view_conversations &&
-    checkPermissions([
-      'administrator',
-      'agent',
-      'conversation_manage',
-      'conversation_unassigned_manage',
-      'conversation_participating_manage',
-    ])
-);
 const audiences = computed(() => [
   'internal',
   ...(permissions.value.technical_notes && props.ticket.team
@@ -163,14 +147,17 @@ const loadLifecycle = async () => {
     if (turn === epoch) lifecycleStatus.value = errorStatus(error);
   }
 };
-const load = async () => {
+const load = async ({ background = false } = {}) => {
   epoch += 1;
   const turn = epoch;
   controller?.abort();
   controller = new AbortController();
   const context = session.state.context;
-  data.value = null;
-  status.value = 'loading';
+  refreshFailed.value = false;
+  if (!background) {
+    data.value = null;
+    status.value = 'loading';
+  }
   if (!active()) {
     status.value = 'denied';
     return null;
@@ -189,7 +176,9 @@ const load = async () => {
     return data.value;
   } catch (error) {
     if (turn !== epoch || context !== session.state.context) return null;
-    status.value = errorStatus(error);
+    const failure = errorStatus(error);
+    if (background && failure === 'error') refreshFailed.value = true;
+    else status.value = failure;
     return null;
   }
 };
@@ -201,6 +190,8 @@ watch(
   ],
   () => {
     previous.value = null;
+    sentConversation.value = null;
+    pendingSentDisplayId = null;
     lifecycle.value = null;
     lifecycleStatus.value = 'idle';
     progressionEnabled.value = false;
@@ -556,7 +547,39 @@ const refreshed = publication => {
   emit('updated', publication);
   load();
 };
+const linkedRequesterConversation = conversation =>
+  data.value.conversations.find(
+    row => row.id === conversation?.conversationId && row.customer_recipient
+  );
+const refreshConversation = async () => {
+  const freshData = await load({ background: true });
+  if (!freshData) return;
+  revision.value += 1;
+  const link = freshData.conversations.find(
+    row => row.display_id === pendingSentDisplayId
+  );
+  if (!link) return;
+  pendingSentDisplayId = null;
+  sentConversation.value = { id: link.id };
+};
+const replySent = result => {
+  pendingSentDisplayId = String(result.id);
+  return refreshConversation();
+};
+const refreshIncoming = async ({ accountId, displayId }) => {
+  if (
+    props.mode !== 'communication' ||
+    !active() ||
+    String(accountId) !== props.ticket.account_id ||
+    !data.value?.conversations.some(row => row.display_id === String(displayId))
+  )
+    return;
+
+  await refreshConversation();
+};
+emitter.on(BUS_EVENTS.INCOMING_MESSAGE, refreshIncoming);
 onBeforeUnmount(() => {
+  emitter.off(BUS_EVENTS.INCOMING_MESSAGE, refreshIncoming);
   epoch += 1;
   controller?.abort();
   data.value = null;
@@ -620,32 +643,17 @@ onBeforeUnmount(() => {
         v-if="showInteractions"
         class="grid gap-3"
       >
-        <ComposeConversation
-          v-if="canStartCustomerConversation"
-          :key="`${ticket.account_id}:${ticket.id}:${ticket.requester?.id || ''}`"
-          ref="customerComposer"
-          :contact-id="ticket.requester?.id"
-          :inbox-filter="customerInbox"
-          :disabled="communicationDirty || communicationBusy"
-          native-dialog
-        >
-          <template #trigger>
-            <Button
-              size="sm"
-              variant="outline"
-              :label="t('CRM.CONTACT_MASTER_360.NEW_CONVERSATION')"
-              :disabled="communicationDirty || communicationBusy"
-              @click="
-                ticket.requester?.id &&
-                  customerComposer.selectContact(ticket.requester)
-              "
-            />
-          </template>
-        </ComposeConversation>
+        <State
+          v-if="refreshFailed"
+          status="error"
+          retry
+          @retry="refreshConversation"
+        />
         <TicketTimeline
           :ticket="ticket"
           :revision="revision"
           :conversations="data.conversations"
+          :sent-conversation="sentConversation"
           :selection-locked="communicationDirty || communicationBusy"
           :hide-attachments="hideAttachments"
           :only-files="mode === 'files'"
@@ -665,16 +673,30 @@ onBeforeUnmount(() => {
             v-if="mode === 'communication'"
             #composer="{ conversation }"
           >
-            <InteractionComposer
-              v-if="permissions.add_note"
+            <TicketConversationComposer
               :ticket="ticket"
-              :previous="previous"
-              :conversation="conversation"
-              mode="conversation"
-              @draft-change="communicationDirty = $event"
-              @busy-change="communicationBusy = $event"
-              @updated="refreshed"
+              :conversation="linkedRequesterConversation(conversation)"
+              :focus-request="replyFocusRequest"
+              :disabled="communicationDirty || communicationBusy"
+              @submitted="replySent"
             />
+            <details
+              v-if="permissions.add_note"
+              class="rounded-lg border border-n-weak px-3 py-2"
+            >
+              <summary class="cursor-pointer text-sm font-medium">
+                {{ t('JRC_SERVICE_DESK.REFINEMENT.conversations.updates') }}
+              </summary>
+              <InteractionComposer
+                :ticket="ticket"
+                :previous="previous"
+                :conversation="conversation"
+                mode="conversation"
+                @draft-change="communicationDirty = $event"
+                @busy-change="communicationBusy = $event"
+                @updated="refreshed"
+              />
+            </details>
           </template>
         </TicketTimeline>
         <InteractionComposer
