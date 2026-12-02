@@ -10,12 +10,15 @@ export function conversationGroups(rows, conversations = []) {
       )
       .map(row => [String(row.id), row.channel])
   );
-  const groups = new Map(
-    Array.from(channels, ([conversationId, channel]) => {
-      const key = `conversation:${conversationId}:${channel}`;
-      return [key, { key, conversationId, channel, rows: [] }];
-    })
-  );
+  const groups = new Map();
+  conversations.forEach(link => {
+    const conversationId = String(link?.id);
+    const channel = channels.get(conversationId);
+    if (!channel || !/^[1-9]\d*$/.test(String(link.display_id))) return;
+
+    const key = `conversation:${conversationId}:${channel}`;
+    groups.set(key, { key, conversationId, channel, rows: [] });
+  });
   rows
     .filter(
       row =>

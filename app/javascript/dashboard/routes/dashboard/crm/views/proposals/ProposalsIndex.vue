@@ -2051,6 +2051,12 @@ onBeforeUnmount(() => {
                     : selectedProposal.title || 'Proposta comercial'
                 }}
               </h3>
+              <p
+                v-if="editingProposal && selectedProposal.title"
+                class="mt-1 text-sm font-semibold text-n-slate-12"
+              >
+                {{ selectedProposal.title }}
+              </p>
               <ApprovalGateBadge
                 v-if="!editingProposal"
                 resource-key="crm.proposal_send"
