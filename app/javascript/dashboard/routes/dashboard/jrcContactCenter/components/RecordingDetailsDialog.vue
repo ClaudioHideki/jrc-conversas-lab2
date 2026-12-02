@@ -31,6 +31,7 @@ const props = defineProps({
   mediaHash: { type: String, default: '' },
   authorizePlayback: { type: Function, required: true },
   formattedDuration: { type: String, default: '' },
+  timezone: { type: String, default: '' },
   loading: { type: Boolean, default: false },
   error: { type: String, default: '' },
 });
@@ -47,7 +48,7 @@ const RecordingTaskCreate = defineAsyncComponent(
   () => import('./RecordingTaskCreate.vue')
 );
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const dialog = ref(null);
 const activeTab = ref('recording');
 const showHistory = ref(false);
@@ -260,10 +261,34 @@ const metadata = computed(() => [
   ['STARTED', props.item.started_at],
   ['DURATION', props.formattedDuration],
 ]);
+const formattedStartedAt = computed(() => {
+  const value = props.item.started_at;
+  if (!value || !props.timezone || !Number.isFinite(Date.parse(value)))
+    return value;
+  try {
+    return new Intl.DateTimeFormat(locale.value.replaceAll('_', '-'), {
+      timeZone: props.timezone,
+      dateStyle: 'short',
+      timeStyle: 'short',
+    }).format(new Date(value));
+  } catch (failure) {
+    // Native Rails time-zone aliases are not all recognized by browser Intl.
+    // Keep the exact source timestamp instead of guessing the viewer's zone.
+    if (failure instanceof RangeError) return value;
+    throw failure;
+  }
+});
 const identityMetadata = computed(() =>
-  metadata.value.filter(([key]) =>
-    ['CALL', 'EXTENSION', 'UNIT', 'QUEUE', 'STARTED', 'DURATION'].includes(key)
-  )
+  metadata.value
+    .filter(([key]) =>
+      ['CALL', 'EXTENSION', 'UNIT', 'QUEUE', 'STARTED', 'DURATION'].includes(
+        key
+      )
+    )
+    .map(([key, value]) => [
+      key,
+      key === 'STARTED' ? formattedStartedAt.value : value,
+    ])
 );
 onMounted(() => dialog.value.open());
 </script>
@@ -290,10 +315,12 @@ onMounted(() => dialog.value.open());
         :data-account-id="accountId"
         :data-recording-id="item.id"
         :data-call-id="item.unique_id"
+        :data-native-timezone="timezone"
       >
         <div
           v-for="[key, value] in identityMetadata"
           :key="key"
+          :data-recording-identity-field="key"
           class="min-w-0"
         >
           <dt class="text-xs text-n-slate-11">{{ text(key) }}</dt>

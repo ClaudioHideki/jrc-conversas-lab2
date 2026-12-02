@@ -592,6 +592,7 @@ const duration = value =>
       :account-id="accountId"
       :item="selected"
       :formatted-duration="duration(selected.talk_duration_seconds)"
+      :timezone="period?.timezone || ''"
       :capabilities="capabilities"
       :url="url"
       :media-hash="state.mediaHash.value"

@@ -1,0 +1,30 @@
+{
+  "source_parent_sha": "1575e82a7156fb193c0ab23bca50dde809cd8033",
+  "active_CI_unchanged": 46989964537,
+  "scope": "Header date display only, using the timezone already returned by the same authorized recordings catalogue. No new account setting, permission, API call or inferred browser timezone.",
+  "implementation": [
+    "Forward period.timezone from RecordingsPage into the existing dialog.",
+    "Format the header instant using the active UI locale and that explicit native timezone.",
+    "Keep the exact original timestamp in the technical metadata. Missing dates/zones and unsupported native Rails aliases retain the source value instead of guessing another zone.",
+    "Recompute from current selected recording, locale and native timezone; no shared cached context."
+  ],
+  "prepared_validation": {
+    "existing_metadata_unit_case_extended": "Explicit America/Sao_Paulo converts 2026-11-26T12:00:00Z into 09:00; technical timestamp stays unchanged. Unsupported native zone retains exact source timestamp after a recording change.",
+    "existing_Chrome_history_extended": "Observe the actual already-requested scoped catalogue response before navigation; verify the forwarded zone and the exact header date from its native selected item in all four projects. No additional API request.",
+    "unit_case_count_unchanged": 28,
+    "broad_Vue_count_unchanged": 2731,
+    "Chrome_inventory_unchanged": 304
+  },
+  "executed_static_checks": [
+    "Vue/JS formatter parsing",
+    "Node syntax",
+    "81 workflow Python blocks compiled",
+    "git diff --check"
+  ],
+  "native_or_Chrome_acceptance": false,
+  "remaining_limits": [
+    "No agent name or analysis version invented when absent from the existing public DTO.",
+    "Unsupported native timezone aliases are not silently mapped to a guessed IANA identifier.",
+    "No full figure or Parte 1 acceptance before native and four-mode evidence."
+  ]
+}

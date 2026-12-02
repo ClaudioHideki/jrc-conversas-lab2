@@ -1350,5 +1350,11 @@
     "sha256": "6b83695ff7f228d1c87373e7990c01ea1481a5bd6745bc195ca23dd78cb91f03",
     "already_authorized_fields_only": true,
     "full_figure_acceptance": false
+  },
+  "native_recording_identity_timezone_candidate": {
+    "document": "docs/jrc_contact_center/native_recording_identity_timezone_candidate_20261202.json",
+    "sha256": "30af9a2cce5b9d1a3f4bb0bab9b9c1c539ff5387912198cb6e3e7d0535f20b2f",
+    "native_account_timezone_only": true,
+    "native_acceptance": false
   }
 }

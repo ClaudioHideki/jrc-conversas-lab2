@@ -1321,3 +1321,9 @@ A CI `46916014499` de `e6297f72` teve 73 relatorios RSpec positivos (sobrepostos
 - [x] Corrigir o stub de navegação para renderizar rótulos e verificar os quatro destinos exatos, sem substituir o requisito por mera contagem. A contagem com operação explícita já passou; a falha seguinte era o slot descartado pelo stub automático.
 - [x] Antecipar lint frontend e Vue focado, mantendo os dois checks Ruby demorados byte a byte idênticos e obrigatórios após eles. Nenhum baseline, condição, contador ou runner alterado; 27 verificações estáticas passaram.
 - [ ] Revalidar a fixture, os 15 casos operacionais e o restante da CI. [Diagnóstico e prova de preservação](docs/jrc_contact_center/native_navigation_rendered_stub_and_fast_checks_20261202.json).
+
+
+### Control Desk — fuso nativo no cabeçalho da gravação
+
+- [x] Encaminhar o fuso já retornado pelo catálogo autorizado e formatar a data do cabeçalho sem usar o fuso do navegador. Preservar o timestamp técnico original e evitar conversão por adivinhação se o fuso nativo não for suportado.
+- [ ] Validar o caso existente com America/Sao_Paulo e o catálogo HTTP nativo nos quatro modos. Manter 28 casos do componente, 2731 Vue e 304 Chrome. O incremento ainda não integra a CI ativa de `1575e82a`. [Escopo](docs/jrc_contact_center/native_recording_identity_timezone_candidate_20261202.json).

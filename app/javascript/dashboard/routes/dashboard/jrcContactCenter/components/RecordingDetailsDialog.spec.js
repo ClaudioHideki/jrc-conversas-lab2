@@ -3,7 +3,9 @@ import { defineComponent, h } from 'vue';
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import RecordingDetailsDialog from './RecordingDetailsDialog.vue';
 
-vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: key => key }) }));
+vi.mock('vue-i18n', () => ({
+  useI18n: () => ({ t: key => key, locale: { value: 'pt_BR' } }),
+}));
 enableAutoUnmount(afterEach);
 const openDialog = vi.fn();
 beforeEach(() => openDialog.mockClear());
@@ -247,7 +249,12 @@ describe('authorized native recording details popup', () => {
     expect(wrapper.emitted('playback')).toBeUndefined();
   });
   it('shows existing authorized metadata and honest storage limits without fetching or exposing a provider reference', async () => {
-    const wrapper = create({ formattedDuration: '00:00' });
+    const startedAt = '2026-11-26T12:00:00Z';
+    const wrapper = create({
+      item: { ...item, started_at: startedAt },
+      formattedDuration: '00:00',
+      timezone: 'America/Sao_Paulo',
+    });
     expect(wrapper.text()).toContain(item.unique_id);
     expect(wrapper.text()).toContain(item.call_session_id);
     expect(wrapper.text()).toContain(item.unit_name);
@@ -264,6 +271,10 @@ describe('authorized native recording details popup', () => {
     expect(identity.text()).toContain(item.queue_name);
     expect(identity.text()).toContain(item.extension);
     expect(identity.text()).toContain('00:00');
+    expect(identity.text()).toContain('26/11/2026');
+    expect(identity.text()).toContain('09:00');
+    expect(identity.text()).not.toContain(startedAt);
+    expect(wrapper.text()).toContain(startedAt);
     await wrapper.get('[data-recording-transcript-open]').trigger('click');
     expect(identity.text()).toContain(item.unique_id);
     expect(identity.text()).not.toContain(item.recording_reference);
@@ -273,11 +284,14 @@ describe('authorized native recording details popup', () => {
         id: '16',
         unique_id: 'SYNTHETIC-next-call',
         queue_name: null,
+        started_at: startedAt,
       },
+      timezone: 'UNKNOWN_NATIVE_ZONE',
     });
     expect(identity.attributes('data-recording-id')).toBe('16');
     expect(identity.text()).toContain('SYNTHETIC-next-call');
     expect(identity.text()).not.toContain(item.unique_id);
+    expect(identity.text()).toContain(startedAt);
     expect(identity.text()).toContain(
       'JRC_CONTACT_CENTER.RECORDINGS.NO_MEASUREMENT'
     );

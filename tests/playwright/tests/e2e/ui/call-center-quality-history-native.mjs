@@ -47,9 +47,32 @@ export async function verifyNativeQualityHistory(
     expect(response.status()).toBe(200);
     expect((await response.json()).item.revision).toBe(index + 1);
   }, Promise.resolve());
+  const catalogueResponse = page.waitForResponse(response => {
+    const location = new URL(response.url());
+    return (
+      response.request().method() === 'GET' &&
+      location.pathname ===
+        `/api/v1/accounts/${account}/jrc_contact_center/recordings` &&
+      location.searchParams.get('q') === record.call_id
+    );
+  });
   await page.goto(
     `/app/accounts/${account}/contact-center/gravacoes?native_navigation=1&recordings_q=${encodeURIComponent(record.call_id)}`
   );
+  const catalogueHTTP = await catalogueResponse;
+  expect(catalogueHTTP.status()).toBe(200);
+  const catalogue = await catalogueHTTP.json();
+  expect(String(catalogue.account_id)).toBe(account);
+  const nativeItem = catalogue.items.find(
+    item => String(item.id) === String(record.id)
+  );
+  expect(typeof nativeItem.started_at).toBe('string');
+  expect(typeof catalogue.period.timezone).toBe('string');
+  const expectedHeaderDate = new Intl.DateTimeFormat('pt-BR', {
+    timeZone: catalogue.period.timezone,
+    dateStyle: 'short',
+    timeStyle: 'short',
+  }).format(new Date(nativeItem.started_at));
   await expect(page.locator('[data-recording-row]')).toHaveCount(1);
   await page.locator('[data-recording-details]').click();
   const identity = page.locator('[data-recording-identity]');
@@ -61,6 +84,13 @@ export async function verifyNativeQualityHistory(
   );
   await expect(identity).toHaveAttribute('data-call-id', record.call_id);
   await expect(identity).toContainText(record.call_id);
+  await expect(identity).toHaveAttribute(
+    'data-native-timezone',
+    catalogue.period.timezone
+  );
+  await expect(
+    identity.locator('[data-recording-identity-field="STARTED"] dd')
+  ).toHaveText(expectedHeaderDate);
   const identityContrast = [
     await measureTextContrast(identity.locator('dt').first()),
     await measureTextContrast(identity.locator('dd').first()),
@@ -255,6 +285,12 @@ export async function verifyNativeQualityHistory(
           ),
         native_public_identity_preserved_across_tabs: true,
         identity_contrast: identityContrast,
+        identity_date_uses_native_account_timezone: true,
+        identity_date_source: {
+          native_timezone: catalogue.period.timezone,
+          native_started_at: nativeItem.started_at,
+          rendered_date: expectedHeaderDate,
+        },
         listening_did_not_grant_review_writes: true,
         no_provider_homologation: true,
         actual_dark_theme: await page.evaluate(() =>
