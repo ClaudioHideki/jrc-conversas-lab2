@@ -1582,5 +1582,11 @@
     "sha256": "2c822248ac6b87690b1c0c6dd08188ebe6cdcbeba21714b21368fd91df5c28bb",
     "no_existing_reference_removed": true,
     "no_status_promoted": true
+  },
+  "native_recording_identity_candidate": {
+    "document": "docs/jrc_contact_center/native_recording_identity_candidate_20261202.json",
+    "sha256": "6b83695ff7f228d1c87373e7990c01ea1481a5bd6745bc195ca23dd78cb91f03",
+    "already_authorized_fields_only": true,
+    "full_figure_acceptance": false
   }
 }

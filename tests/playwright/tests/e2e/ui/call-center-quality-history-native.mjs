@@ -52,6 +52,29 @@ export async function verifyNativeQualityHistory(
   );
   await expect(page.locator('[data-recording-row]')).toHaveCount(1);
   await page.locator('[data-recording-details]').click();
+  const identity = page.locator('[data-recording-identity]');
+  await expect(identity).toBeVisible();
+  await expect(identity).toHaveAttribute('data-account-id', account);
+  await expect(identity).toHaveAttribute(
+    'data-recording-id',
+    String(record.id)
+  );
+  await expect(identity).toHaveAttribute('data-call-id', record.call_id);
+  await expect(identity).toContainText(record.call_id);
+  const identityContrast = [
+    await measureTextContrast(identity.locator('dt').first()),
+    await measureTextContrast(identity.locator('dd').first()),
+  ];
+  await info.attach('native-recording-identity-contrast', {
+    body: JSON.stringify({
+      sha: process.env.GITHUB_SHA,
+      project: info.project.name,
+      synthetic: true,
+      contrast: identityContrast,
+    }),
+    contentType: 'application/json',
+  });
+  expect(identityContrast.every(row => row.ratio >= 4.5)).toBe(true);
   const historyResponse = page.waitForResponse(
     response => new URL(response.url()).pathname === path + '/history'
   );
@@ -59,6 +82,8 @@ export async function verifyNativeQualityHistory(
   const initial = await historyResponse;
   expect(initial.status()).toBe(200);
   const first = await initial.json();
+  await expect(identity).toBeVisible();
+  await expect(identity).toHaveAttribute('data-call-id', record.call_id);
   expect(first.account_id).toBe(account);
   expect(first.recording_id).toBe(record.id);
   expect(first.meta).toMatchObject({
@@ -228,6 +253,8 @@ export async function verifyNativeQualityHistory(
           native.actual_native_revisions.every(
             row => row.original.model === head.original.model
           ),
+        native_public_identity_preserved_across_tabs: true,
+        identity_contrast: identityContrast,
         listening_did_not_grant_review_writes: true,
         no_provider_homologation: true,
         actual_dark_theme: await page.evaluate(() =>

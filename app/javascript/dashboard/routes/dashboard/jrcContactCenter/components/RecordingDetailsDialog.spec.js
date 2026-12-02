@@ -246,7 +246,7 @@ describe('authorized native recording details popup', () => {
     expect(wrapper.find('[data-recording-actions-open]').exists()).toBe(false);
     expect(wrapper.emitted('playback')).toBeUndefined();
   });
-  it('shows existing authorized metadata and honest storage limits without fetching or exposing a provider reference', () => {
+  it('shows existing authorized metadata and honest storage limits without fetching or exposing a provider reference', async () => {
     const wrapper = create({ formattedDuration: '00:00' });
     expect(wrapper.text()).toContain(item.unique_id);
     expect(wrapper.text()).toContain(item.call_session_id);
@@ -256,6 +256,31 @@ describe('authorized native recording details popup', () => {
       'JRC_CONTACT_CENTER.RECORDINGS.STORAGE_NOT_CONFIRMED'
     );
     expect(wrapper.text()).not.toContain(item.recording_reference);
+    const identity = wrapper.get('[data-recording-identity]');
+    expect(identity.findAll('dt')).toHaveLength(6);
+    expect(identity.attributes('data-account-id')).toBe('1');
+    expect(identity.attributes('data-recording-id')).toBe(item.id);
+    expect(identity.attributes('data-call-id')).toBe(item.unique_id);
+    expect(identity.text()).toContain(item.queue_name);
+    expect(identity.text()).toContain(item.extension);
+    expect(identity.text()).toContain('00:00');
+    await wrapper.get('[data-recording-transcript-open]').trigger('click');
+    expect(identity.text()).toContain(item.unique_id);
+    expect(identity.text()).not.toContain(item.recording_reference);
+    await wrapper.setProps({
+      item: {
+        ...item,
+        id: '16',
+        unique_id: 'SYNTHETIC-next-call',
+        queue_name: null,
+      },
+    });
+    expect(identity.attributes('data-recording-id')).toBe('16');
+    expect(identity.text()).toContain('SYNTHETIC-next-call');
+    expect(identity.text()).not.toContain(item.unique_id);
+    expect(identity.text()).toContain(
+      'JRC_CONTACT_CENTER.RECORDINGS.NO_MEASUREMENT'
+    );
     expect(wrapper.emitted('playback')).toBeUndefined();
     expect(wrapper.emitted('download')).toBeUndefined();
   });

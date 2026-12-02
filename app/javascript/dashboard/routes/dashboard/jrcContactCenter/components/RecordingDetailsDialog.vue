@@ -260,6 +260,11 @@ const metadata = computed(() => [
   ['STARTED', props.item.started_at],
   ['DURATION', props.formattedDuration],
 ]);
+const identityMetadata = computed(() =>
+  metadata.value.filter(([key]) =>
+    ['CALL', 'EXTENSION', 'UNIT', 'QUEUE', 'STARTED', 'DURATION'].includes(key)
+  )
+);
 onMounted(() => dialog.value.open());
 </script>
 
@@ -279,6 +284,24 @@ onMounted(() => dialog.value.open());
       class="min-w-0 space-y-4 text-sm text-n-slate-12"
       data-recording-selected
     >
+      <dl
+        class="grid min-w-0 grid-cols-2 gap-3 rounded-xl border border-n-violet-6 bg-n-violet-2 p-3 sm:grid-cols-3"
+        data-recording-identity
+        :data-account-id="accountId"
+        :data-recording-id="item.id"
+        :data-call-id="item.unique_id"
+      >
+        <div
+          v-for="[key, value] in identityMetadata"
+          :key="key"
+          class="min-w-0"
+        >
+          <dt class="text-xs text-n-slate-11">{{ text(key) }}</dt>
+          <dd class="m-0 break-all text-n-slate-12">
+            {{ value || text('NO_MEASUREMENT') }}
+          </dd>
+        </div>
+      </dl>
       <RecordingInternalShare
         v-if="capabilities.recordings_share === true"
         :account-id="accountId"

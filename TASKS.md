@@ -1302,3 +1302,9 @@ A CI `46916014499` de `e6297f72` teve 73 relatorios RSpec positivos (sobrepostos
 
 - [x] Corrigir os dois nomes de eventos para `confirmReason` e `useRemote`, conforme as declarações existentes; ajustar somente três avisos do link novo. O Ruby incremental já passou em `42ace42c`.
 - [ ] Executar os 15 casos Vue e demais gates: a CI anterior parou no lint frontend, sem resultados funcionais novos. [Diagnóstico](docs/jrc_contact_center/native_after_call_lint_followup_20261202.json).
+
+
+### Control Desk — identificação nativa entre as abas da gravação
+
+- [x] Exibir chamada, ramal, unidade, fila, data e duração do DTO público já autorizado acima das abas. Não criar consultas, permissões nem nomes de agente inferidos.
+- [ ] Validar o caso de privacidade/seleção já existente e o histórico Chrome nos quatro modos, com identidade exata e dois contrastes por projeto. Manter os 304 casos e todas as limitações explícitas. [Escopo](docs/jrc_contact_center/native_recording_identity_candidate_20261202.json).

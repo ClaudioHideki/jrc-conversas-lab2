@@ -1921,5 +1921,11 @@
     "relation": "Existing original-analysis and immutable-history model display",
     "native_and_Chrome_acceptance": false,
     "formal_status_preserved": true
+  },
+  "native_recording_identity_candidate": {
+    "document": "docs/jrc_contact_center/native_recording_identity_candidate_20261202.json",
+    "sha256": "6b83695ff7f228d1c87373e7990c01ea1481a5bd6745bc195ca23dd78cb91f03",
+    "already_authorized_fields_only": true,
+    "full_figure_acceptance": false
   }
 }

@@ -2179,6 +2179,8 @@ jobs:
               assert row['source_reported_model'] == 'synthetic-provider-response-model'
               assert row['model_preserved_in_all_native_revisions'] is True
               assert all(item['original']['model'] == row['source_reported_model'] and item['original']['model_provenance'] == 'provider_response' for item in row['native']['actual_native_revisions'])
+              assert row['native_public_identity_preserved_across_tabs'] is True
+              assert len(row['identity_contrast']) == 2 and all(item['ratio'] >= 4.5 for item in row['identity_contrast'])
               assert row['whole_figure23_accepted'] is False
               assert row['native']['source_sha'] == os.environ['GITHUB_SHA']
               assert [item['revision'] for item in row['native']['actual_native_revisions']] == list(range(1, 22))
