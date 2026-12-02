@@ -14,6 +14,7 @@ const result = () => ({
     external_session_id: 'SYNTHETIC-recorded-call',
     contact_id: '2',
     queue: { name: 'SYNTHETIC native queue' },
+    attendant: { id: '11', name: 'SYNTHETIC source attendant' },
     customer: {
       status: 'identified',
       ambiguous: false,
@@ -118,6 +119,9 @@ describe('current native call context inside recording details', () => {
     await flushPromises();
     expect(API.call).toHaveBeenCalledTimes(1);
     expect(API.call).toHaveBeenCalledWith('1', '7');
+    expect(wrapper.get('[data-recording-context-agent]').text()).toBe(
+      'SYNTHETIC source attendant'
+    );
     expect(wrapper.get('[data-recording-context-contact]').text()).toBe(
       'SYNTHETIC authorized contact'
     );
@@ -139,11 +143,15 @@ describe('current native call context inside recording details', () => {
     const data = result();
     data.item.contact_id = null;
     data.item.metadata = { transcript: 'SYNTHETIC untrusted identity' };
+    data.item.attendant = null;
     API.call.mockResolvedValue({ data });
     const wrapper = render();
     await flushPromises();
     expect(wrapper.text()).not.toContain('SYNTHETIC authorized contact');
     expect(wrapper.text()).not.toContain('SYNTHETIC untrusted identity');
+    expect(wrapper.get('[data-recording-context-agent]').text()).toContain(
+      'UNKNOWN'
+    );
     expect(wrapper.get('[data-recording-context-identity]').text()).toContain(
       'UNLINKED'
     );
@@ -183,6 +191,7 @@ describe('current native call context inside recording details', () => {
     await flushPromises();
     await wrapper.setProps({ operationalContextAllowed: false });
     expect(wrapper.text()).not.toContain('SYNTHETIC authorized contact');
+    expect(wrapper.find('[data-recording-context-agent]').exists()).toBe(false);
     expect(wrapper.get('[role="alert"]').text()).toContain('RESTRICTED');
     expect(API.call).toHaveBeenCalledTimes(1);
     expect(
@@ -202,6 +211,7 @@ describe('current native call context inside recording details', () => {
       const wrapper = render();
       await flushPromises();
       expect(wrapper.text()).not.toContain('SYNTHETIC authorized contact');
+      expect(wrapper.text()).not.toContain('SYNTHETIC source attendant');
       expect(wrapper.get('[role="alert"]').text()).toContain('ERROR');
     }
   );

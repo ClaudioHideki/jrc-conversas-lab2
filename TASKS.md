@@ -1330,3 +1330,10 @@ A CI `46916014499` de `e6297f72` teve 73 relatorios RSpec positivos (sobrepostos
 
 - [x] Preservar o nome legado do fuso e acrescentar seu identificador IANA autoritativo nas duas respostas nativas. O frontend prioriza esse identificador, sem mapear nomes por adivinhação.
 - [ ] Validar os dois exemplos HTTP existentes com Brasilia, seus escopos e a restauração do fuso da thread, mantendo todos os contadores. Nenhuma configuração de conta real é alterada. [Compatibilidade](docs/jrc_contact_center/native_recording_canonical_timezone_candidate_20261202.json).
+
+
+### Control Desk — agente da chamada na gravação
+
+- [x] Exibir o participante informado pela API nativa autorizada na aba Contexto, sem nova consulta ou inferência por ramal/usuário conectado.
+- [x] Preparar provas de nome, ausência, retirada de acesso e resposta de outra origem; exigir as cinco capturas já geradas pelo cenário nativo.
+- [ ] Homologar em Rails/Chrome no próximo SHA; não reutilizar a CI ativa de 1575e82a como aceite desta mudança. [Rastreabilidade](docs/jrc_contact_center/native_recording_attendant_candidate_20261202.json).

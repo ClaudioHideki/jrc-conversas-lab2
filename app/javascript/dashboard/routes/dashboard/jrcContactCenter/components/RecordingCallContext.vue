@@ -36,6 +36,7 @@ const labels = computed(() => ({
   ERROR: t('JRC_CONTACT_CENTER.RECORDINGS.CONTEXT.ERROR'),
   RETRY: t('JRC_CONTACT_CENTER.RECORDINGS.CONTEXT.RETRY'),
   QUEUE: t('JRC_CONTACT_CENTER.RECORDINGS.CONTEXT.QUEUE'),
+  AGENT: t('JRC_CONTACT_CENTER.ACW_OPERATION.AGENT'),
   CONTACT: t('JRC_CONTACT_CENTER.RECORDINGS.CONTEXT.CONTACT'),
   COMPANY: t('JRC_CONTACT_CENTER.RECORDINGS.CONTEXT.COMPANY'),
   UNKNOWN: t('JRC_CONTACT_CENTER.RECORDINGS.CONTEXT.UNKNOWN'),
@@ -144,6 +145,12 @@ onBeforeUnmount(() => {
         <div class="min-w-0">
           <dt class="text-xs text-n-slate-11">{{ text('QUEUE') }}</dt>
           <dd class="break-words">{{ call.queue?.name || text('UNKNOWN') }}</dd>
+        </div>
+        <div class="min-w-0">
+          <dt class="text-xs text-n-slate-11">{{ text('AGENT') }}</dt>
+          <dd class="break-words" data-recording-context-agent>
+            {{ call.attendant?.name || text('UNKNOWN') }}
+          </dd>
         </div>
         <div class="min-w-0">
           <dt class="text-xs text-n-slate-11">{{ text('CONTACT') }}</dt>

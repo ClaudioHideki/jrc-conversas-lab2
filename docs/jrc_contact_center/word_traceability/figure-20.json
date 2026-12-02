@@ -928,6 +928,14 @@
         "group": "tabs_transcript",
         "formal_status_unchanged": true,
         "complete_browser_acceptance": false
+      },
+      "recording_identity_candidate_review": {
+        "report": "docs/jrc_contact_center/native_recording_attendant_candidate_20261202.json",
+        "code": [
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingDetailsDialog.vue",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingCallContext.vue"
+        ],
+        "pending": "Next native CI and Chrome acceptance, canonical account timezone and source identity across four modes; formal status unchanged."
       }
     },
     {

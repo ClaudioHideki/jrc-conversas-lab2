@@ -2166,10 +2166,11 @@ jobs:
               assert row['actual_dark_theme'] == row['project'].endswith('dark') and row['contrast']['ratio'] >= 4.5
               assert all(row[key] is True for key in ['reused_existing_call_API', 'explicit_native_call_contact_link_verified', 'native_directory_permission_separate_from_recording_listen', 'real_existing_master_dialog_loaded', 'listener_without_operate_received_no_customer_context', 'no_new_customer_module_or_provider_operation', 'authorized_transcript_remained_visible_after_actual_blob_failure'])
               assert row['complete_five_tab_composition_accepted'] is row['whole_figure21_accepted'] is False
+              assert row['native_attendant_matches_authorized_source'] is True and row['no_attendant_lookup_for_listener_without_operate'] is True
               assert row['context']['item']['customer']['identity_source'] == 'call_contact_link'
               assert str(row['context']['item']['contact_id']) == row['context']['item']['customer']['directory']['contact_id']
               assert row['media_failure']['source'] == 'revoked_owned_browser_blob' and isinstance(row['media_failure']['code'], int) and row['media_failure']['code'] > 0
-              assert len(row['screenshots']) == 4 and all(Path(path).is_file() for path in row['screenshots'])
+              assert len(row['screenshots']) == 5 and all(Path(path).is_file() for path in row['screenshots'])
           histories = [json.loads(path.read_text()) for path in Path('.codex/call-center-native-e2e').glob('*-quality-history-native.json')]
           assert len(histories) == 4 and {row['project'] for row in histories} == {'desktop-light', 'desktop-dark', 'mobile-light', 'mobile-dark'}
           for row in histories:

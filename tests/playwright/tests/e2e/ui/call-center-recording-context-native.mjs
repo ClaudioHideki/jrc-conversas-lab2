@@ -36,6 +36,11 @@ export async function verifyNativeRecordingContext(
     String(context.item.contact_id)
   );
   const panel = page.locator('[data-recording-call-context]');
+  expect(context.item.attendant.name).toEqual(expect.any(String));
+  expect(context.item.attendant.name.length).toBeGreaterThan(0);
+  await expect(panel.locator('[data-recording-context-agent]')).toHaveText(
+    context.item.attendant.name
+  );
   await expect(panel.locator('[data-recording-context-contact]')).toHaveText(
     'SYNTHETIC linked recording customer'
   );
@@ -127,6 +132,7 @@ export async function verifyNativeRecordingContext(
   const denied = listener.locator('[data-recording-call-context]');
   await expect(denied.getByRole('alert')).toContainText('não está autorizado');
   await expect(denied.locator('[data-open-linked-master]')).toHaveCount(0);
+  await expect(denied.locator('[data-recording-context-agent]')).toHaveCount(0);
   await expect(denied.locator('[data-open-linked-history]')).toHaveCount(0);
   await expect(denied).not.toContainText('SYNTHETIC linked recording customer');
   expect(reads).toEqual([]);
@@ -146,6 +152,8 @@ export async function verifyNativeRecordingContext(
           document.documentElement.classList.contains('dark')
         ),
         reused_existing_call_API: true,
+        native_attendant_matches_authorized_source: true,
+        no_attendant_lookup_for_listener_without_operate: true,
         explicit_native_call_contact_link_verified: true,
         native_directory_permission_separate_from_recording_listen: true,
         real_existing_master_dialog_loaded: true,
