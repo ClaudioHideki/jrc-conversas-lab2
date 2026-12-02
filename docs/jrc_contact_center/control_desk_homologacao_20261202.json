@@ -478,6 +478,19 @@
     "static_workflow_tests_passed": 24,
     "Windows_heavy_tests": false,
     "whole_figure_accepted": false,
-    "remaining": "Native execution and desktop/mobile clear/dark browser evidence; remaining Nico/provider chronology is not fabricated."
+    "remaining": "Native execution and desktop/mobile clear/dark browser evidence; remaining Nico/provider chronology is not fabricated.",
+    "prepared_browser": {
+      "helper": "tests/playwright/tests/e2e/ui/call-center-recording-actions-native.mjs",
+      "projects": 4,
+      "new_screenshot": "native-notification-timeline",
+      "checks": [
+        "real authorized GET exact account/call/record identity",
+        "seven independently loaded sources",
+        "no source error or horizontal document overflow",
+        "preserved before/after native source evidence"
+      ],
+      "limit": "Empty real source only. Historical delivery transitions remain separate native test evidence; no complete chronological/browser acceptance claimed.",
+      "executed": false
+    }
   }
 }

@@ -57,7 +57,43 @@ export async function verifyNativeRecordingActions(
   expect(denied.status()).toBe(401);
   const deniedBody = await denied.json();
   expect(deniedBody.items).toBeUndefined();
+  const notificationTimelinePath = `/api/v1/accounts/${account}/jrc_contact_center/recordings/${source.recording_id}/action_timeline`;
+  const notificationRead = page.waitForResponse(result => {
+    const url = new URL(result.url());
+    return (
+      result.request().method() === 'GET' &&
+      url.pathname === notificationTimelinePath &&
+      url.searchParams.get('source') === 'notifications'
+    );
+  });
   await page.locator('[data-recording-actions-open]').click();
+  const notificationResponse = await notificationRead;
+  expect(notificationResponse.status()).toBe(200);
+  const notificationTimeline = await notificationResponse.json();
+  expect(notificationTimeline).toMatchObject({
+    account_id: account,
+    recording_id: source.recording_id,
+    call_session_id: source.call_session_id,
+    call_id: source.call_id,
+    source: 'notifications',
+    coverage: 'authorized_native_events',
+    items: [],
+    meta: { page: 1, per_page: 20, total: 0, pages: 0 },
+  });
+  const timeline = page.locator('[data-recording-action-timeline]');
+  await expect(timeline.locator('[data-timeline-source]')).toHaveCount(7);
+  const notificationSource = timeline.locator(
+    '[data-timeline-source="notifications"]'
+  );
+  await expect(notificationSource).toHaveAttribute('aria-busy', 'false');
+  await expect(notificationSource.locator('[role="alert"]')).toHaveCount(0);
+  await notificationSource.scrollIntoViewIfNeeded();
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth
+    )
+  ).toBe(true);
+  await capture(page, 'native-notification-timeline');
   const panel = page.locator('[data-recording-ending-actions]');
   await expect(panel).toBeVisible();
   const requested = page.waitForResponse(
@@ -141,6 +177,8 @@ export async function verifyNativeRecordingActions(
         native,
         native_before_read: nativeBefore,
         receipt,
+        notification_timeline: notificationTimeline,
+        notification_timeline_visual_is_empty_source_not_delivery_history_acceptance: true,
         contrast,
         actual_dark_theme: await page.evaluate(() =>
           document.documentElement.classList.contains('dark')
@@ -152,6 +190,7 @@ export async function verifyNativeRecordingActions(
         unexpectedOperations,
         no_new_task_creation_or_full_figure22_acceptance_claimed: true,
         screenshots: [
+          'native-notification-timeline',
           'existing-native-ending-controls',
           'existing-native-ending-context-reloaded',
         ].map(
