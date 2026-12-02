@@ -25,7 +25,7 @@ class JrcVoiceQuality::AnalysisProvenance
 
   def self.model_name?(model)
     model.is_a?(String) && model.valid_encoding? && model.length.between?(1, 255) &&
-      model.match?(%r{\A[A-Za-z0-9][A-Za-z0-9._:/-]*\z}) && !model.include?('://')
+      model.match?(%r{\A[A-Za-z0-9][A-Za-z0-9._:/-]*\z}) && model.exclude?('://')
   end
   private_class_method :model_name?
 end

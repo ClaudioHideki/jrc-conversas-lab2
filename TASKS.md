@@ -1290,3 +1290,9 @@ A CI `46916014499` de `e6297f72` teve 73 relatorios RSpec positivos (sobrepostos
 
 - [x] Relacionar 29 cláusulas aos componentes e relatórios nativos efetivamente presentes no artefato verificado de `9a3da0ce`, incluindo concorrência em seus relatórios separados. Nenhum módulo refeito, referência antiga removida ou estado formal promovido.
 - [ ] Concluir a homologação visual nos quatro modos e a fonte/gráfico de sentimento por trecho, sem deduzir emoções ou timestamps. Testes Vue com mocks e limites de fornecedores continuam identificados. [Mapa](docs/jrc_contact_center/native_transcript_actions_traceability_refresh_20261202.json).
+
+
+### Control Desk — quatro ocorrências incrementais do modelo
+
+- [x] Corrigir `exclude?`, retirar a variável intermediária desnecessária da análise e aplicar somente o alinhamento exato da fonte sintética confirmado por hash. Não alterar regras, baseline ou sugestões de arquivos alheios.
+- [ ] Reexecutar lint e testes afetados; a CI de `b8262562` parou antes de Rails/Vue/Chrome. A infração histórica de tamanho do método é diferenciada do acréscimo novo, sem exclusão. [Diagnóstico](docs/jrc_contact_center/native_model_lint_followup_20261202.json).

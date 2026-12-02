@@ -1,0 +1,37 @@
+{
+  "failed_sha": "b8262562d4301865f56ee8aa4449d60313a508a5",
+  "run": 46979193307,
+  "job": 143815150286,
+  "artifact": 15661006207,
+  "artifact_sha256": "aa72c437acefc7da5c26bb019e6292f1939cb035c5d4270b8ac52797d7539953",
+  "raw_log_sha256": "626c546eafb89ef81982cd87f6af7aff2e882aedc34535584d7a01e8e6db8a4b",
+  "sanitized_log_sha256": "ab82fd9b5f9101a16e124f3ed6179359e2716526e43aa46e1ef21f8a3f9460fb",
+  "blocking_gate": "Incremental Ruby lint without suppressing new offenses",
+  "new_offenses": 4,
+  "corrections": [
+    {
+      "path": "app/services/jrc_voice_quality/analysis_provenance.rb",
+      "cop": "Rails/NegateInclude",
+      "change": "Use the equivalent native ActiveSupport String#exclude? check."
+    },
+    {
+      "path": "app/services/jrc_voice_quality/openai_client.rb",
+      "cop": "Metrics/MethodLength",
+      "change": "Remove the unnecessary normalized local variable and directly pass the normalizer result into provenance attachment. Preserve normalization order and one response capture.",
+      "legacy_limit": "The old method length was already 43/19. This change removes the new 44/19 increase; it does not claim the legacy offense was fixed or suppress its rule."
+    },
+    {
+      "path": "spec/integration/jrc_contact_center/owned_quality_source.rb",
+      "cops": [
+        "Layout/ArgumentAlignment",
+        "Layout/HashAlignment"
+      ],
+      "change": "Apply only the exact two-space alignment from the verified CI formatter suggestion, after matching its original Git blob hash."
+    }
+  ],
+  "unrelated_formatter_suggestions_applied": false,
+  "lint_config_or_exclusions_changed": false,
+  "functional_regressions_still_required": true,
+  "new_Vue_and_Chrome_results": "Not executed: the failed required Ruby gate stopped downstream tests. No previous reports relabeled as this SHA.",
+  "migrations_or_SQL_changed": false
+}

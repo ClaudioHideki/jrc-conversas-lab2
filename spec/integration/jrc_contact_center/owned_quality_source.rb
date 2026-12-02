@@ -37,7 +37,7 @@ module SyntheticRecordedCallQuality
     # The original UI-correction fixture keeps its honest legacy unknown model.
     if record.external_unique_id.end_with?('-extra-01')
       JrcVoiceQuality::AnalysisProvenance.attach!(analysis: result.fetch('payload_completo'),
-                                                response: { 'model' => 'synthetic-provider-response-model' })
+                                                  response: { 'model' => 'synthetic-provider-response-model' })
     end
     result
   end
