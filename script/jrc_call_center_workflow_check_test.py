@@ -84,7 +84,7 @@ class CompletionWorkflowTest(unittest.TestCase):
     def test_refuses_weakening_an_exact_count_to_a_lower_bound(self):
         for guard in ["== len(report['examples']) == sum(expected.values()) == 88",
                       "report['numTotalTests'] == report['numPassedTests'] == sum(expected.values()) == 94",
-                      "vue['numPassedTests'] == vue['numTotalTests'] == 2690", "len(vue['testResults']) == 208"]:
+                      "vue['numPassedTests'] == vue['numTotalTests'] == 2703", "len(vue['testResults']) == 209"]:
             with self.subTest(guard=guard), self.assertRaises(ValueError):
                 validate_completion_gates(self.workflow().replace(guard, guard.replace('==', '>=')))
 
@@ -120,10 +120,14 @@ class CompletionWorkflowTest(unittest.TestCase):
                 validate_completion_gates(self.workflow().replace(old, 'max(value for value in values if value < 20261130150000)'))
 
     def test_requires_both_new_and_historical_migration_uniqueness(self):
-        for old in ['values.count(20261130153000) == ', 'values.count(20261130150000) == ', 'values.count(20261127003000) == ',
+        for old in ['values.count(20261202010000) == ', 'values.count(20261130153000) == ', 'values.count(20261130150000) == ', 'values.count(20261127003000) == ',
                     'values.count(20261126193000) == ', '          assert len(values) == len(set(values))\n']:
             with self.subTest(guard=old), self.assertRaises(ValueError):
                 validate_completion_gates(self.workflow().replace(old, ''))
+
+    def test_rejects_reverting_latest_migration_pin_while_preserving_old_upgrade_baselines(self):
+        with self.assertRaises(ValueError):
+            validate_completion_gates(self.workflow().replace('values[-1] == 20261202010000', 'values[-1] == 20261130153000'))
 
 
 if __name__ == '__main__':

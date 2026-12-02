@@ -1222,7 +1222,7 @@ jobs:
           python3 -B - <<'PY'
           from pathlib import Path
           values = sorted(int(path.name.split('_')[0]) for path in Path('db/migrate').glob('[0-9]*_*.rb'))
-          assert values[-1] == 20261130153000 and values.count(20261130153000) == values.count(20261130150000) == values.count(20261127003000) == values.count(20261126193000) == 1
+          assert values[-1] == 20261202010000 and values.count(20261202010000) == values.count(20261130153000) == values.count(20261130150000) == values.count(20261127003000) == values.count(20261126193000) == 1
           assert len(values) == len(set(values))
           Path('/tmp/call-center-quality-baseline.txt').write_text(str(max(value for value in values if value < 20261126193000)))
           PY
@@ -1247,7 +1247,7 @@ jobs:
           python3 -B - <<'PY'
           from pathlib import Path
           values = sorted(int(path.name.split('_')[0]) for path in Path('db/migrate').glob('[0-9]*_*.rb'))
-          assert values[-1] == 20261130153000 and values.count(20261130153000) == values.count(20261130150000) == values.count(20261127003000) == values.count(20261126193000) == 1
+          assert values[-1] == 20261202010000 and values.count(20261202010000) == values.count(20261130153000) == values.count(20261130150000) == values.count(20261127003000) == values.count(20261126193000) == 1
           assert len(values) == len(set(values))
           Path('/tmp/call-center-recording-task-baseline.txt').write_text(str(max(value for value in values if value < 20261127003000)))
           PY
@@ -2415,9 +2415,9 @@ jobs:
           assert len(history_navigation) == 1 and len(history_navigation[0]['assertionResults']) == 9
           assert all(row['status'] == 'passed' for row in history_navigation[0]['assertionResults'])
           vue = json.loads(Path('/tmp/call-center-vitest.json').read_text())
-          assert vue['numPassedTests'] == vue['numTotalTests'] == 2690
+          assert vue['numPassedTests'] == vue['numTotalTests'] == 2703
           assert vue['numFailedTests'] == vue['numPendingTests'] == 0
-          assert len(vue['testResults']) == 208 and all(row['status'] == 'passed' for row in vue['testResults'])
+          assert len(vue['testResults']) == 209 and all(row['status'] == 'passed' for row in vue['testResults'])
           selected_vue = [row for row in vue['testResults'] if row['name'].replace('\\', '/').endswith('/app/javascript/dashboard/routes/dashboard/inbox/usePendingEndingRun.spec.js')]
           assert len(selected_vue) == 1 and selected_vue[0]['status'] == 'passed'
           selected_cases = selected_vue[0]['assertionResults']

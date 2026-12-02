@@ -79,7 +79,7 @@ describe('existing inbox view with an independent native ending notice', () => {
     expect(current.push).toHaveBeenCalledTimes(1);
     expect(current.push).toHaveBeenCalledWith({
       name: 'jrc_projects_detail',
-      params: { accountId: '1', projectId: '7' },
+      params: { accountId: 1, projectId: '7' },
       query: { tab: 'board', taskId: '19' },
     });
   });

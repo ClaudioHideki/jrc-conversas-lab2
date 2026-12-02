@@ -235,7 +235,7 @@
     "collisions": 0
   },
   "static_checks": {
-    "workflow_tests": 20,
+    "workflow_tests": 21,
     "embedded_Python_blocks": 80,
     "Node_syntax": true,
     "native_acceptance": false
@@ -263,5 +263,26 @@
       "failed": 0
     },
     "native_acceptance": false
+  },
+  "notification_view_follow_up": {
+    "run": 46881873543,
+    "sha": "2235d60f3080fe5ac49990d256571f73337862b0",
+    "cause": "Synthetic view fixture getter supplies numeric accountId=1; exact route expectation incorrectly demanded string; native router preserves supplied type",
+    "correction": "Match numeric current-account value; keep exact route/project/task and current-user/revocation/failed-read assertions",
+    "product_behavior_changed": false,
+    "native_acceptance": false
+  },
+  "strict_inventory_follow_up": {
+    "latest_migration": "20261202010000",
+    "previous_migrations_still_unique": true,
+    "historical_quality_and_task_upgrade_cutoffs_preserved": [
+      "20261126193000",
+      "20261127003000"
+    ],
+    "Vue_expected_cases": 2703,
+    "Vue_expected_files": 209,
+    "case_derivation": "2690 original + 5 editor + 2 composable + 6 new configuration cases; one new file",
+    "workflow_guard_tests": 21,
+    "not_native_execution_evidence": true
   }
 }

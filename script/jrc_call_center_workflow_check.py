@@ -183,14 +183,14 @@ def validate_completion_gates(text):
     for identity, threshold in [('quality_review_upgrade', '20261126193000'), ('recording_task_upgrade', '20261127003000')]:
         upgrade = workflow_step(text, identity)
         require_tokens(upgrade, [
-            'assert values[-1] == 20261130153000 and values.count(20261130153000) == values.count(20261130150000) == values.count(20261127003000) == values.count(20261126193000) == 1',
+            'assert values[-1] == 20261202010000 and values.count(20261202010000) == values.count(20261130153000) == values.count(20261130150000) == values.count(20261127003000) == values.count(20261126193000) == 1',
             'assert len(values) == len(set(values))', f'max(value for value in values if value < {threshold})',
             'bundle exec rails db:migrate VERSION="$baseline"',
         ])
 
-    require_tokens(text, ["assert vue['numPassedTests'] == vue['numTotalTests'] == 2690",
+    require_tokens(text, ["assert vue['numPassedTests'] == vue['numTotalTests'] == 2703",
                           "assert vue['numFailedTests'] == vue['numPendingTests'] == 0",
-                          "assert len(vue['testResults']) == 208 and all(row['status'] == 'passed' for row in vue['testResults'])"])
+                          "assert len(vue['testResults']) == 209 and all(row['status'] == 'passed' for row in vue['testResults'])"])
 
 
 if __name__ == '__main__':
