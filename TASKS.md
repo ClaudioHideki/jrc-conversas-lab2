@@ -1229,3 +1229,8 @@ O rascunho não publica configuração no PABX, não altera gravações e não e
 - [ ] Integrar a cadeia revisada, executar os gates do SHA resultante e revisar as 20 capturas adicionais exigidas nos 304 cenários preservados.
 - [ ] Recuperar os bytes dos 63 arquivos de notificações do Windows e concluir os critérios compostos e contratos externos ainda abertos.
 - Evidências e limites: [equipes, permissões e contexto](docs/jrc_contact_center/parallel_internal_followup_20261130.md). Nenhum dos 554 IDs foi promovido a aceito nesta rodada.
+
+
+### Continuidade isolada do Control Desk em 02/12/2026
+
+Integracao incremental das notificacoes nativas preservadas e correcao do seletor de edicao de pausas na branch `codex/control-desk-homologacao-20261202`, derivada de `5d82b56c`. A branch publicada original e a main permanecem preservadas. Notificacoes, migration prospectiva M27 e interface ainda exigem CI e Chrome no novo SHA. Relatorio e limites: [homologacao](docs/jrc_contact_center/control_desk_homologacao_20261202.json). Nenhuma figura ou Parte 1 e declarada concluida por este registro.

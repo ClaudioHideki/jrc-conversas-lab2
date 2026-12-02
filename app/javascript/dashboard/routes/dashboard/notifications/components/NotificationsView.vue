@@ -1,10 +1,11 @@
 <script>
 import { mapGetters } from 'vuex';
-import { useTrack } from 'dashboard/composables';
+import { useAlert, useTrack } from 'dashboard/composables';
 import TableFooter from 'dashboard/components/widgets/TableFooter.vue';
 
 import NotificationTable from './NotificationTable.vue';
 import { approvalNotificationRoute } from '../approvalNotificationRoute';
+import { endingNotificationRoute } from '../endingNotificationRoute';
 
 import { ACCOUNT_EVENTS } from '../../../../helper/AnalyticsHelper/events';
 export default {
@@ -15,6 +16,7 @@ export default {
   computed: {
     ...mapGetters({
       accountId: 'getCurrentAccountId',
+      currentUserId: 'getCurrentUserID',
       meta: 'notifications/getMeta',
       records: 'notifications/getNotifications',
       uiFlags: 'notifications/getUIFlags',
@@ -28,7 +30,42 @@ export default {
       window.history.pushState({}, null, `${this.$route.path}?page=${page}`);
       this.$store.dispatch('notifications/get', { page });
     },
+    async openEndingNotification(notification) {
+      const accountId = this.accountId;
+      const userId = this.currentUserId;
+      const target = endingNotificationRoute(notification, accountId);
+      if (!target) return;
+      try {
+        const read = await this.$store.dispatch('notifications/read', {
+          id: notification.id,
+          primaryActorId: notification.primary_actor_id,
+          primaryActorType: notification.primary_actor_type,
+          unreadCount: this.meta.unreadCount,
+          requireSuccess: true,
+        });
+        if (read !== true) return;
+        if (
+          String(this.accountId) === String(accountId) &&
+          String(this.currentUserId) === String(userId)
+        )
+          this.$router.push(target);
+      } catch {
+        if (
+          String(this.accountId) === String(accountId) &&
+          String(this.currentUserId) === String(userId)
+        )
+          useAlert(
+            this.$t(
+              'JRC_CONTACT_CENTER.ENDING_AUTOMATIONS.NOTIFICATION_OPEN_FAILED'
+            )
+          );
+      }
+    },
     openConversation(notification) {
+      if (notification.notification_type === 'contact_center_ending_action') {
+        this.openEndingNotification(notification);
+        return;
+      }
       if (notification.notification_type === 'approval_event') {
         const target = approvalNotificationRoute(notification, this.accountId);
         if (!target) return;

@@ -267,7 +267,9 @@ describe('current native destination guidance', () => {
     expect(description('project_task')).toBe(key('AVAILABLE'));
     expect(description('crm')).toBe(key('UNAVAILABLE'));
     expect(description('service_desk')).toBe(key('UNAVAILABLE'));
-    expect(description('notifications')).toBe(key('PENDING'));
+    expect(description('notifications')).toBe(
+      'JRC_CONTACT_CENTER.ENDING_AUTOMATIONS.NOTIFY_OWNER_SETUP'
+    );
     expect(description('nico')).toBe(key('PENDING'));
     state.editor.crmOptions.value.configuration_available = true;
     await wrapper.vm.$nextTick();
@@ -363,5 +365,121 @@ describe('authorized ending-rule list summaries', () => {
     expect(state.editor.edit).toHaveBeenCalledWith(row);
     expect(JSON.stringify(row)).toBe(original);
     expect(state.editor.save).not.toHaveBeenCalled();
+  });
+});
+
+describe('prospective native responsible-recipient notification option', () => {
+  it('prepares a new notification-capable version only after explicit choice without changing automatic execution or historical fields', async () => {
+    state.editor.draft.value.execution_mode = 'automatic';
+    const before = JSON.stringify(state.editor.draft.value.actions);
+    const wrapper = create();
+    await wrapper
+      .get('[data-prepare-ending-notification-version]')
+      .trigger('click');
+    expect(state.editor.draft.value.destination_schema_version).toBe(2);
+    expect(state.editor.draft.value.execution_mode).toBe('automatic');
+    expect(state.editor.draft.value).not.toHaveProperty('notify_owner');
+    expect(JSON.stringify(state.editor.draft.value.actions)).toBe(before);
+    expect(state.editor.reviewed.value).toBe(false);
+    expect(state.editor.save).not.toHaveBeenCalled();
+    expect(
+      wrapper
+        .get('[data-ending-configure-destination="notifications"]')
+        .attributes('disabled')
+    ).toBeUndefined();
+  });
+  it('preserves absent notification configuration and the historical destination schema on opening', () => {
+    const wrapper = create();
+    expect(
+      wrapper.find('[data-ending-notification-configuration]').exists()
+    ).toBe(false);
+    expect(
+      wrapper
+        .get('[data-ending-configure-destination="notifications"]')
+        .attributes('disabled')
+    ).toBeDefined();
+    expect(state.editor.draft.value).not.toHaveProperty('notify_owner');
+    expect(state.editor.draft.value).not.toHaveProperty(
+      'destination_schema_version'
+    );
+    expect(state.editor.save).not.toHaveBeenCalled();
+  });
+  it('requires the destination popup and explicit review before changing the versioned draft without selecting a recipient or saving', async () => {
+    state.editor.draft.value.destination_schema_version = 2;
+    const before = JSON.stringify(state.editor.draft.value.actions);
+    const wrapper = create();
+    await wrapper
+      .get('[data-ending-configure-destination="notifications"]')
+      .trigger('click');
+    const configuration = wrapper.get(
+      '[data-ending-notification-configuration]'
+    );
+    await configuration.get('[data-ending-notify-owner]').setValue(true);
+    expect(state.editor.draft.value).not.toHaveProperty('notify_owner');
+    expect(
+      configuration
+        .get('[data-ending-notification-apply]')
+        .attributes('disabled')
+    ).toBeDefined();
+    await configuration
+      .get('[data-ending-notification-reviewed]')
+      .setValue(true);
+    await configuration
+      .get('[data-ending-notification-apply]')
+      .trigger('click');
+    expect(state.editor.draft.value.notify_owner).toBe(true);
+    expect(state.editor.reviewed.value).toBe(false);
+    expect(JSON.stringify(state.editor.draft.value.actions)).toBe(before);
+    expect(wrapper.find('input[type="email"]').exists()).toBe(false);
+    expect(state.editor.save).not.toHaveBeenCalled();
+  });
+  it('discards cancelled popup changes and permits only an explicitly reviewed false without removing destinations', async () => {
+    state.editor.draft.value.destination_schema_version = 2;
+    state.editor.draft.value.notify_owner = true;
+    const wrapper = create();
+    await wrapper
+      .get('[data-ending-configure-destination="notifications"]')
+      .trigger('click');
+    await wrapper.get('[data-ending-notify-owner]').setValue(false);
+    await wrapper.get('[data-ending-notification-cancel]').trigger('click');
+    expect(state.editor.draft.value.notify_owner).toBe(true);
+    await wrapper
+      .get('[data-ending-configure-destination="notifications"]')
+      .trigger('click');
+    expect(wrapper.get('[data-ending-notify-owner]').element.checked).toBe(
+      true
+    );
+    await wrapper.get('[data-ending-notify-owner]').setValue(false);
+    await wrapper.get('[data-ending-notification-reviewed]').setValue(true);
+    await wrapper.get('[data-ending-notification-apply]').trigger('click');
+    expect(state.editor.draft.value.notify_owner).toBe(false);
+    expect(state.editor.draft.value.actions).toHaveLength(1);
+    expect(state.editor.reviewed.value).toBe(false);
+    expect(state.editor.save).not.toHaveBeenCalled();
+  });
+  it('does not open or mutate notification configuration when editing is locked or no native destination exists', async () => {
+    state.editor.draft.value.destination_schema_version = 2;
+    state.editor.draft.value.actions = [];
+    const wrapper = create();
+    expect(
+      wrapper
+        .get('[data-ending-configure-destination="notifications"]')
+        .attributes('disabled')
+    ).toBeDefined();
+    expect(
+      wrapper.find('[data-ending-notification-configuration]').exists()
+    ).toBe(false);
+    expect(state.editor.draft.value).not.toHaveProperty('notify_owner');
+    state.editor.draft.value.actions = [
+      { kind: 'project_task', parameters: {} },
+    ];
+    state.editor.saving.value = true;
+    await wrapper.vm.$nextTick();
+    expect(
+      wrapper
+        .get('[data-ending-configure-destination="notifications"]')
+        .attributes('disabled')
+    ).toBeDefined();
+    expect(state.editor.draft.value).not.toHaveProperty('notify_owner');
   });
 });

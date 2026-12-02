@@ -4805,5 +4805,13 @@
     "historical_divergences_describe_their_own_checkpoints": true,
     "current_scope_and_limits_in_candidate": true,
     "native_or_whole_figure_acceptance": false
+  },
+  "continuity_20261202": {
+    "report": "docs/jrc_contact_center/control_desk_homologacao_20261202.json",
+    "parent_sha": "5d82b56cdc99768694ceb76793ad88c0f69f8bfd",
+    "original_554_requirements_preserved": true,
+    "native_acceptance": false,
+    "notifications_figure10_and22": "integrated in isolated branch; native and browser acceptance pending",
+    "reference_documents_hashes_rechecked": true
   }
 }

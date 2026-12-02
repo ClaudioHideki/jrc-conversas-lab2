@@ -1,3 +1,5 @@
+import { validEndingNotification } from './endingNotificationContract';
+
 const identifier = value =>
   typeof value === 'string' && /^[1-9]\d{0,18}$/.test(value);
 
@@ -38,6 +40,15 @@ export const validDestinationHistoryRow = row => {
       if (typeof row.rule_sha256 !== 'string') return false;
       if (!/^[a-f0-9]{64}$/.test(row.rule_sha256)) return false;
     } else if (row.readiness_id !== null || row.rule_sha256 !== null)
+      return false;
+  }
+  if (Object.hasOwn(row, 'notification')) {
+    if (
+      row.ledger !== 'typed' ||
+      row.outcome !== 'succeeded' ||
+      !row.target ||
+      !validEndingNotification(row.notification, row.execution_id)
+    )
       return false;
   }
   if (row.target === null) return true;

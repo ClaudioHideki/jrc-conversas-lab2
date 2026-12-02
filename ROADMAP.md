@@ -339,3 +339,8 @@ A cópia Linux acrescenta nove complementos funcionais com 386 testes locais apr
 ### Control Desk — próximo aceite interno, 30/11/2026
 
 A cópia paralela acrescenta resumos autorizados de equipes/filas, quatro categorias no editor de permissões e leitura estreita das capacidades do contato para isolar falhas entre fontes. Os 126 testes locais passaram; o aceite Rails/PostgreSQL e visual continua dependente da CI do código integrado. A publicação no repositório público foi bloqueada pela revisão automática de aprovação; o pacote permanece local e revisável. Preservar a matriz de 554 requisitos, os 63 rascunhos de notificações e as dependências reais de PABX/Nico/transcrição. [Escopo e evidências](docs/jrc_contact_center/parallel_internal_followup_20261130.md).
+
+
+### Continuidade isolada do Control Desk em 02/12/2026
+
+Integracao incremental das notificacoes nativas preservadas e correcao do seletor de edicao de pausas na branch `codex/control-desk-homologacao-20261202`, derivada de `5d82b56c`. A branch publicada original e a main permanecem preservadas. Notificacoes, migration prospectiva M27 e interface ainda exigem CI e Chrome no novo SHA. Relatorio e limites: [homologacao](docs/jrc_contact_center/control_desk_homologacao_20261202.json). Nenhuma figura ou Parte 1 e declarada concluida por este registro.

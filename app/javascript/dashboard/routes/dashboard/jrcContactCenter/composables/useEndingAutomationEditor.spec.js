@@ -652,3 +652,81 @@ describe('authorized operational ending-rule editor', () => {
     expect(API.saveEndingRule).not.toHaveBeenCalled();
   });
 });
+
+describe('optional prospective notification configuration through the native editor state', () => {
+  it('does not add a notification flag while editing and saving a legacy rule', async () => {
+    const { editor } = mountEditor();
+    await flushPromises();
+    await editor.edit(editor.items.value[0]);
+    editor.draft.value.name = 'SYNTHETIC renamed legacy rule';
+    await flushPromises();
+    editor.reviewed.value = true;
+    expect(editor.canSave.value).toBe(true);
+    await editor.save();
+    expect(API.saveEndingRule).toHaveBeenCalledTimes(1);
+    expect(API.saveEndingRule.mock.calls[0][1]).not.toHaveProperty(
+      'notify_owner'
+    );
+  });
+
+  it.each([true, false])(
+    'round-trips the explicitly reviewed schema-2 option %s without adding a destination',
+    async value => {
+      const row = {
+        ...stored(),
+        destination_schema_version: 2,
+        notify_owner: value,
+      };
+      API.endingRules.mockResolvedValueOnce(listed([row]));
+      const { editor } = mountEditor();
+      await flushPromises();
+      await editor.edit(editor.items.value[0]);
+      expect(editor.draft.value.notify_owner).toBe(value);
+      editor.draft.value.name = 'SYNTHETIC reviewed notification option';
+      await flushPromises();
+      editor.reviewed.value = true;
+      expect(editor.canSave.value).toBe(true);
+      API.saveEndingRule.mockResolvedValueOnce({
+        data: {
+          account_id: '1',
+          revision: refreshed,
+          item: { ...row, name: editor.draft.value.name },
+        },
+      });
+      await editor.save();
+      expect(API.saveEndingRule.mock.calls[0][1].notify_owner).toBe(value);
+      expect(API.saveEndingRule.mock.calls[0][1].actions).toEqual(row.actions);
+      expect(editor.draft.value.notify_owner).toBe(value);
+      expect(row.notify_owner).toBe(value);
+    }
+  );
+
+  it.each(['false', 0, null, [], {}])(
+    'does not submit a malformed flag %j',
+    async value => {
+      const { editor } = mountEditor();
+      await flushPromises();
+      await editor.edit(editor.items.value[0]);
+      editor.draft.value.destination_schema_version = 2;
+      editor.draft.value.notify_owner = value;
+      await flushPromises();
+      editor.reviewed.value = true;
+      expect(editor.canSave.value).toBe(false);
+      await editor.save();
+      expect(API.saveEndingRule).not.toHaveBeenCalled();
+    }
+  );
+
+  it('does not silently upgrade a historical destination schema because an option was injected into the draft', async () => {
+    const { editor } = mountEditor();
+    await flushPromises();
+    await editor.edit(editor.items.value[0]);
+    editor.draft.value.notify_owner = true;
+    await flushPromises();
+    editor.reviewed.value = true;
+    expect(editor.canSave.value).toBe(false);
+    expect(editor.draft.value).not.toHaveProperty('destination_schema_version');
+    await editor.save();
+    expect(API.saveEndingRule).not.toHaveBeenCalled();
+  });
+});

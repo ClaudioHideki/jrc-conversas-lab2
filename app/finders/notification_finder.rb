@@ -1,4 +1,5 @@
 class NotificationFinder
+  prepend JrcContactCenter::EndingNotificationFinder
   attr_reader :current_user, :current_account, :params
 
   RESULTS_PER_PAGE = 15

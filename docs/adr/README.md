@@ -57,3 +57,5 @@ Não marcar uma proposta como aceita sem a decisão correspondente. Preserve os 
 - [Formulários operacionais versionados do ACW](20261119-call-center-operational-form-bindings.md): vínculo atômico, respostas privadas, origem imutável e validação obrigatória; execução nativa pendente.
 
 - [Desativação das automações de encerramento](20261123-call-center-ending-deactivation.md): decisão de negócio aprovada; barreira histórica preparada, executor e validação nativa ainda pendentes.
+
+- [Continuidade das notificacoes nativas do Control Desk](20261202-control-desk-native-notification-continuity.md): rascunho preservado, migration prospectiva e CI isolada.

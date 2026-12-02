@@ -1,0 +1,19 @@
+# frozen_string_literal: true
+
+# Called only by the immutable native success outcome, within its transaction.
+# Historical definitions lacking the explicit option create no delivery work.
+class JrcContactCenter::EndingActions::RecordNativeNotificationIntent
+  def self.call(outcome)
+    return unless outcome.outcome == 'succeeded' && outcome.execution_id
+
+    execution = JrcContactCenter::EndingDestinationExecution.where(account_id: outcome.account_id).find(outcome.execution_id)
+    version = JrcContactCenter::EndingActionVersion.where(account_id: outcome.account_id).find(execution.version_id)
+    definition = JrcContactCenter::EndingActions::RuleDefinition.new.call(version.definition)
+    rule = definition.fetch('entries').find { |row| row.fetch('code') == execution.rule_code }
+    return unless rule && rule['notify_owner'] == true && rule['destination_schema_version'] == 2
+
+    raise JrcContactCenter::OperationError, 'ending_notification_intent_requires_native_transaction' unless Account.connection.transaction_open?
+
+    JrcContactCenter::EndingNotificationDelivery.create_or_find_by!(account_id: outcome.account_id, execution: execution)
+  end
+end

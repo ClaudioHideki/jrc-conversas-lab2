@@ -127,6 +127,18 @@ export default {
       `${base(accountId)}/qualifications/${recordIdentity(qualificationId)}/ending_destinations/${recordIdentity(attemptId)}/retry`,
       input
     ),
+  retryEndingNotification: (
+    accountId,
+    qualificationId,
+    deliveryId,
+    review,
+    options = {}
+  ) =>
+    axios.post(
+      `${base(accountId)}/qualifications/${recordIdentity(qualificationId)}/ending_destinations/notifications/${recordIdentity(deliveryId)}/retry`,
+      { review },
+      options
+    ),
   resumeEndingDestination: (accountId, qualificationId, attemptId, review) =>
     axios.post(
       `${base(accountId)}/qualifications/${recordIdentity(qualificationId)}/ending_destinations/${recordIdentity(attemptId)}/resume`,

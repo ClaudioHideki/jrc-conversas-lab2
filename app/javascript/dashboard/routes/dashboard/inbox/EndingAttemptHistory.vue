@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useEndingAttemptHistory } from './useEndingAttemptHistory';
 import { usePendingEndingRun } from './usePendingEndingRun';
@@ -7,6 +7,7 @@ import PendingEndingReview from './PendingEndingReview.vue';
 import { destinationHistoryRoute } from './endingDestinationHistoryContract';
 import { useEndingDestinationRequests } from './useEndingDestinationRequests';
 import EndingTaskState from './EndingTaskState.vue';
+import EndingNotificationState from './EndingNotificationState.vue';
 
 const props = defineProps({
   accountId: { type: [String, Number], required: true },
@@ -130,11 +131,17 @@ const manualReviewOperation = computed(() =>
       }
     : null
 );
+const notificationBusy = ref(new Set());
+const setNotificationBusy = (id, value) => {
+  if (value) notificationBusy.value.add(id);
+  else notificationBusy.value.delete(id);
+};
 const controlsLocked = computed(
   () =>
     loading.value ||
     pendingBusy.value ||
     manualBusy.value ||
+    notificationBusy.value.size > 0 ||
     Boolean(selected.value || manualSelected.value)
 );
 const pendingLabels = computed(() => ({
@@ -301,6 +308,18 @@ const operationLabel = row =>
           >
             {{ t('JRC_CONTACT_CENTER.ENDING_DESTINATION_REQUESTS.RETRY') }}
           </button>
+          <EndingNotificationState
+            v-if="row.notification"
+            :account-id="accountId"
+            :qualification-id="qualificationId"
+            :execution-id="row.execution_id"
+            :authority-key="authorityKey"
+            :notification="row.notification"
+            :read-only="readOnly"
+            :disabled="controlsLocked"
+            @busy="value => setNotificationBusy(row.id, value)"
+            @refresh="history.load(meta?.page || 1)"
+          />
           <EndingTaskState
             v-if="row.target?.kind === 'project_task'"
             :account-id="accountId"

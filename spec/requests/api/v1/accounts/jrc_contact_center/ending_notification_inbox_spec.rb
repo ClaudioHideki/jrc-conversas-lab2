@@ -1,0 +1,96 @@
+# frozen_string_literal: true
+
+require 'rails_helper'
+
+# Existing native inbox API, real authentication, native target policies and
+# committed PostgreSQL. No external email/push/provider acceptance is claimed.
+RSpec.describe 'Current authorized native ending notification inbox', type: :request do
+  self.use_transactional_tests = false
+  include_context 'with an owned native ending notification effect'
+
+  let(:recipient_headers) { recipient_user.create_new_auth_token }
+  let(:inbox_path) { "/api/v1/accounts/#{account.id}/notifications" }
+  let(:notice) do
+    result = JrcContactCenter::EndingActions::ExecuteNativeNotification.new(account: account, delivery_id: delivery.id).call
+    Notification.where(account: account, id: result.notification_id).sole
+  end
+
+  it 'returns only the closed native route payload to the actual authorized owner' do
+    notice
+    get inbox_path, headers: recipient_headers, as: :json
+    data = response.parsed_body.fetch('data')
+    row = data.fetch('payload').sole
+    expect(response).to have_http_status(:ok)
+    expect(data.fetch('meta').values_at('count', 'unread_count')).to eq([1, 1])
+    expect(row.values_at('id', 'notification_type')).to eq([notice.id, 'contact_center_ending_action'])
+    expect(row.fetch('primary_actor')).to eq('id' => delivery.execution_id, 'account_id' => account.id, 'meta' => {})
+    expect(row.fetch('meta')).to eq('origin' => 'native_ending_action', 'ending_target' => {
+                                    'kind' => 'project_task', 'id' => attempt.execution.target_id.to_s,
+                                    'project_id' => JrcProjects::Task.where(account: account).sole.project_id.to_s
+                                  })
+    expect(response.body).not_to include('SYNTHETIC', 'private_definition', 'recipient_account_user_id')
+  end
+
+  it 'removes a previously valid notice from page and count when native recipient access is withdrawn' do
+    notice
+    recipient.update!(jrc_projects_enabled: false)
+    get inbox_path, headers: recipient_headers, as: :json
+    data = response.parsed_body.fetch('data')
+    expect(response).to have_http_status(:ok)
+    expect(data.fetch('payload')).to eq([])
+    expect(data.fetch('meta').values_at('count', 'unread_count')).to eq([0, 0])
+    expect(notice.reload.push_event_data).to eq({})
+    expect(notice.visible_to_user?).to be(false)
+    expect(delivery.reload.state).to eq('delivered')
+  end
+
+  it 'does not list the recipient notice for another administrator of the same account' do
+    notice
+    get inbox_path, headers: actor.create_new_auth_token, as: :json
+    expect(response).to have_http_status(:ok)
+    expect(response.parsed_body.fetch('data').fetch('payload')).to eq([])
+    expect(notice.reload.read_at).to be_nil
+    expect(delivery.reload.state).to eq('delivered')
+  end
+
+  it 'uses the existing read API with the same closed authorized payload and leaves the success receipt intact' do
+    identifier = notice.id
+    patch "#{inbox_path}/#{identifier}", headers: recipient_headers, params: { read_at: true }, as: :json
+    expect(response).to have_http_status(:ok)
+    expect(response.parsed_body.fetch('id')).to eq(identifier)
+    expect(response.parsed_body.fetch('meta').fetch('origin')).to eq('native_ending_action')
+    expect(response.body).not_to include('SYNTHETIC', 'private_definition', 'recipient_account_user_id')
+    expect(notice.reload.read_at).to be_present
+    expect([delivery.reload.state, delivery.attempt_count]).to eq(['delivered', 1])
+  end
+
+  it 'refuses a cached notice read after revocation without rewriting delivery or disclosing the native record' do
+    identifier = notice.id
+    recipient.update!(jrc_projects_enabled: false)
+    patch "#{inbox_path}/#{identifier}", headers: recipient_headers, params: { read_at: true }, as: :json
+    expect(response).to have_http_status(:not_found)
+    expect(notice.reload.read_at).to be_nil
+    expect(delivery.reload.state).to eq('delivered')
+    expect(response.body).not_to include('SYNTHETIC', 'private_definition', 'ending_target')
+  end
+
+  it 'does not let another administrator use the native read-all actor selector as access to this notice' do
+    notice
+    post "#{inbox_path}/read_all", headers: actor.create_new_auth_token,
+                                  params: { primary_actor_type: notice.primary_actor_type, primary_actor_id: notice.primary_actor_id }, as: :json
+    expect(response).to have_http_status(:not_found)
+    expect(notice.reload.read_at).to be_nil
+    expect(delivery.reload.state).to eq('delivered')
+    expect(JrcProjects::Task.where(account: account).count).to eq(1)
+  end
+
+  it 'does not mark a currently hidden notice read through unfiltered native read-all' do
+    notice
+    recipient.update!(jrc_projects_enabled: false)
+    post "#{inbox_path}/read_all", headers: recipient_headers, as: :json
+    expect(response).to have_http_status(:ok)
+    expect(notice.reload.read_at).to be_nil
+    expect([delivery.reload.state, delivery.attempt_count]).to eq(['delivered', 1])
+    expect(JrcProjects::Task.where(account: account).count).to eq(1)
+  end
+end

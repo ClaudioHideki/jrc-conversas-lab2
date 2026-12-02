@@ -11,3 +11,4 @@ get 'qualifications/:qualification_id/ending_destinations', to: 'ending_destinat
 post 'qualifications/:qualification_id/ending_destinations', to: 'ending_destinations#create'
 post 'qualifications/:qualification_id/ending_destinations/:attempt_id/retry', to: 'ending_destinations#retry_attempt'
 post 'qualifications/:qualification_id/ending_destinations/:attempt_id/resume', to: 'ending_destinations#resume_pending'
+post 'qualifications/:qualification_id/ending_destinations/notifications/:delivery_id/retry', to: 'ending_destinations#retry_notification'

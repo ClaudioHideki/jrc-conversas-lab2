@@ -5,9 +5,13 @@ class JrcContactCenter::EndingActions::RuleDefinition
   TIMINGS = %w[call_end acw_completed].freeze
   EXECUTION_MODES = %w[automatic agent_confirmation].freeze
   DESTINATION_SCHEMA = 'destination_schema_version'
-  OPTIONAL_FIELDS = ['execution_mode', DESTINATION_SCHEMA].freeze
+  OPTIONAL_FIELDS = ['execution_mode', DESTINATION_SCHEMA, 'notify_owner'].freeze
   FIELDS = %w[code name reason_code queue_id timing active actions conditions scope].freeze
   SCOPE_FIELDS = %w[queue_scope_version_id integrity_sha256 unit_id issuer_company_id business_unit_id].freeze
+
+  def self.notification_option?(row)
+    !row.key?('notify_owner') || (row[DESTINATION_SCHEMA] == 2 && [true, false].include?(row['notify_owner']))
+  end
 
   def call(value)
     validate_keys!(value, %w[entries version])
@@ -50,6 +54,7 @@ class JrcContactCenter::EndingActions::RuleDefinition
     validate_keys!(row, fields)
     invalid! if row.key?('execution_mode') && EXECUTION_MODES.exclude?(row['execution_mode'])
     validate_destination_schema!(row)
+    invalid! unless self.class.notification_option?(row)
   end
 
   # Only explicitly opted-in new definitions admit additional native kinds.

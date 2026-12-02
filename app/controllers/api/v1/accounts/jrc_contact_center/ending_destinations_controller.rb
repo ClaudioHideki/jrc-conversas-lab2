@@ -40,7 +40,25 @@ class Api::V1::Accounts::JrcContactCenter::EndingDestinationsController < Api::V
     render_recorded(row)
   end
 
+  def retry_notification
+    input = reviewed_document!(%w[review])
+    row = JrcContactCenter::EndingActions::RequestNativeNotificationRetry.new(
+      account: Current.account, member: Current.account_user, qualification_id: qualification_identity,
+      delivery_id: notification_identity, review: input.fetch('review')
+    ).call
+    execution = JrcContactCenter::EndingDestinationExecution.where(account: Current.account).find(row.execution_id)
+    response.headers['Cache-Control'] = 'no-store'
+    result = JrcContactCenter::EndingActions::NativeNotificationProjection.new(member: Current.account_user).call(execution)
+    render json: base_payload.merge(recorded: true, notification: result), status: :accepted
+  end
+
   private
+
+  def notification_identity
+    JrcServiceDesk::Input.id(params[:delivery_id])
+  rescue ArgumentError
+    raise JrcContactCenter::OperationError, 'invalid_ending_pending_review'
+  end
 
   def validate_manual_action!(input)
     input['origin_id'] = JrcServiceDesk::Input.id(input.fetch('origin_id'))

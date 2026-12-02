@@ -3114,7 +3114,18 @@
       "DESTINATION_UNAVAILABLE": "Configuração indisponível no contexto ou nas permissões atuais. Os parâmetros históricos são preservados.",
       "LIST_DESTINATIONS": "Destinos configurados",
       "LIST_NO_DESTINATIONS": "Nenhum destino configurado",
-      "LIST_NO_CONDITIONS": "Sem restrição por código de resultado"
+      "LIST_NO_CONDITIONS": "Sem restrição por código de resultado",
+      "NOTIFY_OWNER": "Notificar o responsável de cada registro",
+      "NOTIFY_OWNER_POLICY": "Aviso interno para o responsável atual de cada destino concluído, com o acesso revalidado. A opção da nova versão vale para novas execuções; o histórico é preservado.",
+      "NOTIFICATION_OPEN_FAILED": "Não foi possível abrir esta notificação. Atualize a lista e confira seu acesso ao registro.",
+      "NOTIFY_OWNER_REVIEW_REQUIRED": "Revise uma versão com destinos nativos e configure pelo menos um registro de destino. Abrir o modelo antigo não ativa notificações nem altera sua versão.",
+      "NOTIFY_OWNER_SETUP": "Configure um destino e prepare uma nova versão para habilitar os avisos internos.",
+      "NOTIFY_OWNER_PREPARE_VERSION": "Preparar nova versão para notificações",
+      "NOTIFY_OWNER_CONFIGURATION": "Configurar notificações internas",
+      "NOTIFY_OWNER_APPLY": "Aplicar ao rascunho",
+      "NOTIFY_OWNER_REVIEW": "Conferi o aviso ao responsável nativo com as condições e o momento desta regra.",
+      "NOTIFY_OWNER_INHERITED": "O aviso interno segue as condições e o momento da regra e só ocorre após o sucesso de cada destino. Aplicar não salva nem executa a automação.",
+      "NOTIFY_OWNER_CANCEL": "Cancelar"
     },
     "ENDING_ACTIVATION": {
       "TITLE": "Habilitação operacional da regra",
@@ -3658,6 +3669,22 @@
       "INVALID_RANGE": "Revise o período da pesquisa antes de exportar.",
       "INTEGRITY": "Não foi possível confirmar a identidade e a integridade do relatório. Atualize a pesquisa antes de tentar novamente.",
       "ERROR": "Não foi possível exportar o relatório. Os critérios da pesquisa foram preservados para uma nova tentativa."
+    },
+    "ENDING_NOTIFICATIONS": {
+      "TITLE": "Notificação interna da ação",
+      "PENDING": "Entrega interna pendente",
+      "DELIVERED": "Entregue ao responsável autorizado",
+      "FAILED": "Entrega não concluída",
+      "BLOCKED": "Entrega bloqueada",
+      "RETRY": "Revisar nova tentativa do aviso",
+      "CONFIRM": "Registrar nova tentativa",
+      "REVIEW": "Conferi a tentativa e autorizo reenviar somente este aviso interno.",
+      "CANCEL": "Manter sem nova tentativa",
+      "HINT": "O registro de destino já foi processado. Esta ação revalida os acessos atuais e o responsável, sem repetir a criação ou atualização no CRM, Service Desk ou Projetos.",
+      "RECORDED": "Solicitação registrada. O histórico mostra o estado real da entrega; o registro do pedido não confirma o envio.",
+      "UNKNOWN": "Não foi possível confirmar a resposta. O pedido pode ter sido registrado. Atualize o histórico antes de decidir sobre outra tentativa.",
+      "DENIED": "O acesso atual não permite essa tentativa. Atualize o histórico para conferir seu escopo.",
+      "CONFLICT": "A tentativa mudou desde a revisão. Atualize o histórico e revise o estado atual."
     }
   }
 }

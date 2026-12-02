@@ -44,10 +44,11 @@ class JrcContactCenter::EndingActions::RuleInput
     invalid! unless valid
     validate_execution_mode!(row)
     validate_destination_schema!(row)
+    invalid! unless JrcContactCenter::EndingActions::RuleDefinition.notification_option?(row)
   end
 
   def input_fields(row)
-    optional = %w[execution_mode destination_schema_version].select { |key| row.key?(key) }
+    optional = JrcContactCenter::EndingActions::RuleDefinition::OPTIONAL_FIELDS.select { |key| row.key?(key) }
     FIELDS + optional
   end
 

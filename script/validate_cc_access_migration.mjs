@@ -379,14 +379,35 @@ export function verifyRecordingShareMigrations(changes, readCurrent, schema) {
   return verifyAdditiveMigration(changes, readCurrent, schema, recordingShareMigrationPin, verifyTeamQueueMigrations);
 }
 
+// M27 adds empty, prospective delivery receipts. Admit its two exact sources,
+// then retain every M1-M26 verifier and the forward-only timestamp checks.
+export const endingNotificationPins = Object.freeze({
+  migration: Object.freeze({ path: 'db/migrate/20261202010000_create_contact_center_ending_notification_deliveries.rb', sha256: 'ba9516d661344893f227c58edf4d0928bf0e0478977d71e7474fee22c2385106' }),
+  sql: Object.freeze({ path: 'db/functions/20261202010000_contact_center_ending_notification_deliveries.sql', sha256: '59f6cdc83e2d8658456926454516ddd3c38417becc9f69d1319c3b32372c0e07' }),
+});
+
+export function verifyEndingNotificationMigrations(changes, readCurrent, schema) {
+  const rows = changes.trim().split('\n').filter(Boolean);
+  const pin = endingNotificationPins.sql;
+  const addition = `A\t${pin.path}`;
+  if (rows.filter(row => row === addition).length !== 1)
+    throw new Error(`Missing or duplicate notification SQL: ${pin.path}`);
+  const raw = readCurrent(pin.path);
+  if (!Buffer.isBuffer(raw) || raw.length < 1 || raw.length > 400_000 ||
+      createHash('sha256').update(raw).digest('hex') !== pin.sha256)
+    throw new Error(`Notification SQL source differs: ${pin.path}`);
+  return verifyAdditiveMigration(rows.filter(row => row !== addition).join('\n'),
+    readCurrent, schema, endingNotificationPins.migration, verifyRecordingShareMigrations);
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const changes = execFileSync('git', ['diff', '--name-status', base, 'HEAD', '--', 'db/migrate', 'db/schema.rb', 'db/sql', 'db/functions'], { encoding: 'utf8' });
   const schema = execFileSync('git', ['show', `${base}:db/schema.rb`], { encoding: 'utf8' });
-  const result = verifyRecordingShareMigrations(changes, readFileSync, schema);
+  const result = verifyEndingNotificationMigrations(changes, readFileSync, schema);
   console.log(JSON.stringify({ protectedBase: base, reviewedMigrations: { ...reviewedMigrations,
     [pauseApprovalMigrationPath]: pauseApprovalMigrationHash, [endingConfirmationMigrationPath]: endingConfirmationMigrationHash, [endingActionScopeMigrationPath]: endingActionScopeMigrationHash, [endingActionVersionMigrationPath]: endingActionVersionMigrationHash },
     pauseApprovalSqlSources, endingConfirmationSources, endingActionScopeSources, endingActionVersionSources, endingOriginPins,
-    recordingTaskPins, teamQueueMigrationPin, recordingShareMigrationPin,
+    recordingTaskPins, teamQueueMigrationPin, recordingShareMigrationPin, endingNotificationPins,
     nicoDispatchIntentMigration: { path: nicoDispatchIntentMigrationPath, sha256: nicoDispatchIntentMigrationHash },
     ...result, static_only: true, native_schema_or_execution_accepted: false }));
 }

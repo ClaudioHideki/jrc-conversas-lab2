@@ -7,7 +7,7 @@ json.data do
 
   json.payload do
     json.array! @notifications do |notification|
-      if notification.approval_event?
+      if notification.approval_event? || notification.contact_center_ending_action?
         payload = notification.push_event_data
         next if payload.empty?
 

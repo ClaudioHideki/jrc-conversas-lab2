@@ -126,7 +126,7 @@ export async function verifyNativePauseTimeAlert(page, info, target) {
     await catalog
       .locator('article')
       .filter({ hasText: 'SYNTHETIC duration notice' })
-      .getByRole('button', { name: 'Editar', exact: true })
+      .getByRole('button', { name: 'Editar motivo de pausa', exact: true })
       .click();
     const dialog = page.getByRole('dialog');
     const checkbox = dialog.locator('[data-pause-time-alert]');
@@ -174,7 +174,7 @@ export async function verifyNativePauseTimeAlert(page, info, target) {
     await page.reload();
     await page
       .locator('[data-pause-catalog] article')
-      .getByRole('button', { name: 'Editar', exact: true })
+      .getByRole('button', { name: 'Editar motivo de pausa', exact: true })
       .click();
     await expect(page.locator('[data-pause-time-alert]')).not.toBeChecked();
     await page

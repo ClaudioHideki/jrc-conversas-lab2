@@ -8,6 +8,7 @@ import {
   endingActionVersionMigrationPath, endingActionVersionSources,
   nicoDispatchIntentMigrationPath, teamQueueMigrationPin, recordingShareMigrationPin,
   verifyRecordingTaskMigrations, verifyTeamQueueMigrations, verifyRecordingShareMigrations,
+  endingNotificationPins, verifyEndingNotificationMigrations,
 } from './validate_cc_access_migration.mjs';
 import { sourcePins as origin } from './validate_cc_ending_origin_migration.mjs';
 import { sourcePins as readiness } from './validate_cc_ending_readiness_migration.mjs';
@@ -83,4 +84,32 @@ test('the committed-diff CLI uses the complete outer verifier and makes no nativ
   const source = read('script/validate_cc_access_migration.mjs').toString('utf8');
   assert.match(source, /const result = verifyRecordingShareMigrations\(changes, readFileSync, schema\)/);
   assert.match(source, /static_only: true, native_schema_or_execution_accepted: false/);
+});
+
+const notificationPaths = Object.values(endingNotificationPins).map(pin => pin.path);
+const notificationChanges = [...paths, ...notificationPaths].map(path => `A\t${path}`).join('\n');
+
+test('admits prospective M27 only with the complete unchanged M1-M26 chain', () => {
+  assert.throws(() => verifyRecordingShareMigrations(notificationChanges, read, schema));
+  assert.equal(verifyEndingNotificationMigrations(notificationChanges, read, schema).migrationCount, 27);
+  assert.equal(verifyEndingNotificationMigrations(notificationChanges.split('\n').reverse().join('\n'), read, schema).migrationCount, 27);
+});
+
+for (const path of notificationPaths) {
+  test(`refuses missing or duplicate prospective notification source ${path}`, () => {
+    assert.throws(() => verifyEndingNotificationMigrations(
+      notificationChanges.split('\n').filter(row => row !== `A\t${path}`).join('\n'), read, schema));
+    assert.throws(() => verifyEndingNotificationMigrations(notificationChanges + `\nA\t${path}`, read, schema));
+  });
+  test(`refuses altered prospective notification source ${path}`, () => {
+    assert.throws(() => verifyEndingNotificationMigrations(notificationChanges,
+      current => current === path ? Buffer.concat([read(current), Buffer.from('\n# divergent')]) : read(current), schema));
+  });
+}
+
+test('M27 still rejects unknown retroactive migrations and historical mutations', () => {
+  assert.throws(() => verifyEndingNotificationMigrations(notificationChanges + '\nA\tdb/migrate/20261116000000_unknown.rb', read, schema));
+  const historical = teamQueueMigrationPin.path;
+  assert.throws(() => verifyEndingNotificationMigrations(notificationChanges,
+    path => path === historical ? Buffer.concat([read(path), Buffer.from('\n# altered')]) : read(path), schema));
 });

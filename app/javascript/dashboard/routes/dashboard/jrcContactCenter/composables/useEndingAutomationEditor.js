@@ -263,6 +263,9 @@ export const useEndingAutomationEditor = ({ accountId }) => {
       ) &&
       ['call_end', 'acw_completed'].includes(row.timing) &&
       ['automatic', 'agent_confirmation'].includes(row.execution_mode) &&
+      (!Object.hasOwn(row, 'notify_owner') ||
+        (row.destination_schema_version === 2 &&
+          typeof row.notify_owner === 'boolean')) &&
       digest(row.scope_revision) &&
       (!row.active || row.actions.length > 0) &&
       row.actions.every(

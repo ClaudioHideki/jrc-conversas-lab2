@@ -28,6 +28,7 @@
 #
 
 class Notification < ApplicationRecord
+  prepend Notifications::ContactCenterEnding
   include MessageFormatHelper
   belongs_to :account
   belongs_to :user
@@ -46,7 +47,8 @@ class Notification < ApplicationRecord
     sla_missed_resolution: 8,
     relationship_action: 9,
     service_desk_clock: 10,
-    approval_event: 11
+    approval_event: 11,
+    contact_center_ending_action: 12
   }.freeze
 
   enum notification_type: NOTIFICATION_TYPES
@@ -57,7 +59,7 @@ class Notification < ApplicationRecord
   after_update_commit :dispatch_update_event
 
   PRIMARY_ACTORS = ['Conversation', 'JrcRelationship::Action', 'JrcServiceDesk::Ticket',
-                    'JrcApprovals::Request', 'JrcApprovals::AuditEvent'].freeze
+                    'JrcApprovals::Request', 'JrcApprovals::AuditEvent', 'JrcContactCenter::EndingDestinationExecution'].freeze
 
   def visible_to_user?
     return true unless primary_actor_type == 'Conversation'

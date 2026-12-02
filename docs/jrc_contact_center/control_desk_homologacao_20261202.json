@@ -1,0 +1,243 @@
+{
+  "date": "2026-12-02",
+  "branch": "codex/control-desk-homologacao-20261202",
+  "parent_sha": "5d82b56cdc99768694ceb76793ad88c0f69f8bfd",
+  "remote_branch_preserved": "codex/call-center-control-desk-20261116",
+  "reference_package_sha256": "19582e71ffd576e0f310c2d3ae7292baa5f3a62504479073721e2c05aa2effa6",
+  "documents": [
+    {
+      "name": "JRC_Conversas_Call_Center_Parte_1_Especificacao_DEV_Com_Imagens.docx",
+      "sha256": "5db370d9b7598a720d32f7f60eba4e22b4b61878327bd4459176ff729fe7a2c8",
+      "text_read": true
+    },
+    {
+      "name": "JRC_Conversas_Call_Center_Parte_1_Detalhamento_Funcional_23_Imagens.docx",
+      "sha256": "8f9300cf1940012f71be1a97903a192f7b5a18667e6da6664b9f972866e7e88b",
+      "text_read": true
+    }
+  ],
+  "visual_references": {
+    "figure_occurrences": 23,
+    "unique_images": 21,
+    "reviewed_overview": true,
+    "figures_1_2_and_4_13_reuse_images": true,
+    "fig16_is_audio_library_not_recording_policy": true
+  },
+  "modules": [
+    {
+      "id": "configuracoes",
+      "figures": [
+        1,
+        2
+      ],
+      "status": "parcial",
+      "verified_paths": [
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/AdministrationSection.vue",
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/views/ControlDeskPage.vue"
+      ],
+      "acceptance_limit": "15 entradas nativas; aceite Chrome completo pendente"
+    },
+    {
+      "id": "numeros_ramais",
+      "figures": [
+        4,
+        13
+      ],
+      "status": "parcial",
+      "verified_paths": [
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/AdministrationSection.vue"
+      ],
+      "acceptance_limit": "Consulta e configuracao local; provisionamento depende do contrato PABX; componente externo de telefonia deve ser localizado no mapa detalhado"
+    },
+    {
+      "id": "equipes_filas",
+      "figures": [
+        3,
+        12
+      ],
+      "status": "parcial",
+      "verified_paths": [
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/TeamQueueLinksEditor.vue",
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/TeamQueueLinksPanel.vue",
+        "spec/requests/api/v1/accounts/jrc_contact_center/team_queue_links_spec.rb"
+      ],
+      "acceptance_limit": "Vinculos locais explicitos; participacao e supervisao separadas; aplicacao externa pendente"
+    },
+    {
+      "id": "ura",
+      "figures": [
+        4,
+        13
+      ],
+      "status": "parcial",
+      "verified_paths": [
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/IvrDraftWorkspace.vue"
+      ],
+      "acceptance_limit": "Rascunho, versao e simulacao locais; publicacao externa bloqueada"
+    },
+    {
+      "id": "calendarios",
+      "figures": [],
+      "status": "parcial",
+      "verified_paths": [
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/CalendarLibrary.vue"
+      ],
+      "acceptance_limit": "Calendarios locais reutilizaveis; aplicacao de roteamento exige PABX"
+    },
+    {
+      "id": "audios",
+      "figures": [
+        5,
+        6,
+        16
+      ],
+      "status": "parcial",
+      "verified_paths": [
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/AudioAssetLibrary.vue",
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/AudioCaptureDraft.vue",
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/AudioFolderLibrary.vue"
+      ],
+      "acceptance_limit": "Biblioteca por unidade; sintese e codec de fornecedor exigem homologacao"
+    },
+    {
+      "id": "pausas",
+      "figures": [
+        7,
+        8
+      ],
+      "status": "parcial",
+      "verified_paths": [
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/PauseCatalogEditor.vue",
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/PauseOperationalWorkspace.vue"
+      ],
+      "acceptance_limit": "Catalogo, abas, estados e avisos; seletor Chrome corrigido, aceite pendente"
+    },
+    {
+      "id": "encerramentos_automacoes",
+      "figures": [
+        9,
+        10
+      ],
+      "status": "parcial",
+      "verified_paths": [
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/EndingAutomationEditor.vue",
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/EndingNotificationConfiguration.vue",
+        "app/services/jrc_contact_center/ending_actions/execute_native_notification.rb"
+      ],
+      "acceptance_limit": "Destinos nativos existentes; notificacoes integradas do rascunho, testes nativos pendentes"
+    },
+    {
+      "id": "permissoes",
+      "figures": [
+        11,
+        12
+      ],
+      "status": "parcial",
+      "verified_paths": [
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/NativeRolePermissions.vue",
+        "app/policies/jrc_contact_center/module_policy.rb",
+        "app/policies/jrc_relationship/module_policy.rb",
+        "app/policies/jrc_service_desk/module_policy.rb"
+      ],
+      "acceptance_limit": "Direitos nativos e escopos; sem concessao automatica; pendente Chrome nos quatro projetos"
+    },
+    {
+      "id": "pabx",
+      "figures": [
+        4,
+        13
+      ],
+      "status": "parcial",
+      "verified_paths": [
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/AdministrationSection.vue"
+      ],
+      "acceptance_limit": "Consultas existentes; comandos, capacidades, ACK e publicacao aguardam contrato externo"
+    },
+    {
+      "id": "aprovacoes_auditoria",
+      "figures": [
+        14,
+        15
+      ],
+      "status": "parcial",
+      "verified_paths": [
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/ConfigurationRevisionConflict.vue"
+      ],
+      "acceptance_limit": "Fontes nativas e revisao concorrente; execucao e reversao externa nao homologadas"
+    },
+    {
+      "id": "gravacoes",
+      "figures": [
+        17
+      ],
+      "status": "parcial",
+      "verified_paths": [
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingActionTimeline.vue",
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingInternalShare.vue"
+      ],
+      "acceptance_limit": "Compartilhamento interno auditado sem ampliar acesso; retencao real depende de governanca"
+    },
+    {
+      "id": "nico",
+      "figures": [
+        18,
+        19,
+        20,
+        21,
+        22,
+        23
+      ],
+      "status": "parcial",
+      "verified_paths": [
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingActionTimeline.vue",
+        "app/services/jrc_voice_quality/transcription_timing.rb"
+      ],
+      "acceptance_limit": "Transcricao temporal e revisao humana preservadas; resultados externos e sentimento temporal dependem da fonte"
+    }
+  ],
+  "baseline_CI": {
+    "run": 46491755289,
+    "sha": "5d82b56cdc99768694ceb76793ad88c0f69f8bfd",
+    "overall": "failure",
+    "failed_stage": "Chrome pause catalog exact label",
+    "Chrome": {
+      "passed": 43,
+      "failed": 1,
+      "not_executed": 260
+    },
+    "not_new_candidate_acceptance": true
+  },
+  "implemented_this_increment": [
+    "Reuse preserved 63-file notification draft without modifying its origin",
+    "Independent notification receipts and existing in-app feed; current native owner and current actor permissions",
+    "Versioned explicit notification popup; no historical activation or retroactive dispatch",
+    "Unpublished prospective migration 20261202010000; original SQL SHA256 preserved",
+    "Exact pause edit accessible label in browser scenario",
+    "Separate branch CI with all prior gates retained and additional notification proofs"
+  ],
+  "pending": [
+    "Native notification lint/RSpec/Redis and Vue proof",
+    "Fresh/reloaded/populated notification schema and idempotent upgrade",
+    "304 Chrome cases across desktop/mobile and light/dark",
+    "Per-requirement acceptance with native visual comparison",
+    "External PABX/Nico/scanner/storage operational homologation where required"
+  ],
+  "whole_Part1_or_any_entire_figure_accepted": false,
+  "requirements_affected_without_status_promotion": [
+    "D2-P0064-C03",
+    "D1-P0130-C01",
+    "D2-P0221-C01",
+    "D2-P0417-C01"
+  ],
+  "migration_collision_check": {
+    "main_sha": "94e9a5507fa734824a1135559c21ef15ef056414",
+    "timestamp": "20261202010000",
+    "collisions": 0
+  },
+  "static_checks": {
+    "workflow_tests": 20,
+    "embedded_Python_blocks": 80,
+    "Node_syntax": true,
+    "native_acceptance": false
+  }
+}

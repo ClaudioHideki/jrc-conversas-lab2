@@ -8,6 +8,7 @@ import EndingProjectTaskConfiguration from './EndingProjectTaskConfiguration.vue
 import EndingCrmConfiguration from './EndingCrmConfiguration.vue';
 import EndingServiceDeskConfiguration from './EndingServiceDeskConfiguration.vue';
 import EndingRuleActivation from './EndingRuleActivation.vue';
+import EndingNotificationConfiguration from './EndingNotificationConfiguration.vue';
 import { useEndingAutomationEditor } from '../composables/useEndingAutomationEditor';
 
 const props = defineProps({
@@ -47,6 +48,7 @@ const activationBusy = ref(false);
 const taskConfiguration = ref(false);
 const crmConfiguration = ref(false);
 const serviceDeskConfiguration = ref(false);
+const notificationConfiguration = ref(false);
 const discard = ref('');
 const conditions = computed({
   get: () => draft.value.conditions.outcome_codes.join('\n'),
@@ -66,13 +68,31 @@ const crm = computed(() =>
 const serviceDesk = computed(() =>
   draft.value?.actions.find(action => action.kind === 'service_desk')
 );
+const nativeDestinations = ['crm', 'service_desk', 'project_task'];
+const canNotifyOwner = computed(
+  () =>
+    draft.value?.destination_schema_version === 2 &&
+    draft.value.actions.some(action => nativeDestinations.includes(action.kind))
+);
+const canPrepareNotificationVersion = computed(
+  () =>
+    draft.value &&
+    draft.value.destination_schema_version !== 2 &&
+    draft.value.actions.some(action => nativeDestinations.includes(action.kind))
+);
 const configured = kind =>
-  draft.value?.actions.some(action => action.kind === kind);
+  kind === 'notifications'
+    ? draft.value?.notify_owner === true
+    : draft.value?.actions.some(action => action.kind === kind);
+
 const destinationAllowed = kind =>
+  (kind === 'notifications' && canNotifyOwner.value) ||
   kind === 'project_task' ||
   (kind === 'crm' && crmOptions.value.configuration_available) ||
   (kind === 'service_desk' && serviceDeskOptions.value.configuration_available);
 const destinationDescription = kind => {
+  if (kind === 'notifications' && !canNotifyOwner.value)
+    return 'NOTIFY_OWNER_SETUP';
   if (configured(kind)) return 'DESTINATION_CONFIGURED';
   if (destinationAllowed(kind)) return 'DESTINATION_AVAILABLE';
   return ['crm', 'service_desk', 'project_task'].includes(kind)
@@ -80,6 +100,8 @@ const destinationDescription = kind => {
     : 'DESTINATION_PENDING';
 };
 const configureDestination = kind => {
+  if (kind === 'notifications' && canNotifyOwner.value)
+    notificationConfiguration.value = true;
   if (kind === 'project_task') taskConfiguration.value = true;
   if (
     kind === 'service_desk' &&
@@ -93,6 +115,13 @@ const locked = computed(
   () =>
     loading.value || saving.value || sourceLoading.value || activationBusy.value
 );
+const applyNotification = value => {
+  if (locked.value || !canNotifyOwner.value || typeof value !== 'boolean')
+    return;
+  draft.value.notify_owner = value;
+  reviewed.value = false;
+  notificationConfiguration.value = false;
+};
 const requestClose = () => {
   if (locked.value) return;
   if (dirty.value) discard.value = 'close';
@@ -110,6 +139,7 @@ const confirmDiscard = async () => {
   taskConfiguration.value = false;
   crmConfiguration.value = false;
   serviceDeskConfiguration.value = false;
+  notificationConfiguration.value = false;
   if (target === 'close') emit('close');
 };
 const applyTask = parameters => {
@@ -203,8 +233,29 @@ const ruleDestinations = row =>
       {{ text('RETRY') }}
     </button>
     <template v-if="error !== 'DENIED' && error !== 'LOAD_FAILED' && !loading">
+      <EndingNotificationConfiguration
+        v-if="draft && notificationConfiguration && canNotifyOwner"
+        :key="`${accountId}:${draft.code}`"
+        :value="
+          typeof draft.notify_owner === 'boolean' ? draft.notify_owner : null
+        "
+        :timing="text(`TIMINGS.${draft.timing}`)"
+        :mode="
+          draft.execution_mode
+            ? text(`MODES.${draft.execution_mode}`)
+            : text('MODE_REVIEW_REQUIRED')
+        "
+        :destinations="
+          draft.actions
+            .filter(action => nativeDestinations.includes(action.kind))
+            .map(action => text(`DESTINATIONS.${action.kind}`))
+        "
+        :disabled="locked"
+        @save="applyNotification"
+        @cancel="notificationConfiguration = false"
+      />
       <EndingServiceDeskConfiguration
-        v-if="
+        v-else-if="
           draft &&
           serviceDeskConfiguration &&
           serviceDeskOptions.configuration_available
@@ -391,7 +442,38 @@ const ruleDestinations = row =>
             >
               {{ text(destinationDescription(kind)) }}
             </p>
+            <template v-if="kind === 'notifications'">
+              <button
+                v-if="canPrepareNotificationVersion"
+                type="button"
+                :disabled="locked"
+                class="mb-3 max-w-full whitespace-normal rounded-lg border border-n-blue-6 bg-n-blue-2 px-3 py-2 text-n-blue-11 disabled:opacity-40"
+                data-prepare-ending-notification-version
+                @click="useManualFlow"
+              >
+                {{ text('NOTIFY_OWNER_PREPARE_VERSION') }}
+              </button>
+              <button
+                type="button"
+                :disabled="locked || !canNotifyOwner"
+                class="rounded-lg border border-n-weak px-3 py-2 text-sm disabled:opacity-40"
+                data-ending-configure-destination="notifications"
+                @click="configureDestination(kind)"
+              >
+                {{ text('CONFIGURE') }}
+              </button>
+              <p class="mt-2 break-words text-xs text-n-slate-11">
+                {{
+                  text(
+                    canNotifyOwner
+                      ? 'NOTIFY_OWNER_POLICY'
+                      : 'NOTIFY_OWNER_REVIEW_REQUIRED'
+                  )
+                }}
+              </p>
+            </template>
             <button
+              v-else
               type="button"
               :disabled="locked || !destinationAllowed(kind)"
               class="rounded-lg border border-n-weak px-3 py-2 text-sm disabled:opacity-40"

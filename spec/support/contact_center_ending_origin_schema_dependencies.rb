@@ -2,7 +2,8 @@
 # rollbackable migration examples; production foreign keys are never removed.
 module ContactCenterEndingOriginSchemaDependencies
   # Only this rollbackable historical-installation fixture may detach the
-  # four known immediate account FKs. Keep typed tables/data, all production
+  # known immediate account FKs, including prospective notification history.
+  # Keep typed tables/data, all production
   # migrations and SQL untouched; never use CASCADE or disable constraints.
   def detach_typed_ending_scope_references(connection)
     raise 'Rollbackable test DDL required' unless Rails.env.test? && connection.transaction_open?
@@ -13,6 +14,10 @@ module ContactCenterEndingOriginSchemaDependencies
     raise 'Incomplete typed fixture dependency set' unless present.empty? || present == tables
 
     present.each { |table| connection.remove_foreign_key(table, :jrc_contact_center_ending_scope_accounts) }
+    notifications = :jrc_contact_center_ending_notification_deliveries
+    if connection.table_exists?(notifications)
+      connection.remove_foreign_key(notifications, :jrc_contact_center_ending_scope_accounts)
+    end
   end
 
   def detach_ending_origin_version_reference
