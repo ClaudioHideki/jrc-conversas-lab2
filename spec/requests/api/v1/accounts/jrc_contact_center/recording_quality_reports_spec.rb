@@ -103,12 +103,16 @@ RSpec.describe 'Control Desk complete scoped original quality report', :pabx, ty
   end
 
   it 'uses the complete native period before pagination and keeps a zero quality score distinct from missing analyses' do
+    account.update!(reporting_timezone: 'Brasilia')
+    original_zone = Time.zone.tzinfo.identifier
     21.times do |index|
       additional = another_record(index)
       metric_rows[additional.external_unique_id] = metric_row(additional.external_unique_id, sentiment: 'negativo', score: 80) if index < 20
     end
     get path, headers: headers, params: { per_page: 2, page: 2 }
     expect(response).to have_http_status(:ok)
+    expect(response.parsed_body.fetch('period')).to include('timezone' => 'Brasilia', 'timezone_identifier' => 'America/Sao_Paulo')
+    expect(Time.zone.tzinfo.identifier).to eq(original_zone)
     expect(response.parsed_body.fetch('items').length).to eq(2)
     expect(response.parsed_body.fetch('meta')).to include('total' => 22, 'page' => 2, 'pages' => 11)
     expect(response.parsed_body.fetch('quality_summary')).to include(

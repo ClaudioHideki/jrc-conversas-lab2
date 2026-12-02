@@ -1933,5 +1933,11 @@
     "sha256": "30af9a2cce5b9d1a3f4bb0bab9b9c1c539ff5387912198cb6e3e7d0535f20b2f",
     "native_account_timezone_only": true,
     "native_acceptance": false
+  },
+  "native_recording_canonical_timezone_candidate": {
+    "document": "docs/jrc_contact_center/native_recording_canonical_timezone_candidate_20261202.json",
+    "sha256": "580edfa2e7ac6dc486fd7dc61972a886b827e43f2223a25384ad36c23f83e13d",
+    "native_label_preserved_and_identifier_additive": true,
+    "native_acceptance": false
   }
 }

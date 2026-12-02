@@ -55,12 +55,16 @@ RSpec.describe 'Control Desk recordings through both native scoped domains', :pa
   end
 
   it 'lists only an exact native provider and call identity with real scoped totals and private metadata' do
+    account.update!(reporting_timezone: 'Brasilia')
+    original_zone = Time.zone.tzinfo.identifier
     get path, headers: headers
     expect(response).to have_http_status(:ok)
     body = response.parsed_body
     expect(body.fetch('items').sole).to include('id' => record.id.to_s, 'call_session_id' => source_call.id.to_s,
                                                 'unit_id' => unit.id.to_s, 'queue_id' => queue.id.to_s)
     expect(body.fetch('meta')).to include('page' => 1, 'per_page' => 20, 'total' => 1)
+    expect(body.fetch('period')).to include('timezone' => 'Brasilia', 'timezone_identifier' => 'America/Sao_Paulo')
+    expect(Time.zone.tzinfo.identifier).to eq(original_zone)
     expect(response.headers['Cache-Control']).to include('private', 'no-store')
     expect(response.body).not_to match(/recording_reference|synthetic-password|synthetic-user|service_url|metadata/)
   end

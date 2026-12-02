@@ -25,7 +25,10 @@ class Api::V1::Accounts::JrcContactCenter::RecordingQualityReportsController < A
   end
 
   def period(reader)
-    { from: reader.period.begin.to_date, to: reader.period.end.to_date, timezone: Time.zone.name }
+    {
+      from: reader.period.begin.to_date, to: reader.period.end.to_date, timezone: Time.zone.name,
+      timezone_identifier: Time.zone.tzinfo.identifier
+    }
   end
 
   def audit_read!(payload)

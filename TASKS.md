@@ -1327,3 +1327,6 @@ A CI `46916014499` de `e6297f72` teve 73 relatorios RSpec positivos (sobrepostos
 
 - [x] Encaminhar o fuso já retornado pelo catálogo autorizado e formatar a data do cabeçalho sem usar o fuso do navegador. Preservar o timestamp técnico original e evitar conversão por adivinhação se o fuso nativo não for suportado.
 - [ ] Validar o caso existente com America/Sao_Paulo e o catálogo HTTP nativo nos quatro modos. Manter 28 casos do componente, 2731 Vue e 304 Chrome. O incremento ainda não integra a CI ativa de `1575e82a`. [Escopo](docs/jrc_contact_center/native_recording_identity_timezone_candidate_20261202.json).
+
+- [x] Preservar o nome legado do fuso e acrescentar seu identificador IANA autoritativo nas duas respostas nativas. O frontend prioriza esse identificador, sem mapear nomes por adivinhação.
+- [ ] Validar os dois exemplos HTTP existentes com Brasilia, seus escopos e a restauração do fuso da thread, mantendo todos os contadores. Nenhuma configuração de conta real é alterada. [Compatibilidade](docs/jrc_contact_center/native_recording_canonical_timezone_candidate_20261202.json).

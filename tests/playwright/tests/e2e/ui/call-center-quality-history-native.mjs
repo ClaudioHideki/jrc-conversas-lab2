@@ -67,9 +67,10 @@ export async function verifyNativeQualityHistory(
     item => String(item.id) === String(record.id)
   );
   expect(typeof nativeItem.started_at).toBe('string');
-  expect(typeof catalogue.period.timezone).toBe('string');
+  const nativeTimezone = catalogue.period.timezone_identifier;
+  expect(typeof nativeTimezone).toBe('string');
   const expectedHeaderDate = new Intl.DateTimeFormat('pt-BR', {
-    timeZone: catalogue.period.timezone,
+    timeZone: nativeTimezone,
     dateStyle: 'short',
     timeStyle: 'short',
   }).format(new Date(nativeItem.started_at));
@@ -86,7 +87,7 @@ export async function verifyNativeQualityHistory(
   await expect(identity).toContainText(record.call_id);
   await expect(identity).toHaveAttribute(
     'data-native-timezone',
-    catalogue.period.timezone
+    nativeTimezone
   );
   await expect(
     identity.locator('[data-recording-identity-field="STARTED"] dd')
@@ -287,7 +288,8 @@ export async function verifyNativeQualityHistory(
         identity_contrast: identityContrast,
         identity_date_uses_native_account_timezone: true,
         identity_date_source: {
-          native_timezone: catalogue.period.timezone,
+          native_timezone: nativeTimezone,
+          native_timezone_label: catalogue.period.timezone,
           native_started_at: nativeItem.started_at,
           rendered_date: expectedHeaderDate,
         },
