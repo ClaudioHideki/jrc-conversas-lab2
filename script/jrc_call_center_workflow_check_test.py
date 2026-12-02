@@ -85,7 +85,7 @@ class CompletionWorkflowTest(unittest.TestCase):
     def test_refuses_weakening_an_exact_count_to_a_lower_bound(self):
         for guard in ["== len(report['examples']) == sum(expected.values()) == 88",
                       "report['numTotalTests'] == report['numPassedTests'] == sum(expected.values()) == 100",
-                      "vue['numPassedTests'] == vue['numTotalTests'] == 2716", "len(vue['testResults']) == 209"]:
+                      "vue['numPassedTests'] == vue['numTotalTests'] == 2729", "len(vue['testResults']) == 210"]:
             with self.subTest(guard=guard), self.assertRaises(ValueError):
                 validate_completion_gates(self.workflow().replace(guard, guard.replace('==', '>=')))
 

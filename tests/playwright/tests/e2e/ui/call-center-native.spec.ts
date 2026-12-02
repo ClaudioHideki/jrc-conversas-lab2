@@ -5590,9 +5590,30 @@ test('pending ACW native draft persists incomplete answers and completes only af
   const ownApi = `http://127.0.0.1:5387/api/v1/accounts/${target.account_id}/jrc_contact_center`;
   const endpoint = ownApi + `/qualifications/${target.qualification_id}`;
   const previewEndpoint = endpoint.replace(':5387/', ':5386/');
-  await page.goto(
-    `/app/accounts/${target.account_id}/synthetic-pending-acw/${target.call_session_id}`
+  const nativePath = `/app/accounts/${target.account_id}/contact-center/pos-atendimento?native_navigation=1`;
+  const foreign = Object.entries(session.pause_targets).find(
+    ([project]) => project !== info.project.name
+  )[1].acw_draft;
+  const deniedRead = page.waitForResponse(
+    response =>
+      response
+        .url()
+        .includes(
+          `/jrc_contact_center/qualifications?call_session_id=${foreign.call_session_id}`
+        ) && response.request().method() === 'GET'
   );
+  await page.goto(nativePath + `&callId=${foreign.call_session_id}`);
+  const deniedResponse = await deniedRead;
+  expect([401, 403, 404]).toContain(deniedResponse.status());
+  await expect(page.locator('[data-qualification-error]')).toBeVisible();
+  await expect(page.locator('[data-pending-qualification-form]')).toHaveCount(
+    0
+  );
+  await page.goto(nativePath);
+  await expect(page).toHaveURL(
+    new RegExp(`callId=${target.call_session_id}(?:&|$)`)
+  );
+  await expect(page.locator('[data-native-after-call]')).toBeVisible();
   const form = page.locator('[data-pending-qualification-form]');
   await expect(form).toBeVisible();
   await form
@@ -5638,17 +5659,28 @@ test('pending ACW native draft persists incomplete answers and completes only af
   await expect(form.locator('[data-qualification-field="reason"]')).toHaveValue(
     'order'
   );
-  await expect(page.locator('[data-acw-limit]')).toHaveText('60');
+  await expect(page.locator('[data-acw-limit]')).toContainText('01:00');
+  await expect(page.locator('[data-acw-limit]')).toHaveAttribute(
+    'data-seconds',
+    '60'
+  );
   await expect(page.locator('[data-qualification-clock]')).toHaveAttribute(
     'data-overdue',
     'true'
   );
-  const before = Number(await page.locator('[data-acw-elapsed]').textContent());
+  const elapsed = page.locator('[data-acw-elapsed]');
+  const before = Number(await elapsed.getAttribute('data-seconds'));
   await expect
-    .poll(async () =>
-      Number(await page.locator('[data-acw-elapsed]').textContent())
-    )
+    .poll(async () => Number(await elapsed.getAttribute('data-seconds')))
     .toBeGreaterThan(before);
+  const visibleSeconds = (await elapsed.textContent())
+    .split(':')
+    .reduce((total, value) => total * 60 + Number(value), 0);
+  expect(
+    Math.abs(
+      visibleSeconds - Number(await elapsed.getAttribute('data-seconds'))
+    )
+  ).toBeLessThanOrEqual(1);
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth
@@ -5700,6 +5732,37 @@ test('pending ACW native draft persists incomplete answers and completes only af
     new URL(endpoint + '/draft').pathname,
     new URL(endpoint).pathname,
   ]);
+  fs.writeFileSync(
+    `.codex/call-center-native-e2e/${info.project.name}-after-call-native-route.json`,
+    JSON.stringify(
+      {
+        sha: process.env.GITHUB_SHA,
+        synthetic: true,
+        project: info.project.name,
+        account_id: target.account_id,
+        qualification_id: target.qualification_id,
+        call_session_id: target.call_session_id,
+        actual_route: new URL(page.url()).pathname,
+        denied_foreign_status: deniedResponse.status(),
+        existing_draft_persisted_and_reloaded: true,
+        explicit_completion_persisted_and_reloaded: true,
+        completed_records: rows.filter(
+          record => record.id === target.qualification_id
+        ).length,
+        browser_write_count: 2,
+        actual_dark_theme: await page
+          .locator('html')
+          .evaluate(element => element.classList.contains('dark')),
+        horizontal_overflow: await page.evaluate(
+          () => document.documentElement.scrollWidth > window.innerWidth
+        ),
+        native_workflow_reused: true,
+        provider_command_executed: false,
+      },
+      null,
+      2
+    )
+  );
 });
 
 test('pending ACW native review preserves local answers blocks stale writes and requires explicit reconciliation', async ({

@@ -60,10 +60,12 @@ it('uses fresh native capabilities and does not infer management from an adminis
   expect(links(wrapper)).not.toContain('jrc_contact_center_pabx');
   expect(links(wrapper)).not.toContain('jrc_contact_center_supervisor');
   expect(links(wrapper)).not.toContain('jrc_contact_center_settings');
+  expect(links(wrapper)).not.toContain('jrc_contact_center_after_call');
 });
 it('exposes only the destinations explicitly authorized by the native response', async () => {
   API.context.mockResolvedValue(
     response({
+      operate: true,
       supervise: true,
       configure: true,
       reports: true,
@@ -74,6 +76,7 @@ it('exposes only the destinations explicitly authorized by the native response',
   await flushPromises();
   expect(links(wrapper)).toEqual(
     expect.arrayContaining([
+      'jrc_contact_center_after_call',
       'jrc_contact_center_pabx',
       'jrc_contact_center_supervisor',
       'jrc_contact_center_settings',
@@ -84,12 +87,18 @@ it('exposes only the destinations explicitly authorized by the native response',
 });
 it('does not treat truthy strings as granted capabilities', async () => {
   API.context.mockResolvedValue(
-    response({ configure: 'true', supervise: 1, reports: 'true' })
+    response({
+      configure: 'true',
+      supervise: 1,
+      reports: 'true',
+      operate: 'true',
+    })
   );
   const wrapper = render();
   await flushPromises();
   expect(links(wrapper)).not.toContain('jrc_contact_center_pabx');
   expect(links(wrapper)).not.toContain('jrc_contact_center_reports');
+  expect(links(wrapper)).not.toContain('jrc_contact_center_after_call');
 });
 it('clears the old navigation and mounted child before a same-account actor refresh completes', async () => {
   API.context.mockResolvedValueOnce(response({ configure: true }));

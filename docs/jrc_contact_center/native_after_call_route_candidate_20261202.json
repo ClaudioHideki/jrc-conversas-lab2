@@ -1,0 +1,51 @@
+{
+  "source_parent_sha": "4cfb0a8d822b69516118581b8c1f372ebfd13d58",
+  "remote_candidate_unchanged": "9a3da0ce819bbec10b2c5aeeb0eb1afa06b2d845",
+  "current_CI_not_changed": 46965626423,
+  "related_figures": [
+    9,
+    10
+  ],
+  "literal_requirements": [
+    "D1-P0126-C01",
+    "D1-P0129-C01"
+  ],
+  "problem": "The menu route still used VisualExperiencePage despite an existing native attendance-closing engine and production inbox integration.",
+  "implementation": [
+    "Replace only the after-call route with a real composition of the existing useAttendanceClosing, pending form, draft review/navigation and authorized history.",
+    "Show the entry point only for explicit native operate capability and retain the existing route permission. No grant or backend permission changes.",
+    "Invalidate context immediately on actor/account/access changes, discard stale context responses, fail closed and retry only explicitly.",
+    "Restore the current native pending attendance through URL selectors for real reload persistence. Existing APIs authorize every source and mutation.",
+    "Reuse current explicit reason confirmation, completion, revision conflict and independent ending-attempt receipts; no automatic attendance start or telephone operation."
+  ],
+  "prepared_tests": {
+    "new_Vue_cases": 13,
+    "extended_existing_navigation_cases": 3,
+    "broad_Vue_cases_expected": 2729,
+    "broad_Vue_files_expected": 210,
+    "Chrome_inventory_unchanged": 304,
+    "Chrome_extension": "Existing ACW draft/completion scenario now uses the production route with native guards in all four projects, proves foreign-call denial, restoration, real persisted draft, explicit completion, reload and exactly two native writes. No new fixture records or permissions."
+  },
+  "executed_static_checks": [
+    "81 embedded Python workflow blocks compiled without executing commands",
+    "26 workflow-verifier regression cases passed",
+    "Node syntax and selected Vue/TS Prettier parsing passed",
+    "git diff --check passed",
+    "66 protected originals match their seal"
+  ],
+  "auxiliary_test_observation": "A wider light Python suite had 75 passing tests and two Windows path-length errors. Both failing formatter-copy tests passed when rerun with their existing short-root environment option; no product or test assertion change.",
+  "native_and_browser_acceptance": "Pending a subsequent sequential GitHub CI. The currently active run does not contain these changes.",
+  "not_changed": [
+    "migrations",
+    "SQL",
+    "ACW engine",
+    "automation execution",
+    "original inbox integration",
+    "PABX contracts or commands",
+    "main",
+    "Docker/WSL/5379",
+    "protected original checkout and notification drafts"
+  ],
+  "whole_figure_or_Part1_accepted": false,
+  "protected_files_verified": 66
+}

@@ -63,7 +63,7 @@ const navigationGroups = computed(() => [
         name: 'jrc_contact_center_after_call',
         label: t('JRC_CONTACT_CENTER.NAV.AFTER_CALL'),
         icon: 'i-lucide-clipboard-check',
-        visible: true,
+        visible: capabilities.value.operate === true,
       },
       {
         name: 'jrc_contact_center_customer_360',

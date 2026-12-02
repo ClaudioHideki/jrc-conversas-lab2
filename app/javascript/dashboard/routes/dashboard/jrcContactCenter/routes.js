@@ -53,8 +53,11 @@ export const routes = [
       {
         path: 'pos-atendimento',
         name: 'jrc_contact_center_after_call',
-        ...visualPage('afterCall'),
-        meta: baseMeta,
+        component: () => import('./views/AfterCallPage.vue'),
+        meta: {
+          ...baseMeta,
+          permissions: ['jrc_contact_center_operate'],
+        },
       },
       {
         path: 'ocorrencias',

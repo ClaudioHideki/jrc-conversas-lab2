@@ -227,6 +227,22 @@ jobs:
           assert {Path(row['name']).name: len(row['assertionResults']) for row in report['testResults']} == expected
           assert all(row['status'] == 'passed' and all(case['status'] == 'passed' and not case.get('failureMessages') for case in row['assertionResults']) for row in report['testResults'])
           PY_ROLE
+      - name: Native after-call route composition and current actor lifecycle
+        env:
+          NODE_OPTIONS: --max-old-space-size=2048
+        run: |
+          pnpm exec vitest run app/javascript/dashboard/routes/dashboard/jrcContactCenter/views/AfterCallPage.spec.js --maxWorkers=1 --minWorkers=1 --no-file-parallelism --reporter=default --reporter=json --outputFile=/tmp/call-center-after-call-native-route-vitest.json
+          python3 -B - <<'PY'
+          import json
+          from pathlib import Path
+          report = json.loads(Path('/tmp/call-center-after-call-native-route-vitest.json').read_text())
+          assert report['numTotalTests'] == report['numPassedTests'] == 13
+          assert report['numFailedTests'] == report['numPendingTests'] == 0
+          assert len(report['testResults']) == 1 and report['testResults'][0]['status'] == 'passed'
+          assert len(report['testResults'][0]['assertionResults']) == 13
+          assert all(row['status'] == 'passed' and not row.get('failureMessages') for row in report['testResults'][0]['assertionResults'])
+          PY
+
       - name: Explicit team queues consolidated timeline and recording share controls
         id: word_completion_vue
         run: |
@@ -2415,6 +2431,17 @@ jobs:
               expected_images = {f".codex/call-center-native-e2e/{flow['project']}-pabx-native-{stage}.png" for stage in ['general', 'sync', 'diagnostic', 'unit-scope', 'profile-denied']}
               assert len(flow['screenshots']) == 5 and {row['path'] for row in flow['screenshots']} == expected_images
               assert all(Path(row['path']).is_file() and hashlib.sha256(Path(row['path']).read_bytes()).hexdigest() == row['sha256'] for row in flow['screenshots'])
+          after_call_routes = [json.loads(path.read_text()) for path in Path('.codex/call-center-native-e2e').glob('*-after-call-native-route.json')]
+          assert len(after_call_routes) == 4 and {row['project'] for row in after_call_routes} == expected_projects
+          for row in after_call_routes:
+              assert row['sha'] == os.environ['GITHUB_SHA'] and row['synthetic'] is True
+              assert row['account_id'] and row['qualification_id'] and row['call_session_id']
+              assert row['actual_route'] == f"/app/accounts/{row['account_id']}/contact-center/pos-atendimento"
+              assert row['denied_foreign_status'] in [401, 403, 404]
+              assert row['existing_draft_persisted_and_reloaded'] is row['explicit_completion_persisted_and_reloaded'] is row['native_workflow_reused'] is True
+              assert row['completed_records'] == 1 and row['browser_write_count'] == 2
+              assert row['actual_dark_theme'] is row['project'].endswith('dark')
+              assert row['horizontal_overflow'] is row['provider_command_executed'] is False
           native_leads = json.loads(Path('/tmp/call-center-native-lead-vitest.json').read_text())
           assert native_leads['numPassedTests'] == native_leads['numTotalTests'] > 0
           assert native_leads['numFailedTests'] == native_leads['numPendingTests'] == 0
@@ -2423,9 +2450,13 @@ jobs:
           assert len(history_navigation) == 1 and len(history_navigation[0]['assertionResults']) == 9
           assert all(row['status'] == 'passed' for row in history_navigation[0]['assertionResults'])
           vue = json.loads(Path('/tmp/call-center-vitest.json').read_text())
-          assert vue['numPassedTests'] == vue['numTotalTests'] == 2716
+          assert vue['numPassedTests'] == vue['numTotalTests'] == 2729
           assert vue['numFailedTests'] == vue['numPendingTests'] == 0
-          assert len(vue['testResults']) == 209 and all(row['status'] == 'passed' for row in vue['testResults'])
+          assert len(vue['testResults']) == 210 and all(row['status'] == 'passed' for row in vue['testResults'])
+          after_call_vue = [row for row in vue['testResults'] if row['name'].replace('\\', '/').endswith('/jrcContactCenter/views/AfterCallPage.spec.js')]
+          assert len(after_call_vue) == 1 and after_call_vue[0]['status'] == 'passed'
+          assert len(after_call_vue[0]['assertionResults']) == 13
+          assert all(row['status'] == 'passed' and not row.get('failureMessages') for row in after_call_vue[0]['assertionResults'])
           selected_vue = [row for row in vue['testResults'] if row['name'].replace('\\', '/').endswith('/app/javascript/dashboard/routes/dashboard/inbox/usePendingEndingRun.spec.js')]
           assert len(selected_vue) == 1 and selected_vue[0]['status'] == 'passed'
           selected_cases = selected_vue[0]['assertionResults']

@@ -1267,3 +1267,9 @@ A CI `46916014499` de `e6297f72` teve 73 relatorios RSpec positivos (sobrepostos
 
 - [x] Preparar captura do modelo da resposta fora do conteúdo gerado, persistindo apenas metadados descritivos no payload já existente e reutilizando a apresentação original e o histórico imutável. Registros antigos não recebem o modelo atual por inferência; confidência de sentimento continua desconhecida quando ausente.
 - [ ] Executar os 17 exemplos Rails novos, o preflight nativo com 120 casos exatos e a extensão do cenário Chrome existente nos quatro modos. A CI 46965626423 de `9a3da0ce` não inclui este incremento local e não foi alterada. Nenhuma chamada externa, migration, concessão ou regravação histórica. [Escopo e limites](docs/jrc_contact_center/native_analysis_model_provenance_candidate_20261202.json).
+
+
+### Control Desk — entrada operacional de Pós-atendimento
+
+- [x] Substituir o atalho demonstrativo pela composição dos componentes nativos de ACW, com permissão existente, contexto atual, rascunho, revisão de conflitos, confirmação explícita e histórico. Nenhum motor paralelo, início automático ou comando PABX.
+- [ ] Validar 13 novos casos Vue e o cenário Chrome existente nos quatro modos usando a rota real, negação de chamada estrangeira, persistência/recarga, relógio visível e exatamente duas escritas. A CI anterior permanece intacta; aceite das figuras 9/10 e Parte 1 não promovido. [Escopo](docs/jrc_contact_center/native_after_call_route_candidate_20261202.json).
