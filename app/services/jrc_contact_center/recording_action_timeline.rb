@@ -76,12 +76,19 @@ class JrcContactCenter::RecordingActionTimeline
     origins = JrcContactCenter::RecordingActionTimelineOrigins.new(account: @account, member: @member, call: @call).call(required: true)
     result = JrcContactCenter::EndingActions::DestinationHistoryPage.new(account: @account, member: @member,
                                                                          origins: origins, page: @page).call
-    result.merge(items: result.fetch(:items).map do |row|
-      item = event("automation:#{row.fetch(:id)}", 'automation_attempt', row.fetch(:queued_at),
-                   { kind: 'service', id: nil, name: nil }, row.fetch(:request_id))
-      item.merge(native_event: row.fetch(:operation), outcome: row.fetch(:outcome),
-                 result_code: row[:result_code], finished_at: row[:finished_at]).merge(target_state.call(row[:target]))
-    end)
+    result.merge(items: result.fetch(:items).map { |row| automation_event(row) })
+  end
+
+  def automation_event(row)
+    item = event("automation:#{row.fetch(:id)}", 'automation_attempt', row.fetch(:queued_at),
+                 { kind: 'service', id: nil, name: nil }, row.fetch(:request_id))
+    current = target_state.call(row[:target])
+    item = item.merge(native_event: row.fetch(:operation), outcome: row.fetch(:outcome),
+                      result_code: row[:result_code], finished_at: row[:finished_at]).merge(current)
+    return item unless current[:target] && row[:notification]
+
+    notice = row.fetch(:notification).slice(:id, :state, :result_code, :attempt_count, :last_attempted_at, :delivered_at).merge(review: nil)
+    item.merge(execution_id: row.fetch(:execution_id), notification: notice)
   end
 
   def target_state

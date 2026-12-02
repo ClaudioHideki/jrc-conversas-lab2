@@ -73,6 +73,25 @@ const render = () =>
       },
     },
   });
+const deliveredAutomation = () =>
+  event(1, {
+    id: 'automation:typed:1',
+    event_type: 'automation_attempt',
+    native_event: 'create_task',
+    outcome: 'succeeded',
+    result_code: 'completed',
+    finished_at: '2026-11-30T12:30:00Z',
+    execution_id: '50',
+    notification: {
+      id: '51',
+      state: 'delivered',
+      result_code: 'completed',
+      attempt_count: 1,
+      last_attempted_at: '2026-11-30T12:45:00Z',
+      delivered_at: '2026-11-30T12:45:00Z',
+      review: null,
+    },
+  });
 beforeEach(() => {
   vi.resetAllMocks();
   API.page.mockImplementation((_account, _record, source) =>
@@ -83,6 +102,75 @@ beforeEach(() => {
 });
 
 describe('native recording action timeline', () => {
+  it('shows the authorized native notification state and recorded time without a retry action', async () => {
+    API.page.mockImplementation((_account, _record, source) =>
+      Promise.resolve({
+        data: body(
+          source,
+          source === 'automations' ? [deliveredAutomation()] : []
+        ),
+      })
+    );
+    const wrapper = render();
+    await flushPromises();
+    expect(wrapper.get('[data-timeline-notification-state]').text()).toContain(
+      '.ENDING_NOTIFICATIONS.DELIVERED'
+    );
+    expect(
+      wrapper.get('[data-timeline-notification-time]').attributes('datetime')
+    ).toBe('2026-11-30T12:45:00Z');
+    expect(wrapper.get('[data-timeline-notification-time]').text()).toContain(
+      '09:45'
+    );
+    expect(wrapper.find('[data-review-ending-notification]').exists()).toBe(
+      false
+    );
+    expect(wrapper.findAll('form, input, textarea')).toHaveLength(0);
+  });
+
+  it('refuses retry authority inside the read-only recording notification contract', async () => {
+    const row = deliveredAutomation();
+    row.notification = {
+      ...row.notification,
+      state: 'failed',
+      result_code: 'delivery_failure',
+      delivered_at: null,
+      review: {
+        expected_execution_id: '50',
+        expected_lock_version: 1,
+        expected_result_code: 'delivery_failure',
+      },
+    };
+    API.page.mockImplementation((_account, _record, source) =>
+      Promise.resolve({
+        data: body(source, source === 'automations' ? [row] : []),
+      })
+    );
+    const wrapper = render();
+    await flushPromises();
+    expect(wrapper.find('[data-timeline-notification]').exists()).toBe(false);
+    expect(
+      wrapper.get('[data-timeline-source="automations"] [role="alert"]').text()
+    ).toContain('.ERROR');
+  });
+
+  it('clears previously visible notification state immediately on profile changes', async () => {
+    API.page.mockImplementation((_account, _record, source) =>
+      Promise.resolve({
+        data: body(
+          source,
+          source === 'automations' ? [deliveredAutomation()] : []
+        ),
+      })
+    );
+    const wrapper = render();
+    await flushPromises();
+    expect(wrapper.find('[data-timeline-notification]').exists()).toBe(true);
+    API.page.mockReturnValue(new Promise(() => {}));
+    await wrapper.setProps({ authorityKey: 'changed-profile' });
+    expect(wrapper.find('[data-timeline-notification]').exists()).toBe(false);
+  });
+
   it('uses the native task status label and keeps technical identifiers in collapsed details', async () => {
     const wrapper = render();
     await flushPromises();

@@ -67,7 +67,7 @@ COMPLETION_VUE = {
     'app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/TeamQueueLinksPanel.spec.js': 15,
     'app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/TeamQueuePolicies.spec.js': 7,
     'app/javascript/dashboard/routes/dashboard/jrcContactCenter/helpers/teamQueueLinksApi.spec.js': 7,
-    'app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingActionTimeline.spec.js': 19,
+    'app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingActionTimeline.spec.js': 22,
     'app/javascript/dashboard/routes/dashboard/jrcContactCenter/helpers/recordingActionTimelineApi.spec.js': 9,
     'app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/TeamSupervisionEditor.spec.js': 8,
     'app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingInternalShare.spec.js': 13,
@@ -132,7 +132,7 @@ def validate_completion_gates(text):
     require_command(vue, ['pnpm', 'exec', 'vitest', 'run', *COMPLETION_VUE,
                           '--maxWorkers=1', '--minWorkers=1', '--no-file-parallelism', '--reporter=default', '--reporter=json',
                           '--outputFile=/tmp/call-center-word-completion-vitest.json'])
-    require_tokens(vue, ["report['numTotalTests'] == report['numPassedTests'] == sum(expected.values()) == 94",
+    require_tokens(vue, ["report['numTotalTests'] == report['numPassedTests'] == sum(expected.values()) == 97",
                         "report['numFailedTests'] == report['numPendingTests'] == 0",
                         "len(report['testResults']) == len(expected) == 8",
                         "{Path(row['name']).name: len(row['assertionResults']) for row in report['testResults']} == expected",
@@ -188,11 +188,23 @@ def validate_completion_gates(text):
             'bundle exec rails db:migrate VERSION="$baseline"',
         ])
 
+    notification_upgrade = workflow_step(text, 'ending_notification_upgrade')
+    require_tokens(notification_upgrade, [
+        'POSTGRES_DATABASE: jrc_cc_ending_notification_upgrade_synthetic',
+        'bundle exec rails db:migrate VERSION=20261130153000',
+        "['fresh', 'reload', 'populated']",
+        "row['source_sha'] == os.environ['GITHUB_SHA'] and row['synthetic'] is True and row['receipt_count'] == 0",
+        "assert all(row['component_hashes'] == stages[0]['component_hashes'] for row in stages)",
+        "proof['exact_old_columns_and_values_preserved'] is True",
+    ])
+    if notification_upgrade.count('          bundle exec rails db:migrate\n') != 2:
+        raise ValueError('Notification upgrade requires exactly two complete migrations for idempotence')
+
     require_tokens(text, ["assert report['numTotalTests'] == report['numPassedTests'] == 141",
                           "'useEndingAutomationEditor.spec.js': 36",
                           "'EndingAutomationEditor.spec.js': 20"])
 
-    require_tokens(text, ["assert vue['numPassedTests'] == vue['numTotalTests'] == 2710",
+    require_tokens(text, ["assert vue['numPassedTests'] == vue['numTotalTests'] == 2713",
                           "assert vue['numFailedTests'] == vue['numPendingTests'] == 0",
                           "assert len(vue['testResults']) == 209 and all(row['status'] == 'passed' for row in vue['testResults'])"])
 

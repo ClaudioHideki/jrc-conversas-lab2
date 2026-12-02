@@ -7,7 +7,7 @@ require 'digest'
 class CreateContactCenterEndingNotificationDeliveries < ActiveRecord::Migration[7.1]
   TABLE = :jrc_contact_center_ending_notification_deliveries
   SQL = 'db/functions/20261202010000_contact_center_ending_notification_deliveries.sql'
-  SQL_SHA256 = '59f6cdc83e2d8658456926454516ddd3c38417becc9f69d1319c3b32372c0e07'
+  SQL_SHA256 = 'd7bebdda1c79d16808e3479342e265e4616df585e6a76d126f8e0c8ef10939bd'
 
   def up
     source = File.binread(Rails.root.join(SQL))

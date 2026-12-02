@@ -1,4 +1,5 @@
 /* global axios */
+import { validEndingNotification } from '../../inbox/endingNotificationContract';
 
 export const timelineSources = [
   'analysis',
@@ -84,7 +85,13 @@ const validEvent = (row, source) =>
   (source !== 'automations' ||
     (text(row.outcome, 100) &&
       (row.result_code === null || text(row.result_code, 100)) &&
-      (row.finished_at === null || timestamp(row.finished_at))));
+      (row.finished_at === null || timestamp(row.finished_at)))) &&
+  (row.notification === undefined ||
+    (source === 'automations' &&
+      row.target !== null &&
+      identifier(row.execution_id) &&
+      row.notification?.review === null &&
+      validEndingNotification(row.notification, row.execution_id)));
 
 export const validTimelinePage = (body, scope, source, page) => {
   if (!timelineSources.includes(source)) return false;

@@ -74,7 +74,8 @@ class CompletionWorkflowTest(unittest.TestCase):
         validate_completion_gates(self.workflow())
 
     def test_refuses_removal_or_conditional_skipping_of_a_required_gate(self):
-        for identity in ['word_completion_native', 'word_completion_vue', 'team_queue_schema_reload', 'recording_share_schema_reload']:
+        for identity in ['word_completion_native', 'word_completion_vue', 'team_queue_schema_reload', 'recording_share_schema_reload',
+                         'ending_notification_upgrade']:
             with self.subTest(identity=identity):
                 old = f'        id: {identity}\n'
                 for replacement in ['', old + '        if: false\n', old + '        continue-on-error: true\n']:
@@ -83,8 +84,8 @@ class CompletionWorkflowTest(unittest.TestCase):
 
     def test_refuses_weakening_an_exact_count_to_a_lower_bound(self):
         for guard in ["== len(report['examples']) == sum(expected.values()) == 88",
-                      "report['numTotalTests'] == report['numPassedTests'] == sum(expected.values()) == 94",
-                      "vue['numPassedTests'] == vue['numTotalTests'] == 2710", "len(vue['testResults']) == 209"]:
+                      "report['numTotalTests'] == report['numPassedTests'] == sum(expected.values()) == 97",
+                      "vue['numPassedTests'] == vue['numTotalTests'] == 2713", "len(vue['testResults']) == 209"]:
             with self.subTest(guard=guard), self.assertRaises(ValueError):
                 validate_completion_gates(self.workflow().replace(guard, guard.replace('==', '>=')))
 
@@ -95,6 +96,24 @@ class CompletionWorkflowTest(unittest.TestCase):
                           "report['numTotalTests'] == report['numPassedTests'] == 127")]:
             with self.subTest(old=old), self.assertRaises(ValueError):
                 validate_completion_gates(self.workflow().replace(old, new))
+
+    def test_preserves_exact_notification_schema_equality_and_isolation(self):
+        guards = ["assert all(row['component_hashes'] == stages[0]['component_hashes'] for row in stages)",
+                  "['fresh', 'reload', 'populated']",
+                  'POSTGRES_DATABASE: jrc_cc_ending_notification_upgrade_synthetic',
+                  "row['source_sha'] == os.environ['GITHUB_SHA'] and row['synthetic'] is True and row['receipt_count'] == 0"]
+        for guard in guards:
+            with self.subTest(guard=guard), self.assertRaises(ValueError):
+                validate_completion_gates(self.workflow().replace(guard, 'REMOVED'))
+
+    def test_refuses_omitting_the_second_notification_upgrade_execution(self):
+        original = self.workflow()
+        marker = '        id: ending_notification_upgrade\n'
+        position = original.index(marker)
+        before, after = original[:position], original[position:]
+        mutated = before + after.replace('          bundle exec rails db:migrate\n', '', 1)
+        with self.assertRaisesRegex(ValueError, 'idempotence'):
+            validate_completion_gates(mutated)
 
     def test_refuses_reducing_counts_or_omitting_a_source_file(self):
         for old, new in [("'spec/services/jrc_voice_quality/processor_spec.rb': 6", "'spec/services/jrc_voice_quality/processor_spec.rb': 5"),

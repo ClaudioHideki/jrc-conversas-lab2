@@ -9,3 +9,11 @@ A migration do rascunho ainda nao publicado passa de `20261128210000` para `2026
 O gate admite somente os dois novos hashes e continua executando a cadeia M1-M26 e a protecao contra retroatividade desconhecida. A CI acrescenta instalacao, recarga do schema, upgrade populado repetido, concorrencia, recibos e consumo real por Sidekiq/Redis em recursos descartaveis. Os exemplos que exigem o banco corporativo sintetico sao executados explicitamente nele e retirados somente do comando destinado ao outro banco; nenhum exemplo e omitido da CI.
 
 O feed, o finder, o builder e o controller de notificacoes existentes recebem regressao dirigida, alem dos novos testes. Testes estaticos nao equivalem a homologacao nativa. O aceite permanece pendente ate a CI e o Chrome do novo SHA. Operacoes externas e retencao operacional real continuam dependentes das politicas e contratos autorizados.
+
+## Recarga do schema e projecao de leitura
+
+No run `46905046045`, os 80 exemplos nativos de notificacoes passaram. A comparacao exata do upgrade bloqueou a candidata porque PostgreSQL reescreveu casts de arrays varchar para text em tres CHECK constraints ao recarregar o schema. Colunas, indices, trigger e corpo da funcao coincidiram; as tres representacoes originais estao preservadas no artefato `15623037204`.
+
+A fonte da migration prospectiva M27 passa a usar arrays explicitamente text nos mesmos tres predicados. Nenhum estado permitido, regra de NULL, vinculo ou corpo da funcao e alterado. SQL e Ruby recebem novos hashes admitidos explicitamente; M1-M26 permanecem intactas. O gate continua exigindo hashes brutos identicos entre instalacao, recarga e upgrade, e duas execucoes completas da atualizacao. Nenhum normalizador ou exclusao de constraints e introduzido. A nova fonte precisa novamente de validacao nativa.
+
+A linha do tempo da gravacao reaproveita a projecao autorizada das automacoes para exibir estado e horario reais da notificacao. E somente leitura: revalida o destino atual, remove os dados se o acesso foi retirado e nao transmite identidade do destinatario nem autoridade de nova tentativa. Novos testes de projecao PostgreSQL e Vue ficam separados do aceite completo de navegador. O lint focado desses arquivos antecede o lint integral para reduzir ciclos de diagnostico, sem substituir nenhum gate existente.

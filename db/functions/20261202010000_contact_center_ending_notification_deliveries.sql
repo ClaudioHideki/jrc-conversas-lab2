@@ -1,15 +1,15 @@
 -- A durable receipt outlives the user's dismissible native inbox row.
 -- It carries no client text, credentials, message body or access grants.
 ALTER TABLE jrc_contact_center_ending_notification_deliveries
-  ADD CONSTRAINT cc_ending_notification_state CHECK (state IN ('pending', 'failed', 'blocked', 'delivered')),
+  ADD CONSTRAINT cc_ending_notification_state CHECK (state::text = ANY (ARRAY['pending'::text, 'failed'::text, 'blocked'::text, 'delivered'::text])),
   ADD CONSTRAINT cc_ending_notification_counter CHECK (attempt_count >= 0 AND lock_version >= 0),
   ADD CONSTRAINT cc_ending_notification_result CHECK (
-    result_code IS NULL OR result_code IN ('completed', 'authorization_denied', 'reference_unavailable',
-      'recipient_unassigned', 'deactivated', 'operation_unavailable', 'delivery_failure')),
+    result_code IS NULL OR result_code::text = ANY (ARRAY['completed'::text, 'authorization_denied'::text, 'reference_unavailable'::text,
+      'recipient_unassigned'::text, 'deactivated'::text, 'operation_unavailable'::text, 'delivery_failure'::text])),
   ADD CONSTRAINT cc_ending_notification_terminal CHECK ((
     (state = 'pending' AND result_code IS NULL AND delivered_at IS NULL
       AND recipient_account_user_id IS NULL AND recipient_user_id IS NULL AND notification_id IS NULL)
-    OR (state IN ('failed', 'blocked') AND result_code IS NOT NULL AND result_code <> 'completed'
+    OR (state::text = ANY (ARRAY['failed'::text, 'blocked'::text]) AND result_code IS NOT NULL AND result_code <> 'completed'
       AND attempt_count > 0 AND last_attempted_at IS NOT NULL AND delivered_at IS NULL
       AND recipient_account_user_id IS NULL AND recipient_user_id IS NULL AND notification_id IS NULL)
     OR (state = 'delivered' AND result_code = 'completed' AND attempt_count > 0

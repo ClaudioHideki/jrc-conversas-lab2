@@ -404,6 +404,56 @@
       "cop": "RSpec/MultipleExpectations",
       "correction": "Compare all three current source authority booleans against [true,true,true] in one expectation. No assertion or predicate removed, no rule disabled.",
       "native_80_examples": "not reached"
+    },
+    {
+      "run": 46905046045,
+      "sha": "f5da2d34a062de60729751b3f552bdbcf74dda9a",
+      "artifact": 15623037204,
+      "artifact_sha256": "1f562b4c190e8169dcf61e49e981f34a06792dff12f5527948b9b8c70f7e56ac",
+      "native_notification_verified_summary": {
+        "duration": 52.257537256,
+        "example_count": 80,
+        "failure_count": 0,
+        "pending_count": 0,
+        "errors_outside_of_examples_count": 0
+      },
+      "failed_gate": "Raw CHECK constraint hashes after schema reload",
+      "verified_comparison": {
+        "fresh_equals_populated": true,
+        "reload_only_constraints_differ": true,
+        "equal_components": [
+          "columns",
+          "indexes",
+          "triggers",
+          "function"
+        ]
+      },
+      "minimal_correction": "Explicit text arrays in the same three prospective M27 CHECK predicates. No normalizer, omitted constraint, allowed-state change or trigger/function modification.",
+      "new_SQL_sha256": "d7bebdda1c79d16808e3479342e265e4616df585e6a76d126f8e0c8ef10939bd",
+      "new_Ruby_sha256": "aa55c38263c87774ef670002d10e8b8c3e85d43064bb5414445784227c34469d",
+      "new_source_native_acceptance": false
     }
-  ]
+  ],
+  "next_figure22_increment_prepared": {
+    "base_sha": "f5da2d34a062de60729751b3f552bdbcf74dda9a",
+    "status": "implemented locally, pending native and browser acceptance",
+    "behavior": "Reuse the existing authorized automation timeline; show the closed actual in-app notification state/time read-only. No new notification store, destination execution or retry entry point.",
+    "privacy": "Current native target ACL is rechecked after the history projection. Remove delivery fields when target access is lost. Exclude recipient identity and review/retry authority. Client uses existing validEndingNotification contract and rejects retry data.",
+    "prepared_tests": {
+      "Vue": 3,
+      "native_committed_projection": 2,
+      "native_projection_is_not_recording_HTTP_or_browser_proof": true
+    },
+    "strict_inventories": {
+      "timeline_Vue": 22,
+      "word_completion_Vue": 97,
+      "broad_Vue": 2713,
+      "files": 209
+    },
+    "static_workflow_tests": 24,
+    "embedded_Python_compiled": 80,
+    "heavy_tests_or_builds_in_Windows": false,
+    "whole_figure_accepted": false,
+    "scoped_early_Ruby_lint_added": true
+  }
 }

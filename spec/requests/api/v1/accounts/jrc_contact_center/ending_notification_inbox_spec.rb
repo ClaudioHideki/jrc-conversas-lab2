@@ -93,4 +93,37 @@ RSpec.describe 'Current authorized native ending notification inbox', type: :req
     expect([delivery.reload.state, delivery.attempt_count]).to eq(['delivered', 1])
     expect(JrcProjects::Task.where(account: account).count).to eq(1)
   end
+
+  # The recording-source HTTP boundary has its own request specs. These cases
+  # prove the projection using committed native effects and current target ACLs.
+  context 'with a read-only recording automation projection' do
+    let(:timeline) { JrcContactCenter::RecordingActionTimeline.new(account: account, member: member, source: 'automations') }
+    let(:history_row) { JrcContactCenter::EndingActions::DestinationAttemptProjection.new(member: member).call(attempt.reload) }
+
+    it 'retains actual delivery state and time without creating another destination or notice' do
+      notice
+      previous = [Notification.where(account: account).count, JrcProjects::Task.where(account: account).count, delivery.reload.attributes]
+      row = timeline.send(:automation_event, history_row)
+      expect(row.fetch(:execution_id)).to eq(delivery.execution_id.to_s)
+      expect(row.fetch(:notification)).to include(id: delivery.id.to_s, state: 'delivered', review: nil,
+                                                  delivered_at: delivery.delivered_at.iso8601)
+      expect(row.fetch(:notification).keys).to contain_exactly(:id, :state, :result_code, :attempt_count,
+                                                               :last_attempted_at, :delivered_at, :review)
+      current = [Notification.where(account: account).count, JrcProjects::Task.where(account: account).count, delivery.reload.attributes]
+      expect(current).to eq(previous)
+    end
+
+    it 'withholds notification state after native target access is revoked even for a previously authorized history row' do
+      notice
+      row = history_row
+      timeline
+      member.update!(role: :agent, jrc_projects_enabled: false)
+      hidden = timeline.send(:automation_event, row)
+      expect(hidden.values_at(:target, :current)).to eq([nil, nil])
+      expect(hidden).not_to have_key(:notification)
+      expect(hidden).not_to have_key(:execution_id)
+      expect(delivery.reload.state).to eq('delivered')
+      expect(JrcProjects::Task.where(account: account).count).to eq(1)
+    end
+  end
 end

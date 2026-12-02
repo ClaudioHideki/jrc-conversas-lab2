@@ -374,6 +374,41 @@ onBeforeUnmount(() => {
           </div>
         </dl>
         <section
+          v-if="event.notification"
+          class="min-w-0 space-y-2 rounded border border-n-weak p-2 text-xs"
+          data-timeline-notification
+        >
+          <h5 class="break-words font-medium">
+            {{ t('JRC_CONTACT_CENTER.ENDING_NOTIFICATIONS.TITLE') }}
+          </h5>
+          <p class="break-words" data-timeline-notification-state>
+            {{
+              t(
+                `JRC_CONTACT_CENTER.ENDING_NOTIFICATIONS.${event.notification.state.toUpperCase()}`
+              )
+            }}
+          </p>
+          <time
+            v-if="
+              event.notification.delivered_at ||
+              event.notification.last_attempted_at
+            "
+            :datetime="
+              event.notification.delivered_at ||
+              event.notification.last_attempted_at
+            "
+            data-timeline-notification-time
+          >
+            {{
+              timestamp(
+                event.notification.delivered_at ||
+                  event.notification.last_attempted_at,
+                event.timezone
+              )
+            }}
+          </time>
+        </section>
+        <section
           v-if="event.current"
           class="min-w-0 space-y-2 rounded border border-n-weak p-2 text-xs"
           data-timeline-current

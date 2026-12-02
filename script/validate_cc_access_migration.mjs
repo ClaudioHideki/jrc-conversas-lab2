@@ -382,8 +382,8 @@ export function verifyRecordingShareMigrations(changes, readCurrent, schema) {
 // M27 adds empty, prospective delivery receipts. Admit its two exact sources,
 // then retain every M1-M26 verifier and the forward-only timestamp checks.
 export const endingNotificationPins = Object.freeze({
-  migration: Object.freeze({ path: 'db/migrate/20261202010000_create_contact_center_ending_notification_deliveries.rb', sha256: '8bfdc464688e93d14331722c64ffaa657ec9b20bbd33d49a8c1e2cdc9dc7d705' }),
-  sql: Object.freeze({ path: 'db/functions/20261202010000_contact_center_ending_notification_deliveries.sql', sha256: '59f6cdc83e2d8658456926454516ddd3c38417becc9f69d1319c3b32372c0e07' }),
+  migration: Object.freeze({ path: 'db/migrate/20261202010000_create_contact_center_ending_notification_deliveries.rb', sha256: 'aa55c38263c87774ef670002d10e8b8c3e85d43064bb5414445784227c34469d' }),
+  sql: Object.freeze({ path: 'db/functions/20261202010000_contact_center_ending_notification_deliveries.sql', sha256: 'd7bebdda1c79d16808e3479342e265e4616df585e6a76d126f8e0c8ef10939bd' }),
 });
 
 export function verifyEndingNotificationMigrations(changes, readCurrent, schema) {
