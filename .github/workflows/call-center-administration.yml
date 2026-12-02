@@ -2096,7 +2096,7 @@ jobs:
               assert project in {'desktop-light', 'desktop-dark', 'mobile-light', 'mobile-dark'}
               stages = ['five-native-tabs-analysis', 'original', 'native-persistence-failure-retained-draft', 'conflict', 'persisted', 'restored-after-explicit-cancel', 'readonly-listener', 'transcript-original', 'transcript-search', 'transcript-reloaded', 'transcript-audio-volume', 'native-call-context', 'existing-native-customer-master', 'existing-native-customer-history', 'transcript-after-real-media-resource-failure', 'native-call-context-restricted', 'immutable-revision-history-first-page', 'immutable-revision-history-second-page', 'immutable-revision-history-restored', 'native-notification-timeline', 'existing-native-ending-controls', 'existing-native-ending-context-reloaded']
               expected = {f".codex/call-center-native-e2e/{project}-quality-{stage}.png" for stage in stages}
-              assert len(stages) == len(expected) == len(row['screenshots']) == 21
+              assert len(stages) == len(expected) == len(row['screenshots']) == 22
               assert set(row['screenshots']) == expected
               assert all(Path(path).is_file() for path in expected)
           for row in quality:

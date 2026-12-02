@@ -89,6 +89,13 @@ class CompletionWorkflowTest(unittest.TestCase):
             with self.subTest(guard=guard), self.assertRaises(ValueError):
                 validate_completion_gates(self.workflow().replace(guard, guard.replace('==', '>=')))
 
+    def test_preserves_the_added_notification_capture_and_exact_inventory(self):
+        guard = "assert len(stages) == len(expected) == len(row['screenshots']) == 22"
+        for old, new in [(guard, guard.replace('22', '21')),
+                         ("'native-notification-timeline'", "'missing-notification-capture'")]:
+            with self.subTest(old=old), self.assertRaises(ValueError):
+                validate_completion_gates(self.workflow().replace(old, new))
+
     def test_preserves_expanded_notification_editor_inventory(self):
         for old, new in [("'useEndingAutomationEditor.spec.js': 36", "'useEndingAutomationEditor.spec.js': 29"),
                          ("'EndingAutomationEditor.spec.js': 20", "'EndingAutomationEditor.spec.js': 15"),

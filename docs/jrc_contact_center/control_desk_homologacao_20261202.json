@@ -475,7 +475,7 @@
       "broad_Vue": 2716,
       "broad_files": 209
     },
-    "static_workflow_tests_passed": 24,
+    "static_workflow_tests_passed": 25,
     "Windows_heavy_tests": false,
     "whole_figure_accepted": false,
     "remaining": "Native execution and desktop/mobile clear/dark browser evidence; remaining Nico/provider chronology is not fabricated.",
@@ -490,7 +490,8 @@
         "preserved before/after native source evidence"
       ],
       "limit": "Empty real source only. Historical delivery transitions remain separate native test evidence; no complete chronological/browser acceptance claimed.",
-      "executed": false
+      "executed": false,
+      "quality_capture_inventory_per_project": 22
     }
   }
 }

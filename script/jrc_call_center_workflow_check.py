@@ -204,6 +204,9 @@ def validate_completion_gates(text):
                           "'useEndingAutomationEditor.spec.js': 36",
                           "'EndingAutomationEditor.spec.js': 20"])
 
+    require_tokens(text, ["'native-notification-timeline'",
+                          "assert len(stages) == len(expected) == len(row['screenshots']) == 22"])
+
     require_tokens(text, ["assert vue['numPassedTests'] == vue['numTotalTests'] == 2716",
                           "assert vue['numFailedTests'] == vue['numPendingTests'] == 0",
                           "assert len(vue['testResults']) == 209 and all(row['status'] == 'passed' for row in vue['testResults'])"])
