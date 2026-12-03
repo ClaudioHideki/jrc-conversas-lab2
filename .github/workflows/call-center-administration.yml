@@ -357,10 +357,10 @@ jobs:
           import json
           from pathlib import Path
           report = json.loads(Path('/tmp/call-center-recordings-preflight-vitest.json').read_text())
-          assert report['numTotalTests'] == report['numPassedTests'] == 533
+          assert report['numTotalTests'] == report['numPassedTests'] == 535
           assert report['numFailedTests'] == report['numPendingTests'] == 0
           assert len(report['testResults']) == 34 and all(row['status'] == 'passed' for row in report['testResults'])
-          expected = {'RecordingReportExport.spec.js': 17, 'jrcContactCenterRecordingExport.spec.js': 2, 'useScopedRecordings.spec.js': 60, 'ScopedNativeRecordingPlayer.spec.js': 21, 'AcwRuleTarget.spec.js': 12, 'RecordingDetailsDialog.spec.js': 28, 'RecordingAccessHistory.spec.js': 13, 'QualityReviewDialog.spec.js': 14, 'RecordingTranscript.spec.js': 25, 'RecordingCallContext.spec.js': 15, 'RecordingCustomerLink.spec.js': 19, 'RecordingCustomerRecords.spec.js': 29, 'QualityReviewHistory.spec.js': 10, 'RecordingEndingActions.spec.js': 11, 'RecordingAnalysis.spec.js': 15}
+          expected = {'RecordingReportExport.spec.js': 17, 'jrcContactCenterRecordingExport.spec.js': 2, 'useScopedRecordings.spec.js': 62, 'ScopedNativeRecordingPlayer.spec.js': 21, 'AcwRuleTarget.spec.js': 12, 'RecordingDetailsDialog.spec.js': 28, 'RecordingAccessHistory.spec.js': 13, 'QualityReviewDialog.spec.js': 14, 'RecordingTranscript.spec.js': 25, 'RecordingCallContext.spec.js': 15, 'RecordingCustomerLink.spec.js': 19, 'RecordingCustomerRecords.spec.js': 29, 'QualityReviewHistory.spec.js': 10, 'RecordingEndingActions.spec.js': 11, 'RecordingAnalysis.spec.js': 15}
           expected.update({'EndingTaskState.spec.js': 19, 'RecordingManualTasks.spec.js': 21, 'RecordingTaskCreate.spec.js': 9, 'SupervisorPage.spec.js': 28, 'LinkedContactMaster.spec.js': 10, 'ContactDetailsDialog.spec.js': 3, 'Contact360Panel.spec.js': 7})
           expected.update({'RecordingLinkedTickets.spec.js': 14, 'RecordingTicketAction.spec.js': 12, 'useRecordingTicketContext.spec.js': 13, 'recordingTicketSource.spec.js': 13, 'RecordingTicketForm.spec.js': 7, 'serviceDeskOperationsRecording.spec.js': 12})
           expected.update({'recordingQualitySummary.spec.js': 20})
@@ -615,6 +615,20 @@ jobs:
           for name, count in expected.items():
               rows = [row for row in report['examples'] if row['file_path'].removeprefix('./') == name]
               assert len(rows) == count and len({row['id'] for row in rows}) == count and all(row['status'] == 'passed' for row in rows)
+          PY
+      - name: Native linked Service Desk protocol and current destination authority
+        id: recording_protocol_preflight
+        run: |
+          bundle exec rubocop app/services/jrc_contact_center/recording_ticket_filter.rb app/services/jrc_contact_center/recording_ticket_origins.rb spec/requests/api/v1/accounts/jrc_contact_center/recording_ticket_filter_spec.rb spec/requests/api/v1/accounts/jrc_contact_center/recording_ticket_filter_concurrency_spec.rb spec/requests/api/v1/accounts/jrc_contact_center/recording_protocol_automation_spec.rb --format json --out /tmp/call-center-recording-protocol-lint.json
+          bundle exec rspec spec/requests/api/v1/accounts/jrc_contact_center/recording_ticket_filter_spec.rb --format progress --format json --out /tmp/call-center-recording-protocol-preflight.json
+          python3 -B - <<'PY'
+          import json
+          from pathlib import Path
+          report = json.loads(Path('/tmp/call-center-recording-protocol-preflight.json').read_text())
+          assert report['summary']['example_count'] == len(report['examples']) == 12
+          assert all(report['summary'][key] == 0 for key in ['failure_count', 'pending_count', 'errors_outside_of_examples_count'])
+          assert len({row['id'] for row in report['examples']}) == 12
+          assert all(row['status'] == 'passed' and row['file_path'].removeprefix('./') == 'spec/requests/api/v1/accounts/jrc_contact_center/recording_ticket_filter_spec.rb' for row in report['examples'])
           PY
       - name: Native customer lists timeline and fixture ownership before broad regressions
         id: customer_records_preflight
@@ -1614,16 +1628,17 @@ jobs:
           test "$POSTGRES_HOST" = 127.0.0.1
           test "$POSTGRES_DATABASE" = corporate_gratuity_disposable
           test "$REDIS_URL" = redis://127.0.0.1:6379/15
-          bundle exec rspec spec/requests/api/v1/accounts/jrc_contact_center/ending_typed_execution_concurrency_spec.rb spec/requests/api/v1/accounts/jrc_contact_center/ending_typed_mixed_destinations_spec.rb --format progress --format json --out /tmp/call-center-typed-destination-concurrency-rspec.json
+          bundle exec rspec spec/requests/api/v1/accounts/jrc_contact_center/ending_typed_execution_concurrency_spec.rb spec/requests/api/v1/accounts/jrc_contact_center/ending_typed_mixed_destinations_spec.rb spec/requests/api/v1/accounts/jrc_contact_center/recording_protocol_automation_spec.rb --format progress --format json --out /tmp/call-center-typed-destination-concurrency-rspec.json
           python3 -B - <<'PY'
           import json
           from pathlib import Path
           report = json.loads(Path('/tmp/call-center-typed-destination-concurrency-rspec.json').read_text())
-          assert report['summary']['example_count'] == len(report['examples']) == 25
+          assert report['summary']['example_count'] == len(report['examples']) == 26
           assert all(report['summary'][key] == 0 for key in ['failure_count', 'pending_count', 'errors_outside_of_examples_count'])
-          assert len({(row['file_path'], row['line_number'], row['full_description']) for row in report['examples']}) == 25
+          assert len({(row['file_path'], row['line_number'], row['full_description']) for row in report['examples']}) == 26
           expected = {'spec/requests/api/v1/accounts/jrc_contact_center/ending_typed_execution_concurrency_spec.rb': 15,
-                      'spec/requests/api/v1/accounts/jrc_contact_center/ending_typed_mixed_destinations_spec.rb': 10}
+                      'spec/requests/api/v1/accounts/jrc_contact_center/ending_typed_mixed_destinations_spec.rb': 10,
+                      'spec/requests/api/v1/accounts/jrc_contact_center/recording_protocol_automation_spec.rb': 1}
           actual = {}
           for row in report['examples']:
               assert row['status'] == 'passed'
@@ -1696,13 +1711,14 @@ jobs:
           assert Counter(row['file_path'].removeprefix('./') for row in report['examples']) == {'spec/requests/api/v1/accounts/jrc_contact_center/recording_ticket_intake_concurrency_spec.rb': 3, 'spec/requests/api/v1/accounts/jrc_contact_center/recording_customer_link_concurrency_spec.rb': 3}
           PY
 
-          bundle exec rspec spec/requests/api/v1/accounts/jrc_contact_center/recording_quality_report_concurrency_spec.rb --format progress --format json --out /tmp/call-center-quality-summary-contention-rspec.json
+          bundle exec rspec spec/requests/api/v1/accounts/jrc_contact_center/recording_quality_report_concurrency_spec.rb spec/requests/api/v1/accounts/jrc_contact_center/recording_ticket_filter_concurrency_spec.rb --format progress --format json --out /tmp/call-center-quality-summary-contention-rspec.json
           python3 -B - <<'PY'
           import json
           from collections import Counter
           from pathlib import Path
           report = json.loads(Path('/tmp/call-center-quality-summary-contention-rspec.json').read_text())
-          expected = {"spec/requests/api/v1/accounts/jrc_contact_center/recording_quality_report_concurrency_spec.rb":4}
+          expected = {"spec/requests/api/v1/accounts/jrc_contact_center/recording_quality_report_concurrency_spec.rb":4,
+                      "spec/requests/api/v1/accounts/jrc_contact_center/recording_ticket_filter_concurrency_spec.rb":1}
           assert report['summary']['example_count'] == len(report['examples']) == sum(expected.values())
           assert all(type(report['summary'][key]) is int and report['summary'][key] == 0 for key in ['failure_count', 'pending_count', 'errors_outside_of_examples_count'])
           assert len({row['id'] for row in report['examples']}) == len(report['examples'])
@@ -1742,7 +1758,7 @@ jobs:
             spec/requests/api/v1/accounts/crm/corporate_company_scope_spec.rb \
             spec/services/jrc_operator/commands_spec.rb spec/services/jrc_customers/timeline_spec.rb \
             spec/serializers/jrc_approvals/request_serializer_pause_spec.rb \
-            --exclude-pattern '**/recording_relationship_concurrency_spec.rb,**/recording_quality_report_concurrency_spec.rb,**/recording_customer_link_concurrency_spec.rb,**/recording_ticket_intake_concurrency_spec.rb,**/quality_review_persistence_failure_spec.rb,**/recording_task_concurrency_spec.rb,**/quality_review_concurrency_spec.rb,**/ending_service_desk_public_pipeline_spec.rb,**/ending_completion_projection_commit_spec.rb,**/ending_destination_commands_spec.rb,**/ending_manual_destination_intent_spec.rb,**/ending_selected_destination_retry_spec.rb,**/ending_typed_history_spec.rb,**/initial_destination_attempts_spec.rb,**/queue_destination_attempt_spec.rb,**/ending_typed_delivery_transaction_spec.rb,**/ending_typed_actual_broker_concurrency_spec.rb,**/ending_typed_mixed_destinations_spec.rb,**/ending_typed_execution_concurrency_spec.rb,**/synthetic_typed_destination_upgrade_spec.rb,**/ending_native_sd_update_concurrency_spec.rb,**/ending_native_crm_activity_concurrency_spec.rb,**/ending_native_service_desk_concurrency_spec.rb,**/ending_native_nico_queue_transaction_spec.rb,**/synthetic_nico_dispatch_upgrade_spec.rb,**/ending_native_crm_concurrency_spec.rb,**/ending_pending_project_run_spec.rb,**/ending_pending_run_concurrency_spec.rb,**/ending_actual_broker_concurrency_spec.rb,**/ending_attempt_history_spec.rb,**/ending_attempt_history_concurrency_spec.rb,**/ending_dispatch_native_spec.rb,**/synthetic_ending_attempt_upgrade_spec.rb,**/ending_attempt_execution_concurrency_spec.rb,**/synthetic_ending_execution_upgrade_spec.rb,**/ending_project_executor_concurrency_spec.rb,**/synthetic_ending_readiness_upgrade_spec.rb,**/ending_readiness_concurrency_spec.rb,**/ending_original_actor_concurrency_spec.rb,**/ending_execution_transaction_concurrency_spec.rb,**/ending_action_version_concurrency_spec.rb,**/ending_scope_concurrency_spec.rb,**/ending_confirmation_concurrency_spec.rb,**/sync_concurrency_spec.rb,**/native_role_concurrency_spec.rb,**/native_configuration_concurrency_spec.rb,**/ivr_draft_concurrency_spec.rb,**/acw_form_concurrency_spec.rb,**/qualification_form_concurrency_spec.rb,**/deferred_pause_concurrency_spec.rb,**/pause_approval_concurrency_spec.rb,**/native_team_scope_concurrency_spec.rb,**/native_operating_origins_spec.rb,**/audio_upload_concurrency_spec.rb,**/audio_inspection_concurrency_spec.rb,**/team_supervision_concurrency_spec.rb,**/ending_notification_delivery_spec.rb,**/ending_notification_actual_broker_spec.rb,**/ending_notification_concurrency_spec.rb,**/ending_notification_inbox_spec.rb,**/ending_notification_recovery_spec.rb,**/synthetic_ending_notification_upgrade_spec.rb,**/execute_native_notification_spec.rb,**/native_notification_recipient_spec.rb,**/rule_definition_notification_option_spec.rb' \
+            --exclude-pattern '**/recording_relationship_concurrency_spec.rb,**/recording_quality_report_concurrency_spec.rb,**/recording_ticket_filter_concurrency_spec.rb,**/recording_customer_link_concurrency_spec.rb,**/recording_ticket_intake_concurrency_spec.rb,**/quality_review_persistence_failure_spec.rb,**/recording_task_concurrency_spec.rb,**/quality_review_concurrency_spec.rb,**/ending_service_desk_public_pipeline_spec.rb,**/ending_completion_projection_commit_spec.rb,**/ending_destination_commands_spec.rb,**/ending_manual_destination_intent_spec.rb,**/ending_selected_destination_retry_spec.rb,**/ending_typed_history_spec.rb,**/initial_destination_attempts_spec.rb,**/queue_destination_attempt_spec.rb,**/ending_typed_delivery_transaction_spec.rb,**/ending_typed_actual_broker_concurrency_spec.rb,**/ending_typed_mixed_destinations_spec.rb,**/recording_protocol_automation_spec.rb,**/ending_typed_execution_concurrency_spec.rb,**/synthetic_typed_destination_upgrade_spec.rb,**/ending_native_sd_update_concurrency_spec.rb,**/ending_native_crm_activity_concurrency_spec.rb,**/ending_native_service_desk_concurrency_spec.rb,**/ending_native_nico_queue_transaction_spec.rb,**/synthetic_nico_dispatch_upgrade_spec.rb,**/ending_native_crm_concurrency_spec.rb,**/ending_pending_project_run_spec.rb,**/ending_pending_run_concurrency_spec.rb,**/ending_actual_broker_concurrency_spec.rb,**/ending_attempt_history_spec.rb,**/ending_attempt_history_concurrency_spec.rb,**/ending_dispatch_native_spec.rb,**/synthetic_ending_attempt_upgrade_spec.rb,**/ending_attempt_execution_concurrency_spec.rb,**/synthetic_ending_execution_upgrade_spec.rb,**/ending_project_executor_concurrency_spec.rb,**/synthetic_ending_readiness_upgrade_spec.rb,**/ending_readiness_concurrency_spec.rb,**/ending_original_actor_concurrency_spec.rb,**/ending_execution_transaction_concurrency_spec.rb,**/ending_action_version_concurrency_spec.rb,**/ending_scope_concurrency_spec.rb,**/ending_confirmation_concurrency_spec.rb,**/sync_concurrency_spec.rb,**/native_role_concurrency_spec.rb,**/native_configuration_concurrency_spec.rb,**/ivr_draft_concurrency_spec.rb,**/acw_form_concurrency_spec.rb,**/qualification_form_concurrency_spec.rb,**/deferred_pause_concurrency_spec.rb,**/pause_approval_concurrency_spec.rb,**/native_team_scope_concurrency_spec.rb,**/native_operating_origins_spec.rb,**/audio_upload_concurrency_spec.rb,**/audio_inspection_concurrency_spec.rb,**/team_supervision_concurrency_spec.rb,**/ending_notification_delivery_spec.rb,**/ending_notification_actual_broker_spec.rb,**/ending_notification_concurrency_spec.rb,**/ending_notification_inbox_spec.rb,**/ending_notification_recovery_spec.rb,**/synthetic_ending_notification_upgrade_spec.rb,**/execute_native_notification_spec.rb,**/native_notification_recipient_spec.rb,**/rule_definition_notification_option_spec.rb' \
             --format progress --format json --out /tmp/call-center-rspec.json
       - name: Preserve early native failure diagnostics without granting acceptance
         if: failure() && (steps.word_summaries_preflight.outcome == 'failure' || steps.native_schema.outcome == 'failure' || steps.native_concurrency.outcome == 'failure' || steps.ending_version_lint.outcome == 'failure' || steps.ending_version_preflight.outcome == 'failure' || steps.native_reload.outcome == 'failure' || steps.confirmed_ending_preflight.outcome == 'failure' || steps.ending_scope_preflight.outcome == 'failure' || steps.native_core.outcome == 'failure' || steps.ending_fixture_core_preflight.outcome == 'failure' || steps.ending_editor_preflight.outcome == 'failure' || steps.ending_origin_preflight.outcome == 'failure' || steps.ending_origin_upgrade.outcome == 'failure' || steps.ending_actor_preflight.outcome == 'failure' || steps.ending_project_preflight.outcome == 'failure' || steps.ending_readiness_upgrade.outcome == 'failure' || steps.ending_readiness_preflight.outcome == 'failure' || steps.ending_success_upgrade.outcome == 'failure' || steps.ending_success_preflight.outcome == 'failure' || steps.ending_assignee_preflight.outcome == 'failure' || steps.ending_attempt_upgrade.outcome == 'failure' || steps.ending_attempt_preflight.outcome == 'failure' || steps.ending_activation_preflight.outcome == 'failure' || steps.ending_history_lint.outcome == 'failure' || steps.ending_actual_broker_lint.outcome == 'failure' || steps.ending_pending_preflight.outcome == 'failure' || steps.nico_intent_queue.outcome == 'failure' || steps.nico_intent_upgrade.outcome == 'failure' || steps.nico_native_regressions.outcome == 'failure' || steps.ending_crm_activity_lint.outcome == 'failure' || steps.ending_crm_activity_coverage.outcome == 'failure' || steps.ending_sd_update_lint.outcome == 'failure' || steps.ending_sd_update_coverage.outcome == 'failure' || steps.ending_destination_schema_lint.outcome == 'failure' || steps.ending_destination_schema_coverage.outcome == 'failure' || steps.typed_destination_upgrade.outcome == 'failure' || steps.typed_destination_lint.outcome == 'failure' || steps.typed_destination_coverage.outcome == 'failure' || steps.typed_destination_concurrency.outcome == 'failure' || steps.typed_delivery_lint.outcome == 'failure' || steps.typed_delivery_commit.outcome == 'failure' || steps.typed_delivery_broker.outcome == 'failure')
@@ -2165,7 +2181,7 @@ jobs:
           assert statistics['statement_timeout_before'] == statistics['statement_timeout_after'] == '14s'
           assert (statistics['status'], statistics['actual_total'], statistics['actual_universe'], statistics['actual_page_size']) == (200, 5000, 5000, 20)
           assert all(statistics[key] is False for key in ['data_or_permission_mutation', 'statement_timeout_changed', 'planner_switches_changed', 'raw_SQL_bindings_or_rows_exported'])
-          for name in ['call-center-ending-notification-legacy-rspec.json', 'call-center-ending-notification-rspec.json', 'call-center-recording-relationship-preflight.json', 'call-center-recording-relationship-concurrency-rspec.json', 'call-center-quality-summary-preflight.json', 'call-center-quality-summary-contention-rspec.json', 'call-center-audio-purpose-preflight.json', 'call-center-supervisor-state-preflight.json', 'call-center-recording-task-concurrency-rspec.json', 'call-center-recording-task-reload-rspec.json', 'call-center-quality-review-concurrency-rspec.json', 'call-center-mixed-ending-preflight.json', 'call-center-ending-sd-public-pipeline-rspec.json', 'call-center-ending-completion-projection-rspec.json', 'call-center-ending-sd-public-preflight.json', 'call-center-ending-sd-configuration-preflight.json', 'call-center-ending-public-committed-rspec.json', 'call-center-typed-original-event-rspec.json', 'call-center-typed-delivery-transaction-rspec.json', 'call-center-ending-typed-actual-broker-rspec.json', 'call-center-typed-destination-upgrade-rspec.json', 'call-center-typed-destination-concurrency-rspec.json', 'call-center-typed-destination-reload-rspec.json', 'call-center-ending-fixture-core-preflight.json', 'call-center-ending-fixture-contention-preflight.json', 'call-center-nico-native-regressions-rspec.json', 'call-center-nico-preserved-contention-rspec.json', 'call-center-nico-intent-fresh-rspec.json', 'call-center-nico-intent-reload-rspec.json', 'call-center-nico-intent-upgrade-rspec.json', 'call-center-ending-nico-queue-rspec.json', 'call-center-ending-pending-rspec.json', 'call-center-ending-actual-broker-rspec.json', 'call-center-rspec.json', 'call-center-pabx-rspec.json', 'call-center-ivr-schema-reload-rspec.json', 'call-center-corporate-rspec.json']:
+          for name in ['call-center-recording-protocol-preflight.json', 'call-center-ending-notification-legacy-rspec.json', 'call-center-ending-notification-rspec.json', 'call-center-recording-relationship-preflight.json', 'call-center-recording-relationship-concurrency-rspec.json', 'call-center-quality-summary-preflight.json', 'call-center-quality-summary-contention-rspec.json', 'call-center-audio-purpose-preflight.json', 'call-center-supervisor-state-preflight.json', 'call-center-recording-task-concurrency-rspec.json', 'call-center-recording-task-reload-rspec.json', 'call-center-quality-review-concurrency-rspec.json', 'call-center-mixed-ending-preflight.json', 'call-center-ending-sd-public-pipeline-rspec.json', 'call-center-ending-completion-projection-rspec.json', 'call-center-ending-sd-public-preflight.json', 'call-center-ending-sd-configuration-preflight.json', 'call-center-ending-public-committed-rspec.json', 'call-center-typed-original-event-rspec.json', 'call-center-typed-delivery-transaction-rspec.json', 'call-center-ending-typed-actual-broker-rspec.json', 'call-center-typed-destination-upgrade-rspec.json', 'call-center-typed-destination-concurrency-rspec.json', 'call-center-typed-destination-reload-rspec.json', 'call-center-ending-fixture-core-preflight.json', 'call-center-ending-fixture-contention-preflight.json', 'call-center-nico-native-regressions-rspec.json', 'call-center-nico-preserved-contention-rspec.json', 'call-center-nico-intent-fresh-rspec.json', 'call-center-nico-intent-reload-rspec.json', 'call-center-nico-intent-upgrade-rspec.json', 'call-center-ending-nico-queue-rspec.json', 'call-center-ending-pending-rspec.json', 'call-center-ending-actual-broker-rspec.json', 'call-center-rspec.json', 'call-center-pabx-rspec.json', 'call-center-ivr-schema-reload-rspec.json', 'call-center-corporate-rspec.json']:
               summary = json.loads(Path('/tmp', name).read_text())['summary']
               assert summary['example_count'] > 0
               assert summary['failure_count'] == summary['pending_count'] == summary['errors_outside_of_examples_count'] == 0
@@ -2541,7 +2557,7 @@ jobs:
           assert len(history_navigation) == 1 and len(history_navigation[0]['assertionResults']) == 9
           assert all(row['status'] == 'passed' for row in history_navigation[0]['assertionResults'])
           vue = json.loads(Path('/tmp/call-center-vitest.json').read_text())
-          assert vue['numPassedTests'] == vue['numTotalTests'] == 2755
+          assert vue['numPassedTests'] == vue['numTotalTests'] == 2757
           assert vue['numFailedTests'] == vue['numPendingTests'] == 0
           assert len(vue['testResults']) == 210 and all(row['status'] == 'passed' for row in vue['testResults'])
           after_call_vue = [row for row in vue['testResults'] if row['name'].replace('\\', '/').endswith('/jrcContactCenter/views/AfterCallPage.spec.js')]
@@ -2755,6 +2771,23 @@ jobs:
               assert len(flow['screenshots']) == len(set(flow['screenshots'])) == 5 and all(Path(image).is_file() for image in flow['screenshots'])
               assert flow['contrast']['ratio'] >= 4.5 and not flow['errors'] and not flow['prohibited']
               assert flow['no_provider_command_or_real_permission_change'] is True and flow['whole_figure_or_Part1_accepted'] is False
+          protocol_filters = [json.loads(path.read_text()) for path in Path('.codex/call-center-native-e2e').glob('*-recording-protocol.json')]
+          assert len(protocol_filters) == 4 and {row['project'] for row in protocol_filters} == expected_projects
+          assert len({row['account_id'] for row in protocol_filters}) == 4
+          ticket_sources = {row['project']: row for row in recording_tickets}
+          for flow in protocol_filters:
+              assert flow['sha'] == os.environ['GITHUB_SHA'] and flow['synthetic'] is True
+              source = ticket_sources[flow['project']]
+              assert flow['account_id'] == source['account_id'] and flow['recording_id'] == source['recording_id']
+              assert flow['ticket_id'] == str(source['native_after']['tickets'][0]['id'])
+              assert flow['protocol'] == '#' + flow['ticket_id'] and flow['native_protocol_semantics'] == 'linked_Service_Desk_Ticket_number'
+              assert flow['native_filtered_ids'] == [flow['recording_id']] and flow['native_quality_universe'] == 1
+              assert flow['actual_UI_reload_and_query_preserved'] is True and flow['explicit_clear_restored_native_universe'] == 21
+              assert flow['independent_Service_Desk_denial_status'] == 401 and flow['reports_permission_not_granted'] is True
+              assert flow['actual_UI_denial_status'] == 401 and flow['explicit_denied_filter_recovery_total'] == 21
+              assert flow['actual_dark_theme'] == flow['project'].endswith('dark') and flow['contrast']['ratio'] >= 4.5
+              assert flow['errors'] == flow['prohibited'] == [] and flow['whole_figure_or_Part1_accepted'] is False
+              assert len(flow['screenshots']) == len(set(flow['screenshots'])) == 4 and all(Path(image).is_file() for image in flow['screenshots'])
           manual_links = [json.loads(path.read_text()) for path in Path('.codex/call-center-native-e2e').glob('*-recording-customer-link.json')]
           assert len(manual_links) == 4 and {row['project'] for row in manual_links} == expected_projects
           assert len({row['account_id'] for row in manual_links}) == 4

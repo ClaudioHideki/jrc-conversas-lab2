@@ -358,6 +358,7 @@ describe('current-scope recording browser state', () => {
       contact_id: '',
       attendant_id: '',
       team_id: '',
+      ticket_protocol: '',
       unit_id: '',
       queue_id: '',
       status: '',
@@ -902,6 +903,7 @@ describe('applied native recording metadata export criteria', () => {
       contact_id: '33',
       attendant_id: '',
       team_id: '',
+      ticket_protocol: '',
       unit_id: '11',
       queue_id: '',
       status: '',
@@ -1105,10 +1107,15 @@ describe('explicit native customer recording criteria', () => {
     );
   });
 
-  it.each([{ value: ['33', '44'] }, { value: { id: '33' } }])(
-    'rejects ambiguous customer URL criteria %j without requesting a broader scope',
-    async ({ value }) => {
-      const { state } = fixture({ recordings_contact_id: value });
+  it.each([
+    { key: 'recordings_contact_id', value: ['33', '44'] },
+    { key: 'recordings_contact_id', value: { id: '33' } },
+    { key: 'recordings_ticket_protocol', value: ['33', '44'] },
+    { key: 'recordings_ticket_protocol', value: { id: '33' } },
+  ])(
+    'rejects ambiguous native URL criteria %j without requesting a broader scope',
+    async ({ key, value }) => {
+      const { state } = fixture({ [key]: value });
       await flushPromises();
       expect(API.recordings).not.toHaveBeenCalled();
       expect(API.recordingQualityReport).not.toHaveBeenCalled();
@@ -1122,31 +1129,49 @@ describe('approved native last-attendant and current queue-team recording criter
     const { state, routeQuery } = fixture({
       recordings_attendant_id: '17',
       recordings_team_id: '23',
+      recordings_ticket_protocol: '#39',
       recordings_page: '2',
     });
     await flushPromises();
     expect(API.recordings).toHaveBeenLastCalledWith(
       '1',
-      expect.objectContaining({ attendant_id: '17', team_id: '23', page: 2 })
+      expect.objectContaining({
+        attendant_id: '17',
+        team_id: '23',
+        ticket_protocol: '#39',
+        page: 2,
+      })
     );
     expect(state.appliedReportCriteria.value).toMatchObject({
       attendant_id: '17',
       team_id: '23',
+      ticket_protocol: '#39',
     });
     await state.changePage(3);
     await flushPromises();
     expect(API.recordings).toHaveBeenLastCalledWith(
       '1',
-      expect.objectContaining({ attendant_id: '17', team_id: '23', page: 3 })
+      expect.objectContaining({
+        attendant_id: '17',
+        team_id: '23',
+        ticket_protocol: '#39',
+        page: 3,
+      })
     );
     await state.clearFilters();
     await flushPromises();
     expect(routeQuery.value.recordings_attendant_id).toBeUndefined();
     expect(routeQuery.value.recordings_team_id).toBeUndefined();
+    expect(routeQuery.value.recordings_ticket_protocol).toBeUndefined();
     expect(routeQuery.value.preserved_other_module).toBe('yes');
     expect(API.recordings).toHaveBeenLastCalledWith(
       '1',
-      expect.objectContaining({ attendant_id: '', team_id: '', page: 1 })
+      expect.objectContaining({
+        attendant_id: '',
+        team_id: '',
+        ticket_protocol: '',
+        page: 1,
+      })
     );
   });
 
@@ -1164,13 +1189,16 @@ describe('approved native last-attendant and current queue-team recording criter
       true
     );
     expect(wrapper.find('[data-recording-team-filter]').exists()).toBe(false);
+    expect(wrapper.find('[data-recording-ticket-filter]').exists()).toBe(false);
     expect(API.administrativeList).not.toHaveBeenCalled();
     const allowed = context();
     allowed.data.capabilities.recording_team_filter = true;
+    allowed.data.capabilities.recording_ticket_filter = true;
     API.context.mockResolvedValue(allowed);
     await wrapper.get('[data-recording-header] button').trigger('click');
     await flushPromises();
     expect(wrapper.find('[data-recording-team-filter]').exists()).toBe(true);
+    expect(wrapper.find('[data-recording-ticket-filter]').exists()).toBe(true);
     expect(API.administrativeList).toHaveBeenCalledWith('1', 'teams', {
       q: '',
       page: 1,
@@ -1180,6 +1208,7 @@ describe('approved native last-attendant and current queue-team recording criter
     await wrapper.get('[data-recording-header] button').trigger('click');
     await flushPromises();
     expect(wrapper.find('[data-recording-team-filter]').exists()).toBe(false);
+    expect(wrapper.find('[data-recording-ticket-filter]').exists()).toBe(false);
     expect(wrapper.find('[data-recording-attendant-filter]').exists()).toBe(
       false
     );

@@ -357,6 +357,29 @@ const duration = value =>
         </p>
       </div>
       <label
+        v-if="
+          capabilities.recordings_view === true &&
+          capabilities.recording_ticket_filter === true
+        "
+        class="min-w-0 text-sm"
+        data-recording-ticket-filter
+      >
+        {{ t('JRC_CONTACT_CENTER.RECORDINGS.TICKET_PROTOCOL') }}
+        <input
+          v-model="filters.ticket_protocol"
+          type="search"
+          maxlength="20"
+          :disabled="loading"
+          :placeholder="
+            t('JRC_CONTACT_CENTER.RECORDINGS.TICKET_PROTOCOL_PLACEHOLDER')
+          "
+          class="mt-1 block w-full min-w-0 rounded-lg border border-n-weak bg-n-solid-2 p-2"
+        />
+        <span class="mt-1 block text-xs text-n-slate-11">
+          {{ t('JRC_CONTACT_CENTER.RECORDINGS.TICKET_PROTOCOL_SCOPE') }}
+        </span>
+      </label>
+      <label
         v-for="filter in resultFilters"
         :key="filter.key"
         class="min-w-0 text-sm"

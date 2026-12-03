@@ -3413,7 +3413,10 @@
       "ATTENDANT_TARGET": "Último atendente registrado",
       "ATTENDANT_SCOPE": "Considera o último atendente identificado na chamada, por início e ordem do registro; não inclui automaticamente todos os participantes.",
       "TEAM_TARGET": "Equipe — vínculo atual da fila",
-      "TEAM_CURRENT_SCOPE": "Usa os vínculos atuais entre equipe e fila. Não representa a equipe na data da chamada; alterações nesses vínculos podem mudar resultados antigos."
+      "TEAM_CURRENT_SCOPE": "Usa os vínculos atuais entre equipe e fila. Não representa a equipe na data da chamada; alterações nesses vínculos podem mudar resultados antigos.",
+      "TICKET_PROTOCOL": "Protocolo do chamado vinculado",
+      "TICKET_PROTOCOL_PLACEHOLDER": "Ex.: #123",
+      "TICKET_PROTOCOL_SCOPE": "Somente vínculos explícitos com chamados permitidos no seu escopo; não pesquisa por coincidência de telefone."
     },
     "QUALITY_REVIEW": {
       "TITLE": "Corrigir Análise do Nico",

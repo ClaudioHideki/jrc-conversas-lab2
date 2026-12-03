@@ -1400,3 +1400,6 @@ Confronto visual das figuras 20/21 e captura nativa b28d1871: popup xl de 576px 
 
 
 Filtros aprovados de gravacoes: ultimo atendente identificado pelo ordenamento nativo; equipes atuais explicitamente vinculadas a fila, com rotulo de criterio atual. Reuso de escopos e autoridade nativa independente, sem concessoes. Preparados oito casos Rails, cinco Vue e quatro Chrome com CSV real e concorrencia PostgreSQL; aceite pendente. Ver native_recording_people_filters_candidate_20261203.json.
+
+
+Protocolo aprovado: numero do chamado Service Desk vinculado. Preparada consulta por origem manual imutavel ou recibo automatico genuino, com TicketQuery/Policy e escopos nativos atuais; leitura compartilhada entre filtro/lista/historico. Sem busca por mesmo telefone/cliente, novos modelos ou concessoes. Doze casos nativos, um recibo automatico real, uma revogacao concorrente PG e extensao dos quatro modos Chrome preparados; aceite pendente. Ver native_recording_ticket_protocol_candidate_20261203.json.

@@ -105,12 +105,9 @@ class JrcContactCenter::RecordingActionTimelineEvents
   end
 
   def ticket_scope
-    origin = { recording_origin: { schema_version: 1, recording_id: @record.id, call_session_id: @call.id,
-                                   call_id: @call.external_session_id } }
-    receipts = JrcServiceDesk::TicketEvent.where(account: @account, event_type: 'creation_context_recorded')
-                                          .where('data @> ?::jsonb', origin.to_json).select(:ticket_id)
+    receipts = JrcContactCenter::RecordingTicketOrigins.new(account: @account, member: @member).ticket_ids(@record, @call)
     rows = JrcServiceDesk::TicketPolicy::Scope.new(@context, JrcServiceDesk::Ticket).resolve_for('history_view')
-    rows.where(id: receipts).or(rows.where(id: typed_targets('JrcServiceDesk::Ticket')))
+    rows.where(id: receipts)
   end
 
   def tickets

@@ -1619,5 +1619,6 @@
     "report": "docs/jrc_contact_center/native_recording_popup_word_width_candidate_20261203.json",
     "formal_status_preserved": true,
     "actual_four_mode_layout_accepted": false
-  }
+  },
+  "recording_ticket_protocol_candidate": "docs/jrc_contact_center/native_recording_ticket_protocol_candidate_20261203.json"
 }

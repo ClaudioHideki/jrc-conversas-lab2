@@ -237,19 +237,19 @@ def validate_completion_gates(text):
                           "row['selected_permissions_after_filtered_save'] == ['jrc_contact_center_configure', 'jrc_contact_center_view', 'jrc_crm']",
                           "row['native_CRM_permission'] == {'before': 401, 'explicitly_selected': True, 'after': 200, 'restored': 401}"])
 
-    require_tokens(text, ["assert vue['numPassedTests'] == vue['numTotalTests'] == 2755",
+    require_tokens(text, ["assert vue['numPassedTests'] == vue['numTotalTests'] == 2757",
                           "assert vue['numFailedTests'] == vue['numPendingTests'] == 0",
                           "assert len(vue['testResults']) == 210 and all(row['status'] == 'passed' for row in vue['testResults'])"])
     require_tokens(text, ["confidence['value'] == 'baixa' and confidence['sentiment_confidence'] is None",
                           "confidence['source_reported_low_confidence_visible'] is confidence['no_inferred_threshold_or_action'] is True",
                           "confidence['contrast']['ratio'] >= 4.5",
-                          "'RecordingAnalysis.spec.js': 15", "report['numTotalTests'] == report['numPassedTests'] == 533"])
+                          "'RecordingAnalysis.spec.js': 15", "report['numTotalTests'] == report['numPassedTests'] == 535"])
     require_tokens(text, ["0 <= popup['left'] < popup['right'] <= popup['viewport_width'] and popup['horizontal_overflow'] is False",
                           "960 <= popup['width'] <= 1024 and popup['tab_rows'] == 1",
                           "popup['viewport_width'] == 390 and popup['width'] <= 390"])
     require_tokens(text, ["flow['actual_UI_denied_unit_status'] == 404 and flow['actual_UI_filter_names_withdrawn_after_server_denial'] is True"])
     require_tokens(text, ["flow['actual_UI_explicit_clear_recovery_status'] == 200 and flow['actual_UI_filter_names_reloaded_after_explicit_clear'] is True"])
-    require_tokens(text, ["assert stats['expected'] == 308", "'AcwRuleTarget.spec.js': 12", "'useScopedRecordings.spec.js': 60",
+    require_tokens(text, ["assert stats['expected'] == 308", "'AcwRuleTarget.spec.js': 12", "'useScopedRecordings.spec.js': 62",
                           "'spec/requests/api/v1/accounts/jrc_contact_center/recording_filter_shapes_spec.rb': 28",
                           "'spec/requests/api/v1/accounts/jrc_contact_center/recording_people_filters_spec.rb': 8",
                           '"spec/requests/api/v1/accounts/jrc_contact_center/recording_quality_report_concurrency_spec.rb":4',
@@ -259,6 +259,17 @@ def validate_completion_gates(text):
                           "flow['team_requires_native_authority_status'] == flow['foreign_account_status'] == 401",
                           "sorted(ids) == sorted(csv['ids']) and csv['actual_UI_download'] is True",
                           "hashlib.sha256(Path(csv['file']).read_bytes()).hexdigest() == csv['sha256']"])
+    require_tokens(text, ["'spec/requests/api/v1/accounts/jrc_contact_center/recording_protocol_automation_spec.rb': 1",
+                          '"spec/requests/api/v1/accounts/jrc_contact_center/recording_ticket_filter_concurrency_spec.rb":1',
+                          "Path('/tmp/call-center-recording-protocol-preflight.json').read_text()",
+                          "len(protocol_filters) == 4",
+                          "flow['native_protocol_semantics'] == 'linked_Service_Desk_Ticket_number'",
+                          "flow['native_filtered_ids'] == [flow['recording_id']] and flow['native_quality_universe'] == 1",
+                          "flow['independent_Service_Desk_denial_status'] == 401 and flow['reports_permission_not_granted'] is True",
+                      "flow['actual_UI_denial_status'] == 401 and flow['explicit_denied_filter_recovery_total'] == 21"])
+    require_command(workflow_step(text, 'recording_protocol_preflight'), ['bundle', 'exec', 'rspec',
+                            'spec/requests/api/v1/accounts/jrc_contact_center/recording_ticket_filter_spec.rb',
+                            '--format', 'progress', '--format', 'json', '--out', '/tmp/call-center-recording-protocol-preflight.json'])
 
 
 if __name__ == '__main__':

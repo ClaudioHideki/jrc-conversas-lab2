@@ -1,4 +1,5 @@
 import { verifyNativeCustomerRecords } from './call-center-customer-records-native.mjs';
+import { verifyNativeRecordingProtocol } from './call-center-recording-protocol-native.mjs';
 import { expect } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -282,6 +283,7 @@ export async function verifyNativeRecordingTicket(parent, info, target) {
     const final = witness();
     expect(final.ticket_count).toBe(1);
     expect(final.tickets).toEqual(after.tickets);
+    await verifyNativeRecordingProtocol(parent, info, target, native.id);
     expect(errors).toEqual([]);
     expect(prohibited).toEqual([]);
     fs.writeFileSync(

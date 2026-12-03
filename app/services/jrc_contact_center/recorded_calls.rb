@@ -39,6 +39,10 @@ class JrcContactCenter::RecordedCalls
     relation = records.where(started_at: @period)
     relation = with_customer_filter(relation, params[:contact_id])
     relation = with_people_filters(relation, params)
+    unless filter_missing?(params[:ticket_protocol])
+      filter = JrcContactCenter::RecordingTicketFilter.new(account: @account, member: @member, calls: calls)
+      relation = filter.call(relation, params[:ticket_protocol])
+    end
     relation = with_result_filters(with_operating_filters(relation, params), params)
     search(relation, params[:q]).order(started_at: :desc, id: :desc)
   end

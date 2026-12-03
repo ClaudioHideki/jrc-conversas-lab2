@@ -1,0 +1,41 @@
+{
+  "parent_sha": "de119980c343189b3cc77dcc8a571759ee39e3e3",
+  "status": "Implemented; native and four-mode browser acceptance pending",
+  "approved_business_definition": "Protocol means the linked Service Desk Ticket number, not the call identifier or an invented provider protocol",
+  "word_criteria": ["D1-P0192-C01", "D2-P0348-C01"],
+  "native_reuse": {
+    "number_parser": "JrcServiceDesk::TicketSearch.identifier; accepts the native number with optional # prefix",
+    "destination_authority": "TicketQuery and TicketPolicy current account/unit/record visibility, independently of recording access",
+    "source_authority": "Existing recording-list scope plus the native linked-Ticket listening prerequisite",
+    "manual_link": "Exact immutable creation_context_recorded recording_origin: schema_version, recording_id, call_session_id and call_id",
+    "automation_link": "Genuine typed Service Desk execution and its original qualification; existing own-agent/full-audit origin scope",
+    "shared_link_reader": "RecordingTicketOrigins reused by the linked Ticket list, action timeline and protocol filter; no new link table",
+    "derived_capability": "recording_ticket_filter is a read-only composition of existing authorities, not an assignable grant"
+  },
+  "behavior": [
+    "Use ticket_protocol consistently in list, quality denominator and metadata CSV",
+    "Preserve URL, reload and pagination criteria until explicit clearing",
+    "Never infer a link from the same contact or telephone number",
+    "Unknown authorized-shape numbers return an empty cohort; malformed values fail instead of becoming an unfiltered query",
+    "Hide the input and withdraw stale data after native denial; allow explicit filter clearing without granting Service Desk access",
+    "Recreate native origin scope for each use, preserving prior authorization order and historical snapshots"
+  ],
+  "prepared_validation": {
+    "native_protocol_request_examples": 12,
+    "committed_native_automation_examples": 1,
+    "actual_PostgreSQL_protocol_revocation_examples": 1,
+    "new_Vue_examples": 2,
+    "existing_Vue_URL_and_visibility_cases_strengthened": true,
+    "directed_Vue_total": 535,
+    "broad_Vue_total": 2757,
+    "Chrome_total_cases_unchanged": 308,
+    "existing_native_Ticket_flow_extended_in_four_modes": true,
+    "new_Chrome_captures_per_mode": 4,
+    "browser_grants_no_report_permission": true,
+    "authorized_metadata_CSV_proved_by_prepared_native_request_test": true
+  },
+  "test_database_allocation": "The two committed-only examples run in mandatory isolated gates with exact positive file/count checks; they are explicitly routed out of the transactional broad suite to avoid running in its different database. No existing test was removed.",
+  "preserved": ["554 requirement IDs and formal statuses", "Migrations and schema", "Immutable original calls, receipts and analyses", "No new models, endpoints or grants", "Main, original checkout, protected files, Docker, WSL and server 5379"],
+  "external_homologation": false,
+  "whole_figure_or_Part1_accepted": false
+}
