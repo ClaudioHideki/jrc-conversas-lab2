@@ -19,11 +19,14 @@ RSpec.describe 'Native recording protocol from a completed Service Desk automati
   let(:sd_contact) { contact }
   let(:typed_mode) { 'automatic' }
   let(:typed_version) do
-    publish_typed_schema_definition('actions' => [{ 'kind' => 'service_desk', 'parameters' => {
-                                      'unit_id' => sd_unit.id.to_s, 'service_id' => nil,
-                                      'attributes' => { 'title' => 'SYNTHETIC automated protocol', 'description' => 'SYNTHETIC private protocol description',
-                                                        'status_id' => sd_status.id.to_s, 'priority_id' => sd_priority.id.to_s }
-                                    } }])
+    attributes = {
+      'title' => 'SYNTHETIC automated protocol',
+      'description' => 'SYNTHETIC private protocol description',
+      'status_id' => sd_status.id.to_s,
+      'priority_id' => sd_priority.id.to_s
+    }
+    parameters = { 'unit_id' => sd_unit.id.to_s, 'service_id' => nil, 'attributes' => attributes }
+    publish_typed_schema_definition('actions' => [{ 'kind' => 'service_desk', 'parameters' => parameters }])
   end
   let(:typed_origin) do
     call = new_origin_source_call
