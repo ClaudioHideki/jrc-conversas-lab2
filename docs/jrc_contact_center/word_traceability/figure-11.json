@@ -1333,5 +1333,11 @@
     "failed_run": 46965626423,
     "all_four_modes_not_accepted": true,
     "product_or_grants_changed": false
+  },
+  "downstream_call_route_authority_candidate": {
+    "report": "docs/jrc_contact_center/native_call_route_current_authority_candidate_20261202.json",
+    "component": "app/javascript/dashboard/routes/dashboard/jrcContactCenter/views/visual/CallExperiencePage.vue",
+    "test": "app/javascript/dashboard/routes/dashboard/jrcContactCenter/views/visual/CallExperiencePage.spec.js",
+    "state": "Implementado localmente; aguarda próxima CI nativa e navegador; não altera o aceite do editor de permissões nem concessões reais."
   }
 }

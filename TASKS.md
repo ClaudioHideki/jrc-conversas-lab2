@@ -1337,3 +1337,10 @@ A CI `46916014499` de `e6297f72` teve 73 relatorios RSpec positivos (sobrepostos
 - [x] Exibir o participante informado pela API nativa autorizada na aba Contexto, sem nova consulta ou inferência por ramal/usuário conectado.
 - [x] Preparar provas de nome, ausência, retirada de acesso e resposta de outra origem; exigir as cinco capturas já geradas pelo cenário nativo.
 - [ ] Homologar em Rails/Chrome no próximo SHA; não reutilizar a CI ativa de 1575e82a como aceite desta mudança. [Rastreabilidade](docs/jrc_contact_center/native_recording_attendant_candidate_20261202.json).
+
+
+### Control Desk — troca de autoridade na tela da chamada
+
+- [x] Revalidar contexto em troca de perfil/usuário na mesma conta e limpar a composição anterior; ignorar respostas antigas e remover dados no logout.
+- [x] Preservar APIs nativas, escopo, ausência de comandos PABX e a chamada real quando o serviço de contexto falhar; exibir aviso existente.
+- [ ] Executar os oito casos Vue e os fluxos nativos na próxima CI; o total amplo esperado passa a 2736/210 arquivos, sem retirar testes. [Diagnóstico e critérios](docs/jrc_contact_center/native_call_route_current_authority_candidate_20261202.json).

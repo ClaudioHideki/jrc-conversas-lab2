@@ -1,0 +1,36 @@
+{
+  "source_parent_sha": "d1537ce69abe006b53f332f9c1ae50d77625e18d",
+  "active_CI": 46989964537,
+  "active_CI_source": "1575e82a7156fb193c0ab23bca50dde809cd8033",
+  "confirmed_gap": "CallExperiencePage only reloaded its context on account changes and reused the same CallWorkspace after a same-account profile or actor change. Backend authorization existed but cached visible data and operate controls were stale.",
+  "minimal_correction": "Reuse existing accountMembershipAccess key and current user getter; synchronously clear/reload context, remount existing workspace when current authority changes, reject late or foreign-account context, and unmount native call data on logout without another context lookup. Existing CallWorkspace unmount-generation check rejects late native responses. Presence-only changes do not reset attendance.",
+  "preserved_behaviour": [
+    "Original three tests retained, including real call workspace instead of a demonstration when the context service fails.",
+    "Existing call APIs still independently authorize all reads and writes; no permission/grant, service, engine or PABX command added.",
+    "Context failures now show the existing translated alert without replacing native attendance with demo data."
+  ],
+  "prepared_regressions": [
+    "Same-account permission withdrawal clears workspace and current operate control.",
+    "Late old actor response cannot restore authority.",
+    "Logout removes native call content and makes no context request.",
+    "Foreign-account context rejected.",
+    "Presence-only changes preserve the same workspace."
+  ],
+  "expected_counts": {
+    "CallExperiencePage": 8,
+    "AfterCallPage": 15,
+    "early_focused_total": 23,
+    "broad_Vue": 2736,
+    "broad_Vue_files": 210,
+    "Chrome_unchanged": 304
+  },
+  "static_validation": {
+    "workflow_blocks_compiled": 81,
+    "workflow_regression_tests": 27,
+    "selected_formatter_parsing": true,
+    "git_diff_check": true
+  },
+  "native_and_Chrome_acceptance": false,
+  "formal_figure_statuses_unchanged": true,
+  "no_shared_CallWorkspace_engine_change": true
+}
