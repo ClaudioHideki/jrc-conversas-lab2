@@ -76,6 +76,11 @@ export async function verifyNativeQualityReadStates(
   };
   const capture = async (mode, surface, message) => {
     await expect(message).toBeVisible();
+    await expect(message).not.toContainText('JRC_CONTACT_CENTER');
+    if (mode === 'absent')
+      await expect(message).toHaveText(
+        'A fonte ainda não disponibiliza análise para esta chamada. Você pode atualizar a consulta.'
+      );
     await message.scrollIntoViewIfNeeded();
     const contrast = await measureLocatorTextContrast(message);
     await info.attach(`quality-${mode}-${surface}-contrast`, {
