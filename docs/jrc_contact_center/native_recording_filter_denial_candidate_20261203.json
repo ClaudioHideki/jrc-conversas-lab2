@@ -23,6 +23,7 @@
     "real_after": "Open same native route with the existing synthetic forbidden unit; require actual recording GET 404, zero unit/queue/customer selectors, zero rows and no retained native names.",
     "new_capture_per_mode": 1,
     "no_fake_HTTP_response_or_permission_mutation": true,
-    "still_not_executed": true
+    "still_not_executed": true,
+    "explicit_recovery": "Use the actual Clear filters button; require fresh native GET 200/total21, first20 rows and exact authorized unit/queue options reloaded; no remaining forbidden unit query."
   }
 }

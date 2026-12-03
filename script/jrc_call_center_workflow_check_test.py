@@ -254,9 +254,10 @@ class CompletionWorkflowTest(unittest.TestCase):
 
 
     def test_requires_actual_server_denial_to_remove_scoped_filter_names(self):
-        guard = "flow['actual_UI_denied_unit_status'] == 404 and flow['actual_UI_filter_names_withdrawn_after_server_denial'] is True"
-        with self.assertRaises(ValueError):
-            validate_completion_gates(self.workflow().replace(guard, 'True'))
+        for guard in ["flow['actual_UI_denied_unit_status'] == 404 and flow['actual_UI_filter_names_withdrawn_after_server_denial'] is True",
+                      "flow['actual_UI_explicit_clear_recovery_status'] == 200 and flow['actual_UI_filter_names_reloaded_after_explicit_clear'] is True"]:
+            with self.subTest(guard=guard), self.assertRaises(ValueError):
+                validate_completion_gates(self.workflow().replace(guard, 'True'))
 
 
 if __name__ == '__main__':

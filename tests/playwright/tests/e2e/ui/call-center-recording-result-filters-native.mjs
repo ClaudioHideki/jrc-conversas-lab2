@@ -172,6 +172,27 @@ export async function verifyNativeRecordingResultFilters(page, info, target) {
     )
   );
   await capture('native-server-denial-withdrawn-filter-names');
+  const recoveryResponse = responseFor({ page: 1 });
+  await page
+    .getByRole('button', { name: 'Limpar filtros', exact: true })
+    .click();
+  const recovered = await recoveryResponse;
+  expect(recovered.status()).toBe(200);
+  expect((await recovered.json()).meta.total).toBe(21);
+  await expect(page.locator('[data-recording-row]')).toHaveCount(20);
+  await expect(page.locator('[data-acw-rule-target]')).toHaveCount(2);
+  await Promise.all(
+    nativeNames.map(name =>
+      expect(
+        page
+          .locator('[data-acw-rule-target] select')
+          .getByRole('option', { name, exact: true })
+      ).toHaveCount(1)
+    )
+  );
+  expect(new URL(page.url()).searchParams.has('recordings_unit_id')).toBe(
+    false
+  );
   fs.writeFileSync(
     `.codex/call-center-native-e2e/${info.project.name}-recording-result-filters.json`,
     JSON.stringify(
@@ -191,6 +212,8 @@ export async function verifyNativeRecordingResultFilters(page, info, target) {
         denied_unit_status: denied.status(),
         actual_UI_denied_unit_status: refused.status(),
         actual_UI_filter_names_withdrawn_after_server_denial: true,
+        actual_UI_explicit_clear_recovery_status: recovered.status(),
+        actual_UI_filter_names_reloaded_after_explicit_clear: true,
         contrast,
         screenshots,
         new_provider_operation: false,

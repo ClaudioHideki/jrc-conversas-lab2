@@ -2719,6 +2719,7 @@ jobs:
               assert flow['real_empty_result']['total'] == 0 and flow['real_empty_result']['duration_seconds'] is None
               assert flow['denied_unit_status'] == 404 and flow['contrast']['ratio'] >= 4.5
               assert flow['actual_UI_denied_unit_status'] == 404 and flow['actual_UI_filter_names_withdrawn_after_server_denial'] is True
+              assert flow['actual_UI_explicit_clear_recovery_status'] == 200 and flow['actual_UI_filter_names_reloaded_after_explicit_clear'] is True
               assert len(flow['screenshots']) == len(set(flow['screenshots'])) == 3
               assert all(Path(image).is_file() for image in flow['screenshots'])
               assert flow['new_provider_operation'] is flow['whole_figure_accepted'] is False
