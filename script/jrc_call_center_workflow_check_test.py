@@ -245,5 +245,13 @@ class CompletionWorkflowTest(unittest.TestCase):
                 validate_completion_gates(self.workflow().replace(token, 'True'))
 
 
+    def test_requires_actual_native_popup_width_tabs_and_mobile_bounds(self):
+        for token in ["0 <= popup['left'] < popup['right'] <= popup['viewport_width'] and popup['horizontal_overflow'] is False",
+                      "960 <= popup['width'] <= 1024 and popup['tab_rows'] == 1",
+                      "popup['viewport_width'] == 390 and popup['width'] <= 390"]:
+            with self.subTest(guard=token), self.assertRaises(ValueError):
+                validate_completion_gates(self.workflow().replace(token, 'True'))
+
+
 if __name__ == '__main__':
     unittest.main()

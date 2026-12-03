@@ -162,7 +162,39 @@ export async function verifyNativeQualityReview(parent, info, target) {
           .locator('[data-recording-selected]')
           .evaluate(element => element.scrollWidth <= element.clientWidth)
       ).toBe(true);
+      const popupLayout = await page
+        .locator('[data-recording-selected]')
+        .evaluate(element => {
+          const box = element.closest('dialog').getBoundingClientRect();
+          const buttons = element.querySelectorAll(
+            '[data-recording-tabs] [role="tab"]'
+          );
+          return {
+            viewport_width: window.innerWidth,
+            width: box.width,
+            left: box.left,
+            right: box.right,
+            horizontal_overflow: element.scrollWidth > element.clientWidth,
+            tab_rows: new Set(
+              Array.from(buttons, button =>
+                Math.round(button.getBoundingClientRect().top)
+              )
+            ).size,
+          };
+        });
+      expect(popupLayout.left).toBeGreaterThanOrEqual(0);
+      expect(popupLayout.right).toBeLessThanOrEqual(popupLayout.viewport_width);
+      expect(popupLayout.horizontal_overflow).toBe(false);
+      if (info.project.name.startsWith('desktop')) {
+        expect(popupLayout.width).toBeGreaterThanOrEqual(960);
+        expect(popupLayout.width).toBeLessThanOrEqual(1024);
+        expect(popupLayout.tab_rows).toBe(1);
+      } else {
+        expect(popupLayout.viewport_width).toBe(390);
+        expect(popupLayout.width).toBeLessThanOrEqual(390);
+      }
       nativeTabReceipt = {
+        popup_layout: popupLayout,
         labels: labels.map(label => label.trim()),
         contrasts,
         real_original_summary_loaded: true,

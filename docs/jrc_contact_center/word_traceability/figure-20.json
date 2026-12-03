@@ -1508,5 +1508,10 @@
     "sha256": "580edfa2e7ac6dc486fd7dc61972a886b827e43f2223a25384ad36c23f83e13d",
     "native_label_preserved_and_identifier_additive": true,
     "native_acceptance": false
+  },
+  "native_popup_word_width_candidate_20261203": {
+    "report": "docs/jrc_contact_center/native_recording_popup_word_width_candidate_20261203.json",
+    "formal_status_preserved": true,
+    "actual_four_mode_layout_accepted": false
   }
 }

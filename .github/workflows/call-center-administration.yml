@@ -2199,6 +2199,12 @@ jobs:
               assert confidence['value'] == 'baixa' and confidence['sentiment_confidence'] is None
               assert confidence['source_reported_low_confidence_visible'] is confidence['no_inferred_threshold_or_action'] is True
               assert confidence['contrast']['ratio'] >= 4.5
+              popup = row['nativeTabReceipt']['popup_layout']
+              assert 0 <= popup['left'] < popup['right'] <= popup['viewport_width'] and popup['horizontal_overflow'] is False
+              if row['project'].startswith('desktop'):
+                  assert 960 <= popup['width'] <= 1024 and popup['tab_rows'] == 1
+              else:
+                  assert popup['viewport_width'] == 390 and popup['width'] <= 390
               recovery = row['native_persistence_failure_recovery']
               assert recovery['actual_POST_status'] == 503 and recovery['error'] == 'quality_review_persistence_failed'
               assert recovery['native_draft_retained_and_no_automatic_retry'] is recovery['explicit_retry_same_request_id'] is True

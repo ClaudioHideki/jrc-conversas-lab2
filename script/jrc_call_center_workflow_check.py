@@ -244,6 +244,9 @@ def validate_completion_gates(text):
                           "confidence['source_reported_low_confidence_visible'] is confidence['no_inferred_threshold_or_action'] is True",
                           "confidence['contrast']['ratio'] >= 4.5",
                           "'RecordingAnalysis.spec.js': 15", "report['numTotalTests'] == report['numPassedTests'] == 528"])
+    require_tokens(text, ["0 <= popup['left'] < popup['right'] <= popup['viewport_width'] and popup['horizontal_overflow'] is False",
+                          "960 <= popup['width'] <= 1024 and popup['tab_rows'] == 1",
+                          "popup['viewport_width'] == 390 and popup['width'] <= 390"])
 
 
 if __name__ == '__main__':

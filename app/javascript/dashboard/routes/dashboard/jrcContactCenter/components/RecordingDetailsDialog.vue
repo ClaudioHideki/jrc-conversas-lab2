@@ -297,7 +297,7 @@ onMounted(() => dialog.value.open());
   <Dialog
     ref="dialog"
     :title="text('DETAILS')"
-    width="xl"
+    width="5xl"
     :show-confirm-button="false"
     :show-cancel-button="false"
     :use-form="false"

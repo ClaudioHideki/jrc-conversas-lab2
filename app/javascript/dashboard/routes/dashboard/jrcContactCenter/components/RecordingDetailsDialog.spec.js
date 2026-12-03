@@ -264,6 +264,7 @@ describe('authorized native recording details popup', () => {
     );
     expect(wrapper.text()).not.toContain(item.recording_reference);
     const identity = wrapper.get('[data-recording-identity]');
+    expect(wrapper.getComponent(Dialog).attributes('width')).toBe('5xl');
     expect(identity.findAll('dt')).toHaveLength(6);
     expect(identity.attributes('data-account-id')).toBe('1');
     expect(identity.attributes('data-recording-id')).toBe(item.id);
