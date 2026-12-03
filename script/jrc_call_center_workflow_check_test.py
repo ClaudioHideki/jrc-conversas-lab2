@@ -486,5 +486,16 @@ class CompletionWorkflowTest(unittest.TestCase):
                 validate_completion_gates(self.workflow().replace(token, 'True'))
 
 
+    def test_requires_existing_recording_library_return_capture_and_all_five_prior_quality_surfaces(self):
+        for token in ["['period', 'page2', 'negative', 'details', 'readonly', 'native-recordings-return']",
+                      "assert len(row['screenshots']) == 6 and set(row['screenshots']) == expected"]:
+            with self.subTest(token=token), self.assertRaises(ValueError):
+                validate_completion_gates(self.workflow().replace(token, 'True'))
+        root = Path(__file__).resolve().parents[1]
+        probe = (root / 'tests/playwright/tests/e2e/ui/call-center-recording-quality-report-native.mjs').read_text(encoding='utf-8')
+        self.assertIn("await capture('native-recordings-return');", probe)
+        self.assertLess(probe.index('await recordingsLink.click();'), probe.index("await capture('native-recordings-return');"))
+
+
 if __name__ == '__main__':
     unittest.main()

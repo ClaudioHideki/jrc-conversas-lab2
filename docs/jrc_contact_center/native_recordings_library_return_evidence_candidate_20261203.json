@@ -1,0 +1,23 @@
+{
+  "parent_sha": "1d996d7195e408ea4fd3acfe14e3a3d26a3b8a96",
+  "active_CI_preserved": 47224229896,
+  "active_CI_source": "285855a58d3949ea637cb250e1427981a9d4d6af",
+  "word_figure": 18,
+  "literal_criteria": [
+    "D2-P0372-C02",
+    "D2-P0377-C01",
+    "D2-P0378-C01"
+  ],
+  "problem": "The review index selected an actual player/detail screenshot for the original existing-library reference. It cannot stand as complete visual evidence of the native list and return navigation.",
+  "source_reviewed": "ca3601fba31252c3fd5a6325e80a4b9f935f1f24",
+  "minimal_change": "Extend the existing real native quality scenario with a full-page PNG after the existing sidebar return and20 actual rows. Preserve all five prior screenshots, scoped queries, actor withdrawal and same route; add no new screen or fake indicators.",
+  "gate": "Exactly six unique stage PNG paths per mode,including all prior five and native-recordings-return; actual source-SHA/project/theme and file signatures remain mandatory.",
+  "light_checks": {
+    "workflow_checker": 56,
+    "Chrome_inventory_checker": 23,
+    "node_syntax": true
+  },
+  "all_308_cases_preserved": true,
+  "new_native_acceptance_pending": true,
+  "whole_figure_or_Part1_accepted": false
+}

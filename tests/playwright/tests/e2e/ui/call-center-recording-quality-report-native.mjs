@@ -303,6 +303,7 @@ export async function verifyNativeRecordingQualityReport(
     await expect(summary).toHaveCount(0);
     await expect(page.locator('[data-recording-row]')).toHaveCount(20);
     expect(new URL(page.url()).searchParams.get('recordings_mode')).toBeNull();
+    await capture('native-recordings-return');
     const previousExports = readWitness().operations.filter(
       row => row.changes.operation === 'export'
     );

@@ -963,5 +963,10 @@
     "relation": "Existing original-analysis and immutable-history model display",
     "native_and_Chrome_acceptance": false,
     "formal_status_preserved": true
+  },
+  "native_library_return_evidence_candidate_20261203": {
+    "reference": "docs/jrc_contact_center/native_recordings_library_return_evidence_candidate_20261203.json",
+    "native_acceptance_pending": true,
+    "formal_statuses_preserved": true
   }
 }

@@ -2987,8 +2987,8 @@ jobs:
               direction = row['native_direction']
               assert direction['language'] == 'pt-BR' and direction['explicit_direction'] == 'ltr' and len(direction['selects']) >= 3
               assert all(select['direction'] == 'ltr' and 'data:image/svg+xml' in select['background_image'] and select['background_x'] != '0%' and select['background_y'] == '50%' for select in direction['selects'])
-              expected = {str(root / (row['project'] + '-recording-quality-report-' + stage + '.png')) for stage in ['period', 'page2', 'negative', 'details', 'readonly']}
-              assert len(row['screenshots']) == 5 and set(row['screenshots']) == expected
+              expected = {str(root / (row['project'] + '-recording-quality-report-' + stage + '.png')) for stage in ['period', 'page2', 'negative', 'details', 'readonly', 'native-recordings-return']}
+              assert len(row['screenshots']) == 6 and set(row['screenshots']) == expected
               for image in expected:
                   assert Path(image).is_file() and Path(image).read_bytes().startswith(b'\x89PNG\r\n\x1a\n')
           captures = list(root.glob('*-audio-capture-native-evidence.json'))

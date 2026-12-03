@@ -1427,3 +1427,6 @@ Protocolo aprovado: numero do chamado Service Desk vinculado. Preparada consulta
 
 
 - [ ] **CC-NATIVE-FIXTURE-DIRECTION-QA-20261203:** Setas dos selects sobrepostas ao texto nas capturas ca3601fb: a fixture portuguesa omitia o dir=ltr fornecido por App.vue, necessario aos seletores ltr/rtl do CSS nativo. Acrescentado somente esse atributo HTML, sem alterar produto ou CSS compartilhado. Mesmo Chrome existente exige direcao e posicionamento computados em tres seletores nativos nos quatro modos;55 checks leves e23 de inventario passaram. Prova visual do proximo SHA ainda pendente. Ver native_fixture_direction_QA_20261203.json.
+
+
+- [ ] **CC-NATIVE-LIBRARY-RETURN-EVIDENCE-20261203:** Figura18: o player preservado nao substitui a evidencia visual da biblioteca principal. O mesmo fluxo real de qualidade registra agora a pagina completa ao retornar pelo menu nativo, com20 linhas reais e modo/filtros conferidos. Preservadas as cinco imagens anteriores e todos308 casos; gate exige os seis estagios nos quatro modos.56 checks leves e23 de inventario passaram; nova captura depende da proxima CI. Ver native_recordings_library_return_evidence_candidate_20261203.json.
