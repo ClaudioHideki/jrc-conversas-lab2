@@ -227,7 +227,8 @@ def validate_completion_gates(text):
                           "row['source_state_restored'] is row['no_queue_or_processing_state_invented'] is True"])
 
     require_tokens(text, ["len(role_layouts) == 4", "geometry['native_keyboard_horizontal_scroll_verified'] is True",
-                          "row['selected_permissions_after_filtered_save'] == ['jrc_contact_center_configure', 'jrc_contact_center_view']"])
+                          "row['selected_permissions_after_filtered_save'] == ['jrc_contact_center_configure', 'jrc_contact_center_view', 'jrc_crm']",
+                          "row['native_CRM_permission'] == {'before': 401, 'explicitly_selected': True, 'after': 200, 'restored': 401}"])
 
     require_tokens(text, ["assert vue['numPassedTests'] == vue['numTotalTests'] == 2744",
                           "assert vue['numFailedTests'] == vue['numPendingTests'] == 0",

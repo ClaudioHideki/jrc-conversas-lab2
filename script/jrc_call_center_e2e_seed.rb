@@ -11,7 +11,7 @@ require_relative 'jrc_call_center_audio_storage_guard'
 JrcContactCenter::SyntheticAudioStorageGuard.call
 
 account = Account.create!(name: 'SYNTHETIC Call Center QA', locale: 'pt_BR')
-account.enable_features!('jrc_contact_center', 'custom_roles', 'audit_logs')
+account.enable_features!('jrc_contact_center', 'custom_roles', 'audit_logs', 'jrc_crm')
 other = Account.create!(name: 'SYNTHETIC denied Account')
 admin = User.new(name: 'SYNTHETIC administrator', email: "cc-admin-#{SecureRandom.hex(6)}@example.test",
                  password: JrcContactCenter::SyntheticPassword.generate, confirmed_at: Time.current)

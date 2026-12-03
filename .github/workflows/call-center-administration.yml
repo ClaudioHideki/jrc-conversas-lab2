@@ -2127,7 +2127,8 @@ jobs:
               assert row['actual_dark_theme'] == row['project'].endswith('dark') and row['native_permission_semantics_preserved'] is True
               geometry = row['geometry']
               assert row['native_search_enter_did_not_submit'] is row['native_search_no_results_and_clear_verified'] is True
-              assert row['selected_permissions_after_filtered_save'] == ['jrc_contact_center_configure', 'jrc_contact_center_view']
+              assert row['selected_permissions_after_filtered_save'] == ['jrc_contact_center_configure', 'jrc_contact_center_view', 'jrc_crm']
+              assert row['native_CRM_permission'] == {'before': 401, 'explicitly_selected': True, 'after': 200, 'restored': 401}
               assert row['original_role_restored_status'] == 200
               assert geometry['header_count'] == 10 and geometry['native_keyboard_horizontal_scroll_verified'] is True
               assert geometry['horizontal_overflow'] == geometry['vertical_overflow'] == 'auto'

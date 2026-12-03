@@ -13,8 +13,21 @@
   "new_Vue_cases": 3,
   "expected_targeted_Vue_total": 29,
   "expected_broad_Vue_total": 2744,
-  "light_workflow_checker_tests": 32,
+  "light_workflow_checker_tests": 33,
   "native_and_visual_acceptance": false,
   "formal_554_statuses_changed": false,
-  "not_part_of_active_CI_47052603152": true
+  "not_part_of_active_CI_47052603152": true,
+  "prepared_native_Chrome_extension": {
+    "same_existing_case_four_modes": true,
+    "new_cases": 0,
+    "synthetic_seed_only": "Enable jrc_crm on the owned QA account without assigning any CRM right. No other fixture changes.",
+    "criteria": [
+      "Viewer CRM API denied before explicit grant (401)",
+      "Actual native checkbox explicitly selected, reviewed save persists exactly CRM plus preexisting CC rights",
+      "Fresh authenticated viewer CRM API allowed (200)",
+      "Restore original role; new viewer CRM query denied again (401)",
+      "Four mode receipts must contain exact statuses; all existing theme/contrast/geometry/search/revision checks retained"
+    ],
+    "executed": false
+  }
 }

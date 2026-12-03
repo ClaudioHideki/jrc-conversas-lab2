@@ -2048,6 +2048,9 @@ test('native permission popup reuses the role editor and persists only explicitl
   });
   expect(before.status()).toBe(200);
   const original = await before.json();
+  const crmUrl = `http://127.0.0.1:5387/api/v1/accounts/${session.account_id}/crm/leads`;
+  const crmBefore = await page.request.get(crmUrl, { headers: session.viewer });
+  expect(crmBefore.status()).toBe(401);
   await page.goto(`${base}/permissions`);
   await page
     .getByRole('combobox', { name: 'Perfil nativo', exact: true })
@@ -2067,6 +2070,14 @@ test('native permission popup reuses the role editor and persists only explicitl
     .getByLabel('Descrição', { exact: true })
     .fill('SYNTHETIC explicitly reviewed permissions');
   await expect(dialog.locator('[data-role-category]')).toHaveCount(4);
+  const crmGrant = dialog.locator(
+    '[data-role-module="crm"] [data-role-action="other"] #jrc_crm'
+  );
+  await expect(crmGrant).not.toBeChecked();
+  await crmGrant.check();
+  await expect(
+    dialog.locator('[data-role-module="crm"] input[type="checkbox"]')
+  ).toHaveCount(1);
   await dialog.locator('[data-role-category="additional"]').click();
   await dialog.locator('#jrc_contact_center_configure').check();
   await expect(dialog.locator('#jrc_contact_center_publish')).not.toBeChecked();
@@ -2222,12 +2233,17 @@ test('native permission popup reuses the role editor and persists only explicitl
   expect(persistedPermissions).toEqual([
     'jrc_contact_center_configure',
     'jrc_contact_center_view',
+    'jrc_crm',
   ]);
+  const crmAfter = await page.request.get(crmUrl, { headers: session.viewer });
+  expect(crmAfter.status()).toBe(200);
   const restored = await page.request.patch(roleUrl, {
     headers: session.administrator,
     data: { custom_role: { permissions: original.permissions } },
   });
   expect(restored.status()).toBe(200);
+  const crmRestored = await page.request.get(crmUrl, { headers: session.viewer });
+  expect(crmRestored.status()).toBe(401);
   fs.writeFileSync(
     `.codex/call-center-native-e2e/${info.project.name}-role-matrix-layout.json`,
     JSON.stringify({
@@ -2237,6 +2253,12 @@ test('native permission popup reuses the role editor and persists only explicitl
       actual_dark_theme: await page.evaluate(() => document.documentElement.classList.contains('dark')),
       geometry: matrixLayout,
       native_permission_semantics_preserved: true,
+      native_CRM_permission: {
+        before: crmBefore.status(),
+        explicitly_selected: true,
+        after: crmAfter.status(),
+        restored: crmRestored.status(),
+      },
       native_search_enter_did_not_submit: true,
       native_search_no_results_and_clear_verified: true,
       selected_permissions_after_filtered_save: persistedPermissions,
