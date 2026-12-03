@@ -1626,5 +1626,13 @@
     "native_and_four_mode_Chrome_accepted": false,
     "existing_native_plan_before_history": true,
     "formal_statuses_preserved": true
+  },
+  "native_relationship_request_correlation_candidate_20261203": {
+    "report": "docs/jrc_contact_center/native_relationship_request_correlation_candidate_20261203.json",
+    "literal_requirement": "D2-P0417-C02",
+    "forward_only_native_audit_metadata": true,
+    "old_missing_correlations_preserved": true,
+    "native_and_four_mode_Chrome_accepted": false,
+    "formal_status_preserved": true
   }
 }

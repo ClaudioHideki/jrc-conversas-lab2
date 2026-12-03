@@ -191,6 +191,34 @@ export async function verifyNativeRecordingRelationship(parent, info, target) {
       dialog.locator('[data-recording-relationship-receipt]')
     ).toContainText(receipt.activity_id);
     expect(posts).toHaveLength(1);
+    const timelineResponse = await page.request.get(
+      `${origin}/api/v1/accounts/${account}/jrc_contact_center/recordings/${record.id}/action_timeline?source=relationship`,
+      { headers: target.operator }
+    );
+    expect(timelineResponse.status()).toBe(200);
+    const timeline = await timelineResponse.json();
+    expect(timeline).toMatchObject({
+      account_id: account,
+      recording_id: record.id,
+      call_session_id: receipt.call_session_id,
+      call_id: record.call_id,
+      source: 'relationship',
+    });
+    const creationEvents = timeline.items.filter(
+      row =>
+        row.native_event === 'relationship_updated.control_desk_activity_created' &&
+        row.target?.kind === 'crm_activity' &&
+        row.target.id === receipt.activity_id
+    );
+    expect(creationEvents).toHaveLength(1);
+    expect(creationEvents[0].correlation_id).toBe(posts[0].request_id);
+    const nativeCreationCorrelation = {
+      status: timelineResponse.status(),
+      event_id: creationEvents[0].id,
+      activity_id: receipt.activity_id,
+      submitted_request_id: posts[0].request_id,
+      reported_request_id: creationEvents[0].correlation_id,
+    };
     const after = witness();
     expect(after.activity_count).toBe(1);
     expect(after.activities[0]).toMatchObject({
@@ -300,6 +328,7 @@ export async function verifyNativeRecordingRelationship(parent, info, target) {
           actual_dark_theme: dark,
           source,
           receipt,
+          nativeCreationCorrelation,
           explicit_portfolio_selection: true,
           native_form_reused: true,
           native_pagination_verified: false,

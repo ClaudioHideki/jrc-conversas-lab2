@@ -457,5 +457,13 @@ class CompletionWorkflowTest(unittest.TestCase):
                 validate_completion_gates(self.workflow().replace(token, 'True'))
 
 
+    def test_requires_four_native_relationship_creation_correlations_and_unchanged_single_activity(self):
+        for token in ["len(relationship_flows) == 4",
+                      "correlation['reported_request_id'] == correlation['submitted_request_id']",
+                      "row['native_after']['activity_count'] == 1 and row['errors'] == row['prohibited'] == []"]:
+            with self.subTest(token=token), self.assertRaises(ValueError):
+                validate_completion_gates(self.workflow().replace(token, 'True'))
+
+
 if __name__ == '__main__':
     unittest.main()

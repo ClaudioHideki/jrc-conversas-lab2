@@ -543,7 +543,7 @@ jobs:
               'spec/requests/api/v1/accounts/jrc_contact_center/team_queue_links_spec.rb': 11,
               'spec/requests/api/v1/accounts/jrc_contact_center/recording_action_timelines_spec.rb': 9,
               'spec/requests/api/v1/accounts/jrc_contact_center/recording_action_timeline_tickets_spec.rb': 1,
-              'spec/requests/api/v1/accounts/jrc_contact_center/recording_action_timeline_relationship_spec.rb': 1,
+              'spec/requests/api/v1/accounts/jrc_contact_center/recording_action_timeline_relationship_spec.rb': 3,
               'spec/services/jrc_voice_quality/transcription_timing_spec.rb': 20,
               'spec/services/jrc_voice_quality/openai_client_spec.rb': 13,
               'spec/services/jrc_voice_quality/processor_spec.rb': 6,
@@ -2863,7 +2863,7 @@ jobs:
           PY
 
           python3 -B - <<'PY'
-          import hashlib, json, os
+          import hashlib, json, os, re
           from pathlib import Path
           modes = {'desktop-light', 'desktop-dark', 'mobile-light', 'mobile-dark'}
           root = Path('.codex/call-center-native-e2e')
@@ -2918,6 +2918,17 @@ jobs:
               assert len(row['screenshots']) == len(set(row['screenshots'])) == 5
               assert all(Path(name).is_file() and Path(name).read_bytes().startswith(b'\x89PNG\r\n\x1a\n') for name in row['screenshots'])
               assert row['no_external_homologation'] is True and row['whole_Part1_accepted'] is False
+          relationship_flows = [json.loads(path.read_text()) for path in root.glob('*-recording-relationship.json')]
+          assert len(relationship_flows) == 4 and {row['project'] for row in relationship_flows} == modes
+          for row in relationship_flows:
+              assert row['sha'] == os.environ['GITHUB_SHA'] and row['synthetic'] is True
+              assert row['actual_dark_theme'] == row['project'].endswith('dark')
+              correlation = row['nativeCreationCorrelation']
+              assert correlation['status'] == 200 and correlation['activity_id'] == row['receipt']['activity_id']
+              assert correlation['reported_request_id'] == correlation['submitted_request_id']
+              assert re.fullmatch(r'[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}', correlation['reported_request_id'])
+              assert row['persisted_and_reloaded_native_activity'] is row['native_activity_profile_withdrawal_cleared'] is True
+              assert row['native_after']['activity_count'] == 1 and row['errors'] == row['prohibited'] == []
           read_states = [json.loads(path.read_text()) for path in root.glob('*-quality-read-states.json')]
           assert len(read_states) == 4 and {row['project'] for row in read_states} == modes
           for row in read_states:

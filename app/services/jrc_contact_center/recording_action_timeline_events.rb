@@ -144,8 +144,26 @@ class JrcContactCenter::RecordingActionTimelineEvents
       kind = row.resource_type == 'JrcRelationship::Action' ? 'relationship_action' : 'crm_activity'
       target = { kind: kind, id: record.id.to_s }
       author = actor(row.actor_id, kind: row.actor_type == 'User' ? 'user' : 'unknown')
-      event(row, 'relationship', 'relationship_event', relationship_event(row), actor: author, correlation: nil).merge(@target.call(target))
+      data = event(row, 'relationship', 'relationship_event', relationship_event(row),
+                   actor: author, correlation: relationship_correlation(row))
+      data.merge(@target.call(target))
     end
+  end
+
+  def relationship_correlation(row)
+    return nil unless %w[control_desk_activity_created control_desk_activity_reused].include?(row.metadata&.fetch('action', nil))
+
+    return nil unless relationship_origin?(row.to_value)
+
+    key = row.to_value['control_desk_request_id']
+    key if key.is_a?(String) && key.match?(/\A[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\z/)
+  end
+
+  def relationship_origin?(origin)
+    return false unless origin.is_a?(Hash)
+
+    expected = { 'schema_version' => 1, 'account_id' => @account.id, 'recording_id' => @record.id, 'call_session_id' => @call.id }
+    expected.all? { |key, value| origin[key] == value }
   end
 
   def relationship_event(row)

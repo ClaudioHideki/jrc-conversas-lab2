@@ -31,7 +31,8 @@ class JrcContactCenter::RecordingRelationshipWrite
       verify_origin_revision!(origin, input.fetch(:origin_revision))
       key = "control-desk-recording:#{@member.id}:#{input.fetch(:request_id)}"
       activity, replayed = persist(context, assignment, input, origin, key)
-      context.audit!(activity, after: origin, action: replayed ? 'control_desk_activity_reused' : 'control_desk_activity_created')
+      audit_origin = origin.merge('control_desk_request_id' => input.fetch(:request_id))
+      context.audit!(activity, after: audit_origin, action: replayed ? 'control_desk_activity_reused' : 'control_desk_activity_created')
       { recording_id: record.id.to_s, call_session_id: call.id.to_s, activity_id: activity.id.to_s,
         assignment_id: assignment.id.to_s, replayed: replayed, target: readable_target(activity) }
     end

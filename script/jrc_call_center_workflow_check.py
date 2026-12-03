@@ -55,7 +55,7 @@ COMPLETION_NATIVE = {
     'spec/requests/api/v1/accounts/jrc_contact_center/team_queue_links_spec.rb': 11,
     'spec/requests/api/v1/accounts/jrc_contact_center/recording_action_timelines_spec.rb': 9,
     'spec/requests/api/v1/accounts/jrc_contact_center/recording_action_timeline_tickets_spec.rb': 1,
-    'spec/requests/api/v1/accounts/jrc_contact_center/recording_action_timeline_relationship_spec.rb': 1,
+    'spec/requests/api/v1/accounts/jrc_contact_center/recording_action_timeline_relationship_spec.rb': 3,
     'spec/services/jrc_voice_quality/transcription_timing_spec.rb': 20,
     'spec/services/jrc_voice_quality/openai_client_spec.rb': 13,
     'spec/services/jrc_voice_quality/processor_spec.rb': 6,
@@ -294,6 +294,9 @@ def validate_completion_gates(text):
     require_tokens(text, ["source_matrix_path = Path('docs/jrc_contact_center/stages_0_2_review_20261116.json')",
                           "matrix = json.loads(source_matrix_path.read_text())",
                           "'source_matrix_sha256': hashlib.sha256(source_matrix_path.read_bytes()).hexdigest()"])
+    require_tokens(text, ["len(relationship_flows) == 4",
+                          "correlation['reported_request_id'] == correlation['submitted_request_id']",
+                          "row['native_after']['activity_count'] == 1 and row['errors'] == row['prohibited'] == []"])
     require_command(workflow_step(text, 'recording_protocol_preflight'), ['bundle', 'exec', 'rspec',
                             'spec/requests/api/v1/accounts/jrc_contact_center/recording_ticket_filter_spec.rb',
                             '--format', 'progress', '--format', 'json', '--out', '/tmp/call-center-recording-protocol-preflight.json'])

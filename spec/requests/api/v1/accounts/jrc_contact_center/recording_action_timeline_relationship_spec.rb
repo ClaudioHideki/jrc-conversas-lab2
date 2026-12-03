@@ -8,7 +8,7 @@ RSpec.describe 'Recording timeline native Relationship audit', :pabx do
   let(:path) { "/api/v1/accounts/#{account.id}/jrc_contact_center/recordings/#{record.id}/action_timeline" }
   let(:headers) { actor.create_new_auth_token }
 
-  it 'reads the existing action/activity events and live native deadlines, retaining missing native correlation as missing' do
+  it 'reads actual activity request correlation and live native deadlines, retaining other missing native correlation as missing' do
     result = JrcContactCenter::RecordingRelationshipWrite.new(account: account, member: member).call(record.id, relationship_input)
     activity = account.jrc_crm_activities.find(result.fetch(:activity_id))
     before = JrcCrm::AuditEvent.where(account: account).count
@@ -16,7 +16,10 @@ RSpec.describe 'Recording timeline native Relationship audit', :pabx do
     get path, headers: headers, params: { source: 'relationship' }
     items = response.parsed_body.fetch('items')
     expect([response.status, items.empty?]).to eq([200, false])
-    expect(items).to all(include('event_type' => 'relationship_event', 'correlation_id' => nil))
+    expect(items).to all(include('event_type' => 'relationship_event'))
+    created = items.select { |item| item['native_event'] == 'relationship_updated.control_desk_activity_created' }
+    expect(created.map { |item| item['correlation_id'] }).to eq([relationship_key])
+    expect(items - created).to all(include('correlation_id' => nil))
     activity_events = items.select { |item| item.dig('target', 'kind') == 'crm_activity' }
     ids = activity_events.map { |item| item.dig('target', 'id') }.uniq
     deadlines = activity_events.map { |item| item.dig('current', 'due_at') }.uniq
@@ -27,4 +30,44 @@ RSpec.describe 'Recording timeline native Relationship audit', :pabx do
     get path, headers: headers, params: { source: 'relationship' }
     expect([response.status, response.parsed_body.key?('items')]).to eq([401, false])
   end
+  it 'keeps legacy audit correlation absent even when the current activity has a native request identity' do
+    result = JrcContactCenter::RecordingRelationshipWrite.new(account: account, member: member).call(record.id, relationship_input)
+    activity = account.jrc_crm_activities.find(result.fetch(:activity_id))
+    events = JrcCrm::AuditEvent.where(account: account, resource_type: activity.class.name, resource_id: activity.id)
+    source = events.find_by!("metadata ->> 'action' = ?", 'control_desk_activity_created')
+    legacy = JrcCustomers::Audit.record!(
+      account: account, actor: actor, resource: activity, event_type: 'relationship_updated',
+      metadata: { action: 'control_desk_activity_created' }, to_value: source.to_value.except('control_desk_request_id')
+    )
+    before = JrcCrm::AuditEvent.where(account: account).count
+    get path, headers: headers, params: { source: 'relationship' }
+    expect(response.status).to eq(200)
+    legacy_item = response.parsed_body.fetch('items').find { |item| item['id'] == "relationship:#{legacy.id}" }
+    expect(legacy_item).to include('correlation_id' => nil)
+    expect(JrcCrm::AuditEvent.where(account: account).count).to eq(before)
+    expect(source.reload.to_value.fetch('control_desk_request_id')).to eq(relationship_key)
+  end
+
+  it 'does not emit a request identity from another recording, call, account, schema or malformed audit value' do
+    result = JrcContactCenter::RecordingRelationshipWrite.new(account: account, member: member).call(record.id, relationship_input)
+    activity = account.jrc_crm_activities.find(result.fetch(:activity_id))
+    events = JrcCrm::AuditEvent.where(account: account, resource_type: activity.class.name, resource_id: activity.id)
+    source = events.find_by!("metadata ->> 'action' = ?", 'control_desk_activity_created')
+    overrides = [{ 'recording_id' => record.id + 1 }, { 'call_session_id' => source_call.id + 1 }, { 'account_id' => account.id + 1 },
+                 { 'schema_version' => 0 }, { 'control_desk_request_id' => 'PRIVATE-untrusted-non-UUID' }]
+    hidden = overrides.map do |change|
+      JrcCustomers::Audit.record!(
+        account: account, actor: actor, resource: activity, event_type: 'relationship_updated',
+        metadata: { action: 'control_desk_activity_created' }, to_value: source.to_value.merge(change)
+      )
+    end
+    get path, headers: headers, params: { source: 'relationship' }
+    expect(response.status).to eq(200)
+    hidden_ids = hidden.map { |row| "relationship:#{row.id}" }
+    items = response.parsed_body.fetch('items').select { |item| hidden_ids.include?(item['id']) }
+    expect(items.length).to eq(overrides.length)
+    expect(items).to all(include('correlation_id' => nil))
+    expect(response.body).not_to include('PRIVATE-untrusted-non-UUID', 'control_desk_request_id', 'to_value')
+  end
+
 end
