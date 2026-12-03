@@ -299,6 +299,13 @@ const duration = value =>
         :account-id="accountId"
         :disabled="loading"
       />
+      <RecordingCustomerFilter
+        v-if="capabilities.recordings_view === true"
+        v-model="filters.customer_company_id"
+        kind="company"
+        :account-id="accountId"
+        :disabled="loading"
+      />
       <div v-if="capabilities.recordings_view === true" class="min-w-0 text-sm">
         {{ copy('UNIT') }}
         <AcwRuleTarget

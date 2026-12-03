@@ -57,3 +57,7 @@ O modelo configurado na conta permanece o mesmo. Para `whisper-1`, a requisiçã
 ## Evidências
 
 Ver [relatório da candidata](../jrc_contact_center/control_desk_completion_candidate_20261130.md) e [recibo estruturado](../jrc_contact_center/control_desk_completion_candidate_20261130.json). A matriz das 23 figuras recebe referências à candidata sem promover estados de aceite por contagem de testes.
+
+## Filtro Empresa confirmado em 03/12/2026
+
+O usuário confirmou empresa do cliente no Cadastro Mestre. Reutilizar o CompanyPicker e os escopos nativos de DirectoryPolicy, CorporateCoverage e ContactDirectory. A interface identifica o cadastro atual; a seleção restringe chamadas com contact_id explícito cujo contato pertence atualmente à empresa. O snapshot company_id da chamada permanece intacto. Empresa emissora da unidade e coincidência de telefone não constituem esse vínculo. Listagem, indicadores e CSV passam pelo mesmo RecordedCalls.filtered, sem novos grants, cadastro paralelo ou migration. A candidata exige homologação nativa antes de promover requisitos da matriz.

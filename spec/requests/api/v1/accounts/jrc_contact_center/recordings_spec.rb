@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require 'rails_helper'
+require 'csv'
 
 # Real authenticated HTTP/PostgreSQL scopes. Only the existing provider byte boundary is substituted.
 RSpec.describe 'Control Desk recordings through both native scoped domains', :pabx, type: :request do
@@ -565,7 +566,96 @@ RSpec.describe 'Control Desk recordings through both native scoped domains', :pa
         expect(response).to have_http_status(:unprocessable_entity)
         expect(response.parsed_body.fetch('error')).to eq('invalid_recording_filter')
         expect(response.parsed_body).not_to have_key('items')
+        get path, headers: headers, params: { customer_company_id: value }
+        expect(response).to have_http_status(:unprocessable_entity)
+        expect(response.parsed_body.fetch('error')).to eq('invalid_recording_filter')
+        expect(response.parsed_body).not_to have_key('items')
       end
+    end
+  end
+
+  context 'with the approved current Cadastro Mestre client company filter' do
+    before do
+      account.enable_features!('jrc_customer_master')
+      role.update!(permissions: rights + ['contact_manage'])
+      client_company = account.master_companies.create!(name: 'SYNTHETIC client company', relationship_type: 'customer')
+      contact = create(:contact, account: account, master_company: client_company)
+      source_call.update!(contact: contact, company: company)
+    end
+
+    it 'uses the client company rather than the issuer and preserves call history' do
+      client_company = source_call.contact.master_company
+      get path, headers: headers, params: { customer_company_id: client_company.id.to_s }
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body.fetch('items').pluck('id')).to eq([record.id.to_s])
+      get path, headers: headers, params: { customer_company_id: company.id.to_s }
+      expect(response.parsed_body.fetch('items')).to be_empty
+      expect(source_call.reload.company_id).to eq(company.id)
+    end
+
+    it 'uses the same explicit client company in listing quality denominator and CSV metadata export' do
+      client_company = source_call.contact.master_company
+      allow(JrcVoiceQuality::AnalysisMetricReader).to receive(:new).and_return(
+        instance_double(JrcVoiceQuality::AnalysisMetricReader, call: {})
+      )
+      role.update!(permissions: role.permissions + ['jrc_contact_center_reports'])
+      get path, headers: headers, params: { customer_company_id: client_company.id.to_s }
+      expect(response.parsed_body.fetch('items').pluck('id')).to eq([record.id.to_s])
+      get "#{path}/quality_report", headers: headers, params: { customer_company_id: client_company.id.to_s }
+      expect(response.parsed_body.fetch('quality_summary')).to include('universe' => 1, 'analyzed' => 0)
+      get "/api/v1/accounts/#{account.id}/jrc_contact_center/reports/recordings/export", headers: headers,
+          params: { customer_company_id: client_company.id.to_s }
+      expect(response).to have_http_status(:ok)
+      expect(CSV.parse(response.body).drop(1).map(&:first)).to eq([record.id.to_s])
+      expect(response.headers.fetch('X-Content-SHA256')).to eq(Digest::SHA256.hexdigest(response.body))
+    end
+
+    it 'uses the current native client membership without rewriting the call snapshot' do
+      client_company = source_call.contact.master_company
+      source_call.contact.update!(master_company: company)
+      get path, headers: headers, params: { customer_company_id: client_company.id.to_s }
+      expect(response.parsed_body.fetch('items')).to be_empty
+      get path, headers: headers, params: { customer_company_id: company.id.to_s }
+      expect(response.parsed_body.fetch('items').pluck('id')).to eq([record.id.to_s])
+      expect(source_call.reload.company_id).to eq(company.id)
+    end
+
+    it 'does not infer company membership from an issuer snapshot or a matching phone number' do
+      client_company = source_call.contact.master_company
+      source_call.contact.update!(phone_number: "+#{record.caller}")
+      source_call.update!(contact: nil, company: client_company)
+      get path, headers: headers, params: { customer_company_id: client_company.id.to_s }
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body.dig('meta', 'total')).to eq(0)
+      expect(source_call.reload.contact_id).to be_nil
+    end
+
+    it 'preserves personal call visibility when the client company is visible' do
+      source_call.legs.sole.update!(account_user_id: nil)
+      get path, headers: headers, params: { customer_company_id: client_company.id.to_s }
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body.fetch('items')).to be_empty
+    end
+
+    it 'rejects foreign and uncovered native companies without returning recording metadata' do
+      foreign = create(:account).master_companies.create!(name: 'SYNTHETIC foreign', relationship_type: 'customer')
+      hidden = account.master_companies.create!(name: 'SYNTHETIC uncovered issuer', relationship_type: 'internal')
+      [foreign, hidden].each do |target|
+        get path, headers: headers, params: { customer_company_id: target.id.to_s }
+        expect(response).to have_http_status(:not_found)
+        expect(response.body).not_to include(record.external_unique_id, target.name)
+      end
+    end
+
+    it 'requires native directory access only for an explicitly requested client-company filter' do
+      client_company = source_call.contact.master_company
+      role.update!(permissions: rights)
+      get path, headers: headers, params: { customer_company_id: client_company.id.to_s }
+      expect(response).to have_http_status(:unauthorized)
+      expect(response.parsed_body).not_to have_key('items')
+      get path, headers: headers
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body.fetch('items').pluck('id')).to eq([record.id.to_s])
     end
   end
 end

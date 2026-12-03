@@ -14,6 +14,12 @@ const render = async (props = {}) => {
     props: { accountId: '1', modelValue: '33', ...props },
     global: {
       stubs: {
+        CompanyPicker: {
+          name: 'CompanyPicker',
+          props: ['modelValue', 'disabled'],
+          emits: ['update:modelValue'],
+          template: '<div data-native-company-picker />',
+        },
         ContactPicker: {
           name: 'ContactPicker',
           props: ['modelValue', 'disabled'],
@@ -54,6 +60,19 @@ it('emits an explicit selected customer and an explicit clear for the existing a
   picker.vm.$emit('update:modelValue', 44);
   picker.vm.$emit('update:modelValue', null);
   expect(wrapper.emitted('update:modelValue')).toEqual([['44'], ['']]);
+  await wrapper.setProps({ kind: 'company' });
+  await flushPromises();
+  const company = wrapper.getComponent({ name: 'CompanyPicker' });
+  expect(wrapper.findComponent({ name: 'ContactPicker' }).exists()).toBe(false);
+  expect(wrapper.get('legend').text()).toBe(
+    'JRC_CONTACT_CENTER.RECORDINGS.CUSTOMER_COMPANY'
+  );
+  company.vm.$emit('update:modelValue', 55);
+  company.vm.$emit('update:modelValue', null);
+  expect(wrapper.emitted('update:modelValue').slice(-2)).toEqual([
+    ['55'],
+    [''],
+  ]);
 });
 
 it('does not open the picker without current native directory access', async () => {
@@ -69,13 +88,14 @@ it('does not borrow an authorized directory from a different account', async () 
 });
 
 it('unmounts former private lookup state when access is withdrawn without clearing the active server filter', async () => {
-  await render();
-  const picker = wrapper.getComponent({ name: 'ContactPicker' });
+  await render({ kind: 'company' });
+  const picker = wrapper.getComponent({ name: 'CompanyPicker' });
   mocks.master.canAccess.value = false;
   await flushPromises();
   expect(wrapper.findComponent({ name: 'ContactPicker' }).exists()).toBe(false);
   picker.vm.$emit('update:modelValue', 44);
   expect(wrapper.emitted('update:modelValue')).toBeUndefined();
+  expect(wrapper.findComponent({ name: 'CompanyPicker' }).exists()).toBe(false);
   expect(wrapper.props('modelValue')).toBe('33');
 });
 

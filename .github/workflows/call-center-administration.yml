@@ -422,7 +422,7 @@ jobs:
           bundle exec rubocop app/controllers/api/v1/accounts/jrc_contact_center/recording_tasks_controller.rb app/models/jrc_contact_center/recording_task_link.rb app/services/jrc_contact_center/recording_task_input.rb app/services/jrc_contact_center/recording_task_list.rb app/services/jrc_contact_center/recording_task_scope.rb app/services/jrc_contact_center/recording_task_write.rb config/initializers/contact_center_recording_task_privacy.rb config/routes/jrc_contact_center.rb db/migrate/20261127003000_create_contact_center_recording_task_links.rb lib/jrc_contact_center/recording_task_schema_receipt.rb script/jrc_call_center_recording_task_seed.rb script/jrc_call_center_recording_task_upgrade.rb script/jrc_call_center_recordings_seed.rb spec/models/jrc_contact_center/recording_task_link_spec.rb spec/requests/api/v1/accounts/jrc_contact_center/recording_task_concurrency_spec.rb spec/requests/api/v1/accounts/jrc_contact_center/recording_tasks_spec.rb spec/services/jrc_contact_center/create_contact_center_recording_task_links_spec.rb spec/services/jrc_contact_center/recording_task_write_spec.rb spec/services/jrc_contact_center/synthetic_recording_task_upgrade_spec.rb spec/support/contact_center_recording_tasks.rb --format json --out /tmp/call-center-recording-task-lint.json
       - name: Focused native recording source lint before legacy overlap
         run: |
-          bundle exec rubocop app/controllers/api/v1/accounts/jrc_contact_center/recordings_controller.rb app/services/jrc_contact_center/recorded_calls.rb spec/requests/api/v1/accounts/jrc_contact_center/recordings_spec.rb script/jrc_call_center_recordings_seed.rb script/jrc_call_center_recordings_evidence.rb spec/integration/jrc_contact_center/owned_recording_media.rb spec/services/jrc_contact_center/synthetic_recordings_seed_scope_spec.rb spec/integration/jrc_contact_center/owned_recording_reproduction_failure.rb script/jrc_call_center_recording_reproduction_failure.rb app/services/jrc_contact_center/recording_audit.rb app/services/jrc_contact_center/configuration_audit_scope.rb script/jrc_call_center_pause_seed.rb spec/integration/jrc_contact_center/recording_fixture_commit_spec.rb --format json --out /tmp/call-center-recordings-lint.json
+          bundle exec rubocop app/services/jrc_contact_center/recording_company_filter.rb app/controllers/api/v1/accounts/jrc_contact_center/recordings_controller.rb app/services/jrc_contact_center/recorded_calls.rb spec/requests/api/v1/accounts/jrc_contact_center/recordings_spec.rb script/jrc_call_center_recordings_seed.rb script/jrc_call_center_recordings_evidence.rb spec/integration/jrc_contact_center/owned_recording_media.rb spec/services/jrc_contact_center/synthetic_recordings_seed_scope_spec.rb spec/integration/jrc_contact_center/owned_recording_reproduction_failure.rb script/jrc_call_center_recording_reproduction_failure.rb app/services/jrc_contact_center/recording_audit.rb app/services/jrc_contact_center/configuration_audit_scope.rb script/jrc_call_center_pause_seed.rb spec/integration/jrc_contact_center/recording_fixture_commit_spec.rb --format json --out /tmp/call-center-recordings-lint.json
       - name: Focused lint of new private ending version sources
         id: ending_version_lint
         run: |
@@ -802,12 +802,12 @@ jobs:
           import json
           from pathlib import Path
           report = json.loads(Path('/tmp/call-center-recordings-preflight.json').read_text())
-          assert report['summary']['example_count'] == len(report['examples']) == 59
+          assert report['summary']['example_count'] == len(report['examples']) == 66
           assert all(type(report['summary'][key]) is int and report['summary'][key] == 0 for key in ['failure_count', 'pending_count', 'errors_outside_of_examples_count'])
-          assert len({row['id'] for row in report['examples']}) == 59
+          assert len({row['id'] for row in report['examples']}) == 66
           from collections import Counter
           assert all(row['status'] == 'passed' for row in report['examples'])
-          assert Counter(row['file_path'].removeprefix('./') for row in report['examples']) == {'spec/requests/api/v1/accounts/jrc_contact_center/recordings_spec.rb': 53, 'spec/services/jrc_contact_center/synthetic_recordings_seed_scope_spec.rb': 3, 'spec/integration/jrc_contact_center/recording_fixture_commit_spec.rb': 3}
+          assert Counter(row['file_path'].removeprefix('./') for row in report['examples']) == {'spec/requests/api/v1/accounts/jrc_contact_center/recordings_spec.rb': 60, 'spec/services/jrc_contact_center/synthetic_recordings_seed_scope_spec.rb': 3, 'spec/integration/jrc_contact_center/recording_fixture_commit_spec.rb': 3}
           PY
           POSTGRES_DATABASE=jrc_sd_bc_portal_concurrency_20261025_test JRC_CC_COMMITTED_RECORDING_FIXTURE=false bundle exec rails runner 'config = ApplicationRecord.connection_db_config; actual = ApplicationRecord.connection.current_database; owned = Rails.env.test? && ENV["GITHUB_ACTIONS"] == "true" && ENV["RUNNER_ENVIRONMENT"] == "github-hosted" && config.configuration_hash[:host] == "127.0.0.1" && actual == "jrc_sd_bc_portal_concurrency_20261025_test"; raise "Owned shared database required" unless owned; raise "Committed fixtures polluted native role regressions" unless CustomRole.count.zero?; File.write("/tmp/call-center-recording-fixture-isolation.json", JSON.generate({sha: ENV.fetch("GITHUB_SHA"), synthetic: true, native_main_database: actual, preserved_custom_role_count: 0, no_cleanup_or_permission_change: true}))'
 
@@ -2782,6 +2782,8 @@ jobs:
               assert flow['ticket_id'] == str(source['native_after']['tickets'][0]['id'])
               assert flow['protocol'] == '#' + flow['ticket_id'] and flow['native_protocol_semantics'] == 'linked_Service_Desk_Ticket_number'
               assert flow['native_filtered_ids'] == [flow['recording_id']] and flow['native_quality_universe'] == 1
+              assert flow['current_Cadastro_Mestre_company_id'].isdigit() and flow['actual_native_company_picker_used'] is True
+              assert flow['company_filter_persisted_after_reload_and_explicitly_cleared'] is True
               assert flow['actual_UI_reload_and_query_preserved'] is True and flow['explicit_clear_restored_native_universe'] == 21
               assert flow['independent_Service_Desk_denial_status'] == 401 and flow['reports_permission_not_granted'] is True
               assert flow['actual_UI_denial_status'] == 401 and flow['explicit_denied_filter_recovery_total'] == 21

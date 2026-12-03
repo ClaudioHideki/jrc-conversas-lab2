@@ -267,6 +267,8 @@ def validate_completion_gates(text):
                           "flow['native_filtered_ids'] == [flow['recording_id']] and flow['native_quality_universe'] == 1",
                           "flow['independent_Service_Desk_denial_status'] == 401 and flow['reports_permission_not_granted'] is True",
                       "flow['actual_UI_denial_status'] == 401 and flow['explicit_denied_filter_recovery_total'] == 21"])
+    require_tokens(text, ["flow['current_Cadastro_Mestre_company_id'].isdigit() and flow['actual_native_company_picker_used'] is True",
+                          "flow['company_filter_persisted_after_reload_and_explicitly_cleared'] is True"])
     require_command(workflow_step(text, 'recording_protocol_preflight'), ['bundle', 'exec', 'rspec',
                             'spec/requests/api/v1/accounts/jrc_contact_center/recording_ticket_filter_spec.rb',
                             '--format', 'progress', '--format', 'json', '--out', '/tmp/call-center-recording-protocol-preflight.json'])

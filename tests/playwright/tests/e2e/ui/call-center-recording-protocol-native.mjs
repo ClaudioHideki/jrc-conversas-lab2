@@ -83,6 +83,41 @@ export async function verifyNativeRecordingProtocol(
   };
   try {
     const page = await open(target.operator);
+    const nativeRows = await parent.request.get(
+      `http://127.0.0.1:5387${root}`,
+      {
+        headers: target.operator,
+        params: { ticket_protocol: protocol },
+      }
+    );
+    expect(nativeRows.status()).toBe(200);
+    const linkedRow = (await nativeRows.json()).items.find(
+      row => row.id === record.id
+    );
+    expect(linkedRow).toBeTruthy();
+    const contextResponse = await parent.request.get(
+      `http://127.0.0.1:5387/api/v1/accounts/${account}/jrc_contact_center/call_sessions/${linkedRow.call_session_id}`,
+      { headers: target.operator }
+    );
+    expect(contextResponse.status()).toBe(200);
+    const customer = (await contextResponse.json()).item.customer.contacts[0];
+    expect(customer.company.id).toBeTruthy();
+    const company = page.locator('[data-recording-company-filter]');
+    await expect(company).toBeVisible();
+    await company.locator('input').fill(customer.company.name);
+    const companiesLoaded = page.waitForResponse(response => {
+      const url = new URL(response.url());
+      return (
+        url.pathname === `/api/v1/accounts/${account}/customers/companies` &&
+        url.searchParams.get('q') === customer.company.name
+      );
+    });
+    await company.getByRole('button', { name: 'Buscar', exact: true }).click();
+    expect((await companiesLoaded).status()).toBe(200);
+    await company
+      .getByRole('button')
+      .filter({ hasText: `${customer.company.name}` })
+      .click();
     const field = page.locator('[data-recording-ticket-filter]');
     await expect(field).toBeVisible();
     await field.locator('input').fill(protocol);
@@ -102,6 +137,10 @@ export async function verifyNativeRecordingProtocol(
       record.id,
     ]);
     await expect(field.locator('input')).toHaveValue(protocol);
+    expect(
+      new URL(page.url()).searchParams.get('recordings_customer_company_id')
+    ).toBe(String(customer.company.id));
+    await expect(company).toContainText(customer.company.name);
     expect(
       new URL(page.url()).searchParams.get('recordings_ticket_protocol')
     ).toBe(protocol);
@@ -123,6 +162,9 @@ export async function verifyNativeRecordingProtocol(
     expect(clearedResponse.status()).toBe(200);
     expect((await clearedResponse.json()).quality_summary.universe).toBe(21);
     await expect(field.locator('input')).toHaveValue('');
+    expect(
+      new URL(page.url()).searchParams.has('recordings_customer_company_id')
+    ).toBe(false);
     expect(
       new URL(page.url()).searchParams.has('recordings_ticket_protocol')
     ).toBe(false);
@@ -172,6 +214,9 @@ export async function verifyNativeRecordingProtocol(
           recording_id: record.id,
           protocol,
           native_filtered_ids: body.items.map(row => row.id),
+          current_Cadastro_Mestre_company_id: String(customer.company.id),
+          actual_native_company_picker_used: true,
+          company_filter_persisted_after_reload_and_explicitly_cleared: true,
           native_quality_universe: 1,
           actual_UI_reload_and_query_preserved: true,
           explicit_clear_restored_native_universe: 21,

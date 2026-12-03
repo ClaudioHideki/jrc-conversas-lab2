@@ -38,6 +38,10 @@ class JrcContactCenter::RecordedCalls
     @period = period_for(params)
     relation = records.where(started_at: @period)
     relation = with_customer_filter(relation, params[:contact_id])
+    unless filter_missing?(params[:customer_company_id])
+      filter = JrcContactCenter::RecordingCompanyFilter.new(account: @account, member: @member, calls: calls)
+      relation = filter.call(relation, identifier!(params[:customer_company_id]))
+    end
     relation = with_people_filters(relation, params)
     unless filter_missing?(params[:ticket_protocol])
       filter = JrcContactCenter::RecordingTicketFilter.new(account: @account, member: @member, calls: calls)

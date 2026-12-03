@@ -1,0 +1,32 @@
+{
+  "candidate_only": true,
+  "approved_decision": "Empresa do cliente no Cadastro Mestre, nunca empresa emissora da unidade",
+  "semantics": "current explicit call.contact_id to current native contact.company_id; immutable call.company_id snapshot unchanged",
+  "native_reuse": [
+    "CompanyPicker.vue",
+    "DirectoryPolicy",
+    "CorporateCoverage",
+    "ContactDirectory",
+    "RecordedCalls.filtered"
+  ],
+  "criteria": "customer_company_id",
+  "scope": "intersection with current recording/call and native directory scopes; no phone inference or grants",
+  "native_examples_added": 7,
+  "malformed_existing_examples_strengthened": 6,
+  "Vue_examples_strengthened_without_reducing_existing": true,
+  "Chrome": "extends existing four protocol cases with real native company search, selection, persisted URL, reload, quality and clear; mandatory receipts; 308 overall cases preserved",
+  "static_only_checks": [
+    "workflow embedded Python compilation",
+    "workflow checker regressions",
+    "pinned Prettier and source syntax"
+  ],
+  "not_yet_executed": [
+    "native RSpec for this increment",
+    "native Vue for this increment",
+    "Chrome for this increment"
+  ],
+  "active_CI_excludes_increment": 47119453753,
+  "formal_554_acceptance_unchanged": true,
+  "no_schema_change": true,
+  "no_real_operations": true
+}

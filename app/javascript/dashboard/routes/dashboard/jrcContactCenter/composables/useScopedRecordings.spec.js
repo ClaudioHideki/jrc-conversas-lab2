@@ -356,6 +356,7 @@ describe('current-scope recording browser state', () => {
       to: '',
       q: '',
       contact_id: '',
+      customer_company_id: '',
       attendant_id: '',
       team_id: '',
       ticket_protocol: '',
@@ -1130,6 +1131,7 @@ describe('approved native last-attendant and current queue-team recording criter
       recordings_attendant_id: '17',
       recordings_team_id: '23',
       recordings_ticket_protocol: '#39',
+      recordings_customer_company_id: '41',
       recordings_page: '2',
     });
     await flushPromises();
@@ -1139,6 +1141,7 @@ describe('approved native last-attendant and current queue-team recording criter
         attendant_id: '17',
         team_id: '23',
         ticket_protocol: '#39',
+        customer_company_id: '41',
         page: 2,
       })
     );
@@ -1146,6 +1149,7 @@ describe('approved native last-attendant and current queue-team recording criter
       attendant_id: '17',
       team_id: '23',
       ticket_protocol: '#39',
+      customer_company_id: '41',
     });
     await state.changePage(3);
     await flushPromises();
@@ -1155,6 +1159,7 @@ describe('approved native last-attendant and current queue-team recording criter
         attendant_id: '17',
         team_id: '23',
         ticket_protocol: '#39',
+        customer_company_id: '41',
         page: 3,
       })
     );
@@ -1163,6 +1168,7 @@ describe('approved native last-attendant and current queue-team recording criter
     expect(routeQuery.value.recordings_attendant_id).toBeUndefined();
     expect(routeQuery.value.recordings_team_id).toBeUndefined();
     expect(routeQuery.value.recordings_ticket_protocol).toBeUndefined();
+    expect(routeQuery.value.recordings_customer_company_id).toBeUndefined();
     expect(routeQuery.value.preserved_other_module).toBe('yes');
     expect(API.recordings).toHaveBeenLastCalledWith(
       '1',

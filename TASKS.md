@@ -1403,3 +1403,5 @@ Filtros aprovados de gravacoes: ultimo atendente identificado pelo ordenamento n
 
 
 Protocolo aprovado: numero do chamado Service Desk vinculado. Preparada consulta por origem manual imutavel ou recibo automatico genuino, com TicketQuery/Policy e escopos nativos atuais; leitura compartilhada entre filtro/lista/historico. Sem busca por mesmo telefone/cliente, novos modelos ou concessoes. Doze casos nativos, um recibo automatico real, uma revogacao concorrente PG e extensao dos quatro modos Chrome preparados; aceite pendente. Ver native_recording_ticket_protocol_candidate_20261203.json.
+
+- [ ] **CC-CLIENT-COMPANY-FILTER-20261203:** Seletor nativo da empresa do cliente, cobertura do Cadastro Mestre e vínculo explícito pelo contato; sete cenários Rails e extensões Vue/Chrome preparados. Sem aceite nativo até a próxima CI. Referência: docs/jrc_contact_center/native_recording_customer_company_candidate_20261203.json.
