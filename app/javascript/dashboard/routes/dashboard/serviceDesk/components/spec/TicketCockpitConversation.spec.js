@@ -85,9 +85,14 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.read.mockResolvedValue({ conversations: [link] });
   mocks.lookup.mockResolvedValue([
-    { id: 31, channelType: 'Channel::Email' },
-    { id: 32, channelType: 'Channel::Email' },
-    { id: 33, channelType: 'Channel::Api', jrcBrokerBound: true },
+    { id: 31, name: 'Agent email', channelType: 'Channel::Email' },
+    { id: 32, name: 'Support email', channelType: 'Channel::Email' },
+    {
+      id: 33,
+      name: 'Support WhatsApp',
+      channelType: 'Channel::Api',
+      jrcBrokerBound: true,
+    },
     { id: 34, channelType: 'Channel::WebWidget' },
   ]);
   mocks.dispatch.mockResolvedValue({ id: 17, account_id: 1 });
@@ -175,7 +180,15 @@ it('sends email from the same ticket and refreshes the timeline after the reply'
 it('offers both channels and sends through the selected WhatsApp inbox', async () => {
   const wrapper = render();
   await flushPromises();
+  expect(wrapper.findAll('select')[1].element.selectedOptions[0].text).toBe(
+    'Support email'
+  );
+  expect(wrapper.get('dd').text()).toBe(requester.email);
   await wrapper.get('select').setValue('whatsapp');
+  expect(wrapper.findAll('dd').map(row => row.text())).toEqual([
+    'Support WhatsApp',
+    requester.phone_number,
+  ]);
   await wrapper.get('textarea').setValue('WhatsApp reply');
   await wrapper.get('form').trigger('submit');
   await flushPromises();
@@ -186,6 +199,69 @@ it('offers both channels and sends through the selected WhatsApp inbox', async (
     }),
     isFromWhatsApp: false,
   });
+  wrapper.unmount();
+});
+
+it('lets the operator choose an authorized sender separately for WhatsApp and email', async () => {
+  mocks.lookup.mockResolvedValueOnce([
+    { id: 31, name: 'Agent email', channelType: 'Channel::Email' },
+    { id: 32, name: 'Support email', channelType: 'Channel::Email' },
+    {
+      id: 33,
+      name: 'Support WhatsApp',
+      channelType: 'Channel::Api',
+      jrcBrokerBound: true,
+    },
+    {
+      id: 35,
+      name: 'Agent WhatsApp',
+      channelType: 'Channel::Api',
+      jrcBrokerBound: true,
+    },
+    { id: 36, name: 'Portal', channelType: 'Channel::WebWidget' },
+  ]);
+  const wrapper = render();
+  await flushPromises();
+  const [channel, senderInbox] = wrapper.findAll('select');
+  expect(senderInbox.element.value).toBe('32');
+  await senderInbox.setValue('31');
+  expect(senderInbox.element.selectedOptions[0].text).toBe('Agent email');
+  expect(wrapper.get('dd').text()).toBe(requester.email);
+
+  await channel.setValue('whatsapp');
+  const availableSenders = wrapper.findAll('select')[1];
+  expect(
+    Array.from(availableSenders.element.options).map(option => option.value)
+  ).toEqual(['', '33', '35']);
+  await wrapper.get('textarea').setValue('Reply from the selected inbox');
+  await wrapper.get('form').trigger('submit');
+  expect(mocks.dispatch).not.toHaveBeenCalled();
+
+  await availableSenders.setValue('35');
+  await channel.setValue('email');
+  expect(wrapper.findAll('select')[1].element.value).toBe('31');
+  await channel.setValue('whatsapp');
+  expect(wrapper.findAll('select')[1].element.value).toBe('35');
+  expect(wrapper.findAll('select')[1].element.selectedOptions[0].text).toBe(
+    'Agent WhatsApp'
+  );
+  expect(wrapper.get('dd').text()).toBe(requester.phone_number);
+  await wrapper.get('form').trigger('submit');
+  await flushPromises();
+
+  expect(mocks.dispatch).toHaveBeenCalledExactlyOnceWith(
+    'contactConversations/create',
+    expect.objectContaining({
+      params: expect.objectContaining({
+        inboxId: 35,
+        contactId: requester.id,
+        serviceDeskTicketId: '21',
+        serviceDeskConversationId: undefined,
+        message: { content: 'Reply from the selected inbox' },
+      }),
+    })
+  );
+  expect(mocks.push).not.toHaveBeenCalled();
   wrapper.unmount();
 });
 

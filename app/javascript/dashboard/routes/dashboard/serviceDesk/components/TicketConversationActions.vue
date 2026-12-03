@@ -41,6 +41,7 @@ const mode = ref('reply');
 const noteOpened = ref(false);
 const channel = ref(CHANNEL_TYPES.EMAIL);
 const channelChosen = ref(false);
+const selectedInboxes = ref({});
 const body = ref('');
 const files = ref([]);
 const phoneFormOpen = ref(false);
@@ -76,26 +77,48 @@ const inboxes = computed(() =>
 );
 const addressFor = key =>
   key === CHANNEL_TYPES.EMAIL ? requester.value?.email : whatsappPhone.value;
-const destination = key => {
-  if (!addressFor(key)) return null;
-  const available = inboxes.value.filter(
-    inbox => getInboxChannelKey(inbox) === key
+const destinations = key => {
+  if (!addressFor(key)) return [];
+
+  const links = props.conversations.filter(
+    link => link.customer_recipient && link.channel === key
   );
-  const linked = props.conversations
-    .filter(link => link.customer_recipient && link.channel === key)
-    .find(link => available.some(inbox => String(inbox.id) === link.inbox_id));
-  const inbox = linked
-    ? available.find(row => String(row.id) === linked.inbox_id)
-    : available[0];
-  return inbox && (linked || props.ticket.permissions.link_conversation)
-    ? { inbox, linked }
-    : null;
+  return inboxes.value
+    .filter(inbox => getInboxChannelKey(inbox) === key)
+    .flatMap(inbox => {
+      const linked = links.find(link => String(inbox.id) === link.inbox_id);
+      return linked || props.ticket.permissions.link_conversation
+        ? [{ inbox, linked }]
+        : [];
+    });
 };
-const email = computed(() => destination(CHANNEL_TYPES.EMAIL));
-const whatsapp = computed(() => destination(CHANNEL_TYPES.WHATSAPP));
-const target = computed(() =>
+const email = computed(() => destinations(CHANNEL_TYPES.EMAIL));
+const whatsapp = computed(() => destinations(CHANNEL_TYPES.WHATSAPP));
+const availableDestinations = computed(() =>
   channel.value === CHANNEL_TYPES.EMAIL ? email.value : whatsapp.value
 );
+const target = computed(() => {
+  const available = availableDestinations.value;
+  const selected = selectedInboxes.value[channel.value];
+  if (selected)
+    return available.find(({ inbox }) => String(inbox.id) === selected);
+  if (available.length === 1) return available[0];
+
+  const linked = available.filter(destination => destination.linked);
+  return linked.length === 1 ? linked[0] : undefined;
+});
+const showInboxSelect = computed(
+  () =>
+    availableDestinations.value.length > 1 ||
+    (availableDestinations.value.length === 1 && !target.value)
+);
+const inboxSelection = computed({
+  get: () => (target.value ? String(target.value.inbox.id) : ''),
+  set: id => {
+    selectedInboxes.value[channel.value] = id;
+    failed.value = false;
+  },
+});
 const address = computed(() => addressFor(channel.value));
 const templateRequired = computed(() => {
   if (
@@ -117,6 +140,8 @@ const clearFiles = () => {
 const unavailable = computed(() => {
   if (!address.value) return 'JRC_SERVICE_DESK.R2.reasons.recipient_missing';
   if (lookupFailed.value) return 'JRC_SERVICE_DESK.R2.unavailable';
+  if (availableDestinations.value.length)
+    return 'NEW_CONVERSATION.FORM.INBOX.ERROR';
   return 'COMPOSE_NEW_CONVERSATION.FORM.NO_INBOX_ALERT';
 });
 
@@ -191,6 +216,7 @@ watch(
     closePhoneForm();
     savingPhone.value = false;
     savedPhone.value = '';
+    selectedInboxes.value = {};
   }
 );
 watch(
@@ -231,7 +257,7 @@ watch(
   { immediate: true }
 );
 watch([email, whatsapp], ([emailTarget, whatsappTarget]) => {
-  if (!channelChosen.value && !emailTarget && whatsappTarget)
+  if (!channelChosen.value && !emailTarget.length && whatsappTarget.length)
     channel.value = CHANNEL_TYPES.WHATSAPP;
 });
 
@@ -363,6 +389,31 @@ watch(
           </option>
         </select>
         <label
+          v-if="showInboxSelect"
+          class="flex min-w-0 max-w-full items-center gap-2 text-xs"
+        >
+          <span class="font-medium text-n-slate-11">{{
+            t('EMAIL_HEADER.FROM')
+          }}</span>
+          <select
+            v-model="inboxSelection"
+            :disabled="sending"
+            :aria-label="t('NEW_CONVERSATION.FORM.INBOX.LABEL')"
+            class="min-w-0 max-w-full rounded-lg border border-n-weak bg-n-solid-1 px-3 py-2 text-sm"
+          >
+            <option value="" disabled>
+              {{ t('NEW_CONVERSATION.FORM.INBOX.PLACEHOLDER') }}
+            </option>
+            <option
+              v-for="{ inbox } in availableDestinations"
+              :key="inbox.id"
+              :value="String(inbox.id)"
+            >
+              {{ inbox.name }}
+            </option>
+          </select>
+        </label>
+        <label
           v-if="target && !templateRequired"
           class="inline-flex cursor-pointer items-center rounded-lg border border-n-weak px-2.5 py-2 hover:bg-n-alpha-2"
         >
@@ -377,9 +428,26 @@ watch(
             @change="files = Array.from($event.target.files)"
           />
         </label>
-        <span v-if="address" class="break-all text-xs text-n-slate-11">{{
-          address
-        }}</span>
+        <dl
+          v-if="address"
+          class="flex min-w-0 flex-wrap gap-x-4 gap-y-1 text-xs"
+        >
+          <div
+            v-if="!showInboxSelect && target?.inbox.name"
+            class="flex min-w-0 gap-1"
+          >
+            <dt class="font-medium text-n-slate-11">
+              {{ t('EMAIL_HEADER.FROM') }}
+            </dt>
+            <dd class="break-words text-n-slate-12">{{ target.inbox.name }}</dd>
+          </div>
+          <div class="flex min-w-0 gap-1">
+            <dt class="font-medium text-n-slate-11">
+              {{ t('EMAIL_HEADER.TO') }}
+            </dt>
+            <dd class="break-all text-n-slate-12">{{ address }}</dd>
+          </div>
+        </dl>
         <div class="ms-auto">
           <WhatsAppOptions
             v-if="
