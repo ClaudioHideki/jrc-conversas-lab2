@@ -13,6 +13,17 @@ RSpec.describe 'Native linked Service Desk protocol recording criterion', :pabx,
       recording_id: record.id, unit_id: sd_unit.id, attributes: ticket_input.fetch('ticket'), idempotency_key: SecureRandom.uuid
     )
   end
+  let(:unlinked_record) do
+    call = source_call.dup
+    call.assign_attributes(external_session_id: 'synthetic-protocol-unlinked', correlation_id: 'synthetic-protocol-unlinked-origin')
+    call.save!
+    JrcContactCenter::CallLeg.create!(account: account, call_session: call, account_user: member, queue: queue,
+                                      direction: 'inbound', status: 'ended', started_at: call.started_at, ended_at: call.ended_at)
+    duplicate = record.dup
+    duplicate.external_unique_id = call.external_session_id
+    duplicate.save!
+    duplicate
+  end
 
   before do
     allow(JrcVoiceQuality::AnalysisMetricReader).to receive(:new).and_return(
@@ -21,6 +32,9 @@ RSpec.describe 'Native linked Service Desk protocol recording criterion', :pabx,
   end
 
   it 'uses the native Ticket number with or without its hash prefix and exposes only the authorized recording' do
+    unlinked_record
+    get path, headers: headers
+    expect(response.parsed_body.fetch('meta').fetch('total')).to eq(2)
     [ticket.id.to_s, "##{ticket.id}"].each do |number|
       get path, headers: headers, params: { ticket_protocol: number }
       expect(response).to have_http_status(:ok)
@@ -81,6 +95,7 @@ RSpec.describe 'Native linked Service Desk protocol recording criterion', :pabx,
   end
 
   it 'keeps the same permitted protocol cohort in list quality denominator and metadata CSV' do
+    unlinked_record
     number = ticket.id.to_s
     role.update!(permissions: role.permissions + ['jrc_contact_center_reports'])
     get path, headers: headers, params: { ticket_protocol: number }
