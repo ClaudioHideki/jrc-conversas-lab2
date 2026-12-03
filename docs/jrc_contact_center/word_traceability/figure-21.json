@@ -1362,5 +1362,11 @@
     "sha256": "580edfa2e7ac6dc486fd7dc61972a886b827e43f2223a25384ad36c23f83e13d",
     "native_label_preserved_and_identifier_additive": true,
     "native_acceptance": false
+  },
+  "native_ticket_navigation_followup": {
+    "report": "docs/jrc_contact_center/native_ticket_navigation_and_chain_budget_followup_20261202.json",
+    "evidence_sha": "1575e82a7156fb193c0ab23bca50dde809cd8033",
+    "new_correction_acceptance": false,
+    "formal_requirement_statuses_unchanged": true
   }
 }

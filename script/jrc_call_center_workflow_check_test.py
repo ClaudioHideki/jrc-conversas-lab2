@@ -180,5 +180,11 @@ class CompletionWorkflowTest(unittest.TestCase):
             validate_completion_gates(self.workflow().replace('values[-1] == 20261202010000', 'values[-1] == 20261130153000'))
 
 
+    def test_preserves_exact_native_ticket_navigation_and_independent_readback(self):
+        for token in ["flow['native_route_committed_before_reload'] is True", "flow['independent_readback_status'] == 200"]:
+            with self.subTest(guard=token), self.assertRaises(ValueError):
+                validate_completion_gates(self.workflow().replace(token, 'True'))
+
+
 if __name__ == '__main__':
     unittest.main()

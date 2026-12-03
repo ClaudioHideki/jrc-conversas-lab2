@@ -212,6 +212,9 @@ def validate_completion_gates(text):
     require_tokens(text, ["'native-notification-timeline'",
                           "assert len(stages) == len(expected) == len(row['screenshots']) == 22"])
 
+    require_tokens(text, ["flow['native_route_committed_before_reload'] is True and flow['independent_readback_status'] == 200",
+                          "flow['native_detail_path'] == f\"/app/accounts/{flow['account_id']}/service-desk/tickets/{ticket['id']}\""])
+
     require_tokens(text, ["assert vue['numPassedTests'] == vue['numTotalTests'] == 2731",
                           "assert vue['numFailedTests'] == vue['numPendingTests'] == 0",
                           "assert len(vue['testResults']) == 210 and all(row['status'] == 'passed' for row in vue['testResults'])"])

@@ -25,7 +25,7 @@ test('native own-extension recordings require current scoped authority and play 
 test('native human Nico correction preserves immutable source, reviewed conflicts and independent authority', async ({
   page,
 }, info) => {
-  test.setTimeout(180000);
+  test.setTimeout(300000);
   await verifyNativeQualityReview(
     page,
     info,

@@ -136,13 +136,17 @@ export async function verifyNativeRecordingTicket(parent, info, target) {
     const lockedUnit = form.getByRole('combobox', { name: /^Unidade(?:\s|$)/ });
     await expect(lockedUnit).toHaveCount(1);
     await expect(lockedUnit).toBeDisabled();
-    await expect(lockedUnit).toHaveValue(target.manual_ticket_destination.unit_id);
+    await expect(lockedUnit).toHaveValue(
+      target.manual_ticket_destination.unit_id
+    );
     expect(posts).toHaveLength(0);
     await capture('existing-native-form');
     const next = () =>
       form.getByRole('button', { name: 'Próxima etapa', exact: true }).click();
     await next();
-    const lockedRequester = form.getByRole('combobox', { name: /^Solicitante(?:\s|$)/ });
+    const lockedRequester = form.getByRole('combobox', {
+      name: /^Solicitante(?:\s|$)/,
+    });
     await expect(lockedRequester).toHaveCount(1);
     await expect(lockedRequester).toBeDisabled();
     await expect(lockedRequester).toHaveValue(source.contact_id);
@@ -217,14 +221,24 @@ export async function verifyNativeRecordingTicket(parent, info, target) {
       data: posts[0].payload,
     });
     expect(denied.status()).toBe(403);
-    await page.getByTestId('open-created-ticket').click();
+    const detailPath = `/app/accounts/${account}/service-desk/tickets/${native.id}`;
+    // Vue Router performs asynchronous native guards. Await the exact committed
+    // destination before reload so the test cannot restart the creation form.
+    await Promise.all([
+      page.waitForURL(url => url.pathname === detailPath, { timeout: 5000 }),
+      page.getByTestId('open-created-ticket').click(),
+    ]);
+    await expect(page.getByText(title, { exact: true }).first()).toBeVisible();
     await page.reload();
+    expect(new URL(page.url()).pathname).toBe(detailPath);
     await expect(page.getByText(title, { exact: true }).first()).toBeVisible();
     const readback = await parent.request.get(origin + path + '/' + native.id, {
       headers: target.operator,
     });
     expect(readback.status()).toBe(200);
-    expect((await readback.json()).ticket.id).toBe(native.id);
+    const persistedTicket = (await readback.json()).ticket;
+    expect(persistedTicket.id).toBe(native.id);
+    expect(persistedTicket.title).toBe(title);
     await capture('persisted-native-ticket-after-reload');
     await page.goto(
       `/app/accounts/${account}/contact-center/gravacoes?native_navigation=1&recordings_q=${encodeURIComponent(record.call_id)}`
@@ -284,6 +298,9 @@ export async function verifyNativeRecordingTicket(parent, info, target) {
           native_form_and_post: true,
           linked_native_ticket_page: linked,
           actual_link_navigation_after_create_and_reload: true,
+          native_route_committed_before_reload: true,
+          native_detail_path: detailPath,
+          independent_readback_status: readback.status(),
           denied_linked_list_status: deniedList.status(),
           explicit_native_form_confirmation_before_create: true,
           original_agent_nonadministrator: true,

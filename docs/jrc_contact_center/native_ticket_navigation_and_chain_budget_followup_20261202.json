@@ -1,0 +1,70 @@
+{
+  "failed_source_sha": "1575e82a7156fb193c0ab23bca50dde809cd8033",
+  "failed_run": 46989964537,
+  "failed_job": 143853947690,
+  "artifact": {
+    "id": 15670897348,
+    "bytes": 52681580,
+    "sha256": "650622e8dd15fbb0750b4aeafd9c76d43137fe01abccf49c89fbdc02d6d64138",
+    "independently_downloaded_and_verified": true
+  },
+  "verified_native_reports": {
+    "RSpec_reports": 73,
+    "Vue_reports": 15,
+    "broad_Rails_examples": 3787,
+    "broad_Vue_examples": 2731,
+    "broad_Vue_files": 210,
+    "all_positive_zero_failures_pending_outside_errors": true,
+    "reports_overlap_do_not_sum": true
+  },
+  "Chrome": {
+    "passed": 71,
+    "failed": 1,
+    "not_executed": 232,
+    "flaky": 0,
+    "failed_project": "desktop-light",
+    "failed_status": "timedOut",
+    "duration_ms": 180906,
+    "whole_candidate_accepted": false
+  },
+  "observed_failure": "Native ticket create 201, persisted SQL witness, idempotent replay 201, conflicting replay 409 and denied write 403 succeeded. The test clicked an asynchronous native navigation and immediately reloaded without asserting route completion. The screenshot shows the initial new form instead of the ticket detail. The full chained scenario exhausted its 180-second total budget at the title assertion.",
+  "failure_screenshot_sha256": "8afece8b4190efa567a58cd72c3bca42cd4f852d41667cb2b9b6ad8deaf4539a",
+  "correction": [
+    "Within five seconds require the existing native detail pathname with the actual account and committed ticket ID before reloading.",
+    "Require visible title before reload, exact route and visible title after reload, and retain authenticated readback HTTP 200 with exact ID and title.",
+    "Only the aggregate human-review/transcript/context/history/task/ticket scenario gets a bounded 300-second total budget. All individual locator deadlines, native command 45-second caps, assertions, zero retries, 304 cases and global job limit remain."
+  ],
+  "budget_timing_evidence_UTC": [
+    "00:24:58 immutable history second page",
+    "00:25:32 ending controls reloaded",
+    "00:26:14 actual native task opened",
+    "00:26:30 confirmed native ticket receipt",
+    "00:26:40 new-form failure screenshot; whole scenario timed out at 180906 ms"
+  ],
+  "preservation_proof": "The .spec.ts source differs from failed 1575e82a solely in this one aggregate budget line; other tests and all logical case titles are byte-identical.",
+  "no_functional_service_desk_or_permission_change": true,
+  "no_manufactured_API_or_provider_result": true,
+  "new_required_receipt_fields": [
+    "native_route_committed_before_reload",
+    "native_detail_path bound to account and native ticket ID",
+    "independent_readback_status == 200"
+  ],
+  "static_checks": {
+    "workflow_blocks_compiled": 81,
+    "workflow_regression_tests_passed": 28,
+    "node_syntax": true,
+    "git_diff_check": true
+  },
+  "native_or_Chrome_validation_of_new_correction": false,
+  "source_model_desktop_light_receipt": {
+    "source_sha": "1575e82a7156fb193c0ab23bca50dde809cd8033",
+    "source_reported_model": "synthetic-provider-response-model",
+    "preserved_in_21_actual_native_revisions": true,
+    "header_identity_contrast": [
+      5.63671386704689,
+      15.557128070072547
+    ],
+    "other_three_browser_modes_accepted": false
+  },
+  "unpublished_timezone_or_attendant_changes_not_validated_by_failed_CI": true
+}

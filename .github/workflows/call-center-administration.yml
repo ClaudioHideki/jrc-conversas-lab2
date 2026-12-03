@@ -2584,6 +2584,8 @@ jobs:
               assert linked['recording_id'] == flow['recording_id'] and len(linked['items']) == 1
               assert linked['items'][0]['id'] == ticket['id']
               assert flow['actual_link_navigation_after_create_and_reload'] is True and flow['denied_linked_list_status'] == 401
+              assert flow['native_route_committed_before_reload'] is True and flow['independent_readback_status'] == 200
+              assert flow['native_detail_path'] == f"/app/accounts/{flow['account_id']}/service-desk/tickets/{ticket['id']}"
               assert all(Path(image).is_file() for image in flow['screenshots'])
               assert flow['whole_figure21_or_Part1_accepted'] is flow['external_provider_homologation'] is False
           import re

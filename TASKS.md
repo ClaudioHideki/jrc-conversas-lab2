@@ -1344,3 +1344,11 @@ A CI `46916014499` de `e6297f72` teve 73 relatorios RSpec positivos (sobrepostos
 - [x] Confirmar que ContactCenterLayout já desmonta a rota ao revalidar conta, usuário e membership; manter essa proteção e seus 21 casos.
 - [x] Preservar o checkpoint local 9c5c9483 e retirar sua proteção duplicada antes do push; não há vazamento confirmado na rota de produção.
 - [ ] Conferir o artefato completo da CI atual. [Revisão e correção do diagnóstico](docs/jrc_contact_center/native_call_route_current_authority_candidate_20261202.json).
+
+
+### Control Desk — navegação do chamado e orçamento do fluxo integrado
+
+- [x] Verificar o artefato 15670897348 por SHA-256: 73 relatórios RSpec e 15 Vue positivos; Chrome 71 aprovados, um timeout e 232 não executados.
+- [x] Exigir rota nativa e título antes/depois da recarga; manter readback HTTP 200, idempotência e negações.
+- [x] Preservar os 304 cenários e os limites por ação; adequar somente o orçamento total do cenário encadeado de 180 para 300 segundos, conforme os horários reais de suas fases.
+- [ ] Validar a correção e os ajustes locais agrupados na nova CI, após conferir o remoto e os 66 hashes protegidos. [Diagnóstico e provas](docs/jrc_contact_center/native_ticket_navigation_and_chain_budget_followup_20261202.json).
