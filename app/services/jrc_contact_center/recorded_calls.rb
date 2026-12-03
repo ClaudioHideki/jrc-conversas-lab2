@@ -37,11 +37,7 @@ class JrcContactCenter::RecordedCalls
   def filtered(params)
     @period = period_for(params)
     relation = records.where(started_at: @period)
-    relation = with_customer_filter(relation, params[:contact_id])
-    unless filter_missing?(params[:customer_company_id])
-      filter = JrcContactCenter::RecordingCompanyFilter.new(account: @account, member: @member, calls: calls)
-      relation = filter.call(relation, identifier!(params[:customer_company_id]))
-    end
+    relation = with_customer_filter(relation, params)
     relation = with_people_filters(relation, params)
     unless filter_missing?(params[:ticket_protocol])
       filter = JrcContactCenter::RecordingTicketFilter.new(account: @account, member: @member, calls: calls)
@@ -119,13 +115,16 @@ class JrcContactCenter::RecordedCalls
     raise Pundit::NotAuthorizedError unless allowed
   end
 
-  def with_customer_filter(relation, value)
-    return relation if filter_missing?(value)
+  def with_customer_filter(relation, params)
+    unless filter_missing?(params[:contact_id])
+      contact = JrcCustomers::ContactDirectory.new(account: @account, actor: @member.user).find(identifier!(params[:contact_id]))
+      matching = calls.where(contact_id: contact.id).select(:external_session_id)
+      relation = relation.where(external_unique_id: matching)
+    end
+    return relation if filter_missing?(params[:customer_company_id])
 
-    # Directory access narrows the existing call scope; matching numbers never establish identity.
-    contact = JrcCustomers::ContactDirectory.new(account: @account, actor: @member.user).find(identifier!(value))
-    matching = calls.where(contact_id: contact.id).select(:external_session_id)
-    relation.where(external_unique_id: matching)
+    filter = JrcContactCenter::RecordingCompanyFilter.new(account: @account, member: @member, calls: calls)
+    filter.call(relation, identifier!(params[:customer_company_id]))
   end
 
   def with_result_filters(relation, params)
