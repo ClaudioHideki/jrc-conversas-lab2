@@ -2929,6 +2929,11 @@ jobs:
               assert row['page2_and_reload_verified'] is row['negative_segment_without_denominator_change'] is True
               assert row['original_details_and_profile_withdrawal_reused'] is True
               assert row['native_sidebar_shortcut_and_return_verified'] is row['native_sidebar_reuses_same_route'] is True
+              csv = row['recording_metadata_csv']
+              assert len(csv['native_export_audit_ids']) == len(set(csv['native_export_audit_ids'])) == 2
+              assert set(csv['native_export_audit_ids']).isdisjoint(csv['previous_native_export_audit_ids'])
+              assert csv['previous_native_export_audits_preserved_unchanged'] is True
+              assert csv['audit_scope'] == 'exact_new_events_since_owned_scenario_baseline'
               assert row['whole_figure_or_Part1_accepted'] is False and row['no_provider_operation'] is True
               assert row['foreign_account_status'] == 401 and row['inaccessible_unit_status'] == 404
               assert row['errors'] == row['prohibited'] == [] and row['native_read_audit_ids']

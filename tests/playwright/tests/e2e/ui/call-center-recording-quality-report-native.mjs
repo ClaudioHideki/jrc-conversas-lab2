@@ -40,6 +40,29 @@ export async function verifyNativeRecordingQualityReport(
     await page.screenshot({ path, fullPage: true });
     screenshots.push(path);
   };
+  const readWitness = () => {
+    const raw = execFileSync(
+      'bundle',
+      [
+        'exec',
+        'rails',
+        'runner',
+        'script/jrc_call_center_recordings_evidence.rb',
+        account,
+      ],
+      {
+        cwd: process.env.GITHUB_WORKSPACE,
+        env: process.env,
+        timeout: 45000,
+        maxBuffer: 512 * 1024,
+        encoding: 'utf8',
+      }
+    );
+    const witness = JSON.parse(raw.trim().split('\n').at(-1));
+    expect(witness.source_sha).toBe(process.env.GITHUB_SHA);
+    expect(String(witness.account_id)).toBe(account);
+    return witness;
+  };
   const read = (headers, params = {}) =>
     parent.request.get(`${api}/quality_report`, { headers, params });
   page.on('pageerror', error => errors.push(error.message));
@@ -208,32 +231,17 @@ export async function verifyNativeRecordingQualityReport(
     await expect(summary).toHaveCount(0);
     await expect(page.locator('[data-recording-row]')).toHaveCount(20);
     expect(new URL(page.url()).searchParams.get('recordings_mode')).toBeNull();
+    const previousExports = readWitness().operations.filter(
+      row => row.changes.operation === 'export'
+    );
+    const previousExportIds = new Set(previousExports.map(row => row.id));
     const recordingCSV = await verifyNativeRecordingReportExport(
       page,
       info,
       target,
       foreignHeaders
     );
-    const raw = execFileSync(
-      'bundle',
-      [
-        'exec',
-        'rails',
-        'runner',
-        'script/jrc_call_center_recordings_evidence.rb',
-        account,
-      ],
-      {
-        cwd: process.env.GITHUB_WORKSPACE,
-        env: process.env,
-        timeout: 45000,
-        maxBuffer: 512 * 1024,
-        encoding: 'utf8',
-      }
-    );
-    const witness = JSON.parse(raw.trim().split('\n').at(-1));
-    expect(witness.source_sha).toBe(process.env.GITHUB_SHA);
-    expect(String(witness.account_id)).toBe(account);
+    const witness = readWitness();
     const nativeReads = witness.operations.filter(
       row => row.changes.operation === 'quality_summary'
     );
@@ -245,10 +253,17 @@ export async function verifyNativeRecordingQualityReport(
           !JSON.stringify(row.changes).includes('sentimento_cliente')
       )
     ).toBe(true);
-    const exportAudits = witness.operations.filter(
+    const allExports = witness.operations.filter(
       row => row.changes.operation === 'export'
     );
+    expect(allExports.filter(row => previousExportIds.has(row.id))).toEqual(
+      previousExports
+    );
+    const exportAudits = allExports.filter(
+      row => !previousExportIds.has(row.id)
+    );
     expect(exportAudits).toHaveLength(2);
+    expect(new Set(exportAudits.map(row => row.id)).size).toBe(2);
     for (const result of [recordingCSV.full, recordingCSV.filtered]) {
       const audit = exportAudits.find(
         row => row.changes.sha256 === result.sha256
@@ -287,6 +302,9 @@ export async function verifyNativeRecordingQualityReport(
           recording_metadata_csv: {
             ...recordingCSV,
             native_export_audit_ids: exportAudits.map(row => row.id),
+            previous_native_export_audit_ids: [...previousExportIds],
+            previous_native_export_audits_preserved_unchanged: true,
+            audit_scope: 'exact_new_events_since_owned_scenario_baseline',
           },
           foreign_account_status: 401,
           inaccessible_unit_status: 404,

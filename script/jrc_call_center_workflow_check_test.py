@@ -313,6 +313,14 @@ class CompletionWorkflowTest(unittest.TestCase):
         self.assertIn("resource :quality_review", routes)
         self.assertIn('get :transcript', routes)
 
+    def test_requires_exact_new_export_audits_without_hiding_existing_history_or_duplicates(self):
+        for token in ["len(csv['native_export_audit_ids']) == len(set(csv['native_export_audit_ids'])) == 2",
+                      "set(csv['native_export_audit_ids']).isdisjoint(csv['previous_native_export_audit_ids'])",
+                      "csv['previous_native_export_audits_preserved_unchanged'] is True",
+                      "csv['audit_scope'] == 'exact_new_events_since_owned_scenario_baseline'"]:
+            with self.subTest(token=token), self.assertRaises(ValueError):
+                validate_completion_gates(self.workflow().replace(token, 'True'))
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -270,6 +270,10 @@ def validate_completion_gates(text):
     require_tokens(text, ["flow['current_Cadastro_Mestre_company_id'].isdigit() and flow['actual_native_company_picker_used'] is True",
                           "flow['company_filter_persisted_after_reload_and_explicitly_cleared'] is True",
                           "flow['independent_Cadastro_Mestre_denial_status'] == 401"])
+    require_tokens(text, ["len(csv['native_export_audit_ids']) == len(set(csv['native_export_audit_ids'])) == 2",
+                          "set(csv['native_export_audit_ids']).isdisjoint(csv['previous_native_export_audit_ids'])",
+                          "csv['previous_native_export_audits_preserved_unchanged'] is True",
+                          "csv['audit_scope'] == 'exact_new_events_since_owned_scenario_baseline'"])
     require_command(workflow_step(text, 'recording_protocol_preflight'), ['bundle', 'exec', 'rspec',
                             'spec/requests/api/v1/accounts/jrc_contact_center/recording_ticket_filter_spec.rb',
                             '--format', 'progress', '--format', 'json', '--out', '/tmp/call-center-recording-protocol-preflight.json'])

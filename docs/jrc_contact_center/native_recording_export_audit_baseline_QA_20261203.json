@@ -1,0 +1,29 @@
+{
+  "source": "621e7b4b385788c8969581cf4b36a280a8be2730",
+  "run": 47157721509,
+  "artifact": 15760045612,
+  "artifact_sha256": "86c0c8991822521fbdb500b136e3d4c86f534dc30926bc6d5841d651615246e3",
+  "native_reports_independently_verified_positive": 74,
+  "Vue_reports_independently_verified_positive": 15,
+  "overlapping_examples_not_summed": true,
+  "Chrome": {
+    "passed": 74,
+    "failed": 1,
+    "not_executed": 233,
+    "flaky": 0
+  },
+  "new_desktop_light_completed": [
+    "native last attendant/current-team filter, CSV and denied scope",
+    "native linked-Ticket protocol and actual client-company picker, reload, quality and clear",
+    "native no-analysis/unavailable/recovery states, contrast and immutable human history"
+  ],
+  "failure": "Shared account legitimately had a prior CSV export from the people-filter scenario; old quality test assumed all account export audits belonged to its own two downloads.",
+  "correction": "Capture native SQL audit baseline immediately before this scenario, verify all prior export events unchanged, require exactly two distinct new events and retain existing actor, format, SHA256, count and exact record-ID checks.",
+  "product_or_audit_policy_modified": false,
+  "audit_rows_deleted_or_ignored_without_evidence": false,
+  "tests_and_deadlines_weakened": false,
+  "static_workflow_regressions": 44,
+  "all_308_Chrome_cases_preserved": true,
+  "native_visual_acceptance_of_new_QA_pending": true,
+  "whole_Part1_not_accepted": true
+}
