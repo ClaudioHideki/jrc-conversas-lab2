@@ -41,6 +41,7 @@ const loading = ref(false);
 const error = ref('');
 let generation = 0;
 let disposed = false;
+let reloadPending = false;
 const identity = () =>
   JSON.stringify([
     props.accountId,
@@ -83,6 +84,7 @@ const validPage = (body, page) =>
     Math.min(20, Math.max(0, body.meta.total - (page - 1) * 20));
 const reset = () => {
   generation += 1;
+  reloadPending = false;
   rows.value = [];
   meta.value = null;
   available.value = false;
@@ -118,8 +120,12 @@ const load = async (page = 1) => {
         ? 'DENIED'
         : 'ERROR';
   } finally {
-    if (!disposed && current === generation && scope === identity())
+    if (!disposed && current === generation && scope === identity()) {
       loading.value = false;
+      const refresh = reloadPending && !error.value;
+      reloadPending = false;
+      if (refresh) load(1);
+    }
   }
 };
 const timestamp = value =>
@@ -132,7 +138,9 @@ watch(identity, reset, { flush: 'sync' });
 watch(
   () => props.revision,
   () => {
-    if (!disposed) load(1);
+    if (disposed) return;
+    if (loading.value) reloadPending = true;
+    else load(1);
   }
 );
 onMounted(() => load());

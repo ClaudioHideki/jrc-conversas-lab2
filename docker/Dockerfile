@@ -148,6 +148,7 @@ RUN apk update && apk add --no-cache \
   tzdata \
   postgresql-client \
   imagemagick \
+  ffmpeg \
   poppler-utils \
   tesseract-ocr \
   tesseract-ocr-data-por \

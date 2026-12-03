@@ -82,6 +82,50 @@ jobs:
         run: |
           bash -n .github/scripts/jrc_cc_native_audio_tools.sh
           bash .github/scripts/jrc_cc_native_audio_tools.sh
+      - name: Actual pinned Alpine audio dependency without a product image build
+        timeout-minutes: 8
+        run: |
+          python3 -B script/jrc_call_center_audio_runtime_check_test.py
+          BASE_IMAGE="$(python3 -B script/jrc_call_center_audio_runtime_check.py docker/Dockerfile)"
+          python3 -B - <<'PY'
+          import shutil
+          from pathlib import Path
+          assert shutil.disk_usage('/').free >= 3 * 1024**3, 'Three GiB free before the owned base container are required'
+          available = int(next(line.split()[1] for line in Path('/proc/meminfo').read_text().splitlines() if line.startswith('MemAvailable:'))) * 1024
+          assert available >= 2 * 1024**3, 'Two GiB available before the memory-limited media probe are required'
+          PY
+          docker run --rm --pull=always --platform linux/amd64 --memory=1g --memory-swap=1g --cpus=1 --pids-limit=64 \
+            --security-opt=no-new-privileges --tmpfs /tmp:rw,noexec,nosuid,size=64m \
+            --mount "type=bind,src=$GITHUB_WORKSPACE/app/services/jrc_contact_center,dst=/source/app/services/jrc_contact_center,readonly" \
+            --mount "type=bind,src=$GITHUB_WORKSPACE/script/jrc_call_center_audio_runtime_probe.rb,dst=/source/script/jrc_call_center_audio_runtime_probe.rb,readonly" \
+            --env GITHUB_ACTIONS --env RUNNER_ENVIRONMENT --env GITHUB_SHA --env JRC_AUDIO_RUNTIME_BASE="$BASE_IMAGE" \
+            "$BASE_IMAGE" /bin/sh -ceu '
+              printf "%s\n" https://dl-cdn.alpinelinux.org/alpine/v3.24/main https://dl-cdn.alpinelinux.org/alpine/v3.24/community > /tmp/control-desk-apk.repositories
+              timeout 240 apk add --no-cache --repositories-file /tmp/control-desk-apk.repositories ffmpeg >&2
+              apk info -e ffmpeg >&2
+              export JRC_AUDIO_PACKAGE="$(apk info -v ffmpeg | head -n 1)"
+              exec ruby /source/script/jrc_call_center_audio_runtime_probe.rb
+            ' > /tmp/call-center-alpine-audio-runtime.json
+          python3 -B - <<'PY'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import sys
+          sys.path.insert(0, 'script')
+          from jrc_call_center_audio_runtime_check import EXPECTED_BASE
+          proof = json.loads(Path('/tmp/call-center-alpine-audio-runtime.json').read_text())
+          assert proof['source_sha'] == os.environ['GITHUB_SHA'] and proof['base_image'] == EXPECTED_BASE
+          assert proof['alpine'].startswith('3.24.') and proof['ruby'] == '3.4.12' and 'x86_64-linux-musl' in proof['architecture']
+          assert proof['both_fd_inputs_verified'] is proof['production_process_limits_preserved'] is True
+          assert proof['product_image_built_or_tested'] is False
+          assert set(proof['tools']) == {'ffmpeg', 'ffprobe'}
+          assert all(value.startswith(name + ' version ') for name, value in proof['tools'].items())
+          expected = {name: hashlib.sha256(Path('app/services/jrc_contact_center/' + name + '.rb').read_bytes()).hexdigest() for name in ['audio_probe_process', 'audio_media_decoder', 'audio_media_probe']}
+          assert proof['production_source_sha256'] == expected
+          pcm = b'\x00\x00\xe8\x03\x18\xfc\x00\x00' * 2000
+          assert proof['decoded'] == {'format': 'wav', 'samples': 8000, 'sample_rate': 8000, 'channels': 1, 'decoded_pcm_sha256': hashlib.sha256(pcm).hexdigest()}
+          PY
       - uses: ruby/setup-ruby@v1
         id: ruby_runtime
         with:
@@ -312,18 +356,18 @@ jobs:
           import json
           from pathlib import Path
           report = json.loads(Path('/tmp/call-center-recordings-preflight-vitest.json').read_text())
-          assert report['numTotalTests'] == report['numPassedTests'] == 518
+          assert report['numTotalTests'] == report['numPassedTests'] == 525
           assert report['numFailedTests'] == report['numPendingTests'] == 0
           assert len(report['testResults']) == 34 and all(row['status'] == 'passed' for row in report['testResults'])
           expected = {'RecordingReportExport.spec.js': 17, 'jrcContactCenterRecordingExport.spec.js': 2, 'useScopedRecordings.spec.js': 57, 'ScopedNativeRecordingPlayer.spec.js': 21, 'AcwRuleTarget.spec.js': 10, 'RecordingDetailsDialog.spec.js': 28, 'RecordingAccessHistory.spec.js': 13, 'QualityReviewDialog.spec.js': 14, 'RecordingTranscript.spec.js': 25, 'RecordingCallContext.spec.js': 15, 'RecordingCustomerLink.spec.js': 19, 'RecordingCustomerRecords.spec.js': 29, 'QualityReviewHistory.spec.js': 10, 'RecordingEndingActions.spec.js': 11, 'RecordingAnalysis.spec.js': 12}
-          expected.update({'EndingTaskState.spec.js': 19, 'RecordingManualTasks.spec.js': 14, 'RecordingTaskCreate.spec.js': 9, 'SupervisorPage.spec.js': 28, 'LinkedContactMaster.spec.js': 10, 'ContactDetailsDialog.spec.js': 3, 'Contact360Panel.spec.js': 7})
+          expected.update({'EndingTaskState.spec.js': 19, 'RecordingManualTasks.spec.js': 21, 'RecordingTaskCreate.spec.js': 9, 'SupervisorPage.spec.js': 28, 'LinkedContactMaster.spec.js': 10, 'ContactDetailsDialog.spec.js': 3, 'Contact360Panel.spec.js': 7})
           expected.update({'RecordingLinkedTickets.spec.js': 14, 'RecordingTicketAction.spec.js': 12, 'useRecordingTicketContext.spec.js': 13, 'recordingTicketSource.spec.js': 13, 'RecordingTicketForm.spec.js': 7, 'serviceDeskOperationsRecording.spec.js': 12})
           expected.update({'recordingQualitySummary.spec.js': 20})
           expected.update({'RecordingRelationshipAction.spec.js': 20, 'RelationshipActivityForm.spec.js': 4})
           expected.update({'RecordingCustomerFilter.spec.js': 7, 'creationFlows.spec.js': 19, 'RecordingCustomerModuleIsolation.spec.js': 4})
           assert {Path(row['name']).name: len(row['assertionResults']) for row in report['testResults']} == expected
           assert all(case['status'] == 'passed' for row in report['testResults'] for case in row['assertionResults'])
-          expected_new = {'EndingTaskState.spec.js': 19, 'RecordingManualTasks.spec.js': 14, 'RecordingTaskCreate.spec.js': 9}
+          expected_new = {'EndingTaskState.spec.js': 19, 'RecordingManualTasks.spec.js': 21, 'RecordingTaskCreate.spec.js': 9}
           for name, count in expected_new.items():
               row, = [entry for entry in report['testResults'] if Path(entry['name']).name == name]
               assert row['status'] == 'passed' and len(row['assertionResults']) == count
@@ -2472,7 +2516,7 @@ jobs:
           assert len(history_navigation) == 1 and len(history_navigation[0]['assertionResults']) == 9
           assert all(row['status'] == 'passed' for row in history_navigation[0]['assertionResults'])
           vue = json.loads(Path('/tmp/call-center-vitest.json').read_text())
-          assert vue['numPassedTests'] == vue['numTotalTests'] == 2734
+          assert vue['numPassedTests'] == vue['numTotalTests'] == 2741
           assert vue['numFailedTests'] == vue['numPendingTests'] == 0
           assert len(vue['testResults']) == 210 and all(row['status'] == 'passed' for row in vue['testResults'])
           after_call_vue = [row for row in vue['testResults'] if row['name'].replace('\\', '/').endswith('/jrcContactCenter/views/AfterCallPage.spec.js')]
@@ -2737,6 +2781,21 @@ jobs:
               assert len(row['screenshots']) == len(set(row['screenshots'])) == 5
               assert all(Path(name).is_file() and Path(name).read_bytes().startswith(b'\x89PNG\r\n\x1a\n') for name in row['screenshots'])
               assert row['whole_figure_or_Part1_accepted'] is False
+          manual_tasks = [json.loads(path.read_text()) for path in root.glob('*-recording-manual-task-native.json')]
+          assert len(manual_tasks) == 4 and {row['project'] for row in manual_tasks} == modes
+          for row in manual_tasks:
+              assert row['sha'] == os.environ['GITHUB_SHA'] and row['synthetic'] is True
+              assert row['actual_dark_theme'] == row['project'].endswith('dark')
+              assert row['actual_native_Task_editor'] is row['hidden_private_Project_excluded'] is True
+              assert row['actual_UI_task_POSTs'] == 1 and row['native_browser_task_list_read_after_creation_status'] == 200
+              assert row['native_browser_refreshed_link_id'] == row['receipt']['link_id'] == row['persisted_link']['id']
+              assert row['explicit_same_key_retry_reused_receipt_and_only_one_native_Task'] is True
+              assert row['restricted_listener_gained_no_destination_rights'] is row['review_did_not_complete_or_hide_native_Task'] is True
+              assert row['actual_native_human_history_read_after_save_without_reopening'] is True
+              assert row['errors'] == row['prohibited'] == [] and row['contrast']['ratio'] >= 4.5
+              assert len(row['screenshots']) == len(set(row['screenshots'])) == 5
+              assert all(Path(name).is_file() and Path(name).read_bytes().startswith(b'\x89PNG\r\n\x1a\n') for name in row['screenshots'])
+              assert row['no_external_homologation'] is True and row['whole_Part1_accepted'] is False
           read_states = [json.loads(path.read_text()) for path in root.glob('*-quality-read-states.json')]
           assert len(read_states) == 4 and {row['project'] for row in read_states} == modes
           for row in read_states:

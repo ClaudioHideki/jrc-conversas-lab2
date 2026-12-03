@@ -218,6 +218,10 @@ def validate_completion_gates(text):
     require_tokens(text, ["native['summary']['example_count'] == len(native['examples']) == 50",
                           "'spec/services/jrc_contact_center/synthetic_recording_customer_records_seed_spec.rb': 3"])
 
+    require_tokens(text, ["len(manual_tasks) == 4", "row['native_browser_task_list_read_after_creation_status'] == 200",
+                          "row['native_browser_refreshed_link_id'] == row['receipt']['link_id'] == row['persisted_link']['id']",
+                          "'RecordingManualTasks.spec.js': 21"])
+
     require_tokens(text, ["len(read_states) == 4", "row['review_count_before'] == row['review_count_after'] and row['writes'] == []",
                           "states['absent']['native_status'] == 422", "states['unavailable']['native_status'] == states['unavailable']['summary_status'] == 503",
                           "row['source_state_restored'] is row['no_queue_or_processing_state_invented'] is True"])
@@ -225,7 +229,7 @@ def validate_completion_gates(text):
     require_tokens(text, ["len(role_layouts) == 4", "geometry['native_keyboard_horizontal_scroll_verified'] is True",
                           "row['selected_permissions_after_filtered_save'] == ['jrc_contact_center_configure', 'jrc_contact_center_view']"])
 
-    require_tokens(text, ["assert vue['numPassedTests'] == vue['numTotalTests'] == 2734",
+    require_tokens(text, ["assert vue['numPassedTests'] == vue['numTotalTests'] == 2741",
                           "assert vue['numFailedTests'] == vue['numPendingTests'] == 0",
                           "assert len(vue['testResults']) == 210 and all(row['status'] == 'passed' for row in vue['testResults'])"])
 

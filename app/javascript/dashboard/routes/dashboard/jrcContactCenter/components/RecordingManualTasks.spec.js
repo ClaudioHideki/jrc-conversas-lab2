@@ -173,6 +173,82 @@ describe('native manual task links in recording Actions', () => {
     expect(API.createRecordingTask).not.toHaveBeenCalled();
   });
 
+  it('coalesces confirmed changes during a pending read and reloads current links without repeating creation', async () => {
+    let resolve;
+    API.recordingTasks
+      .mockReturnValueOnce(
+        new Promise(done => {
+          resolve = done;
+        })
+      )
+      .mockResolvedValueOnce({ data: body() });
+    const wrapper = render();
+    await wrapper.setProps({ revision: 1 });
+    await wrapper.setProps({ revision: 2 });
+    expect(API.recordingTasks).toHaveBeenCalledTimes(1);
+    resolve({ data: body([]) });
+    await flushPromises();
+    expect(API.recordingTasks).toHaveBeenCalledTimes(2);
+    expect(wrapper.findAll('[data-recording-manual-task-row]')).toHaveLength(1);
+    expect(API.createRecordingTask).not.toHaveBeenCalled();
+  });
+
+  it.each([401, 403, 404, 503])(
+    'does not automatically retry a queued refresh after a failed native read %s',
+    async status => {
+      let reject;
+      API.recordingTasks.mockReturnValueOnce(
+        new Promise((_resolve, fail) => {
+          reject = fail;
+        })
+      );
+      const wrapper = render();
+      await wrapper.setProps({ revision: 1 });
+      reject({ response: { status } });
+      await flushPromises();
+      expect(API.recordingTasks).toHaveBeenCalledTimes(1);
+      expect(wrapper.findAll('[data-recording-manual-task-row]')).toHaveLength(
+        0
+      );
+      expect(wrapper.find('[data-recording-new-task]').exists()).toBe(false);
+      expect(wrapper.text()).toContain(status === 503 ? 'ERROR' : 'DENIED');
+      expect(API.createRecordingTask).not.toHaveBeenCalled();
+    }
+  );
+
+  it('discards a queued refresh after the current authority changes', async () => {
+    let resolve;
+    API.recordingTasks.mockReturnValueOnce(
+      new Promise(done => {
+        resolve = done;
+      })
+    );
+    const wrapper = render();
+    await wrapper.setProps({ revision: 1 });
+    await wrapper.setProps({ authorityKey: 'restricted-after-confirmation' });
+    resolve({ data: body() });
+    await flushPromises();
+    expect(API.recordingTasks).toHaveBeenCalledTimes(1);
+    expect(wrapper.findAll('[data-recording-manual-task-row]')).toHaveLength(0);
+    expect(API.createRecordingTask).not.toHaveBeenCalled();
+  });
+
+  it('never issues a queued read after the recording dialog unmounts', async () => {
+    let resolve;
+    API.recordingTasks.mockReturnValueOnce(
+      new Promise(done => {
+        resolve = done;
+      })
+    );
+    const wrapper = render();
+    await wrapper.setProps({ revision: 1 });
+    wrapper.unmount();
+    resolve({ data: body() });
+    await flushPromises();
+    expect(API.recordingTasks).toHaveBeenCalledTimes(1);
+    expect(API.createRecordingTask).not.toHaveBeenCalled();
+  });
+
   it.each(['account', 'duplicate', 'timezone', 'key'])(
     'rejects a malformed native link page: %s',
     async kind => {

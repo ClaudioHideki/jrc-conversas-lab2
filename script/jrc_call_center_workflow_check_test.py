@@ -91,7 +91,7 @@ class CompletionWorkflowTest(unittest.TestCase):
     def test_refuses_weakening_an_exact_count_to_a_lower_bound(self):
         for guard in ["== len(report['examples']) == sum(expected.values()) == 90",
                       "report['numTotalTests'] == report['numPassedTests'] == sum(expected.values()) == 100",
-                      "vue['numPassedTests'] == vue['numTotalTests'] == 2734", "len(vue['testResults']) == 210"]:
+                      "vue['numPassedTests'] == vue['numTotalTests'] == 2741", "len(vue['testResults']) == 210"]:
             with self.subTest(guard=guard), self.assertRaises(ValueError):
                 validate_completion_gates(self.workflow().replace(guard, guard.replace('==', '>=')))
 
@@ -205,6 +205,14 @@ class CompletionWorkflowTest(unittest.TestCase):
                       "states['absent']['native_status'] == 422",
                       "states['unavailable']['native_status'] == states['unavailable']['summary_status'] == 503",
                       "row['source_state_restored'] is row['no_queue_or_processing_state_invented'] is True"]:
+            with self.subTest(guard=token), self.assertRaises(ValueError):
+                validate_completion_gates(self.workflow().replace(token, 'True'))
+
+
+    def test_requires_fresh_native_browser_task_link_and_all_race_regressions(self):
+        for token in ["len(manual_tasks) == 4", "row['native_browser_task_list_read_after_creation_status'] == 200",
+                      "row['native_browser_refreshed_link_id'] == row['receipt']['link_id'] == row['persisted_link']['id']",
+                      "'RecordingManualTasks.spec.js': 21"]:
             with self.subTest(guard=token), self.assertRaises(ValueError):
                 validate_completion_gates(self.workflow().replace(token, 'True'))
 

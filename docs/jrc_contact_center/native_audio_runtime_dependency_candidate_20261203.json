@@ -1,0 +1,33 @@
+{
+  "figures": [
+    5,
+    6,
+    16
+  ],
+  "confirmed_gap": "AudioMediaProbe and AudioMediaDecoder require /usr/bin/ffprobe and /usr/bin/ffmpeg; CI installs FFmpeg on Ubuntu, but the final product Dockerfile stage did not declare the package.",
+  "change": "Add only ffmpeg to the final runtime APK list, preserving all base digests, Ruby/Node versions, existing packages, font/PDF/OCR settings and entrypoints.",
+  "CI_proof_prepared": "One bounded disposable Linux/amd64 container from the exact existing Ruby/Alpine digest. Signature-verified HTTPS main/community APK repositories; source mounted read-only. Direct existing production AudioProbeProcess and argument builders test fd inputs and exact decoded PCM SHA from an owned one-second WAV. No application image build or registry publication.",
+  "resource_limits": {
+    "container_RAM_MiB": 1024,
+    "CPU": 1,
+    "PIDs": 64,
+    "whole_step_minutes": 8,
+    "APK_seconds": 240,
+    "minimum_host_available_RAM_GiB": 2,
+    "minimum_disk_GiB": 3
+  },
+  "static_tests_passed": 8,
+  "Linux_probe_executed": false,
+  "full_product_image_built_or_tested": false,
+  "external_scanner_and_TTS_homologated": false,
+  "production_changed": false,
+  "automatic_image_workflow_trigger_audit": "build-ghcr.yml is workflow_dispatch only; ag-native-candidate.yml push branches do not include the Control Desk homologation branch. No build/push/deploy command added to this CI.",
+  "static_checks": {
+    "workflow_python_blocks_compiled": 83,
+    "workflow_checker_tests": 32,
+    "audio_runtime_admission_tests": 8,
+    "actual_YAML_parser_errors": 0,
+    "new_CI_Bash_block_syntax_only_passed": true,
+    "heavy_local_tests_executed": false
+  }
+}

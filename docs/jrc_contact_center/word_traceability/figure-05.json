@@ -946,5 +946,10 @@
   ],
   "previous_matrix_is_historical_not_acceptance": true,
   "complete_figure_accepted": false,
-  "tests_candidate_not_validated": []
+  "tests_candidate_not_validated": [],
+  "audio_runtime_dependency_candidate": {
+    "report": "docs/jrc_contact_center/native_audio_runtime_dependency_candidate_20261203.json",
+    "native_and_browser_or_runtime_acceptance_pending": true,
+    "formal_requirement_statuses_unchanged": true
+  }
 }

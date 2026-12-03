@@ -24,6 +24,7 @@ export async function verifyNativeManualRecordingTask(parent, info, target) {
   const dark = info.project.name.endsWith('dark');
   page.on('pageerror', error => errors.push(error.message));
   const capture = async name => {
+    expect(await page.evaluate(() => document.documentElement.classList.contains('dark'))).toBe(dark);
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= window.innerWidth
@@ -118,6 +119,23 @@ export async function verifyNativeManualRecordingTask(parent, info, target) {
     await assignee.selectOption(destination.assignee_id, { timeout: 10000 });
     await editor.getByLabel('Prazo', { exact: true }).fill('2026-12-02');
     await capture('existing-native-task-editor');
+    const refreshedTaskList = page
+      .waitForResponse(async response => {
+        if (
+          response.request().method() !== 'GET' ||
+          new URL(response.url()).pathname !== taskPath
+        )
+          return false;
+        const requestId = taskPosts[0]?.recording_task?.request_id;
+        if (!requestId) return false;
+        const body = await response.json();
+        return (
+          body.account_id === account &&
+          body.recording_id === source.recording_id &&
+          body.items?.some(row => row.request_id === requestId)
+        );
+      })
+      .catch(error => error);
     const createdResponse = page.waitForResponse(
       response =>
         response.request().method() === 'POST' &&
@@ -135,15 +153,19 @@ export async function verifyNativeManualRecordingTask(parent, info, target) {
     });
     expect(receipt.link_id).toMatch(/^[1-9][0-9]*$/);
     expect(taskPosts).toHaveLength(1);
-    await expect(tasks.locator('[data-recording-manual-task-row]')).toHaveCount(
-      1
-    );
     const persisted = await read(taskPath);
     expect(persisted.items).toHaveLength(1);
     expect(persisted.items[0].id).toBe(receipt.link_id);
     expect(persisted.items[0].request_id).toBe(
       taskPosts[0].recording_task.request_id
     );
+    const refreshedList = await refreshedTaskList;
+    if (refreshedList instanceof Error) throw refreshedList;
+    expect(refreshedList.status()).toBe(200);
+    const browserList = await refreshedList.json();
+    expect(browserList.items).toHaveLength(1);
+    expect(browserList.items[0].id).toBe(receipt.link_id);
+    await expect(tasks.locator('[data-recording-manual-task-row]')).toHaveCount(1);
     const targetTask = persisted.items[0].target;
     expect(targetTask).toMatchObject({
       kind: 'project_task',
@@ -326,6 +348,8 @@ export async function verifyNativeManualRecordingTask(parent, info, target) {
           hidden_private_Project_excluded: true,
           picker_cancel_preserved_recording_without_write: true,
           actual_UI_task_POSTs: taskPosts.length,
+          native_browser_task_list_read_after_creation_status: refreshedList.status(),
+          native_browser_refreshed_link_id: browserList.items[0].id,
           explicit_same_key_retry_reused_receipt_and_only_one_native_Task: true,
           restricted_listener_gained_no_destination_rights: true,
           review_did_not_complete_or_hide_native_Task: true,
