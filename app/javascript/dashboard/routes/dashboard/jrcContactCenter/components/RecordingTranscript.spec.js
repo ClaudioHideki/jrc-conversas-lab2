@@ -177,8 +177,12 @@ describe('authorized original transcript without invented timing', () => {
     expect(API.recordingTranscript).toHaveBeenCalledTimes(2);
     expect(wrapper.find('[data-transcript-text]').exists()).toBe(false);
     expect(wrapper.emitted()).not.toHaveProperty('playback');
+    API.recordingTranscript.mockResolvedValueOnce({ data: payload() });
     await wrapper.get('[data-transcript-retry]').trigger('click');
     await flushPromises();
+    expect(API.recordingTranscript).toHaveBeenCalledTimes(3);
+    expect(wrapper.find('[role=alert]').exists()).toBe(false);
+    expect(wrapper.emitted()).not.toHaveProperty('playback');
     expect(wrapper.get('[data-transcript-text]').text()).toContain(
       'SYNTHETIC original'
     );
