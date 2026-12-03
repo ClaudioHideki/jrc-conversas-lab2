@@ -1,0 +1,54 @@
+{
+  "source_sha": "1fbce6628d751223023e5fcbc6af008b84f09739",
+  "run": 47052603152,
+  "job": 144067991774,
+  "artifact": 15697564995,
+  "artifact_bytes": 52668443,
+  "artifact_sha256": "9556582de3b269cd5418348954743a3588481cc8b9574b57abd189feb04f24be",
+  "independently_verified_native_positive_reports": 73,
+  "independently_verified_Vue_positive_reports": 15,
+  "broad_Rails": {
+    "examples": 3788,
+    "failures": 0,
+    "pending": 0,
+    "errors_outside_examples": 0,
+    "report_sha256": "8c4bc290ed57ca78cf5ecdaf85afc18bd8acbb041ca567a41111b9adaec6ac2b"
+  },
+  "broad_Vue": {
+    "tests": 2741,
+    "files": 210,
+    "failures": 0,
+    "pending": 0,
+    "report_sha256": "603cf558e2e67d5b4e6000473f6fe3b486df4223efd5adfc6324b06088bee6db"
+  },
+  "Chrome": {
+    "passed": 71,
+    "failed": 1,
+    "not_executed": 232,
+    "flaky": 0,
+    "report_sha256": "51666b23533ff223917760f19c7bb56647af3869cb5ad05bf2e0c6b4839a0699",
+    "failed_case": "native human Nico correction preserves immutable source, reviewed conflicts and independent authority"
+  },
+  "confirmed_cause": "The customer panel has its h3 title and an h4 Opportunities heading once native records load correctly. The generic getByRole(heading) passed two elements to locator.evaluate, violating strict mode. The real API total 26 and 25 rendered first-page links were already required and passed before this failure.",
+  "correction": "Require exactly one visible level-3 heading named Registros e histórico do cliente, then run the same real CSS contrast measurement and threshold >=4.5. No first(), removed checks, reduced cases, deadline changes or production code changes for this fix.",
+  "native_task_first_mode": {
+    "project": "desktop-light",
+    "receipt_sha256": "779014de5acae985d49b2b7bedeef4c58444748876b2e4548dec11f38cc55455",
+    "browser_refreshed_list_status": 200,
+    "fresh_link_id": "89",
+    "receipt_and_persisted_link_match": true,
+    "actual_UI_task_POSTs": 1,
+    "same_key_retry_created_only_one_task": true,
+    "hidden_private_project_excluded": true,
+    "contrast_ratio": 16.387622041717133,
+    "other_three_modes_accepted": false
+  },
+  "visually_reviewed_failure_screenshot": {
+    "file": "1fbce662-desktop-light-recording-native-ticket-failure.png",
+    "sha256": "e464457a54bffad6d8521a3aee7629852412edf6db533dcf1571cfd50d59cc39",
+    "diagnostic_not_acceptance": true
+  },
+  "formal_554_statuses_changed": false,
+  "whole_Part1_accepted": false,
+  "next_source_also_contains_separately_documented_CRM_catalog_correction": true
+}

@@ -48,7 +48,14 @@ export async function verifyNativeCustomerRecords(page, info, target, ticket) {
   const native = host.locator('[data-native-customer-records]');
   await expect(native.getByRole('link')).toHaveCount(25);
   await expect(native).not.toContainText(context.private_title);
-  const contrast = await measureLocatorTextContrast(host.getByRole('heading'));
+  const heading = host.getByRole('heading', {
+    level: 3,
+    name: 'Registros e histórico do cliente',
+    exact: true,
+  });
+  await expect(heading).toHaveCount(1);
+  await expect(heading).toBeVisible();
+  const contrast = await measureLocatorTextContrast(heading);
   expect(contrast.ratio).toBeGreaterThanOrEqual(4.5);
   const link = native.getByRole('link').first();
   const href = await link.getAttribute('href');

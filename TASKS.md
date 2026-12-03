@@ -1376,3 +1376,6 @@ CI 47047749545: 525 Vue aprovados; teste Rails de ausencia corrigido para exigir
 
 
 Figura 11: catalogo nativo do CRM exposto apenas com feature ativa, sem novos grants; tres regressoes Vue e persistencia API preparadas. Incremento separado, fora da CI 47052603152; aceite pendente.
+
+
+CI 47052603152: 73 relatorios Rails e 15 Vue positivos; amplos 3788/2741. Chrome 71/1/232: seletor generico de heading tornou-se ambiguo apos a lista nativa correta carregar. Exigir h3 unico/nome exato preserva contraste >=4.5. Tarefa nativa comprovada no primeiro modo com GET 200, unico POST e recibo/SQL correspondentes; demais modos e aceite integral pendentes.
