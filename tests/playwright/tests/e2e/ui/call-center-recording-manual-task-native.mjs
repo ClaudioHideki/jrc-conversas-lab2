@@ -341,10 +341,8 @@ export async function verifyNativeManualRecordingTask(parent, info, target) {
         return {
           plan_before_history:
             !!history &&
-            !!(
-              plan.compareDocumentPosition(history) &
-              Node.DOCUMENT_POSITION_FOLLOWING
-            ),
+            plan.compareDocumentPosition(history) ===
+              Node.DOCUMENT_POSITION_FOLLOWING,
           plan_above_history:
             !!history &&
             plan.getBoundingClientRect().top < history.getBoundingClientRect().top,
