@@ -13,6 +13,7 @@ const props = defineProps({
   conversation: { type: Object, default: null },
   previous: { type: Object, default: null },
   mode: { type: String, default: 'all' },
+  compact: Boolean,
 });
 const emit = defineEmits(['updated', 'draftChange', 'busyChange']);
 const { t } = useI18n();
@@ -101,6 +102,11 @@ const channelReason = channel =>
   channel.destinations.find(destination => destination.reason)?.reason ||
   'channel_unavailable';
 const filesValid = computed(() => validInteractionFiles(files.value));
+const saveInternal = async () => {
+  if (busy.value || audience.value !== 'internal') return;
+  await review();
+  await submit();
+};
 watch(files, selected => {
   if (props.mode === 'files' && selected.length && !body.value.trim())
     body.value = t('JRC_SERVICE_DESK.REDESIGN_DETAIL.attached_files');
@@ -109,6 +115,37 @@ watch(files, selected => {
 
 <template>
   <form
+    v-if="compact"
+    class="grid gap-2"
+    @submit.prevent="saveInternal"
+  >
+    <textarea
+      v-model="body"
+      :aria-label="t('JRC_SERVICE_DESK.FIELDS.note')"
+      :placeholder="t('JRC_SERVICE_DESK.FIELDS.note')"
+      :disabled="busy"
+      maxlength="50000"
+      rows="3"
+      class="w-full rounded-lg border border-n-weak bg-n-solid-1 p-3 text-sm"
+    />
+    <Button
+      type="submit"
+      size="sm"
+      class="ms-auto"
+      :label="t('JRC_SERVICE_DESK.R2.buttons.internal')"
+      :disabled="busy || !valid || audience !== 'internal'"
+      :is-loading="busy"
+    />
+    <p
+      v-if="feedback"
+      role="status"
+      class="text-sm"
+    >
+      {{ labels[feedback] }}
+    </p>
+  </form>
+  <form
+    v-else
     class="grid gap-3 border-t border-n-weak pt-4"
     @submit.prevent="submit"
   >

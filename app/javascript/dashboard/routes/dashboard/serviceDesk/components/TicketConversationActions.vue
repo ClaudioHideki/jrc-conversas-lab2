@@ -1,87 +1,111 @@
 <script setup>
-import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useRouter } from 'vue-router';
-import { useAlert } from 'dashboard/composables';
 import { useMapGetter, useStore } from 'dashboard/composables/store';
-import { usePolicy } from 'dashboard/composables/usePolicy';
-import { CHANNEL_TYPES, getInboxChannelKey } from 'dashboard/helper/inbox';
+import {
+  CHANNEL_TYPES,
+  getInboxChannelKey,
+  INBOX_TYPES,
+} from 'dashboard/helper/inbox';
 import Button from 'dashboard/components-next/button/Button.vue';
+import WhatsAppOptions from 'dashboard/components-next/NewConversation/components/WhatsAppOptions.vue';
+import ContentTemplateSelector from 'dashboard/components-next/NewConversation/components/ContentTemplateSelector.vue';
 import {
   fetchContactableInboxes,
   mergeInboxDetails,
 } from 'dashboard/components-next/NewConversation/helpers/composeConversationHelper';
+import InteractionComposer from './InteractionComposer.vue';
 import { useServiceDesk } from '../composables/useServiceDesk';
+import { validInteractionFiles } from '../helpers/detailExperience';
 
 const props = defineProps({
   ticket: { type: Object, required: true },
   conversations: { type: Array, default: () => [] },
-  selectedConversation: { type: Object, default: null },
   focusRequest: { type: Number, default: 0 },
-  disabled: Boolean,
 });
+const emit = defineEmits(['sent', 'updated']);
 const { t } = useI18n();
-const router = useRouter();
 const store = useStore();
 const session = useServiceDesk();
-const { checkPermissions } = usePolicy();
 const inboxRecords = useMapGetter('inboxes/getInboxes');
 const panel = ref(null);
+const fileInput = ref(null);
 const contactableInboxes = ref([]);
 const loading = ref(false);
-const opening = ref(false);
+const sending = ref(false);
 const lookupFailed = ref(false);
+const failed = ref(false);
+const mode = ref('reply');
+const noteOpened = ref(false);
+const channel = ref(CHANNEL_TYPES.EMAIL);
+const channelChosen = ref(false);
+const body = ref('');
+const files = ref([]);
 let active = true;
 onBeforeUnmount(() => {
   active = false;
 });
 
-const canConverse = computed(
+const canView = computed(
   () =>
     session.state.status === 'ready' &&
     session.state.context?.account_id === props.ticket.account_id &&
-    props.ticket.permissions?.view_conversations &&
-    props.ticket.permissions?.link_conversation &&
-    !!props.ticket.requester?.id &&
-    checkPermissions([
-      'administrator',
-      'agent',
-      'conversation_manage',
-      'conversation_unassigned_manage',
-      'conversation_participating_manage',
-    ])
+    props.ticket.permissions?.view_conversations
 );
+const requester = computed(() => props.ticket.requester);
 const inboxes = computed(() =>
   mergeInboxDetails(contactableInboxes.value, inboxRecords.value)
 );
-const destination = channel => {
-  const requester = props.ticket.requester;
-  const address =
-    channel === CHANNEL_TYPES.EMAIL
-      ? requester?.email
-      : requester?.phone_number;
-  if (!address) return null;
-
+const addressFor = key =>
+  key === CHANNEL_TYPES.EMAIL
+    ? requester.value?.email
+    : requester.value?.phone_number;
+const destination = key => {
+  if (!addressFor(key)) return null;
   const available = inboxes.value.filter(
-    inbox => getInboxChannelKey(inbox) === channel
+    inbox => getInboxChannelKey(inbox) === key
   );
-  const selected = props.selectedConversation;
-  const linked = [selected, ...props.conversations].find(
-    link =>
-      link?.customer_recipient &&
-      link.channel === channel &&
-      available.some(inbox => String(inbox.id) === link.inbox_id)
-  );
+  const linked = props.conversations
+    .filter(link => link.customer_recipient && link.channel === key)
+    .find(link => available.some(inbox => String(inbox.id) === link.inbox_id));
   const inbox = linked
     ? available.find(row => String(row.id) === linked.inbox_id)
     : available[0];
-  return inbox ? { inbox, linked } : null;
+  return inbox && (linked || props.ticket.permissions.link_conversation)
+    ? { inbox, linked }
+    : null;
 };
-const whatsapp = computed(() => destination(CHANNEL_TYPES.WHATSAPP));
 const email = computed(() => destination(CHANNEL_TYPES.EMAIL));
+const whatsapp = computed(() => destination(CHANNEL_TYPES.WHATSAPP));
+const target = computed(() =>
+  channel.value === CHANNEL_TYPES.EMAIL ? email.value : whatsapp.value
+);
+const address = computed(() => addressFor(channel.value));
+const templateRequired = computed(() => {
+  if (
+    channel.value !== CHANNEL_TYPES.WHATSAPP ||
+    target.value?.linked?.can_reply
+  )
+    return false;
+  const kind = target.value?.inbox?.channelType;
+  return kind === INBOX_TYPES.WHATSAPP || kind === INBOX_TYPES.TWILIO;
+});
+const filesValid = computed(() => validInteractionFiles(files.value));
+const canSendMessage = computed(
+  () => !!(body.value.trim() || files.value.length) && filesValid.value
+);
+const clearFiles = () => {
+  files.value = [];
+  if (fileInput.value) fileInput.value.value = '';
+};
+const unavailable = computed(() => {
+  if (lookupFailed.value) return 'JRC_SERVICE_DESK.R2.unavailable';
+  if (!address.value) return 'JRC_SERVICE_DESK.R2.reasons.recipient_missing';
+  return 'COMPOSE_NEW_CONVERSATION.FORM.NO_INBOX_ALERT';
+});
 
 watch(
-  [canConverse, () => session.state.context, () => props.ticket.requester?.id],
+  [canView, () => session.state.context, () => requester.value?.id],
   async ([allowed, , contactId], _previous, onCleanup) => {
     let current = true;
     onCleanup(() => {
@@ -89,8 +113,8 @@ watch(
     });
     contactableInboxes.value = [];
     lookupFailed.value = false;
-    loading.value = allowed;
-    if (!allowed) return;
+    loading.value = !!(allowed && contactId);
+    if (!loading.value) return;
 
     try {
       const result = await fetchContactableInboxes(contactId);
@@ -103,57 +127,69 @@ watch(
   },
   { immediate: true }
 );
+watch([email, whatsapp], ([emailTarget, whatsappTarget]) => {
+  if (!channelChosen.value && !emailTarget && whatsappTarget)
+    channel.value = CHANNEL_TYPES.WHATSAPP;
+});
 
-const open = async (target, channel) => {
-  if (!target || !canConverse.value || props.disabled || opening.value) return;
+const send = async (template = null) => {
+  if (!canView.value || !target.value || sending.value) return;
+  if (!template && (templateRequired.value || !canSendMessage.value)) return;
+
   const context = session.state.context;
   const ticket = props.ticket;
-  const requesterId = ticket.requester.id;
-  const sameTicket = () =>
+  const requesterId = requester.value.id;
+  const { inbox, linked } = target.value;
+  const isCurrent = () =>
     active &&
+    canView.value &&
     context === session.state.context &&
     ticket.id === props.ticket.id &&
-    requesterId === props.ticket.requester?.id;
-  opening.value = true;
+    requesterId === requester.value?.id;
+  sending.value = true;
+  failed.value = false;
   try {
     const result = await store.dispatch('contactConversations/create', {
       params: {
         contactId: requesterId,
-        inboxId: target.inbox.id,
+        inboxId: inbox.id,
         serviceDeskTicketId: ticket.id,
-        serviceDeskConversationId: target.linked?.id,
-        serviceDeskOpen: true,
+        serviceDeskConversationId: linked?.id,
         mailSubject:
-          channel === CHANNEL_TYPES.EMAIL
+          channel.value === CHANNEL_TYPES.EMAIL
             ? ticket.title?.replace(/\s+/g, ' ').trim()
             : undefined,
+        message: template
+          ? {
+              content: template.message,
+              template_params: template.templateParams,
+            }
+          : { content: body.value.trim() },
+        files: template ? [] : files.value,
       },
+      isFromWhatsApp: !!template,
     });
-    if (
-      !result ||
-      !canConverse.value ||
-      !sameTicket() ||
-      String(result.account_id) !== ticket.account_id ||
-      !/^[1-9]\d*$/.test(String(result.id))
-    )
-      return;
-
-    await router.push({
-      name: 'inbox_conversation',
-      params: { accountId: ticket.account_id, conversation_id: result.id },
-    });
+    if (!isCurrent()) return;
+    if (String(result?.account_id) !== ticket.account_id)
+      throw new Error('Unexpected account');
+    body.value = '';
+    clearFiles();
+    emit('sent');
   } catch {
-    if (sameTicket())
-      useAlert(t('COMPOSE_NEW_CONVERSATION.FORM.ERROR_MESSAGE'));
+    if (isCurrent()) failed.value = true;
   } finally {
-    opening.value = false;
+    sending.value = false;
   }
 };
 
 watch(
   [() => props.focusRequest, panel],
-  ([request, element]) => {
-    if (request && element) element.focus();
+  async ([request, element]) => {
+    if (!request || !element) return;
+    mode.value = 'reply';
+    await nextTick();
+    if (panel.value === element)
+      (element.querySelector('textarea') || element).focus();
   },
   { flush: 'post' }
 );
@@ -161,39 +197,149 @@ watch(
 
 <template>
   <section
-    v-if="canConverse"
+    v-if="canView"
     ref="panel"
     tabindex="-1"
-    class="scroll-mt-4 flex flex-wrap items-center gap-2 outline-none focus-visible:ring-2 focus-visible:ring-n-brand"
+    class="scroll-mt-4 grid gap-3 rounded-xl border border-n-weak bg-n-solid-1 p-3 outline-none"
     :aria-label="t('JRC_SERVICE_DESK.REDESIGN_DETAIL.reply')"
-    :aria-busy="loading || opening"
   >
-    <Button
-      v-if="whatsapp"
-      size="sm"
-      icon="i-lucide-message-circle"
-      variant="outline"
-      :label="t('JRC_SERVICE_DESK.NATIVE.open_conversation')"
-      :disabled="disabled || opening"
-      @click="open(whatsapp, CHANNEL_TYPES.WHATSAPP)"
+    <div class="flex flex-wrap gap-2 border-b border-n-weak pb-2">
+      <Button
+        type="button"
+        size="sm"
+        :variant="mode === 'reply' ? 'faded' : 'ghost'"
+        :aria-pressed="mode === 'reply'"
+        :disabled="sending"
+        :label="t('JRC_SERVICE_DESK.DETAIL_REVIEW.customer_response')"
+        @click="mode = 'reply'"
+      />
+      <Button
+        v-if="ticket.permissions.add_note"
+        type="button"
+        size="sm"
+        icon="i-lucide-lock"
+        :variant="mode === 'note' ? 'faded' : 'ghost'"
+        :aria-pressed="mode === 'note'"
+        :disabled="sending"
+        :label="t('JRC_SERVICE_DESK.FIELDS.note')"
+        @click="
+          mode = 'note';
+          noteOpened = true;
+        "
+      />
+    </div>
+    <form v-if="mode === 'reply'" class="grid gap-2" @submit.prevent="send()">
+      <textarea
+        v-if="!templateRequired"
+        v-model="body"
+        rows="3"
+        maxlength="50000"
+        :disabled="sending"
+        :aria-label="t('JRC_SERVICE_DESK.REDESIGN_DETAIL.message')"
+        :placeholder="
+          t('COMPOSE_NEW_CONVERSATION.FORM.MESSAGE_EDITOR.PLACEHOLDER')
+        "
+        class="w-full resize-y rounded-lg border border-n-weak bg-n-solid-1 p-3 text-sm text-n-slate-12"
+      />
+      <div class="flex flex-wrap items-center gap-2">
+        <select
+          v-model="channel"
+          :disabled="sending"
+          :aria-label="t('JRC_HOME.COMPOSE.CHANNEL')"
+          class="rounded-lg border border-n-weak bg-n-solid-1 px-3 py-2 text-sm"
+          @change="
+            channelChosen = true;
+            failed = false;
+          "
+        >
+          <option :value="CHANNEL_TYPES.EMAIL">
+            {{ t('JRC_SERVICE_DESK.COCKPIT.channels.email') }}
+          </option>
+          <option :value="CHANNEL_TYPES.WHATSAPP">
+            {{ t('JRC_SERVICE_DESK.COCKPIT.channels.whatsapp') }}
+          </option>
+        </select>
+        <label
+          v-if="target && !templateRequired"
+          class="inline-flex cursor-pointer items-center rounded-lg border border-n-weak px-2.5 py-2 hover:bg-n-alpha-2"
+        >
+          <span class="i-lucide-paperclip size-4" aria-hidden="true" />
+          <input
+            ref="fileInput"
+            type="file"
+            multiple
+            :disabled="sending"
+            :aria-label="t('JRC_SERVICE_DESK.TICKET.upload')"
+            class="sr-only"
+            @change="files = Array.from($event.target.files)"
+          />
+        </label>
+        <span v-if="address" class="break-all text-xs text-n-slate-11">{{
+          address
+        }}</span>
+        <div class="ms-auto">
+          <WhatsAppOptions
+            v-if="
+              templateRequired &&
+              !sending &&
+              target.inbox.channelType === INBOX_TYPES.WHATSAPP
+            "
+            :inbox-id="Number(target.inbox.id)"
+            @send-message="send"
+          />
+          <ContentTemplateSelector
+            v-else-if="templateRequired && !sending"
+            :inbox-id="Number(target.inbox.id)"
+            @send-message="send"
+          />
+          <Button
+            v-else
+            type="submit"
+            size="sm"
+            icon="i-lucide-send"
+            :label="t('JRC_SERVICE_DESK.TICKET.send')"
+            :disabled="sending || !target || !canSendMessage"
+            :is-loading="sending"
+          />
+        </div>
+      </div>
+      <p
+        v-if="!loading && !target"
+        role="status"
+        class="text-xs text-n-slate-11"
+      >
+        {{ t(unavailable) }}
+      </p>
+      <div
+        v-if="files.length && !templateRequired"
+        class="flex items-center gap-2 text-xs text-n-slate-11"
+      >
+        <span class="break-all">{{
+          files.map(file => file.name).join(', ')
+        }}</span>
+        <Button
+          type="button"
+          size="xs"
+          variant="ghost"
+          :label="t('JRC_SERVICE_DESK.REDESIGN_DETAIL.remove_selection')"
+          :disabled="sending"
+          @click="clearFiles"
+        />
+      </div>
+      <p v-if="!filesValid" role="alert" class="text-xs text-n-ruby-11">
+        {{ t('JRC_SERVICE_DESK.REDESIGN_DETAIL.invalid_files') }}
+      </p>
+      <p v-if="failed" role="alert" class="text-xs text-n-ruby-11">
+        {{ t('COMPOSE_NEW_CONVERSATION.FORM.ERROR_MESSAGE') }}
+      </p>
+    </form>
+    <InteractionComposer
+      v-if="noteOpened && ticket.permissions.add_note"
+      v-show="mode === 'note'"
+      :ticket="ticket"
+      mode="internal"
+      compact
+      @updated="emit('updated', $event)"
     />
-    <Button
-      v-if="email"
-      size="sm"
-      icon="i-lucide-mail"
-      variant="outline"
-      :label="t('CONTACTS_LAYOUT.CARD.EMAIL_ACTION')"
-      :disabled="disabled || opening"
-      @click="open(email, CHANNEL_TYPES.EMAIL)"
-    />
-    <p v-if="!loading && !whatsapp && !email" class="text-sm text-n-slate-11">
-      {{
-        t(
-          lookupFailed
-            ? 'COMPOSE_NEW_CONVERSATION.FORM.ERROR_MESSAGE'
-            : 'COMPOSE_NEW_CONVERSATION.FORM.NO_INBOX_ALERT'
-        )
-      }}
-    </p>
   </section>
 </template>

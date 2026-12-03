@@ -22,6 +22,8 @@ class JrcServiceDesk::TimelineSources
         'note' => sources['note'].where(visibility: JrcServiceDesk::InteractionVisibility::PUBLIC),
         'message' => sources['message'].where(private: false)
       )
+    when 'thread'
+      thread(sources)
     when 'history' then sources.slice('event')
     when 'files'
       files = { 'note' => JrcServiceDesk::RecordWithdrawal.with_attachments(sources['note']),
@@ -41,6 +43,14 @@ class JrcServiceDesk::TimelineSources
   end
 
   private
+
+  def thread(sources)
+    notes_visible = JrcServiceDesk::TicketPolicy.new(@context.to_h, @ticket).view_notes?
+    messages = sources['message'].where.not(message_type: :activity)
+    messages = messages.where(private: false) unless notes_visible
+    notes = notes_visible ? sources['note'] : sources['note'].where(visibility: JrcServiceDesk::InteractionVisibility::PUBLIC)
+    { 'note' => notes, 'message' => messages }
+  end
 
   def scope(model)
     Pundit.policy_scope!(@context.to_h, model).where(account_id: @ticket.account_id, unit_id: @ticket.unit_id, ticket_id: @ticket.id)

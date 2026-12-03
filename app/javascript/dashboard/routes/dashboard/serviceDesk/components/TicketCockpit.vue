@@ -33,6 +33,7 @@ const props = defineProps({
 const emit = defineEmits(['updated', 'taskEditorOpened']);
 const communicationDirty = ref(false);
 const communicationBusy = ref(false);
+const notificationHistoryOpen = ref(false);
 const { t, locale } = useI18n();
 const labels = computed(() => v2Labels(t));
 const session = useServiceDesk();
@@ -543,10 +544,6 @@ const refreshed = publication => {
   emit('updated', publication);
   load();
 };
-const linkedRequesterConversation = conversation =>
-  data.value.conversations.find(
-    row => row.id === conversation?.conversationId && row.customer_recipient
-  );
 const refreshConversation = async () => {
   if (await load({ background: true })) revision.value += 1;
 };
@@ -637,14 +634,13 @@ onBeforeUnmount(() => {
           :ticket="ticket"
           :revision="revision"
           :conversations="data.conversations"
-          :selection-locked="communicationDirty || communicationBusy"
           :hide-attachments="hideAttachments"
           :only-files="mode === 'files'"
           :view="
             mode === 'notes'
               ? 'notes'
               : mode === 'communication'
-                ? 'conversations'
+                ? 'thread'
                 : mode === 'files'
                   ? 'files'
                   : 'all'
@@ -654,24 +650,41 @@ onBeforeUnmount(() => {
         >
           <template
             v-if="mode === 'communication'"
-            #conversation-actions="{ conversation }"
+            #reply
           >
             <TicketConversationActions
               :ticket="ticket"
               :conversations="data.conversations"
-              :selected-conversation="linkedRequesterConversation(conversation)"
               :focus-request="replyFocusRequest"
-              :disabled="communicationDirty || communicationBusy"
+              @sent="refreshConversation"
+              @updated="refreshed"
             />
           </template>
-          <template
-            v-if="mode === 'communication' && permissions.add_note"
-            #updates="{ conversation }"
+        </TicketTimeline>
+        <details
+          v-if="mode === 'communication' && permissions.view_conversations"
+          class="rounded-lg border border-n-weak px-3 py-2"
+          @toggle="notificationHistoryOpen = $event.target.open"
+        >
+          <summary class="cursor-pointer text-sm font-medium">
+            {{ t('JRC_SERVICE_DESK.REFINEMENT.conversations.updates') }}
+          </summary>
+          <TicketTimeline
+            v-if="notificationHistoryOpen"
+            class="mt-3"
+            :ticket="ticket"
+            :revision="revision"
+            :conversations="data.conversations"
+            :selection-locked="communicationDirty || communicationBusy"
+            :hide-attachments="hideAttachments"
+            view="conversations"
+            @republish="republish"
+            @updated="refreshed"
           >
-            <details class="rounded-lg border border-n-weak px-3 py-2">
-              <summary class="cursor-pointer text-sm font-medium">
-                {{ t('JRC_SERVICE_DESK.REFINEMENT.conversations.updates') }}
-              </summary>
+            <template
+              v-if="permissions.add_note"
+              #updates="{ conversation }"
+            >
               <InteractionComposer
                 :ticket="ticket"
                 :previous="previous"
@@ -681,9 +694,9 @@ onBeforeUnmount(() => {
                 @busy-change="communicationBusy = $event"
                 @updated="refreshed"
               />
-            </details>
-          </template>
-        </TicketTimeline>
+            </template>
+          </TicketTimeline>
+        </details>
         <InteractionComposer
           v-if="permissions.add_note && mode !== 'communication'"
           :ticket="ticket"

@@ -2,23 +2,28 @@
 
 class JrcServiceDesk::ConversationReplyService < JrcServiceDesk::BaseService
   def call(ticket_id:, inbox:, contact:, params:)
-    with_ticket(identifier!(ticket_id), :link_conversation?) do |ticket|
-      authorize!(ticket, :view_conversations?)
+    with_ticket(identifier!(ticket_id), :view_conversations?) do |ticket|
       validate_destination!(ticket, inbox, contact)
       channel = validate_address!(inbox, contact)
       message = reply_message(params)
-      conversation = linked_conversation(ticket, inbox, params[:service_desk_conversation_id])
-      conversation ||= open_whatsapp_conversation(contact, inbox) if channel == 'whatsapp' && !message
-      conversation ||= build_conversation(contact, inbox, params)
+      conversation = linked_conversation(ticket, inbox, params[:service_desk_conversation_id]) ||
+                     link_new_conversation(ticket, contact, inbox, channel, params)
       authorize!(conversation, :show?)
       ensure_reply_allowed!(conversation, message) if message
-      JrcServiceDesk::LinkConversationService.new(user_context: context.to_h).call(ticket_id: ticket.id, conversation_id: conversation.id)
       Messages::MessageBuilder.new(context.user, conversation, message).perform if message
       conversation
     end
   end
 
   private
+
+  def link_new_conversation(ticket, contact, inbox, channel, params)
+    authorize!(ticket, :link_conversation?)
+    conversation = open_whatsapp_conversation(contact, inbox) if channel == 'whatsapp'
+    conversation ||= build_conversation(contact, inbox, params)
+    JrcServiceDesk::LinkConversationService.new(user_context: context.to_h).call(ticket_id: ticket.id, conversation_id: conversation.id)
+    conversation
+  end
 
   def reply_message(params)
     return if params[:service_desk_open].to_s == 'true'

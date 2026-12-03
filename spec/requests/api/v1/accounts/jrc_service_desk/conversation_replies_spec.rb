@@ -11,6 +11,10 @@ RSpec.describe 'Service Desk replies from the ticket', type: :request do
   let(:whatsapp_inbox) { create(:channel_whatsapp, account: sd_account, validate_provider_config: false, sync_templates: false).inbox }
   let(:path) { "/api/v1/accounts/#{sd_account.id}/conversations" }
   let(:detail_path) { "/api/v1/accounts/#{sd_account.id}/jrc_service_desk/tickets/#{ticket.id}" }
+  let(:linked_operator_role) do
+    permissions = %w[conversation_manage jrc_service_desk_module_view jrc_service_desk_tickets_view jrc_service_desk_conversations_view]
+    create(:custom_role, account: sd_account, permissions: permissions)
+  end
 
   before do
     sd_contact.update!(email: 'requester@example.test', phone_number: '+5511999991001')
@@ -74,6 +78,39 @@ RSpec.describe 'Service Desk replies from the ticket', type: :request do
     get "#{detail_path}/timeline", headers: headers, params: { view: 'conversations' }
     expect(response).to have_http_status(:ok)
     expect(response.body).to include('Second email')
+  end
+
+  it 'uses the native linked thread when the profile can reply in the inbox but cannot create ticket links' do
+    create(:inbox_member, inbox: email_inbox, user: sd_user)
+    send_reply(email_inbox)
+    conversation = ticket.ticket_conversations.last.conversation
+    sd_account_user.update!(custom_role: linked_operator_role)
+    expect do
+      send_reply(email_inbox, service_desk_conversation_id: conversation.id)
+    end.to change { conversation.messages.outgoing.count }.by(1)
+    expect(response).to have_http_status(:ok)
+
+    another = create(:channel_email, account: sd_account).inbox
+    create(:inbox_member, inbox: another, user: sd_user)
+    expect { send_reply(another) }.not_to(change { ticket.ticket_conversations.count })
+    expect(response).to have_http_status(:unauthorized)
+  end
+
+  it 'keeps internal notes in the thread only for profiles with note access' do
+    create(:inbox_member, inbox: email_inbox, user: sd_user)
+    send_reply(email_inbox)
+    JrcServiceDesk::AddNoteService.new(user_context: sd_context).call(
+      ticket_id: ticket.id, attributes: { body: 'Internal thread note', visibility: 'internal' }, idempotency_key: 'thread-internal'
+    )
+    get "#{detail_path}/timeline", headers: headers, params: { view: 'thread' }
+    expect(response).to have_http_status(:ok)
+    expect(response.body).to include('Internal thread note', 'Reply from this ticket')
+
+    sd_account_user.update!(custom_role: linked_operator_role)
+    get "#{detail_path}/timeline", headers: headers, params: { view: 'thread' }
+    expect(response).to have_http_status(:ok)
+    expect(response.body).to include('Reply from this ticket')
+    expect(response.body).not_to include('Internal thread note')
   end
 
   it 'uses the existing WhatsApp conversation only while the native reply window is open' do

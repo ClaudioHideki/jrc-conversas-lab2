@@ -7,7 +7,7 @@ class JrcServiceDesk::TicketTimeline
   end
 
   def call(cursor: nil, per_page: 30, view: 'all', event_type: nil, author_id: nil, date_from: nil, date_to: nil)
-    raise ArgumentError unless %w[all conversations notes history files].include?(view)
+    raise ArgumentError unless %w[all conversations thread notes history files].include?(view)
 
     @view = view
     @filters = { 'event_type' => event_type, 'author_id' => author_id, 'date_from' => date_from, 'date_to' => date_to }.compact

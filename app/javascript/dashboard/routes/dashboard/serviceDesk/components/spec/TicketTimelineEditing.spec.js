@@ -177,6 +177,31 @@ afterEach(() => {
 });
 
 describe('ticket timeline audience and history controls', () => {
+  it('renders a single chronological thread with a reply below messages and private notes', async () => {
+    mocks.timeline.mockResolvedValue(
+      timeline([
+        note({ created_at: '2026-10-23T13:00:00Z' }),
+        row('message', '43', {
+          body: 'Customer message',
+          visibility: 'customer',
+        }),
+      ])
+    );
+    const wrapper = mountTimeline(
+      { view: 'thread' },
+      { reply: '<textarea aria-label="Reply" />' }
+    );
+    await flushPromises();
+    expect(wrapper.find('aside').exists()).toBe(false);
+    const [message, internal] = wrapper.findAll('article');
+    expect(message.text()).toContain('Customer message');
+    expect(internal.text()).toContain('Original private note');
+    expect(internal.classes()).toContain('bg-n-amber-2');
+    expect(
+      internal.element.compareDocumentPosition(wrapper.get('textarea').element)
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
   it('puts the contact actions above conversation history and leaves ticket updates below it', async () => {
     mocks.timeline.mockResolvedValue(
       timeline([

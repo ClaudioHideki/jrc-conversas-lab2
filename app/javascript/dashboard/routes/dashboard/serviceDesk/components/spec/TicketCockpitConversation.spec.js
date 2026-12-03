@@ -5,16 +5,12 @@ import { emitter } from 'shared/helpers/mitt';
 import TicketCockpit from '../TicketCockpit.vue';
 
 const mocks = vi.hoisted(() => ({
-  checkPermissions: vi.fn(),
   dispatch: vi.fn(),
   lookup: vi.fn(),
   push: vi.fn(),
   read: vi.fn(),
 }));
 vi.mock('vue-router', () => ({ useRouter: () => ({ push: mocks.push }) }));
-vi.mock('dashboard/composables/usePolicy', () => ({
-  usePolicy: () => ({ checkPermissions: mocks.checkPermissions }),
-}));
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
 vi.mock('dashboard/api/serviceDeskCockpit', () => ({
   default: { read: mocks.read },
@@ -49,8 +45,7 @@ const link = {
 const timeline = {
   name: 'TicketTimeline',
   props: ['conversations', 'revision'],
-  template:
-    '<section><slot name="conversation-actions" :conversation="{ conversationId: \'44\' }" /></section>',
+  template: '<section><slot name="reply" /></section>',
 };
 const requester = {
   id: '12',
@@ -84,12 +79,11 @@ const render = (contact = requester) =>
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mocks.checkPermissions.mockReturnValue(true);
   mocks.read.mockResolvedValue({ conversations: [link] });
   mocks.lookup.mockResolvedValue([
     { id: 31, channelType: 'Channel::Email' },
     { id: 32, channelType: 'Channel::Email' },
-    { id: 33, channelType: 'Channel::Whatsapp' },
+    { id: 33, channelType: 'Channel::Api', jrcBrokerBound: true },
     { id: 34, channelType: 'Channel::WebWidget' },
   ]);
   mocks.dispatch.mockResolvedValue({ id: 17, account_id: 1 });
@@ -110,21 +104,22 @@ it('updates a linked incoming conversation and keeps the actions available if a 
   mocks.read.mockRejectedValueOnce(new Error('Temporary network error'));
   incoming(1, 17);
   await flushPromises();
-  expect(wrapper.findAll('button')).toHaveLength(2);
+  expect(wrapper.find('textarea').exists()).toBe(true);
   expect(wrapper.getComponent(timeline).props('revision')).toBe(1);
   wrapper.unmount();
 });
 
-it('shows only channel actions and opens the linked email for the requester without a message', async () => {
+it('sends email from the same ticket and refreshes the timeline after the reply', async () => {
   const wrapper = render();
   await flushPromises();
   expect(mocks.lookup).toHaveBeenCalledExactlyOnceWith(requester.id);
-  expect(
-    wrapper.find('textarea, [contenteditable], [role="dialog"]').exists()
-  ).toBe(false);
+  expect(wrapper.find('[contenteditable], [role="dialog"]').exists()).toBe(
+    false
+  );
   expect(mocks.dispatch).not.toHaveBeenCalled();
 
-  await wrapper.findAll('button')[1].trigger('click');
+  await wrapper.get('textarea').setValue('Customer reply');
+  await wrapper.get('form').trigger('submit');
   await flushPromises();
   expect(mocks.dispatch).toHaveBeenCalledExactlyOnceWith(
     'contactConversations/create',
@@ -134,33 +129,59 @@ it('shows only channel actions and opens the linked email for the requester with
         inboxId: 32,
         serviceDeskTicketId: '21',
         serviceDeskConversationId: '44',
-        serviceDeskOpen: true,
         mailSubject: 'Ticket subject',
+        message: { content: 'Customer reply' },
+        files: [],
       },
+      isFromWhatsApp: false,
     }
   );
-  expect(mocks.push).toHaveBeenCalledExactlyOnceWith({
-    name: 'inbox_conversation',
-    params: { accountId: '1', conversation_id: 17 },
+  expect(mocks.push).not.toHaveBeenCalled();
+  expect(wrapper.getComponent(timeline).props('revision')).toBe(1);
+  expect(wrapper.get('textarea').element.value).toBe('');
+  wrapper.unmount();
+});
+
+it('offers both channels and sends through the selected WhatsApp inbox', async () => {
+  const wrapper = render();
+  await flushPromises();
+  await wrapper.get('select').setValue('whatsapp');
+  await wrapper.get('textarea').setValue('WhatsApp reply');
+  await wrapper.get('form').trigger('submit');
+  await flushPromises();
+  expect(mocks.dispatch).toHaveBeenCalledWith('contactConversations/create', {
+    params: expect.objectContaining({
+      inboxId: 33,
+      message: { content: 'WhatsApp reply' },
+    }),
+    isFromWhatsApp: false,
   });
   wrapper.unmount();
 });
 
-it('opens WhatsApp for a requester without email and never opens an inbox after permission loss', async () => {
-  const wrapper = render({ ...requester, email: '' });
+it('allows replies to an already linked inbox even without permission to add new links', async () => {
+  const wrapper = render({ ...requester, phone_number: '' });
   await flushPromises();
-  expect(wrapper.findAll('button')).toHaveLength(1);
-  await wrapper.get('button').trigger('click');
-  await flushPromises();
-  expect(mocks.dispatch).toHaveBeenCalledWith('contactConversations/create', {
-    params: expect.objectContaining({ inboxId: 33, serviceDeskOpen: true }),
-  });
   await wrapper.setProps({
     ticket: {
       ...wrapper.props('ticket'),
       permissions: { view_conversations: true },
     },
   });
-  expect(wrapper.find('button').exists()).toBe(false);
+  expect(wrapper.findAll('option').map(option => option.element.value)).toEqual(
+    ['email', 'whatsapp']
+  );
+  await wrapper.get('textarea').setValue('Linked reply');
+  await wrapper.get('form').trigger('submit');
+  await flushPromises();
+  expect(mocks.dispatch).toHaveBeenCalledExactlyOnceWith(
+    'contactConversations/create',
+    {
+      params: expect.objectContaining({ serviceDeskConversationId: '44' }),
+      isFromWhatsApp: false,
+    }
+  );
+  await wrapper.get('select').setValue('whatsapp');
+  expect(wrapper.get('p[role="status"]').exists()).toBe(true);
   wrapper.unmount();
 });
