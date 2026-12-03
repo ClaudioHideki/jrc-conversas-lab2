@@ -166,6 +166,30 @@ export async function verifyNativeRecordingQualityReport(
       expect(stop.color[3]).toBe(255);
       expect(stop.ratio).toBeGreaterThanOrEqual(4.5);
     });
+    const nativeDirection = await page
+      .locator('[data-acw-rule-target] select')
+      .evaluateAll(selects => ({
+        language: document.documentElement.lang,
+        explicit_direction: document.documentElement.dir,
+        selects: selects.map(select => {
+          const style = getComputedStyle(select);
+          return {
+            direction: style.direction,
+            background_image: style.backgroundImage,
+            background_x: style.backgroundPositionX,
+            background_y: style.backgroundPositionY,
+          };
+        }),
+      }));
+    expect(nativeDirection.language).toBe('pt-BR');
+    expect(nativeDirection.explicit_direction).toBe('ltr');
+    expect(nativeDirection.selects.length).toBeGreaterThanOrEqual(3);
+    nativeDirection.selects.forEach(select => {
+      expect(select.direction).toBe('ltr');
+      expect(select.background_image).toContain('data:image/svg+xml');
+      expect(select.background_x).not.toBe('0%');
+      expect(select.background_y).toBe('50%');
+    });
     await expect(summary.locator('[data-quality-denominator]')).toContainText(
       '21 análises'
     );
@@ -362,6 +386,7 @@ export async function verifyNativeRecordingQualityReport(
           prohibited,
           contrast,
           header_contrast: headerContrast,
+          native_direction: nativeDirection,
           screenshots,
         },
         null,

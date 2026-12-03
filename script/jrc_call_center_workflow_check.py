@@ -300,6 +300,9 @@ def validate_completion_gates(text):
     require_tokens(text, ["header = row['header_contrast']",
                           "header['foreground'] == [255, 255, 255, 255] and 'linear-gradient' in header['background_image']",
                           "stop['valid_color'] is True and stop['source'] and stop['color'][3] == 255 and stop['ratio'] >= 4.5"])
+    require_tokens(text, ["direction = row['native_direction']",
+                          "direction['language'] == 'pt-BR' and direction['explicit_direction'] == 'ltr' and len(direction['selects']) >= 3",
+                          "select['background_x'] != '0%' and select['background_y'] == '50%'"])
     require_command(workflow_step(text, 'recording_protocol_preflight'), ['bundle', 'exec', 'rspec',
                             'spec/requests/api/v1/accounts/jrc_contact_center/recording_ticket_filter_spec.rb',
                             '--format', 'progress', '--format', 'json', '--out', '/tmp/call-center-recording-protocol-preflight.json'])

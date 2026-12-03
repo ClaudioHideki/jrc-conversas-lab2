@@ -4,8 +4,7 @@
   "active_CI_source": "285855a58d3949ea637cb250e1427981a9d4d6af",
   "word_figure": 19,
   "literal_criteria": [
-    "D1-P0205-C01",
-    "D2-P0385-C01"
+    "D1-P0205-C01"
   ],
   "status": "Minimal presentation fix implemented; actual CSS/Chrome proof in next CI still required",
   "observed_source": {

@@ -1,0 +1,21 @@
+{
+  "parent_sha": "909d621c2a343d6ebbaa3bae29ad7c0c18c7b341",
+  "active_CI_preserved": 47224229896,
+  "active_CI_source": "285855a58d3949ea637cb250e1427981a9d4d6af",
+  "status": "Native CSS fixture direction restored; four-mode runtime proof pending next CI",
+  "observed_source": "ca3601fba31252c3fd5a6325e80a4b9f935f1f24",
+  "observed_visual_problem": "Native select SVG arrows appeared at the upper-left over labels, across multiple administrative and recording screens.",
+  "confirmed_source_cause": [
+    "Production App.vue supplies dir=ltr for Portuguese; the isolated fixture bypasses App and supplied only html lang=pt-BR without explicit direction.",
+    "The unmodified native _base.scss select rule positions its SVG using ltr:/rtl: Tailwind selectors. Implicit browser direction does not supply the explicit dir selector."
+  ],
+  "minimal_fix": "Add dir=ltr only to the Portuguese synthetic fixture HTML. Do not change global/native select CSS or product account/user permissions.",
+  "prepared_native_Chrome_proof": "Extend the same four-mode quality flow; capture actual lang,explicit direction and at least three native scoped select computed styles. Require ltr,current SVG background,right rather than0% X and50% vertical position. Gate requires these actual receipts. No screenshots or308cases removed.",
+  "light_checks": {
+    "workflow_checker": 55,
+    "Chrome_inventory_checker": 23,
+    "node_syntax": true
+  },
+  "whole_figure_or_Part1_accepted": false,
+  "heavy_local_tests": false
+}

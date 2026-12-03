@@ -2984,6 +2984,9 @@ jobs:
               assert header['foreground'] == [255, 255, 255, 255] and 'linear-gradient' in header['background_image']
               assert len(header['stops']) == 2 and {stop['property'] for stop in header['stops']} == {'--tw-gradient-from', '--tw-gradient-to'}
               assert all(stop['valid_color'] is True and stop['source'] and stop['color'][3] == 255 and stop['ratio'] >= 4.5 for stop in header['stops'])
+              direction = row['native_direction']
+              assert direction['language'] == 'pt-BR' and direction['explicit_direction'] == 'ltr' and len(direction['selects']) >= 3
+              assert all(select['direction'] == 'ltr' and 'data:image/svg+xml' in select['background_image'] and select['background_x'] != '0%' and select['background_y'] == '50%' for select in direction['selects'])
               expected = {str(root / (row['project'] + '-recording-quality-report-' + stage + '.png')) for stage in ['period', 'page2', 'negative', 'details', 'readonly']}
               assert len(row['screenshots']) == 5 and set(row['screenshots']) == expected
               for image in expected:

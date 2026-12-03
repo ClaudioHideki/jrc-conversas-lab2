@@ -473,5 +473,18 @@ class CompletionWorkflowTest(unittest.TestCase):
                 validate_completion_gates(self.workflow().replace(token, 'True'))
 
 
+    def test_fixture_preserves_native_portuguese_direction_without_replacing_select_css(self):
+        root = Path(__file__).resolve().parents[1]
+        fixture = (root / 'tests/playwright/fixtures/call-center-native/index.html').read_text(encoding='utf-8')
+        self.assertIn('<html lang="pt-BR" dir="ltr">', fixture)
+        app = (root / 'app/javascript/dashboard/App.vue').read_text(encoding='utf-8')
+        self.assertIn(":dir=\"isRTL ? 'rtl' : 'ltr'\"", app)
+        for token in ["direction = row['native_direction']",
+                      "direction['language'] == 'pt-BR' and direction['explicit_direction'] == 'ltr' and len(direction['selects']) >= 3",
+                      "select['background_x'] != '0%' and select['background_y'] == '50%'"]:
+            with self.subTest(token=token), self.assertRaises(ValueError):
+                validate_completion_gates(self.workflow().replace(token, 'True'))
+
+
 if __name__ == '__main__':
     unittest.main()

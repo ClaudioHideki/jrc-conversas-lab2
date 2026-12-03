@@ -1424,3 +1424,6 @@ Protocolo aprovado: numero do chamado Service Desk vinculado. Preparada consulta
 
 
 - [ ] **CC-QUALITY-HEADING-CONTRAST-20261203:** Figura19: captura real ca3601fb mostra titulo escuro sobre fundo roxo; a tipografia global h1 define cor propria. Cor explicitamente branca apenas no modo de sentimentos, sem alterar CSS compartilhado, filtros, conteudo ou permissoes. O mesmo Chrome nativo verifica RGBA real e contraste >=4.5 em ambos os extremos opacos e validos do gradiente nos quatro modos; seis cartoes e todos308 casos preservados. 54 checks leves de workflow e23 de inventario aprovados; aceite nativo e visual ainda pendente. Ver native_quality_heading_contrast_candidate_20261203.json.
+
+
+- [ ] **CC-NATIVE-FIXTURE-DIRECTION-QA-20261203:** Setas dos selects sobrepostas ao texto nas capturas ca3601fb: a fixture portuguesa omitia o dir=ltr fornecido por App.vue, necessario aos seletores ltr/rtl do CSS nativo. Acrescentado somente esse atributo HTML, sem alterar produto ou CSS compartilhado. Mesmo Chrome existente exige direcao e posicionamento computados em tres seletores nativos nos quatro modos;55 checks leves e23 de inventario passaram. Prova visual do proximo SHA ainda pendente. Ver native_fixture_direction_QA_20261203.json.
