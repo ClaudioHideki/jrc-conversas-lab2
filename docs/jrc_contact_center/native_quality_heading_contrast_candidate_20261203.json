@@ -1,0 +1,29 @@
+{
+  "parent_sha": "41110f76b0810e46c6c3110207a97bc789cdb17e",
+  "active_CI_preserved": 47224229896,
+  "active_CI_source": "285855a58d3949ea637cb250e1427981a9d4d6af",
+  "word_figure": 19,
+  "literal_criteria": [
+    "D1-P0205-C01",
+    "D2-P0385-C01"
+  ],
+  "status": "Minimal presentation fix implemented; actual CSS/Chrome proof in next CI still required",
+  "observed_source": {
+    "sha": "ca3601fba31252c3fd5a6325e80a4b9f935f1f24",
+    "run": 47197314163,
+    "artifact": 15782042027,
+    "artifact_sha256": "c90493496c858f3e8678ee51c72a431bb84e98e023f75945dce1705655c6b934",
+    "screenshot": "desktop-light-recording-quality-report-period.png",
+    "issue": "The global h1 typography sets text-n-slate-12 directly, overriding inherited white on the purple gradient."
+  },
+  "minimal_change": "Set the existing heading own color to text-white only in quality mode; preserve normal recordings heading,text,buttons,queries,permissions and data. No shared CSS changed.",
+  "prepared_browser_proof": "Extend the same existing native quality flow in four modes: actual computed white RGBA,actual linear-gradient and two CSS-validated opaque computed endpoint colors,each contrast>=4.5. Existing six-card contrast and all308 cases retained. Invalid CSS colors cannot pass via canvas fallback.",
+  "light_checks": {
+    "workflow_unit_checks": 54,
+    "Chrome_inventory_checks": 23,
+    "node_syntax": true
+  },
+  "native_Vue_and_Chrome_not_executed_on_Windows": true,
+  "native_acceptance_pending": true,
+  "whole_figure_or_Part1_accepted": false
+}

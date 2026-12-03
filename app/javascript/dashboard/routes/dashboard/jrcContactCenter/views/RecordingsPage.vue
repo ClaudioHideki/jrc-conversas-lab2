@@ -193,7 +193,10 @@ const duration = value =>
       data-recording-header
     >
       <div class="min-w-0">
-        <h1 class="flex items-center gap-2 text-xl font-semibold">
+        <h1
+          class="flex items-center gap-2 text-xl font-semibold"
+          :class="qualityMode ? 'text-white' : 'text-n-slate-12'"
+        >
           <Icon
             icon="i-lucide-mic"
             class="size-6"

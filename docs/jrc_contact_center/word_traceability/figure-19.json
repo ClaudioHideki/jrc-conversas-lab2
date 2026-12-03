@@ -1068,5 +1068,10 @@
     "reference": "docs/jrc_contact_center/native_recording_customer_company_candidate_20261203.json",
     "native_acceptance_pending": true,
     "approved_company_semantics": "Empresa do cliente no Cadastro Mestre"
+  },
+  "quality_heading_contrast_candidate_20261203": {
+    "report": "docs/jrc_contact_center/native_quality_heading_contrast_candidate_20261203.json",
+    "native_acceptance_pending": true,
+    "formal_requirement_statuses_preserved": true
   }
 }

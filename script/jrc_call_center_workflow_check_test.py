@@ -465,5 +465,13 @@ class CompletionWorkflowTest(unittest.TestCase):
                 validate_completion_gates(self.workflow().replace(token, 'True'))
 
 
+    def test_requires_actual_heading_color_and_both_valid_opaque_gradient_stop_contrasts(self):
+        for token in ["header = row['header_contrast']",
+                      "header['foreground'] == [255, 255, 255, 255] and 'linear-gradient' in header['background_image']",
+                      "stop['valid_color'] is True and stop['source'] and stop['color'][3] == 255 and stop['ratio'] >= 4.5"]:
+            with self.subTest(token=token), self.assertRaises(ValueError):
+                validate_completion_gates(self.workflow().replace(token, 'True'))
+
+
 if __name__ == '__main__':
     unittest.main()

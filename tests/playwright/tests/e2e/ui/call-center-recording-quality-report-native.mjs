@@ -118,6 +118,54 @@ export async function verifyNativeRecordingQualityReport(
     );
     const summary = page.locator('[data-recording-quality-summary]');
     await expect(summary).toBeVisible();
+    const headerContrast = await page
+      .locator('[data-recording-header] h1')
+      .evaluate(heading => {
+        const header = getComputedStyle(heading.closest('header'));
+        const foreground = getComputedStyle(heading).color;
+        const canvas = document.createElement('canvas');
+        const context = canvas.getContext('2d');
+        const pixel = color => {
+          context.clearRect(0, 0, 1, 1);
+          context.fillStyle = color;
+          context.fillRect(0, 0, 1, 1);
+          return [...context.getImageData(0, 0, 1, 1).data];
+        };
+        const luminance = channels =>
+          channels.slice(0, 3).reduce((sum, value, index) => {
+            const channel = value / 255;
+            const linear =
+              channel <= 0.04045
+                ? channel / 12.92
+                : ((channel + 0.055) / 1.055) ** 2.4;
+            return sum + linear * [0.2126, 0.7152, 0.0722][index];
+          }, 0);
+        return {
+          foreground: pixel(foreground),
+          background_image: header.backgroundImage,
+          stops: ['--tw-gradient-from', '--tw-gradient-to'].map(property => {
+            const source = header.getPropertyValue(property).trim();
+            const color = pixel(source);
+            const first = luminance(pixel(foreground));
+            const second = luminance(color);
+            return {
+              property,
+              source,
+              valid_color: CSS.supports('color', source),
+              color,
+              ratio:
+                (Math.max(first, second) + 0.05) / (Math.min(first, second) + 0.05),
+            };
+          }),
+        };
+      });
+    expect(headerContrast.foreground).toEqual([255, 255, 255, 255]);
+    expect(headerContrast.background_image).toContain('linear-gradient');
+    headerContrast.stops.forEach(stop => {
+      expect(stop.valid_color).toBe(true);
+      expect(stop.color[3]).toBe(255);
+      expect(stop.ratio).toBeGreaterThanOrEqual(4.5);
+    });
     await expect(summary.locator('[data-quality-denominator]')).toContainText(
       '21 análises'
     );
@@ -313,6 +361,7 @@ export async function verifyNativeRecordingQualityReport(
           errors,
           prohibited,
           contrast,
+          header_contrast: headerContrast,
           screenshots,
         },
         null,

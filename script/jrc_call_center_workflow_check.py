@@ -297,6 +297,9 @@ def validate_completion_gates(text):
     require_tokens(text, ["len(relationship_flows) == 4",
                           "correlation['reported_request_id'] == correlation['submitted_request_id']",
                           "row['native_after']['activity_count'] == 1 and row['errors'] == row['prohibited'] == []"])
+    require_tokens(text, ["header = row['header_contrast']",
+                          "header['foreground'] == [255, 255, 255, 255] and 'linear-gradient' in header['background_image']",
+                          "stop['valid_color'] is True and stop['source'] and stop['color'][3] == 255 and stop['ratio'] >= 4.5"])
     require_command(workflow_step(text, 'recording_protocol_preflight'), ['bundle', 'exec', 'rspec',
                             'spec/requests/api/v1/accounts/jrc_contact_center/recording_ticket_filter_spec.rb',
                             '--format', 'progress', '--format', 'json', '--out', '/tmp/call-center-recording-protocol-preflight.json'])

@@ -2980,6 +2980,10 @@ jobs:
               assert row['foreign_account_status'] == 401 and row['inaccessible_unit_status'] == 404
               assert row['errors'] == row['prohibited'] == [] and row['native_read_audit_ids']
               assert len(row['contrast']) == 6 and all(value['ratio'] >= 4.5 for value in row['contrast'])
+              header = row['header_contrast']
+              assert header['foreground'] == [255, 255, 255, 255] and 'linear-gradient' in header['background_image']
+              assert len(header['stops']) == 2 and {stop['property'] for stop in header['stops']} == {'--tw-gradient-from', '--tw-gradient-to'}
+              assert all(stop['valid_color'] is True and stop['source'] and stop['color'][3] == 255 and stop['ratio'] >= 4.5 for stop in header['stops'])
               expected = {str(root / (row['project'] + '-recording-quality-report-' + stage + '.png')) for stage in ['period', 'page2', 'negative', 'details', 'readonly']}
               assert len(row['screenshots']) == 5 and set(row['screenshots']) == expected
               for image in expected:
