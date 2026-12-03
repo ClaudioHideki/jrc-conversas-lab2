@@ -64,3 +64,6 @@ A prova Alpine de 2bde4cd4 passou: Ruby 3.4.12, Alpine 3.24.4, FFmpeg/FFprobe 8.
 
 
 A CI 47044634033 passou o lint incremental dos 924 caminhos sem novas infracoes e repetiu a prova Alpine. Dos 525 Vue direcionados, 524 passaram; os 21 da lista de tarefas, incluindo sete regressoes de corrida/privacidade, passaram. Um novo teste de recuperacao de transcricao omitia a resposta de sucesso apos o terceiro clique. A preparacao agora fornece payload autorizado explicito; texto original, ausencia de alerta, tres consultas exatas e nenhuma reproducao continuam exigidos. Nenhuma mudanca do produto, exclusao ou reducao de casos. Rails amplo e Chrome nao foram executados nesta rodada. Ver docs/jrc_contact_center/native_transcript_recovery_fixture_followup_20261203.json.
+
+
+A resposta nativa de ausencia inclui contract_version e account_id pela BaseController. A expectativa exata agora exige esses campos alem do erro; nao foi substituida por comparacao parcial. O artefato 15691093813 foi conferido integralmente pelo hash eda96f29c49b6eeb7c354fe97e644ef99f925ff590f58a2dd1610a02b9e8ea45. Sem mudanca funcional ou aceite formal. Relatorio: docs/jrc_contact_center/native_transcript_envelope_followup_20261203.json.

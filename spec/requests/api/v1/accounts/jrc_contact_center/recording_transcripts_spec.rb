@@ -148,7 +148,9 @@ RSpec.describe 'Native authorized original recording transcript', :pabx do
     expect(response.parsed_body.fetch('error')).to eq('quality_analysis_source_unavailable')
     allow(provider).to receive(:find_analysis).and_return(nil)
     get path, headers: headers, as: :json
-    expect(response).to have_attributes(status: 422, parsed_body: { 'error' => 'quality_analysis_not_available' })
+    expect(response).to have_attributes(
+      status: 422, parsed_body: { 'contract_version' => 1, 'account_id' => account.id.to_s, 'error' => 'quality_analysis_not_available' }
+    )
     expect(response.body).not_to include('text', 'segments', 'SYNTHETIC original transcript')
     expect(audit_rows.count).to eq(1)
   end
