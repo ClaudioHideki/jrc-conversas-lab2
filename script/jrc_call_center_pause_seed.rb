@@ -67,18 +67,11 @@ class JrcContactCenter::SyntheticPauseSeed
     if @project.end_with?('-audio_folders')
       payload.merge!(JrcContactCenter::SyntheticAudioFolderSeed.call(account: @account, queues: queues, member: admin))
     end
-    prepare_recordings(payload, queues, operator, scoped, admin)
     prepare_pause_sources(payload, queues, admin, operator)
     payload
   end
 
   private
-
-  def prepare_recordings(payload, queues, operator, viewer, administrator)
-    return unless @project.end_with?('-recordings')
-
-    payload.merge!(JrcContactCenter::SyntheticRecordingsSeed.call(account: @account, queues:, operator:, viewer:, administrator:))
-  end
 
   def prepare_pause_sources(payload, queues, admin, operator)
     prepare_selected_ending_sources(payload, queues.first, admin, operator)
@@ -190,9 +183,14 @@ class JrcContactCenter::SyntheticPauseSeed
   end
 
   def session_payload(units, queues, admin, scoped, operator)
-    { account_id: @account.id, unit_id: units.first.id, denied_unit_id: units.last.id, queue_id: queues.first.id,
-      denied_queue_id: queues.last.id, operator_id: operator.id, operator_role_id: operator.custom_role_id,
-      administrator: admin.user.create_new_auth_token, operator: operator.user.create_new_auth_token, scoped: scoped.user.create_new_auth_token }
+    payload = { account_id: @account.id, unit_id: units.first.id, denied_unit_id: units.last.id, queue_id: queues.first.id,
+                denied_queue_id: queues.last.id, operator_id: operator.id, operator_role_id: operator.custom_role_id,
+                administrator: admin.user.create_new_auth_token, operator: operator.user.create_new_auth_token,
+                scoped: scoped.user.create_new_auth_token }
+    return payload unless @project.end_with?('-recordings')
+
+    payload.merge!(JrcContactCenter::SyntheticRecordingsSeed.call(account: @account, operator: operator, viewer: scoped,
+                                                                  queues: queues, administrator: admin))
   end
 
   def create_units(company)
