@@ -82,8 +82,8 @@ RSpec.describe 'Native recording Relationship transaction contention', :pabx do
     expect(assignment.actions.count).to eq(1)
     audits = JrcCrm::AuditEvent.where(account: account)
     audits = audits.where("metadata ->> 'action' IN (?)", %w[control_desk_activity_created control_desk_activity_reused])
-    expect(audits.count).to eq(2)
-    expect(audits.pluck(:to_value).map { |row| row['control_desk_request_id'] }).to eq([input.fetch('request_id')] * 2)
+    correlations = audits.pluck(:to_value).map { |row| row['control_desk_request_id'] }
+    expect([audits.count, correlations]).to eq([2, [input.fetch('request_id')] * 2])
   end
 
   it 'rechecks current Relationship work authority after an actual native portfolio lock wait' do

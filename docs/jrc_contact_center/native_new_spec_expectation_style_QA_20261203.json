@@ -1,0 +1,21 @@
+{
+  "parent_sha": "fdc59628bfedbab47e28586ba0127a8162bd94bf",
+  "active_CI_preserved": 47224229896,
+  "status": "Pre-publication native spec style correction; official Ruby lint remains required in GitHub",
+  "cause": "The new native scenarios exceeded the existing RSpec/MultipleExpectations limit7. The project rule is retained.",
+  "minimal_change": [
+    "Group the new native legacy-null and privacy result into one exact tuple without dropping any comparison.",
+    "Group Relationship audit response/read-only count and exact created/legacy correlation arrays; retain native actor,deadline,source privacy and fresh denial.",
+    "Group actual concurrency receipt count and both matching UUIDs into one exact tuple. Preserve two backend PIDs,one activity/action and false/true replay checks.",
+    "Remove one trailing empty line and separate existing examples conventionally."
+  ],
+  "no_assertion_or_case_removed": true,
+  "native_case_counts_unchanged": true,
+  "no_lint_config_or_suppression_changed": true,
+  "light_checks": {
+    "workflow_checker": 57,
+    "Chrome_inventory_checker": 23,
+    "git_diff_check": true
+  },
+  "native_acceptance_pending_next_CI": true
+}

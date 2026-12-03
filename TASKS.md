@@ -1433,3 +1433,6 @@ Protocolo aprovado: numero do chamado Service Desk vinculado. Preparada consulta
 
 
 - [ ] **CC-NATIVE-ATTENDANT-COLUMN-20261203:** Figuras17/19: completar a coluna de ultimo atendente no mesmo quadro de gravacoes/qualidade e nos cards mobile. Mesmo ordenamento nativo e chamada/conta autorizadas, apenas ID/nome; sem participante identificado retorna ausencia real. Preservados todos os campos anteriores, filtros, escopos e contrato CSV. Casos Rails/Vue e quatro Chrome existentes ampliados para origem/empate/ausencia/retirada e persistencia apos pagina/recarga/qualidade.57 checks leves e23 de inventario passaram; aceite nativo pendente. Ver native_recording_attendant_column_candidate_20261203.json.
+
+
+- [ ] **CC-NATIVE-NEW-SPEC-STYLE-QA-20261203:** Revisao previa dos incrementos detectou expectativas novas acima do limite7 do RuboCop. Agrupadas as mesmas comparacoes de ausencia/privacidade, UUID criado/legado e recibos concorrentes em tuplas exatas; nenhuma condicao, caso ou regra removida. Checks leves57/23 aprovados; lint Ruby oficial e testes nativos aguardam proxima CI. Ver native_new_spec_expectation_style_QA_20261203.json.
