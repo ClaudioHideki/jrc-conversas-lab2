@@ -1366,6 +1366,17 @@
   "native_crm_permission_catalog_candidate_20261203": {
     "report": "docs/jrc_contact_center/native_crm_role_catalog_candidate_20261203.json",
     "status": "Implementado localmente; tres regressoes Vue e persistencia API existente preparados. Aceite nativo/visual pendente.",
-    "formal_status_preserved": true
+    "formal_status_preserved": true,
+    "code_paths": [
+      "app/javascript/dashboard/routes/dashboard/settings/customRoles/component/CustomRoleModal.vue",
+      "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/NativeRolePermissions.vue",
+      "app/javascript/dashboard/constants/permissions.js"
+    ],
+    "test_paths": [
+      "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/NativeRoleEditor.spec.js",
+      "spec/enterprise/controllers/api/v1/accounts/custom_roles_controller_spec.rb",
+      "tests/playwright/tests/e2e/ui/call-center-native.spec.ts"
+    ],
+    "native_receipt_required_in_all_four_modes": true
   }
 }
