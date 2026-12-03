@@ -3,12 +3,29 @@ import { computed, ref, watch, onBeforeUnmount } from 'vue';
 import API from 'dashboard/api/jrcCustomers';
 import { useCustomerMaster } from '../useCustomerMaster';
 import { T, buttonClass, errorMessage } from '../copy';
+import { useCommercialLabels } from '../../crm/composables/useCommercialLabels';
 const props = defineProps({
   companyId: { type: [Number, String], default: null },
   contactId: { type: [Number, String], default: null },
   kind: { type: String, required: true },
 });
 const { accountId, identity, accountScopedRoute, date } = useCustomerMaster();
+const { statusLabel } = useCommercialLabels();
+const commercialRecord = computed(() =>
+  [
+    'leads',
+    'deals',
+    'proposals',
+    'orders',
+    'contracts',
+    'activities',
+    'follow_ups',
+  ].includes(props.kind)
+);
+const recordStatus = row =>
+  commercialRecord.value && row.status
+    ? statusLabel(row.status)
+    : row.status || '';
 const subjectId = computed(() => props.contactId ?? props.companyId);
 const subjectType = computed(() =>
   props.contactId === null ? 'companies' : 'contacts'
@@ -145,8 +162,8 @@ onBeforeUnmount(() => {
               `#${row.display_id || row.id}`
             }}
           </RouterLink>
-          <p class="text-sm text-n-slate-10">
-            {{ `${row.status || ''} / ${date(row.created_at)}` }}
+          <p class="text-sm text-n-slate-11">
+            {{ `${recordStatus(row)} / ${date(row.created_at)}` }}
           </p>
           <p
             v-if="row.due_at"

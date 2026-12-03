@@ -1,4 +1,6 @@
 import { computed, reactive } from 'vue';
+import { createI18n } from 'vue-i18n';
+import crmLocale from 'dashboard/i18n/locale/pt_BR/crm.json';
 import { mount, flushPromises } from '@vue/test-utils';
 import RecordsPanel from './RecordsPanel.vue';
 import TimelinePanel from './TimelinePanel.vue';
@@ -35,6 +37,13 @@ const render = (component, props) =>
   mount(component, {
     props,
     global: {
+      plugins: [
+        createI18n({
+          legacy: false,
+          locale: 'pt_BR',
+          messages: { pt_BR: crmLocale },
+        }),
+      ],
       stubs: {
         RouterLink: {
           name: 'RouterLink',
@@ -221,5 +230,34 @@ it('discards history from an old account and restarts the cursor for the new con
   );
   expect(wrapper.text()).not.toContain('PRIVATE_OLD_ACCOUNT_EVENT');
   expect(wrapper.text()).not.toContain('Carregar mais');
+  wrapper.unmount();
+});
+
+it.each([
+  ['open', 'Aberto'],
+  ['draft', 'Rascunho'],
+  ['Revisão própria', 'Revisão própria'],
+])(
+  'presents the native commercial status %s without changing the stored value',
+  async (status, label) => {
+    const response = rows('MOCK — Authorized native deal');
+    response.data.payload[0] = Object.freeze({
+      ...response.data.payload[0],
+      status,
+    });
+    mocks.contactRecords.mockResolvedValue(response);
+    const wrapper = render(RecordsPanel, { contactId: 42, kind: 'deals' });
+    await flushPromises();
+    expect(wrapper.get('article p').text()).toBe(`${label} / —`);
+    expect(response.data.payload[0].status).toBe(status);
+    expect(mocks.contactRecords).toHaveBeenCalledOnce();
+    wrapper.unmount();
+  }
+);
+
+it('does not replace another native module status with a CRM interpretation', async () => {
+  const wrapper = render(RecordsPanel, { contactId: 42, kind: 'projects' });
+  await flushPromises();
+  expect(wrapper.get('article p').text()).toBe('open / —');
   wrapper.unmount();
 });

@@ -1382,3 +1382,6 @@ CI 47052603152: 73 relatorios Rails e 15 Vue positivos; amplos 3788/2741. Chrome
 
 
 CI 47065935001: uma infracao nova no teste CRM (for...of proibido); mesma verificacao das quatro operacoes convertida para forEach. Regras mantidas. Artefato 15698624214 conferido; Rails/Chrome desta rodada nao executados.
+
+
+Contexto do cliente: estados comerciais usam catalogo nativo sem reescrever status; preparado link real para negocio CRM, recarga e retorno a gravacao/chamado. Guardas nativas preservadas com store explicito apenas na fixture. Sete novas regressoes Vue, oito capturas por modo e checks de permissao/privacidade preparados; aceite nativo pendente. Relatorio: docs/jrc_contact_center/native_customer_crm_destination_candidate_20261203.json.

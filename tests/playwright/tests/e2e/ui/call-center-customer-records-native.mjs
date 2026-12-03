@@ -47,6 +47,7 @@ export async function verifyNativeCustomerRecords(page, info, target, ticket) {
   expect(page1.payload).toHaveLength(25);
   const native = host.locator('[data-native-customer-records]');
   await expect(native.getByRole('link')).toHaveCount(25);
+  await expect(native.getByText(/^Aberto\s*\//)).toHaveCount(25);
   await expect(native).not.toContainText(context.private_title);
   const heading = host.getByRole('heading', {
     level: 3,
@@ -57,6 +58,11 @@ export async function verifyNativeCustomerRecords(page, info, target, ticket) {
   await expect(heading).toBeVisible();
   const contrast = await measureLocatorTextContrast(heading);
   expect(contrast.ratio).toBeGreaterThanOrEqual(4.5);
+  const statusText = native.locator('article p').first();
+  await statusText.scrollIntoViewIfNeeded();
+  await expect(statusText).toBeVisible();
+  const statusContrast = await measureLocatorTextContrast(statusText);
+  expect(statusContrast.ratio).toBeGreaterThanOrEqual(4.5);
   const link = native.getByRole('link').first();
   const href = await link.getAttribute('href');
   expect(href).toContain(`/app/accounts/${account}/crm/deals`);
@@ -70,6 +76,7 @@ export async function verifyNativeCustomerRecords(page, info, target, ticket) {
   expect(page2.meta).toMatchObject({ page: 2, per_page: 25, total: 26 });
   expect(page2.payload).toHaveLength(1);
   await expect(native.getByRole('link')).toHaveCount(1);
+  await expect(native.getByText(/^Aberto\s*\//)).toHaveCount(1);
   const ids = [...page1.payload, ...page2.payload].map(row => String(row.id));
   expect(ids).toHaveLength(26);
   expect(new Set(ids).size).toBe(26);
@@ -137,6 +144,97 @@ export async function verifyNativeCustomerRecords(page, info, target, ticket) {
     document.documentElement.classList.contains('dark')
   );
   expect(actualDark).toBe(info.project.name.endsWith('dark'));
+  // Follow the real native link and reload its actual CRM destination.
+  // Both stores and guards are native; no response, grant or destination is substituted.
+  const originURL = page.url();
+  const returnList = waitFor(base + '/records', 'deals', 1);
+  await host.locator('[data-customer-records-tab="deals"]').click();
+  const returned = await returnList;
+  expect(returned.status()).toBe(200);
+  const destination = (await returned.json()).payload[0];
+  expect(ids).toContain(String(destination.id));
+  const detailPath = `/api/v1/accounts/${account}/crm/deals/${destination.id}`;
+  const detailRead = waitFor(detailPath);
+  await native
+    .getByRole('link', { name: destination.title, exact: true })
+    .click();
+  const detail = await detailRead;
+  expect(detail.status()).toBe(200);
+  const persistedDeal = await detail.json();
+  expect(String(persistedDeal.id)).toBe(String(destination.id));
+  expect(persistedDeal.title).toBe(destination.title);
+  expect(new URL(page.url()).pathname).toBe(
+    `/app/accounts/${account}/crm/deals`
+  );
+  expect(new URL(page.url()).searchParams.get('dealId')).toBe(
+    String(destination.id)
+  );
+  const destinationHeading = page.getByRole('heading', {
+    level: 3,
+    name: destination.title,
+    exact: true,
+  });
+  await expect(destinationHeading).toHaveCount(1);
+  await expect(destinationHeading).toBeVisible();
+  await expect(page.locator('body')).not.toContainText(context.private_title);
+  await expect(page.locator('body')).not.toContainText(
+    context.private_project_title
+  );
+  await capture('native-crm-destination');
+  const reloadedDealRead = waitFor(detailPath);
+  await page.reload();
+  const reloaded = await reloadedDealRead;
+  expect(reloaded.status()).toBe(200);
+  const reloadedDeal = await reloaded.json();
+  expect(String(reloadedDeal.id)).toBe(String(destination.id));
+  expect(reloadedDeal.title).toBe(destination.title);
+  await expect(destinationHeading).toBeVisible();
+  await expect(page.locator('body')).not.toContainText(context.private_title);
+  await expect(page.locator('body')).not.toContainText(
+    context.private_project_title
+  );
+  await capture('native-crm-destination-reloaded');
+  const deniedDeal = await page.request.get(detailPath, {
+    headers: target.scoped,
+  });
+  expect(deniedDeal.status()).toBe(401);
+  expect(await deniedDeal.text()).not.toContain(destination.title);
+  await page.goBack();
+  await expect(page).toHaveURL(originURL);
+  // Bootstrap the original native layout, not a substitute page after route return.
+  await page.reload();
+  await expect(page.locator('[data-recording-row]')).toHaveCount(1);
+  await expect(page.locator('[data-recording-row]')).toHaveAttribute(
+    'data-recording-row',
+    String(target.recordings.allowed.id)
+  );
+  await page.locator('[data-recording-details]').click();
+  await page.locator('[data-recording-actions-open]').click();
+  await expect(
+    page.locator('[data-recording-linked-tickets]').getByRole('link', {
+      name: ticket.title,
+      exact: true,
+    })
+  ).toBeVisible();
+  await capture('native-recording-return-with-linked-ticket');
+  expect(
+    await page
+      .locator('html')
+      .evaluate(element => element.classList.contains('dark'))
+  ).toBe(actualDark);
+  const nativeDestination = {
+    account_id: account,
+    deal_id: String(destination.id),
+    detail_status: detail.status(),
+    reload_status: reloaded.status(),
+    denied_status: deniedDeal.status(),
+    exact_native_title_visible_after_reload: true,
+    original_recording_context_restored: true,
+    linked_ticket_visible_after_return: true,
+    commercial_status_label: 'Aberto',
+    private_other_owner_and_project_omitted: true,
+    original_status_preserved: reloadedDeal.status === persistedDeal.status,
+  };
   fs.writeFileSync(
     `.codex/call-center-native-e2e/${info.project.name}-customer-native-records.json`,
     JSON.stringify(
@@ -167,8 +265,11 @@ export async function verifyNativeCustomerRecords(page, info, target, ticket) {
         denied_directory_status: denied.status(),
         native_CRM_link_href: href,
         contrast,
+        status_contrast: statusContrast,
+        native_CRM_destination: nativeDestination,
         screenshots,
         no_provider_command: true,
+        native_commercial_status_and_full_deal_navigation_verified: true,
         existing_native_panel_status_labels_and_full_CRM_destination_navigation_still_need_review: true,
         whole_figure_or_Part1_accepted: false,
       },
@@ -176,7 +277,6 @@ export async function verifyNativeCustomerRecords(page, info, target, ticket) {
       2
     ) + '\n'
   );
-  await page.locator('[data-recording-actions-open]').click();
   await expect(
     page
       .locator('[data-recording-linked-tickets]')

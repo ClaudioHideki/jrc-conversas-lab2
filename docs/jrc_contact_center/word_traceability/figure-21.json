@@ -1390,5 +1390,19 @@
     "exact_visible_level3_heading_prepared": true,
     "all_four_modes_and_whole_figure_accepted": false,
     "formal_status_preserved": true
+  },
+  "native_CRM_destination_and_status_candidate_20261203": {
+    "report": "docs/jrc_contact_center/native_customer_crm_destination_candidate_20261203.json",
+    "code": [
+      "app/javascript/dashboard/routes/dashboard/jrcCustomers/components/RecordsPanel.vue",
+      "app/javascript/dashboard/routes/dashboard/crm/crm.routes.js"
+    ],
+    "tests": [
+      "app/javascript/dashboard/routes/dashboard/jrcCustomers/components/ContextRecordPanels.spec.js",
+      "app/javascript/dashboard/routes/dashboard/approvals/specs/nativeNavigation.spec.js",
+      "tests/playwright/tests/e2e/ui/call-center-customer-records-native.mjs"
+    ],
+    "native_and_four_mode_visual_acceptance": false,
+    "formal_status_preserved": true
   }
 }

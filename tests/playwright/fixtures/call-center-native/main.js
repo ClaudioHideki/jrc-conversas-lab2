@@ -250,11 +250,11 @@ app.component('woot-loading-state', LoadingState);
 router.isReady().then(async () => {
   // A native SD deep link is a selector only. The actual account/profile APIs
   // and the unchanged native guard still authorize it before mounting a form.
-  const sdAccount = /^\/app\/accounts\/([1-9]\d*)\/service-desk(?:\/|$)/.exec(
+  const pathAccount = /^\/app\/accounts\/([1-9]\d*)(?:\/|$)/.exec(
     window.location.pathname
   )?.[1];
   const bootstrapAccount =
-    router.currentRoute.value.params.accountId || sdAccount;
+    router.currentRoute.value.params.accountId || pathAccount;
   if (!nativeNavigation && !store.state.nativeAccount) {
     await refreshNativeActor(bootstrapAccount);
   }
@@ -282,9 +282,12 @@ router.isReady().then(async () => {
     routes.forEach(route => router.addRoute(route));
     // Register the unchanged product routes so native customer-list links
     // resolve to their actual destinations; all native guards are retained.
-    const { default: crm } = await import(
+    const { default: crmStore } = await import('dashboard/store/crm');
+    store.registerModule('jrcCrm', crmStore);
+    const { default: crm, createCrmGuard } = await import(
       'dashboard/routes/dashboard/crm/crm.routes'
     );
+    const nativeCrmGuard = createCrmGuard(store, refreshNativeActor);
     const names = crm.routes
       .flatMap(parent => parent.children || [])
       .map(row => row.name);
@@ -294,10 +297,16 @@ router.isReady().then(async () => {
       )
     )
       throw new Error('Required native CRM record routes missing');
-    crm.routes.forEach(route => router.addRoute(route));
+    crm.routes.forEach(route =>
+      router.addRoute({ ...route, beforeEnter: nativeCrmGuard })
+    );
   }
-  const registeredSD = await registerNativeServiceDesk();
-  if (sdAccount && registeredSD && !router.currentRoute.value.name)
+  await registerNativeServiceDesk();
+  if (
+    bootstrapAccount &&
+    !router.currentRoute.value.name &&
+    router.resolve(router.currentRoute.value.fullPath).matched.length
+  )
     await router.replace(router.currentRoute.value.fullPath);
   app
     .use(store)

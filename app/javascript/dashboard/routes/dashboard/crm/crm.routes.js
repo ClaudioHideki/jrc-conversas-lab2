@@ -34,21 +34,29 @@ const meta = {
   permissions: ['administrator', 'agent', 'custom_role'],
 };
 
-const ensureCrmEnabled = async to => {
-  await store.dispatch('accounts/get', { silent: true });
-  const enabled = store.getters['accounts/isFeatureEnabledonAccount'](
-    Number(to.params.accountId),
-    FEATURE_FLAGS.JRC_CRM
-  );
-  const currentAccount =
-    store.getters.getCurrentUser?.accounts?.find(
-      account => Number(account.id) === Number(to.params.accountId)
-    ) || {};
-  const hasUserAccess = currentAccount.permissions?.includes('jrc_crm');
-  return enabled && hasUserAccess
-    ? true
-    : frontendURL(`accounts/${to.params.accountId}/dashboard`);
-};
+export const createCrmGuard =
+  (
+    nativeStore,
+    loadAccount = () => nativeStore.dispatch('accounts/get', { silent: true })
+  ) =>
+  async to => {
+    await loadAccount(to.params.accountId);
+    const enabled = nativeStore.getters['accounts/isFeatureEnabledonAccount'](
+      Number(to.params.accountId),
+      FEATURE_FLAGS.JRC_CRM
+    );
+    const currentAccount =
+      nativeStore.getters.getCurrentUser?.accounts?.find(
+        account => Number(account.id) === Number(to.params.accountId)
+      ) || {};
+    const hasUserAccess = currentAccount.permissions?.includes('jrc_crm');
+    return enabled && hasUserAccess
+      ? true
+      : frontendURL(`accounts/${to.params.accountId}/dashboard`);
+  };
+
+// Keep the cyclic application store lazy, as in the original native route guard.
+const ensureCrmEnabled = to => createCrmGuard(store)(to);
 
 export default {
   routes: [

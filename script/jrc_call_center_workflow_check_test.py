@@ -91,7 +91,7 @@ class CompletionWorkflowTest(unittest.TestCase):
     def test_refuses_weakening_an_exact_count_to_a_lower_bound(self):
         for guard in ["== len(report['examples']) == sum(expected.values()) == 90",
                       "report['numTotalTests'] == report['numPassedTests'] == sum(expected.values()) == 100",
-                      "vue['numPassedTests'] == vue['numTotalTests'] == 2744", "len(vue['testResults']) == 210"]:
+                      "vue['numPassedTests'] == vue['numTotalTests'] == 2747", "len(vue['testResults']) == 210"]:
             with self.subTest(guard=guard), self.assertRaises(ValueError):
                 validate_completion_gates(self.workflow().replace(guard, guard.replace('==', '>=')))
 
@@ -216,6 +216,17 @@ class CompletionWorkflowTest(unittest.TestCase):
             with self.subTest(guard=token), self.assertRaises(ValueError):
                 validate_completion_gates(self.workflow().replace(token, 'True'))
 
+
+
+    def test_requires_native_crm_navigation_reload_denial_and_original_status_receipts(self):
+        for token in ["native_leads['numPassedTests'] == native_leads['numTotalTests'] == 43",
+                      "Path(row['name']).name == 'nativeNavigation.spec.js'",
+                      "vue['numTotalTests'] == vue['numPassedTests'] == 72", "'ContextRecordPanels.spec.js': 11",
+                      "destination['detail_status'] == destination['reload_status'] == 200 and destination['denied_status'] == 401",
+                      "destination['commercial_status_label'] == 'Aberto' and destination['original_status_preserved'] is True",
+                      "destination['private_other_owner_and_project_omitted'] is True"]:
+            with self.subTest(guard=token), self.assertRaises(ValueError):
+                validate_completion_gates(self.workflow().replace(token, 'True'))
 
 
     def test_requires_exact_native_crm_selection_and_revocation_receipts(self):

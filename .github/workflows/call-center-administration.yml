@@ -205,6 +205,7 @@ jobs:
             app/javascript/dashboard/routes/dashboard/crm/views/leads/spec/LeadNativeActions.spec.js \
             app/javascript/dashboard/routes/dashboard/crm/views/leads/spec/LeadCreateModal.spec.js \
             app/javascript/dashboard/routes/dashboard/crm/views/leads/spec/LeadCreateAuthority.spec.js \
+            app/javascript/dashboard/routes/dashboard/approvals/specs/nativeNavigation.spec.js \
             --maxWorkers=1 --minWorkers=1 --no-file-parallelism \
             --reporter=default --reporter=json --outputFile=/tmp/call-center-native-lead-vitest.json
       - name: Focused Service Desk and direct audio preview controls with retained editor cases
@@ -639,9 +640,9 @@ jobs:
           assert all(row['status'] == 'passed' for row in native['examples'])
           assert len({row['id'] for row in native['examples']}) == 50
           vue = json.loads(Path('/tmp/call-center-customer-records-vitest.json').read_text())
-          assert vue['numTotalTests'] == vue['numPassedTests'] == 68
+          assert vue['numTotalTests'] == vue['numPassedTests'] == 72
           assert vue['numFailedTests'] == vue['numPendingTests'] == 0
-          assert {Path(row['name']).name: len(row['assertionResults']) for row in vue['testResults']} == {'RecordingCustomerRecords.spec.js': 29, 'RecordingCustomerModuleIsolation.spec.js': 4, 'RecordingCallContext.spec.js': 15, 'nativeCallSourceIdentity.spec.js': 7, 'ContextRecordPanels.spec.js': 7, 'useCustomerMaster.spec.js': 6}
+          assert {Path(row['name']).name: len(row['assertionResults']) for row in vue['testResults']} == {'RecordingCustomerRecords.spec.js': 29, 'RecordingCustomerModuleIsolation.spec.js': 4, 'RecordingCallContext.spec.js': 15, 'nativeCallSourceIdentity.spec.js': 7, 'ContextRecordPanels.spec.js': 11, 'useCustomerMaster.spec.js': 6}
           assert all(row['status'] == 'passed' and all(case['status'] == 'passed' for case in row['assertionResults']) for row in vue['testResults'])
           PY
       - name: Native scoped team queue summaries and narrow contact capability reads
@@ -2510,14 +2511,15 @@ jobs:
               assert row['actual_dark_theme'] is row['project'].endswith('dark')
               assert row['horizontal_overflow'] is row['provider_command_executed'] is False
           native_leads = json.loads(Path('/tmp/call-center-native-lead-vitest.json').read_text())
-          assert native_leads['numPassedTests'] == native_leads['numTotalTests'] > 0
+          assert native_leads['numPassedTests'] == native_leads['numTotalTests'] == 43
+          assert len([case for row in native_leads['testResults'] if Path(row['name']).name == 'nativeNavigation.spec.js' for case in row['assertionResults'] if case['status'] == 'passed']) == 6
           assert native_leads['numFailedTests'] == native_leads['numPendingTests'] == 0
           assert len(native_leads['testResults']) == 5 and all(row['status'] == 'passed' for row in native_leads['testResults'])
           history_navigation = [row for row in native_leads['testResults'] if row['name'].replace('\\', '/').endswith('/LeadHistoryNavigation.spec.js')]
           assert len(history_navigation) == 1 and len(history_navigation[0]['assertionResults']) == 9
           assert all(row['status'] == 'passed' for row in history_navigation[0]['assertionResults'])
           vue = json.loads(Path('/tmp/call-center-vitest.json').read_text())
-          assert vue['numPassedTests'] == vue['numTotalTests'] == 2744
+          assert vue['numPassedTests'] == vue['numTotalTests'] == 2747
           assert vue['numFailedTests'] == vue['numPendingTests'] == 0
           assert len(vue['testResults']) == 210 and all(row['status'] == 'passed' for row in vue['testResults'])
           after_call_vue = [row for row in vue['testResults'] if row['name'].replace('\\', '/').endswith('/jrcContactCenter/views/AfterCallPage.spec.js')]
@@ -2682,8 +2684,16 @@ jobs:
               assert flow['created_native_ticket_id'] in flow['native_ticket_ids']
               assert any(row['source'] == 'ticket_event' and str(row['ticket_id']) == flow['created_native_ticket_id'] for row in flow['actual_native_timeline'])
               assert flow['denied_directory_status'] == 401 and flow['contrast']['ratio'] >= 4.5
-              assert len(flow['screenshots']) == len(set(flow['screenshots'])) == 5
+              assert flow['status_contrast']['ratio'] >= 4.5
+              assert len(flow['screenshots']) == len(set(flow['screenshots'])) == 8
               assert all(Path(image).is_file() for image in flow['screenshots'])
+              destination = flow['native_CRM_destination']
+              assert destination['account_id'] == flow['account_id'] and destination['deal_id'] in flow['native_CRM_ids']
+              assert destination['detail_status'] == destination['reload_status'] == 200 and destination['denied_status'] == 401
+              assert destination['exact_native_title_visible_after_reload'] is destination['original_recording_context_restored'] is destination['linked_ticket_visible_after_return'] is True
+              assert destination['commercial_status_label'] == 'Aberto' and destination['original_status_preserved'] is True
+              assert destination['private_other_owner_and_project_omitted'] is True
+              assert flow['native_commercial_status_and_full_deal_navigation_verified'] is True
               assert flow['no_provider_command'] is True and flow['whole_figure_or_Part1_accepted'] is False
           result_filters = [json.loads(path.read_text()) for path in Path('.codex/call-center-native-e2e').glob('*-recording-result-filters.json')]
           assert len(result_filters) == 4 and {row['project'] for row in result_filters} == expected_projects

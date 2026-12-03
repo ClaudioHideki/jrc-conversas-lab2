@@ -226,11 +226,18 @@ def validate_completion_gates(text):
                           "states['absent']['native_status'] == 422", "states['unavailable']['native_status'] == states['unavailable']['summary_status'] == 503",
                           "row['source_state_restored'] is row['no_queue_or_processing_state_invented'] is True"])
 
+    require_tokens(text, ["native_leads['numPassedTests'] == native_leads['numTotalTests'] == 43",
+                          "Path(row['name']).name == 'nativeNavigation.spec.js'",
+                          "vue['numTotalTests'] == vue['numPassedTests'] == 72", "'ContextRecordPanels.spec.js': 11",
+                          "destination['detail_status'] == destination['reload_status'] == 200 and destination['denied_status'] == 401",
+                          "destination['commercial_status_label'] == 'Aberto' and destination['original_status_preserved'] is True",
+                          "destination['private_other_owner_and_project_omitted'] is True"])
+
     require_tokens(text, ["len(role_layouts) == 4", "geometry['native_keyboard_horizontal_scroll_verified'] is True",
                           "row['selected_permissions_after_filtered_save'] == ['jrc_contact_center_configure', 'jrc_contact_center_view', 'jrc_crm']",
                           "row['native_CRM_permission'] == {'before': 401, 'explicitly_selected': True, 'after': 200, 'restored': 401}"])
 
-    require_tokens(text, ["assert vue['numPassedTests'] == vue['numTotalTests'] == 2744",
+    require_tokens(text, ["assert vue['numPassedTests'] == vue['numTotalTests'] == 2747",
                           "assert vue['numFailedTests'] == vue['numPendingTests'] == 0",
                           "assert len(vue['testResults']) == 210 and all(row['status'] == 'passed' for row in vue['testResults'])"])
 
