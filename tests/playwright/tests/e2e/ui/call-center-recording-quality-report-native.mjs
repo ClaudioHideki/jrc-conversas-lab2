@@ -1,3 +1,7 @@
+import {
+  observeNativeChild,
+  preserveNativeChildFailure,
+} from './call-center-native-child-failure.mjs';
 import { verifyNativeQualityReadStates } from './call-center-quality-read-state-native.mjs';
 import { verifyNativeRecordingReportExport } from './call-center-recording-report-export-native.mjs';
 import { expect } from '@playwright/test';
@@ -14,6 +18,7 @@ export async function verifyNativeRecordingQualityReport(
   foreignHeaders
 ) {
   const page = await parent.context().newPage();
+  observeNativeChild(page);
   const account = String(target.account_id);
   const api = `http://127.0.0.1:5387/api/v1/accounts/${account}/jrc_contact_center/recordings`;
   const screenshots = [];
@@ -203,7 +208,12 @@ export async function verifyNativeRecordingQualityReport(
     await expect(summary).toHaveCount(0);
     await expect(page.locator('[data-recording-row]')).toHaveCount(20);
     expect(new URL(page.url()).searchParams.get('recordings_mode')).toBeNull();
-    const recordingCSV = await verifyNativeRecordingReportExport(page, info, target, foreignHeaders);
+    const recordingCSV = await verifyNativeRecordingReportExport(
+      page,
+      info,
+      target,
+      foreignHeaders
+    );
     const raw = execFileSync(
       'bundle',
       [
@@ -235,16 +245,22 @@ export async function verifyNativeRecordingQualityReport(
           !JSON.stringify(row.changes).includes('sentimento_cliente')
       )
     ).toBe(true);
-    const exportAudits = witness.operations.filter(row => row.changes.operation === 'export');
+    const exportAudits = witness.operations.filter(
+      row => row.changes.operation === 'export'
+    );
     expect(exportAudits).toHaveLength(2);
     for (const result of [recordingCSV.full, recordingCSV.filtered]) {
-      const audit = exportAudits.find(row => row.changes.sha256 === result.sha256);
+      const audit = exportAudits.find(
+        row => row.changes.sha256 === result.sha256
+      );
       expect(audit).toBeTruthy();
       expect(audit.auditable_type).toBe('Account');
       expect(String(audit.user_id)).toBe(recordingCSV.actor_id);
       expect(audit.changes.format).toBe('csv');
       expect(audit.changes.record_count).toBe(result.count);
-      expect([...audit.changes.record_ids].sort()).toEqual([...result.record_ids].sort());
+      expect([...audit.changes.record_ids].sort()).toEqual(
+        [...result.record_ids].sort()
+      );
     }
     expect(errors).toEqual([]);
     expect(prohibited).toEqual([]);
@@ -268,7 +284,10 @@ export async function verifyNativeRecordingQualityReport(
           native_sidebar_shortcut_and_return_verified: true,
           native_sidebar_reuses_same_route: true,
           native_read_audit_ids: nativeReads.map(row => row.id),
-          recording_metadata_csv: { ...recordingCSV, native_export_audit_ids: exportAudits.map(row => row.id) },
+          recording_metadata_csv: {
+            ...recordingCSV,
+            native_export_audit_ids: exportAudits.map(row => row.id),
+          },
           foreign_account_status: 401,
           inaccessible_unit_status: 404,
           whole_figure_or_Part1_accepted: false,
@@ -283,6 +302,7 @@ export async function verifyNativeRecordingQualityReport(
       ) + '\n'
     );
   } catch (error) {
+    await preserveNativeChildFailure(info, 'recording-quality-report', [page]);
     await page
       .screenshot({
         path: `.codex/call-center-native-e2e/${info.project.name}-recording-quality-report-owned-failure.png`,

@@ -301,6 +301,18 @@ class CompletionWorkflowTest(unittest.TestCase):
             with self.subTest(token=token), self.assertRaises(ValueError):
                 validate_completion_gates(self.workflow().replace(token, 'True'))
 
+    def test_native_transcript_probe_observes_the_actual_nested_quality_review_route(self):
+        root = Path(__file__).resolve().parents[1]
+        probe = (root / 'tests/playwright/tests/e2e/ui/call-center-quality-read-state-native.mjs').read_text()
+        client = (root / 'app/javascript/dashboard/api/jrcContactCenter.js').read_text()
+        routes = (root / 'config/routes/jrc_contact_center.rb').read_text()
+        self.assertIn('const quality = `${root}/${record.id}/quality_review`;', probe)
+        self.assertIn('const transcript = `${quality}/transcript`;', probe)
+        self.assertNotIn('const transcript = `${root}/${record.id}/transcript`;', probe)
+        self.assertIn('/quality_review/transcript`', client)
+        self.assertIn("resource :quality_review", routes)
+        self.assertIn('get :transcript', routes)
+
 
 if __name__ == '__main__':
     unittest.main()

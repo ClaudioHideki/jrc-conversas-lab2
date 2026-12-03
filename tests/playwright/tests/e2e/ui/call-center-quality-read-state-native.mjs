@@ -15,7 +15,7 @@ export async function verifyNativeQualityReadStates(
   const record = target.recordings.allowed;
   const root = `/api/v1/accounts/${account}/jrc_contact_center/recordings`;
   const quality = `${root}/${record.id}/quality_review`;
-  const transcript = `${root}/${record.id}/transcript`;
+  const transcript = `${quality}/transcript`;
   const screenshots = [];
   const observations = [];
   const writes = [];
