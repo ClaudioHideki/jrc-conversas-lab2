@@ -1,0 +1,32 @@
+{
+  "source_sha": "bff919a8a21796aa54bb08a9bd72bae56b500bfd",
+  "run": 47176041391,
+  "job": 144502036897,
+  "status": "QA correction; new native and four-mode Chrome execution pending",
+  "observed_failure": {
+    "file": "tests/playwright/tests/e2e/ui/call-center-recording-relationship-native.mjs",
+    "line": 221,
+    "cause": "The exact activity title legitimately appears in the selected AgendaRecord h2, the native activity table td and the next-activity aside h3. A page-wide text locator is ambiguous.",
+    "Chrome": { "passed": 75, "failed": 1, "not_executed": 232 },
+    "previous_CSV_audit_scenario_passed": true
+  },
+  "minimal_correction": {
+    "native_component": "app/javascript/dashboard/routes/dashboard/crm/components/shared/AgendaRecord.vue",
+    "selection": "Exact accessible heading name and level 2, matching the existing selected AgendaRecord rather than a random title occurrence",
+    "before_and_after_actual_reload": true,
+    "no_first_or_nth_to_hide_ambiguity": true,
+    "unchanged_assertions": [
+      "Native POST 201 and independent SQL persisted actor, assignment, title and source manifest",
+      "Native CRM show 200 and exact activityId URL",
+      "Native editable title value before and after reload",
+      "Current profile withdrawal clears the editor",
+      "Idempotent same-request replay and changed-content 409",
+      "Unauthorized actor 401, one native activity and unchanged original call/history"
+    ]
+  },
+  "regression": "The lightweight workflow checker verifies the semantic locator against the real native AgendaRecord heading and requires both visibility checks and the existing exact identity assertions.",
+  "product_code_permissions_and_migrations_changed": false,
+  "all_308_existing_Chrome_cases_retained": true,
+  "formal_554_requirement_statuses_preserved": true,
+  "whole_figure_or_Part1_accepted": false
+}

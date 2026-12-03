@@ -313,6 +313,18 @@ class CompletionWorkflowTest(unittest.TestCase):
         self.assertIn("resource :quality_review", routes)
         self.assertIn('get :transcript', routes)
 
+    def test_native_relationship_navigation_requires_the_selected_agenda_record_heading(self):
+        root = Path(__file__).resolve().parents[1]
+        probe = (root / 'tests/playwright/tests/e2e/ui/call-center-recording-relationship-native.mjs').read_text()
+        native = (root / 'app/javascript/dashboard/routes/dashboard/crm/components/shared/AgendaRecord.vue').read_text()
+        self.assertIn("const selectedActivityHeading = page.getByRole('heading', {", probe)
+        self.assertIn('name: title,\n      level: 2,\n      exact: true,', probe)
+        self.assertEqual(probe.count('await expect(selectedActivityHeading).toBeVisible();'), 2)
+        self.assertNotIn('page.getByText(title, { exact: true })', probe)
+        self.assertIn('<h2 class="text-lg font-semibold">{{ record.title }}</h2>', native)
+        self.assertIn("await expect(page.getByTestId('activity-title')).toHaveValue(title);", probe)
+        self.assertIn('.toBe(receipt.activity_id);', probe)
+
     def test_requires_exact_new_export_audits_without_hiding_existing_history_or_duplicates(self):
         for token in ["len(csv['native_export_audit_ids']) == len(set(csv['native_export_audit_ids'])) == 2",
                       "set(csv['native_export_audit_ids']).isdisjoint(csv['previous_native_export_audit_ids'])",

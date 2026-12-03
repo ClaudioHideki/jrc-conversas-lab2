@@ -218,9 +218,14 @@ export async function verifyNativeRecordingRelationship(parent, info, target) {
     await expect
       .poll(() => new URL(page.url()).searchParams.get('activityId'))
       .toBe(receipt.activity_id);
-    await expect(page.getByText(title, { exact: true })).toBeVisible();
+    const selectedActivityHeading = page.getByRole('heading', {
+      name: title,
+      level: 2,
+      exact: true,
+    });
+    await expect(selectedActivityHeading).toBeVisible();
     await page.reload();
-    await expect(page.getByText(title, { exact: true })).toBeVisible();
+    await expect(selectedActivityHeading).toBeVisible();
     await expect(page.getByTestId('activity-title')).toHaveValue(title);
     await capture('native-persisted-activity');
     await page.evaluate(async headers => {
