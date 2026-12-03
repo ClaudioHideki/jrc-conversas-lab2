@@ -183,6 +183,8 @@ export async function verifyNativeQualityReview(parent, info, target) {
           contrast: signalContrast,
         },
       };
+      await lowConfidence.scrollIntoViewIfNeeded();
+      await capture(page, 'native-analysis-confidence');
       await signal.scrollIntoViewIfNeeded();
       await capture(page, 'five-native-tabs-analysis');
     }

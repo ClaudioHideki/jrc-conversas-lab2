@@ -34,7 +34,9 @@
     "directed_Vue_expected": 528,
     "broad_Vue_expected": 2750,
     "existing_Chrome_cases": 304,
-    "Chrome_four_modes": "Actual API low confidence, native label, caution visibility, no inference and actual CSS contrast >=4.5 in existing flow."
+    "Chrome_four_modes": "Actual API low confidence, native label, caution visibility, no inference and actual CSS contrast >=4.5 in existing flow.",
+    "quality_flow_capture_count_per_mode": 23,
+    "new_actual_confidence_capture_per_mode": 1
   },
   "not_claimed": [
     "No external Nico/provider homologation",
@@ -42,5 +44,11 @@
     "No current native or browser acceptance",
     "No whole-figure or Part1 acceptance"
   ],
-  "no_migrations_permissions_or_external_calls_changed": true
+  "no_migrations_permissions_or_external_calls_changed": true,
+  "static_checks_passed": [
+    "Vue parse and compileScript/compileTemplate using pinned existing compiler; no runtime build",
+    "83 workflow embedded Python blocks compile",
+    "35 strict workflow checker regressions",
+    "Node syntax and diff whitespace checks"
+  ]
 }

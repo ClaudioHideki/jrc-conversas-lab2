@@ -210,7 +210,7 @@ def validate_completion_gates(text):
                           "row['actual_dark_theme'] == row['actual_operator_dark_theme'] == row['project'].endswith('dark')"])
 
     require_tokens(text, ["'native-notification-timeline'",
-                          "assert len(stages) == len(expected) == len(row['screenshots']) == 22"])
+                          "assert len(stages) == len(expected) == len(row['screenshots']) == 23"])
 
     require_tokens(text, ["flow['native_route_committed_before_reload'] is True and flow['independent_readback_status'] == 200",
                           "flow['native_detail_path'] == f\"/app/accounts/{flow['account_id']}/service-desk/tickets/{ticket['id']}\""])
