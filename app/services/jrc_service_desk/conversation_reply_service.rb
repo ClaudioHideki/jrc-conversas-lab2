@@ -13,7 +13,10 @@ class JrcServiceDesk::ConversationReplyService < JrcServiceDesk::BaseService
   def call(ticket_id:, inbox:, contact:, params:)
     with_ticket(identifier!(ticket_id), :view_conversations?) do |ticket|
       validate_destination!(ticket, inbox, contact)
-      channel = validate_address!(inbox, contact)
+      channel = self.class.channel(inbox)
+      raise JrcServiceDesk::ConversationReplyError, 'reply_channel_unavailable' unless channel
+
+      prepare_address!(contact, channel)
       message = reply_message(params)
       conversation = linked_conversation(ticket, inbox, params[:service_desk_conversation_id]) ||
                      link_new_conversation(ticket, contact, inbox, channel, params)
@@ -74,17 +77,20 @@ class JrcServiceDesk::ConversationReplyService < JrcServiceDesk::BaseService
     raise Pundit::NotAuthorizedError
   end
 
-  def validate_address!(inbox, contact)
-    channel = self.class.channel(inbox)
-    raise JrcServiceDesk::ConversationReplyError, 'reply_channel_unavailable' unless channel
+  def prepare_address!(contact, channel)
+    field = JrcServiceDesk::RequesterContactDetails.address_field(channel)
+    contact.with_lock do
+      address = JrcServiceDesk::RequesterContactDetails.call(contact).fetch(field)
+      raise JrcServiceDesk::ConversationReplyError, 'reply_recipient_missing' if address.blank?
+      if JrcServiceDesk::RequesterContactDetails.shared_address?(contact, channel, address)
+        raise JrcServiceDesk::ConversationReplyError, 'reply_recipient_ambiguous'
+      end
+      next if contact[field].present?
 
-    address = channel == 'email' ? contact.email : contact.phone_number
-    raise JrcServiceDesk::ConversationReplyError, 'reply_recipient_missing' if address.blank?
-    unless JrcServiceDesk::RequesterContactDetails.notification_recipient(contact, channel)
-      raise JrcServiceDesk::ConversationReplyError, 'reply_recipient_ambiguous'
+      # Native channels read the contact again when the queued reply is sent.
+      authorize!(contact, :update?)
+      contact.update!(field => address)
     end
-
-    channel
   end
 
   def contact_inbox(contact, inbox)

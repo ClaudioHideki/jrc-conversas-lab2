@@ -99,6 +99,8 @@ jobs:
         if: github.ref_name == 'codex/crm-dialogos-estaveis-20261202'
         run: >-
           bundle exec rspec
+          spec/controllers/api/v1/accounts/contacts_controller_spec.rb
+          spec/services/contacts/contactable_inboxes_service_spec.rb
           spec/requests/api/v1/accounts/jrc_service_desk/conversation_replies_spec.rb
           spec/requests/api/v1/accounts/jrc_service_desk/v2_cockpit_spec.rb
           spec/requests/api/v1/accounts/jrc_service_desk/r2_communication_spec.rb

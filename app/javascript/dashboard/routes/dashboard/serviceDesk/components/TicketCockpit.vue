@@ -670,6 +670,7 @@ onBeforeUnmount(() => {
               :ticket="ticket"
               :conversations="data.conversations"
               :focus-request="replyFocusRequest"
+              @opened="refreshConversation"
               @sent="refreshConversation"
               @updated="refreshed"
               @requester-updated="emit('requesterUpdated')"

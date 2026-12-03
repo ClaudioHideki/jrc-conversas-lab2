@@ -398,3 +398,48 @@ it('allows replies to an already linked inbox even without permission to add new
   expect(wrapper.get('p[role="status"]').exists()).toBe(true);
   wrapper.unmount();
 });
+
+it('registers the missing requester email and opens a conversation without sending the draft', async () => {
+  mocks.read.mockResolvedValue({ conversations: [] });
+  mocks.lookup.mockResolvedValue([emailInboxes[0]]);
+  mocks.updateContact.mockResolvedValueOnce({ data: { payload: requester } });
+  const wrapper = render({ ...requester, email: '' });
+  await flushPromises();
+
+  await wrapper.get('textarea').setValue('Draft stays in the ticket');
+  await wrapper.get('p[role="status"] + button').trigger('click');
+  await wrapper.get('input[type="email"]').setValue('Test@Example.com');
+  await wrapper.get('form:has(input[type="email"])').trigger('submit');
+  await flushPromises();
+
+  expect(mocks.updateContact).toHaveBeenCalledExactlyOnceWith(requester.id, {
+    email_if_missing: requester.email,
+  });
+  expect(mocks.dispatch).not.toHaveBeenCalled();
+  const open = wrapper
+    .findAll('button')
+    .find(item => item.text() === 'Open conversation in JRC');
+  await open.trigger('click');
+  await flushPromises();
+
+  expect(mocks.dispatch).toHaveBeenCalledExactlyOnceWith(
+    'contactConversations/create',
+    {
+      params: {
+        contactId: requester.id,
+        inboxId: 31,
+        serviceDeskTicketId: '21',
+        serviceDeskConversationId: undefined,
+        mailSubject: 'Ticket subject',
+        serviceDeskOpen: true,
+      },
+      isFromWhatsApp: false,
+    }
+  );
+  expect(wrapper.getComponent(timeline).props('revision')).toBe(1);
+  expect(wrapper.get('textarea').element.value).toBe(
+    'Draft stays in the ticket'
+  );
+  expect(mocks.push).not.toHaveBeenCalled();
+  wrapper.unmount();
+});

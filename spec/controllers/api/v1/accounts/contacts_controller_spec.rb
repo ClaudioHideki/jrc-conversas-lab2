@@ -751,6 +751,37 @@ RSpec.describe 'Contacts API', type: :request do
         expect(contact.reload.phone_number).to be_blank
       end
 
+      it 'adds the missing email on the same contact and preserves it on a conflicting retry' do
+        contact.update!(email: nil)
+        path = "/api/v1/accounts/#{account.id}/contacts/#{contact.id}"
+        headers = admin.create_new_auth_token
+        email = 'requester@example.test'
+
+        patch path, headers: headers, params: { email_if_missing: email.upcase, name: 'Ignored' }, as: :json
+        expect(response).to have_http_status(:ok)
+        expect(response.parsed_body.fetch('payload')).to include('email' => email, 'name' => contact.name)
+
+        patch path, headers: headers, params: { email_if_missing: email }, as: :json
+        expect(response).to have_http_status(:ok)
+
+        patch path, headers: headers, params: { email_if_missing: 'different@example.test' }, as: :json
+        expect(response).to have_http_status(:conflict)
+        expect(contact.reload.email).to eq(email)
+      end
+
+      it 'rejects email registration when the address is already recorded for someone else' do
+        contact.update!(email: nil)
+        other = create(:contact, account: account)
+        email = 'directory@example.test'
+        other.contact_points.create!(account: account, kind: 'alternate_email', value: email)
+
+        patch "/api/v1/accounts/#{account.id}/contacts/#{contact.id}", headers: admin.create_new_auth_token,
+              params: { email_if_missing: email }, as: :json
+        expect(response).to have_http_status(:unprocessable_entity)
+        expect(response.parsed_body['attributes']).to include('email')
+        expect(contact.reload.email).to be_nil
+      end
+
       it 'updates avatar' do
         # no avatar before upload
         expect(contact.avatar.attached?).to be(false)

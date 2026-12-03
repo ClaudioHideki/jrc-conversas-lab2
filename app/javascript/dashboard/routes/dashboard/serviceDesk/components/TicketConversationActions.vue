@@ -1,6 +1,7 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { email as emailValidator } from '@vuelidate/validators';
 import parsePhoneNumber from 'libphonenumber-js';
 import ContactAPI from 'dashboard/api/contacts';
 import { useMapGetter, useStore } from 'dashboard/composables/store';
@@ -21,7 +22,7 @@ const props = defineProps({
   conversations: { type: Array, default: () => [] },
   focusRequest: { type: Number, default: 0 },
 });
-const emit = defineEmits(['sent', 'updated', 'requesterUpdated']);
+const emit = defineEmits(['sent', 'opened', 'updated', 'requesterUpdated']);
 const { t } = useI18n();
 const store = useStore();
 const session = useServiceDesk();
@@ -40,13 +41,26 @@ const channelChosen = ref(false);
 const selectedInboxes = ref({});
 const body = ref('');
 const files = ref([]);
-const phoneFormOpen = ref(false);
-const phoneInput = ref(null);
-const phoneDraft = ref('');
-const phoneError = ref('');
-const savingPhone = ref(false);
-const savedPhone = ref('');
-const phoneTranslation = 'CONTACT_FORM.FORM.PHONE_NUMBER';
+const addressFormOpen = ref(false);
+const addressInput = ref(null);
+const addressDraft = ref('');
+const addressError = ref('');
+const savingAddress = ref(false);
+const savedAddresses = ref({});
+const contactFields = {
+  [CHANNEL_TYPES.EMAIL]: {
+    name: 'email',
+    type: 'email',
+    translation: 'CONTACT_FORM.FORM.EMAIL_ADDRESS',
+    conflict: 'contact_email_already_set',
+  },
+  [CHANNEL_TYPES.WHATSAPP]: {
+    name: 'phone_number',
+    type: 'tel',
+    translation: 'CONTACT_FORM.FORM.PHONE_NUMBER',
+    conflict: 'contact_phone_already_set',
+  },
+};
 let active = true;
 onBeforeUnmount(() => {
   active = false;
@@ -59,20 +73,16 @@ const canView = computed(
     props.ticket.permissions?.view_conversations
 );
 const requester = computed(() => props.ticket.requester);
-const whatsappPhone = computed(
-  () => requester.value?.phone_number || savedPhone.value
-);
-const missingWhatsAppPhone = computed(
-  () =>
-    channel.value === CHANNEL_TYPES.WHATSAPP &&
-    !!requester.value?.id &&
-    !whatsappPhone.value
-);
+const contactField = computed(() => contactFields[channel.value]);
+const addressFor = key => {
+  const { name } = contactFields[key];
+  return requester.value?.[name] || savedAddresses.value[name];
+};
+const address = computed(() => addressFor(channel.value));
+const missingAddress = computed(() => !!requester.value?.id && !address.value);
 const inboxes = computed(() =>
   mergeInboxDetails(contactableInboxes.value, inboxRecords.value)
 );
-const addressFor = key =>
-  key === CHANNEL_TYPES.EMAIL ? requester.value?.email : whatsappPhone.value;
 const destinations = key => {
   if (!addressFor(key)) return [];
 
@@ -115,7 +125,6 @@ const inboxSelection = computed({
     replyError.value = '';
   },
 });
-const address = computed(() => addressFor(channel.value));
 const templateRequired = computed(() => {
   if (
     channel.value !== CHANNEL_TYPES.WHATSAPP ||
@@ -148,9 +157,7 @@ const replyErrorKey = (error, inbox) => {
     case 'reply_recipient_missing':
       return 'JRC_SERVICE_DESK.R2.reasons.recipient_missing';
     case 'reply_recipient_ambiguous':
-      return channel.value === CHANNEL_TYPES.EMAIL
-        ? 'CONTACT_FORM.FORM.EMAIL_ADDRESS.DUPLICATE'
-        : `${phoneTranslation}.DUPLICATE`;
+      return `${contactField.value.translation}.DUPLICATE`;
     case 'reply_window_closed':
       return [INBOX_TYPES.WHATSAPP, INBOX_TYPES.TWILIO].includes(
         inbox.channelType
@@ -164,23 +171,32 @@ const replyErrorKey = (error, inbox) => {
   }
 };
 
-const closePhoneForm = () => {
-  phoneFormOpen.value = false;
-  phoneDraft.value = '';
-  phoneError.value = '';
+const closeAddressForm = () => {
+  addressFormOpen.value = false;
+  addressDraft.value = '';
+  addressError.value = '';
 };
-const openPhoneForm = async () => {
-  phoneFormOpen.value = true;
+const openAddressForm = async () => {
+  addressFormOpen.value = true;
   await nextTick();
-  phoneInput.value?.focus();
+  addressInput.value?.focus();
 };
-const savePhone = async () => {
-  if (!canView.value || !missingWhatsAppPhone.value || savingPhone.value)
-    return;
+const normalizedAddress = field => {
+  const draft = addressDraft.value.trim();
+  if (!draft) return '';
+  if (field.type === 'email')
+    return emailValidator.$validator(draft) ? draft.toLowerCase() : '';
 
-  const phone = parsePhoneNumber(phoneDraft.value.trim(), 'BR');
-  if (!phone?.isValid()) {
-    phoneError.value = `${phoneTranslation}.ERROR`;
+  const phone = parsePhoneNumber(draft, 'BR');
+  return phone?.isValid() ? phone.number : '';
+};
+const saveAddress = async () => {
+  if (!canView.value || !missingAddress.value || savingAddress.value) return;
+
+  const field = contactField.value;
+  const value = normalizedAddress(field);
+  if (!value) {
+    addressError.value = `${field.translation}.ERROR`;
     return;
   }
 
@@ -193,34 +209,34 @@ const savePhone = async () => {
     context === session.state.context &&
     ticketId === props.ticket.id &&
     requesterId === requester.value?.id;
-  savingPhone.value = true;
-  phoneError.value = '';
+  savingAddress.value = true;
+  addressError.value = '';
   try {
     const { data } = await ContactAPI.update(requesterId, {
-      phone_number_if_missing: phone.number,
+      [`${field.name}_if_missing`]: value,
     });
     if (!isCurrent()) return;
     const contact = data?.payload;
     if (
       String(contact?.id) !== String(requesterId) ||
-      contact.phone_number !== phone.number
+      contact[field.name] !== value
     )
       throw new Error('Unexpected requester');
 
-    savedPhone.value = contact.phone_number;
-    closePhoneForm();
+    savedAddresses.value[field.name] = value;
+    closeAddressForm();
     emit('requesterUpdated');
   } catch (error) {
     if (!isCurrent()) return;
     const { status, data } = error.response || {};
-    if (status === 409 && data?.code === 'contact_phone_already_set') {
+    if (status === 409 && data?.code === field.conflict) {
       emit('requesterUpdated');
     }
-    phoneError.value = data?.attributes?.includes('phone_number')
-      ? `${phoneTranslation}.DUPLICATE`
+    addressError.value = data?.attributes?.includes(field.name)
+      ? `${field.translation}.DUPLICATE`
       : 'CONTACTS_LAYOUT.CARD.EDIT_DETAILS_FORM.ERROR_MESSAGE';
   } finally {
-    if (isCurrent()) savingPhone.value = false;
+    if (isCurrent()) savingAddress.value = false;
   }
 };
 
@@ -232,20 +248,22 @@ watch(
     () => requester.value?.id,
   ],
   () => {
-    closePhoneForm();
-    savingPhone.value = false;
-    savedPhone.value = '';
+    closeAddressForm();
+    savingAddress.value = false;
+    savedAddresses.value = {};
     selectedInboxes.value = {};
     replyError.value = '';
   }
 );
+watch(channel, closeAddressForm);
+watch(address, value => {
+  if (value) closeAddressForm();
+});
 watch(
-  () => requester.value?.phone_number,
-  number => {
-    if (number) {
-      savedPhone.value = '';
-      closePhoneForm();
-    }
+  [() => requester.value?.phone_number, () => requester.value?.email],
+  ([phone, nativeEmail]) => {
+    if (phone) delete savedAddresses.value.phone_number;
+    if (nativeEmail) delete savedAddresses.value.email;
   }
 );
 watch(
@@ -253,7 +271,8 @@ watch(
     canView,
     () => session.state.context,
     () => requester.value?.id,
-    whatsappPhone,
+    () => addressFor(CHANNEL_TYPES.WHATSAPP),
+    () => addressFor(CHANNEL_TYPES.EMAIL),
   ],
   async ([allowed, , contactId], _previous, onCleanup) => {
     let current = true;
@@ -283,9 +302,14 @@ watch([email, whatsapp], ([emailTarget, whatsappTarget]) => {
     channel.value = CHANNEL_TYPES.WHATSAPP;
 });
 
-const send = async (template = null) => {
+const send = async (template = null, { openOnly = false } = {}) => {
   if (!canView.value || !target.value || sending.value) return;
-  if (!template && (templateRequired.value || !canSendMessage.value)) return;
+  if (
+    !openOnly &&
+    !template &&
+    (templateRequired.value || !canSendMessage.value)
+  )
+    return;
 
   const context = session.state.context;
   const ticket = props.ticket;
@@ -310,19 +334,27 @@ const send = async (template = null) => {
           channel.value === CHANNEL_TYPES.EMAIL
             ? ticket.title?.replace(/\s+/g, ' ').trim()
             : undefined,
-        message: template
-          ? {
-              content: template.message,
-              template_params: template.templateParams,
-            }
-          : { content: body.value.trim() },
-        files: template ? [] : files.value,
+        ...(openOnly
+          ? { serviceDeskOpen: true }
+          : {
+              message: template
+                ? {
+                    content: template.message,
+                    template_params: template.templateParams,
+                  }
+                : { content: body.value.trim() },
+              files: template ? [] : files.value,
+            }),
       },
       isFromWhatsApp: !!template,
     });
     if (!isCurrent()) return;
     if (String(result?.account_id) !== ticket.account_id)
       throw new Error('Unexpected account');
+    if (openOnly) {
+      emit('opened');
+      return;
+    }
     body.value = '';
     clearFiles();
     emit('sent');
@@ -332,6 +364,7 @@ const send = async (template = null) => {
     sending.value = false;
   }
 };
+const openConversation = () => send(null, { openOnly: true });
 
 watch(
   [() => props.focusRequest, panel],
@@ -395,7 +428,7 @@ watch(
       <div class="flex flex-wrap items-center gap-2">
         <select
           v-model="channel"
-          :disabled="sending"
+          :disabled="sending || savingAddress"
           :aria-label="t('JRC_HOME.COMPOSE.CHANNEL')"
           class="rounded-lg border border-n-weak bg-n-solid-1 px-3 py-2 text-sm"
           @change="
@@ -470,7 +503,16 @@ watch(
             <dd class="break-all text-n-slate-12">{{ address }}</dd>
           </div>
         </dl>
-        <div class="ms-auto">
+        <div class="ms-auto flex flex-wrap items-center gap-2">
+          <Button
+            v-if="target && !target.linked"
+            type="button"
+            size="sm"
+            variant="faded"
+            :label="t('JRC_SERVICE_DESK.NATIVE.open_conversation')"
+            :disabled="sending"
+            @click="openConversation"
+          />
           <WhatsAppOptions
             v-if="
               templateRequired &&
@@ -501,13 +543,13 @@ watch(
           {{ t(unavailable) }}
         </p>
         <Button
-          v-if="missingWhatsAppPhone && !phoneFormOpen"
+          v-if="missingAddress && !addressFormOpen"
           type="button"
           size="xs"
           variant="faded"
-          icon="i-lucide-phone"
-          :label="t(`${phoneTranslation}.PLACEHOLDER`)"
-          @click="openPhoneForm"
+          icon="i-lucide-user-plus"
+          :label="t('JRC_SERVICE_DESK.QUICK.new_requester')"
+          @click="openAddressForm"
         />
       </div>
       <div
@@ -534,27 +576,30 @@ watch(
       </p>
     </form>
     <form
-      v-if="mode === 'reply' && missingWhatsAppPhone && phoneFormOpen"
+      v-if="mode === 'reply' && missingAddress && addressFormOpen"
       class="grid gap-2 rounded-lg border border-n-weak bg-n-alpha-1 p-3"
-      @submit.prevent="savePhone"
+      @submit.prevent="saveAddress"
     >
       <label class="grid gap-1 text-sm text-n-slate-12">
-        <span>{{ t(`${phoneTranslation}.LABEL`) }} · {{ requester.name }}</span>
+        <span
+          >{{ t(`${contactField.translation}.LABEL`) }} ·
+          {{ requester.name }}</span
+        >
         <input
-          ref="phoneInput"
-          v-model="phoneDraft"
-          type="tel"
-          autocomplete="tel"
+          ref="addressInput"
+          v-model="addressDraft"
+          :type="contactField.type"
+          :autocomplete="contactField.type"
           required
-          maxlength="32"
-          :aria-invalid="!!phoneError"
-          :disabled="savingPhone"
+          :maxlength="contactField.type === 'tel' ? 32 : 255"
+          :aria-invalid="!!addressError"
+          :disabled="savingAddress"
           class="w-full rounded-lg border border-n-weak bg-n-solid-1 px-3 py-2"
-          @input="phoneError = ''"
+          @input="addressError = ''"
         />
       </label>
-      <p v-if="phoneError" role="alert" class="text-xs text-n-ruby-11">
-        {{ t(phoneError) }}
+      <p v-if="addressError" role="alert" class="text-xs text-n-ruby-11">
+        {{ t(addressError) }}
       </p>
       <div class="flex flex-wrap justify-end gap-2">
         <Button
@@ -562,15 +607,15 @@ watch(
           size="sm"
           variant="ghost"
           :label="t('JRC_SERVICE_DESK.COMMON.cancel')"
-          :disabled="savingPhone"
-          @click="closePhoneForm"
+          :disabled="savingAddress"
+          @click="closeAddressForm"
         />
         <Button
           type="submit"
           size="sm"
           :label="t('JRC_SERVICE_DESK.COMMON.save')"
-          :disabled="savingPhone || !phoneDraft.trim()"
-          :is-loading="savingPhone"
+          :disabled="savingAddress || !addressDraft.trim()"
+          :is-loading="savingAddress"
         />
       </div>
     </form>

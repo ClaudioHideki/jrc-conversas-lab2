@@ -1,5 +1,5 @@
 class Contacts::ContactableInboxesService
-  pattr_initialize [:contact!]
+  pattr_initialize [:contact!, { address_fallback: {} }]
 
   def get
     account = contact.account
@@ -42,16 +42,18 @@ class Contacts::ContactableInboxesService
   end
 
   def email_contactable_inbox(inbox)
-    return if @contact.email.blank?
+    email = @contact.email.presence || @address_fallback['email']
+    return if email.blank?
 
-    { source_id: @contact.email, inbox: inbox }
+    { source_id: email, inbox: inbox }
   end
 
   def whatsapp_contactable_inbox(inbox)
-    return if @contact.phone_number.blank?
+    phone = whatsapp_phone
+    return if phone.blank?
 
     # Remove the plus since thats the format 360 dialog uses
-    { source_id: @contact.phone_number.delete('+'), inbox: inbox }
+    { source_id: phone.delete('+'), inbox: inbox }
   end
 
   def sms_contactable_inbox(inbox)
@@ -61,14 +63,17 @@ class Contacts::ContactableInboxesService
   end
 
   def twilio_contactable_inbox(inbox)
-    return if @contact.phone_number.blank?
-
     case inbox.channel.medium
     when 'sms'
-      { source_id: @contact.phone_number, inbox: inbox }
+      sms_contactable_inbox(inbox)
     when 'whatsapp'
-      { source_id: "whatsapp:#{@contact.phone_number}", inbox: inbox }
+      phone = whatsapp_phone
+      { source_id: "whatsapp:#{phone}", inbox: inbox } if phone.present?
     end
+  end
+
+  def whatsapp_phone
+    @contact.phone_number.presence || @address_fallback['phone_number']
   end
 end
 

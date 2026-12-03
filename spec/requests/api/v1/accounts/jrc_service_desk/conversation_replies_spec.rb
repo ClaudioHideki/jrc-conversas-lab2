@@ -93,6 +93,26 @@ RSpec.describe 'Service Desk replies from the ticket', type: :request do
     expect(conversation.messages.outgoing.last.content).to eq('Native email reply')
   end
 
+  it 'opens the native email conversation using the requester directory address' do
+    email = 'directory-requester@example.test'
+    sd_contact.update!(email: nil)
+    sd_contact.contact_points.create!(account: sd_account, kind: 'corporate_email', value: email)
+    create(:inbox_member, inbox: email_inbox, user: sd_user)
+
+    get "/api/v1/accounts/#{sd_account.id}/contacts/#{sd_contact.id}/contactable_inboxes", headers: headers, params: { service_desk_reply: 'true' }
+    expect(response.parsed_body.fetch('payload').pluck('inbox')).to include(
+      a_hash_including('id' => email_inbox.id, 'service_desk_reply_channel' => 'email')
+    )
+    expect(sd_contact.reload.email).to be_nil
+
+    send_reply(email_inbox, service_desk_open: true, message: nil)
+    expect(response).to have_http_status(:ok)
+    expect(sd_contact.reload.email).to eq(email)
+    conversation = ticket.ticket_conversations.sole.conversation
+    expect(conversation.contact_inbox.source_id).to eq(email)
+    expect(conversation.messages.outgoing).to be_empty
+  end
+
   it 'opens and links an existing WhatsApp conversation without sending anything or requiring an open reply window' do
     create(:inbox_member, inbox: whatsapp_inbox, user: sd_user)
     existing = create(:conversation, inbox: whatsapp_inbox, account: sd_account, contact: sd_contact)
@@ -320,6 +340,35 @@ RSpec.describe 'Service Desk replies from the ticket', type: :request do
       expect(response.parsed_body.dig('timeline', 'items')).to include(a_hash_including('id' => message.id.to_s, 'delivery_state' => 'delivered'))
     end
 
+    it 'sends a first WhatsApp reply using the requester directory number shown on the ticket' do
+      phone = '+5511999991001'
+      sd_contact.update!(phone_number: nil)
+      sd_contact.contact_points.create!(account: sd_account, kind: 'whatsapp', value: phone)
+      get "#{detail_path}/cockpit", headers: headers
+      expect(response.parsed_body.dig('ticket', 'requester', 'phone_number')).to eq(phone)
+      expect(sd_contact.reload.phone_number).to be_nil
+
+      send_reply(broker_inbox)
+      expect(response).to have_http_status(:ok)
+      expect(sd_contact.reload.phone_number).to eq(phone)
+      message = ticket.ticket_conversations.sole.conversation.messages.outgoing.sole
+      obligation = JrcBrokerWebhookObligation.find_by!(message_id: message.id)
+      expect(obligation.payload.dig('conversation', 'meta', 'sender')).to include('phone_number' => phone, 'id' => sd_contact.id)
+    end
+
+    it 'does not use a requester directory number shared by a separate contact' do
+      phone = '+5511999991001'
+      sd_contact.update!(phone_number: nil)
+      sd_contact.contact_points.create!(account: sd_account, kind: 'mobile', value: phone)
+      create(:contact, account: sd_account, phone_number: phone)
+
+      expect { send_reply(broker_inbox) }.not_to change(JrcBrokerWebhookObligation, :count)
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body).to eq('code' => 'reply_recipient_ambiguous')
+      expect(sd_contact.reload.phone_number).to be_nil
+      expect(ticket.ticket_conversations).to be_empty
+    end
+
     it 'reports a configured reply window without creating a conversation or a delivery' do
       broker_inbox.channel.update!(additional_attributes: { 'agent_reply_time_window' => '12' })
 
@@ -327,6 +376,19 @@ RSpec.describe 'Service Desk replies from the ticket', type: :request do
       expect(response).to have_http_status(:unprocessable_entity)
       expect(response.parsed_body).to eq('code' => 'reply_window_closed')
       expect(ticket.ticket_conversations).to be_empty
+    end
+
+    it 'opens and reuses the first WhatsApp conversation without sending a message' do
+      expect do
+        send_reply(broker_inbox, service_desk_open: true, message: nil)
+        expect(response).to have_http_status(:ok)
+        send_reply(broker_inbox, service_desk_open: true, message: nil)
+        expect(response).to have_http_status(:ok)
+      end.not_to change(JrcBrokerWebhookObligation, :count)
+
+      conversation = ticket.ticket_conversations.sole.conversation
+      expect(conversation).to have_attributes(inbox_id: broker_inbox.id, contact_id: sd_contact.id)
+      expect(conversation.messages.outgoing).to be_empty
     end
   end
 end
