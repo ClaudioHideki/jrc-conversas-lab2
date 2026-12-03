@@ -27,6 +27,8 @@ export const useScopedRecordings = ({
     to: '',
     q: '',
     contact_id: '',
+    attendant_id: '',
+    team_id: '',
     unit_id: '',
     queue_id: '',
     status: '',
@@ -85,6 +87,12 @@ export const useScopedRecordings = ({
     capabilities.value = {};
   };
   const denied = failure => [401, 403, 404].includes(failure?.response?.status);
+  const denyAccess = () => {
+    generation += 1;
+    withdraw();
+    loading.value = false;
+    error.value = 'DENIED';
+  };
   const select = async (row, { fromLink = false } = {}) => {
     const actor = actorScope.value;
     const account = String(accountId.value);
@@ -371,6 +379,8 @@ export const useScopedRecordings = ({
     'to',
     'q',
     'contact_id',
+    'attendant_id',
+    'team_id',
     'unit_id',
     'queue_id',
     'status',
@@ -408,6 +418,8 @@ export const useScopedRecordings = ({
         to: '',
         q: '',
         contact_id: '',
+        attendant_id: '',
+        team_id: '',
         unit_id: '',
         queue_id: '',
         status: '',
@@ -504,6 +516,7 @@ export const useScopedRecordings = ({
     url,
     mediaHash,
     load,
+    denyAccess,
     apply,
     clearFilters,
     changePage,

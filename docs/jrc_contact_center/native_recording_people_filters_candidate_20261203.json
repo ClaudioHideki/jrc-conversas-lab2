@@ -1,0 +1,40 @@
+{
+  "status": "Implemented; native runner and four-mode Chrome acceptance pending",
+  "parent_sha": "6b2585fcd4f6c46afa066461ec43164826ccb00c",
+  "approved_business_definitions": {
+    "attendant": "Last identified attendant, using native call-detail started_at DESC/id DESC order, not any participant",
+    "team": "Current explicit queue/team links, labelled as a current criterion, never represented as the historical team"
+  },
+  "implementation": [
+    "Reuse the authorized recording/call relations and existing CallLeg, TeamQueueLink and native team lookup authority",
+    "Scoped, paginated attendant lookup exposes only names/AccountUser IDs present in the currently authorized recording cohort",
+    "List, quality denominator and metadata CSV use the same criteria; URL, pagination, explicit clear and reload preserve their meaning",
+    "Derived team-filter capability requires existing independent native team-link authorization; no new grants or assignable rights",
+    "Server denial withdraws previously loaded selector names and invalidates late list responses"
+  ],
+  "prepared_tests": {
+    "native_people_request_examples": 8,
+    "native_invalid_shape_examples": 28,
+    "actual_PostgreSQL_quality_concurrency_examples": 4,
+    "Vue_new_people_cases": 5,
+    "Chrome_new_cases": 4,
+    "Chrome_total_cases": 308,
+    "Chrome_people_screenshots_per_mode": 5,
+    "modes": ["desktop-light", "desktop-dark", "mobile-light", "mobile-dark"]
+  },
+  "negative_cases": [
+    "Earlier participant does not match last-attendant criterion",
+    "Foreign/nonexistent opaque attendant IDs return no recordings or membership metadata",
+    "Nominal administrator without native independent team authority cannot filter or enumerate teams",
+    "Concurrent committed attendant/link changes invalidate the old quality cohort",
+    "Foreign account and revoked permission disclose no lookup names"
+  ],
+  "preservation": {
+    "new_models_migrations_or_external_operations": false,
+    "historical_calls_rewritten": false,
+    "automatic_permission_grants": false,
+    "formal_554_statuses_changed": false,
+    "whole_figure_or_Part1_accepted": false
+  },
+  "limitation": "Team filtering is available only with the pre-existing native TeamQueueLinks read/configuration authority; recording access alone never grants it. External PABX/Nico homologation remains separate."
+}

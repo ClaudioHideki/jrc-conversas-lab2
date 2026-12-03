@@ -140,7 +140,7 @@ export async function verifyNativeRecordingResultFilters(page, info, target) {
   });
   expect(denied.status()).toBe(404);
   const nativeNames = [page1.items[0].unit_name, page1.items[0].queue_name];
-  await expect(page.locator('[data-acw-rule-target]')).toHaveCount(2);
+  await expect(page.locator('[data-acw-rule-target]')).toHaveCount(3);
   nativeNames.forEach(name => {
     expect(typeof name).toBe('string');
     expect(name.trim()).not.toBe('');
@@ -180,7 +180,7 @@ export async function verifyNativeRecordingResultFilters(page, info, target) {
   expect(recovered.status()).toBe(200);
   expect((await recovered.json()).meta.total).toBe(21);
   await expect(page.locator('[data-recording-row]')).toHaveCount(20);
-  await expect(page.locator('[data-acw-rule-target]')).toHaveCount(2);
+  await expect(page.locator('[data-acw-rule-target]')).toHaveCount(3);
   await Promise.all(
     nativeNames.map(name =>
       expect(

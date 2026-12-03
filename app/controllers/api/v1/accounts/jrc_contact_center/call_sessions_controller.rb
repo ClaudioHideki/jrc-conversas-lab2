@@ -59,7 +59,7 @@ class Api::V1::Accounts::JrcContactCenter::CallSessionsController < Api::V1::Acc
     payload = call.as_json(only: CALL_FIELDS).merge('metadata' => metadata)
     return payload unless details
 
-    attendant = call.legs.where.not(account_user_id: nil).order(started_at: :desc, id: :desc).first&.account_user
+    attendant = call.legs.where.not(account_user_id: nil).order(JrcContactCenter::CallLeg::ATTENDANT_ORDER).first&.account_user
     payload.merge('queue' => call.current_queue&.as_json(only: %i[id name]),
                   'attendant' => attendant && { id: attendant.id, name: attendant.user.name },
                   'customer' => call_customer(call))

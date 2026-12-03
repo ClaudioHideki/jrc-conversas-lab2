@@ -1061,5 +1061,6 @@
     "report": "docs/jrc_contact_center/native_recording_filter_denial_candidate_20261203.json",
     "formal_status_preserved": true,
     "native_and_four_mode_Chrome_accepted": false
-  }
+  },
+  "recording_people_filters_candidate": "docs/jrc_contact_center/native_recording_people_filters_candidate_20261203.json"
 }

@@ -1397,3 +1397,6 @@ Privacidade dos filtros: apos negativa real da lista com perfil em cache inalter
 
 
 Confronto visual das figuras 20/21 e captura nativa b28d1871: popup xl de 576px quebrava as cinco abas no desktop. Apenas RecordingDetailsDialog passa a usar 5xl ja suportado pelo Dialog nativo, preservando foco, scroll contido e ciclo dos modais. Teste existente reforcado; Chrome exigira largura real 960..1024px e uma linha de abas no desktop, limites horizontais de 390px no celular, nos dois temas. Sem mudanca global do Dialog, permissao ou aceite antecipado. Ver native_recording_popup_word_width_candidate_20261203.json.
+
+
+Filtros aprovados de gravacoes: ultimo atendente identificado pelo ordenamento nativo; equipes atuais explicitamente vinculadas a fila, com rotulo de criterio atual. Reuso de escopos e autoridade nativa independente, sem concessoes. Preparados oito casos Rails, cinco Vue e quatro Chrome com CSV real e concorrencia PostgreSQL; aceite pendente. Ver native_recording_people_filters_candidate_20261203.json.

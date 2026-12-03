@@ -9,8 +9,8 @@ class JrcContactCenter::SyntheticRecordingsSeed
   MARKER = 'jrc_cc_owned_recordings_fixture'
   RIGHTS = %w[jrc_contact_center_view jrc_contact_center_recordings_view jrc_contact_center_recordings_listen].freeze
 
-  def self.call(account:, operator:, viewer:, queues:)
-    new(account, operator, viewer, queues).call
+  def self.call(account:, operator:, viewer:, queues:, administrator: nil)
+    new(account, operator, viewer, queues, administrator).call
   end
 
   # One additional, explicitly opted-in disposable preflight database. Never
@@ -29,12 +29,13 @@ class JrcContactCenter::SyntheticRecordingsSeed
     valid && (ENV['JRC_CC_COMMITTED_RECORDING_FIXTURE'] != 'true' || values == ['recordings'])
   end
 
-  def initialize(account, operator, viewer, queues)
+  def initialize(account, operator, viewer, queues, administrator = nil)
     @account = account
     @operator = operator
     @viewer = viewer
     @queues = queues
     @nonce = SecureRandom.hex(12)
+    @administrator = administrator
   end
 
   def call
@@ -52,10 +53,28 @@ class JrcContactCenter::SyntheticRecordingsSeed
       manual_ticket_destination: JrcContactCenter::SyntheticRecordingTicketSeed.call(account: @account, operator: @operator, queue: @queues.first),
       customer_records_context: JrcContactCenter::SyntheticRecordingCustomerRecordsSeed.call(
         account: @account, operator: @operator, viewer: @viewer, record: rows.fetch(:allowed)
-      ) }
+      ) }.merge(people_filter_source)
   end
 
   private
+
+  def people_filter_source
+    return {} unless @administrator
+
+    owned_environment!
+    raise 'Exact owned recording administrator required' unless @administrator.account_id == @account.id && @administrator.administrator?
+
+    context = { account: @account, account_user: @administrator, user: @administrator.user }
+    JrcContactCenter::RecordingPeopleFilters.team_reader(context: context)
+    SipCredential.create!(account: @account, user: @administrator.user, enabled: true, wss_server: 'wss://sip.example.test:7443',
+                          sip_domain: 'sip.example.test', extension: '1410', call_history_extension: '1410',
+                          username: "synthetic-filter-#{@administrator.id}", password: JrcContactCenter::SyntheticPassword.generate)
+    team = @account.teams.create!(name: 'SYNTHETIC current recording queue team')
+    @account.jrc_crm_team_scopes.create!(team: team, scope: 'GROUP', active: true)
+    JrcContactCenter::TeamQueueLink.create!(account: @account, team: team, queue: @queues.first)
+    { people_filter_context: { team_id: team.id.to_s, team_name: team.name, queue_id: @queues.first.id.to_s,
+                               last_attendant_id: @viewer.id.to_s, previous_participant_id: @operator.id.to_s } }
+  end
 
   def recording_identity(record)
     { id: record.id.to_s, call_id: record.external_unique_id }

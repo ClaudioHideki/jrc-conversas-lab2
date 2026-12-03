@@ -584,6 +584,8 @@ export default {
     }),
   recordings: (accountId, params = {}) =>
     axios.get(`${base(accountId)}/recordings`, { params }),
+  recordingAttendants: (accountId, params = {}) =>
+    axios.get(`${base(accountId)}/recordings/attendants`, { params }),
   recording: (accountId, id) =>
     axios.get(`${base(accountId)}/recordings/${id}`),
   recordingBytes: (accountId, id, action, signal) =>

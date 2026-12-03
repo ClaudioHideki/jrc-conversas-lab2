@@ -237,18 +237,28 @@ def validate_completion_gates(text):
                           "row['selected_permissions_after_filtered_save'] == ['jrc_contact_center_configure', 'jrc_contact_center_view', 'jrc_crm']",
                           "row['native_CRM_permission'] == {'before': 401, 'explicitly_selected': True, 'after': 200, 'restored': 401}"])
 
-    require_tokens(text, ["assert vue['numPassedTests'] == vue['numTotalTests'] == 2750",
+    require_tokens(text, ["assert vue['numPassedTests'] == vue['numTotalTests'] == 2755",
                           "assert vue['numFailedTests'] == vue['numPendingTests'] == 0",
                           "assert len(vue['testResults']) == 210 and all(row['status'] == 'passed' for row in vue['testResults'])"])
     require_tokens(text, ["confidence['value'] == 'baixa' and confidence['sentiment_confidence'] is None",
                           "confidence['source_reported_low_confidence_visible'] is confidence['no_inferred_threshold_or_action'] is True",
                           "confidence['contrast']['ratio'] >= 4.5",
-                          "'RecordingAnalysis.spec.js': 15", "report['numTotalTests'] == report['numPassedTests'] == 528"])
+                          "'RecordingAnalysis.spec.js': 15", "report['numTotalTests'] == report['numPassedTests'] == 533"])
     require_tokens(text, ["0 <= popup['left'] < popup['right'] <= popup['viewport_width'] and popup['horizontal_overflow'] is False",
                           "960 <= popup['width'] <= 1024 and popup['tab_rows'] == 1",
                           "popup['viewport_width'] == 390 and popup['width'] <= 390"])
     require_tokens(text, ["flow['actual_UI_denied_unit_status'] == 404 and flow['actual_UI_filter_names_withdrawn_after_server_denial'] is True"])
     require_tokens(text, ["flow['actual_UI_explicit_clear_recovery_status'] == 200 and flow['actual_UI_filter_names_reloaded_after_explicit_clear'] is True"])
+    require_tokens(text, ["assert stats['expected'] == 308", "'AcwRuleTarget.spec.js': 12", "'useScopedRecordings.spec.js': 60",
+                          "'spec/requests/api/v1/accounts/jrc_contact_center/recording_filter_shapes_spec.rb': 28",
+                          "'spec/requests/api/v1/accounts/jrc_contact_center/recording_people_filters_spec.rb': 8",
+                          '"spec/requests/api/v1/accounts/jrc_contact_center/recording_quality_report_concurrency_spec.rb":4',
+                          "flow['native_lookup_ids'] == [flow['last_attendant_id']]",
+                          "flow['previous_attendant_status'] == 200 and flow['previous_attendant_total'] == 0",
+                          "flow['team_semantics'] == 'current_queue_links_not_historical_team'",
+                          "flow['team_requires_native_authority_status'] == flow['foreign_account_status'] == 401",
+                          "sorted(ids) == sorted(csv['ids']) and csv['actual_UI_download'] is True",
+                          "hashlib.sha256(Path(csv['file']).read_bytes()).hexdigest() == csv['sha256']"])
 
 
 if __name__ == '__main__':

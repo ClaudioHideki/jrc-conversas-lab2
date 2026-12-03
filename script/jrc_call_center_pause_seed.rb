@@ -67,17 +67,18 @@ class JrcContactCenter::SyntheticPauseSeed
     if @project.end_with?('-audio_folders')
       payload.merge!(JrcContactCenter::SyntheticAudioFolderSeed.call(account: @account, queues: queues, member: admin))
     end
-    prepare_recordings(payload, queues, operator, scoped)
+    prepare_recordings(payload, queues, operator, scoped, admin)
     prepare_pause_sources(payload, queues, admin, operator)
     payload
   end
 
   private
 
-  def prepare_recordings(payload, queues, operator, viewer)
+  def prepare_recordings(payload, queues, operator, viewer, admin)
     return unless @project.end_with?('-recordings')
 
-    payload.merge!(JrcContactCenter::SyntheticRecordingsSeed.call(account: @account, operator: operator, viewer: viewer, queues: queues))
+    payload.merge!(JrcContactCenter::SyntheticRecordingsSeed.call(account: @account, operator: operator, viewer: viewer,
+                                                               queues: queues, administrator: admin))
   end
 
   def prepare_pause_sources(payload, queues, admin, operator)

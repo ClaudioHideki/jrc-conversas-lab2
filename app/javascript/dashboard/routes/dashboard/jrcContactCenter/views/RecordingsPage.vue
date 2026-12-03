@@ -53,6 +53,12 @@ const {
   selected,
   url,
 } = state;
+const attendantCriteria = computed(() => {
+  const criteria = { ...filters.value };
+  delete criteria.attendant_id;
+  delete criteria.q;
+  return criteria;
+});
 const labels = computed(() => ({
   TITLE: t('JRC_CONTACT_CENTER.RECORDINGS.TITLE'),
   INTRO: t('JRC_CONTACT_CENTER.RECORDINGS.INTRO'),
@@ -310,6 +316,45 @@ const duration = value =>
           scope="queue"
           :required="false"
         />
+      </div>
+      <div
+        v-if="capabilities.recordings_view === true"
+        class="min-w-0 text-sm"
+        data-recording-attendant-filter
+      >
+        {{ t('JRC_CONTACT_CENTER.RECORDINGS.ATTENDANT_TARGET') }}
+        <AcwRuleTarget
+          v-model="filters.attendant_id"
+          :account-id="accountId"
+          scope="recording_attendant"
+          :criteria="attendantCriteria"
+          :disabled="loading"
+          :required="false"
+          @access-denied="state.denyAccess"
+        />
+        <p class="text-xs text-n-slate-11">
+          {{ t('JRC_CONTACT_CENTER.RECORDINGS.ATTENDANT_SCOPE') }}
+        </p>
+      </div>
+      <div
+        v-if="
+          capabilities.recordings_view === true &&
+          capabilities.recording_team_filter === true
+        "
+        class="min-w-0 text-sm"
+        data-recording-team-filter
+      >
+        {{ t('JRC_CONTACT_CENTER.RECORDINGS.TEAM_TARGET') }}
+        <AcwRuleTarget
+          v-model="filters.team_id"
+          :account-id="accountId"
+          scope="team"
+          :disabled="loading"
+          :required="false"
+        />
+        <p class="text-xs text-n-slate-11">
+          {{ t('JRC_CONTACT_CENTER.RECORDINGS.TEAM_CURRENT_SCOPE') }}
+        </p>
       </div>
       <label
         v-for="filter in resultFilters"

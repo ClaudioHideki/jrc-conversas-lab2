@@ -4,7 +4,12 @@ import API from 'dashboard/api/jrcContactCenter';
 import AcwRuleTarget from './AcwRuleTarget.vue';
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: key => key }) }));
 vi.mock('dashboard/api/jrcContactCenter', () => ({
-  default: { queues: vi.fn(), units: vi.fn(), administrativeList: vi.fn() },
+  default: {
+    queues: vi.fn(),
+    units: vi.fn(),
+    administrativeList: vi.fn(),
+    recordingAttendants: vi.fn(),
+  },
 }));
 const response = (items = []) => ({ data: { items, meta: { pages: 2 } } });
 beforeEach(() => {
@@ -12,8 +17,67 @@ beforeEach(() => {
   API.queues.mockResolvedValue(response([{ id: 2, name: 'SYNTHETIC Queue' }]));
   API.administrativeList.mockResolvedValue(response());
   API.units.mockResolvedValue(response([{ id: 3, name: 'SYNTHETIC Unit' }]));
+  API.recordingAttendants.mockResolvedValue(
+    response([{ id: '8', name: 'SYNTHETIC last attendant' }])
+  );
 });
 describe('native scoped ACW target lookup', () => {
+  it('reuses bounded native recording attendant lookup with applied recording criteria and a real selected membership ID', async () => {
+    const wrapper = mount(AcwRuleTarget, {
+      props: {
+        accountId: 1,
+        scope: 'recording_attendant',
+        required: false,
+        criteria: { from: '2026-12-01', queue_id: '2' },
+      },
+    });
+    await flushPromises();
+    expect(API.recordingAttendants).toHaveBeenCalledWith(1, {
+      from: '2026-12-01',
+      queue_id: '2',
+      q: '',
+      page: 1,
+      per_page: 20,
+    });
+    expect(API.administrativeList).not.toHaveBeenCalled();
+    await wrapper.get('select').setValue('8');
+    expect(wrapper.emitted('update:modelValue')[0]).toEqual(['8']);
+    wrapper.unmount();
+  });
+
+  it('withdraws stale recording attendant names when the applied criteria change and rejects a late old response', async () => {
+    let finish;
+    API.recordingAttendants.mockImplementationOnce(
+      () =>
+        new Promise(resolve => {
+          finish = resolve;
+        })
+    );
+    const wrapper = mount(AcwRuleTarget, {
+      props: {
+        accountId: 1,
+        scope: 'recording_attendant',
+        criteria: { queue_id: '2' },
+      },
+    });
+    API.recordingAttendants.mockRejectedValueOnce({
+      response: { status: 403 },
+    });
+    await wrapper.setProps({ criteria: { queue_id: '3' } });
+    await flushPromises();
+    finish(response([{ id: '9', name: 'SYNTHETIC prior private attendant' }]));
+    await flushPromises();
+    expect(wrapper.text()).not.toContain('SYNTHETIC prior private attendant');
+    expect(wrapper.emitted('access-denied')).toHaveLength(1);
+    expect(wrapper.get('[role="alert"]').exists()).toBe(true);
+    expect(API.recordingAttendants).toHaveBeenLastCalledWith(1, {
+      queue_id: '3',
+      q: '',
+      page: 1,
+      per_page: 20,
+    });
+    wrapper.unmount();
+  });
   it('uses the existing queue scope with native bounded pagination and selection', async () => {
     const wrapper = mount(AcwRuleTarget, {
       props: { accountId: 1, scope: 'queue' },

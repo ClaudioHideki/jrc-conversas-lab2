@@ -38,6 +38,7 @@ class JrcContactCenter::RecordedCalls
     @period = period_for(params)
     relation = records.where(started_at: @period)
     relation = with_customer_filter(relation, params[:contact_id])
+    relation = with_people_filters(relation, params)
     relation = with_result_filters(with_operating_filters(relation, params), params)
     search(relation, params[:q]).order(started_at: :desc, id: :desc)
   end
@@ -49,6 +50,11 @@ class JrcContactCenter::RecordedCalls
     count, seconds = measured.pick(Arel.sql('COUNT(*)'), Arel.sql('SUM(duration_seconds)')) || [0, nil]
     { total: total, duration_measured_count: count, duration_missing_count: total - count,
       duration_seconds: count.positive? ? seconds : nil, duration_unit: 'seconds' }
+  end
+
+  def attendants(params)
+    identifier!(params[:attendant_id]) unless filter_missing?(params[:attendant_id])
+    people_filters.attendants(filtered(params.except(:q, :attendant_id)))
   end
 
   def with_operating_filters(relation, params)
@@ -83,6 +89,17 @@ class JrcContactCenter::RecordedCalls
   end
 
   private
+
+  def people_filters
+    JrcContactCenter::RecordingPeopleFilters.new(account: @account, member: @member, calls: calls)
+  end
+
+  def with_people_filters(relation, params)
+    filters = people_filters
+    relation = filters.by_attendant(relation, identifier!(params[:attendant_id])) unless filter_missing?(params[:attendant_id])
+    relation = filters.by_current_team(relation, identifier!(params[:team_id])) unless filter_missing?(params[:team_id])
+    relation
+  end
 
   def verify_links!(call)
     links = [call.current_unit, call.current_queue].compact

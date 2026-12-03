@@ -14,6 +14,7 @@ RSpec.describe 'Control Desk strict optional recording filter shapes', :pabx, ty
 
   invalid_filters = [
     { unit_id: false }, { unit_id: [] }, { queue_id: false }, { queue_id: {} },
+    { attendant_id: false }, { attendant_id: [] }, { team_id: false }, { team_id: {} },
     { from: false }, { from: [] }, { to: false }, { to: {} }
   ]
   empty_filters = [{}, { unit_id: '', queue_id: '', from: '', to: '' }]

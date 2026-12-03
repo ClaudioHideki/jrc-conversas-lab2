@@ -8,11 +8,16 @@ const props = defineProps({
   modelValue: { type: String, default: '' },
   disabled: { type: Boolean, default: false },
   required: { type: Boolean, default: true },
+  criteria: { type: Object, default: () => ({}) },
 });
-const emit = defineEmits(['update:modelValue']);
+const emit = defineEmits(['update:modelValue', 'access-denied']);
 const { t } = useI18n();
 const labels = computed(() => {
   const names = {
+    recording_attendant: {
+      search: t('JRC_CONTACT_CENTER.RECORDINGS.ATTENDANT_SEARCH'),
+      target: t('JRC_CONTACT_CENTER.RECORDINGS.ATTENDANT_TARGET'),
+    },
     unit: {
       search: t('JRC_CONTACT_CENTER.ACW_RULES.UNIT_SEARCH'),
       target: t('JRC_CONTACT_CENTER.ACW_RULES.UNIT_TARGET'),
@@ -41,6 +46,8 @@ const loading = ref(false);
 const failed = ref(false);
 let generation = 0;
 const lookup = params => {
+  if (props.scope === 'recording_attendant')
+    return API.recordingAttendants(props.accountId, params);
   if (props.scope === 'queue') return API.queues(props.accountId, params);
   if (props.scope === 'unit') return API.units(props.accountId, params);
   return API.administrativeList(props.accountId, 'teams', params);
@@ -56,7 +63,19 @@ watch(q, () => {
   page.value = 1;
 });
 watch(
-  () => [props.accountId, props.scope, q.value, page.value],
+  () => JSON.stringify(props.criteria),
+  () => {
+    page.value = 1;
+  }
+);
+watch(
+  () => [
+    props.accountId,
+    props.scope,
+    JSON.stringify(props.criteria),
+    q.value,
+    page.value,
+  ],
   async () => {
     generation += 1;
     const version = generation;
@@ -65,13 +84,25 @@ watch(
     items.value = [];
     pages.value = 0;
     try {
-      const params = { q: q.value, page: page.value, per_page: 20 };
+      const params = {
+        ...props.criteria,
+        q: q.value,
+        page: page.value,
+        per_page: 20,
+      };
       const response = await lookup(params);
       if (generation !== version) return;
       items.value = response.data.items;
       pages.value = response.data.meta.pages;
-    } catch {
-      if (generation === version) failed.value = true;
+    } catch (failure) {
+      if (generation === version) {
+        failed.value = true;
+        if (
+          props.scope === 'recording_attendant' &&
+          [401, 403, 404].includes(failure?.response?.status)
+        )
+          emit('access-denied');
+      }
     } finally {
       if (generation === version) loading.value = false;
     }

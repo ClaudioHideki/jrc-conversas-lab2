@@ -40,6 +40,8 @@ vi.mock('dashboard/api/jrcContactCenter', () => ({
     recordingReproduction: vi.fn(),
     units: vi.fn(),
     queues: vi.fn(),
+    recordingAttendants: vi.fn(),
+    administrativeList: vi.fn(),
   },
 }));
 const wrappers = [];
@@ -109,6 +111,12 @@ beforeEach(() => {
   vi.clearAllMocks();
   nativeStore.routeReplacements = [];
   API.context.mockResolvedValue(context());
+  API.recordingAttendants.mockResolvedValue({
+    data: { items: [], meta: { pages: 1 } },
+  });
+  API.administrativeList.mockResolvedValue({
+    data: { items: [], meta: { pages: 1 } },
+  });
   API.recordings.mockResolvedValue(page());
   API.recording.mockResolvedValue({
     data: { account_id: '1', item: { ...row } },
@@ -348,6 +356,8 @@ describe('current-scope recording browser state', () => {
       to: '',
       q: '',
       contact_id: '',
+      attendant_id: '',
+      team_id: '',
       unit_id: '',
       queue_id: '',
       status: '',
@@ -683,7 +693,7 @@ describe('current-scope recording browser state', () => {
       wrapper
         .findAll('[data-acw-rule-target] select option')
         .map(option => option.attributes('value'))
-    ).toEqual(['', '']);
+    ).toEqual(['', '', '']);
   });
   it('keeps a usable previous-page action when authorized results shrink below the bookmarked page', async () => {
     nativeStore.user = ref({ id: 7, accounts: [] });
@@ -890,6 +900,8 @@ describe('applied native recording metadata export criteria', () => {
       to: '2026-11-26',
       q: 'SYNTHETIC applied',
       contact_id: '33',
+      attendant_id: '',
+      team_id: '',
       unit_id: '11',
       queue_id: '',
       status: '',
@@ -1103,4 +1115,94 @@ describe('explicit native customer recording criteria', () => {
       expect(state.error.value).toBe('ERROR');
     }
   );
+});
+
+describe('approved native last-attendant and current queue-team recording criteria', () => {
+  it('restores both typed IDs from the URL and keeps them in pagination and applied export criteria until explicit clearing', async () => {
+    const { state, routeQuery } = fixture({
+      recordings_attendant_id: '17',
+      recordings_team_id: '23',
+      recordings_page: '2',
+    });
+    await flushPromises();
+    expect(API.recordings).toHaveBeenLastCalledWith(
+      '1',
+      expect.objectContaining({ attendant_id: '17', team_id: '23', page: 2 })
+    );
+    expect(state.appliedReportCriteria.value).toMatchObject({
+      attendant_id: '17',
+      team_id: '23',
+    });
+    await state.changePage(3);
+    await flushPromises();
+    expect(API.recordings).toHaveBeenLastCalledWith(
+      '1',
+      expect.objectContaining({ attendant_id: '17', team_id: '23', page: 3 })
+    );
+    await state.clearFilters();
+    await flushPromises();
+    expect(routeQuery.value.recordings_attendant_id).toBeUndefined();
+    expect(routeQuery.value.recordings_team_id).toBeUndefined();
+    expect(routeQuery.value.preserved_other_module).toBe('yes');
+    expect(API.recordings).toHaveBeenLastCalledWith(
+      '1',
+      expect.objectContaining({ attendant_id: '', team_id: '', page: 1 })
+    );
+  });
+
+  it('shows current-team lookup only for its server-derived native authority and removes it after a real-source denial', async () => {
+    nativeStore.user = ref({ id: 7, accounts: [] });
+    nativeStore.route = { params: { accountId: '1' }, query: {} };
+    API.units.mockResolvedValue({ data: { items: [], meta: { pages: 1 } } });
+    API.queues.mockResolvedValue({ data: { items: [], meta: { pages: 1 } } });
+    const wrapper = mount(RecordingsPage, {
+      global: { stubs: { Icon: true } },
+    });
+    wrappers.push(wrapper);
+    await flushPromises();
+    expect(wrapper.find('[data-recording-attendant-filter]').exists()).toBe(
+      true
+    );
+    expect(wrapper.find('[data-recording-team-filter]').exists()).toBe(false);
+    expect(API.administrativeList).not.toHaveBeenCalled();
+    const allowed = context();
+    allowed.data.capabilities.recording_team_filter = true;
+    API.context.mockResolvedValue(allowed);
+    await wrapper.get('[data-recording-header] button').trigger('click');
+    await flushPromises();
+    expect(wrapper.find('[data-recording-team-filter]').exists()).toBe(true);
+    expect(API.administrativeList).toHaveBeenCalledWith('1', 'teams', {
+      q: '',
+      page: 1,
+      per_page: 20,
+    });
+    API.recordings.mockRejectedValueOnce({ response: { status: 401 } });
+    await wrapper.get('[data-recording-header] button').trigger('click');
+    await flushPromises();
+    expect(wrapper.find('[data-recording-team-filter]').exists()).toBe(false);
+    expect(wrapper.find('[data-recording-attendant-filter]').exists()).toBe(
+      false
+    );
+  });
+
+  it('withdraws recording data on an attendant lookup denial without refetch loops or restoring a late list result', async () => {
+    let finish;
+    API.recordings.mockImplementationOnce(
+      () =>
+        new Promise(resolve => {
+          finish = resolve;
+        })
+    );
+    const { state } = fixture();
+    await flushPromises();
+    state.denyAccess();
+    finish(page([{ ...row, unique_id: 'SYNTHETIC stale recording' }]));
+    await flushPromises();
+    expect(state.items.value).toEqual([]);
+    expect(state.capabilities.value).toEqual({});
+    expect(state.appliedReportCriteria.value).toBeNull();
+    expect(state.error.value).toBe('DENIED');
+    expect(state.loading.value).toBe(false);
+    expect(API.recordings).toHaveBeenCalledTimes(1);
+  });
 });

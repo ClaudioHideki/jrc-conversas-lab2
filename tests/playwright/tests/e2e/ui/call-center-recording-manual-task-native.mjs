@@ -4,10 +4,15 @@ import fs from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { measureLocatorTextContrast } from './call-center-text-contrast.mjs';
 import { verifyNativeTaskCurrentState } from './call-center-native-task-state.mjs';
+import {
+  observeNativeChild,
+  preserveNativeChildFailure,
+} from './call-center-native-child-failure.mjs';
 
 // Actual native editor/APIs/database. No fake responses or provider operations.
 export async function verifyNativeManualRecordingTask(parent, info, target) {
   const page = await parent.context().newPage();
+  observeNativeChild(page);
   const account = String(target.account_id);
   const source = target.ending_context;
   const destination = target.manual_task_destination;
@@ -74,8 +79,19 @@ export async function verifyNativeManualRecordingTask(parent, info, target) {
     );
     await expect(page.locator('[data-recording-row]')).toHaveCount(1);
     await page.locator('[data-recording-details]').click();
+    const loadedTasks = page.waitForResponse(
+      response =>
+        response.request().method() === 'GET' &&
+        new URL(response.url()).pathname === taskPath
+    );
     await page.locator('[data-recording-actions-open]').click();
     await expect(page.locator('[data-recording-manual-tasks]')).toBeVisible();
+    const response = await loadedTasks;
+    expect(response.status()).toBe(200);
+    const body = await response.json();
+    expect(body.recording_id).toBe(source.recording_id);
+    expect(body.call_session_id).toBe(source.call_session_id);
+    expect(body.call_id).toBe(source.call_id);
   };
   await page.addInitScript(
     ({ auth, isDark }) => {
@@ -380,6 +396,7 @@ export async function verifyNativeManualRecordingTask(parent, info, target) {
       ) + '\n'
     );
   } catch (error) {
+    await preserveNativeChildFailure(info, 'recording-manual-task', [page]);
     await page
       .screenshot({
         path: `.codex/call-center-native-e2e/${info.project.name}-recording-manual-task-failure-before-close.png`,

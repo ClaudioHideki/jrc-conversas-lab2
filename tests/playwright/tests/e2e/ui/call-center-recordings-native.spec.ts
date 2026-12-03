@@ -6,10 +6,28 @@ import fs from 'node:fs';
 import { verifyNativeQualityReview } from './call-center-quality-review-native.mjs';
 import { verifyNativeRecordingHistory } from './call-center-recordings-native.mjs';
 import { verifyNativeRecordingCustomerLink } from './call-center-recording-customer-link-native.mjs';
+import { verifyNativeRecordingPeopleFilters } from './call-center-recording-people-filters-native.mjs';
 
 const session = JSON.parse(
   fs.readFileSync('/tmp/call-center-e2e-session.private', 'utf8')
 );
+
+test('native last-attendant and current queue-team filters preserve scoped lists quality CSV and independent authority', async ({
+  page,
+}, info) => {
+  test.setTimeout(180000);
+  const other = Object.entries(session.pause_targets).find(
+    ([name]) => name !== info.project.name
+  );
+  if (!other)
+    throw new Error('Independent synthetic recording account required');
+  await verifyNativeRecordingPeopleFilters(
+    page,
+    info,
+    session.pause_targets[info.project.name].recordings,
+    other[1].recordings
+  );
+});
 
 test('native own-extension recordings require current scoped authority and play actual isolated bytes', async ({
   page,

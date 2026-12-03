@@ -33,7 +33,10 @@ class JrcContactCenter::CustomerContext
 
   def module_context(user_context:, access:)
     policy = JrcContactCenter::ModulePolicy.new(user_context, :contact_center)
-    { feature: 'jrc_contact_center', capabilities: module_capabilities(policy), provider: provider_context, counts: module_counts(access),
+    capabilities = module_capabilities(policy)
+    capabilities[:recording_team_filter] = policy.recordings_view? && policy.configure? && policy.administer? &&
+                                           JrcContactCenter::RecordingPeopleFilters.team_lookup_allowed?(context: user_context)
+    { feature: 'jrc_contact_center', capabilities: capabilities, provider: provider_context, counts: module_counts(access),
       acw_policy: JrcContactCenter::AcwPolicy.new(account: @account).call }
   end
 
