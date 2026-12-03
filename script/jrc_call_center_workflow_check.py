@@ -282,6 +282,18 @@ def validate_completion_gates(text):
                           "row['explicit_cancel_preserved_native_team'] is row['no_automatic_participation_granted'] is True"])
     require_tokens(text, ["layout = row['actionPlanLayout']",
                           "layout['plan_before_history'] is layout['plan_above_history'] is True and layout['native_task_count'] == 1"])
+    require_tokens(text, ["len(flow['configuration_screenshots']) == 4 and set(flow['configuration_screenshots']) == expected_configuration_images",
+                          "'ending-notification-configuration'",
+                          "for path in expected_configuration_images"])
+    require_tokens(text, ["len(native_leads['testResults']) == len(native_lead_files) == 6 and native_lead_files == expected_native_lead_files",
+                          "'LeadCreateAuthority.spec.js': 7",
+                          "'LeadNativeActions.spec.js': 11"])
+    require_tokens(text, ["len({row['account_id'] for row in audit_references}) == 4",
+                          "flow['isolated_mode_account'] is True and flow['actual_foreign_account_id'] != flow['account_id']",
+                          "flow['actual_foreign_account_status'] == 401"])
+    require_tokens(text, ["source_matrix_path = Path('docs/jrc_contact_center/stages_0_2_review_20261116.json')",
+                          "matrix = json.loads(source_matrix_path.read_text())",
+                          "'source_matrix_sha256': hashlib.sha256(source_matrix_path.read_bytes()).hexdigest()"])
     require_command(workflow_step(text, 'recording_protocol_preflight'), ['bundle', 'exec', 'rspec',
                             'spec/requests/api/v1/accounts/jrc_contact_center/recording_ticket_filter_spec.rb',
                             '--format', 'progress', '--format', 'json', '--out', '/tmp/call-center-recording-protocol-preflight.json'])

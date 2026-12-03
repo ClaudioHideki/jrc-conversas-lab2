@@ -414,7 +414,12 @@ test.beforeEach(async ({ page }, info) => {
         document.documentElement.classList.toggle('dark', dark)
       );
     },
-    { auth, dark: info.project.name.endsWith('dark') }
+    {
+      auth: info.title.startsWith('configuration audit filters')
+        ? session.audit_targets[info.project.name].administrator
+        : auth,
+      dark: info.project.name.endsWith('dark'),
+    }
   );
 });
 
@@ -2627,11 +2632,14 @@ test('configuration audit filters pagination details history and verified export
   page,
 }, info) => {
   const suffix = info.project.name;
-  const created = await page.request.post(api + '/queues', {
-    headers: session.administrator,
+  const target = session.audit_targets[suffix];
+  const auditApi = `http://127.0.0.1:5387/api/v1/accounts/${target.account_id}/jrc_contact_center`;
+  const auditBase = `/app/accounts/${target.account_id}/contact-center/control-desk`;
+  const created = await page.request.post(auditApi + '/queues', {
+    headers: target.administrator,
     data: {
       queue: {
-        unit_id: session.unit_id,
+        unit_id: target.allowed_unit_id,
         code: 'AUDIT-' + suffix,
         name: 'SYNTHETIC audit ' + suffix,
       },
@@ -2640,8 +2648,8 @@ test('configuration audit filters pagination details history and verified export
   expect(created.status()).toBe(201);
   const queue = (await created.json()).item;
   for (let index = 0; index < 22; index += 1) {
-    const changed = await page.request.patch(api + '/queues/' + queue.id, {
-      headers: session.administrator,
+    const changed = await page.request.patch(auditApi + '/queues/' + queue.id, {
+      headers: target.administrator,
       data: {
         queue: { name: 'SYNTHETIC audit ' + suffix + ' version ' + index },
       },
@@ -2649,14 +2657,16 @@ test('configuration audit filters pagination details history and verified export
     expect(changed.status()).toBe(200);
   }
   const recentRecords = await page.request.get(
-    api + '/configuration_audits?page=1&per_page=5',
-    { headers: session.administrator }
+    auditApi + '/configuration_audits?page=1&per_page=5',
+    { headers: target.administrator }
   );
   expect(recentRecords.status()).toBe(200);
   const latest = (await recentRecords.json()).items;
   expect(latest).toHaveLength(5);
   expect(latest[0].resource_id).toBe(queue.id);
-  await page.goto(base + '?unrelated_filter=keep&audit_config_actor_id=999');
+  await page.goto(
+    auditBase + '?unrelated_filter=keep&audit_config_actor_id=999'
+  );
   const recent = page.locator('[data-recent-configuration]');
   await expect(recent.locator('[data-recent-event]')).toHaveCount(5);
   expect(
@@ -2696,7 +2706,7 @@ test('configuration audit filters pagination details history and verified export
     '?audit_config_resource_type=queue&audit_config_resource_id=' +
     queue.id +
     '&unrelated_filter=keep';
-  await page.goto(base + '/audit' + query);
+  await page.goto(auditBase + '/audit' + query);
   const panel = page.locator('[data-configuration-audit]');
   await expect(panel).toBeVisible();
   await expect(panel.locator('[data-audit-row]')).toHaveCount(20);
@@ -2722,7 +2732,7 @@ test('configuration audit filters pagination details history and verified export
     'SYNTHETIC audit ' + suffix + ' version 21'
   );
   await expect(dialog.locator('[data-audit-scopes]')).toContainText(
-    '#' + session.unit_id
+    '#' + target.allowed_unit_id
   );
   await expect(dialog).toContainText('Não comprova publicação');
   const detailColor = await dialog
@@ -2768,17 +2778,26 @@ test('configuration audit filters pagination details history and verified export
   expect(csv.toString('utf8')).toContain('Escopo posterior');
   expect(csv.toString('utf8')).not.toMatch(/access-token|password|api_key/);
   const auditReference = await verifyNativeAuditQueryFailure(page, panel, info);
+  const foreignTarget =
+    session.audit_targets[
+      suffix === 'desktop-light' ? 'desktop-dark' : 'desktop-light'
+    ];
+  expect(String(foreignTarget.account_id)).not.toBe(String(target.account_id));
+  const foreignRead = await page.request.get(
+    `http://127.0.0.1:5387/api/v1/accounts/${foreignTarget.account_id}/jrc_contact_center/configuration_audits`,
+    { headers: target.administrator }
+  );
+  expect(foreignRead.status()).toBe(401);
   await panel
     .getByRole('button', { name: 'Limpar filtros', exact: true })
     .click();
   await expect(panel.locator('[data-audit-row]').first()).toBeVisible();
-  await preserveNativeAuditQueryRecovery(
-    page,
-    panel,
-    info,
-    session.account_id,
-    auditReference
-  );
+  await preserveNativeAuditQueryRecovery(page, panel, info, target.account_id, {
+    ...auditReference,
+    isolated_mode_account: true,
+    actual_foreign_account_id: String(foreignTarget.account_id),
+    actual_foreign_account_status: foreignRead.status(),
+  });
   await expect(page).toHaveURL(/unrelated_filter=keep/);
   expect(new URL(page.url()).searchParams.has('audit_config_resource_id')).toBe(
     false

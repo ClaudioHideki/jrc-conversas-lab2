@@ -1053,5 +1053,13 @@
       "Tabela compacta do Word e filtros completos de empresa/tenant ainda não têm aceite integral.",
       "Datas do campo HTML dependem do locale do navegador; divergência visual continua registrada."
     ]
+  },
+  "native_final_gate_correction_20261203": {
+    "report": "docs/jrc_contact_center/native_final_evidence_gate_correction_20261203.json",
+    "old_source_Chrome_passed_308": true,
+    "old_source_CI_approved": false,
+    "fresh_candidate_requires_new_native_CI_and_receipts": true,
+    "four_account_isolation_requirement_preserved": true,
+    "formal_statuses_preserved": true
   }
 }

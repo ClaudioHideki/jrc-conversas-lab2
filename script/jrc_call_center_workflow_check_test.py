@@ -1,5 +1,9 @@
 """Regress the original evidence-manifest indentation failure before expensive CI."""
 import unittest
+import ast
+import hashlib
+import textwrap
+from types import SimpleNamespace
 from pathlib import Path
 from jrc_call_center_workflow_check import validate_source, validate_owned_ticket_step, validate_completion_gates
 
@@ -348,6 +352,107 @@ class CompletionWorkflowTest(unittest.TestCase):
     def test_requires_the_real_persisted_action_plan_before_the_native_history_in_all_modes(self):
         for token in ["layout = row['actionPlanLayout']",
                       "layout['plan_before_history'] is layout['plan_above_history'] is True and layout['native_task_count'] == 1"]:
+            with self.subTest(token=token), self.assertRaises(ValueError):
+                validate_completion_gates(self.workflow().replace(token, 'True'))
+
+
+    def test_requires_all_four_editor_configuration_images_including_notifications(self):
+        workflow = self.workflow()
+        start = workflow.index('          for flow in ending_editor_flows:\n              expected_configuration_images =')
+        end = workflow.index('          scoped_flows =', start)
+        code = compile(textwrap.dedent(workflow[start:end]), 'owned-configuration-image-gate', 'exec')
+        stages = ['ending-automation-fields', 'ending-automation-project', 'ending-automation-project-actions',
+                  'ending-notification-configuration']
+        names = [f'.codex/call-center-native-e2e/desktop-light-{stage}.png' for stage in stages]
+        files = dict.fromkeys(names, b'\x89PNG\r\n\x1a\n')
+        env = {'ending_editor_flows': [{'project': 'desktop-light', 'configuration_screenshots': names}],
+               'Path': lambda name: SimpleNamespace(is_file=lambda: name in files, read_bytes=lambda: files[name])}
+        exec(code, env)
+        for invalid in [names[:3], names[:3] + [names[0]], names[:3] + [names[3].replace('desktop-light', 'mobile-dark')]]:
+            with self.subTest(images=invalid), self.assertRaises(AssertionError):
+                exec(code, {**env, 'ending_editor_flows': [{'project': 'desktop-light', 'configuration_screenshots': invalid}]})
+        files[names[3]] = b'not a PNG'
+        with self.assertRaises(AssertionError):
+            exec(code, env)
+        files.pop(names[3])
+        with self.assertRaises(AssertionError):
+            exec(code, env)
+        # The original failure rejected this valid four-image receipt merely because it expected three.
+        files[names[3]] = b'\x89PNG\r\n\x1a\n'
+        old = compile("for flow in ending_editor_flows:\n assert len(flow['configuration_screenshots']) == 3\n", 'old-three-image-gate', 'exec')
+        with self.assertRaises(AssertionError):
+            exec(old, env)
+
+    def test_cannot_remove_notification_or_original_configuration_image_evidence(self):
+        for token in ["len(flow['configuration_screenshots']) == 4 and set(flow['configuration_screenshots']) == expected_configuration_images",
+                      "'ending-notification-configuration'", "for path in expected_configuration_images"]:
+            with self.subTest(token=token), self.assertRaises(ValueError):
+                validate_completion_gates(self.workflow().replace(token, 'True'))
+
+
+    def test_requires_the_six_real_native_lead_files_without_relaxing_the_43_cases(self):
+        workflow = self.workflow()
+        start = workflow.index('          expected_native_lead_files =')
+        end = workflow.index('          history_navigation =', start)
+        code = compile(textwrap.dedent(workflow[start:end]), 'owned-native-lead-file-gate', 'exec')
+        counts = {'nativeNavigation.spec.js': 6, 'LeadCreateAuthority.spec.js': 7, 'LeadCreateModal.spec.js': 4,
+                  'LeadHistoryNavigation.spec.js': 9, 'LeadNativeActions.spec.js': 11, 'LeadsIndex.spec.js': 6}
+        rows = [{'name': name, 'status': 'passed', 'assertionResults': [{'status': 'passed', 'failureMessages': []} for _ in range(count)]}
+                for name, count in counts.items()]
+        env = {'native_leads': {'testResults': rows}, 'Path': Path}
+        exec(code, env)
+        with self.assertRaises(AssertionError):
+            exec(compile("assert len(native_leads['testResults']) == 5", 'old-five-file-gate', 'exec'), env)
+        for invalid in [rows[:5], rows[:5] + [rows[0]]]:
+            with self.subTest(files=[row['name'] for row in invalid]), self.assertRaises(AssertionError):
+                exec(code, {**env, 'native_leads': {'testResults': invalid}})
+        changed = [{**row, 'assertionResults': list(row['assertionResults'])} for row in rows]
+        changed[0]['assertionResults'][0] = {'status': 'pending', 'failureMessages': []}
+        with self.assertRaises(AssertionError):
+            exec(code, {**env, 'native_leads': {'testResults': changed}})
+        for token in ["len(native_leads['testResults']) == len(native_lead_files) == 6 and native_lead_files == expected_native_lead_files",
+                      "'LeadCreateAuthority.spec.js': 7", "'LeadNativeActions.spec.js': 11"]:
+            with self.subTest(token=token), self.assertRaises(ValueError):
+                validate_completion_gates(self.workflow().replace(token, 'True'))
+
+
+    def test_preserves_four_distinct_audit_accounts_and_actual_foreign_native_denial(self):
+        for token in ["len({row['account_id'] for row in audit_references}) == 4",
+                      "flow['isolated_mode_account'] is True and flow['actual_foreign_account_id'] != flow['account_id']",
+                      "flow['actual_foreign_account_status'] == 401"]:
+            with self.subTest(token=token), self.assertRaises(ValueError):
+                validate_completion_gates(self.workflow().replace(token, 'True'))
+        root = Path(__file__).resolve().parents[1]
+        seed = (root / 'script/jrc_call_center_e2e_seed.rb').read_text(encoding='utf-8')
+        self.assertIn('session[:audit_targets] = JrcContactCenter::SyntheticIvrSeed.call(projects: access_targets.keys)', seed)
+        probe = (root / 'tests/playwright/tests/e2e/ui/call-center-native.spec.ts').read_text(encoding='utf-8')
+        self.assertIn("session.audit_targets[info.project.name].administrator", probe)
+        self.assertIn("const target = session.audit_targets[suffix];", probe)
+        self.assertIn("expect(foreignRead.status()).toBe(401);", probe)
+
+
+    def test_matrix_digest_uses_its_own_path_after_a_protocol_source_dictionary_exists(self):
+        text = self.workflow()
+        blocks = validate_source(text, 'owned-workflow.yml')
+        sources = [textwrap.dedent('\n'.join(text.splitlines()[block['line']:block['end'] - 1])) for block in blocks]
+        source = next(value for value in sources if "source_matrix_path = Path('docs/jrc_contact_center/stages_0_2_review_20261116.json')" in value)
+        tree = ast.parse(source)
+        assignment = next(row for row in tree.body if isinstance(row, ast.Assign)
+                          and any(isinstance(target, ast.Name) and target.id == 'source_matrix_path' for target in row.targets))
+        evidence = next(row.value for row in tree.body if isinstance(row, ast.Assign)
+                        and any(isinstance(target, ast.Name) and target.id == 'evidence' for target in row.targets))
+        digest = next(value for key, value in zip(evidence.keys, evidence.values) if isinstance(key, ast.Constant) and key.value == 'source_matrix_sha256')
+        raw = b'SYNTHETIC exact matrix bytes'
+        env = {'Path': lambda _: SimpleNamespace(read_bytes=lambda: raw), 'hashlib': hashlib}
+        exec(compile(ast.Module(body=[assignment], type_ignores=[]), 'owned-matrix-path', 'exec'), env)
+        env['source'] = {'project': 'SYNTHETIC protocol source dictionary'}
+        result = eval(compile(ast.Expression(digest), 'owned-matrix-digest', 'eval'), env)
+        self.assertEqual(result, hashlib.sha256(raw).hexdigest())
+        with self.assertRaises(AttributeError):
+            eval("hashlib.sha256(source.read_bytes()).hexdigest()", env)
+        for token in ["source_matrix_path = Path('docs/jrc_contact_center/stages_0_2_review_20261116.json')",
+                      "matrix = json.loads(source_matrix_path.read_text())",
+                      "'source_matrix_sha256': hashlib.sha256(source_matrix_path.read_bytes()).hexdigest()"]:
             with self.subTest(token=token), self.assertRaises(ValueError):
                 validate_completion_gates(self.workflow().replace(token, 'True'))
 

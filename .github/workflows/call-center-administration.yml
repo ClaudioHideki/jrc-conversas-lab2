@@ -2188,8 +2188,8 @@ jobs:
               assert row['explicit_cancel_preserved_native_team'] is row['no_automatic_participation_granted'] is True
               assert type(row['queue_membership_count_preserved']) is int and row['queue_membership_count_preserved'] >= 0
               assert Path(row['screenshot']).is_file()
-          source = Path('docs/jrc_contact_center/stages_0_2_review_20261116.json')
-          matrix = json.loads(source.read_text())
+          source_matrix_path = Path('docs/jrc_contact_center/stages_0_2_review_20261116.json')
+          matrix = json.loads(source_matrix_path.read_text())
           assert sorted(row['figure'] for row in matrix['figures']) == list(range(1, 24))
           summaries = {}
           statistics = json.loads(Path('/tmp/call-center-quality-scale-statistics.json').read_text())
@@ -2387,8 +2387,10 @@ jobs:
               assert not flow['errors'] and not flow['provider_or_destination_writes']
               editor_surfaces[flow['project']] = flow['contrast']['background']
           for flow in ending_editor_flows:
-              assert len(flow['configuration_screenshots']) == 3
-              assert all(Path(path).is_file() for path in flow['configuration_screenshots'])
+              expected_configuration_images = {f".codex/call-center-native-e2e/{flow['project']}-{stage}.png" for stage in
+                                               ['ending-automation-fields', 'ending-automation-project', 'ending-automation-project-actions', 'ending-notification-configuration']}
+              assert len(flow['configuration_screenshots']) == 4 and set(flow['configuration_screenshots']) == expected_configuration_images
+              assert all(Path(path).is_file() and Path(path).read_bytes().startswith(b'\x89PNG\r\n\x1a\n') for path in expected_configuration_images)
           scoped_flows = [json.loads(path.read_text()) for path in Path('.codex/call-center-native-e2e').glob('*-ending-scoped-editor-native.json')]
           assert len(scoped_flows) == 4 and {flow['project'] for flow in scoped_flows} == expected_projects
           for flow in scoped_flows:
@@ -2573,7 +2575,11 @@ jobs:
           assert native_leads['numPassedTests'] == native_leads['numTotalTests'] == 43
           assert len([case for row in native_leads['testResults'] if Path(row['name']).name == 'nativeNavigation.spec.js' for case in row['assertionResults'] if case['status'] == 'passed']) == 6
           assert native_leads['numFailedTests'] == native_leads['numPendingTests'] == 0
-          assert len(native_leads['testResults']) == 5 and all(row['status'] == 'passed' for row in native_leads['testResults'])
+          expected_native_lead_files = {'nativeNavigation.spec.js': 6, 'LeadCreateAuthority.spec.js': 7, 'LeadCreateModal.spec.js': 4,
+                                        'LeadHistoryNavigation.spec.js': 9, 'LeadNativeActions.spec.js': 11, 'LeadsIndex.spec.js': 6}
+          native_lead_files = {Path(row['name']).name: len(row['assertionResults']) for row in native_leads['testResults']}
+          assert len(native_leads['testResults']) == len(native_lead_files) == 6 and native_lead_files == expected_native_lead_files
+          assert all(row['status'] == 'passed' and all(case['status'] == 'passed' and not case.get('failureMessages') for case in row['assertionResults']) for row in native_leads['testResults'])
           history_navigation = [row for row in native_leads['testResults'] if row['name'].replace('\\', '/').endswith('/LeadHistoryNavigation.spec.js')]
           assert len(history_navigation) == 1 and len(history_navigation[0]['assertionResults']) == 9
           assert all(row['status'] == 'passed' for row in history_navigation[0]['assertionResults'])
@@ -2718,6 +2724,8 @@ jobs:
           assert len({row['account_id'] for row in audit_references}) == 4
           for flow in audit_references:
               assert flow['sha'] == os.environ['GITHUB_SHA'] and flow['synthetic'] is True
+              assert flow['isolated_mode_account'] is True and flow['actual_foreign_account_id'] != flow['account_id']
+              assert flow['actual_foreign_account_status'] == 401
               assert flow['actual_dark_theme'] == flow['project'].endswith('dark')
               assert flow['actual_native_query_status'] == 422
               layout = flow['native_table_layout']
@@ -2840,7 +2848,7 @@ jobs:
           evidence = {
               'sha': os.environ['GITHUB_SHA'], 'run_id': os.environ['GITHUB_RUN_ID'],
               'branch': os.environ['GITHUB_REF_NAME'],
-              'source_matrix_sha256': hashlib.sha256(source.read_bytes()).hexdigest(),
+              'source_matrix_sha256': hashlib.sha256(source_matrix_path.read_bytes()).hexdigest(),
               'rails': summaries, 'vue': {key: vue[key] for key in ['numTotalTests', 'numPassedTests', 'numFailedTests', 'numPendingTests']},
               'chrome': stats, 'matrix': matrix,
               'native_lead_navigation': {key: native_leads[key] for key in ['numTotalTests', 'numPassedTests', 'numFailedTests', 'numPendingTests']},
