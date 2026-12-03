@@ -22,6 +22,15 @@ const labels = computed(() => ({
   SENTIMENT_CONFIDENCE: t(
     'JRC_CONTACT_CENTER.QUALITY_REVIEW.SENTIMENT_CONFIDENCE'
   ),
+  ANALYSIS_CONFIDENCE: t(
+    'JRC_CONTACT_CENTER.QUALITY_REVIEW.ANALYSIS_CONFIDENCE'
+  ),
+  CONFIDENCE_LOW: t('JRC_CONTACT_CENTER.QUALITY_REVIEW.CONFIDENCE_LOW'),
+  CONFIDENCE_MEDIUM: t('JRC_CONTACT_CENTER.QUALITY_REVIEW.CONFIDENCE_MEDIUM'),
+  CONFIDENCE_HIGH: t('JRC_CONTACT_CENTER.QUALITY_REVIEW.CONFIDENCE_HIGH'),
+  LOW_CONFIDENCE_NOTE: t(
+    'JRC_CONTACT_CENTER.QUALITY_REVIEW.LOW_CONFIDENCE_NOTE'
+  ),
   MODEL: t('JRC_CONTACT_CENTER.QUALITY_REVIEW.MODEL'),
   ORIGINAL_SUMMARY: t('JRC_CONTACT_CENTER.QUALITY_REVIEW.ORIGINAL_SUMMARY'),
   ORIGINAL_THEMES: t('JRC_CONTACT_CENTER.QUALITY_REVIEW.ORIGINAL_THEMES'),
@@ -47,6 +56,18 @@ const loading = ref(false);
 const error = ref('');
 let generation = 0;
 const original = computed(() => source.value?.original || {});
+const confidenceLabel = computed(() => {
+  switch (original.value.analysis_confidence) {
+    case 'baixa':
+      return 'CONFIDENCE_LOW';
+    case 'media':
+      return 'CONFIDENCE_MEDIUM';
+    case 'alta':
+      return 'CONFIDENCE_HIGH';
+    default:
+      return 'UNKNOWN';
+  }
+});
 const supervisionSignal = computed(() => {
   const value = original.value.alerta_supervisao;
   return typeof value === 'boolean' ? value : null;
@@ -153,10 +174,24 @@ onBeforeUnmount(() => {
           <dd>{{ shown(original.sentiment_confidence) }}</dd>
         </div>
         <div>
+          <dt class="text-xs text-n-slate-11">
+            {{ text('ANALYSIS_CONFIDENCE') }}
+          </dt>
+          <dd data-analysis-confidence>{{ text(confidenceLabel) }}</dd>
+        </div>
+        <div>
           <dt class="text-xs text-n-slate-11">{{ text('MODEL') }}</dt>
           <dd class="break-all">{{ shown(original.model) }}</dd>
         </div>
       </dl>
+      <p
+        v-if="original.analysis_confidence === 'baixa'"
+        role="status"
+        class="rounded-lg border border-n-amber-6 bg-n-amber-2 p-3 text-sm text-n-amber-12"
+        data-analysis-low-confidence
+      >
+        {{ text('LOW_CONFIDENCE_NOTE') }}
+      </p>
       <section
         class="min-w-0 space-y-2 rounded-lg border p-3"
         :class="

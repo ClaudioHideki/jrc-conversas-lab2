@@ -107,6 +107,8 @@ export async function verifyNativeQualityReview(parent, info, target) {
       original: {
         sentimento_cliente: 'positivo',
         nota_final: 0,
+        analysis_confidence: 'baixa',
+        sentiment_confidence: null,
         alerta_supervisao: true,
         motivo_alerta:
           'SYNTHETIC explicit source signal independent of sentiment',
@@ -119,6 +121,15 @@ export async function verifyNativeQualityReview(parent, info, target) {
       nativeSource.original.motivo_alerta
     );
     const signal = page.locator('[data-analysis-supervision-signal]');
+    await expect(page.locator('[data-analysis-confidence]')).toHaveText(
+      'Baixa'
+    );
+    const lowConfidence = page.locator('[data-analysis-low-confidence]');
+    await expect(lowConfidence).toBeVisible();
+    await expect(lowConfidence).toHaveAttribute('role', 'status');
+    await expect(lowConfidence).toContainText('baixa confiança');
+    const confidenceContrast = await measureTextContrast(lowConfidence);
+    expect(confidenceContrast.ratio).toBeGreaterThanOrEqual(4.5);
     await expect(signal.locator('button, input, form, a')).toHaveCount(0);
     const signalContrast = await measureTextContrast(
       page.locator('[data-analysis-supervision-state]')
@@ -155,6 +166,13 @@ export async function verifyNativeQualityReview(parent, info, target) {
         labels: labels.map(label => label.trim()),
         contrasts,
         real_original_summary_loaded: true,
+        native_analysis_confidence: {
+          value: nativeSource.original.analysis_confidence,
+          sentiment_confidence: nativeSource.original.sentiment_confidence,
+          source_reported_low_confidence_visible: true,
+          no_inferred_threshold_or_action: true,
+          contrast: confidenceContrast,
+        },
         original_supervision_signal: {
           actual_native_GET: true,
           flag: nativeSource.original.alerta_supervisao,

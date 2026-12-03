@@ -237,9 +237,13 @@ def validate_completion_gates(text):
                           "row['selected_permissions_after_filtered_save'] == ['jrc_contact_center_configure', 'jrc_contact_center_view', 'jrc_crm']",
                           "row['native_CRM_permission'] == {'before': 401, 'explicitly_selected': True, 'after': 200, 'restored': 401}"])
 
-    require_tokens(text, ["assert vue['numPassedTests'] == vue['numTotalTests'] == 2747",
+    require_tokens(text, ["assert vue['numPassedTests'] == vue['numTotalTests'] == 2750",
                           "assert vue['numFailedTests'] == vue['numPendingTests'] == 0",
                           "assert len(vue['testResults']) == 210 and all(row['status'] == 'passed' for row in vue['testResults'])"])
+    require_tokens(text, ["confidence['value'] == 'baixa' and confidence['sentiment_confidence'] is None",
+                          "confidence['source_reported_low_confidence_visible'] is confidence['no_inferred_threshold_or_action'] is True",
+                          "confidence['contrast']['ratio'] >= 4.5",
+                          "'RecordingAnalysis.spec.js': 15", "report['numTotalTests'] == report['numPassedTests'] == 528"])
 
 
 if __name__ == '__main__':

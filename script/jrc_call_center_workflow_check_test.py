@@ -91,7 +91,7 @@ class CompletionWorkflowTest(unittest.TestCase):
     def test_refuses_weakening_an_exact_count_to_a_lower_bound(self):
         for guard in ["== len(report['examples']) == sum(expected.values()) == 90",
                       "report['numTotalTests'] == report['numPassedTests'] == sum(expected.values()) == 100",
-                      "vue['numPassedTests'] == vue['numTotalTests'] == 2747", "len(vue['testResults']) == 210"]:
+                      "vue['numPassedTests'] == vue['numTotalTests'] == 2750", "len(vue['testResults']) == 210"]:
             with self.subTest(guard=guard), self.assertRaises(ValueError):
                 validate_completion_gates(self.workflow().replace(guard, guard.replace('==', '>=')))
 
@@ -232,6 +232,15 @@ class CompletionWorkflowTest(unittest.TestCase):
     def test_requires_exact_native_crm_selection_and_revocation_receipts(self):
         for token in ["row['selected_permissions_after_filtered_save'] == ['jrc_contact_center_configure', 'jrc_contact_center_view', 'jrc_crm']",
                       "row['native_CRM_permission'] == {'before': 401, 'explicitly_selected': True, 'after': 200, 'restored': 401}"]:
+            with self.subTest(guard=token), self.assertRaises(ValueError):
+                validate_completion_gates(self.workflow().replace(token, 'True'))
+
+
+    def test_requires_native_confidence_source_warning_and_actual_contrast_without_sentiment_inference(self):
+        for token in ["confidence['value'] == 'baixa' and confidence['sentiment_confidence'] is None",
+                      "confidence['source_reported_low_confidence_visible'] is confidence['no_inferred_threshold_or_action'] is True",
+                      "confidence['contrast']['ratio'] >= 4.5", "'RecordingAnalysis.spec.js': 15",
+                      "report['numTotalTests'] == report['numPassedTests'] == 528"]:
             with self.subTest(guard=token), self.assertRaises(ValueError):
                 validate_completion_gates(self.workflow().replace(token, 'True'))
 

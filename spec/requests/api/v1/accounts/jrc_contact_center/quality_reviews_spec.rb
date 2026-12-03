@@ -18,27 +18,46 @@ RSpec.describe 'Native recorded-call human quality reviews', :pabx do
     get path, headers: headers, as: :json
     expect(response).to have_http_status(:ok)
     expect(response.parsed_body).to include('account_id' => account.id.to_s, 'recording_id' => record.id.to_s, 'revision' => 0, 'can_review' => true)
-    expect(response.parsed_body.fetch('original')).to include('nota_final' => 0, 'model' => nil, 'sentiment_confidence' => nil)
+    expect(response.parsed_body.fetch('original')).to include(
+      'nota_final' => 0, 'model' => nil, 'sentiment_confidence' => nil, 'analysis_confidence' => nil
+    )
     expect(response.body).not_to include(record.recording_reference, 'SYNTHETIC original transcript', 'synthetic-password')
     expect(response.headers.fetch('Cache-Control')).to include('no-store')
   end
 
   it 'preserves the source-reported model in the immutable native review without inventing confidence or changing the source' do
     JrcVoiceQuality::AnalysisProvenance.attach!(analysis: analysis.fetch(:payload_completo), response: { 'model' => 'synthetic-reported-model' })
+    analysis.fetch(:payload_completo)['confianca_analise'] = 'baixa'
     original_source = analysis.deep_dup
     get path, headers: headers, as: :json
     expect(response).to have_http_status(:ok)
     expect(response.parsed_body.fetch('original')).to include(
-      'model' => 'synthetic-reported-model', 'model_provenance' => 'provider_response', 'sentiment_confidence' => nil
+      'model' => 'synthetic-reported-model', 'model_provenance' => 'provider_response',
+      'sentiment_confidence' => nil, 'analysis_confidence' => 'baixa'
     )
 
     post path, headers: headers, params: { quality_review: values }, as: :json
     expect(response).to have_http_status(:ok)
     persisted = JrcContactCenter::QualityReviewRevision.where(account: account).sole
     expect(persisted.original_analysis).to include('model' => 'synthetic-reported-model', 'model_provenance' => 'provider_response')
+    expect(persisted.original_analysis.fetch('analysis_confidence')).to eq('baixa')
     get path, headers: headers, as: :json
     expect(response.parsed_body.fetch('latest_review').fetch('original')).to eq(persisted.original_analysis)
     expect(analysis).to eq(original_source)
+  end
+
+  it 'does not infer analysis confidence from malformed values, transcript confidence or quality score' do
+    [nil, false, 0.9, 'BAIXA', '<script>SYNTHETIC confidence</script>', 'alta', 'media'].each do |value|
+      analysis.fetch(:payload_completo)['confianca_analise'] = value
+      analysis[:confianca_transcricao] = 'alta'
+      original_source = analysis.deep_dup
+      get path, headers: headers, as: :json
+      expect(response).to have_http_status(:ok)
+      confidence = %w[alta media].include?(value) ? value : nil
+      expect(response.parsed_body.fetch('original')).to include('analysis_confidence' => confidence, 'sentiment_confidence' => nil, 'nota_final' => 0)
+      expect(analysis).to eq(original_source)
+    end
+    expect(JrcContactCenter::QualityReviewRevision.where(account: account)).to be_empty
   end
 
   it 'persists the explicit correction through the authenticated API and reads it again without replacing its source' do

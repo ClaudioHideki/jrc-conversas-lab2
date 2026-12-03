@@ -1,0 +1,46 @@
+{
+  "parent_sha": "5f8b9b5a6f762eabdf43b715a50a89d6b657a810",
+  "current_parent_CI": 47089989821,
+  "status": "Implemented in the continuity checkout; native tests and four-mode Chrome not yet executed for this increment.",
+  "word_criteria": [
+    "D2-P0386-C02",
+    "D1-P0213-C01"
+  ],
+  "existing_source_contract": {
+    "file": "app/services/jrc_voice_quality/openai_client.rb",
+    "field": "confianca_analise",
+    "enum": [
+      "alta",
+      "media",
+      "baixa"
+    ],
+    "not_sentiment_confidence": true
+  },
+  "implementation": [
+    "app/services/jrc_contact_center/quality_review_presentation.rb",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingAnalysis.vue",
+    "app/javascript/dashboard/i18n/locale/en/jrcContactCenter.json"
+  ],
+  "behavior": [
+    "Project only exact existing source values; invalid or absent remains unknown.",
+    "Display analysis confidence separately from sentiment confidence, transcription confidence and quality score.",
+    "Native baixa produces an explicit uncertain-estimate caution, not an inferred numeric threshold, criticality or automated action.",
+    "Original snapshot and historical review values remain immutable; denied account/record changes clear previous content."
+  ],
+  "tests_prepared": {
+    "Vue_new": 3,
+    "native_request_new": 1,
+    "native_request_existing_strengthened": 2,
+    "directed_Vue_expected": 528,
+    "broad_Vue_expected": 2750,
+    "existing_Chrome_cases": 304,
+    "Chrome_four_modes": "Actual API low confidence, native label, caution visibility, no inference and actual CSS contrast >=4.5 in existing flow."
+  },
+  "not_claimed": [
+    "No external Nico/provider homologation",
+    "No new automatic insight generation or action",
+    "No current native or browser acceptance",
+    "No whole-figure or Part1 acceptance"
+  ],
+  "no_migrations_permissions_or_external_calls_changed": true
+}

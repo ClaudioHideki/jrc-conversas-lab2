@@ -82,3 +82,6 @@ O painel compartilhado do Cadastro Mestre agora reaproveita os rotulos comerciai
 
 
 CI 47071569431: Rails, Vue, migrations, lint, assets e bootstrap passaram; Chrome falhou ao retornar do CRM porque a nova expectativa exigia somente o titulo do chamado. O componente nativo inclui #ID — titulo. Corrigida apenas a expectativa exata, preservando numero, titulo, permissao e demais assercoes. Sem aceite Chrome antecipado. Ver native_customer_link_label_QA_20261203.json.
+
+
+Preparado complemento de confianca da analise: projeção do enum nativo confianca_analise (alta/media/baixa), separado de sentimento, transcricao e nota. Baixa gera aviso explicito de estimativa incerta, sem limiar inventado, acao automatica ou mutacao do original. Tres Vue e um caso nativo adicionais, preservando ausencias/valores invalidos e negacao apos troca de origem; os 304 casos Chrome ganham recibo e contraste nos quatro modos. Gates aumentados para 528 Vue dirigidos e 2750 amplos. CI do pai 47089989821 preservada; incremento ainda sem aceite. Ver native_analysis_confidence_candidate_20261203.json.

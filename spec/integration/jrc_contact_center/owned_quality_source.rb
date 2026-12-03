@@ -41,7 +41,8 @@ module SyntheticRecordedCallQuality
       'confianca_transcricao' => nil, 'resumo_conversa' => 'SYNTHETIC original immutable summary',
       'alerta_supervisao' => true, 'motivo_alerta' => 'SYNTHETIC explicit source signal independent of sentiment',
       'texto_transcrito' => 'SYNTHETIC original transcript never changed', 'created_at' => '2026-11-26T12:00:00Z',
-      'payload_completo' => { 'assuntos_abordados' => ['SYNTHETIC service'], 'oportunidades_melhoria' => ['SYNTHETIC suggestion only'] }
+      'payload_completo' => { 'assuntos_abordados' => ['SYNTHETIC service'], 'oportunidades_melhoria' => ['SYNTHETIC suggestion only'],
+                              'confianca_analise' => 'baixa' }
     }
     # Only the existing second history fixture has explicit synthetic model metadata.
     # The original UI-correction fixture keeps its honest legacy unknown model.

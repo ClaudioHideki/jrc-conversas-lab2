@@ -17,6 +17,7 @@ const body = () => ({
     sentimento_cliente: 'positivo',
     nota_final: 0,
     sentiment_confidence: null,
+    analysis_confidence: null,
     model: null,
     resumo_conversa: 'SYNTHETIC original <img src=x onerror=alert(1)>',
     themes: ['SYNTHETIC theme'],
@@ -31,6 +32,74 @@ beforeEach(() => {
 });
 
 describe('authorized original analysis in the existing recording popup', () => {
+  it('shows the native low analysis confidence as a caution without changing sentiment, score or enabling actions', async () => {
+    const data = body();
+    data.original.analysis_confidence = 'baixa';
+    api.qualityReview.mockResolvedValue({ data });
+    const wrapper = create();
+    await flushPromises();
+    expect(wrapper.get('[data-analysis-confidence]').text()).toContain(
+      'CONFIDENCE_LOW'
+    );
+    expect(
+      wrapper.get('[data-analysis-low-confidence]').attributes('role')
+    ).toBe('status');
+    expect(wrapper.get('[data-analysis-low-confidence]').text()).toContain(
+      'LOW_CONFIDENCE_NOTE'
+    );
+    expect(wrapper.get('[data-analysis-original-sentiment]').text()).toBe(
+      'positivo'
+    );
+    expect(wrapper.get('[data-analysis-original-score]').text()).toBe('0');
+    expect(wrapper.find('button, form, input').exists()).toBe(false);
+    expect(api.qualityReview).toHaveBeenCalledTimes(1);
+  });
+
+  it('uses only exact native confidence values and does not infer from score or transcription confidence', async () => {
+    const wrappers = [
+      null,
+      undefined,
+      false,
+      0.9,
+      'BAIXA',
+      '<script>confidence</script>',
+    ].map(value => {
+      const data = body();
+      data.original.analysis_confidence = value;
+      data.original.confianca_transcricao = 'alta';
+      api.qualityReview.mockResolvedValueOnce({ data });
+      return create();
+    });
+    await flushPromises();
+    wrappers.forEach(wrapper => {
+      expect(wrapper.get('[data-analysis-confidence]').text()).toContain(
+        'UNKNOWN'
+      );
+      expect(
+        wrapper.find('[data-analysis-low-confidence], script').exists()
+      ).toBe(false);
+      wrapper.unmount();
+    });
+  });
+
+  it('clears a low confidence source immediately after identity changes and does not retain it after denial', async () => {
+    const data = body();
+    data.original.analysis_confidence = 'baixa';
+    api.qualityReview.mockResolvedValueOnce({ data });
+    const wrapper = create();
+    await flushPromises();
+    expect(wrapper.find('[data-analysis-low-confidence]').exists()).toBe(true);
+    api.qualityReview.mockRejectedValueOnce({ response: { status: 403 } });
+    await wrapper.setProps({ recordingId: '16' });
+    expect(
+      wrapper
+        .find('[data-analysis-low-confidence], [data-analysis-confidence]')
+        .exists()
+    ).toBe(false);
+    await flushPromises();
+    expect(wrapper.get('[role="alert"]').text()).toContain('DENIED');
+  });
+
   it('uses only the existing read endpoint and separates actual sentiment from quality zero and absent model/confidence', async () => {
     const wrapper = create();
     await flushPromises();
