@@ -104,6 +104,8 @@ class Api::V1::Accounts::ContactsController < Api::V1::Accounts::BaseController
   end
 
   def update
+    return add_missing_phone_number if params.key?(:phone_number_if_missing)
+
     @contact.assign_attributes(contact_update_params)
     @contact.save!
     process_avatar_from_url
@@ -127,6 +129,23 @@ class Api::V1::Accounts::ContactsController < Api::V1::Accounts::BaseController
   end
 
   private
+
+  def add_missing_phone_number
+    phone = JrcCustomers::Identity.phone(params[:phone_number_if_missing], country: 'BR')
+    raise ActionController::ParameterMissing, :phone_number_if_missing if phone.blank?
+
+    @contact.with_lock do
+      next if @contact.phone_number == phone
+      next render_error({ code: 'contact_phone_already_set' }, :conflict) if @contact.phone_number.present?
+
+      if JrcCustomers::IdentityResolver.new(account: Current.account).call(phone: phone, exclude_id: @contact.id).exists?
+        @contact.errors.add(:phone_number, :taken)
+        raise ActiveRecord::RecordInvalid, @contact
+      end
+
+      @contact.update!(phone_number: phone)
+    end
+  end
 
   # TODO: Move this to a finder class
   def resolved_contacts

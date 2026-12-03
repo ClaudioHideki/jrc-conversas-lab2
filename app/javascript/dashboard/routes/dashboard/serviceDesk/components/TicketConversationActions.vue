@@ -1,6 +1,8 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import parsePhoneNumber from 'libphonenumber-js';
+import ContactAPI from 'dashboard/api/contacts';
 import { useMapGetter, useStore } from 'dashboard/composables/store';
 import {
   CHANNEL_TYPES,
@@ -23,7 +25,7 @@ const props = defineProps({
   conversations: { type: Array, default: () => [] },
   focusRequest: { type: Number, default: 0 },
 });
-const emit = defineEmits(['sent', 'updated']);
+const emit = defineEmits(['sent', 'updated', 'requesterUpdated']);
 const { t } = useI18n();
 const store = useStore();
 const session = useServiceDesk();
@@ -41,6 +43,13 @@ const channel = ref(CHANNEL_TYPES.EMAIL);
 const channelChosen = ref(false);
 const body = ref('');
 const files = ref([]);
+const phoneFormOpen = ref(false);
+const phoneInput = ref(null);
+const phoneDraft = ref('');
+const phoneError = ref('');
+const savingPhone = ref(false);
+const savedPhone = ref('');
+const phoneTranslation = 'CONTACT_FORM.FORM.PHONE_NUMBER';
 let active = true;
 onBeforeUnmount(() => {
   active = false;
@@ -53,13 +62,20 @@ const canView = computed(
     props.ticket.permissions?.view_conversations
 );
 const requester = computed(() => props.ticket.requester);
+const whatsappPhone = computed(
+  () => requester.value?.phone_number || savedPhone.value
+);
+const missingWhatsAppPhone = computed(
+  () =>
+    channel.value === CHANNEL_TYPES.WHATSAPP &&
+    !!requester.value?.id &&
+    !whatsappPhone.value
+);
 const inboxes = computed(() =>
   mergeInboxDetails(contactableInboxes.value, inboxRecords.value)
 );
 const addressFor = key =>
-  key === CHANNEL_TYPES.EMAIL
-    ? requester.value?.email
-    : requester.value?.phone_number;
+  key === CHANNEL_TYPES.EMAIL ? requester.value?.email : whatsappPhone.value;
 const destination = key => {
   if (!addressFor(key)) return null;
   const available = inboxes.value.filter(
@@ -99,13 +115,100 @@ const clearFiles = () => {
   if (fileInput.value) fileInput.value.value = '';
 };
 const unavailable = computed(() => {
-  if (lookupFailed.value) return 'JRC_SERVICE_DESK.R2.unavailable';
   if (!address.value) return 'JRC_SERVICE_DESK.R2.reasons.recipient_missing';
+  if (lookupFailed.value) return 'JRC_SERVICE_DESK.R2.unavailable';
   return 'COMPOSE_NEW_CONVERSATION.FORM.NO_INBOX_ALERT';
 });
 
+const closePhoneForm = () => {
+  phoneFormOpen.value = false;
+  phoneDraft.value = '';
+  phoneError.value = '';
+};
+const openPhoneForm = async () => {
+  phoneFormOpen.value = true;
+  await nextTick();
+  phoneInput.value?.focus();
+};
+const savePhone = async () => {
+  if (!canView.value || !missingWhatsAppPhone.value || savingPhone.value)
+    return;
+
+  const phone = parsePhoneNumber(phoneDraft.value.trim(), 'BR');
+  if (!phone?.isValid()) {
+    phoneError.value = `${phoneTranslation}.ERROR`;
+    return;
+  }
+
+  const context = session.state.context;
+  const ticketId = props.ticket.id;
+  const requesterId = requester.value.id;
+  const isCurrent = () =>
+    active &&
+    canView.value &&
+    context === session.state.context &&
+    ticketId === props.ticket.id &&
+    requesterId === requester.value?.id;
+  savingPhone.value = true;
+  phoneError.value = '';
+  try {
+    const { data } = await ContactAPI.update(requesterId, {
+      phone_number_if_missing: phone.number,
+    });
+    if (!isCurrent()) return;
+    const contact = data?.payload;
+    if (
+      String(contact?.id) !== String(requesterId) ||
+      contact.phone_number !== phone.number
+    )
+      throw new Error('Unexpected requester');
+
+    savedPhone.value = contact.phone_number;
+    closePhoneForm();
+    emit('requesterUpdated');
+  } catch (error) {
+    if (!isCurrent()) return;
+    const { status, data } = error.response || {};
+    if (status === 409 && data?.code === 'contact_phone_already_set') {
+      emit('requesterUpdated');
+    }
+    phoneError.value = data?.attributes?.includes('phone_number')
+      ? `${phoneTranslation}.DUPLICATE`
+      : 'CONTACTS_LAYOUT.CARD.EDIT_DETAILS_FORM.ERROR_MESSAGE';
+  } finally {
+    if (isCurrent()) savingPhone.value = false;
+  }
+};
+
 watch(
-  [canView, () => session.state.context, () => requester.value?.id],
+  [
+    canView,
+    () => session.state.context,
+    () => props.ticket.id,
+    () => requester.value?.id,
+  ],
+  () => {
+    closePhoneForm();
+    savingPhone.value = false;
+    savedPhone.value = '';
+  }
+);
+watch(
+  () => requester.value?.phone_number,
+  number => {
+    if (number) {
+      savedPhone.value = '';
+      closePhoneForm();
+    }
+  }
+);
+watch(
+  [
+    canView,
+    () => session.state.context,
+    () => requester.value?.id,
+    whatsappPhone,
+  ],
   async ([allowed, , contactId], _previous, onCleanup) => {
     let current = true;
     onCleanup(() => {
@@ -303,13 +406,20 @@ watch(
           />
         </div>
       </div>
-      <p
-        v-if="!loading && !target"
-        role="status"
-        class="text-xs text-n-slate-11"
-      >
-        {{ t(unavailable) }}
-      </p>
+      <div v-if="!loading && !target" class="flex flex-wrap items-center gap-2">
+        <p role="status" class="text-xs text-n-slate-11">
+          {{ t(unavailable) }}
+        </p>
+        <Button
+          v-if="missingWhatsAppPhone && !phoneFormOpen"
+          type="button"
+          size="xs"
+          variant="faded"
+          icon="i-lucide-phone"
+          :label="t(`${phoneTranslation}.PLACEHOLDER`)"
+          @click="openPhoneForm"
+        />
+      </div>
       <div
         v-if="files.length && !templateRequired"
         class="flex items-center gap-2 text-xs text-n-slate-11"
@@ -332,6 +442,47 @@ watch(
       <p v-if="failed" role="alert" class="text-xs text-n-ruby-11">
         {{ t('COMPOSE_NEW_CONVERSATION.FORM.ERROR_MESSAGE') }}
       </p>
+    </form>
+    <form
+      v-if="mode === 'reply' && missingWhatsAppPhone && phoneFormOpen"
+      class="grid gap-2 rounded-lg border border-n-weak bg-n-alpha-1 p-3"
+      @submit.prevent="savePhone"
+    >
+      <label class="grid gap-1 text-sm text-n-slate-12">
+        <span>{{ t(`${phoneTranslation}.LABEL`) }} · {{ requester.name }}</span>
+        <input
+          ref="phoneInput"
+          v-model="phoneDraft"
+          type="tel"
+          autocomplete="tel"
+          required
+          maxlength="32"
+          :aria-invalid="!!phoneError"
+          :disabled="savingPhone"
+          class="w-full rounded-lg border border-n-weak bg-n-solid-1 px-3 py-2"
+          @input="phoneError = ''"
+        />
+      </label>
+      <p v-if="phoneError" role="alert" class="text-xs text-n-ruby-11">
+        {{ t(phoneError) }}
+      </p>
+      <div class="flex flex-wrap justify-end gap-2">
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          :label="t('JRC_SERVICE_DESK.COMMON.cancel')"
+          :disabled="savingPhone"
+          @click="closePhoneForm"
+        />
+        <Button
+          type="submit"
+          size="sm"
+          :label="t('JRC_SERVICE_DESK.COMMON.save')"
+          :disabled="savingPhone || !phoneDraft.trim()"
+          :is-loading="savingPhone"
+        />
+      </div>
     </form>
     <InteractionComposer
       v-if="noteOpened && ticket.permissions.add_note"

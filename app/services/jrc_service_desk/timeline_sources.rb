@@ -26,10 +26,7 @@ class JrcServiceDesk::TimelineSources
       thread(sources)
     when 'history' then sources.slice('event')
     when 'files'
-      files = { 'note' => JrcServiceDesk::RecordWithdrawal.with_attachments(sources['note']),
-                'message' => sources['message'].joins(:attachments).distinct }
-      files['call'] = sources['call'].joins(:recording_attachment) if sources['call']
-      files
+      file_sources(sources)
     else sources
     end
   end
@@ -43,6 +40,14 @@ class JrcServiceDesk::TimelineSources
   end
 
   private
+
+  def file_sources(sources)
+    message_ids = ::Attachment.where(account_id: @ticket.account_id).joins(:file_attachment).select(:message_id)
+    files = { 'note' => JrcServiceDesk::RecordWithdrawal.with_attachments(sources['note']),
+              'message' => sources['message'].where(id: message_ids) }
+    files['call'] = sources['call'].joins(:recording_attachment) if sources['call']
+    files
+  end
 
   def thread(sources)
     notes_visible = JrcServiceDesk::TicketPolicy.new(@context.to_h, @ticket).view_notes?

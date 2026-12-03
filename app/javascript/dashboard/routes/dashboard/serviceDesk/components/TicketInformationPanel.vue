@@ -8,6 +8,7 @@ import TicketTimeline from './TicketTimeline.vue';
 defineProps({
   ticket: { type: Object, required: true },
   activeTab: { type: String, required: true },
+  fileRevision: { type: Number, default: 0 },
 });
 defineEmits(['edit', 'assign', 'tab']);
 const { t } = useI18n();
@@ -80,6 +81,7 @@ const { t } = useI18n();
         v-if="activeTab !== 'files'"
         :key="`${ticket.id}:${ticket.lock_version}:files`"
         :ticket="ticket"
+        :revision="fileRevision"
         view="files"
         only-files
         compact

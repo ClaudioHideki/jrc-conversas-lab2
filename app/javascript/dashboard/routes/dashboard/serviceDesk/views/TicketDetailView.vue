@@ -41,6 +41,7 @@ const tab = ref('details');
 const action = ref('');
 const lifecycleBusy = ref(false);
 const sidebarOpen = ref(true);
+const fileRevision = ref(0);
 const createTaskOnOpen = ref(false);
 const deletionReason = ref('');
 const deleteStatus = ref('idle');
@@ -201,6 +202,8 @@ const go = (name, section = 0) =>
           },
   });
 const refresh = () => session.load(key, 'tickets', {}, route.params.ticketId);
+const refreshRequester = () =>
+  session.load(key, 'tickets', {}, route.params.ticketId, { background: true });
 const published = publication => {
   accept(publication);
   return refresh();
@@ -640,11 +643,11 @@ const deleteTicket = async () => {
               :reply-focus-request="
                 tab === 'conversation' ? replyFocusRequest : 0
               "
-              :hide-attachments="
-                sidebarOpen && ticket.permissions.view_notes && tab !== 'files'
-              "
+              :hide-attachments="sidebarOpen && tab === 'notes'"
               @task-editor-opened="createTaskOnOpen = false"
               @updated="published"
+              @requester-updated="refreshRequester"
+              @conversation-refreshed="fileRevision += 1"
             />
             <details
               v-if="tab === 'conversation'"
@@ -702,6 +705,7 @@ const deleteTicket = async () => {
         v-if="sidebarOpen && ticket && result.status === 'ready'"
         :ticket="ticket"
         :active-tab="tab"
+        :file-revision="fileRevision"
         @edit="go('edit')"
         @assign="action = 'assign'"
         @tab="selectTab"

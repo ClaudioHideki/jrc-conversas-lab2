@@ -87,6 +87,16 @@ class ActionCableConnector extends BaseActionCableConnector {
 
   onMessageUpdated = data => {
     this.app.$store.dispatch('updateMessage', data);
+    this.emitAttachmentChange(data);
+  };
+
+  emitAttachmentChange = data => {
+    if (this.isAValidEvent(data) && !data.private && data.attachments?.length) {
+      emitter.emit(BUS_EVENTS.MESSAGE_ATTACHMENTS_CHANGED, {
+        accountId: data.account_id,
+        displayId: data.conversation_id,
+      });
+    }
   };
 
   onPresenceUpdate = data => {
@@ -150,6 +160,8 @@ class ActionCableConnector extends BaseActionCableConnector {
         accountId: data.account_id,
         displayId: conversationId,
       });
+    } else {
+      this.emitAttachmentChange(data);
     }
   };
 

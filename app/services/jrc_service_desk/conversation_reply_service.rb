@@ -9,8 +9,7 @@ class JrcServiceDesk::ConversationReplyService < JrcServiceDesk::BaseService
       conversation = linked_conversation(ticket, inbox, params[:service_desk_conversation_id]) ||
                      link_new_conversation(ticket, contact, inbox, channel, params)
       authorize!(conversation, :show?)
-      ensure_reply_allowed!(conversation, message) if message
-      Messages::MessageBuilder.new(context.user, conversation, message).perform if message
+      send_reply(ticket, conversation, message) if message
       conversation
     end
   end
@@ -29,6 +28,21 @@ class JrcServiceDesk::ConversationReplyService < JrcServiceDesk::BaseService
     return if params[:service_desk_open].to_s == 'true'
 
     params.permit(message: [:content, :cc_emails, :bcc_emails, { attachments: [], template_params: {} }]).require(:message)
+  end
+
+  def send_reply(ticket, conversation, message)
+    ensure_reply_allowed!(conversation, message)
+    uploads = message[:attachments] || []
+    JrcServiceDesk::InteractionAttachments.prepare(uploads) if uploads.present?
+    if conversation.inbox.email? && uploads.sum(&:size) > 20.megabytes
+      raise ActionController::ParameterMissing, 'total email attachment size exceeds 20 MB'
+    end
+
+    Messages::MessageBuilder.new(context.user, conversation, message).perform do |reply|
+      reply.content_attributes['service_desk_ticket_id'] = ticket.id.to_s
+    end
+  rescue ArgumentError => e
+    raise ActionController::ParameterMissing, e.message
   end
 
   def identifier!(value)

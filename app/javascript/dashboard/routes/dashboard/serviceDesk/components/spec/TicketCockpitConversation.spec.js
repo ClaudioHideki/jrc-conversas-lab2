@@ -9,11 +9,15 @@ const mocks = vi.hoisted(() => ({
   lookup: vi.fn(),
   push: vi.fn(),
   read: vi.fn(),
+  updateContact: vi.fn(),
 }));
 vi.mock('vue-router', () => ({ useRouter: () => ({ push: mocks.push }) }));
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
 vi.mock('dashboard/api/serviceDeskCockpit', () => ({
   default: { read: mocks.read },
+}));
+vi.mock('dashboard/api/contacts', () => ({
+  default: { update: mocks.updateContact },
 }));
 vi.mock('dashboard/composables/store', () => ({
   useStore: () => ({ dispatch: mocks.dispatch }),
@@ -109,6 +113,32 @@ it('updates a linked incoming conversation and keeps the actions available if a 
   wrapper.unmount();
 });
 
+it('refreshes the ticket files when an attachment changes on an authorized conversation', async () => {
+  const wrapper = render();
+  await flushPromises();
+  expect(wrapper.findComponent({ name: 'RecipientPreferences' }).exists()).toBe(
+    false
+  );
+  emitter.emit(BUS_EVENTS.MESSAGE_ATTACHMENTS_CHANGED, {
+    accountId: 2,
+    displayId: 17,
+  });
+  emitter.emit(BUS_EVENTS.MESSAGE_ATTACHMENTS_CHANGED, {
+    accountId: 1,
+    displayId: 18,
+  });
+  expect(mocks.read).toHaveBeenCalledTimes(1);
+
+  emitter.emit(BUS_EVENTS.MESSAGE_ATTACHMENTS_CHANGED, {
+    accountId: 1,
+    displayId: 17,
+  });
+  await flushPromises();
+  expect(wrapper.getComponent(timeline).props('revision')).toBe(1);
+  expect(wrapper.emitted('conversationRefreshed')).toHaveLength(1);
+  wrapper.unmount();
+});
+
 it('sends email from the same ticket and refreshes the timeline after the reply', async () => {
   const wrapper = render();
   await flushPromises();
@@ -156,6 +186,52 @@ it('offers both channels and sends through the selected WhatsApp inbox', async (
     }),
     isFromWhatsApp: false,
   });
+  wrapper.unmount();
+});
+
+it('adds the requester phone inline and keeps the WhatsApp draft until explicitly sent', async () => {
+  const wrapper = render({ ...requester, phone_number: '' });
+  mocks.updateContact.mockResolvedValueOnce({ data: { payload: requester } });
+  await flushPromises();
+
+  await wrapper.get('select').setValue('whatsapp');
+  await wrapper.get('textarea').setValue('WhatsApp reply');
+  expect(wrapper.get('p[role="status"]').text()).toBe('Recipient missing');
+  expect(wrapper.get('button[type="submit"]').element.disabled).toBe(true);
+  await wrapper.get('p[role="status"] + button').trigger('click');
+  const phoneInput = wrapper.get('input[type="tel"]');
+  const phoneForm = wrapper.get('form:has(input[type="tel"])');
+  await phoneInput.setValue('123');
+  await phoneForm.trigger('submit');
+  expect(mocks.updateContact).not.toHaveBeenCalled();
+  await phoneInput.setValue('(11) 99999-9999');
+  await phoneForm.trigger('submit');
+  await flushPromises();
+
+  expect(mocks.updateContact).toHaveBeenCalledExactlyOnceWith(requester.id, {
+    phone_number_if_missing: requester.phone_number,
+  });
+  expect(wrapper.emitted('requesterUpdated')).toHaveLength(1);
+  expect(mocks.lookup.mock.calls).toEqual([[requester.id], [requester.id]]);
+  expect(wrapper.find('input[type="tel"]').exists()).toBe(false);
+  expect(wrapper.get('textarea').element.value).toBe('WhatsApp reply');
+  expect(wrapper.get('select').element.value).toBe('whatsapp');
+  expect(wrapper.get('button[type="submit"]').element.disabled).toBe(false);
+  expect(mocks.dispatch).not.toHaveBeenCalled();
+  expect(mocks.push).not.toHaveBeenCalled();
+
+  await wrapper.get('form').trigger('submit');
+  await flushPromises();
+  expect(mocks.dispatch).toHaveBeenCalledExactlyOnceWith(
+    'contactConversations/create',
+    expect.objectContaining({
+      params: expect.objectContaining({
+        contactId: requester.id,
+        inboxId: 33,
+        message: { content: 'WhatsApp reply' },
+      }),
+    })
+  );
   wrapper.unmount();
 });
 

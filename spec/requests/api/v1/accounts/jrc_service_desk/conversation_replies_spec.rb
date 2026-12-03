@@ -37,6 +37,45 @@ RSpec.describe 'Service Desk replies from the ticket', type: :request do
     expect(conversation.messages.outgoing.last).to have_attributes(content: 'Reply from this ticket', sender: sd_user)
   end
 
+  it 'shows the uploaded file in the thread and Files tab and sends it as an email attachment after scanning' do
+    create(:inbox_member, inbox: email_inbox, user: sd_user)
+    file = Rails.root.join('spec/assets/avatar.png')
+    upload = fixture_file_upload(file, 'image/png')
+    scan = { 'service_desk_scan_state' => 'clean', 'service_desk_scan_adapter' => 'clamav-instream-v1',
+             'service_desk_scan_sha256' => Digest::SHA256.file(file).hexdigest,
+             'service_desk_scanned_at' => Time.current.iso8601(6) }
+    allow(JrcServiceDesk::AttachmentScanner).to receive(:new).and_return(instance_double(JrcServiceDesk::AttachmentScanner, scan: scan))
+    allow(ConversationReplyMailer).to receive(:delivery_method).and_return(:test)
+
+    post path, headers: headers, params: {
+      contact_id: sd_contact.id, inbox_id: email_inbox.id, service_desk_ticket_id: ticket.id,
+      message: { content: 'Arquivo do chamado', attachments: [upload] }
+    }
+    reply = ticket.ticket_conversations.last.conversation.messages.outgoing.last
+    attachment = reply.attachments.sole
+    expect(attachment.file.blob.metadata['service_desk_scan_state']).to eq('unavailable')
+
+    failure = -> { "Email delivery failed: #{reply.reload.external_error.inspect}" }
+    with_modified_env SMTP_ADDRESS: 'smtp.example.test' do
+      expect { SendReplyJob.perform_now(reply.id) }.to change { ActionMailer::Base.deliveries.size }.by(1), failure
+    end
+    mail = ActionMailer::Base.deliveries.last
+    expect(mail.to).to eq([sd_contact.email])
+    expect(mail.attachments[file.basename.to_s].body.decoded).to eq(file.binread)
+
+    listed_attachment = a_hash_including('filename' => file.basename.to_s, 'scan_state' => 'clean')
+    %w[thread files].each do |view|
+      get "#{detail_path}/timeline", params: { view: view }, headers: headers.merge('Accept' => 'application/json')
+      expect(response.status).to eq(200), -> { "Timeline #{view}: #{response.body.first(500)}" }
+      expect(response.parsed_body.dig('timeline', 'items')).to include(
+        a_hash_including('id' => reply.id.to_s, 'attachments' => [listed_attachment])
+      )
+    end
+
+    get "#{detail_path}/timeline/message/#{reply.id}/attachments/#{attachment.id}", headers: headers
+    expect(response.body).to eq(file.binread)
+  end
+
   it 'opens email with the requester and ticket subject, leaving delivery to the native reply action' do
     create(:inbox_member, inbox: email_inbox, user: sd_user)
     send_reply(email_inbox, service_desk_open: true, message: nil)
@@ -122,6 +161,29 @@ RSpec.describe 'Service Desk replies from the ticket', type: :request do
     expect(response).to have_http_status(:unauthorized)
 
     create(:message, conversation: conversation, inbox: whatsapp_inbox, account: sd_account, message_type: :incoming, sender: sd_contact)
+    expect { send_reply(whatsapp_inbox, attributes) }.to change { conversation.messages.outgoing.count }.by(1)
+    expect(response).to have_http_status(:ok)
+  end
+
+  it 'lets an agent register a missing requester phone and reply through the authorized WhatsApp inbox' do
+    sd_contact.update!(phone_number: nil)
+    create(:inbox_member, inbox: whatsapp_inbox, user: sd_user)
+    conversation = create(:conversation, inbox: whatsapp_inbox, account: sd_account, contact: sd_contact)
+    JrcServiceDesk::LinkConversationService.new(user_context: sd_context).call(ticket_id: ticket.id, conversation_id: conversation.id)
+    create(:message, conversation: conversation, inbox: whatsapp_inbox, account: sd_account, message_type: :incoming, sender: sd_contact)
+    attributes = { service_desk_conversation_id: conversation.id }
+    send_reply(whatsapp_inbox, attributes)
+    expect(response).to have_http_status(:unprocessable_entity)
+
+    contact_path = "/api/v1/accounts/#{sd_account.id}/contacts/#{sd_contact.id}"
+    patch contact_path, headers: headers, params: { phone_number_if_missing: '+5511999991001' }, as: :json
+    expect(response).to have_http_status(:ok)
+    expect(conversation.messages.outgoing).to be_empty
+
+    get "#{contact_path}/contactable_inboxes", headers: headers
+    expect(response).to have_http_status(:ok)
+    expect(response.parsed_body.fetch('payload').map { |row| row.dig('inbox', 'id') }).to include(whatsapp_inbox.id)
+
     expect { send_reply(whatsapp_inbox, attributes) }.to change { conversation.messages.outgoing.count }.by(1)
     expect(response).to have_http_status(:ok)
   end

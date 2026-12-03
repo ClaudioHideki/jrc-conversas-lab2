@@ -11,7 +11,6 @@ import TicketConversationActions from './TicketConversationActions.vue';
 import State from './ServiceDeskState.vue';
 import ServiceDeskDialog from './ServiceDeskDialog.vue';
 import InteractionComposer from './InteractionComposer.vue';
-import RecipientPreferences from './RecipientPreferences.vue';
 import Lookup from './LookupSelect.vue';
 import TicketTimeline from './TicketTimeline.vue';
 import { useServiceDesk } from '../composables/useServiceDesk';
@@ -30,7 +29,12 @@ const props = defineProps({
   hideAttachments: Boolean,
   replyFocusRequest: { type: Number, default: 0 },
 });
-const emit = defineEmits(['updated', 'taskEditorOpened']);
+const emit = defineEmits([
+  'updated',
+  'taskEditorOpened',
+  'requesterUpdated',
+  'conversationRefreshed',
+]);
 const communicationDirty = ref(false);
 const communicationBusy = ref(false);
 const notificationHistoryOpen = ref(false);
@@ -545,11 +549,14 @@ const refreshed = publication => {
   load();
 };
 const refreshConversation = async () => {
-  if (await load({ background: true })) revision.value += 1;
+  if (await load({ background: true })) {
+    revision.value += 1;
+    emit('conversationRefreshed');
+  }
 };
-const refreshIncoming = async ({ accountId, displayId }) => {
+const refreshLinkedConversation = async ({ accountId, displayId }) => {
   if (
-    props.mode !== 'communication' ||
+    !['communication', 'files'].includes(props.mode) ||
     !active() ||
     String(accountId) !== props.ticket.account_id ||
     !data.value?.conversations.some(row => row.display_id === String(displayId))
@@ -558,9 +565,14 @@ const refreshIncoming = async ({ accountId, displayId }) => {
 
   await refreshConversation();
 };
-emitter.on(BUS_EVENTS.INCOMING_MESSAGE, refreshIncoming);
+emitter.on(BUS_EVENTS.INCOMING_MESSAGE, refreshLinkedConversation);
+emitter.on(BUS_EVENTS.MESSAGE_ATTACHMENTS_CHANGED, refreshLinkedConversation);
 onBeforeUnmount(() => {
-  emitter.off(BUS_EVENTS.INCOMING_MESSAGE, refreshIncoming);
+  emitter.off(BUS_EVENTS.INCOMING_MESSAGE, refreshLinkedConversation);
+  emitter.off(
+    BUS_EVENTS.MESSAGE_ATTACHMENTS_CHANGED,
+    refreshLinkedConversation
+  );
   epoch += 1;
   controller?.abort();
   data.value = null;
@@ -658,6 +670,7 @@ onBeforeUnmount(() => {
               :focus-request="replyFocusRequest"
               @sent="refreshConversation"
               @updated="refreshed"
+              @requester-updated="emit('requesterUpdated')"
             />
           </template>
         </TicketTimeline>
@@ -710,11 +723,6 @@ onBeforeUnmount(() => {
                   ? 'files'
                   : 'all'
           "
-          @updated="refreshed"
-        />
-        <RecipientPreferences
-          v-if="['communication', 'all'].includes(mode)"
-          :ticket="ticket"
           @updated="refreshed"
         />
       </div>

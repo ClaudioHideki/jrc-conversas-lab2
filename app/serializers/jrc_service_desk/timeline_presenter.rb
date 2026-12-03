@@ -37,7 +37,7 @@ class JrcServiceDesk::TimelinePresenter
     Pundit.authorize(@context.to_h, row.conversation, :show?)
     { body: row.content, private: row.private?, visibility: row.private? ? 'internal' : 'customer',
       conversation_id: row.conversation_id.to_s, message_type: row.message_type, status: row.status, author: author(row.sender),
-      attachments: row.attachments.map { |file| attachment(file.file, file.id) } }
+      attachments: row.attachments.filter_map { |file| attachment(file.file, file.id) if file.file.attached? } }
   end
 
   def call_payload(row)
