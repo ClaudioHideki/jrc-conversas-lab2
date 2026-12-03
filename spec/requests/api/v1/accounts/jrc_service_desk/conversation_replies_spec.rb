@@ -158,7 +158,8 @@ RSpec.describe 'Service Desk replies from the ticket', type: :request do
     JrcServiceDesk::LinkConversationService.new(user_context: sd_context).call(ticket_id: ticket.id, conversation_id: conversation.id)
     attributes = { service_desk_conversation_id: conversation.id }
     expect { send_reply(whatsapp_inbox, attributes) }.not_to(change { conversation.messages.outgoing.count })
-    expect(response).to have_http_status(:unauthorized)
+    expect(response).to have_http_status(:unprocessable_entity)
+    expect(response.parsed_body.fetch('code')).to eq('reply_window_closed')
 
     create(:message, conversation: conversation, inbox: whatsapp_inbox, account: sd_account, message_type: :incoming, sender: sd_contact)
     expect { send_reply(whatsapp_inbox, attributes) }.to change { conversation.messages.outgoing.count }.by(1)
@@ -209,5 +210,61 @@ RSpec.describe 'Service Desk replies from the ticket', type: :request do
   it 'requires access to the native inbox even when the operator can act on the ticket' do
     expect { send_reply(email_inbox) }.not_to(change { ticket.ticket_conversations.count })
     expect(response).to have_http_status(:unauthorized)
+  end
+
+  context 'with a connected Broker WhatsApp inbox' do
+    let(:origin) { 'https://broker.example.test' }
+    let(:integration_id) { SecureRandom.uuid }
+    let(:broker_inbox) do
+      create(:channel_api, account: sd_account, webhook_url: "#{origin}/v1/integrations/chatwoot/#{integration_id}/events").inbox
+    end
+
+    around do |example|
+      with_modified_env JRC_BROKER_ENABLED: 'true', JRC_BROKER_ALLOWED_ORIGINS: origin do
+        example.run
+      end
+    end
+
+    before do
+      sd_account.enable_features!('jrc_broker')
+      JrcBrokerIntegration.create!(account: sd_account, broker_origin: origin, organization_id: SecureRandom.uuid,
+                                   destination_revision: 1, encrypted_control_key: 'synthetic-not-used')
+      JrcBrokerInboxBinding.create!(account: sd_account, inbox: broker_inbox, integration_id: integration_id, instance_id: SecureRandom.uuid)
+      create(:inbox_member, inbox: broker_inbox, user: sd_user)
+    end
+
+    it 'offers only supported authorized channels and creates the first WhatsApp reply in the chosen inbox' do
+      unavailable = create(:channel_api, account: sd_account).inbox
+      unavailable.update!(name: 'WhatsApp desconectado')
+      create(:inbox_member, inbox: unavailable, user: sd_user)
+      create(:channel_email, account: sd_account)
+
+      send_reply(unavailable)
+      expect(response.parsed_body).to eq('code' => 'reply_channel_unavailable')
+
+      contact_path = "/api/v1/accounts/#{sd_account.id}/contacts/#{sd_contact.id}/contactable_inboxes"
+      get contact_path, headers: headers, params: { service_desk_reply: 'true' }
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body.fetch('payload').pluck('inbox')).to contain_exactly(
+        a_hash_including('id' => broker_inbox.id, 'service_desk_reply_channel' => 'whatsapp')
+      )
+
+      send_reply(broker_inbox)
+      expect(response).to have_http_status(:ok)
+      conversation = ticket.ticket_conversations.sole.conversation
+      expect(conversation).to have_attributes(inbox_id: broker_inbox.id, contact_id: sd_contact.id, assignee_id: sd_user.id)
+      message = conversation.messages.outgoing.sole
+      obligation = JrcBrokerWebhookObligation.find_by!(message_id: message.id)
+      expect(obligation.payload.dig('conversation', 'id')).to eq(conversation.display_id)
+    end
+
+    it 'reports a configured reply window without creating a conversation or a delivery' do
+      broker_inbox.channel.update!(additional_attributes: { 'agent_reply_time_window' => '12' })
+
+      expect { send_reply(broker_inbox) }.not_to change(JrcBrokerWebhookObligation, :count)
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body).to eq('code' => 'reply_window_closed')
+      expect(ticket.ticket_conversations).to be_empty
+    end
   end
 end

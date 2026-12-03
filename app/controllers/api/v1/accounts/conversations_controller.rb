@@ -229,6 +229,8 @@ class Api::V1::Accounts::ConversationsController < Api::V1::Accounts::BaseContro
     @conversation = JrcServiceDesk::ConversationReplyService.new(user_context: pundit_user).call(
       ticket_id: params[:service_desk_ticket_id], inbox: @inbox, contact: @contact, params: params
     )
+  rescue JrcServiceDesk::ConversationReplyError => e
+    render json: { code: e.message }, status: :unprocessable_entity
   end
 
   def inbox

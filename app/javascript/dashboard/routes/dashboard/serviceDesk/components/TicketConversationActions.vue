@@ -4,11 +4,7 @@ import { useI18n } from 'vue-i18n';
 import parsePhoneNumber from 'libphonenumber-js';
 import ContactAPI from 'dashboard/api/contacts';
 import { useMapGetter, useStore } from 'dashboard/composables/store';
-import {
-  CHANNEL_TYPES,
-  getInboxChannelKey,
-  INBOX_TYPES,
-} from 'dashboard/helper/inbox';
+import { CHANNEL_TYPES, INBOX_TYPES } from 'dashboard/helper/inbox';
 import Button from 'dashboard/components-next/button/Button.vue';
 import WhatsAppOptions from 'dashboard/components-next/NewConversation/components/WhatsAppOptions.vue';
 import ContentTemplateSelector from 'dashboard/components-next/NewConversation/components/ContentTemplateSelector.vue';
@@ -36,7 +32,7 @@ const contactableInboxes = ref([]);
 const loading = ref(false);
 const sending = ref(false);
 const lookupFailed = ref(false);
-const failed = ref(false);
+const replyError = ref('');
 const mode = ref('reply');
 const noteOpened = ref(false);
 const channel = ref(CHANNEL_TYPES.EMAIL);
@@ -84,7 +80,7 @@ const destinations = key => {
     link => link.customer_recipient && link.channel === key
   );
   return inboxes.value
-    .filter(inbox => getInboxChannelKey(inbox) === key)
+    .filter(inbox => inbox.serviceDeskReplyChannel === key)
     .flatMap(inbox => {
       const linked = links.find(link => String(inbox.id) === link.inbox_id);
       return linked || props.ticket.permissions.link_conversation
@@ -116,7 +112,7 @@ const inboxSelection = computed({
   get: () => (target.value ? String(target.value.inbox.id) : ''),
   set: id => {
     selectedInboxes.value[channel.value] = id;
-    failed.value = false;
+    replyError.value = '';
   },
 });
 const address = computed(() => addressFor(channel.value));
@@ -144,6 +140,29 @@ const unavailable = computed(() => {
     return 'NEW_CONVERSATION.FORM.INBOX.ERROR';
   return 'COMPOSE_NEW_CONVERSATION.FORM.NO_INBOX_ALERT';
 });
+const replyErrorKey = (error, inbox) => {
+  const response = error.response || error.cause?.response;
+  switch (response?.data?.code) {
+    case 'reply_channel_unavailable':
+      return 'JRC_SERVICE_DESK.R2.reasons.channel_unavailable';
+    case 'reply_recipient_missing':
+      return 'JRC_SERVICE_DESK.R2.reasons.recipient_missing';
+    case 'reply_recipient_ambiguous':
+      return channel.value === CHANNEL_TYPES.EMAIL
+        ? 'CONTACT_FORM.FORM.EMAIL_ADDRESS.DUPLICATE'
+        : `${phoneTranslation}.DUPLICATE`;
+    case 'reply_window_closed':
+      return [INBOX_TYPES.WHATSAPP, INBOX_TYPES.TWILIO].includes(
+        inbox.channelType
+      )
+        ? 'CONVERSATION.FOOTER.MESSAGING_RESTRICTED_WHATSAPP'
+        : 'CONVERSATION.FOOTER.MESSAGING_RESTRICTED';
+    default:
+      return [401, 403].includes(response?.status)
+        ? 'JRC_SERVICE_DESK.R2.reasons.conversation_denied'
+        : 'COMPOSE_NEW_CONVERSATION.FORM.ERROR_MESSAGE';
+  }
+};
 
 const closePhoneForm = () => {
   phoneFormOpen.value = false;
@@ -217,6 +236,7 @@ watch(
     savingPhone.value = false;
     savedPhone.value = '';
     selectedInboxes.value = {};
+    replyError.value = '';
   }
 );
 watch(
@@ -246,7 +266,9 @@ watch(
     if (!loading.value) return;
 
     try {
-      const result = await fetchContactableInboxes(contactId);
+      const result = await fetchContactableInboxes(contactId, {
+        serviceDeskReply: true,
+      });
       if (current) contactableInboxes.value = result;
     } catch {
       if (current) lookupFailed.value = true;
@@ -276,7 +298,7 @@ const send = async (template = null) => {
     ticket.id === props.ticket.id &&
     requesterId === requester.value?.id;
   sending.value = true;
-  failed.value = false;
+  replyError.value = '';
   try {
     const result = await store.dispatch('contactConversations/create', {
       params: {
@@ -304,8 +326,8 @@ const send = async (template = null) => {
     body.value = '';
     clearFiles();
     emit('sent');
-  } catch {
-    if (isCurrent()) failed.value = true;
+  } catch (error) {
+    if (isCurrent()) replyError.value = replyErrorKey(error, inbox);
   } finally {
     sending.value = false;
   }
@@ -378,7 +400,7 @@ watch(
           class="rounded-lg border border-n-weak bg-n-solid-1 px-3 py-2 text-sm"
           @change="
             channelChosen = true;
-            failed = false;
+            replyError = '';
           "
         >
           <option :value="CHANNEL_TYPES.EMAIL">
@@ -507,8 +529,8 @@ watch(
       <p v-if="!filesValid" role="alert" class="text-xs text-n-ruby-11">
         {{ t('JRC_SERVICE_DESK.REDESIGN_DETAIL.invalid_files') }}
       </p>
-      <p v-if="failed" role="alert" class="text-xs text-n-ruby-11">
-        {{ t('COMPOSE_NEW_CONVERSATION.FORM.ERROR_MESSAGE') }}
+      <p v-if="replyError" role="alert" class="text-xs text-n-ruby-11">
+        {{ t(replyError) }}
       </p>
     </form>
     <form

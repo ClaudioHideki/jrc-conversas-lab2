@@ -70,8 +70,9 @@ class ContactAPI extends ApiClient {
     });
   }
 
-  getContactableInboxes(contactId) {
-    return axios.get(`${this.url}/${contactId}/contactable_inboxes`);
+  getContactableInboxes(contactId, { serviceDeskReply = false } = {}) {
+    const suffix = serviceDeskReply ? '?service_desk_reply=true' : '';
+    return axios.get(`${this.url}/${contactId}/contactable_inboxes${suffix}`);
   }
 
   getContactLabels(contactId) {

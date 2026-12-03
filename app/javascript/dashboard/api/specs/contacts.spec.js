@@ -53,6 +53,13 @@ describe('#ContactsAPI', () => {
       );
     });
 
+    it('requests the Service Desk channel classification when composing a ticket reply', () => {
+      contactAPI.getContactableInboxes(1, { serviceDeskReply: true });
+      expect(axiosMock.get).toHaveBeenCalledWith(
+        '/api/v1/contacts/1/contactable_inboxes?service_desk_reply=true'
+      );
+    });
+
     it('#getContactLabels', () => {
       contactAPI.getContactLabels(1);
       expect(axiosMock.get).toHaveBeenCalledWith('/api/v1/contacts/1/labels');

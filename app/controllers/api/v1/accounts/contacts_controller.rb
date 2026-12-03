@@ -86,6 +86,12 @@ class Api::V1::Accounts::ContactsController < Api::V1::Accounts::BaseController
   def contactable_inboxes
     @all_contactable_inboxes = Contacts::ContactableInboxesService.new(contact: @contact).get
     @contactable_inboxes = @all_contactable_inboxes.select { |contactable_inbox| policy(contactable_inbox[:inbox]).show? }
+    return unless params[:service_desk_reply] == 'true'
+
+    @contactable_inboxes = @contactable_inboxes.filter_map do |entry|
+      channel = JrcServiceDesk::NotificationEngine.channel(entry[:inbox])
+      entry.merge(service_desk_reply_channel: channel) if channel
+    end
   end
 
   # TODO : refactor this method into dedicated contacts/custom_attributes controller class and routes

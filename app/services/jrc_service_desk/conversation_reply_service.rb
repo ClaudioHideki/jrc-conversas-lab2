@@ -65,12 +65,15 @@ class JrcServiceDesk::ConversationReplyService < JrcServiceDesk::BaseService
 
   def validate_address!(inbox, contact)
     channel = JrcServiceDesk::NotificationEngine.channel(inbox)
-    raise Pundit::NotAuthorizedError unless channel
+    raise JrcServiceDesk::ConversationReplyError, 'reply_channel_unavailable' unless channel
 
     address = channel == 'email' ? contact.email : contact.phone_number
-    return channel if address.present? && JrcServiceDesk::RequesterContactDetails.notification_recipient(contact, channel)
+    raise JrcServiceDesk::ConversationReplyError, 'reply_recipient_missing' if address.blank?
+    unless JrcServiceDesk::RequesterContactDetails.notification_recipient(contact, channel)
+      raise JrcServiceDesk::ConversationReplyError, 'reply_recipient_ambiguous'
+    end
 
-    raise ActionController::ParameterMissing, 'requester channel address'
+    channel
   end
 
   def contact_inbox(contact, inbox)
@@ -104,6 +107,6 @@ class JrcServiceDesk::ConversationReplyService < JrcServiceDesk::BaseService
   def ensure_reply_allowed!(conversation, message)
     return if conversation.can_reply? || message[:template_params].present?
 
-    raise Pundit::NotAuthorizedError
+    raise JrcServiceDesk::ConversationReplyError, 'reply_window_closed'
   end
 end

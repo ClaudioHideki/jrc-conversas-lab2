@@ -138,7 +138,11 @@ describe('#actions', () => {
       ]);
     });
     it('sends correct actions if API is error', async () => {
-      axios.post.mockRejectedValue({ message: 'Incorrect header' });
+      const apiError = {
+        message: 'Incorrect header',
+        response: { status: 422 },
+      };
+      axios.post.mockRejectedValue(apiError);
       await expect(
         actions.create(
           { commit },
@@ -154,7 +158,7 @@ describe('#actions', () => {
             isFromWhatsApp: false,
           }
         )
-      ).rejects.toThrow(Error);
+      ).rejects.toMatchObject({ cause: apiError });
       expect(commit.mock.calls).toEqual([
         [types.default.SET_CONTACT_CONVERSATIONS_UI_FLAG, { isCreating: true }],
         [

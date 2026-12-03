@@ -57,6 +57,28 @@ const requester = {
   email: 'test@example.com',
   phone_number: '+5511999999999',
 };
+const replyInboxLookup = { serviceDeskReply: true };
+const emailInboxes = [
+  {
+    id: 31,
+    name: 'Agent email',
+    channelType: 'Channel::Email',
+    serviceDeskReplyChannel: 'email',
+  },
+  {
+    id: 32,
+    name: 'Support email',
+    channelType: 'Channel::Email',
+    serviceDeskReplyChannel: 'email',
+  },
+];
+const whatsappInbox = {
+  id: 33,
+  name: 'Support WhatsApp',
+  channelType: 'Channel::Api',
+  jrcBrokerBound: true,
+  serviceDeskReplyChannel: 'whatsapp',
+};
 const render = (contact = requester) =>
   shallowMount(TicketCockpit, {
     props: {
@@ -85,14 +107,8 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.read.mockResolvedValue({ conversations: [link] });
   mocks.lookup.mockResolvedValue([
-    { id: 31, name: 'Agent email', channelType: 'Channel::Email' },
-    { id: 32, name: 'Support email', channelType: 'Channel::Email' },
-    {
-      id: 33,
-      name: 'Support WhatsApp',
-      channelType: 'Channel::Api',
-      jrcBrokerBound: true,
-    },
+    ...emailInboxes,
+    whatsappInbox,
     { id: 34, channelType: 'Channel::WebWidget' },
   ]);
   mocks.dispatch.mockResolvedValue({ id: 17, account_id: 1 });
@@ -147,7 +163,10 @@ it('refreshes the ticket files when an attachment changes on an authorized conve
 it('sends email from the same ticket and refreshes the timeline after the reply', async () => {
   const wrapper = render();
   await flushPromises();
-  expect(mocks.lookup).toHaveBeenCalledExactlyOnceWith(requester.id);
+  expect(mocks.lookup).toHaveBeenCalledExactlyOnceWith(
+    requester.id,
+    replyInboxLookup
+  );
   expect(wrapper.find('[contenteditable], [role="dialog"]').exists()).toBe(
     false
   );
@@ -204,20 +223,16 @@ it('offers both channels and sends through the selected WhatsApp inbox', async (
 
 it('lets the operator choose an authorized sender separately for WhatsApp and email', async () => {
   mocks.lookup.mockResolvedValueOnce([
-    { id: 31, name: 'Agent email', channelType: 'Channel::Email' },
-    { id: 32, name: 'Support email', channelType: 'Channel::Email' },
-    {
-      id: 33,
-      name: 'Support WhatsApp',
-      channelType: 'Channel::Api',
-      jrcBrokerBound: true,
-    },
+    ...emailInboxes,
+    whatsappInbox,
     {
       id: 35,
       name: 'Agent WhatsApp',
       channelType: 'Channel::Api',
       jrcBrokerBound: true,
+      serviceDeskReplyChannel: 'whatsapp',
     },
+    { id: 37, name: 'Disconnected WhatsApp', channelType: 'Channel::Api' },
     { id: 36, name: 'Portal', channelType: 'Channel::WebWidget' },
   ]);
   const wrapper = render();
@@ -265,6 +280,27 @@ it('lets the operator choose an authorized sender separately for WhatsApp and em
   wrapper.unmount();
 });
 
+it('explains the server refusal and keeps the WhatsApp draft', async () => {
+  const wrapper = render();
+  await flushPromises();
+  await wrapper.get('select').setValue('whatsapp');
+  await wrapper.get('textarea').setValue('Draft to preserve');
+  mocks.dispatch.mockRejectedValueOnce(
+    new Error('Request failed', {
+      cause: {
+        response: { status: 422, data: { code: 'reply_channel_unavailable' } },
+      },
+    })
+  );
+  await wrapper.get('form').trigger('submit');
+  await flushPromises();
+
+  expect(wrapper.get('[role="alert"]').text()).toBe('Channel unavailable');
+  expect(wrapper.get('textarea').element.value).toBe('Draft to preserve');
+  expect(mocks.push).not.toHaveBeenCalled();
+  wrapper.unmount();
+});
+
 it('adds the requester phone inline and keeps the WhatsApp draft until explicitly sent', async () => {
   const wrapper = render({ ...requester, phone_number: '' });
   mocks.updateContact.mockResolvedValueOnce({ data: { payload: requester } });
@@ -288,7 +324,10 @@ it('adds the requester phone inline and keeps the WhatsApp draft until explicitl
     phone_number_if_missing: requester.phone_number,
   });
   expect(wrapper.emitted('requesterUpdated')).toHaveLength(1);
-  expect(mocks.lookup.mock.calls).toEqual([[requester.id], [requester.id]]);
+  expect(mocks.lookup.mock.calls).toEqual([
+    [requester.id, replyInboxLookup],
+    [requester.id, replyInboxLookup],
+  ]);
   expect(wrapper.find('input[type="tel"]').exists()).toBe(false);
   expect(wrapper.get('textarea').element.value).toBe('WhatsApp reply');
   expect(wrapper.get('select').element.value).toBe('whatsapp');
