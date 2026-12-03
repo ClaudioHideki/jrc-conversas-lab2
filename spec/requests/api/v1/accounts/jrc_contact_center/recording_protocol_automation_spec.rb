@@ -20,10 +20,10 @@ RSpec.describe 'Native recording protocol from a completed Service Desk automati
   let(:typed_mode) { 'automatic' }
   let(:typed_version) do
     publish_typed_schema_definition('actions' => [{ 'kind' => 'service_desk', 'parameters' => {
-      'unit_id' => sd_unit.id.to_s, 'service_id' => nil,
-      'attributes' => { 'title' => 'SYNTHETIC automated protocol', 'description' => 'SYNTHETIC private protocol description',
-                        'status_id' => sd_status.id.to_s, 'priority_id' => sd_priority.id.to_s }
-    } }])
+                                      'unit_id' => sd_unit.id.to_s, 'service_id' => nil,
+                                      'attributes' => { 'title' => 'SYNTHETIC automated protocol', 'description' => 'SYNTHETIC private protocol description',
+                                                        'status_id' => sd_status.id.to_s, 'priority_id' => sd_priority.id.to_s }
+                                    } }])
   end
   let(:typed_origin) do
     call = new_origin_source_call
@@ -62,8 +62,8 @@ RSpec.describe 'Native recording protocol from a completed Service Desk automati
     expect(result).to have_attributes(outcome: 'succeeded', result_code: 'completed')
     call = JrcContactCenter::Qualification.find(typed_origin.source_qualification_id).call_session
     record = TelephonyCallRecord.create!(account: account, provider: Pabx::Settings::PROVIDER, external_tenant: '8', extension: '1410',
-                                          external_unique_id: call.external_session_id, synced_at: Time.current,
-                                          started_at: call.started_at, direction: 'inbound', status: 'answered', has_recording: true)
+                                         external_unique_id: call.external_session_id, synced_at: Time.current,
+                                         started_at: call.started_at, direction: 'inbound', status: 'answered', has_recording: true)
     context = { account: account, account_user: operator, user: operator.user }
     calls = JrcContactCenter::AccessScope.new(user_context: context).call_sessions
     tickets = JrcServiceDesk::TicketQuery.new(user_context: context,

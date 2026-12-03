@@ -611,7 +611,7 @@ RSpec.describe 'Control Desk recordings through both native scoped domains', :pa
       get "#{path}/quality_report", headers: headers, params: { customer_company_id: client_company.id.to_s }
       expect(response.parsed_body.fetch('quality_summary')).to include('universe' => 1, 'analyzed' => 0)
       get "/api/v1/accounts/#{account.id}/jrc_contact_center/reports/recordings/export", headers: headers,
-          params: { customer_company_id: client_company.id.to_s }
+                                                                                         params: { customer_company_id: client_company.id.to_s }
       expect(response).to have_http_status(:ok)
       expect(CSV.parse(response.body).drop(1).map(&:first)).to eq([record.id.to_s])
       expect(response.headers.fetch('X-Content-SHA256')).to eq(Digest::SHA256.hexdigest(response.body))

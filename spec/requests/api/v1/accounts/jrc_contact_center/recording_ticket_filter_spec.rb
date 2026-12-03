@@ -124,11 +124,12 @@ RSpec.describe 'Native linked Service Desk protocol recording criterion', :pabx,
     expect(JrcContactCenter::Command.where(account: account)).to be_empty
   end
 
+  filter_endpoints = %w[recordings recordings/quality_report].freeze
   [false, [], { 'id' => '1' }, '9223372036854775808'].each do |value|
     it "rejects malformed protocol #{value.inspect} without broadening the list or quality cohort" do
-      %w[recordings recordings/quality_report].each do |endpoint|
+      filter_endpoints.each do |endpoint|
         get "/api/v1/accounts/#{account.id}/jrc_contact_center/#{endpoint}", headers: headers,
-            params: { ticket_protocol: value }, as: :json
+                                                                             params: { ticket_protocol: value }, as: :json
         expect(response).to have_http_status(:unprocessable_entity)
         expect(response.parsed_body.fetch('error')).to eq('invalid_recording_filter')
       end
