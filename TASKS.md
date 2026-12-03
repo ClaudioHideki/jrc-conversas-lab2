@@ -1436,3 +1436,6 @@ Protocolo aprovado: numero do chamado Service Desk vinculado. Preparada consulta
 
 
 - [ ] **CC-NATIVE-NEW-SPEC-STYLE-QA-20261203:** Revisao previa dos incrementos detectou expectativas novas acima do limite7 do RuboCop. Agrupadas as mesmas comparacoes de ausencia/privacidade, UUID criado/legado e recibos concorrentes em tuplas exatas; nenhuma condicao, caso ou regra removida. Checks leves57/23 aprovados; lint Ruby oficial e testes nativos aguardam proxima CI. Ver native_new_spec_expectation_style_QA_20261203.json.
+
+
+- [ ] **CC-ATTENDANT-UNKNOWN-SCOPE-QA-20261203:** A preparacao do caso sem atendente respeita AccessScope: retirar os vinculos de agente torna a chamada inacessivel no escopo pessoal. O teste primeiro exige lista vazia; apenas depois concede supervisao explicitamente ao perfil sintetico e exige ausencia real de atendente. Sem alteracao nas permissoes do produto, ampliacao implicita do escopo ou casos removidos. Check57 aprovado; execucao nativa pendente.

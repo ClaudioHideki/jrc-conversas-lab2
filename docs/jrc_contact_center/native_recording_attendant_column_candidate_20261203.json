@@ -31,5 +31,6 @@
   "same_native_case_counts_and_all_308_Chrome_cases_retained": true,
   "native_execution_pending_next_CI": true,
   "no_heavy_Windows_tests": true,
-  "whole_figure_or_Part1_accepted": false
+  "whole_figure_or_Part1_accepted": false,
+  "preflight_scope_correction": "The native personal scope requires an actual agent CallLeg,not merely queue membership. The missing-attendant scenario therefore first proves the personal list is empty,then explicitly grants supervise only to its synthetic fixture role and proves an authorized unassigned call has null attendant. Production permissions and AccessScope are unchanged."
 }

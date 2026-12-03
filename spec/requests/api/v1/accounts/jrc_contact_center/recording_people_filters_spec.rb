@@ -28,10 +28,6 @@ RSpec.describe 'Native recording last-attendant and current queue-team filters',
     expect(response.parsed_body.fetch('items')).to eq([])
     get path, headers: headers
     expect(response.parsed_body.fetch('items').sole.fetch('attendant')).to eq('id' => member.id.to_s, 'name' => actor.name)
-    source_call.legs.find_each { |leg| leg.update!(account_user: nil) }
-    get path, headers: headers
-    absent = response.parsed_body.fetch('items').sole.fetch('attendant')
-    expect([absent, response.body.include?(other.name), response.body.include?(actor.email)]).to eq([nil, false, false])
   end
 
   it 'selects the last identified attendant rather than any participant and ignores a later unidentified leg' do
@@ -50,7 +46,7 @@ RSpec.describe 'Native recording last-attendant and current queue-team filters',
     expect(response.parsed_body.fetch('items').pluck('id')).to eq([other_member.id.to_s])
   end
 
-  it 'uses the same deterministic last-recorded ID tie break as the native call detail' do
+  it 'uses the native last-ID tie break and keeps unidentified calls out of personal scope' do
     JrcContactCenter::CallLeg.create!(account: account, call_session: source_call, account_user: other_member, queue: queue,
                                       direction: 'inbound', status: 'ended', started_at: source_call.started_at)
     get path, headers: headers, params: { attendant_id: member.id }
@@ -60,6 +56,13 @@ RSpec.describe 'Native recording last-attendant and current queue-team filters',
     expect(response.parsed_body.fetch('items').sole.fetch('attendant')).to eq('id' => other_member.id.to_s, 'name' => other.name)
     get "/api/v1/accounts/#{account.id}/jrc_contact_center/call_sessions/#{source_call.id}", headers: headers
     expect(response.parsed_body.fetch('item').fetch('attendant').fetch('id')).to eq(other_member.id)
+    source_call.legs.find_each { |leg| leg.update!(account_user: nil) }
+    get path, headers: headers
+    expect(response.parsed_body.fetch('items')).to be_empty
+    role.update!(permissions: role.permissions + ['jrc_contact_center_supervise'])
+    get path, headers: headers
+    expect(response.parsed_body.fetch('items').sole.fetch('attendant')).to be_nil
+    expect(response.body).not_to include(other.name, actor.email)
   end
 
   it 'does not disclose membership or return recordings for foreign or nonexistent opaque attendant IDs' do
