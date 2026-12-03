@@ -55,12 +55,16 @@ RSpec.describe 'Native linked Service Desk protocol recording criterion', :pabx,
     expect(response.parsed_body.fetch('items')).to eq([])
   end
 
-  it 'returns an empty cohort for an opaque nonexistent protocol without changing the criterion to all recordings' do
+  it 'returns an empty cohort for opaque foreign or nonexistent protocols without changing the criterion to all recordings' do
     ticket
-    get path, headers: headers, params: { ticket_protocol: '9223372036854775807' }
-    expect(response).to have_http_status(:ok)
-    expect(response.parsed_body.fetch('items')).to eq([])
-    expect(response.parsed_body.fetch('meta').fetch('total')).to eq(0)
+    foreign = create(:jrc_sd_ticket, unit: sd_foreign_unit, title: 'SYNTHETIC foreign protocol')
+    [foreign.id.to_s, '9223372036854775807'].each do |number|
+      get path, headers: headers, params: { ticket_protocol: number }
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body.fetch('items')).to eq([])
+      expect(response.parsed_body.fetch('meta').fetch('total')).to eq(0)
+      expect(response.body).not_to include(foreign.title)
+    end
   end
 
   it 'revalidates current Service Desk read permission and hides the filter without granting destination access' do
