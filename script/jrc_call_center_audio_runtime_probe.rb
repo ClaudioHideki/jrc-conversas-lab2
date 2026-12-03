@@ -47,7 +47,7 @@ module ControlDeskAudioRuntimeProbe
     streams = metadata.fetch('streams')
     valid = metadata.dig('format', 'format_name') == 'wav' && streams.length == 1 &&
             streams.first.slice('codec_name', 'codec_type', 'sample_rate', 'channels') ==
-              { 'codec_name' => 'pcm_s16le', 'codec_type' => 'audio', 'sample_rate' => '8000', 'channels' => 1 }
+            { 'codec_name' => 'pcm_s16le', 'codec_type' => 'audio', 'sample_rate' => '8000', 'channels' => 1 }
     raise 'Actual source metadata differs from the owned WAV' unless valid
     raise 'Actual owned WAV duration required' unless Float(metadata.fetch('format').fetch('duration')).between?(0.99, 1.01)
 

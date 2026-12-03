@@ -11,10 +11,7 @@ module SyntheticRecordedCallQualityReadState
     value = account.settings[KEY]
     return 'available' if value.nil?
 
-    valid = value.is_a?(Hash) && value.keys.sort == %w[mode recording_id source_sha] &&
-            value['source_sha'] == marker.fetch('source_sha') && %w[absent unavailable].include?(value['mode']) &&
-            marker.fetch('record_ids').include?(value['recording_id'])
-    raise 'Exact owned quality read state required' unless valid
+    raise 'Exact owned quality read state required' unless valid_state?(value, marker)
 
     value['recording_id'] == record.id ? value.fetch('mode') : 'available'
   end
@@ -32,6 +29,12 @@ module SyntheticRecordedCallQualityReadState
       review_count: JrcContactCenter::QualityReviewRevision.where(account: account, recording: record).count }
   end
 
+  def self.valid_state?(value, marker)
+    value.is_a?(Hash) && value.keys.sort == %w[mode recording_id source_sha] &&
+      value['source_sha'] == marker.fetch('source_sha') && %w[absent unavailable].include?(value['mode']) &&
+      marker.fetch('record_ids').include?(value['recording_id'])
+  end
+
   def self.settings_for(account, record, marker, mode)
     read(account, record, marker)
     current = account.settings[KEY]
@@ -41,5 +44,5 @@ module SyntheticRecordedCallQualityReadState
     value = { 'source_sha' => marker.fetch('source_sha'), 'recording_id' => record.id, 'mode' => mode }
     account.settings.merge(KEY => value)
   end
-  private_class_method :settings_for
+  private_class_method :valid_state?, :settings_for
 end
