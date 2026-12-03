@@ -489,15 +489,16 @@ onMounted(() => dialog.value.open());
         :aria-labelledby="identity('tab', 'actions')"
         class="space-y-4"
       >
-        <RecordingActionTimeline
+        <RecordingManualTasks
           v-if="capabilities.recordings_listen"
-          :key="`timeline-${accountId}-${item.id}`"
+          :key="`${accountId}-${item.id}`"
           :account-id="accountId"
           :recording-id="item.id"
           :call-session-id="item.call_session_id"
           :call-id="item.unique_id"
           :authority-key="JSON.stringify([accountId, item.id, capabilities])"
-          :revision="qualityReadRevision + manualTasksRevision"
+          :revision="manualTasksRevision"
+          @create="createManualTask"
         />
         <RecordingTicketAction
           v-if="capabilities.recordings_listen && capabilities.operate"
@@ -517,16 +518,15 @@ onMounted(() => dialog.value.open());
           :call-id="item.unique_id"
           :authority-key="JSON.stringify([accountId, item.id, capabilities])"
         />
-        <RecordingManualTasks
+        <RecordingActionTimeline
           v-if="capabilities.recordings_listen"
-          :key="`${accountId}-${item.id}`"
+          :key="`timeline-${accountId}-${item.id}`"
           :account-id="accountId"
           :recording-id="item.id"
           :call-session-id="item.call_session_id"
           :call-id="item.unique_id"
           :authority-key="JSON.stringify([accountId, item.id, capabilities])"
-          :revision="manualTasksRevision"
-          @create="createManualTask"
+          :revision="qualityReadRevision + manualTasksRevision"
         />
         <QualityReviewHistory
           v-if="showQualityHistory && capabilities.recordings_listen"

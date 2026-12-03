@@ -345,5 +345,12 @@ class CompletionWorkflowTest(unittest.TestCase):
                 validate_completion_gates(self.workflow().replace(token, 'True'))
 
 
+    def test_requires_the_real_persisted_action_plan_before_the_native_history_in_all_modes(self):
+        for token in ["layout = row['actionPlanLayout']",
+                      "layout['plan_before_history'] is layout['plan_above_history'] is True and layout['native_task_count'] == 1"]:
+            with self.subTest(token=token), self.assertRaises(ValueError):
+                validate_completion_gates(self.workflow().replace(token, 'True'))
+
+
 if __name__ == '__main__':
     unittest.main()

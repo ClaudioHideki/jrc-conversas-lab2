@@ -210,6 +210,15 @@ describe('authorized native recording details popup', () => {
       callId: item.unique_id,
       revision: 0,
     });
+    const timeline = wrapper.getComponent({ name: 'RecordingActionTimeline' });
+    for (const name of ['RecordingManualTasks', 'RecordingLinkedTickets']) {
+      expect(
+        wrapper
+          .getComponent({ name })
+          .element.compareDocumentPosition(timeline.element) &
+          Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy();
+    }
     await wrapper.setProps({
       capabilities: { recordings_listen: false, audit: true },
     });

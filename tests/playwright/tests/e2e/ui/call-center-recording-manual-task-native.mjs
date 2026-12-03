@@ -332,6 +332,32 @@ export async function verifyNativeManualRecordingTask(parent, info, target) {
     expect(afterState.due_on).toBe(currentState.due_on);
     expect(afterState.task_id).toBe(currentState.task_id);
     expect((await read(taskPath)).items).toEqual(persisted.items);
+    const actionPlanLayout = await page
+      .locator('[data-recording-manual-tasks]')
+      .evaluate(plan => {
+        const history = plan.parentElement.querySelector(
+          '[data-recording-action-timeline]'
+        );
+        return {
+          plan_before_history:
+            !!history &&
+            !!(
+              plan.compareDocumentPosition(history) &
+              Node.DOCUMENT_POSITION_FOLLOWING
+            ),
+          plan_above_history:
+            !!history &&
+            plan.getBoundingClientRect().top < history.getBoundingClientRect().top,
+          native_task_count: plan.querySelectorAll(
+            '[data-recording-manual-task-row]'
+          ).length,
+        };
+      });
+    expect(actionPlanLayout).toEqual({
+      plan_before_history: true,
+      plan_above_history: true,
+      native_task_count: 1,
+    });
     await capture('review-concluded-pending-task-preserved-after-reload');
     const link = page.locator('[data-open-recording-manual-task]');
     const nativeTaskView = await openLoadedNativeTask(page, {
@@ -381,6 +407,7 @@ export async function verifyNativeManualRecordingTask(parent, info, target) {
           },
           currentState,
           sourceUpdatedState: afterState,
+          actionPlanLayout,
           nativeTaskView,
           review_revision_before: beforeReview.revision,
           review_revision_after: beforeReview.revision + 1,

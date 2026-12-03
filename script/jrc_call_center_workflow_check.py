@@ -280,6 +280,8 @@ def validate_completion_gates(text):
                           "len(team_layouts) == 4",
                           "960 <= geometry['width'] <= 1024 and geometry['tab_rows'] == 1",
                           "row['explicit_cancel_preserved_native_team'] is row['no_automatic_participation_granted'] is True"])
+    require_tokens(text, ["layout = row['actionPlanLayout']",
+                          "layout['plan_before_history'] is layout['plan_above_history'] is True and layout['native_task_count'] == 1"])
     require_command(workflow_step(text, 'recording_protocol_preflight'), ['bundle', 'exec', 'rspec',
                             'spec/requests/api/v1/accounts/jrc_contact_center/recording_ticket_filter_spec.rb',
                             '--format', 'progress', '--format', 'json', '--out', '/tmp/call-center-recording-protocol-preflight.json'])

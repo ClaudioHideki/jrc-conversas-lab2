@@ -1,0 +1,41 @@
+{
+  "parent_sha": "414012020f478d2ed4fad601fd520a479a76680b",
+  "active_CI_preserved": 47197314163,
+  "active_CI_source": "ca3601fba31252c3fd5a6325e80a4b9f935f1f24",
+  "status": "Implemented separately; next native Vue and four-mode Chrome validation required",
+  "word_figure": 22,
+  "literal_criteria": [
+    "D2-P0415-C01",
+    "D2-P0416-C01"
+  ],
+  "word_reference_sha256": "c086ad15201f32e84d0226c78690700dbb8d1c0274fa451f730865be90b8695d",
+  "observed_source": {
+    "sha": "bff919a8a21796aa54bb08a9bd72bae56b500bfd",
+    "run": 47176041391,
+    "artifact": 15770446470,
+    "artifact_sha256": "db1cb0880e83b201de39f11ef0d33238f87caf46a0d36a3749c4e4c3c9d754bb",
+    "screenshot": "home/runner/work/jrc-conversas-lab2/jrc-conversas-lab2/.codex/call-center-native-e2e/desktop-light-quality-native-notification-timeline.png",
+    "problem": "The native seven-source paginated history precedes the operational task plan and linked tickets, placing actionable records far below the fold.",
+    "screenshot_sha256": "a7a211e4340d9135879e988a686dcc39a6a5c1410943639d8cf05185efa822a4"
+  },
+  "minimal_change": "Move the same scoped RecordingManualTasks, RecordingTicketAction and RecordingLinkedTickets components before the same RecordingActionTimeline. No API, props, receipts, pagination, authority, task status or human-review mutation changes.",
+  "prepared_evidence": [
+    "Extend the existing Vue scope/denial case to require manual tasks and linked tickets before history.",
+    "Extend the existing real native task editor/reload/review-isolation Chrome flow with actual DOM and vertical order after reload and the same one persisted native task.",
+    "Require the new exact-SHA layout receipt in all four modes without removing any current assertion, screenshot or case."
+  ],
+  "all_308_Chrome_cases_retained": true,
+  "formal_554_requirement_statuses_preserved": true,
+  "backend_or_permission_changes": false,
+  "whole_figure_or_Part1_accepted": false,
+  "light_checks": {
+    "workflow_checker": 47,
+    "Chrome_counter_guards": 23,
+    "Vue_SFC_script_template": true,
+    "Node_syntax": true,
+    "YAML_run_blocks": 117,
+    "embedded_Python_AST": 85,
+    "all_shell_and_existing_gate_source_unchanged": true,
+    "native_Vue_Rails_Chrome_not_run_locally": true
+  }
+}
