@@ -1197,7 +1197,7 @@ onBeforeUnmount(() => {
         key !== 'permissions' &&
         (resource !== 'teams' || teamEditorTab === 'general')
       "
-      :width="canEditRoles ? '5xl' : '2xl'"
+      :width="canEditRoles || (resource === 'teams' && editing) ? '5xl' : '2xl'"
       @confirm="save"
       @close="
         configurationRevision.capture(null);
@@ -1219,7 +1219,7 @@ onBeforeUnmount(() => {
           v-if="resource === 'teams' && editing"
           role="tablist"
           :aria-label="configurationTitle"
-          class="grid min-w-0 grid-cols-2 gap-2 sm:col-span-2 sm:grid-cols-3"
+          class="grid min-w-0 grid-cols-2 gap-2 sm:col-span-2 sm:grid-cols-3 lg:grid-cols-6"
           data-team-configuration-tabs
         >
           <button

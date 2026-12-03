@@ -1813,6 +1813,41 @@ test('native team popup and member editor persist without granting queue partici
     .click();
   await expect(dialog).not.toBeVisible();
   await page.locator('[data-edit]').click();
+  const teamTabs = dialog.locator(
+    '[data-team-configuration-tabs] [role="tab"]'
+  );
+  await expect(teamTabs).toHaveCount(6);
+  await expectContainedDialog(page);
+  const popupLayout = await dialog.evaluate(element => {
+    const box = element.getBoundingClientRect();
+    return {
+      viewport_width: window.innerWidth,
+      width: box.width,
+      left: box.left,
+      right: box.right,
+      horizontal_overflow: element.scrollWidth > element.clientWidth,
+      tab_rows: new Set(
+        Array.from(element.querySelectorAll('[data-team-tab]'), button =>
+          Math.round(button.getBoundingClientRect().top)
+        )
+      ).size,
+      actual_dark_theme: document.documentElement.classList.contains('dark'),
+    };
+  });
+  expect(popupLayout.left).toBeGreaterThanOrEqual(0);
+  expect(popupLayout.right).toBeLessThanOrEqual(popupLayout.viewport_width);
+  expect(popupLayout.horizontal_overflow).toBe(false);
+  expect(popupLayout.actual_dark_theme).toBe(
+    info.project.name.endsWith('dark')
+  );
+  if (info.project.name.startsWith('desktop')) {
+    expect(popupLayout.width).toBeGreaterThanOrEqual(960);
+    expect(popupLayout.width).toBeLessThanOrEqual(1024);
+    expect(popupLayout.tab_rows).toBe(1);
+  } else {
+    expect(popupLayout.viewport_width).toBe(390);
+    expect(popupLayout.width).toBeLessThanOrEqual(390);
+  }
   const before = await page.request.get(
     `${api}/queue_memberships?page=1&per_page=100`,
     { headers: session.administrator }
@@ -1859,6 +1894,22 @@ test('native team popup and member editor persist without granting queue partici
     { headers: session.administrator }
   );
   expect((await after.json()).meta.total).toBe(count);
+  fs.writeFileSync(
+    `.codex/call-center-native-e2e/${info.project.name}-team-popup-word-layout.json`,
+    JSON.stringify({
+      sha: process.env.GITHUB_SHA,
+      project: info.project.name,
+      synthetic: true,
+      account_id: String(session.account_id),
+      popup_layout: popupLayout,
+      member_persistence_and_reload_verified: true,
+      general_persistence_and_reload_verified: true,
+      explicit_cancel_preserved_native_team: true,
+      queue_membership_count_preserved: count,
+      no_automatic_participation_granted: true,
+      whole_figure_accepted: false,
+    })
+  );
 });
 
 test('queue membership popup distinguishes supervision from participation and persists deactivation', async ({

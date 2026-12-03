@@ -1040,6 +1040,10 @@ describe('administrative workflow', () => {
     await wrapper.get('[data-edit]').trigger('click');
     await flushPromises();
     expect(wrapper.findAll('[data-team-tab]')).toHaveLength(6);
+    expect(wrapper.get('[data-dialog]').attributes('width')).toBe('5xl');
+    expect(wrapper.get('[data-team-configuration-tabs]').classes()).toContain(
+      'lg:grid-cols-6'
+    );
     await wrapper.get('[name="name"]').setValue('SYNTHETIC unsaved team');
     await wrapper.get('[data-team-tab="members"]').trigger('click');
     await wrapper.get('[data-team-member="8"]').setValue(true);
