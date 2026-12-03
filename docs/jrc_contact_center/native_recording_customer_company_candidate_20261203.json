@@ -44,5 +44,33 @@
     "artifact": 15746715285,
     "artifact_sha256": "f2a148a3bb82db22eef0b02d8363207702d0eebfef3a6bfdf95ca4bc9b62de10",
     "full_acceptance_pending": true
+  },
+  "native_fixture_followup": {
+    "run": 47146095992,
+    "source": "a34eeadebcd5de4b0f53dcd2286aa7ab3d63a034",
+    "artifact": 15746899500,
+    "artifact_sha256": "634d21d228c62d61ec89e70f9c9af2c80bc456b5480c8ca6d2f51322243e2c9f",
+    "directed_Vue": {
+      "total": 535,
+      "passed": 535,
+      "failed": 0,
+      "pending": 0
+    },
+    "native_protocol": {
+      "examples": 12,
+      "failures": 0,
+      "pending": 0,
+      "outside_errors": 0
+    },
+    "native_recordings": {
+      "examples": 66,
+      "passed": 65,
+      "failures": 1,
+      "pending": 0,
+      "outside_errors": 0
+    },
+    "failure": "NameError for a missing local client_company binding in the new personal-call visibility test",
+    "correction": "Initialize the same native company from the explicitly linked source contact before removing the synthetic attendant; no production behavior or assertions changed",
+    "native_acceptance_pending": true
   }
 }

@@ -638,6 +638,7 @@ RSpec.describe 'Control Desk recordings through both native scoped domains', :pa
     end
 
     it 'preserves personal call visibility when the client company is visible' do
+      client_company = source_call.contact.master_company
       source_call.legs.sole.update!(account_user_id: nil)
       get path, headers: headers, params: { customer_company_id: client_company.id.to_s }
       expect(response).to have_http_status(:ok)
