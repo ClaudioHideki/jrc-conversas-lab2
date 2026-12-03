@@ -212,7 +212,7 @@ export async function verifyNativeCustomerRecords(page, info, target, ticket) {
   await page.locator('[data-recording-actions-open]').click();
   await expect(
     page.locator('[data-recording-linked-tickets]').getByRole('link', {
-      name: ticket.title,
+      name: `#${ticket.id} — ${ticket.title}`,
       exact: true,
     })
   ).toBeVisible();

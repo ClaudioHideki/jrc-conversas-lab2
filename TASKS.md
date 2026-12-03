@@ -1385,3 +1385,6 @@ CI 47065935001: uma infracao nova no teste CRM (for...of proibido); mesma verifi
 
 
 Contexto do cliente: estados comerciais usam catalogo nativo sem reescrever status; preparado link real para negocio CRM, recarga e retorno a gravacao/chamado. Guardas nativas preservadas com store explicito apenas na fixture. Sete novas regressoes Vue, oito capturas por modo e checks de permissao/privacidade preparados; aceite nativo pendente. Relatorio: docs/jrc_contact_center/native_customer_crm_destination_candidate_20261203.json.
+
+
+CI 47071569431: Rails, Vue, migrations, lint, assets e bootstrap passaram; Chrome falhou ao retornar do CRM porque a nova expectativa exigia somente o titulo do chamado. O componente nativo inclui #ID — titulo. Corrigida apenas a expectativa exata, preservando numero, titulo, permissao e demais assercoes. Sem aceite Chrome antecipado. Ver native_customer_link_label_QA_20261203.json.
