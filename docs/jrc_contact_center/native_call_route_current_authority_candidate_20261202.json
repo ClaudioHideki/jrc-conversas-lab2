@@ -17,10 +17,10 @@
     "Presence-only changes preserve the same workspace."
   ],
   "expected_counts": {
-    "CallExperiencePage": 8,
+    "CallExperiencePage_original_preserved": 3,
     "AfterCallPage": 15,
-    "early_focused_total": 23,
-    "broad_Vue": 2736,
+    "early_focused_total": 15,
+    "broad_Vue": 2731,
     "broad_Vue_files": 210,
     "Chrome_unchanged": 304
   },
@@ -28,9 +28,19 @@
     "workflow_blocks_compiled": 81,
     "workflow_regression_tests": 27,
     "selected_formatter_parsing": true,
-    "git_diff_check": true
+    "git_diff_check": true,
+    "original_files_restored_from_preserved_parent": "d1537ce69abe006b53f332f9c1ae50d77625e18d"
   },
   "native_and_Chrome_acceptance": false,
   "formal_figure_statuses_unchanged": true,
-  "no_shared_CallWorkspace_engine_change": true
+  "no_shared_CallWorkspace_engine_change": true,
+  "review_outcome": "Additional local guard withdrawn before push: production parent ContactCenterLayout already synchronously clears context and unmounts the RouterView after current account/user/member authority changes. No production leak confirmed. Preserve existing implementation and avoid a redundant second lifecycle.",
+  "preserved_local_checkpoint": "9c5c9483d36696147d333bd157984f31d8d38371",
+  "authoritative_parent": {
+    "path": "app/javascript/dashboard/routes/dashboard/jrcContactCenter/ContactCenterLayout.vue",
+    "behaviour": "watch(accessIdentity, ..., flush: sync); context=null before native refresh; RouterView only mounted under v-if=context.",
+    "tests": "ContactCenterLayout.spec.js: same-account actor refresh, membership/permission/coverage changes, late results and logout; existing 21 cases.",
+    "new_guard_not_in_final_candidate": true
+  },
+  "no_production_behaviour_change_from_this_review": true
 }

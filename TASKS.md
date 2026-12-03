@@ -1339,8 +1339,8 @@ A CI `46916014499` de `e6297f72` teve 73 relatorios RSpec positivos (sobrepostos
 - [ ] Homologar em Rails/Chrome no próximo SHA; não reutilizar a CI ativa de 1575e82a como aceite desta mudança. [Rastreabilidade](docs/jrc_contact_center/native_recording_attendant_candidate_20261202.json).
 
 
-### Control Desk — troca de autoridade na tela da chamada
+### Control Desk — reuso da invalidação de autoridade do layout pai
 
-- [x] Revalidar contexto em troca de perfil/usuário na mesma conta e limpar a composição anterior; ignorar respostas antigas e remover dados no logout.
-- [x] Preservar APIs nativas, escopo, ausência de comandos PABX e a chamada real quando o serviço de contexto falhar; exibir aviso existente.
-- [ ] Executar os oito casos Vue e os fluxos nativos na próxima CI; o total amplo esperado passa a 2736/210 arquivos, sem retirar testes. [Diagnóstico e critérios](docs/jrc_contact_center/native_call_route_current_authority_candidate_20261202.json).
+- [x] Confirmar que ContactCenterLayout já desmonta a rota ao revalidar conta, usuário e membership; manter essa proteção e seus 21 casos.
+- [x] Preservar o checkpoint local 9c5c9483 e retirar sua proteção duplicada antes do push; não há vazamento confirmado na rota de produção.
+- [ ] Conferir o artefato completo da CI atual. [Revisão e correção do diagnóstico](docs/jrc_contact_center/native_call_route_current_authority_candidate_20261202.json).

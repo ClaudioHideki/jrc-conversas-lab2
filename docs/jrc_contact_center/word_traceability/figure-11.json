@@ -1338,6 +1338,6 @@
     "report": "docs/jrc_contact_center/native_call_route_current_authority_candidate_20261202.json",
     "component": "app/javascript/dashboard/routes/dashboard/jrcContactCenter/views/visual/CallExperiencePage.vue",
     "test": "app/javascript/dashboard/routes/dashboard/jrcContactCenter/views/visual/CallExperiencePage.spec.js",
-    "state": "Implementado localmente; aguarda próxima CI nativa e navegador; não altera o aceite do editor de permissões nem concessões reais."
+    "state": "Revisado: proteção já existente no layout pai; adição redundante retirada antes de envio. Mantidos 21 testes do layout, três originais da rota e estados formais da matriz."
   }
 }

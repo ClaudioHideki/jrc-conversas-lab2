@@ -223,17 +223,16 @@ jobs:
         env:
           NODE_OPTIONS: --max-old-space-size=2048
         run: |
-          pnpm exec vitest run app/javascript/dashboard/routes/dashboard/jrcContactCenter/views/AfterCallPage.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/views/visual/CallExperiencePage.spec.js --maxWorkers=1 --minWorkers=1 --no-file-parallelism --reporter=default --reporter=json --outputFile=/tmp/call-center-after-call-native-route-vitest.json
+          pnpm exec vitest run app/javascript/dashboard/routes/dashboard/jrcContactCenter/views/AfterCallPage.spec.js --maxWorkers=1 --minWorkers=1 --no-file-parallelism --reporter=default --reporter=json --outputFile=/tmp/call-center-after-call-native-route-vitest.json
           python3 -B - <<'PY'
           import json
           from pathlib import Path
           report = json.loads(Path('/tmp/call-center-after-call-native-route-vitest.json').read_text())
-          expected = {'AfterCallPage.spec.js': 15, 'CallExperiencePage.spec.js': 8}
-          assert report['numTotalTests'] == report['numPassedTests'] == sum(expected.values()) == 23
+          assert report['numTotalTests'] == report['numPassedTests'] == 15
           assert report['numFailedTests'] == report['numPendingTests'] == 0
-          assert len(report['testResults']) == len(expected) == 2
-          assert {Path(row['name']).name: len(row['assertionResults']) for row in report['testResults']} == expected
-          assert all(suite['status'] == 'passed' and all(row['status'] == 'passed' and not row.get('failureMessages') for row in suite['assertionResults']) for suite in report['testResults'])
+          assert len(report['testResults']) == 1 and report['testResults'][0]['status'] == 'passed'
+          assert len(report['testResults'][0]['assertionResults']) == 15
+          assert all(row['status'] == 'passed' and not row.get('failureMessages') for row in report['testResults'][0]['assertionResults'])
           PY
 
       - name: Exact old-input native parity of the batched lint transport
@@ -2456,16 +2455,13 @@ jobs:
           assert len(history_navigation) == 1 and len(history_navigation[0]['assertionResults']) == 9
           assert all(row['status'] == 'passed' for row in history_navigation[0]['assertionResults'])
           vue = json.loads(Path('/tmp/call-center-vitest.json').read_text())
-          assert vue['numPassedTests'] == vue['numTotalTests'] == 2736
+          assert vue['numPassedTests'] == vue['numTotalTests'] == 2731
           assert vue['numFailedTests'] == vue['numPendingTests'] == 0
           assert len(vue['testResults']) == 210 and all(row['status'] == 'passed' for row in vue['testResults'])
           after_call_vue = [row for row in vue['testResults'] if row['name'].replace('\\', '/').endswith('/jrcContactCenter/views/AfterCallPage.spec.js')]
           assert len(after_call_vue) == 1 and after_call_vue[0]['status'] == 'passed'
           assert len(after_call_vue[0]['assertionResults']) == 15
           assert all(row['status'] == 'passed' and not row.get('failureMessages') for row in after_call_vue[0]['assertionResults'])
-          call_lifecycle_vue = [row for row in vue['testResults'] if row['name'].replace('\\', '/').endswith('/jrcContactCenter/views/visual/CallExperiencePage.spec.js')]
-          assert len(call_lifecycle_vue) == 1 and call_lifecycle_vue[0]['status'] == 'passed'
-          assert len(call_lifecycle_vue[0]['assertionResults']) == 8
           selected_vue = [row for row in vue['testResults'] if row['name'].replace('\\', '/').endswith('/app/javascript/dashboard/routes/dashboard/inbox/usePendingEndingRun.spec.js')]
           assert len(selected_vue) == 1 and selected_vue[0]['status'] == 'passed'
           selected_cases = selected_vue[0]['assertionResults']
