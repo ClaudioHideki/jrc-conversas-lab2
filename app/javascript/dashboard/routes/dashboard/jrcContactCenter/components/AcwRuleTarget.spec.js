@@ -68,7 +68,7 @@ describe('native scoped ACW target lookup', () => {
     finish(response([{ id: '9', name: 'SYNTHETIC prior private attendant' }]));
     await flushPromises();
     expect(wrapper.text()).not.toContain('SYNTHETIC prior private attendant');
-    expect(wrapper.emitted('access-denied')).toHaveLength(1);
+    expect(wrapper.emitted('accessDenied')).toHaveLength(1);
     expect(wrapper.get('[role="alert"]').exists()).toBe(true);
     expect(API.recordingAttendants).toHaveBeenLastCalledWith(1, {
       queue_id: '3',

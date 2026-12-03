@@ -10,7 +10,7 @@ const props = defineProps({
   required: { type: Boolean, default: true },
   criteria: { type: Object, default: () => ({}) },
 });
-const emit = defineEmits(['update:modelValue', 'access-denied']);
+const emit = defineEmits(['update:modelValue', 'accessDenied']);
 const { t } = useI18n();
 const labels = computed(() => {
   const names = {
@@ -101,7 +101,7 @@ watch(
           props.scope === 'recording_attendant' &&
           [401, 403, 404].includes(failure?.response?.status)
         )
-          emit('access-denied');
+          emit('accessDenied');
       }
     } finally {
       if (generation === version) loading.value = false;
