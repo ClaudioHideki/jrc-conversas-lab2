@@ -377,6 +377,7 @@ describe('administrative workflow', () => {
     await wrapper.get('form').trigger('submit');
     await flushPromises();
     expect(wrapper.find('[data-dialog]').exists()).toBe(true);
+    expect(wrapper.get('[data-dialog]').attributes('width')).toBe('5xl');
     await wrapper.get('[data-dialog]').trigger('submit');
     await flushPromises();
     expect(wrapper.find('[data-dialog]').exists()).toBe(true);
@@ -388,6 +389,7 @@ describe('administrative workflow', () => {
     await flushPromises();
     await wrapper.get('[data-create]').trigger('click');
     await flushPromises();
+    expect(wrapper.get('[data-dialog]').attributes('width')).toBe('2xl');
     const inputs = wrapper.findAll('[data-dialog] input');
     await inputs[0].setValue('Synthetic unit');
     await inputs[1].setValue('SYNTHETIC');

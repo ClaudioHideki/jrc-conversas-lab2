@@ -457,9 +457,18 @@ describe('native Call Center role categories', () => {
       },
       global,
     });
+    await wrapper
+      .get('input[type="search"]')
+      .setValue('future_native_permission');
     expect(
       wrapper.get('[data-role-module="other"] th[scope="row"]').text()
     ).toBe('Permissions');
+    const matrixScroll = wrapper.get('[data-native-role-matrix-scroll]');
+    expect(matrixScroll.classes()).toEqual(
+      expect.arrayContaining(['max-h-96', 'overflow-auto'])
+    );
+    expect(matrixScroll.attributes('tabindex')).toBe('0');
+    expect(matrixScroll.attributes('role')).toBe('region');
     expect(wrapper.get('label[for="future_native_permission"]').text()).toBe(
       'future_native_permission'
     );
@@ -593,4 +602,96 @@ describe('native Call Center role categories', () => {
       }
     );
   });
+});
+
+it('searches the authorized native catalogue by normalized label, module and exact permission code without changing the draft', async () => {
+  const wrapper = mount(NativeRolePermissions, {
+    props: {
+      permissions: [
+        'jrc_contact_center_view',
+        'jrc_contact_center_operate',
+        'future_native_permission',
+      ],
+      modelValue: ['jrc_contact_center_view'],
+      permissionLabel: permission =>
+        permission === 'jrc_contact_center_view'
+          ? 'Visualização do atendimento'
+          : permission,
+    },
+    global,
+  });
+  const search = wrapper.get('input[type="search"]');
+  await search.setValue('VISUALIZACAO');
+  expect(
+    wrapper
+      .findAll('input[type="checkbox"]')
+      .map(input => input.attributes('value'))
+  ).toEqual(['jrc_contact_center_view']);
+  await search.setValue('visualizar');
+  expect(wrapper.findAll('input[type="checkbox"]')).toHaveLength(1);
+  await search.setValue('call center');
+  expect(wrapper.findAll('input[type="checkbox"]')).toHaveLength(2);
+  await search.setValue('FUTURE_NATIVE_PERMISSION');
+  expect(
+    wrapper
+      .findAll('input[type="checkbox"]')
+      .map(input => input.attributes('value'))
+  ).toEqual(['future_native_permission']);
+  expect(wrapper.emitted('update:modelValue')).toBeUndefined();
+});
+
+it('keeps selected rights outside the search in the real native reviewed save payload', async () => {
+  features.value = ['jrc_contact_center', 'jrc_service_desk'];
+  const wrapper = mountEditor();
+  await flushPromises();
+  await wrapper
+    .get('input[type="search"]')
+    .setValue('jrc_service_desk_tickets_view');
+  expect(wrapper.find('#jrc_contact_center_view').exists()).toBe(false);
+  await wrapper.get('#jrc_service_desk_tickets_view').setValue(true);
+  expect(store.dispatch).not.toHaveBeenCalled();
+  await wrapper.get('form').trigger('submit');
+  await flushPromises();
+  expect(store.dispatch).not.toHaveBeenCalled();
+  await wrapper.get('form').trigger('submit');
+  await flushPromises();
+  expect(store.dispatch).toHaveBeenCalledWith(
+    'customRole/updateCustomRole',
+    expect.objectContaining({
+      permissions: expect.arrayContaining([
+        'jrc_contact_center_view',
+        'jrc_service_desk_tickets_view',
+      ]),
+    })
+  );
+  expect(role.permissions).toEqual(['jrc_contact_center_view']);
+});
+
+it('announces empty search results, keeps the complete draft and prevents Enter from submitting the role', async () => {
+  const wrapper = mountEditor();
+  await flushPromises();
+  await wrapper
+    .get('textarea')
+    .setValue('SYNTHETIC draft retained across search');
+  const search = wrapper.get('input[type="search"]');
+  await search.setValue('SYNTHETIC no such native permission');
+  expect(
+    wrapper
+      .get('[data-role-category-panel="modules"] [data-role-search-empty]')
+      .attributes('role')
+  ).toBe('status');
+  const event = new KeyboardEvent('keydown', {
+    key: 'Enter',
+    bubbles: true,
+    cancelable: true,
+  });
+  search.element.dispatchEvent(event);
+  await flushPromises();
+  expect(event.defaultPrevented).toBe(true);
+  expect(store.dispatch).not.toHaveBeenCalled();
+  await search.setValue('');
+  expect(wrapper.get('#jrc_contact_center_view').element.checked).toBe(true);
+  expect(wrapper.get('textarea').element.value).toBe(
+    'SYNTHETIC draft retained across search'
+  );
 });

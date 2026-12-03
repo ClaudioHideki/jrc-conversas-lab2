@@ -1,6 +1,7 @@
 <script setup>
 import { computed, ref, useId } from 'vue';
 import { useI18n } from 'vue-i18n';
+import Input from 'dashboard/components-next/input/Input.vue';
 import {
   CONVERSATION_PERMISSIONS,
   CONTACT_PERMISSIONS,
@@ -23,6 +24,15 @@ const emit = defineEmits(['update:modelValue']);
 const { t } = useI18n();
 const id = useId();
 const selected = ref('modules');
+const permissionSearch = ref('');
+const normalizeSearch = value =>
+  value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+const searchTerm = computed(() =>
+  normalizeSearch(permissionSearch.value.trim())
+);
 const selectedPermissions = computed({
   get: () => props.modelValue,
   set: value => emit('update:modelValue', value),
@@ -89,6 +99,33 @@ const modules = computed(() => [
     permissions: APPROVAL_CUSTOM_ROLE_PERMISSIONS,
   },
 ]);
+const labelFor = permission => {
+  const label = props.permissionLabel(permission);
+  return label === `CUSTOM_ROLE.PERMISSIONS.${permission.toUpperCase()}`
+    ? permission
+    : label;
+};
+const actionLabels = computed(() => ({
+  view: t('JRC_CONTACT_CENTER_TEAMS.MATRIX.VIEW'),
+  create: t('JRC_CONTACT_CENTER_TEAMS.MATRIX.CREATE'),
+  edit: t('JRC_CONTACT_CENTER_TEAMS.MATRIX.EDIT'),
+  delete: t('JRC_CONTACT_CENTER_TEAMS.MATRIX.DELETE'),
+  export: t('JRC_CONTACT_CENTER_TEAMS.MATRIX.EXPORT'),
+  approve: t('JRC_CONTACT_CENTER_TEAMS.MATRIX.APPROVE'),
+  publish: t('JRC_CONTACT_CENTER_TEAMS.MATRIX.PUBLISH'),
+  manage: t('JRC_CONTACT_CENTER_TEAMS.MATRIX.MANAGE'),
+  other: t('JRC_CONTACT_CENTER_TEAMS.MATRIX.OTHER'),
+}));
+const matchesSearch = (permission, groupLabel) =>
+  !searchTerm.value ||
+  normalizeSearch(
+    [
+      groupLabel,
+      labelFor(permission),
+      permission,
+      actionLabels.value[nativeRoleAction(permission)],
+    ].join(' ')
+  ).includes(searchTerm.value);
 const moduleGroups = computed(() => {
   const permissions = props.permissions.filter(
     permission => !categoryByPermission.has(permission)
@@ -107,7 +144,14 @@ const moduleGroups = computed(() => {
         !modules.value.some(module => module.permissions.includes(permission))
     ),
   });
-  return groups.filter(group => group.permissions.length);
+  return groups
+    .map(group => ({
+      ...group,
+      permissions: group.permissions.filter(permission =>
+        matchesSearch(permission, group.label)
+      ),
+    }))
+    .filter(group => group.permissions.length);
 });
 const categories = computed(() =>
   [
@@ -128,7 +172,8 @@ const categories = computed(() =>
               ...category,
               permissions: props.permissions.filter(
                 permission =>
-                  categoryByPermission.get(permission) === category.key
+                  categoryByPermission.get(permission) === category.key &&
+                  matchesSearch(permission, category.label)
               ),
             },
           ].filter(group => group.permissions.length),
@@ -145,26 +190,10 @@ const matrixRows = computed(() =>
     })),
   }))
 );
-const actionLabels = computed(() => ({
-  view: t('JRC_CONTACT_CENTER_TEAMS.MATRIX.VIEW'),
-  create: t('JRC_CONTACT_CENTER_TEAMS.MATRIX.CREATE'),
-  edit: t('JRC_CONTACT_CENTER_TEAMS.MATRIX.EDIT'),
-  delete: t('JRC_CONTACT_CENTER_TEAMS.MATRIX.DELETE'),
-  export: t('JRC_CONTACT_CENTER_TEAMS.MATRIX.EXPORT'),
-  approve: t('JRC_CONTACT_CENTER_TEAMS.MATRIX.APPROVE'),
-  publish: t('JRC_CONTACT_CENTER_TEAMS.MATRIX.PUBLISH'),
-  manage: t('JRC_CONTACT_CENTER_TEAMS.MATRIX.MANAGE'),
-  other: t('JRC_CONTACT_CENTER_TEAMS.MATRIX.OTHER'),
-}));
+
 const preservedPermissions = computed(() =>
   props.modelValue.filter(permission => !props.permissions.includes(permission))
 );
-const labelFor = permission => {
-  const label = props.permissionLabel(permission);
-  return label === `CUSTOM_ROLE.PERMISSIONS.${permission.toUpperCase()}`
-    ? permission
-    : label;
-};
 const navigate = (event, index) => {
   const last = categories.value.length - 1;
   const next = {
@@ -211,6 +240,15 @@ const navigate = (event, index) => {
         {{ category.label }}
       </button>
     </div>
+    <Input
+      :id="`${id}-permission-search`"
+      v-model="permissionSearch"
+      type="search"
+      :label="t('JRC_CONTACT_CENTER_TEAMS.MATRIX.SEARCH')"
+      :placeholder="t('JRC_CONTACT_CENTER_TEAMS.MATRIX.SEARCH_PLACEHOLDER')"
+      maxlength="120"
+      @keydown.enter.prevent.stop
+    />
     <div
       v-for="category in categories"
       v-show="selected === category.key"
@@ -220,16 +258,18 @@ const navigate = (event, index) => {
       tabindex="0"
       :aria-labelledby="`${id}-${category.key}`"
       :data-role-category-panel="category.key"
-      class="grid max-h-96 min-w-0 gap-3 overflow-y-auto rounded-lg border border-n-weak p-3 focus-visible:ring-2 focus-visible:ring-n-blue-7"
+      class="grid min-w-0 gap-3 rounded-lg border border-n-weak p-3 focus-visible:ring-2 focus-visible:ring-n-blue-7"
+      :class="category.key === 'modules' ? '' : 'max-h-96 overflow-y-auto'"
     >
       <template v-if="category.key === 'modules' && matrixRows.length">
         <p class="text-sm text-n-slate-11">
           {{ t('JRC_CONTACT_CENTER_TEAMS.MATRIX.HELP') }}
         </p>
         <div
-          class="min-w-0 overflow-x-auto"
+          class="max-h-96 min-w-0 overflow-auto"
           tabindex="0"
           role="region"
+          data-native-role-matrix-scroll
           :aria-label="t('JRC_CONTACT_CENTER_TEAMS.MATRIX.TITLE')"
         >
           <table
@@ -342,8 +382,17 @@ const navigate = (event, index) => {
           </div>
         </div>
       </fieldset>
-      <p v-if="!category.groups.length" class="text-sm text-n-slate-11">
-        {{ t('CUSTOM_ROLE.PERMISSION_CATEGORIES.EMPTY') }}
+      <p
+        v-if="!category.groups.length"
+        role="status"
+        class="text-sm text-n-slate-11"
+        data-role-search-empty
+      >
+        {{
+          searchTerm
+            ? t('JRC_CONTACT_CENTER_TEAMS.MATRIX.NO_SEARCH_RESULTS')
+            : t('CUSTOM_ROLE.PERMISSION_CATEGORIES.EMPTY')
+        }}
       </p>
     </div>
     <section

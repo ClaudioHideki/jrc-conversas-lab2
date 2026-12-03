@@ -60,7 +60,10 @@
       "MANAGE": "Gerenciar",
       "OTHER": "Outras operações",
       "UNAVAILABLE": "Sem permissão independente",
-      "UNAVAILABLE_MARK": "—"
+      "UNAVAILABLE_MARK": "—",
+      "SEARCH": "Pesquisar funcionalidade",
+      "SEARCH_PLACEHOLDER": "Módulo, direito ou operação",
+      "NO_SEARCH_RESULTS": "Nenhuma funcionalidade corresponde à busca nesta categoria. Limpe a busca para exibir os demais direitos."
     }
   }
 }

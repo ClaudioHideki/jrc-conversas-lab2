@@ -1197,7 +1197,7 @@ onBeforeUnmount(() => {
         key !== 'permissions' &&
         (resource !== 'teams' || teamEditorTab === 'general')
       "
-      width="2xl"
+      :width="canEditRoles ? '5xl' : '2xl'"
       @confirm="save"
       @close="
         configurationRevision.capture(null);

@@ -1339,5 +1339,17 @@
     "component": "app/javascript/dashboard/routes/dashboard/jrcContactCenter/views/visual/CallExperiencePage.vue",
     "test": "app/javascript/dashboard/routes/dashboard/jrcContactCenter/views/visual/CallExperiencePage.spec.js",
     "state": "Revisado: proteção já existente no layout pai; adição redundante retirada antes de envio. Mantidos 21 testes do layout, três originais da rota e estados formais da matriz."
+  },
+  "native_search_layout_followup_20261202": {
+    "document": "docs/jrc_contact_center/native_role_search_and_layout_candidate_20261202.json",
+    "implemented_locally": true,
+    "native_and_four_mode_browser_acceptance": false,
+    "formal_status_preserved": true,
+    "criteria": [
+      "D2-P0245-C02",
+      "D2-P0245-C03",
+      "D2-P0245-C04"
+    ],
+    "scope": "Search and wider bounded native matrix; hidden selected permissions retained through native reviewed save."
   }
 }

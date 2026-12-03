@@ -24,10 +24,7 @@ class Api::V1::Accounts::JrcContactCenter::RecordingsController < Api::V1::Accou
       params[:page] = 1 if params[:page].blank?
       relation = reader.filtered(params)
       payload = list_payload(relation) { |record| reader.present(record) }
-      range = {
-        from: reader.period.begin.to_date, to: reader.period.end.to_date, timezone: Time.zone.name,
-        timezone_identifier: Time.zone.tzinfo.identifier
-      }
+      range = recording_period(reader)
       audit_list!(payload)
       render json: payload.merge(period: range, summary: reader.period_summary(relation, total: payload.dig(:meta, :total)))
     end
@@ -76,6 +73,13 @@ class Api::V1::Accounts::JrcContactCenter::RecordingsController < Api::V1::Accou
   end
 
   private
+
+  def recording_period(reader)
+    {
+      from: reader.period.begin.to_date, to: reader.period.end.to_date, timezone: Time.zone.name,
+      timezone_identifier: Time.zone.tzinfo.identifier
+    }
+  end
 
   def with_recording_authority
     JrcContactCenter::AuthorityTransaction.call(account: Current.account, member: Current.account_user) do

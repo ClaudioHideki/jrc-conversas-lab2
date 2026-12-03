@@ -1352,3 +1352,6 @@ A CI `46916014499` de `e6297f72` teve 73 relatorios RSpec positivos (sobrepostos
 - [x] Exigir rota nativa e título antes/depois da recarga; manter readback HTTP 200, idempotência e negações.
 - [x] Preservar os 304 cenários e os limites por ação; adequar somente o orçamento total do cenário encadeado de 180 para 300 segundos, conforme os horários reais de suas fases.
 - [ ] Validar a correção e os ajustes locais agrupados na nova CI, após conferir o remoto e os 66 hashes protegidos. [Diagnóstico e provas](docs/jrc_contact_center/native_ticket_navigation_and_chain_budget_followup_20261202.json).
+
+
+Control Desk: figura 11 com busca local no catalogo autorizado e popup nativo 5xl, selecoes ocultas preservadas e Enter sem envio. Matriz limitada com rolagem por teclado e recibos de geometria nos quatro modos preparados. CI 47006174508 falhou apenas na nova complexidade de index; hash de periodo extraido sem mudar contrato. 81 blocos Python/29 testes leves aprovados; novos testes nativos e Chrome ainda pendentes. Ver docs/jrc_contact_center/native_role_search_and_layout_candidate_20261202.json.

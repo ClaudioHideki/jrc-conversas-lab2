@@ -91,7 +91,7 @@ class CompletionWorkflowTest(unittest.TestCase):
     def test_refuses_weakening_an_exact_count_to_a_lower_bound(self):
         for guard in ["== len(report['examples']) == sum(expected.values()) == 90",
                       "report['numTotalTests'] == report['numPassedTests'] == sum(expected.values()) == 100",
-                      "vue['numPassedTests'] == vue['numTotalTests'] == 2731", "len(vue['testResults']) == 210"]:
+                      "vue['numPassedTests'] == vue['numTotalTests'] == 2734", "len(vue['testResults']) == 210"]:
             with self.subTest(guard=guard), self.assertRaises(ValueError):
                 validate_completion_gates(self.workflow().replace(guard, guard.replace('==', '>=')))
 
@@ -182,6 +182,13 @@ class CompletionWorkflowTest(unittest.TestCase):
 
     def test_preserves_exact_native_ticket_navigation_and_independent_readback(self):
         for token in ["flow['native_route_committed_before_reload'] is True", "flow['independent_readback_status'] == 200"]:
+            with self.subTest(guard=token), self.assertRaises(ValueError):
+                validate_completion_gates(self.workflow().replace(token, 'True'))
+
+
+    def test_requires_all_native_matrix_layouts_and_exact_hidden_selection_save(self):
+        for token in ["len(role_layouts) == 4", "geometry['native_keyboard_horizontal_scroll_verified'] is True",
+                      "row['selected_permissions_after_filtered_save'] == ['jrc_contact_center_configure', 'jrc_contact_center_view']"]:
             with self.subTest(guard=token), self.assertRaises(ValueError):
                 validate_completion_gates(self.workflow().replace(token, 'True'))
 

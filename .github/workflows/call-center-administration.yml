@@ -213,9 +213,9 @@ jobs:
           import json
           from pathlib import Path
           report = json.loads(Path('/tmp/call-center-native-role-categories-vitest.json').read_text())
-          assert report['numTotalTests'] == report['numPassedTests'] == 23
+          assert report['numTotalTests'] == report['numPassedTests'] == 26
           assert report['numFailedTests'] == report['numPendingTests'] == 0
-          expected = {'NativeRoleEditor.spec.js': 16, 'NativeRoleRevision.spec.js': 5, 'rolePermissions.spec.js': 2}
+          expected = {'NativeRoleEditor.spec.js': 19, 'NativeRoleRevision.spec.js': 5, 'rolePermissions.spec.js': 2}
           assert {Path(row['name']).name: len(row['assertionResults']) for row in report['testResults']} == expected
           assert all(row['status'] == 'passed' and all(case['status'] == 'passed' and not case.get('failureMessages') for case in row['assertionResults']) for row in report['testResults'])
           PY_ROLE
@@ -2076,6 +2076,23 @@ jobs:
               assert directory['directory_screenshot'] == f'.codex/call-center-native-e2e/{project}-team-directory-summary.png'
               assert Path(directory['directory_screenshot']).is_file()
           assert not report.get('errors')
+          role_layouts = [json.loads(path.read_text()) for path in Path('.codex/call-center-native-e2e').glob('*-role-matrix-layout.json')]
+          assert len(role_layouts) == 4 and {row['project'] for row in role_layouts} == {'desktop-light', 'desktop-dark', 'mobile-light', 'mobile-dark'}
+          for row in role_layouts:
+              assert row['sha'] == os.environ['GITHUB_SHA'] and row['synthetic'] is True
+              assert row['actual_dark_theme'] == row['project'].endswith('dark') and row['native_permission_semantics_preserved'] is True
+              geometry = row['geometry']
+              assert row['native_search_enter_did_not_submit'] is row['native_search_no_results_and_clear_verified'] is True
+              assert row['selected_permissions_after_filtered_save'] == ['jrc_contact_center_configure', 'jrc_contact_center_view']
+              assert row['original_role_restored_status'] == 200
+              assert geometry['header_count'] == 10 and geometry['native_keyboard_horizontal_scroll_verified'] is True
+              assert geometry['horizontal_overflow'] == geometry['vertical_overflow'] == 'auto'
+              assert 0 < geometry['region_height'] <= geometry['max_height'] + 1
+              assert 0 <= geometry['region_top'] < geometry['region_bottom'] <= geometry['viewport_height'] + 1
+              assert geometry['dialog_width'] <= geometry['viewport_width'] + 1
+              if row['project'].startswith('desktop'):
+                  assert geometry['dialog_width'] >= 960 and geometry['region_width'] >= 880
+              assert Path(row['screenshot']).is_file()
           source = Path('docs/jrc_contact_center/stages_0_2_review_20261116.json')
           matrix = json.loads(source.read_text())
           assert sorted(row['figure'] for row in matrix['figures']) == list(range(1, 24))
@@ -2455,7 +2472,7 @@ jobs:
           assert len(history_navigation) == 1 and len(history_navigation[0]['assertionResults']) == 9
           assert all(row['status'] == 'passed' for row in history_navigation[0]['assertionResults'])
           vue = json.loads(Path('/tmp/call-center-vitest.json').read_text())
-          assert vue['numPassedTests'] == vue['numTotalTests'] == 2731
+          assert vue['numPassedTests'] == vue['numTotalTests'] == 2734
           assert vue['numFailedTests'] == vue['numPendingTests'] == 0
           assert len(vue['testResults']) == 210 and all(row['status'] == 'passed' for row in vue['testResults'])
           after_call_vue = [row for row in vue['testResults'] if row['name'].replace('\\', '/').endswith('/jrcContactCenter/views/AfterCallPage.spec.js')]
