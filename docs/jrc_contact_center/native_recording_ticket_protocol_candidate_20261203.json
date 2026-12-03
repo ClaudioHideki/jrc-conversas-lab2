@@ -2,7 +2,10 @@
   "parent_sha": "de119980c343189b3cc77dcc8a571759ee39e3e3",
   "status": "Implemented; native and four-mode browser acceptance pending",
   "approved_business_definition": "Protocol means the linked Service Desk Ticket number, not the call identifier or an invented provider protocol",
-  "word_criteria": ["D1-P0192-C01", "D2-P0348-C01"],
+  "word_criteria": [
+    "D1-P0192-C01",
+    "D2-P0348-C01"
+  ],
   "native_reuse": {
     "number_parser": "JrcServiceDesk::TicketSearch.identifier; accepts the native number with optional # prefix",
     "destination_authority": "TicketQuery and TicketPolicy current account/unit/record visibility, independently of recording access",
@@ -35,7 +38,46 @@
     "authorized_metadata_CSV_proved_by_prepared_native_request_test": true
   },
   "test_database_allocation": "The two committed-only examples run in mandatory isolated gates with exact positive file/count checks; they are explicitly routed out of the transactional broad suite to avoid running in its different database. No existing test was removed.",
-  "preserved": ["554 requirement IDs and formal statuses", "Migrations and schema", "Immutable original calls, receipts and analyses", "No new models, endpoints or grants", "Main, original checkout, protected files, Docker, WSL and server 5379"],
+  "preserved": [
+    "554 requirement IDs and formal statuses",
+    "Migrations and schema",
+    "Immutable original calls, receipts and analyses",
+    "No new models, endpoints or grants",
+    "Main, original checkout, protected files, Docker, WSL and server 5379"
+  ],
   "external_homologation": false,
-  "whole_figure_or_Part1_accepted": false
+  "whole_figure_or_Part1_accepted": false,
+  "native_admission_fixture_followup": {
+    "run": 47150744592,
+    "source": "68e35c65ba0b9b5616a74a9fdc644a356d34e8ed",
+    "artifact": 15751633018,
+    "artifact_sha256": "f4fe7db1bba91a47fcbc2df527fd81ed688ff35f07ca7d4a9617389e709b8150",
+    "native_protocol_examples": {
+      "examples": 12,
+      "failures": 0,
+      "pending": 0,
+      "outside_errors": 0
+    },
+    "native_recording_examples": {
+      "examples": 66,
+      "failures": 0,
+      "pending": 0,
+      "outside_errors": 0
+    },
+    "directed_Vue": {
+      "examples": 535,
+      "failures": 0,
+      "pending": 0
+    },
+    "typed_native_block": {
+      "examples": 26,
+      "passed": 25,
+      "failed": 1
+    },
+    "cause": "New protocol fixture directly created an EndingDestinationAttempt without its required readiness FK",
+    "correction": "Use the existing InitialDestinationAttempts producer to derive pinned readiness and current original-actor metadata. Keep actual native ExecuteDestinationAttempt, immutable execution receipt and Ticket persistence.",
+    "job_callback_isolation": "Per-example native TestAdapter only for owned job scheduling; real PostgreSQL/Redis broker delivery remains covered by separate mandatory native worker gates. No permission, readiness, executor or target effect is mocked.",
+    "product_models_guards_unchanged": true,
+    "new_fixture_native_acceptance_pending": true
+  }
 }

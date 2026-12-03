@@ -48,7 +48,12 @@ RSpec.describe 'Native recording protocol from a completed Service Desk automati
             ApplicationRecord.connection.current_database == 'corporate_gratuity_disposable'
     raise 'Owned committed protocol automation database required' unless owned && !ApplicationRecord.connection.transaction_open?
 
+    job = JrcContactCenter::EndingDestinationJob
+    previous_adapter = job._test_adapter
+    job.enable_test_adapter(ActiveJob::QueueAdapters::TestAdapter.new)
     example.run
+  ensure
+    job&.enable_test_adapter(previous_adapter)
   end
 
   before do
@@ -58,9 +63,9 @@ RSpec.describe 'Native recording protocol from a completed Service Desk automati
 
   it 'filters the authorized source through its real typed execution without fabricating a manual recording origin' do
     typed_version
-    attempt = JrcContactCenter::EndingDestinationAttempt.create!(account: account, origin: typed_origin, actor_account_user_id: operator.id,
-                                                                 rule_code: 'SYNTHETIC_ORIGIN_RULE', destination_kind: 'service_desk',
-                                                                 request_key: SecureRandom.uuid)
+    attempt = JrcContactCenter::EndingActions::InitialDestinationAttempts.new(
+      account: account, qualification_id: typed_origin.source_qualification_id
+    ).call.sole
     result = JrcContactCenter::EndingActions::ExecuteDestinationAttempt.new(account: account, attempt_id: attempt.id).call
     expect(result).to have_attributes(outcome: 'succeeded', result_code: 'completed')
     call = JrcContactCenter::Qualification.find(typed_origin.source_qualification_id).call_session
