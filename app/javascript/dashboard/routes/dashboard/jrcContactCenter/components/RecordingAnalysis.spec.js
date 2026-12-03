@@ -56,14 +56,17 @@ describe('authorized original analysis in the existing recording popup', () => {
   });
 
   it('uses only exact native confidence values and does not infer from score or transcription confidence', async () => {
-    const wrappers = [
-      null,
-      undefined,
-      false,
-      0.9,
-      'BAIXA',
-      '<script>confidence</script>',
-    ].map(value => {
+    const cases = [
+      [null, 'UNKNOWN'],
+      [undefined, 'UNKNOWN'],
+      [false, 'UNKNOWN'],
+      [0.9, 'UNKNOWN'],
+      ['BAIXA', 'UNKNOWN'],
+      ['<script>confidence</script>', 'UNKNOWN'],
+      ['alta', 'CONFIDENCE_HIGH'],
+      ['media', 'CONFIDENCE_MEDIUM'],
+    ];
+    const wrappers = cases.map(([value]) => {
       const data = body();
       data.original.analysis_confidence = value;
       data.original.confianca_transcricao = 'alta';
@@ -71,9 +74,9 @@ describe('authorized original analysis in the existing recording popup', () => {
       return create();
     });
     await flushPromises();
-    wrappers.forEach(wrapper => {
+    wrappers.forEach((wrapper, index) => {
       expect(wrapper.get('[data-analysis-confidence]').text()).toContain(
-        'UNKNOWN'
+        cases[index][1]
       );
       expect(
         wrapper.find('[data-analysis-low-confidence], script').exists()
