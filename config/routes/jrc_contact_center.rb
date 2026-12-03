@@ -97,11 +97,10 @@ namespace :api, defaults: { format: 'json' } do
     resources :accounts, only: [] do
       namespace :jrc_contact_center, module: 'accounts/jrc_contact_center' do
         get 'reports/recordings/export', to: 'reports#recordings_export'
+        get 'recordings/attendants', to: 'recording_attendants#index'
         resources :recordings, only: %i[index show] do
-          get :attendants, on: :collection
           get :quality_report, on: :collection, to: 'recording_quality_reports#index'
-          get :playback, on: :member
-          get :download, on: :member
+          get :playback, :download, on: :member
           post :reproduce, on: :member
           resource :quality_review, only: %i[show create], controller: 'quality_reviews' do
             get :history

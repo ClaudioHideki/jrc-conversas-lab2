@@ -53,7 +53,7 @@ class JrcContactCenter::RecordingPeopleFilters
     legs = JrcContactCenter::CallLeg.arel_table
     sessions = JrcContactCenter::CallSession.arel_table
     JrcContactCenter::CallLeg.where(account: @account).where(legs[:call_session_id].eq(sessions[:id]))
-                    .where.not(account_user_id: nil).order(JrcContactCenter::CallLeg::ATTENDANT_ORDER)
-                    .select(:account_user_id).limit(1)
+                           .where.not(account_user_id: nil).order(JrcContactCenter::CallLeg::ATTENDANT_ORDER)
+                           .select(:account_user_id).limit(1)
   end
 end

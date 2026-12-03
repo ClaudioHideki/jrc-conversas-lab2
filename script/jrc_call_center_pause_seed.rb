@@ -74,11 +74,10 @@ class JrcContactCenter::SyntheticPauseSeed
 
   private
 
-  def prepare_recordings(payload, queues, operator, viewer, admin)
+  def prepare_recordings(payload, queues, operator, viewer, administrator)
     return unless @project.end_with?('-recordings')
 
-    payload.merge!(JrcContactCenter::SyntheticRecordingsSeed.call(account: @account, operator: operator, viewer: viewer,
-                                                               queues: queues, administrator: admin))
+    payload.merge!(JrcContactCenter::SyntheticRecordingsSeed.call(account: @account, queues:, operator:, viewer:, administrator:))
   end
 
   def prepare_pause_sources(payload, queues, admin, operator)

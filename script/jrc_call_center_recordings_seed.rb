@@ -51,29 +51,33 @@ class JrcContactCenter::SyntheticRecordingsSeed
       quality_history_record: recording_identity(extras.first), ending_context: owned_ending_context(extras.first),
       manual_task_destination: JrcContactCenter::SyntheticRecordingTaskSeed.call(account: @account, operator: @operator),
       manual_ticket_destination: JrcContactCenter::SyntheticRecordingTicketSeed.call(account: @account, operator: @operator, queue: @queues.first),
-      customer_records_context: JrcContactCenter::SyntheticRecordingCustomerRecordsSeed.call(
+      people_filter_context: people_filter_source, customer_records_context: JrcContactCenter::SyntheticRecordingCustomerRecordsSeed.call(
         account: @account, operator: @operator, viewer: @viewer, record: rows.fetch(:allowed)
-      ) }.merge(people_filter_source)
+      ) }
   end
 
   private
 
   def people_filter_source
-    return {} unless @administrator
+    return unless @administrator
 
     owned_environment!
     raise 'Exact owned recording administrator required' unless @administrator.account_id == @account.id && @administrator.administrator?
 
     context = { account: @account, account_user: @administrator, user: @administrator.user }
     JrcContactCenter::RecordingPeopleFilters.team_reader(context: context)
-    SipCredential.create!(account: @account, user: @administrator.user, enabled: true, wss_server: 'wss://sip.example.test:7443',
-                          sip_domain: 'sip.example.test', extension: '1410', call_history_extension: '1410',
-                          username: "synthetic-filter-#{@administrator.id}", password: JrcContactCenter::SyntheticPassword.generate)
+    configure_filter_administrator_history
     team = @account.teams.create!(name: 'SYNTHETIC current recording queue team')
     @account.jrc_crm_team_scopes.create!(team: team, scope: 'GROUP', active: true)
     JrcContactCenter::TeamQueueLink.create!(account: @account, team: team, queue: @queues.first)
-    { people_filter_context: { team_id: team.id.to_s, team_name: team.name, queue_id: @queues.first.id.to_s,
-                               last_attendant_id: @viewer.id.to_s, previous_participant_id: @operator.id.to_s } }
+    { team_id: team.id.to_s, team_name: team.name, queue_id: @queues.first.id.to_s,
+      last_attendant_id: @viewer.id.to_s, previous_participant_id: @operator.id.to_s }
+  end
+
+  def configure_filter_administrator_history
+    SipCredential.create!(account: @account, user: @administrator.user, enabled: true, wss_server: 'wss://sip.example.test:7443',
+                          sip_domain: 'sip.example.test', extension: '1410', call_history_extension: '1410',
+                          username: "synthetic-filter-#{@administrator.id}", password: JrcContactCenter::SyntheticPassword.generate)
   end
 
   def recording_identity(record)

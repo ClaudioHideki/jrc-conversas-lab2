@@ -45,19 +45,6 @@ class Api::V1::Accounts::JrcContactCenter::RecordingsController < Api::V1::Accou
     end
   end
 
-  def attendants
-    with_recording_authority do
-      params[:page] = 1 if params[:page].blank?
-      relation = current_reader.attendants(params).joins(:user).includes(:user).order('users.name', 'account_users.id')
-      payload = list_payload(search_records(relation, fields: ['users.name'])) do |member|
-        { id: member.id.to_s, name: member.user.name }
-      end
-      render json: payload
-    end
-  rescue ArgumentError
-    render_invalid_range
-  end
-
   def reproduce
     with_recording_authority do
       record, call = current_reader.find(params[:id], action: :listen)
