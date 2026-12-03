@@ -94,9 +94,9 @@ describe('native Call Center role categories', () => {
     );
     expect(row.text()).toContain('CRM comercial');
     expect(wrapper.findAll('#jrc_crm')).toHaveLength(1);
-    for (const action of ['view', 'create', 'edit', 'delete']) {
+    ['view', 'create', 'edit', 'delete'].forEach(action => {
       expect(wrapper.find(`#jrc_crm_${action}`).exists()).toBe(false);
-    }
+    });
     expect(store.dispatch).not.toHaveBeenCalled();
   });
 

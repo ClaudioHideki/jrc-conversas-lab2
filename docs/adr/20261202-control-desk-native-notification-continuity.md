@@ -73,3 +73,6 @@ A referencia visual da figura 11 inclui CRM. O backend ja registra jrc_crm e exi
 
 
 O artefato 15697564995 foi integralmente conferido pelo hash 9556582de3b269cd5418348954743a3588481cc8b9574b57abd189feb04f24be. A lista de tarefas agora passou no desktop claro, inclusive leitura real apos criacao e repeticao idempotente. O proximo bloqueio Chrome e apenas selecao ambigua de dois headings no painel de cliente (h3 do painel, h4 da fonte Oportunidades); dados reais 26/25 ja passaram. A medicao continua >=4.5 com h3 de nome exato, contagem um e visibilidade exigidas; demais assercoes, 304 casos e deadlines preservados. Ver docs/jrc_contact_center/native_customer_heading_contrast_QA_20261203.json. O proximo SHA agrupa tambem a correcao funcional do catalogo CRM, ainda sem aceite nativo.
+
+
+O gate frontend de 24c6a6ad identificou exatamente um erro novo: for...of na regressao das quatro operacoes CRM inexistentes. forEach conserva as quatro assercoes, sem exclusoes ou alteracoes de configuracao. Os 92 Vue da primeira etapa passaram, mas Rails/Chrome nao executados nao recebem aceite. Artefato 15698624214 validado por SHA-256 62c6dd246a106b1d5606e3a1dafb2f72e797f41bb45f25b3bc941d36c295ad3f. Ver docs/jrc_contact_center/native_crm_role_lint_followup_20261203.json.

@@ -1379,3 +1379,6 @@ Figura 11: catalogo nativo do CRM exposto apenas com feature ativa, sem novos gr
 
 
 CI 47052603152: 73 relatorios Rails e 15 Vue positivos; amplos 3788/2741. Chrome 71/1/232: seletor generico de heading tornou-se ambiguo apos a lista nativa correta carregar. Exigir h3 unico/nome exato preserva contraste >=4.5. Tarefa nativa comprovada no primeiro modo com GET 200, unico POST e recibo/SQL correspondentes; demais modos e aceite integral pendentes.
+
+
+CI 47065935001: uma infracao nova no teste CRM (for...of proibido); mesma verificacao das quatro operacoes convertida para forEach. Regras mantidas. Artefato 15698624214 conferido; Rails/Chrome desta rodada nao executados.
