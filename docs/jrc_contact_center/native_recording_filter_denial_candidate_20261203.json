@@ -1,0 +1,20 @@
+{
+  "parent_sha": "454481d6",
+  "status": "Implemented; native runner tests and four-mode Chrome pending.",
+  "word_criteria": [
+    "D2-P0348-C01",
+    "D2-P0383-C01"
+  ],
+  "cause": "The existing actor-keyed root clears names after a profile change. With the cached profile unchanged, recordings API denial withdraws capabilities and the customer selector, but unit/queue selectors remained mounted with prior native names.",
+  "minimal_fix": "Gate the two existing AcwRuleTarget wrappers with the same recordings_view capability already used for the customer filter. Existing withdraw/unmount invalidates old async responses.",
+  "preserved": [
+    "Native units/queues APIs and scopes",
+    "Current actor-keyed remount",
+    "Selected query IDs and existing filters",
+    "Backend authorization",
+    "No automatic grants, new endpoints or PABX operations"
+  ],
+  "strengthened_existing_Vue_case": "withdraws customer, unit and queue names after a server access refusal even when the cached profile is unchanged",
+  "new_test_count": 0,
+  "whole_figure_or_Part1_accepted": false
+}

@@ -85,3 +85,6 @@ CI 47071569431: Rails, Vue, migrations, lint, assets e bootstrap passaram; Chrom
 
 
 Preparado complemento de confianca da analise: projeção do enum nativo confianca_analise (alta/media/baixa), separado de sentimento, transcricao e nota. Baixa gera aviso explicito de estimativa incerta, sem limiar inventado, acao automatica ou mutacao do original. Tres Vue e um caso nativo adicionais, preservando ausencias/valores invalidos e negacao apos troca de origem; os 304 casos Chrome ganham recibo e contraste nos quatro modos. Gates aumentados para 528 Vue dirigidos e 2750 amplos. CI do pai 47089989821 preservada; incremento ainda sem aceite. Ver native_analysis_confidence_candidate_20261203.json.
+
+
+Privacidade dos filtros: apos negativa real da lista com perfil em cache inalterado, nomes de unidades e filas continuavam montados, embora o filtro de cliente fosse retirado. Os dois seletores nativos agora usam a mesma capacidade recordings_view. A retirada existente desmonta e invalida respostas antigas, sem mudar APIs, escopos ou consultas selecionadas. Regressao existente ampliada, sem aumentar contagens; aceite nativo e Chrome pendente. Ver native_recording_filter_denial_candidate_20261203.json.

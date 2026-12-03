@@ -967,14 +967,24 @@ describe('applied native recording metadata export criteria', () => {
 });
 
 describe('explicit native customer recording criteria', () => {
-  it('withdraws the customer picker after a server access refusal even when the cached profile is unchanged', async () => {
+  it('withdraws customer, unit and queue names after a server access refusal even when the cached profile is unchanged', async () => {
     nativeStore.user = ref({ id: 7, accounts: [] });
     nativeStore.route = {
       params: { accountId: '1' },
       query: { recordings_contact_id: '33' },
     };
-    API.units.mockResolvedValue({ data: { items: [], meta: { pages: 1 } } });
-    API.queues.mockResolvedValue({ data: { items: [], meta: { pages: 1 } } });
+    API.units.mockResolvedValue({
+      data: {
+        items: [{ id: 21, name: 'SYNTHETIC private unit after refusal' }],
+        meta: { pages: 1 },
+      },
+    });
+    API.queues.mockResolvedValue({
+      data: {
+        items: [{ id: 31, name: 'SYNTHETIC private queue after refusal' }],
+        meta: { pages: 1 },
+      },
+    });
     const wrapper = mount(RecordingsPage, {
       global: { stubs: { Icon: true } },
     });
@@ -983,11 +993,20 @@ describe('explicit native customer recording criteria', () => {
     expect(wrapper.find('[data-recording-customer-filter-stub]').exists()).toBe(
       true
     );
+    expect(wrapper.text()).toContain('SYNTHETIC private unit after refusal');
+    expect(wrapper.text()).toContain('SYNTHETIC private queue after refusal');
     API.recordings.mockRejectedValueOnce({ response: { status: 403 } });
     await wrapper.get('[data-recording-header] button').trigger('click');
     await flushPromises();
     expect(wrapper.find('[data-recording-customer-filter-stub]').exists()).toBe(
       false
+    );
+    expect(wrapper.findAll('[data-acw-rule-target]')).toHaveLength(0);
+    expect(wrapper.text()).not.toContain(
+      'SYNTHETIC private unit after refusal'
+    );
+    expect(wrapper.text()).not.toContain(
+      'SYNTHETIC private queue after refusal'
     );
     expect(nativeStore.route.query.recordings_contact_id).toBe('33');
     expect(API.recordings).toHaveBeenLastCalledWith(

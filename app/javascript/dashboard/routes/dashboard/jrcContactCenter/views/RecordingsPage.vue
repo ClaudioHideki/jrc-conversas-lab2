@@ -293,7 +293,7 @@ const duration = value =>
         :account-id="accountId"
         :disabled="loading"
       />
-      <div class="min-w-0 text-sm">
+      <div v-if="capabilities.recordings_view === true" class="min-w-0 text-sm">
         {{ copy('UNIT') }}
         <AcwRuleTarget
           v-model="filters.unit_id"
@@ -302,7 +302,7 @@ const duration = value =>
           :required="false"
         />
       </div>
-      <div class="min-w-0 text-sm">
+      <div v-if="capabilities.recordings_view === true" class="min-w-0 text-sm">
         {{ copy('QUEUE') }}
         <AcwRuleTarget
           v-model="filters.queue_id"
