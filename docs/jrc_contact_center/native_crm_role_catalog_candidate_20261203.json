@@ -1,0 +1,20 @@
+{
+  "base_sha": "1fbce6628d751223023e5fcbc6af008b84f09739",
+  "figure": 11,
+  "requirement_image_sha256": "68e02dd6060d031429e546c7ea3a6d29a50f554302d526ea701a6bffc1a3d09d",
+  "confirmed_gap": "Native CustomRole.PERMISSIONS and CRM BaseController already register and enforce jrc_crm, but the shared role editor does not expose it. Figure 11 explicitly includes CRM in the module matrix.",
+  "implementation": "Expose the existing aggregate right only when FEATURE_FLAGS.JRC_CRM is enabled; organize it in the existing native module matrix and shared reviewed save. Do not invent granular CRUD, dependencies, automatic grants, or a second editor. Preserve selected rights when feature disabled.",
+  "shared_impact": [
+    "Shared CustomRoleModal: feature-gated one existing permission only",
+    "Existing approval, conversation, SD, Projects and Relationship selections unchanged",
+    "No backend production changes, migrations or real-user grants",
+    "Existing Custom Roles native create test now also requires exact persisted CRM permission alongside both previous rights"
+  ],
+  "new_Vue_cases": 3,
+  "expected_targeted_Vue_total": 29,
+  "expected_broad_Vue_total": 2744,
+  "light_workflow_checker_tests": 32,
+  "native_and_visual_acceptance": false,
+  "formal_554_statuses_changed": false,
+  "not_part_of_active_CI_47052603152": true
+}

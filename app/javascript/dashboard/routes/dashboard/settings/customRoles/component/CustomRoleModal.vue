@@ -7,6 +7,7 @@ import { required, minLength } from '@vuelidate/validators';
 import { useAlert } from 'dashboard/composables';
 import {
   AVAILABLE_CUSTOM_ROLE_PERMISSIONS,
+  CRM_CUSTOM_ROLE_PERMISSIONS,
   MANAGE_ALL_CONVERSATION_PERMISSIONS,
   CONVERSATION_UNASSIGNED_PERMISSIONS,
   CONVERSATION_PARTICIPATING_PERMISSIONS,
@@ -40,6 +41,13 @@ const emit = defineEmits(['close']);
 
 const store = useStore();
 const { t } = useI18n();
+const showCrmPermissions = computed(
+  () =>
+    store.getters['accounts/isFeatureEnabledonAccount']?.(
+      store.getters.getCurrentAccountId,
+      FEATURE_FLAGS.JRC_CRM
+    ) === true
+);
 const showServiceDeskPermissions = computed(
   () =>
     store.getters['accounts/isFeatureEnabledonAccount']?.(
@@ -77,6 +85,7 @@ const showApprovalPermissions = computed(
 );
 const visiblePermissions = computed(() => [
   ...AVAILABLE_CUSTOM_ROLE_PERMISSIONS,
+  ...(showCrmPermissions.value ? CRM_CUSTOM_ROLE_PERMISSIONS : []),
   ...(showRelationshipPermissions.value
     ? RELATIONSHIP_CUSTOM_ROLE_PERMISSIONS
     : []),

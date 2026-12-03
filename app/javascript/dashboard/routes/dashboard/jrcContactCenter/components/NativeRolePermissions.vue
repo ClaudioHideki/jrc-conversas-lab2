@@ -3,6 +3,7 @@ import { computed, ref, useId } from 'vue';
 import { useI18n } from 'vue-i18n';
 import Input from 'dashboard/components-next/input/Input.vue';
 import {
+  CRM_CUSTOM_ROLE_PERMISSIONS,
   CONVERSATION_PERMISSIONS,
   CONTACT_PERMISSIONS,
   REPORTS_PERMISSIONS,
@@ -57,6 +58,11 @@ const modules = computed(() => [
     key: 'call_center',
     label: t('JRC_CONTACT_CENTER.NAVIGATION.CALL_CENTER'),
     permissions: CONTACT_CENTER_CUSTOM_ROLE_PERMISSIONS,
+  },
+  {
+    key: 'crm',
+    label: t('JRC_CONTACT_CENTER.INBOX_360.MODULE_OVERVIEW.CRM'),
+    permissions: CRM_CUSTOM_ROLE_PERMISSIONS,
   },
   {
     key: 'conversations',

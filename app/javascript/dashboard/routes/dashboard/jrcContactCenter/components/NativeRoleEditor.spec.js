@@ -82,6 +82,76 @@ beforeEach(() => {
 });
 
 describe('native Call Center role categories', () => {
+  it('offers only the registered CRM aggregate right when its feature is enabled, without implied grants', async () => {
+    const wrapper = mountEditor();
+    await flushPromises();
+    expect(wrapper.find('#jrc_crm').exists()).toBe(false);
+    features.value = ['jrc_contact_center', 'jrc_crm'];
+    await flushPromises();
+    const row = wrapper.get('[data-role-module="crm"]');
+    expect(row.get('[data-role-action="other"] #jrc_crm').element.checked).toBe(
+      false
+    );
+    expect(row.text()).toContain('CRM comercial');
+    expect(wrapper.findAll('#jrc_crm')).toHaveLength(1);
+    for (const action of ['view', 'create', 'edit', 'delete']) {
+      expect(wrapper.find(`#jrc_crm_${action}`).exists()).toBe(false);
+    }
+    expect(store.dispatch).not.toHaveBeenCalled();
+  });
+
+  it('requires explicit selection and native review before saving the existing CRM right', async () => {
+    features.value = ['jrc_contact_center', 'jrc_crm'];
+    const wrapper = mountEditor();
+    await flushPromises();
+    await wrapper.get('#jrc_crm').setValue(true);
+    expect(store.dispatch).not.toHaveBeenCalled();
+    await wrapper.get('form').trigger('submit');
+    expect(wrapper.get('[data-role-review]').text()).toContain('CRM comercial');
+    expect(store.dispatch).not.toHaveBeenCalled();
+    await wrapper.get('form').trigger('submit');
+    await flushPromises();
+    expect(store.dispatch).toHaveBeenCalledExactlyOnceWith(
+      'customRole/updateCustomRole',
+      {
+        id: role.id,
+        name: role.name,
+        description: role.description,
+        permissions: ['jrc_contact_center_view', 'jrc_crm'],
+        expected_revision: role.revision,
+      }
+    );
+    expect(role.permissions).toEqual(['jrc_contact_center_view']);
+  });
+
+  it('preserves a stored CRM grant when its feature is disabled without making it selectable', async () => {
+    const selectedRole = Object.freeze({
+      ...role,
+      permissions: Object.freeze(['jrc_contact_center_view', 'jrc_crm']),
+    });
+    const wrapper = mountEditor(selectedRole);
+    await flushPromises();
+    expect(wrapper.find('#jrc_crm').exists()).toBe(false);
+    await wrapper.get('form').trigger('submit');
+    expect(store.dispatch).not.toHaveBeenCalled();
+    await wrapper.get('form').trigger('submit');
+    await flushPromises();
+    expect(store.dispatch).toHaveBeenCalledExactlyOnceWith(
+      'customRole/updateCustomRole',
+      {
+        id: role.id,
+        name: role.name,
+        description: role.description,
+        permissions: ['jrc_contact_center_view', 'jrc_crm'],
+        expected_revision: role.revision,
+      }
+    );
+    expect(selectedRole.permissions).toEqual([
+      'jrc_contact_center_view',
+      'jrc_crm',
+    ]);
+  });
+
   it('maps native operations to a matrix without turning aggregate management into separate grants', async () => {
     features.value = ['jrc_contact_center', 'jrc_service_desk', 'jrc_projects'];
     const wrapper = mountEditor();

@@ -33,6 +33,7 @@
       }
     },
     "PERMISSIONS": {
+      "JRC_CRM": "CRM comercial: acesso ao módulo",
       "JRC_RELATIONSHIP_VIEW": "Relacionamento: consultar carteira autorizada",
       "JRC_RELATIONSHIP_MANAGE": "Relacionamento: executar ações e registrar resultados",
       "JRC_RELATIONSHIP_TEAM": "Relacionamento: gerir equipe e concessões",

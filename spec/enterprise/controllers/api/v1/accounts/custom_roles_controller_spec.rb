@@ -70,7 +70,7 @@ RSpec.describe 'Custom Roles API', type: :request do
   describe 'POST #create' do
     let(:valid_params) do
       { custom_role: { name: 'Support', description: 'Support role',
-                       permissions: %w[contact_manage report_manage] } }
+                       permissions: %w[contact_manage report_manage jrc_crm] } }
     end
 
     context 'when it is an authenticated administrator' do
@@ -85,6 +85,7 @@ RSpec.describe 'Custom Roles API', type: :request do
         body = JSON.parse(response.body)
 
         expect(body).to include('name' => 'Support')
+        expect(body.fetch('permissions')).to contain_exactly('contact_manage', 'report_manage', 'jrc_crm')
       end
     end
 

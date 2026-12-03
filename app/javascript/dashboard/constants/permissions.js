@@ -7,6 +7,8 @@ export const AVAILABLE_CUSTOM_ROLE_PERMISSIONS = [
   'knowledge_base_manage',
 ];
 
+export const CRM_CUSTOM_ROLE_PERMISSIONS = ['jrc_crm'];
+
 export const ROLES = ['agent', 'administrator'];
 
 export const CONVERSATION_PERMISSIONS = [

@@ -1373,3 +1373,6 @@ A CI 47044634033 passou o lint incremental dos 924 caminhos sem novas infracoes 
 
 
 CI 47047749545: 525 Vue aprovados; teste Rails de ausencia corrigido para exigir envelope completo com conta/versao, sem mudanca funcional. Novo aceite nativo e Chrome pendentes.
+
+
+Figura 11: catalogo nativo do CRM exposto apenas com feature ativa, sem novos grants; tres regressoes Vue e persistencia API preparadas. Incremento separado, fora da CI 47052603152; aceite pendente.

@@ -67,3 +67,6 @@ A CI 47044634033 passou o lint incremental dos 924 caminhos sem novas infracoes 
 
 
 A resposta nativa de ausencia inclui contract_version e account_id pela BaseController. A expectativa exata agora exige esses campos alem do erro; nao foi substituida por comparacao parcial. O artefato 15691093813 foi conferido integralmente pelo hash eda96f29c49b6eeb7c354fe97e644ef99f925ff590f58a2dd1610a02b9e8ea45. Sem mudanca funcional ou aceite formal. Relatorio: docs/jrc_contact_center/native_transcript_envelope_followup_20261203.json.
+
+
+A referencia visual da figura 11 inclui CRM. O backend ja registra jrc_crm e exige esse direito na API comercial. Apenas o catalogo compartilhado e a organizacao do editor passam a mostra-lo com feature ativa. O direito agregado permanece agregado; nao ha grants por cargo, novas capacidades CRUD ou mudanca dos escopos comerciais. Se desabilitado, permissao previamente salva e preservada. Tres regressoes Vue novas elevam os gates de 26 para 29 e de 2741 para 2744 sem retirar casos; o verificador estatico acompanha a exigencia maior. Teste nativo de criacao conserva contact_manage/report_manage e exige tambem o CRM persistido. Referencia: docs/jrc_contact_center/native_crm_role_catalog_candidate_20261203.json.
