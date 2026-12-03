@@ -49,7 +49,7 @@
     "MATRIX": {
       "TITLE": "Operações por módulo",
       "HELP": "Cada seleção corresponde a um direito existente. Gerenciar conserva o alcance definido pelo módulo; as operações sem controle próprio aparecem como indisponíveis.",
-      "MODULE": "Módulo",
+      "MODULE": "Funcionalidade",
       "VIEW": "Visualizar",
       "CREATE": "Criar",
       "EDIT": "Editar",

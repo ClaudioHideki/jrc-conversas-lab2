@@ -188,11 +188,9 @@ const categories = computed(() =>
 const matrixRows = computed(() =>
   moduleGroups.value.map(group => ({
     ...group,
-    cells: nativeRoleActions.map(action => ({
-      action,
-      permissions: group.permissions.filter(
-        permission => nativeRoleAction(permission) === action
-      ),
+    rows: group.permissions.map(permission => ({
+      permission,
+      action: nativeRoleAction(permission),
     })),
   }))
 );
@@ -287,9 +285,12 @@ const navigate = (event, index) => {
                 t('JRC_CONTACT_CENTER_TEAMS.MATRIX.TITLE')
               }}
             </caption>
-            <thead>
+            <thead class="sticky top-0 z-20">
               <tr class="bg-n-blue-2 text-n-slate-12">
-                <th scope="col" class="min-w-32 border border-n-weak p-3">
+                <th
+                  scope="col"
+                  class="sticky left-0 z-30 min-w-64 border border-n-weak bg-n-blue-2 p-3"
+                >
                   {{ t('JRC_CONTACT_CENTER_TEAMS.MATRIX.MODULE') }}
                 </th>
                 <th
@@ -302,47 +303,57 @@ const navigate = (event, index) => {
                 </th>
               </tr>
             </thead>
-            <tbody>
-              <tr
-                v-for="group in matrixRows"
-                :key="group.key"
-                :data-role-module="group.key"
-                class="align-top"
-              >
+            <tbody
+              v-for="group in matrixRows"
+              :key="group.key"
+              :data-role-module="group.key"
+            >
+              <tr class="bg-n-solid-2">
                 <th
-                  scope="row"
+                  scope="rowgroup"
+                  :colspan="nativeRoleActions.length + 1"
                   class="border border-n-weak p-3 font-semibold text-n-slate-12"
                 >
                   {{ group.label }}
                 </th>
+              </tr>
+              <tr
+                v-for="entry in group.rows"
+                :key="entry.permission"
+                :data-native-role-permission="entry.permission"
+                :data-native-role-operation="entry.action"
+                class="align-top"
+              >
+                <th
+                  scope="row"
+                  class="sticky left-0 z-10 min-w-64 border border-n-weak bg-n-solid-1 p-3 font-normal text-n-slate-12"
+                >
+                  {{ labelFor(entry.permission) }}
+                </th>
                 <td
-                  v-for="cell in group.cells"
-                  :key="cell.action"
+                  v-for="action in nativeRoleActions"
+                  :key="action"
                   class="border border-n-weak p-3"
-                  :data-role-action="cell.action"
+                  :data-role-action="action"
                 >
                   <div
-                    v-for="permission in cell.permissions"
-                    :key="permission"
-                    class="mb-2 flex min-w-0 items-start gap-2 last:mb-0"
+                    v-if="action === entry.action"
+                    class="flex min-w-0 items-start gap-2"
                   >
                     <input
-                      :id="permission"
+                      :id="entry.permission"
                       v-model="selectedPermissions"
                       type="checkbox"
-                      :value="permission"
+                      :value="entry.permission"
                       name="permissions"
                       class="mt-1 shrink-0"
                     />
-                    <label
-                      :for="permission"
-                      class="min-w-0 break-words text-sm font-normal text-n-slate-12"
-                    >
-                      {{ labelFor(permission) }}
+                    <label :for="entry.permission" class="sr-only">
+                      {{ labelFor(entry.permission) }}
                     </label>
                   </div>
                   <span
-                    v-if="!cell.permissions.length"
+                    v-else
                     class="text-n-slate-10"
                     :aria-label="
                       t('JRC_CONTACT_CENTER_TEAMS.MATRIX.UNAVAILABLE')

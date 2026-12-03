@@ -274,6 +274,12 @@ def validate_completion_gates(text):
                           "set(csv['native_export_audit_ids']).isdisjoint(csv['previous_native_export_audit_ids'])",
                           "csv['previous_native_export_audits_preserved_unchanged'] is True",
                           "csv['audit_scope'] == 'exact_new_events_since_owned_scenario_baseline'"])
+    require_tokens(text, ["permissions = geometry['native_permission_rows']",
+                          "grant['input_values'] == grant['operation_values'] == [grant['permission']]",
+                          "grant['visible_label'] == grant['accessible_label'] and grant['visible_label'].strip()",
+                          "len(team_layouts) == 4",
+                          "960 <= geometry['width'] <= 1024 and geometry['tab_rows'] == 1",
+                          "row['explicit_cancel_preserved_native_team'] is row['no_automatic_participation_granted'] is True"])
     require_command(workflow_step(text, 'recording_protocol_preflight'), ['bundle', 'exec', 'rspec',
                             'spec/requests/api/v1/accounts/jrc_contact_center/recording_ticket_filter_spec.rb',
                             '--format', 'progress', '--format', 'json', '--out', '/tmp/call-center-recording-protocol-preflight.json'])

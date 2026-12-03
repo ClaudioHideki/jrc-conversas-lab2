@@ -2155,6 +2155,12 @@ jobs:
               assert row['sha'] == os.environ['GITHUB_SHA'] and row['synthetic'] is True
               assert row['actual_dark_theme'] == row['project'].endswith('dark') and row['native_permission_semantics_preserved'] is True
               geometry = row['geometry']
+              permissions = geometry['native_permission_rows']
+              assert permissions and len({grant['permission'] for grant in permissions}) == len(permissions)
+              for grant in permissions:
+                  assert grant['input_values'] == grant['operation_values'] == [grant['permission']]
+                  assert grant['visible_label'] == grant['accessible_label'] and grant['visible_label'].strip()
+                  assert grant['operation'] in {'view', 'create', 'edit', 'delete', 'export', 'approve', 'publish', 'manage', 'other'}
               assert row['native_search_enter_did_not_submit'] is row['native_search_no_results_and_clear_verified'] is True
               assert row['selected_permissions_after_filtered_save'] == ['jrc_contact_center_configure', 'jrc_contact_center_view', 'jrc_crm']
               assert row['native_CRM_permission'] == {'before': 401, 'explicitly_selected': True, 'after': 200, 'restored': 401}
@@ -2166,6 +2172,21 @@ jobs:
               assert geometry['dialog_width'] <= geometry['viewport_width'] + 1
               if row['project'].startswith('desktop'):
                   assert geometry['dialog_width'] >= 960 and geometry['region_width'] >= 880
+              assert Path(row['screenshot']).is_file()
+          team_layouts = [json.loads(path.read_text()) for path in Path('.codex/call-center-native-e2e').glob('*-team-popup-word-layout.json')]
+          assert len(team_layouts) == 4 and {row['project'] for row in team_layouts} == {'desktop-light', 'desktop-dark', 'mobile-light', 'mobile-dark'}
+          for row in team_layouts:
+              assert row['sha'] == os.environ['GITHUB_SHA'] and row['synthetic'] is True
+              geometry = row['popup_layout']
+              assert geometry['actual_dark_theme'] == row['project'].endswith('dark') and geometry['horizontal_overflow'] is False
+              assert 0 <= geometry['left'] < geometry['right'] <= geometry['viewport_width']
+              if row['project'].startswith('desktop'):
+                  assert 960 <= geometry['width'] <= 1024 and geometry['tab_rows'] == 1
+              else:
+                  assert geometry['viewport_width'] == 390 and geometry['width'] <= 390
+              assert row['member_persistence_and_reload_verified'] is row['general_persistence_and_reload_verified'] is True
+              assert row['explicit_cancel_preserved_native_team'] is row['no_automatic_participation_granted'] is True
+              assert type(row['queue_membership_count_preserved']) is int and row['queue_membership_count_preserved'] >= 0
               assert Path(row['screenshot']).is_file()
           source = Path('docs/jrc_contact_center/stages_0_2_review_20261116.json')
           matrix = json.loads(source.read_text())

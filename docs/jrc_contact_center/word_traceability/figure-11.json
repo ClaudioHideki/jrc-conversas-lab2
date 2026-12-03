@@ -1378,5 +1378,11 @@
       "tests/playwright/tests/e2e/ui/call-center-native.spec.ts"
     ],
     "native_receipt_required_in_all_four_modes": true
+  },
+  "native_permission_function_rows_candidate_20261203": {
+    "report": "docs/jrc_contact_center/native_permission_function_rows_candidate_20261203.json",
+    "existing_native_permission_ids_mapping_and_save_unchanged": true,
+    "current_native_and_four_mode_acceptance": false,
+    "all_literal_statuses_preserved": true
   }
 }

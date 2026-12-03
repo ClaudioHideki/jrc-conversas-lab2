@@ -334,5 +334,16 @@ class CompletionWorkflowTest(unittest.TestCase):
                 validate_completion_gates(self.workflow().replace(token, 'True'))
 
 
+    def test_requires_individual_native_permission_rows_and_four_mode_team_geometry(self):
+        for token in ["permissions = geometry['native_permission_rows']",
+                      "grant['input_values'] == grant['operation_values'] == [grant['permission']]",
+                      "grant['visible_label'] == grant['accessible_label'] and grant['visible_label'].strip()",
+                      "len(team_layouts) == 4",
+                      "960 <= geometry['width'] <= 1024 and geometry['tab_rows'] == 1",
+                      "row['explicit_cancel_preserved_native_team'] is row['no_automatic_participation_granted'] is True"]:
+            with self.subTest(token=token), self.assertRaises(ValueError):
+                validate_completion_gates(self.workflow().replace(token, 'True'))
+
+
 if __name__ == '__main__':
     unittest.main()

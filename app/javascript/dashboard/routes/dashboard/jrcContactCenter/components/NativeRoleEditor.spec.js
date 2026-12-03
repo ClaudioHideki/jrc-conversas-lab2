@@ -172,9 +172,25 @@ describe('native Call Center role categories', () => {
         .get('[data-role-action="manage"] #jrc_service_desk_queues_manage')
         .exists()
     ).toBe(true);
-    expect(row.get('[data-role-action="delete"]').find('input').exists()).toBe(
-      false
-    );
+    expect(row.findAll('[data-role-action="delete"] input')).toHaveLength(0);
+    const permissionRows = wrapper.findAll('[data-native-role-permission]');
+    expect(permissionRows.length).toBeGreaterThan(0);
+    permissionRows.forEach(permissionRow => {
+      const permission = permissionRow.attributes(
+        'data-native-role-permission'
+      );
+      const operation = permissionRow.attributes('data-native-role-operation');
+      expect(permissionRow.findAll('input[name="permissions"]')).toHaveLength(
+        1
+      );
+      expect(
+        permissionRow.get(`[data-role-action="${operation}"] input`).element
+          .value
+      ).toBe(permission);
+      expect(permissionRow.get('th[scope="row"]').text()).toBe(
+        wrapper.get(`label[for="${permission}"]`).text()
+      );
+    });
     expect(wrapper.find('#jrc_contact_center_delete').exists()).toBe(false);
     expect(wrapper.find('#jrc_contact_center_create').exists()).toBe(false);
     expect(
@@ -531,7 +547,7 @@ describe('native Call Center role categories', () => {
       .get('input[type="search"]')
       .setValue('future_native_permission');
     expect(
-      wrapper.get('[data-role-module="other"] th[scope="row"]').text()
+      wrapper.get('[data-role-module="other"] th[scope="rowgroup"]').text()
     ).toBe('Permissions');
     const matrixScroll = wrapper.get('[data-native-role-matrix-scroll]');
     expect(matrixScroll.classes()).toEqual(
@@ -606,7 +622,7 @@ describe('native Call Center role categories', () => {
       'Acesso especial'
     );
     expect(
-      wrapper.get('[data-role-module="contacts"] th[scope="row"]').text()
+      wrapper.get('[data-role-module="contacts"] th[scope="rowgroup"]').text()
     ).toBe('Contatos');
     await wrapper.get('[data-role-category="special"]').trigger('click');
     expect(
@@ -616,7 +632,7 @@ describe('native Call Center role categories', () => {
     i18n.global.locale.value = 'en';
     await flushPromises();
     expect(
-      wrapper.get('[data-role-module="contacts"] th[scope="row"]').text()
+      wrapper.get('[data-role-module="contacts"] th[scope="rowgroup"]').text()
     ).toBe('Contacts');
     expect(
       wrapper.get('[data-role-category="special"]').attributes('aria-selected')

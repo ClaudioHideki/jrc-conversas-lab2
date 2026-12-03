@@ -1907,6 +1907,7 @@ test('native team popup and member editor persist without granting queue partici
       explicit_cancel_preserved_native_team: true,
       queue_membership_count_preserved: count,
       no_automatic_participation_granted: true,
+      screenshot: `.codex/call-center-native-e2e/${info.project.name}-team.png`,
       whole_figure_accepted: false,
     })
   );
@@ -2163,6 +2164,40 @@ test('native permission popup reuses the role editor and persists only explicitl
     if (category === 'modules') {
       const matrixRegion = dialog.locator('[data-native-role-matrix-scroll]');
       await matrixRegion.scrollIntoViewIfNeeded();
+      const permissionRows = await matrixRegion
+        .locator('[data-native-role-permission]')
+        .evaluateAll(rows =>
+          rows.map(row => {
+            const permission = row.getAttribute('data-native-role-permission');
+            const operation = row.getAttribute('data-native-role-operation');
+            return {
+              permission,
+              operation,
+              input_values: Array.from(
+                row.querySelectorAll('input[name="permissions"]'),
+                input => (input as HTMLInputElement).value
+              ),
+              operation_values: Array.from(
+                row.querySelectorAll(`[data-role-action="${operation}"] input`),
+                input => (input as HTMLInputElement).value
+              ),
+              visible_label: row
+                .querySelector('th[scope="row"]')
+                .textContent.trim(),
+              accessible_label: row.querySelector('label').textContent.trim(),
+            };
+          })
+        );
+      expect(permissionRows.length).toBeGreaterThan(0);
+      expect(new Set(permissionRows.map(row => row.permission)).size).toBe(
+        permissionRows.length
+      );
+      permissionRows.forEach(row => {
+        expect(row.input_values).toEqual([row.permission]);
+        expect(row.operation_values).toEqual([row.permission]);
+        expect(row.visible_label).toBe(row.accessible_label);
+        expect(row.visible_label.length).toBeGreaterThan(0);
+      });
       const geometry = await matrixRegion.evaluate(element => {
         const rect = element.getBoundingClientRect();
         const modal = element.closest('dialog').getBoundingClientRect();
@@ -2207,7 +2242,11 @@ test('native permission popup reuses the role editor and persists only explicitl
       await expect.poll(() => matrixRegion.evaluate(element => element.scrollLeft)).toBeGreaterThan(0);
       await matrixRegion.press('ArrowLeft');
       await expect.poll(() => matrixRegion.evaluate(element => element.scrollLeft)).toBe(0);
-      matrixLayout = { ...geometry, native_keyboard_horizontal_scroll_verified: true };
+      matrixLayout = {
+        ...geometry,
+        native_keyboard_horizontal_scroll_verified: true,
+        native_permission_rows: permissionRows,
+      };
       await tab.scrollIntoViewIfNeeded();
     }
     // The global native button rule transitions all colors for 200 ms. Wait for
