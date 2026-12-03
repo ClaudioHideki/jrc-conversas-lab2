@@ -305,6 +305,9 @@ def validate_completion_gates(text):
                           "select['background_x'] != '0%' and select['background_y'] == '50%'"])
     require_tokens(text, ["['period', 'page2', 'negative', 'details', 'readonly', 'native-recordings-return']",
                           "assert len(row['screenshots']) == 6 and set(row['screenshots']) == expected"])
+    require_tokens(text, ["attendant = flow['native_row_attendant']",
+                          "attendant['id'] == flow['last_attendant_id'] and attendant['name'] and attendant['initial_rows'] == 20",
+                          "attendant['actual_UI_matches_lookup_after_reload_and_quality'] is True"])
     require_command(workflow_step(text, 'recording_protocol_preflight'), ['bundle', 'exec', 'rspec',
                             'spec/requests/api/v1/accounts/jrc_contact_center/recording_ticket_filter_spec.rb',
                             '--format', 'progress', '--format', 'json', '--out', '/tmp/call-center-recording-protocol-preflight.json'])

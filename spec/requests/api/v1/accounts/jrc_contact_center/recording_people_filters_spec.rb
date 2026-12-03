@@ -26,6 +26,12 @@ RSpec.describe 'Native recording last-attendant and current queue-team filters',
     expect(response.headers.fetch('Cache-Control')).to include('no-store')
     get "#{path}/attendants", headers: headers, params: { q: other.name }
     expect(response.parsed_body.fetch('items')).to eq([])
+    get path, headers: headers
+    expect(response.parsed_body.fetch('items').sole.fetch('attendant')).to eq('id' => member.id.to_s, 'name' => actor.name)
+    source_call.legs.find_each { |leg| leg.update!(account_user: nil) }
+    get path, headers: headers
+    expect(response.parsed_body.fetch('items').sole.fetch('attendant')).to be_nil
+    expect(response.body).not_to include(other.name, actor.email)
   end
 
   it 'selects the last identified attendant rather than any participant and ignores a later unidentified leg' do
@@ -37,6 +43,7 @@ RSpec.describe 'Native recording last-attendant and current queue-team filters',
     expect(response.parsed_body.fetch('meta').fetch('total')).to eq(0)
     get path, headers: headers, params: { attendant_id: other_member.id }
     expect(response.parsed_body.fetch('items').sole.fetch('id')).to eq(record.id.to_s)
+    expect(response.parsed_body.fetch('items').sole.fetch('attendant')).to eq('id' => other_member.id.to_s, 'name' => other.name)
     get "/api/v1/accounts/#{account.id}/jrc_contact_center/call_sessions/#{source_call.id}", headers: headers
     expect(response.parsed_body.fetch('item').fetch('attendant').fetch('id')).to eq(other_member.id)
     get "#{path}/attendants", headers: headers
@@ -50,6 +57,7 @@ RSpec.describe 'Native recording last-attendant and current queue-team filters',
     expect(response.parsed_body.fetch('meta').fetch('total')).to eq(0)
     get path, headers: headers, params: { attendant_id: other_member.id }
     expect(response.parsed_body.fetch('meta').fetch('total')).to eq(1)
+    expect(response.parsed_body.fetch('items').sole.fetch('attendant')).to eq('id' => other_member.id.to_s, 'name' => other.name)
     get "/api/v1/accounts/#{account.id}/jrc_contact_center/call_sessions/#{source_call.id}", headers: headers
     expect(response.parsed_body.fetch('item').fetch('attendant').fetch('id')).to eq(other_member.id)
   end
@@ -111,6 +119,10 @@ RSpec.describe 'Native recording last-attendant and current queue-team filters',
     expect(response).to have_http_status(:ok)
     role.update!(permissions: ['jrc_contact_center_view'])
     get "#{path}/attendants", headers: headers
+    expect(response).to have_http_status(:unauthorized)
+    expect(response.parsed_body).not_to have_key('items')
+    expect(response.body).not_to include(actor.name)
+    get path, headers: headers
     expect(response).to have_http_status(:unauthorized)
     expect(response.parsed_body).not_to have_key('items')
     expect(response.body).not_to include(actor.name)

@@ -1,0 +1,35 @@
+{
+  "parent_sha": "19afe9329c37c97ab1e253f08014b385f8b6618f",
+  "active_CI_preserved": 47224229896,
+  "active_CI_source": "285855a58d3949ea637cb250e1427981a9d4d6af",
+  "figures": [
+    17,
+    19
+  ],
+  "literal_criteria": [
+    "D1-P0196-C01",
+    "D2-P0349-C01"
+  ],
+  "status": "Native last-attendant metadata and operational column implemented; fresh Rails/Vue/four-mode Chrome proof pending",
+  "observed_gap": "Existing approved last-attendant filter and native call detail already share the native ordering; the recording/quality table still omitted the attendant column shown by the Word.",
+  "minimal_change": [
+    "Reuse CallLeg::ATTENDANT_ORDER over the already authorized exact native call,with explicit account query and membership check. Project only native account-member ID and user name; missing identified attendant remains null.",
+    "Render the existing translated last-attendant label in both native recordings and quality tables,including the existing mobile cards. Unknown names use the existing unknown label; do not infer the logged-in actor or any earlier participant.",
+    "Keep every prior metadata column,current scopes,original records,current filters,quality denominator and export whitelisted schema unchanged. No new models,endpoint,grant or directory query."
+  ],
+  "prepared_regressions": [
+    "Extend existing8 native people-filter cases: identified/missing attendant,late unidentified leg,deterministic tie,foreign IDs and current permission revocation. No native case removed.",
+    "Extend the same Vue semantic-table case: all8 columns,actual provided name and removal after a refreshed missing value. Use fresh DOM after remount; no stale wrapper acceptance.",
+    "Extend same4 native people-filter Chrome scenarios: actual authorized lookup matches20 API/UI rows,last name persists after native page2/reload and quality navigation. Existing real CSV,foreign account,independent team rights,cohort and screenshots retained."
+  ],
+  "light_checks": {
+    "workflow_checker": 57,
+    "Chrome_inventory_checker": 23,
+    "node_syntax": true,
+    "Ruby_max_line_length": 150
+  },
+  "same_native_case_counts_and_all_308_Chrome_cases_retained": true,
+  "native_execution_pending_next_CI": true,
+  "no_heavy_Windows_tests": true,
+  "whole_figure_or_Part1_accepted": false
+}

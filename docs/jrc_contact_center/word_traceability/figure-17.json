@@ -1183,5 +1183,10 @@
     "reference": "docs/jrc_contact_center/native_recording_customer_company_candidate_20261203.json",
     "native_acceptance_pending": true,
     "approved_company_semantics": "Empresa do cliente no Cadastro Mestre"
+  },
+  "native_last_attendant_column_candidate_20261203": {
+    "reference": "docs/jrc_contact_center/native_recording_attendant_column_candidate_20261203.json",
+    "native_acceptance_pending": true,
+    "formal_statuses_preserved": true
   }
 }

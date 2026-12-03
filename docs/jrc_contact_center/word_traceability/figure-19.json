@@ -1073,5 +1073,10 @@
     "report": "docs/jrc_contact_center/native_quality_heading_contrast_candidate_20261203.json",
     "native_acceptance_pending": true,
     "formal_requirement_statuses_preserved": true
+  },
+  "native_last_attendant_column_candidate_20261203": {
+    "reference": "docs/jrc_contact_center/native_recording_attendant_column_candidate_20261203.json",
+    "native_acceptance_pending": true,
+    "formal_statuses_preserved": true
   }
 }

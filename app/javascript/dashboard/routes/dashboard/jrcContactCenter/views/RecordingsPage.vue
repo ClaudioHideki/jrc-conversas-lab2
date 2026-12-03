@@ -68,6 +68,8 @@ const labels = computed(() => ({
   SEARCH: t('JRC_CONTACT_CENTER.RECORDINGS.SEARCH'),
   UNIT: t('JRC_CONTACT_CENTER.RECORDINGS.UNIT'),
   QUEUE: t('JRC_CONTACT_CENTER.RECORDINGS.QUEUE'),
+  ATTENDANT: t('JRC_CONTACT_CENTER.RECORDINGS.ATTENDANT_TARGET'),
+  UNKNOWN_ATTENDANT: t('JRC_CONTACT_CENTER.RECORDINGS.CONTEXT.UNKNOWN'),
   APPLY: t('JRC_CONTACT_CENTER.RECORDINGS.APPLY'),
   CLEAR: t('JRC_CONTACT_CENTER.RECORDINGS.CLEAR'),
   REFRESH: t('JRC_CONTACT_CENTER.RECORDINGS.REFRESH'),
@@ -523,6 +525,7 @@ const duration = value =>
               v-for="key in [
                 'CALL',
                 'NUMBER',
+                'ATTENDANT',
                 'STARTED',
                 'DURATION',
                 'UNIT',
@@ -548,12 +551,14 @@ const duration = value =>
               v-for="[key, value] in [
                 ['CALL', row.unique_id],
                 ['NUMBER', row.external_number],
+                ['ATTENDANT', row.attendant?.name || copy('UNKNOWN_ATTENDANT')],
                 ['STARTED', row.started_at],
                 ['DURATION', duration(row.talk_duration_seconds)],
                 ['UNIT', row.unit_name],
                 ['QUEUE', row.queue_name],
               ]"
               :key="key"
+              :data-recording-column="key"
               class="grid min-w-0 grid-cols-[6rem_minmax(0,1fr)] gap-2 py-2 text-sm md:table-cell md:p-3"
             >
               <span class="text-n-slate-11 md:hidden">{{ copy(key) }}</span>

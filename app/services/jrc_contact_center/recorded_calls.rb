@@ -88,11 +88,19 @@ class JrcContactCenter::RecordedCalls
     settings = Pabx::Settings.new(@account.telephony_integration)
     record.public_payload(settings: settings).merge(
       id: record.id.to_s, call_session_id: call.id.to_s, unit_id: call.current_unit_id&.to_s, queue_id: call.current_queue_id&.to_s,
-      unit_name: call.current_unit&.name, queue_name: call.current_queue&.name
+      unit_name: call.current_unit&.name, queue_name: call.current_queue&.name, attendant: last_attendant(call)
     )
   end
 
   private
+
+  def last_attendant(call)
+    leg = call.legs.where(account: @account).where.not(account_user_id: nil).order(JrcContactCenter::CallLeg::ATTENDANT_ORDER).first
+    member = leg&.account_user
+    return nil unless member && member.account_id == @account.id
+
+    { id: member.id.to_s, name: member.user.name }
+  end
 
   def people_filters
     JrcContactCenter::RecordingPeopleFilters.new(account: @account, member: @member, calls: calls)

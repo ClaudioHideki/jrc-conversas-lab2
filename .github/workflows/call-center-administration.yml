@@ -2787,6 +2787,9 @@ jobs:
               assert flow['sha'] == os.environ['GITHUB_SHA'] and flow['synthetic'] is True
               assert flow['actual_dark_theme'] == flow['project'].endswith('dark')
               assert flow['native_lookup_ids'] == [flow['last_attendant_id']]
+              attendant = flow['native_row_attendant']
+              assert attendant['id'] == flow['last_attendant_id'] and attendant['name'] and attendant['initial_rows'] == 20
+              assert attendant['actual_UI_matches_lookup_after_reload_and_quality'] is True
               assert flow['previous_attendant_status'] == 200 and flow['previous_attendant_total'] == 0
               assert flow['previous_participant_excluded'] is flow['native_pagination_and_reload'] is True
               assert flow['operator_total'] == flow['native_quality_universe'] == flow['native_combined_total'] == flow['native_combined_quality_universe'] == 21

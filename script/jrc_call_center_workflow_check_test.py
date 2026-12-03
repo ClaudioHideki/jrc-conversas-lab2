@@ -497,5 +497,13 @@ class CompletionWorkflowTest(unittest.TestCase):
         self.assertLess(probe.index('await recordingsLink.click();'), probe.index("await capture('native-recordings-return');"))
 
 
+    def test_requires_actual_last_attendant_row_identity_after_native_reload_and_quality_navigation(self):
+        for token in ["attendant = flow['native_row_attendant']",
+                      "attendant['id'] == flow['last_attendant_id'] and attendant['name'] and attendant['initial_rows'] == 20",
+                      "attendant['actual_UI_matches_lookup_after_reload_and_quality'] is True"]:
+            with self.subTest(token=token), self.assertRaises(ValueError):
+                validate_completion_gates(self.workflow().replace(token, 'True'))
+
+
 if __name__ == '__main__':
     unittest.main()

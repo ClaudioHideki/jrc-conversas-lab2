@@ -1430,3 +1430,6 @@ Protocolo aprovado: numero do chamado Service Desk vinculado. Preparada consulta
 
 
 - [ ] **CC-NATIVE-LIBRARY-RETURN-EVIDENCE-20261203:** Figura18: o player preservado nao substitui a evidencia visual da biblioteca principal. O mesmo fluxo real de qualidade registra agora a pagina completa ao retornar pelo menu nativo, com20 linhas reais e modo/filtros conferidos. Preservadas as cinco imagens anteriores e todos308 casos; gate exige os seis estagios nos quatro modos.56 checks leves e23 de inventario passaram; nova captura depende da proxima CI. Ver native_recordings_library_return_evidence_candidate_20261203.json.
+
+
+- [ ] **CC-NATIVE-ATTENDANT-COLUMN-20261203:** Figuras17/19: completar a coluna de ultimo atendente no mesmo quadro de gravacoes/qualidade e nos cards mobile. Mesmo ordenamento nativo e chamada/conta autorizadas, apenas ID/nome; sem participante identificado retorna ausencia real. Preservados todos os campos anteriores, filtros, escopos e contrato CSV. Casos Rails/Vue e quatro Chrome existentes ampliados para origem/empate/ausencia/retirada e persistencia apos pagina/recarga/qualidade.57 checks leves e23 de inventario passaram; aceite nativo pendente. Ver native_recording_attendant_column_candidate_20261203.json.

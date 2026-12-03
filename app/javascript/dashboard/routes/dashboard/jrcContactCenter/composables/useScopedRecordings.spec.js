@@ -788,6 +788,9 @@ describe('current-scope recording browser state', () => {
     nativeStore.route = { params: { accountId: '1' }, query: {} };
     API.units.mockResolvedValue({ data: { items: [], meta: { pages: 1 } } });
     API.queues.mockResolvedValue({ data: { items: [], meta: { pages: 1 } } });
+    API.recordings.mockResolvedValue(
+      page([{ ...row, attendant: { id: '17', name: 'SYNTHETIC last attendant' } }])
+    );
     const wrapper = mount(RecordingsPage, {
       global: { stubs: { Icon: true } },
     });
@@ -795,12 +798,26 @@ describe('current-scope recording browser state', () => {
     await flushPromises();
     const table = wrapper.get('[data-recordings-table]');
     expect(table.element.tagName).toBe('TABLE');
-    expect(table.findAll('thead th[scope="col"]')).toHaveLength(7);
+    expect(table.findAll('thead th[scope="col"]')).toHaveLength(8);
     expect(table.findAll('[data-recording-row]')).toHaveLength(1);
     expect(
       table.get('[data-recording-row]').attributes('data-recording-row')
     ).toBe(String(row.id));
     expect(table.text()).not.toContain('recording_reference');
+    expect(
+      table.get('[data-recording-column="ATTENDANT"] > span:last-child').text()
+    ).toBe('SYNTHETIC last attendant');
+    API.recordings.mockResolvedValue(page());
+    await wrapper.get('[data-recording-header] button').trigger('click');
+    await flushPromises();
+    expect(
+      wrapper
+        .get('[data-recording-column="ATTENDANT"] > span:last-child')
+        .text()
+    ).toBe('JRC_CONTACT_CENTER.RECORDINGS.CONTEXT.UNKNOWN');
+    expect(wrapper.get('[data-recordings-table]').text()).not.toContain(
+      'SYNTHETIC last attendant'
+    );
     expect(API.recordingBytes).not.toHaveBeenCalled();
   });
 });

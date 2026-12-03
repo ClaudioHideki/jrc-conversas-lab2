@@ -127,6 +127,13 @@ export async function verifyNativeRecordingPeopleFilters(
       page: 1,
     });
     expect(first.meta.total).toBe(21);
+    const nativeRowAttendant = choices.items[0];
+    first.items.forEach(row => expect(row.attendant).toEqual(nativeRowAttendant));
+    const rowNames = operator.locator(
+      '[data-recording-column="ATTENDANT"] > span:last-child'
+    );
+    await expect(rowNames).toHaveCount(20);
+    await expect(rowNames).toHaveText(Array(20).fill(nativeRowAttendant.name));
     const next = waitFor(operator, 'recordings', {
       attendant_id: source.last_attendant_id,
       page: 2,
@@ -144,6 +151,7 @@ export async function verifyNativeRecordingPeopleFilters(
     expect((await (await reload).json()).meta.total).toBe(21);
     await expect(selector).toHaveValue(source.last_attendant_id);
     await expect(operator.locator('[data-recording-row]')).toHaveCount(1);
+    await expect(rowNames).toHaveText([nativeRowAttendant.name]);
     await capture(operator, 'last-attendant-reloaded');
     const quality = waitFor(operator, 'recordings/quality_report', {
       attendant_id: source.last_attendant_id,
@@ -153,6 +161,10 @@ export async function verifyNativeRecordingPeopleFilters(
     expect(qualityResponse.status()).toBe(200);
     const metrics = await qualityResponse.json();
     expect(metrics.quality_summary.universe).toBe(21);
+    metrics.items.forEach(row =>
+      expect(row.attendant).toEqual(nativeRowAttendant)
+    );
+    await expect(rowNames).toHaveText([nativeRowAttendant.name]);
     expect(
       new URL(operator.url()).searchParams.get('recordings_attendant_id')
     ).toBe(source.last_attendant_id);
@@ -281,6 +293,12 @@ export async function verifyNativeRecordingPeopleFilters(
           previous_participant_excluded: true,
           operator_total: first.meta.total,
           native_lookup_ids: choices.items.map(row => row.id),
+          native_row_attendant: {
+            id: nativeRowAttendant.id,
+            name: nativeRowAttendant.name,
+            initial_rows: first.items.length,
+            actual_UI_matches_lookup_after_reload_and_quality: true,
+          },
           previous_attendant_status: previous.status(),
           previous_attendant_total: previousPage.meta.total,
           native_quality_universe: metrics.quality_summary.universe,
