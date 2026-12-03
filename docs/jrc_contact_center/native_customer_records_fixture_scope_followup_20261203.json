@@ -1,0 +1,67 @@
+{
+  "source_sha": "83e883b00cd06cb0b22862b2a4ee7dfa20cae03b",
+  "failed_run": 47014193154,
+  "job": 143939415963,
+  "artifact": {
+    "id": 15679594087,
+    "bytes": 52751588,
+    "sha256": "74a38c8d69846112ee2d9910c106ac03bd43f0aa20940bb33b29a28dd8f97811",
+    "independently_downloaded_and_verified": true
+  },
+  "verified_source_tests": {
+    "RSpec_reports": 73,
+    "Vue_reports": 15,
+    "broad_Rails_examples": 3787,
+    "broad_Vue_examples": 2734,
+    "broad_Vue_files": 210,
+    "all_reports_positive_zero_failures_pending_outside_errors": true,
+    "reports_overlap_do_not_sum": true
+  },
+  "Chrome": {
+    "passed": 71,
+    "failed": 1,
+    "not_executed": 232,
+    "flaky": 0,
+    "failed_case_duration_ms": 173324,
+    "failure": "Native Customer Master opportunities first page returned HTTP 200, total 0 instead of exact 26.",
+    "prior_native_ticket_route_reload_and_independent_readback_assertions_reached_and_passed": true,
+    "whole_Part1_accepted": false
+  },
+  "confirmed_root_cause": "SyntheticRecordingCustomerRecordsSeed created deals without business_unit_id, while the original owned operator has BUSINESS_UNIT corporate coverage. CorporateCoverage.restrict_units correctly hides unassigned and unauthorized units; no production policy defect was confirmed.",
+  "minimal_correction": "Set each synthetic commercial record to the business unit explicitly mapped by its original native call/current_unit. Keep the private other-owner record in that same unit, so its exclusion still proves native ownership rather than unrelated-unit filtering. Do not alter grants, coverage, model, API or production records.",
+  "regression_prepared": {
+    "new_native_examples": 1,
+    "seed_spec_total": 3,
+    "customer_preflight_total": 50,
+    "actual_SQL_required": true,
+    "preserves_existing_guard_cases": true,
+    "checks": [
+      "Exact 27 stored records bound to original business unit; only the 26 owned records visible.",
+      "An added record without unit remains hidden.",
+      "An added same-owner record from another unit remains hidden."
+    ],
+    "substitutions": "Only unrelated Projects and Relationship fixture-creation branches are substituted in this focused new example; actual CRM rows, permissions and SQL scopes are used. Full Chrome continues to use the complete original seed.",
+    "new_native_test_executed": false
+  },
+  "source_first_mode_role_acceptance": {
+    "project": "desktop-light",
+    "dialog_width": 1024,
+    "region_width": 950,
+    "region_height": 384,
+    "header_count": 10,
+    "keyboard_horizontal_scroll_verified": true,
+    "filtered_save_kept_hidden_selected_right": true,
+    "original_role_restoration_HTTP": 200,
+    "other_three_modes_accepted": false
+  },
+  "static_checks": {
+    "workflow_Python_blocks": 81,
+    "checker_tests_prepared": 30,
+    "new_native_execution_pending": true
+  },
+  "external_dependencies_unchanged": [
+    "PABX command/publish/ACK contract unavailable.",
+    "Nico speech synthesis and segment-level sentiment require actual supported source capabilities."
+  ],
+  "business_definition_pending": "Recording agent filter: latest native attendant versus any actual historical participant; no current team membership is presumed historical."
+}

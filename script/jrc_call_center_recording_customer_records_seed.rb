@@ -10,8 +10,8 @@ class JrcContactCenter::SyntheticRecordingCustomerRecordsSeed
     operator.custom_role.update!(permissions: (operator.custom_role.permissions + rights).uniq)
     call = JrcContactCenter::CallSession.find_by!(account: account, external_session_id: record.external_unique_id)
     contact = account.contacts.find(call.contact_id)
-    commercial!(account, operator, viewer, contact).merge(projects!(account, operator, contact))
-                                                   .merge(relationship_context: relationship!(account, operator, viewer, contact, call))
+    commercial!(account, operator, viewer, contact, call).merge(projects!(account, operator, contact))
+                                                         .merge(relationship_context: relationship!(account, operator, viewer, contact, call))
   end
 
   # Additional explicit synthetic rights apply only after the existing owned!
@@ -42,10 +42,13 @@ class JrcContactCenter::SyntheticRecordingCustomerRecordsSeed
     end
   end
 
-  def self.commercial!(account, operator, viewer, contact)
+  def self.commercial!(account, operator, viewer, contact, call)
     stage = stage!(account)
-    records = Array.new(26) { |index| deal!(account, operator.user, contact, stage, "SYNTHETIC context opportunity #{index + 1}") }
-    private_record = deal!(account, viewer.user, contact, stage, 'SYNTHETIC PRIVATE other-owner opportunity')
+    business = account.jrc_crm_business_units.find(call.current_unit.settings.fetch('business_unit_id'))
+    attributes = { account: account, owner: operator.user, contact: contact, company_id: contact.company_id,
+                   pipeline: stage.pipeline, stage: stage, business_unit_id: business.id }
+    records = Array.new(26) { |index| deal!(attributes, "SYNTHETIC context opportunity #{index + 1}") }
+    private_record = deal!(attributes.merge(owner: viewer.user), 'SYNTHETIC PRIVATE other-owner opportunity')
     { contact_id: contact.id.to_s, deal_ids: records.map { |row| row.id.to_s },
       private_deal_id: private_record.id.to_s, private_title: private_record.title }
   end
@@ -69,9 +72,8 @@ class JrcContactCenter::SyntheticRecordingCustomerRecordsSeed
                           position: 0, active: true, probability: 0, is_terminal: false, is_won: false, is_lost: false)
   end
 
-  def self.deal!(account, owner, contact, stage, title)
-    JrcCrm::Deal.create!(account: account, owner: owner, contact: contact, company_id: contact.company_id,
-                         pipeline: stage.pipeline, stage: stage, title: title, status: 'open', value_cents: 0, currency: 'BRL')
+  def self.deal!(attributes, title)
+    JrcCrm::Deal.create!(**attributes, title: title, status: 'open', value_cents: 0, currency: 'BRL')
   end
 
   def self.owned_runtime?(config)

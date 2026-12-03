@@ -1368,5 +1368,11 @@
     "evidence_sha": "1575e82a7156fb193c0ab23bca50dde809cd8033",
     "new_correction_acceptance": false,
     "formal_requirement_statuses_unchanged": true
+  },
+  "native_customer_records_fixture_followup_20261203": {
+    "report": "docs/jrc_contact_center/native_customer_records_fixture_scope_followup_20261203.json",
+    "no_production_scope_change": true,
+    "new_native_or_Chrome_acceptance": false,
+    "formal_status_preserved": true
   }
 }

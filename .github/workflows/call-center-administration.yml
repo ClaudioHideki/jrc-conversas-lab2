@@ -589,11 +589,11 @@ jobs:
           assert {row['path'].removeprefix('./') for row in lint['files']} == expected
           assert all(row['offenses'] == [] for row in lint['files'])
           native = json.loads(Path('/tmp/call-center-customer-records-preflight.json').read_text())
-          assert native['summary']['example_count'] == len(native['examples']) == 49
+          assert native['summary']['example_count'] == len(native['examples']) == 50
           assert all(native['summary'][key] == 0 for key in ['failure_count', 'pending_count', 'errors_outside_of_examples_count'])
-          assert Counter(row['file_path'].removeprefix('./') for row in native['examples']) == {'spec/services/jrc_contact_center/synthetic_recording_customer_records_seed_spec.rb': 2, 'spec/requests/api/v1/accounts/customers/contact_records_spec.rb': 5, 'spec/services/jrc_customers/timeline_spec.rb': 5, 'spec/requests/api/v1/accounts/jrc_contact_center/recording_customer_links_spec.rb': 28, 'spec/services/jrc_contact_center/recording_customer_link_audit_spec.rb': 9}
+          assert Counter(row['file_path'].removeprefix('./') for row in native['examples']) == {'spec/services/jrc_contact_center/synthetic_recording_customer_records_seed_spec.rb': 3, 'spec/requests/api/v1/accounts/customers/contact_records_spec.rb': 5, 'spec/services/jrc_customers/timeline_spec.rb': 5, 'spec/requests/api/v1/accounts/jrc_contact_center/recording_customer_links_spec.rb': 28, 'spec/services/jrc_contact_center/recording_customer_link_audit_spec.rb': 9}
           assert all(row['status'] == 'passed' for row in native['examples'])
-          assert len({row['id'] for row in native['examples']}) == 49
+          assert len({row['id'] for row in native['examples']}) == 50
           vue = json.loads(Path('/tmp/call-center-customer-records-vitest.json').read_text())
           assert vue['numTotalTests'] == vue['numPassedTests'] == 68
           assert vue['numFailedTests'] == vue['numPendingTests'] == 0

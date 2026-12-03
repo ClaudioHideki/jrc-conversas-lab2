@@ -193,5 +193,12 @@ class CompletionWorkflowTest(unittest.TestCase):
                 validate_completion_gates(self.workflow().replace(token, 'True'))
 
 
+    def test_preserves_native_scoped_customer_fixture_regression(self):
+        for token in ["native['summary']['example_count'] == len(native['examples']) == 50",
+                      "'spec/services/jrc_contact_center/synthetic_recording_customer_records_seed_spec.rb': 3"]:
+            with self.subTest(guard=token), self.assertRaises(ValueError):
+                validate_completion_gates(self.workflow().replace(token, 'True'))
+
+
 if __name__ == '__main__':
     unittest.main()

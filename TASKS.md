@@ -1355,3 +1355,6 @@ A CI `46916014499` de `e6297f72` teve 73 relatorios RSpec positivos (sobrepostos
 
 
 Control Desk: figura 11 com busca local no catalogo autorizado e popup nativo 5xl, selecoes ocultas preservadas e Enter sem envio. Matriz limitada com rolagem por teclado e recibos de geometria nos quatro modos preparados. CI 47006174508 falhou apenas na nova complexidade de index; hash de periodo extraido sem mudar contrato. 81 blocos Python/29 testes leves aprovados; novos testes nativos e Chrome ainda pendentes. Ver docs/jrc_contact_center/native_role_search_and_layout_candidate_20261202.json.
+
+
+Control Desk: CI 47014193154/83e883b0 confirma 73 relatorios Rails e 15 Vue positivos (amplos 3787 e 2734/210), build/probe e 71 Chrome. A nova busca/matriz da figura 11 passou no desktop claro com persistencia real; demais modos pendentes. Proxima falha confirmou que oportunidades do fixture nao tinham unidade comercial, corretamente excluidas pela cobertura BUSINESS_UNIT. Correcao restrita ao seed, com nova regressao SQL e preflight de 50 casos preparados, sem alterar autorizacao do produto. Ver docs/jrc_contact_center/native_customer_records_fixture_scope_followup_20261203.json.

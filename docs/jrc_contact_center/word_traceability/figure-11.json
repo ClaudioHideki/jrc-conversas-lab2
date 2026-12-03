@@ -1351,5 +1351,16 @@
       "D2-P0245-C04"
     ],
     "scope": "Search and wider bounded native matrix; hidden selected permissions retained through native reviewed save."
+  },
+  "native_search_first_mode_evidence_20261203": {
+    "source_sha": "83e883b00cd06cb0b22862b2a4ee7dfa20cae03b",
+    "run": 47014193154,
+    "artifact_id": 15679594087,
+    "artifact_sha256": "74a38c8d69846112ee2d9910c106ac03bd43f0aa20940bb33b29a28dd8f97811",
+    "desktop_light_accepted": true,
+    "remaining_three_modes_accepted": false,
+    "whole_figure_accepted": false,
+    "formal_status_preserved": true,
+    "report": "docs/jrc_contact_center/native_customer_records_fixture_scope_followup_20261203.json"
   }
 }

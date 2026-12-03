@@ -215,6 +215,9 @@ def validate_completion_gates(text):
     require_tokens(text, ["flow['native_route_committed_before_reload'] is True and flow['independent_readback_status'] == 200",
                           "flow['native_detail_path'] == f\"/app/accounts/{flow['account_id']}/service-desk/tickets/{ticket['id']}\""])
 
+    require_tokens(text, ["native['summary']['example_count'] == len(native['examples']) == 50",
+                          "'spec/services/jrc_contact_center/synthetic_recording_customer_records_seed_spec.rb': 3"])
+
     require_tokens(text, ["len(role_layouts) == 4", "geometry['native_keyboard_horizontal_scroll_verified'] is True",
                           "row['selected_permissions_after_filtered_save'] == ['jrc_contact_center_configure', 'jrc_contact_center_view']"])
 
