@@ -895,6 +895,7 @@ describe('applied native recording metadata export criteria', () => {
       recordings_q: 'SYNTHETIC applied',
       recordings_unit_id: '11',
       recordings_contact_id: '33',
+      recordings_customer_company_id: '41',
     });
     await flushPromises();
     expect(state.appliedReportCriteria.value).toEqual({
@@ -902,6 +903,7 @@ describe('applied native recording metadata export criteria', () => {
       to: '2026-11-26',
       q: 'SYNTHETIC applied',
       contact_id: '33',
+      customer_company_id: '41',
       attendant_id: '',
       team_id: '',
       ticket_protocol: '',

@@ -28,5 +28,21 @@
   "active_CI_excludes_increment": 47119453753,
   "formal_554_acceptance_unchanged": true,
   "no_schema_change": true,
-  "no_real_operations": true
+  "no_real_operations": true,
+  "native_CI_followup": {
+    "run": 47143030133,
+    "source": "2a60993060af4485a3959143e4e08e4d966fdb8a",
+    "Ruby_and_frontend_lint_passed": true,
+    "directed_Vue": {
+      "passed": 534,
+      "failed": 1,
+      "pending": 0,
+      "total": 535
+    },
+    "cause": "Exact export-criteria expectation omitted new customer_company_id key",
+    "correction": "Supply a selected company in the existing test fixture and retain strict full-object equality including that exact selected company",
+    "artifact": 15746715285,
+    "artifact_sha256": "f2a148a3bb82db22eef0b02d8363207702d0eebfef3a6bfdf95ca4bc9b62de10",
+    "full_acceptance_pending": true
+  }
 }
