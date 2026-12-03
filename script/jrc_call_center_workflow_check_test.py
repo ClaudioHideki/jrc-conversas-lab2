@@ -200,5 +200,14 @@ class CompletionWorkflowTest(unittest.TestCase):
                 validate_completion_gates(self.workflow().replace(token, 'True'))
 
 
+    def test_requires_all_native_absence_outage_and_owned_source_restoration_receipts(self):
+        for token in ["len(read_states) == 4", "row['review_count_before'] == row['review_count_after'] and row['writes'] == []",
+                      "states['absent']['native_status'] == 422",
+                      "states['unavailable']['native_status'] == states['unavailable']['summary_status'] == 503",
+                      "row['source_state_restored'] is row['no_queue_or_processing_state_invented'] is True"]:
+            with self.subTest(guard=token), self.assertRaises(ValueError):
+                validate_completion_gates(self.workflow().replace(token, 'True'))
+
+
 if __name__ == '__main__':
     unittest.main()

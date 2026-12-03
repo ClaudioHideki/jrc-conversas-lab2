@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative 'owned_recording_media'
+require_relative 'owned_quality_read_state'
 
 # Only the remote analysis read is synthetic. Native auth, exact recording/call correlation, SQL revisions and audits remain real.
 # Loaded by the alternate owned Rack entry only, never by the application or a production initializer.
@@ -12,16 +13,25 @@ module SyntheticRecordedCallQuality
   end
 
   def self.analysis(account_id, call_id)
+    account, marker, record = owned_record(account_id, external_unique_id: call_id)
+    state = SyntheticRecordedCallQualityReadState.read(account, record, marker)
+    return if state == 'absent'
+    raise JrcVoiceQuality::PersistenceError.new('SYNTHETIC source unavailable', code: :supabase_error) if state == 'unavailable'
+
+    source(record)
+  end
+
+  def self.owned_record(account_id, selector)
     SyntheticRecordedCallMedia.validate_environment!
     account = Account.find(account_id)
     marker = SyntheticRecordedCallMedia.control!(account)
-    record = TelephonyCallRecord.where(account: account, id: marker.fetch('record_ids'), external_unique_id: call_id).sole
+    record = TelephonyCallRecord.where(account: account, id: marker.fetch('record_ids')).where(selector).sole
     valid = record.provider == Pabx::Settings::PROVIDER && record.external_tenant == '8' &&
             record.external_unique_id.start_with?("synthetic-recording-#{marker.fetch('nonce')}-")
     raise 'Only the exact owned native analysis source is available' unless valid
 
-    JrcContactCenter::CallSession.where(account: account, provider: Pabx::Settings::PROVIDER, external_session_id: call_id).sole
-    source(record)
+    JrcContactCenter::CallSession.where(account: account, provider: Pabx::Settings::PROVIDER, external_session_id: record.external_unique_id).sole
+    [account, marker, record]
   end
 
   def self.source(record)
@@ -53,6 +63,8 @@ module SyntheticRecordedCallQuality
 
     call_ids.each_with_object({}) do |id, result|
       row = analysis(account_id, id)
+      next if row.nil?
+
       raise 'Owned metric cutoff required' if Time.iso8601(row.fetch('created_at')) > observed_before
 
       result[id] = {

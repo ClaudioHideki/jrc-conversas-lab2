@@ -9,6 +9,7 @@ const props = defineProps({
 });
 const { t } = useI18n();
 const labels = computed(() => ({
+  NO_ANALYSIS: t('JRC_CONTACT_CENTER.QUALITY_REVIEW.NO_ANALYSIS'),
   UNKNOWN: t('JRC_CONTACT_CENTER.QUALITY_REVIEW.UNKNOWN'),
   IMMUTABLE_ORIGINAL: t('JRC_CONTACT_CENTER.QUALITY_REVIEW.IMMUTABLE_ORIGINAL'),
   LOADING: t('JRC_CONTACT_CENTER.QUALITY_REVIEW.LOADING'),
@@ -85,6 +86,11 @@ async function load() {
     if (own !== generation) return;
     const status = failure.response?.status;
     if ([401, 403, 404].includes(status)) error.value = 'DENIED';
+    else if (
+      status === 422 &&
+      failure.response?.data?.error === 'quality_analysis_not_available'
+    )
+      error.value = 'NO_ANALYSIS';
     else if (status === 503) error.value = 'SOURCE_UNAVAILABLE';
     else error.value = 'ERROR';
   } finally {
@@ -109,7 +115,14 @@ onBeforeUnmount(() => {
     <p class="text-sm text-n-slate-11">{{ text('IMMUTABLE_ORIGINAL') }}</p>
     <p v-if="loading" role="status">{{ text('LOADING') }}</p>
     <div v-else-if="error" class="space-y-3">
-      <p role="alert" class="break-words text-n-ruby-11">{{ text(error) }}</p>
+      <p
+        :role="error === 'NO_ANALYSIS' ? 'status' : 'alert'"
+        class="break-words"
+        :class="error === 'NO_ANALYSIS' ? 'text-n-slate-11' : 'text-n-ruby-11'"
+        :data-analysis-state="error"
+      >
+        {{ text(error) }}
+      </p>
       <button
         type="button"
         class="rounded-lg border border-n-violet-6 px-3 py-2 text-n-violet-11"

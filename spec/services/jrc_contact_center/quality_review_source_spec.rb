@@ -35,19 +35,26 @@ RSpec.describe JrcContactCenter::QualityReviewSource, :pabx do
   end
 
   it 'revalidates review authority after source I/O before invoking any persistence block' do
-    allow(provider).to receive(:find_analysis) do
-      role.update!(permissions: recording_rights)
-      analysis
+    [analysis, nil].each do |source|
+      role.update!(permissions: recording_rights + ['jrc_contact_center_quality_review'])
+      allow(provider).to receive(:find_analysis) do
+        role.update!(permissions: recording_rights)
+        source
+      end
+      expect { service.call(record.id) { raise 'Revoked callback' } }.to raise_error(Pundit::NotAuthorizedError)
     end
-    expect { service.call(record.id) { raise 'Revoked callback' } }.to raise_error(Pundit::NotAuthorizedError)
   end
 
   it 'revalidates corporate coverage after source I/O without exposing the returned original text' do
-    allow(provider).to receive(:find_analysis) do
-      account.jrc_crm_user_business_units.where(user: actor).find_each { |coverage| coverage.update!(active: false) }
-      analysis
+    coverage = account.jrc_crm_user_business_units.where(user: actor).sole
+    [analysis, nil].each do |source|
+      coverage.update!(active: true)
+      allow(provider).to receive(:find_analysis) do
+        coverage.update!(active: false)
+        source
+      end
+      expect { service.call(record.id) { raise 'Unscoped callback' } }.to raise_error(ActiveRecord::RecordNotFound)
     end
-    expect { service.call(record.id) { raise 'Unscoped callback' } }.to raise_error(ActiveRecord::RecordNotFound)
   end
 
   it 'refuses an original analysis for a different provider call instead of rebinding its identity' do
@@ -87,6 +94,9 @@ RSpec.describe JrcContactCenter::QualityReviewSource, :pabx do
     role.update!(permissions: recording_rights)
     reader = described_class.new(account: account, member: member, action: :recordings_listen)
     expect(reader.call(record.id) { |_current, _call, snapshot| snapshot.sha256 }).to match(/\A[0-9a-f]{64}\z/)
+    allow(provider).to receive(:find_analysis).and_return(nil)
+    expect { reader.call(record.id) { raise 'Absent source callback' } }
+      .to raise_error(JrcContactCenter::OperationError, 'quality_analysis_not_available')
     expect { described_class.new(account: account, member: member, action: :administrator) }.to raise_error(ArgumentError)
   end
 

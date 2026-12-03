@@ -29,6 +29,11 @@ RSpec.describe SyntheticRecordedCallQuality do
     expect(Account).not_to receive(:find)
     with_modified_env(GITHUB_ACTIONS: 'false') do
       expect { described_class.analysis(1, 'not-owned') }.to raise_error(RuntimeError, /Owned recording media boundary/)
+      expect { SyntheticRecordedCallQualityReadState.change(1, 1, 'absent') }
+        .to raise_error(RuntimeError, /Owned recording media boundary/)
+      expect { SyntheticRecordedCallQualityReadState.change(1, 1, 'unavailable') }
+        .to raise_error(RuntimeError, /Owned recording media boundary/)
+      expect { SyntheticRecordedCallQualityReadState.change(1, 1, 'unknown') }.to raise_error(ArgumentError)
     end
   end
 

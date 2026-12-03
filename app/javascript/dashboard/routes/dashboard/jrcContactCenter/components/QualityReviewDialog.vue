@@ -20,6 +20,7 @@ const props = defineProps({
 const emit = defineEmits(['close', 'saved']);
 const { t } = useI18n();
 const labels = computed(() => ({
+  NO_ANALYSIS: t('JRC_CONTACT_CENTER.QUALITY_REVIEW.NO_ANALYSIS'),
   TITLE: t('JRC_CONTACT_CENTER.QUALITY_REVIEW.TITLE'),
   NUMBER: t('JRC_CONTACT_CENTER.QUALITY_REVIEW.NUMBER'),
   EXTENSION: t('JRC_CONTACT_CENTER.QUALITY_REVIEW.EXTENSION'),
@@ -156,6 +157,8 @@ function errorKey(failure) {
   if ([401, 403, 404].includes(status)) return 'DENIED';
   if (status === 409) return 'CONFLICT';
   const code = failure.response?.data?.error;
+  if (status === 422 && code === 'quality_analysis_not_available')
+    return 'NO_ANALYSIS';
   if (code === 'quality_review_persistence_failed') return 'PERSISTENCE_ERROR';
   if (status === 503) return 'SOURCE_UNAVAILABLE';
   if (code === 'quality_analysis_source_unavailable')
@@ -317,8 +320,14 @@ onBeforeUnmount(() => {
       <p v-if="loading" role="status">{{ text('LOADING') }}</p>
       <p
         v-if="error"
-        role="alert"
-        class="rounded-lg border border-n-ruby-6 p-3 text-n-ruby-11"
+        :role="error === 'NO_ANALYSIS' ? 'status' : 'alert'"
+        class="rounded-lg border p-3"
+        :class="
+          error === 'NO_ANALYSIS'
+            ? 'border-n-weak text-n-slate-11'
+            : 'border-n-ruby-6 text-n-ruby-11'
+        "
+        :data-analysis-state="error"
       >
         {{ text(error) }}
       </p>

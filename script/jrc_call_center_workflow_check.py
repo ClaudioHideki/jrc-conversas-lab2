@@ -218,6 +218,10 @@ def validate_completion_gates(text):
     require_tokens(text, ["native['summary']['example_count'] == len(native['examples']) == 50",
                           "'spec/services/jrc_contact_center/synthetic_recording_customer_records_seed_spec.rb': 3"])
 
+    require_tokens(text, ["len(read_states) == 4", "row['review_count_before'] == row['review_count_after'] and row['writes'] == []",
+                          "states['absent']['native_status'] == 422", "states['unavailable']['native_status'] == states['unavailable']['summary_status'] == 503",
+                          "row['source_state_restored'] is row['no_queue_or_processing_state_invented'] is True"])
+
     require_tokens(text, ["len(role_layouts) == 4", "geometry['native_keyboard_horizontal_scroll_verified'] is True",
                           "row['selected_permissions_after_filtered_save'] == ['jrc_contact_center_configure', 'jrc_contact_center_view']"])
 

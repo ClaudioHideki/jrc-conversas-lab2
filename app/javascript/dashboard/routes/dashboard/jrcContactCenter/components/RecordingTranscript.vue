@@ -17,6 +17,7 @@ const props = defineProps({
 const emit = defineEmits(['seek']);
 const { t } = useI18n();
 const labels = computed(() => ({
+  NO_ANALYSIS: t('JRC_CONTACT_CENTER.QUALITY_REVIEW.NO_ANALYSIS'),
   TITLE: t('JRC_CONTACT_CENTER.RECORDINGS.TRANSCRIPT.TITLE'),
   SEARCH: t('JRC_CONTACT_CENTER.RECORDINGS.TRANSCRIPT.SEARCH'),
   ORIGINAL: t('JRC_CONTACT_CENTER.RECORDINGS.TRANSCRIPT.ORIGINAL'),
@@ -101,6 +102,11 @@ async function load() {
     const status = failure.response?.status;
     if ([401, 403, 404].includes(status)) error.value = 'DENIED';
     else if (
+      status === 422 &&
+      failure.response?.data?.error === 'quality_analysis_not_available'
+    )
+      error.value = 'NO_ANALYSIS';
+    else if (
       status === 503 ||
       failure.response?.data?.error === 'quality_analysis_source_unavailable'
     )
@@ -131,7 +137,13 @@ onBeforeUnmount(() => {
     <h3 class="font-semibold">{{ labels.TITLE }}</h3>
     <p v-if="loading" role="status">{{ labels.LOADING }}</p>
     <div v-else-if="error" class="space-y-2">
-      <p role="alert" class="text-n-ruby-11">{{ labels[error] }}</p>
+      <p
+        :role="error === 'NO_ANALYSIS' ? 'status' : 'alert'"
+        :class="error === 'NO_ANALYSIS' ? 'text-n-slate-11' : 'text-n-ruby-11'"
+        :data-analysis-state="error"
+      >
+        {{ labels[error] }}
+      </p>
       <button
         type="button"
         class="rounded-lg border border-n-weak px-3 py-2"

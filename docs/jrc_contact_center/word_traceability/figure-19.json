@@ -884,7 +884,13 @@
       "divergences": [
         "Consulta/processamento existentes não equivalem ao painel agregado real, denominadores, filtros e insights do Word."
       ],
-      "candidate_test_reference_ids_not_approval": []
+      "candidate_test_reference_ids_not_approval": [],
+      "candidate_absence_followup_not_acceptance": {
+        "report": "docs/jrc_contact_center/native_quality_absence_candidate_20261203.json",
+        "native_and_four_mode_browser_pending": true,
+        "source_absence_is_not_inferred_processing": true,
+        "formal_status_preserved": "parcial"
+      }
     },
     {
       "id": "D2-P0386-C02",

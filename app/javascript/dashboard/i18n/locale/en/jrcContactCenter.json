@@ -3459,7 +3459,7 @@
       "SAVE": "Salvar e concluir",
       "DENIED": "A gravação ou esta operação não está disponível no seu acesso atual.",
       "CONFLICT": "Existe uma alteração concorrente. Revise os dados atuais antes de salvar novamente.",
-      "SOURCE_UNAVAILABLE": "A análise está indisponível ou ainda não foi gerada para esta chamada. Nenhuma correção foi salva.",
+      "SOURCE_UNAVAILABLE": "Não foi possível consultar uma análise válida na fonte atual. Tente novamente. Nenhuma correção foi salva.",
       "REASON_REQUIRED": "Preencha a justificativa da correção.",
       "CLASS_REQUIRED": "Selecione uma classificação válida.",
       "ERROR": "Não foi possível concluir. O rascunho foi preservado; confira o resultado antes de tentar novamente.",
@@ -3469,7 +3469,8 @@
       "SUPERVISION_ABSENT": "A fonte informou ausência de alerta",
       "SUPERVISION_NOTE": "O sentimento é uma estimativa de IA. Este alerta é informado separadamente pela fonte; sentimento negativo não significa criticidade.",
       "SUPERVISION_REASON": "Motivo informado na origem",
-      "PERSISTENCE_ERROR": "Não foi possível salvar a revisão. Seus dados continuam no formulário. Tente novamente quando o serviço estiver disponível."
+      "PERSISTENCE_ERROR": "Não foi possível salvar a revisão. Seus dados continuam no formulário. Tente novamente quando o serviço estiver disponível.",
+      "NO_ANALYSIS": "A fonte ainda não disponibiliza análise para esta chamada. Você pode atualizar a consulta."
     },
     "QUALITY_HISTORY": {
       "TITLE": "Histórico das revisões",

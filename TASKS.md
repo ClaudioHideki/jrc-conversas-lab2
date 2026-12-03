@@ -1358,3 +1358,6 @@ Control Desk: figura 11 com busca local no catalogo autorizado e popup nativo 5x
 
 
 Control Desk: CI 47014193154/83e883b0 confirma 73 relatorios Rails e 15 Vue positivos (amplos 3787 e 2734/210), build/probe e 71 Chrome. A nova busca/matriz da figura 11 passou no desktop claro com persistencia real; demais modos pendentes. Proxima falha confirmou que oportunidades do fixture nao tinham unidade comercial, corretamente excluidas pela cobertura BUSINESS_UNIT. Correcao restrita ao seed, com nova regressao SQL e preflight de 50 casos preparados, sem alterar autorizacao do produto. Ver docs/jrc_contact_center/native_customer_records_fixture_scope_followup_20261203.json.
+
+
+Control Desk: ausencia real de analise separada de indisponibilidade da fonte (D2-P0386-C01). Reautorizacao final preservada antes de revelar ausencia; sem inventar processamento, pontuacao ou transcricao. Testes Rails/Vue existentes estendidos, prova Chrome com HTTP/SQL reais e upstream Nico sintetico preparada. 81 blocos Python e 31 testes leves aprovados; validacao nativa e visual deste incremento ainda pendente. Ver docs/jrc_contact_center/native_quality_absence_candidate_20261203.json.

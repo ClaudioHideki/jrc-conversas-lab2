@@ -105,9 +105,22 @@ describe('authorized original analysis in the existing recording popup', () => {
       'SOURCE_UNAVAILABLE'
     );
     expect(wrapper.find('[data-analysis-original-score]').exists()).toBe(false);
+    api.qualityReview.mockRejectedValueOnce({
+      response: {
+        status: 422,
+        data: { error: 'quality_analysis_not_available' },
+      },
+    });
     await wrapper.get('[data-recording-analysis-retry]').trigger('click');
     await flushPromises();
     expect(api.qualityReview).toHaveBeenCalledTimes(2);
+    expect(
+      wrapper.get('[data-analysis-state="NO_ANALYSIS"]').attributes('role')
+    ).toBe('status');
+    expect(wrapper.find('[data-analysis-original-score]').exists()).toBe(false);
+    await wrapper.get('[data-recording-analysis-retry]').trigger('click');
+    await flushPromises();
+    expect(api.qualityReview).toHaveBeenCalledTimes(3);
     expect(wrapper.get('[data-analysis-original-score]').text()).toBe('0');
   });
 

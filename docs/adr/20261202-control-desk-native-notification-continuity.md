@@ -52,3 +52,6 @@ A figura 11 mantem todas as operacoes nativas, inclusive as agregadas que nao po
 
 
 A consulta do Cadastro Mestre retornou zero em vez de 26 porque o seed comercial omitia business_unit_id. A cobertura nativa por unidade estava correta e permanece inalterada. Somente registros sinteticos do seed passam a receber a unidade mapeada na chamada de origem; o registro privado de outro responsavel permanece na mesma unidade para que sua exclusao prove ownership. O novo exemplo usa CRM e SQL reais, com ramos de preparacao de Projetos/Relacionamento substituidos apenas nesse teste direcionado; o Chrome continua com a preparacao completa. Sem aumentar timeouts ou remover a paginacao 25+1. O novo aceite integral depende da proxima CI.
+
+
+A fonte pode responder sem analise ou falhar na consulta; esses estados nao sao equivalentes. Somente nil, apos segunda autorizacao e identidade de origem, produz quality_analysis_not_available. Respostas invalidas e falhas externas conservam o erro anterior. As tres superficies mostram ausencia sem escore ou revisao ficticios e permitem nova leitura explicita. O estado sintetico de teste usa chave separada, preservando exatamente o marcador original, e exige ambiente isolado/conta/SHA/origem. Os quatro recibos Chrome e 24 capturas novas sao obrigatorios, sem aumentar a quantidade de casos ou conceder aceite formal antecipado.

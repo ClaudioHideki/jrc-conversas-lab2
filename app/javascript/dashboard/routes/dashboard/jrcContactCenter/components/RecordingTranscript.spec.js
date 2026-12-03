@@ -163,6 +163,25 @@ describe('authorized original transcript without invented timing', () => {
     expect(API.recordingTranscript).toHaveBeenCalledTimes(1);
     expect(wrapper.find('[data-transcript-text]').exists()).toBe(false);
     expect(wrapper.emitted()).not.toHaveProperty('playback');
+    API.recordingTranscript.mockRejectedValueOnce({
+      response: {
+        status: 422,
+        data: { error: 'quality_analysis_not_available' },
+      },
+    });
+    await wrapper.get('[data-transcript-retry]').trigger('click');
+    await flushPromises();
+    expect(
+      wrapper.get('[data-analysis-state="NO_ANALYSIS"]').attributes('role')
+    ).toBe('status');
+    expect(API.recordingTranscript).toHaveBeenCalledTimes(2);
+    expect(wrapper.find('[data-transcript-text]').exists()).toBe(false);
+    expect(wrapper.emitted()).not.toHaveProperty('playback');
+    await wrapper.get('[data-transcript-retry]').trigger('click');
+    await flushPromises();
+    expect(wrapper.get('[data-transcript-text]').text()).toContain(
+      'SYNTHETIC original'
+    );
   });
 });
 

@@ -84,6 +84,20 @@ describe('native recording human quality review dialog', () => {
     expect(wrapper.find('[data-quality-save]').exists()).toBe(false);
     expect(wrapper.emitted('close')).toBeUndefined();
     expect(API.saveQualityReview).not.toHaveBeenCalled();
+    API.qualityReview.mockRejectedValue({
+      response: {
+        status: 422,
+        data: { error: 'quality_analysis_not_available' },
+      },
+    });
+    const absent = create();
+    await flushPromises();
+    expect(
+      absent.get('[data-analysis-state="NO_ANALYSIS"]').attributes('role')
+    ).toBe('status');
+    expect(absent.find('[data-quality-original-score]').exists()).toBe(false);
+    expect(absent.find('[data-quality-save]').exists()).toBe(false);
+    expect(API.saveQualityReview).not.toHaveBeenCalled();
   });
   it('does not carry an unresolved save, source or success event into a newly selected authorized account', async () => {
     let resolve;

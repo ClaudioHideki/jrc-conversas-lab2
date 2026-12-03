@@ -1,3 +1,4 @@
+import { verifyNativeQualityReadStates } from './call-center-quality-read-state-native.mjs';
 import { verifyNativeRecordingReportExport } from './call-center-recording-report-export-native.mjs';
 import { expect } from '@playwright/test';
 import fs from 'node:fs';
@@ -151,6 +152,7 @@ export async function verifyNativeRecordingQualityReport(
       details.locator('[data-recording-tabs] [role="tab"]')
     ).toHaveCount(5);
     await capture('details');
+    await verifyNativeQualityReadStates(page, info, target, details);
     await details.locator('[data-recording-close]').click();
     await expect(details).toHaveCount(0);
     await page.evaluate(async auth => {

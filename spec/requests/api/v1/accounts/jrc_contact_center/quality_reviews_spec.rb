@@ -115,8 +115,11 @@ RSpec.describe 'Native recorded-call human quality reviews', :pabx do
     allow(provider).to receive(:find_analysis).and_return(nil)
     get path, headers: headers, as: :json
     expect(response).to have_http_status(:unprocessable_entity)
-    expect(response.parsed_body.fetch('error')).to eq('quality_analysis_source_unavailable')
+    expect(response.parsed_body.fetch('error')).to eq('quality_analysis_not_available')
     expect(response.parsed_body).not_to have_key('original')
+    post path, headers: headers, params: { quality_review: values }, as: :json
+    expect(response).to have_http_status(:unprocessable_entity)
+    expect(response.parsed_body.fetch('error')).to eq('quality_analysis_not_available')
     expect(JrcContactCenter::QualityReviewRevision.where(account: account)).to be_empty
   end
 
