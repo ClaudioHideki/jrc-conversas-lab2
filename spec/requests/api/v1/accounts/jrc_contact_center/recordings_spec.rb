@@ -595,6 +595,13 @@ RSpec.describe 'Control Desk recordings through both native scoped domains', :pa
 
     it 'uses the same explicit client company in listing quality denominator and CSV metadata export' do
       client_company = source_call.contact.master_company
+      other_call = source_call.dup
+      other_call.update!(contact: create(:contact, account: account, master_company: company),
+                         external_session_id: 'synthetic-other-company', correlation_id: 'synthetic-other-company-origin')
+      source_call.legs.sole.dup.update!(call_session: other_call)
+      record.dup.update!(external_unique_id: other_call.external_session_id)
+      get path, headers: headers
+      expect(response.parsed_body.fetch('meta').fetch('total')).to eq(2)
       allow(JrcVoiceQuality::AnalysisMetricReader).to receive(:new).and_return(
         instance_double(JrcVoiceQuality::AnalysisMetricReader, call: {})
       )

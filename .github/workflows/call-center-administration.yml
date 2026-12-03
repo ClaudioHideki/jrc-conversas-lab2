@@ -2784,6 +2784,7 @@ jobs:
               assert flow['native_filtered_ids'] == [flow['recording_id']] and flow['native_quality_universe'] == 1
               assert flow['current_Cadastro_Mestre_company_id'].isdigit() and flow['actual_native_company_picker_used'] is True
               assert flow['company_filter_persisted_after_reload_and_explicitly_cleared'] is True
+              assert flow['independent_Cadastro_Mestre_denial_status'] == 401
               assert flow['actual_UI_reload_and_query_preserved'] is True and flow['explicit_clear_restored_native_universe'] == 21
               assert flow['independent_Service_Desk_denial_status'] == 401 and flow['reports_permission_not_granted'] is True
               assert flow['actual_UI_denial_status'] == 401 and flow['explicit_denied_filter_recovery_total'] == 21

@@ -296,7 +296,8 @@ class CompletionWorkflowTest(unittest.TestCase):
 
     def test_requires_native_customer_company_picker_and_persisted_authorized_cohort(self):
         for token in ["flow['current_Cadastro_Mestre_company_id'].isdigit() and flow['actual_native_company_picker_used'] is True",
-                      "flow['company_filter_persisted_after_reload_and_explicitly_cleared'] is True"]:
+                      "flow['company_filter_persisted_after_reload_and_explicitly_cleared'] is True",
+                      "flow['independent_Cadastro_Mestre_denial_status'] == 401"]:
             with self.subTest(token=token), self.assertRaises(ValueError):
                 validate_completion_gates(self.workflow().replace(token, 'True'))
 

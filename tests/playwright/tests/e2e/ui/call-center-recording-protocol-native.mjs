@@ -170,6 +170,18 @@ export async function verifyNativeRecordingProtocol(
     ).toBe(false);
     await capture(page, 'explicit-clear');
     const viewer = await open(target.scoped);
+    await expect(viewer.locator('[data-recording-company-filter]')).toHaveCount(
+      0
+    );
+    const deniedCompany = await parent.request.get(
+      `http://127.0.0.1:5387${root}`,
+      {
+        headers: target.scoped,
+        params: { customer_company_id: String(customer.company.id) },
+      }
+    );
+    expect(deniedCompany.status()).toBe(401);
+    expect(await deniedCompany.json()).not.toHaveProperty('items');
     await expect(viewer.locator('[data-recording-ticket-filter]')).toHaveCount(
       0
     );
@@ -216,6 +228,7 @@ export async function verifyNativeRecordingProtocol(
           native_filtered_ids: body.items.map(row => row.id),
           current_Cadastro_Mestre_company_id: String(customer.company.id),
           actual_native_company_picker_used: true,
+          independent_Cadastro_Mestre_denial_status: deniedCompany.status(),
           company_filter_persisted_after_reload_and_explicitly_cleared: true,
           native_quality_universe: 1,
           actual_UI_reload_and_query_preserved: true,

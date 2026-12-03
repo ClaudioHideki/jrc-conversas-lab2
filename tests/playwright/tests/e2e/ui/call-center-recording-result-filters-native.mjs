@@ -165,6 +165,7 @@ export async function verifyNativeRecordingResultFilters(page, info, target) {
   expect(refused.status()).toBe(404);
   await expect(page.locator('[data-acw-rule-target]')).toHaveCount(0);
   await expect(page.locator('[data-recording-customer-filter]')).toHaveCount(0);
+  await expect(page.locator('[data-recording-company-filter]')).toHaveCount(0);
   await expect(page.locator('[data-recording-row]')).toHaveCount(0);
   await Promise.all(
     nativeNames.map(name =>
