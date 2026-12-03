@@ -1,5 +1,5 @@
 {
-  "parent_sha": "4fc94065",
+  "parent_sha": "4fc940659e6128ea1ca98fc6f5066267b258d77a",
   "status": "Implemented; actual four-mode browser acceptance pending next CI.",
   "word_figures": [
     20,

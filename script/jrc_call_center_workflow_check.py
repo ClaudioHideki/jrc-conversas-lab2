@@ -247,6 +247,7 @@ def validate_completion_gates(text):
     require_tokens(text, ["0 <= popup['left'] < popup['right'] <= popup['viewport_width'] and popup['horizontal_overflow'] is False",
                           "960 <= popup['width'] <= 1024 and popup['tab_rows'] == 1",
                           "popup['viewport_width'] == 390 and popup['width'] <= 390"])
+    require_tokens(text, ["flow['actual_UI_denied_unit_status'] == 404 and flow['actual_UI_filter_names_withdrawn_after_server_denial'] is True"])
 
 
 if __name__ == '__main__':

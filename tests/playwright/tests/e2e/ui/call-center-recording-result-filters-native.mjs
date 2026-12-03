@@ -139,6 +139,39 @@ export async function verifyNativeRecordingResultFilters(page, info, target) {
     },
   });
   expect(denied.status()).toBe(404);
+  const nativeNames = [page1.items[0].unit_name, page1.items[0].queue_name];
+  await expect(page.locator('[data-acw-rule-target]')).toHaveCount(2);
+  nativeNames.forEach(name => {
+    expect(typeof name).toBe('string');
+    expect(name.trim()).not.toBe('');
+  });
+  await Promise.all(
+    nativeNames.map(name =>
+      expect(
+        page
+          .locator('[data-acw-rule-target] select')
+          .getByRole('option', { name, exact: true })
+      ).toHaveCount(1)
+    )
+  );
+  const deniedURL = new URL(page.url());
+  deniedURL.searchParams.set(
+    'recordings_unit_id',
+    String(target.denied_unit_id)
+  );
+  const uiRefusal = responseFor({ unit_id: target.denied_unit_id });
+  await page.goto(deniedURL.toString());
+  const refused = await uiRefusal;
+  expect(refused.status()).toBe(404);
+  await expect(page.locator('[data-acw-rule-target]')).toHaveCount(0);
+  await expect(page.locator('[data-recording-customer-filter]')).toHaveCount(0);
+  await expect(page.locator('[data-recording-row]')).toHaveCount(0);
+  await Promise.all(
+    nativeNames.map(name =>
+      expect(page.locator('[data-scoped-recordings]')).not.toContainText(name)
+    )
+  );
+  await capture('native-server-denial-withdrawn-filter-names');
   fs.writeFileSync(
     `.codex/call-center-native-e2e/${info.project.name}-recording-result-filters.json`,
     JSON.stringify(
@@ -156,6 +189,8 @@ export async function verifyNativeRecordingResultFilters(page, info, target) {
         real_empty_result: zero.summary,
         explicit_clear_preserved_other_navigation: true,
         denied_unit_status: denied.status(),
+        actual_UI_denied_unit_status: refused.status(),
+        actual_UI_filter_names_withdrawn_after_server_denial: true,
         contrast,
         screenshots,
         new_provider_operation: false,

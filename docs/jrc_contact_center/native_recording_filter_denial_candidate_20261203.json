@@ -1,5 +1,5 @@
 {
-  "parent_sha": "454481d6",
+  "parent_sha": "454481d6cc50b402a0ac05b42358e35319c7a540",
   "status": "Implemented; native runner tests and four-mode Chrome pending.",
   "word_criteria": [
     "D2-P0348-C01",
@@ -16,5 +16,13 @@
   ],
   "strengthened_existing_Vue_case": "withdraws customer, unit and queue names after a server access refusal even when the cached profile is unchanged",
   "new_test_count": 0,
-  "whole_figure_or_Part1_accepted": false
+  "whole_figure_or_Part1_accepted": false,
+  "prepared_native_Chrome_proof": {
+    "same_existing_cases": 304,
+    "real_before": "Native unit and queue names from the actual recording API must occur as exact select options.",
+    "real_after": "Open same native route with the existing synthetic forbidden unit; require actual recording GET 404, zero unit/queue/customer selectors, zero rows and no retained native names.",
+    "new_capture_per_mode": 1,
+    "no_fake_HTTP_response_or_permission_mutation": true,
+    "still_not_executed": true
+  }
 }
