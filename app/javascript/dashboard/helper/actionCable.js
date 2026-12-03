@@ -2,6 +2,7 @@ import AuthAPI from '../api/auth';
 import BaseActionCableConnector from '../../shared/helpers/BaseActionCableConnector';
 import DashboardAudioNotificationHelper from './AudioAlerts/DashboardAudioNotificationHelper';
 import { BUS_EVENTS } from 'shared/constants/busEvents';
+import { MESSAGE_TYPE } from 'shared/constants/messages';
 import { emitter } from 'shared/helpers/mitt';
 import { useImpersonation } from 'dashboard/composables/useImpersonation';
 import { useCallsStore } from 'dashboard/stores/calls';
@@ -87,7 +88,22 @@ class ActionCableConnector extends BaseActionCableConnector {
 
   onMessageUpdated = data => {
     this.app.$store.dispatch('updateMessage', data);
-    this.emitAttachmentChange(data);
+    this.emitConversationMessageChange(data);
+  };
+
+  emitConversationMessageChange = data => {
+    if (
+      this.isAValidEvent(data) &&
+      !data.private &&
+      [MESSAGE_TYPE.OUTGOING, MESSAGE_TYPE.TEMPLATE].includes(data.message_type)
+    ) {
+      emitter.emit(BUS_EVENTS.OUTGOING_MESSAGE_CHANGED, {
+        accountId: data.account_id,
+        displayId: data.conversation_id,
+      });
+    } else {
+      this.emitAttachmentChange(data);
+    }
   };
 
   emitAttachmentChange = data => {
@@ -161,7 +177,7 @@ class ActionCableConnector extends BaseActionCableConnector {
         displayId: conversationId,
       });
     } else {
-      this.emitAttachmentChange(data);
+      this.emitConversationMessageChange(data);
     }
   };
 

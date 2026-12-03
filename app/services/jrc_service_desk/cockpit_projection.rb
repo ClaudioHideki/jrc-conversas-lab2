@@ -54,7 +54,7 @@ class JrcServiceDesk::CockpitProjection
       next unless JrcServiceDesk::TicketConversationPolicy.new(@context.to_h, link).show?
 
       conversation = link.conversation
-      channel = JrcServiceDesk::NotificationEngine.channel(conversation.inbox)
+      channel = JrcServiceDesk::ConversationReplyService.channel(conversation.inbox)
       requester = conversation.contact_id == @ticket.requester_id
       { id: link.conversation_id.to_s, display_id: conversation.display_id.to_s,
         channel: channel, customer_recipient: requester, inbox_id: requester && channel ? conversation.inbox_id.to_s : nil,

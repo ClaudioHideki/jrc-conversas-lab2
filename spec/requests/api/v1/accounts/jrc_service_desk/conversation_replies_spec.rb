@@ -34,7 +34,10 @@ RSpec.describe 'Service Desk replies from the ticket', type: :request do
     conversation = ticket.ticket_conversations.last.conversation
     expect(conversation.contact).to eq(sd_contact)
     expect(conversation.additional_attributes['mail_subject']).to eq('Ticket update')
-    expect(conversation.messages.outgoing.last).to have_attributes(content: 'Reply from this ticket', sender: sd_user)
+    reply = conversation.messages.outgoing.sole
+    expect(reply).to have_attributes(content: 'Reply from this ticket', sender: sd_user)
+    get "#{detail_path}/timeline", params: { view: 'thread' }, headers: headers
+    expect(response.parsed_body.dig('timeline', 'items')).to include(a_hash_including('id' => reply.id.to_s, 'delivery_state' => 'queued'))
   end
 
   it 'shows the uploaded file in the thread and Files tab and sends it as an email attachment after scanning' do
@@ -68,7 +71,7 @@ RSpec.describe 'Service Desk replies from the ticket', type: :request do
       get "#{detail_path}/timeline", params: { view: view }, headers: headers.merge('Accept' => 'application/json')
       expect(response.status).to eq(200), -> { "Timeline #{view}: #{response.body.first(500)}" }
       expect(response.parsed_body.dig('timeline', 'items')).to include(
-        a_hash_including('id' => reply.id.to_s, 'attachments' => [listed_attachment])
+        a_hash_including('id' => reply.id.to_s, 'attachments' => [listed_attachment], 'delivery_state' => 'sent')
       )
     end
 
@@ -212,6 +215,45 @@ RSpec.describe 'Service Desk replies from the ticket', type: :request do
     expect(response).to have_http_status(:unauthorized)
   end
 
+  it 'uses the normal API inbox webhook for a configured direct WhatsApp inbox' do
+    origin = 'https://conversas.example.test'
+    url = 'https://evolution.example.test/chatwoot/webhook/support'
+    channel = create(:channel_api, account: sd_account, webhook_url: url)
+    inbox = channel.inbox
+    create(:inbox_member, inbox: inbox, user: sd_user)
+    channel.update!(additional_attributes: {
+                      Messages::DirectWaidRetryGuard::SETTING => {
+                        'version' => 1, 'account_id' => sd_account.id, 'inbox_id' => inbox.id,
+                        'origin' => origin, 'webhook_url_sha256' => Digest::SHA256.hexdigest(url)
+                      }
+                    })
+
+    with_modified_env FRONTEND_URL: origin do
+      contact_path = "/api/v1/accounts/#{sd_account.id}/contacts/#{sd_contact.id}/contactable_inboxes"
+      get contact_path, headers: headers, params: { service_desk_reply: 'true' }
+      expect(response.parsed_body.fetch('payload').pluck('inbox')).to include(
+        a_hash_including('id' => inbox.id, 'service_desk_reply_channel' => 'whatsapp')
+      )
+
+      native_contact = a_hash_including(phone_number: sd_contact.phone_number)
+      native_conversation = a_hash_including(id: a_kind_of(Integer), meta: a_hash_including(sender: native_contact))
+      expect do
+        perform_enqueued_jobs(only: EventDispatcherJob) { send_reply(inbox) }
+      end.to have_enqueued_job(WebhookJob).with(
+        url, a_hash_including(event: 'message_created', content: 'Reply from this ticket', conversation: native_conversation),
+        :api_inbox_webhook, secret: channel.secret, delivery_id: anything
+      )
+      expect(response).to have_http_status(:ok)
+      conversation = ticket.ticket_conversations.sole.conversation
+      reply = conversation.messages.outgoing.sole
+      expect(conversation).to have_attributes(inbox_id: inbox.id, contact_id: sd_contact.id)
+      expect(reply.webhook_data.dig(:conversation, :id)).to eq(conversation.display_id)
+      expect(JrcBrokerWebhookObligation.exists?(message_id: reply.id)).to be(false)
+      get "#{detail_path}/timeline", params: { view: 'thread' }, headers: headers
+      expect(response.parsed_body.dig('timeline', 'items')).to include(a_hash_including('id' => reply.id.to_s, 'delivery_state' => 'unknown'))
+    end
+  end
+
   context 'with a connected Broker WhatsApp inbox' do
     let(:origin) { 'https://broker.example.test' }
     let(:integration_id) { SecureRandom.uuid }
@@ -256,6 +298,26 @@ RSpec.describe 'Service Desk replies from the ticket', type: :request do
       message = conversation.messages.outgoing.sole
       obligation = JrcBrokerWebhookObligation.find_by!(message_id: message.id)
       expect(obligation.payload.dig('conversation', 'id')).to eq(conversation.display_id)
+    end
+
+    it 'distinguishes the WhatsApp callback acknowledgement from a provider delivery receipt' do
+      send_reply(broker_inbox)
+      message = ticket.ticket_conversations.sole.conversation.messages.outgoing.sole
+      expect(message).to be_sent
+
+      get "#{detail_path}/timeline", headers: headers, params: { view: 'thread' }
+      expect(response.parsed_body.dig('timeline', 'items')).to include(a_hash_including('id' => message.id.to_s, 'delivery_state' => 'queued'))
+
+      allow(SafeFetch).to receive(:fetch)
+      JrcBroker::WebhookObligationJob.perform_now(JrcBrokerWebhookObligation.find_by!(message_id: message.id).id)
+      get "#{detail_path}/timeline", headers: headers, params: { view: 'thread' }
+      expect(response.parsed_body.dig('timeline', 'items')).to include(a_hash_including('id' => message.id.to_s, 'delivery_state' => 'dispatching'))
+
+      proof = { 'version' => 1, 'canonical_message_id' => SecureRandom.uuid,
+                'provider_message_id' => 'synthetic-provider-id', 'state' => 'DELIVERED' }
+      JrcBroker::OutboundReceipt.new(message, status: 'delivered', proof: proof).perform
+      get "#{detail_path}/timeline", headers: headers, params: { view: 'thread' }
+      expect(response.parsed_body.dig('timeline', 'items')).to include(a_hash_including('id' => message.id.to_s, 'delivery_state' => 'delivered'))
     end
 
     it 'reports a configured reply window without creating a conversation or a delivery' do

@@ -141,6 +141,14 @@ jobs:
           app/javascript/dashboard/store/modules/conversations/specs/accessRevocation.spec.js
           --maxWorkers=2 --no-file-parallelism
           --reporter=default --reporter=json --outputFile=/tmp/whatsapp-ui-results.json
+      - name: Service Desk reply status and live updates
+        if: github.ref_name == 'codex/crm-dialogos-estaveis-20261202'
+        run: >-
+          pnpm exec vitest run
+          app/javascript/dashboard/helper/specs/actionCable.spec.js
+          app/javascript/dashboard/routes/dashboard/serviceDesk/components/spec/TicketCockpitConversation.spec.js
+          app/javascript/dashboard/routes/dashboard/serviceDesk/components/spec/TicketTimelineEditing.spec.js
+          --maxWorkers=2 --no-file-parallelism
       - name: Lint dos arquivos frontend do retry
         run: >-
           pnpm exec eslint

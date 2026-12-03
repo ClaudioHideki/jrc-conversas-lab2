@@ -89,7 +89,7 @@ class Api::V1::Accounts::ContactsController < Api::V1::Accounts::BaseController
     return unless params[:service_desk_reply] == 'true'
 
     @contactable_inboxes = @contactable_inboxes.filter_map do |entry|
-      channel = JrcServiceDesk::NotificationEngine.channel(entry[:inbox])
+      channel = JrcServiceDesk::ConversationReplyService.channel(entry[:inbox])
       entry.merge(service_desk_reply_channel: channel) if channel
     end
   end

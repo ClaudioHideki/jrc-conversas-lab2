@@ -160,6 +160,28 @@ it('refreshes the ticket files when an attachment changes on an authorized conve
   wrapper.unmount();
 });
 
+it('refreshes when the linked conversation receives an outgoing delivery update', async () => {
+  const wrapper = render();
+  await flushPromises();
+  emitter.emit(BUS_EVENTS.OUTGOING_MESSAGE_CHANGED, {
+    accountId: 2,
+    displayId: 17,
+  });
+  emitter.emit(BUS_EVENTS.OUTGOING_MESSAGE_CHANGED, {
+    accountId: 1,
+    displayId: 18,
+  });
+  expect(mocks.read).toHaveBeenCalledTimes(1);
+
+  emitter.emit(BUS_EVENTS.OUTGOING_MESSAGE_CHANGED, {
+    accountId: 1,
+    displayId: 17,
+  });
+  await flushPromises();
+  expect(wrapper.getComponent(timeline).props('revision')).toBe(1);
+  wrapper.unmount();
+});
+
 it('sends email from the same ticket and refreshes the timeline after the reply', async () => {
   const wrapper = render();
   await flushPromises();

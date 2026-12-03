@@ -16,6 +16,16 @@ export const interactionAudiences = [
   'customer',
   'public_without_notification',
 ];
+const deliveryStates = [
+  'blocked',
+  'queued',
+  'dispatching',
+  'sent',
+  'delivered',
+  'read',
+  'failed',
+  'unknown',
+];
 const fields = [
   'key',
   'kind',
@@ -32,6 +42,7 @@ const fields = [
   'event_type',
   'data',
   'status',
+  'delivery_state',
   'private',
   'conversation_id',
   'message_type',
@@ -115,19 +126,9 @@ export function decodeTimeline(payload, context, ticket) {
     if (row.visibility !== undefined)
       assert(interactionAudiences.includes(row.visibility));
     if (row.body !== null && row.body !== undefined) text(row.body);
-    if (row.kind === 'delivery')
-      assert(
-        [
-          'blocked',
-          'queued',
-          'dispatching',
-          'sent',
-          'delivered',
-          'read',
-          'failed',
-          'unknown',
-        ].includes(row.state)
-      );
+    if (row.kind === 'delivery') assert(deliveryStates.includes(row.state));
+    if (row.kind === 'message' && row.delivery_state != null)
+      assert(deliveryStates.includes(row.delivery_state));
     return Object.fromEntries(
       Object.entries(row).filter(([key]) => fields.includes(key))
     );

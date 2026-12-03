@@ -1,6 +1,9 @@
 import { describe, it, beforeEach, afterEach, expect, vi } from 'vitest';
 import ActionCableConnector from '../actionCable';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
+import { BUS_EVENTS } from 'shared/constants/busEvents';
+import { MESSAGE_TYPE } from 'shared/constants/messages';
+import { emitter } from 'shared/helpers/mitt';
 
 vi.mock('shared/helpers/mitt', () => ({
   emitter: {
@@ -46,6 +49,27 @@ describe('ActionCableConnector - Copilot Tests', () => {
     vi.restoreAllMocks();
     vi.clearAllTimers();
     vi.useRealTimers();
+  });
+
+  it('publishes outgoing delivery changes only for public messages in the active account', () => {
+    const data = {
+      account_id: 1,
+      conversation_id: 22,
+      message_type: MESSAGE_TYPE.OUTGOING,
+      status: 'delivered',
+    };
+    actionCable.onMessageUpdated({ ...data, account_id: 2 });
+    actionCable.onMessageUpdated({ ...data, private: true });
+    expect(emitter.emit).not.toHaveBeenCalled();
+
+    actionCable.onMessageUpdated(data);
+    expect(emitter.emit).toHaveBeenCalledExactlyOnceWith(
+      BUS_EVENTS.OUTGOING_MESSAGE_CHANGED,
+      {
+        accountId: 1,
+        displayId: 22,
+      }
+    );
   });
 
   it('refreshes private access only for the open Broker conversation when assignment changes', () => {

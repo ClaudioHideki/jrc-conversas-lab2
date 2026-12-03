@@ -566,9 +566,11 @@ const refreshLinkedConversation = async ({ accountId, displayId }) => {
   await refreshConversation();
 };
 emitter.on(BUS_EVENTS.INCOMING_MESSAGE, refreshLinkedConversation);
+emitter.on(BUS_EVENTS.OUTGOING_MESSAGE_CHANGED, refreshLinkedConversation);
 emitter.on(BUS_EVENTS.MESSAGE_ATTACHMENTS_CHANGED, refreshLinkedConversation);
 onBeforeUnmount(() => {
   emitter.off(BUS_EVENTS.INCOMING_MESSAGE, refreshLinkedConversation);
+  emitter.off(BUS_EVENTS.OUTGOING_MESSAGE_CHANGED, refreshLinkedConversation);
   emitter.off(
     BUS_EVENTS.MESSAGE_ATTACHMENTS_CHANGED,
     refreshLinkedConversation

@@ -1,6 +1,15 @@
 # frozen_string_literal: true
 
 class JrcServiceDesk::ConversationReplyService < JrcServiceDesk::BaseService
+  def self.channel(inbox)
+    channel = JrcServiceDesk::NotificationEngine.channel(inbox)
+    return channel if channel
+    return unless Messages::DirectWaidRetryGuard.configured?(inbox)
+    return if JrcBrokerInboxBinding.exists?(account_id: inbox.account_id, inbox_id: inbox.id)
+
+    'whatsapp'
+  end
+
   def call(ticket_id:, inbox:, contact:, params:)
     with_ticket(identifier!(ticket_id), :view_conversations?) do |ticket|
       validate_destination!(ticket, inbox, contact)
@@ -9,6 +18,8 @@ class JrcServiceDesk::ConversationReplyService < JrcServiceDesk::BaseService
       conversation = linked_conversation(ticket, inbox, params[:service_desk_conversation_id]) ||
                      link_new_conversation(ticket, contact, inbox, channel, params)
       authorize!(conversation, :show?)
+      # The native inbox webhook needs the public number assigned by PostgreSQL.
+      conversation.reload if conversation.display_id.nil?
       send_reply(ticket, conversation, message) if message
       conversation
     end
@@ -64,7 +75,7 @@ class JrcServiceDesk::ConversationReplyService < JrcServiceDesk::BaseService
   end
 
   def validate_address!(inbox, contact)
-    channel = JrcServiceDesk::NotificationEngine.channel(inbox)
+    channel = self.class.channel(inbox)
     raise JrcServiceDesk::ConversationReplyError, 'reply_channel_unavailable' unless channel
 
     address = channel == 'email' ? contact.email : contact.phone_number

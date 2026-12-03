@@ -333,13 +333,26 @@ const fileSize = value =>
   value >= 1024 * 1024
     ? `${(value / (1024 * 1024)).toFixed(1)} MB`
     : `${Math.ceil((value || 0) / 1024)} KB`;
-const messageState = row =>
-  values.value.state[row.status] ||
-  values.value.delivery[row.status] ||
-  t(
-    `JRC_SERVICE_DESK.REDESIGN_DETAIL.message_states.${row.status}`,
-    t('JRC_SERVICE_DESK.COMMON.not_available')
+const messageState = row => {
+  if (row.kind === 'message') {
+    if (row.private || !['outgoing', 'template'].includes(row.message_type))
+      return '';
+
+    return (
+      values.value.delivery[row.delivery_state] || values.value.delivery.unknown
+    );
+  }
+  if (!row.status) return '';
+
+  return (
+    values.value.state[row.status] ||
+    values.value.delivery[row.status] ||
+    t(
+      `JRC_SERVICE_DESK.REDESIGN_DETAIL.message_states.${row.status}`,
+      t('JRC_SERVICE_DESK.COMMON.not_available')
+    )
   );
+};
 watch(
   [
     () => props.ticket.id,
@@ -653,7 +666,7 @@ onBeforeUnmount(() => {
               :ticket="ticket"
             />
             <p
-              v-if="row.status && !onlyFiles && !compact"
+              v-if="!onlyFiles && !compact && messageState(row)"
               class="text-xs text-n-slate-11"
             >
               {{ messageState(row) }}

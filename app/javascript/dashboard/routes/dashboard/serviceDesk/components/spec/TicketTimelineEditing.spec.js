@@ -177,6 +177,42 @@ afterEach(() => {
 });
 
 describe('ticket timeline audience and history controls', () => {
+  it('shows a provider receipt only when the outgoing message has delivery evidence', async () => {
+    const base = {
+      message_type: 'outgoing',
+      status: 'sent',
+      visibility: 'customer',
+    };
+    mocks.timeline.mockResolvedValue(
+      timeline([
+        row('message', '41', {
+          ...base,
+          body: 'Waiting for transport',
+          delivery_state: 'queued',
+        }),
+        row('message', '42', { ...base, body: 'Legacy send' }),
+        row('message', '43', {
+          ...base,
+          body: 'Confirmed receipt',
+          delivery_state: 'delivered',
+        }),
+        row('message', '44', {
+          ...base,
+          body: 'Incoming message',
+          message_type: 'incoming',
+        }),
+      ])
+    );
+    const wrapper = mountTimeline({ view: 'thread' });
+    await flushPromises();
+
+    const state = labels.COCKPIT.delivery_state;
+    expect(wrapper.text()).toContain(state.queued);
+    expect(wrapper.text()).toContain(state.unknown);
+    expect(wrapper.text()).toContain(state.delivered);
+    expect(wrapper.text()).not.toContain(state.sent);
+  });
+
   it('renders a single chronological thread with a reply below messages and private notes', async () => {
     mocks.timeline.mockResolvedValue(
       timeline([
