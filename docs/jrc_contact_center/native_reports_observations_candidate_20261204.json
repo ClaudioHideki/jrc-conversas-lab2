@@ -75,5 +75,25 @@
       "seconds": 5,
       "not_native_CI_acceptance": true
     }
+  },
+  "backend_fixture_lint_followup": {
+    "source_parent_sha": "cb933689cdb90b4a6d1c18843f9b8647d79c5bd0",
+    "run": 47379976006,
+    "job": 145205132938,
+    "artifact_id": 15861804769,
+    "artifact_sha256": "17f871a2c2bc2a22921ca3315a317c20109498c444bee882579c18ae6571922b",
+    "offenses": 2,
+    "cops": [
+      "Layout/ArgumentAlignment",
+      "Layout/HashAlignment"
+    ],
+    "file": "script/jrc_call_center_e2e_seed.rb",
+    "line": 31,
+    "correction": "Align the existing continued hash with its first argument; values, source dates, permissions and behavior unchanged.",
+    "image_preparation_Linux_guards_syntax_and_Ruby_lint_passed": true,
+    "native_notification_Vue_cases_passed": 92,
+    "new_product_Rails_and_broad_Vue_and_Chrome_not_executed": true,
+    "raw_log_sha256": "6fed1b2293cf62ec1c054094a6cbb40da599d41e274043140d4a800c86c5e1b7",
+    "sanitized_log_sha256": "233244aef028ce3f7a3d56fcbccb188b0dd34288fb3eb73edf7ee1d9f5fdc8bb"
   }
 }
