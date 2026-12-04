@@ -54,11 +54,16 @@ const count = key => metrics.value?.[key] ?? '—';
 
 const reportScreen = computed(() => {
   const source = contactCenterScreen('reports', t);
-  const seconds = metrics.value?.tma_seconds;
+  const nativeSeconds = metrics.value?.tma_seconds;
+  const seconds =
+    typeof nativeSeconds === 'number' ||
+    (typeof nativeSeconds === 'string' && nativeSeconds.trim() !== '')
+      ? Number(nativeSeconds)
+      : null;
   const values = [
     count('offered_count'),
     count('abandoned_count'),
-    Number.isFinite(seconds)
+    Number.isFinite(seconds) && seconds >= 0
       ? `${Math.floor(seconds / 60)
           .toString()
           .padStart(2, '0')}:${Math.floor(seconds % 60)

@@ -106,8 +106,8 @@
   },
   "prepared_expected_Vue_counts": {
     "call-center-recordings-preflight-vitest.json": 539,
-    "call-center-vitest.json": 2774,
-    "call-center-navigation-authority-vitest.json": 52
+    "call-center-vitest.json": 2776,
+    "call-center-navigation-authority-vitest.json": 54
   },
   "mode": "ci_preparation_requires_exact_native_gate",
   "requires_fresh_successful_native_CI_before_image_admission": true

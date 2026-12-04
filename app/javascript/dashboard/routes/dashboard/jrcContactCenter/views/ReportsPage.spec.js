@@ -83,47 +83,59 @@ describe('native report observations and current authority', () => {
     ).toEqual(['—', '—', '—', '—', '—']);
   });
 
-  it('preserves observed zero, including measured zero duration, without claiming NPS or abandonment rate', async () => {
-    API.reportSummary.mockResolvedValueOnce(
-      response({ offered_count: 0, abandoned_count: 0, tma_seconds: 0 })
-    );
-    const wrapper = render();
-    await flushPromises();
-    expect(screen(wrapper).metrics.map(item => item.value)).toEqual([
-      0,
-      0,
-      '00:00',
-      '—',
-    ]);
-    expect(screen(wrapper).metrics[1].label).toBe('Abandonadas');
-    expect(screen(wrapper).metrics[2].detail).toContain('tempo em conversação');
-    expect(screen(wrapper).metrics[3].detail).toContain('pendente');
-  });
+  it.each([0, '0'])(
+    'preserves observed zero duration %j without claiming NPS or abandonment rate',
+    async duration => {
+      API.reportSummary.mockResolvedValueOnce(
+        response({
+          offered_count: 0,
+          abandoned_count: 0,
+          tma_seconds: duration,
+        })
+      );
+      const wrapper = render();
+      await flushPromises();
+      expect(screen(wrapper).metrics.map(item => item.value)).toEqual([
+        0,
+        0,
+        '00:00',
+        '—',
+      ]);
+      expect(screen(wrapper).metrics[1].label).toBe('Abandonadas');
+      expect(screen(wrapper).metrics[2].detail).toContain(
+        'tempo em conversação'
+      );
+      expect(screen(wrapper).metrics[3].detail).toContain('pendente');
+    }
+  );
 
-  it('shows native counts and elapsed minutes without substituting unavailable values from the catalog', async () => {
-    API.reportSummary.mockResolvedValueOnce(
-      response({
-        offered_count: 12,
-        abandoned_count: 3,
-        answered_count: 7,
-        tma_seconds: 62.75,
-      })
-    );
-    const wrapper = render();
-    await flushPromises();
-    expect(screen(wrapper).metrics.map(item => item.value)).toEqual([
-      12,
-      3,
-      '01:02',
-      '—',
-    ]);
-    expect(
-      wrapper
-        .findAllComponents(VisualStatusBadge)
-        .map(item => item.props('label'))
-    ).toEqual(['12', '7', '3', '—', '—']);
-    expect(screen(wrapper).metrics[0].detail).toContain('2026-11-01');
-  });
+  it.each([62.75, '62.75'])(
+    'shows native decimal duration %j without substituting unavailable catalog values',
+    async duration => {
+      API.reportSummary.mockResolvedValueOnce(
+        response({
+          offered_count: 12,
+          abandoned_count: 3,
+          answered_count: 7,
+          tma_seconds: duration,
+        })
+      );
+      const wrapper = render();
+      await flushPromises();
+      expect(screen(wrapper).metrics.map(item => item.value)).toEqual([
+        12,
+        3,
+        '01:02',
+        '—',
+      ]);
+      expect(
+        wrapper
+          .findAllComponents(VisualStatusBadge)
+          .map(item => item.props('label'))
+      ).toEqual(['12', '7', '3', '—', '—']);
+      expect(screen(wrapper).metrics[0].detail).toContain('2026-11-01');
+    }
+  );
 
   it('applies dates through the existing native endpoint and retains disabled truthful export status', async () => {
     const wrapper = render();

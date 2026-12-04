@@ -27,8 +27,8 @@
     "script/jrc_call_center_e2e_seed.rb"
   ],
   "prepared_tests": {
-    "vue": 13,
-    "broad_vue_expected": 2774,
+    "vue": 15,
+    "broad_vue_expected": 2776,
     "broad_vue_files_expected": 211,
     "native_chrome": {
       "existing_total_cases_preserved": 308,
@@ -42,7 +42,7 @@
     }
   },
   "executed_light_checks": {
-    "workflow_tool_tests": 62,
+    "workflow_tool_tests": 63,
     "chrome_inventory_tests": 23,
     "embedded_Python_AST_blocks": 85,
     "vue_script_and_template_compilation": true,
@@ -120,5 +120,44 @@
     "native_gate_still_required": true,
     "raw_log_sha256": "377e71ceeb63663ddbed2e72a17326c01b281e2a2dfa47dedf0650bb4a5d505b",
     "sanitized_log_sha256": "dca2df0ef1d99cbbaa529f370d0d274fd7899db41b28339a7e7945bcc256d1dc"
+  },
+  "native_decimal_JSON_followup": {
+    "source_parent_sha": "47c20fa4981f16b0ca6fb68f6516486a615d202a",
+    "failed_native_source": "566665570dea2c4fe00879429452c82e42859a7c",
+    "run": 47385184571,
+    "job": 145223524480,
+    "artifact": 15876657269,
+    "artifact_sha256": "03ba262b82983029c38a928d165b0bcf567a03b5719e6f1e5df1097eb389d4dd",
+    "actual_HTTP_value": {
+      "tma_seconds": "62.5"
+    },
+    "prior_incorrect_assumption": "The client/test expected a JavaScript number. The real Rails decimal JSON is a string; Number.isFinite rejects that string and the UI showed unavailable.",
+    "correction": "Normalize only nonempty numeric strings or numbers for duration rendering; preserve null/undefined/invalid/negative values as unavailable and keep legitimate zero. Do not alter server serialization or other modules.",
+    "regressions": "Both numeric and string zero/decimal durations in Vue. Chrome requires the actual string contract and01:02 rendered; empty mean remains null/unavailable.",
+    "new_expected_reports_cases": 15,
+    "new_navigation_cases": 54,
+    "new_broad_Vue_cases": 2776,
+    "broad_Vue_files": 211,
+    "all308_Chrome_still_required": true,
+    "prior_native_and_Vue_reports_positive": {
+      "RSpec_reports": 74,
+      "Vue_reports": 15
+    },
+    "prior_Chrome": {
+      "passed": 12,
+      "failed": 1,
+      "not_run": 295,
+      "whole_acceptance": false
+    },
+    "native_acceptance_of_correction": "pending",
+    "light_checks": {
+      "ESLint_errors": 0,
+      "ESLint_warnings": 0,
+      "Vue_script_template_compile": "passed",
+      "workflow_tools": 63,
+      "image_evidence_tools": 15,
+      "embedded_Python_AST_blocks": 85,
+      "heavy_Windows_tests": false
+    }
   }
 }

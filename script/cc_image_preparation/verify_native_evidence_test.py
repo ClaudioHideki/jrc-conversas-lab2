@@ -87,8 +87,8 @@ class EvidencePreparationTest(unittest.TestCase):
                 verify_native(native_report(old), 'synthetic', current)
 
     def test_vue_requires_every_case_and_the_same_211_distinct_files(self):
-        valid = vue_report(2774, 211)
-        self.assertEqual(verify_vue(valid, 'call-center-vitest.json', 2774), 2774)
+        valid = vue_report(2776, 211)
+        self.assertEqual(verify_vue(valid, 'call-center-vitest.json', 2776), 2776)
         for change in ('pending', 'missing', 'duplicate_file', 'unapproved_file', 'hidden_failure'):
             report = copy.deepcopy(valid)
             if change == 'pending':
@@ -102,7 +102,7 @@ class EvidencePreparationTest(unittest.TestCase):
             else:
                 report['testResults'][0]['status'] = 'failed'
             with self.subTest(change=change), self.assertRaises(EvidenceError):
-                verify_vue(report, 'call-center-vitest.json', 2774)
+                verify_vue(report, 'call-center-vitest.json', 2776)
 
     def test_chrome_partial_matrix_retries_and_outside_errors_are_never_approval(self):
         self.assertEqual(verify_chrome(chrome_report(), INVENTORY), 308)

@@ -33,7 +33,7 @@ export async function verifyNativeReports(page, info, session) {
     offered_count: 13,
     answered_count: 9,
     abandoned_count: 4,
-    tma_seconds: 62.5,
+    tma_seconds: '62.5',
   });
   const values = report.locator('article strong');
   await expect(values).toHaveText(['13', '4', '01:02', '—']);
@@ -87,6 +87,7 @@ export async function verifyNativeReports(page, info, session) {
         metrics: body.metrics,
         empty_metrics: emptyMetrics,
         native_SQL_and_authenticated_HTTP: true,
+        native_decimal_string_rendered_as_duration: true,
         foreign_account_fact_excluded: true,
         denied_without_reports_status: denied.status(),
         observed_contrast: observedContrast,
