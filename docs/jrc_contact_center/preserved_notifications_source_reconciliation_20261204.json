@@ -1,0 +1,538 @@
+{
+  "date": "2026-12-04",
+  "candidate_reviewed": "428a3cc15a98b1895500e8f4c035e0d983bee101",
+  "scope": "Read-only reconciliation of the 63 protected native owner-notification files; not another import or a merge",
+  "preservation_seal_sha256": "71bb605e116ba760d814085b9c90b0785a8c9df6931521086c8b0c025235f448",
+  "all_63_raw_hashes_verified": true,
+  "protected_original_3_also_verified_before_current_work": true,
+  "identical_EOL_normalized": 39,
+  "evolved_same_paths": 22,
+  "unpublished_prototype_successors": 2,
+  "rows": [
+    {
+      "preserved_path": "app/finders/notification_finder.rb",
+      "preserved_sha256": "c660207acc9fa12596fa2e6498f674dabfbced9788deef026bf747dead6e0c5f",
+      "candidate_path": "app/finders/notification_finder.rb",
+      "candidate_git_blob": "8c31555459d985fd2e9eb48c0699f53f7ae78d0f",
+      "classification": "identical_after_EOL_normalization",
+      "original_file_untouched": true
+    },
+    {
+      "preserved_path": "app/models/notification.rb",
+      "preserved_sha256": "8abbc4fc4483993be7672878dfe0f0386785a6bb5bd5a7d5da827d9e39f4886f",
+      "candidate_path": "app/models/notification.rb",
+      "candidate_git_blob": "f00c8512d7f760a1401813dabd78ada3337a035f",
+      "classification": "identical_after_EOL_normalization",
+      "original_file_untouched": true
+    },
+    {
+      "preserved_path": "app/controllers/api/v1/accounts/notifications_controller.rb",
+      "preserved_sha256": "9dc06d43e544b9492acaba08098a67db3a814f8a5cccdde7de2af3772ce15e83",
+      "candidate_path": "app/controllers/api/v1/accounts/notifications_controller.rb",
+      "candidate_git_blob": "3919b774f903b24e7c60fb8ec4b96ca5163b5e82",
+      "classification": "identical_after_EOL_normalization",
+      "original_file_untouched": true
+    },
+    {
+      "preserved_path": "app/controllers/api/v1/accounts/jrc_contact_center/ending_destinations_controller.rb",
+      "preserved_sha256": "fc50f5c743c7072b4ef09d3adf8f4a47ab0fe81ca4ab189fa6763139821154f2",
+      "candidate_path": "app/controllers/api/v1/accounts/jrc_contact_center/ending_destinations_controller.rb",
+      "candidate_git_blob": "07ade15f206d02cdab5a3855174f6d721d496b5f",
+      "classification": "identical_after_EOL_normalization",
+      "original_file_untouched": true
+    },
+    {
+      "preserved_path": "app/controllers/concerns/jrc_contact_center/ending_notification_controller.rb",
+      "preserved_sha256": "d321079df090f1ec3695371c871878f28b22a8d626635e4496a0807746d8b895",
+      "candidate_path": "app/controllers/concerns/jrc_contact_center/ending_notification_controller.rb",
+      "candidate_git_blob": "6d858e2817cccf0bdf639b10802c2c2971d7fbd1",
+      "classification": "identical_after_EOL_normalization",
+      "original_file_untouched": true
+    },
+    {
+      "preserved_path": "app/javascript/dashboard/api/jrcContactCenter.js",
+      "preserved_sha256": "60b25ed14ba70cfa58f395e905712f059f062f0310bd262bfa112bf23171e82d",
+      "candidate_path": "app/javascript/dashboard/api/jrcContactCenter.js",
+      "candidate_git_blob": "80a99ba9e2ab9d996ed06269836adbf681727785",
+      "classification": "current_evolved_implementation_reviewed",
+      "original_file_untouched": true
+    },
+    {
+      "preserved_path": "app/javascript/dashboard/i18n/locale/en/generalSettings.json",
+      "preserved_sha256": "e0156ecd6b9fa549b85b09a0b1cf0ddd3b45e635e7537821878621e93dbc358e",
+      "candidate_path": "app/javascript/dashboard/i18n/locale/en/generalSettings.json",
+      "candidate_git_blob": "42c7038aa0ab98e6466f4887d7575159a98d3d16",
+      "classification": "identical_after_EOL_normalization",
+      "original_file_untouched": true
+    },
+    {
+      "preserved_path": "app/javascript/dashboard/i18n/locale/en/jrcContactCenter.json",
+      "preserved_sha256": "0f4149bef2d161db05951e8f84e3d2778ddc49f7a95505009e29b4d31c5f543e",
+      "candidate_path": "app/javascript/dashboard/i18n/locale/en/jrcContactCenter.json",
+      "candidate_git_blob": "c700f79012d4dc1b523a04d3ad205ed59834b422",
+      "classification": "current_evolved_implementation_reviewed",
+      "original_file_untouched": true
+    },
+    {
+      "preserved_path": "app/javascript/dashboard/routes/dashboard/inbox/EndingAttemptHistory.vue",
+      "preserved_sha256": "9670ce5fdb3e02ae170afa94f9d5315e4a09ce3e97e8b16eb4cded60dd869bbc",
+      "candidate_path": "app/javascript/dashboard/routes/dashboard/inbox/EndingAttemptHistory.vue",
+      "candidate_git_blob": "9690dc17bff7689067aed3d6c0808908bfb116ee",
+      "classification": "identical_after_EOL_normalization",
+      "original_file_untouched": true
+    },
+    {
+      "preserved_path": "app/javascript/dashboard/routes/dashboard/inbox/endingDestinationHistoryContract.js",
+      "preserved_sha256": "a7c6a062f832ababcc7da2bd58e91b27baabe2191de97a5588498a7263803517",
+      "candidate_path": "app/javascript/dashboard/routes/dashboard/inbox/endingDestinationHistoryContract.js",
+      "candidate_git_blob": "72ef0058b9a5b6d45e568de08437a1f5387c05d9",
+      "classification": "identical_after_EOL_normalization",
+      "original_file_untouched": true
+    },
+    {
+      "preserved_path": "app/javascript/dashboard/routes/dashboard/inbox/endingNotificationContract.js",
+      "preserved_sha256": "5be1d07a3449dadd4c10e2c7205a1f93ee1e0f9cc961a5bf9c57b06d389885f3",
+      "candidate_path": "app/javascript/dashboard/routes/dashboard/inbox/endingNotificationContract.js",
+      "candidate_git_blob": "eaf8a713c86d61aad5eaa1d793ca4ffb51a779c0",
+      "classification": "identical_after_EOL_normalization",
+      "original_file_untouched": true
+    },
+    {
+      "preserved_path": "app/javascript/dashboard/routes/dashboard/inbox/EndingNotificationState.spec.js",
+      "preserved_sha256": "f341b9cacb851b58433635b4cede9f93940776ddab1949cdb869d44e09ff379a",
+      "candidate_path": "app/javascript/dashboard/routes/dashboard/inbox/EndingNotificationState.spec.js",
+      "candidate_git_blob": "e6edb0e13eec5d5d292f3a84d142fb12337da4cb",
+      "classification": "identical_after_EOL_normalization",
+      "original_file_untouched": true
+    },
+    {
+      "preserved_path": "app/javascript/dashboard/routes/dashboard/inbox/EndingNotificationState.vue",
+      "preserved_sha256": "fab3283d387394e53927faaecfe24089964154492a6697d0fd4ae9b3b33820fc",
+      "candidate_path": "app/javascript/dashboard/routes/dashboard/inbox/EndingNotificationState.vue",
+      "candidate_git_blob": "70a84225f37fa1989c58c0a85b7fc47a35feba36",
+      "classification": "identical_after_EOL_normalization",
+      "original_file_untouched": true
+    },
+    {
+      "preserved_path": "app/javascript/dashboard/routes/dashboard/notifications/endingNotificationRoute.js",
+      "preserved_sha256": "36c426b0ad97844b2430cfa97ff8e5df900c1287b60f0ee29d36268e59edc237",
+      "candidate_path": "app/javascript/dashboard/routes/dashboard/notifications/endingNotificationRoute.js",
+      "candidate_git_blob": "65a499f1bdbedfa001d6dc2b240975e7b0065b00",
+      "classification": "identical_after_EOL_normalization",
+      "original_file_untouched": true
+    },
+    {
+      "preserved_path": "app/javascript/dashboard/routes/dashboard/notifications/endingNotificationRoute.spec.js",
+      "preserved_sha256": "5c83ed3ef69f71ed06f33c4b803d252ae60e741e96ea9235a743516920f650d3",
+      "candidate_path": "app/javascript/dashboard/routes/dashboard/notifications/endingNotificationRoute.spec.js",
+      "candidate_git_blob": "1fc9379860cf4bad0114b4eae27667017ce1be01",
+      "classification": "identical_after_EOL_normalization",
+      "original_file_untouched": true
+    },
+    {
+      "preserved_path": "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/EndingAutomationEditor.spec.js",
+      "preserved_sha256": "a0954ed77781bb14415bea4e5e7186d5d27fcc355accba573bef4e0d63517529",
+      "candidate_path": "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/EndingAutomationEditor.spec.js",
+      "candidate_git_blob": "5f1341a11ca423b041c40103fa2798413865b4d9",
+      "classification": "identical_after_EOL_normalization",
+      "original_file_untouched": true
+    },
+    {
+      "preserved_path": "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/EndingAutomationEditor.vue",
+      "preserved_sha256": "be4ee97affb1dc452bc2c55842050b7b7138321ffbf9c8a63b8fbb7b382ab731",
+      "candidate_path": "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/EndingAutomationEditor.vue",
+      "candidate_git_blob": "2e02601d14ed837eeee3e5bef995c32ce3480796",
+      "classification": "identical_after_EOL_normalization",
+      "original_file_untouched": true
+    },
+    {
+      "preserved_path": "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/EndingNotificationConfiguration.spec.js",
+      "preserved_sha256": "64c7335b466badaeb1ad14512a9502b6b9a8d99411b39cdb4dcf4d45b6534e59",
+      "candidate_path": "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/EndingNotificationConfiguration.spec.js",
+      "candidate_git_blob": "2bc2b429afef08dd9614deb6d2d30d1194fe491c",
+      "classification": "identical_after_EOL_normalization",
+      "original_file_untouched": true
+    },
+    {
+      "preserved_path": "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/EndingNotificationConfiguration.vue",
+      "preserved_sha256": "eab5d60a433e7775e74a0f2271cbce643f83f66908694c9d7cb6a118b501ad97",
+      "candidate_path": "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/EndingNotificationConfiguration.vue",
+      "candidate_git_blob": "20154e545448d5cadbbf8e4a5a8d67192e486cfb",
+      "classification": "identical_after_EOL_normalization",
+      "original_file_untouched": true
+    },
+    {
+      "preserved_path": "app/javascript/dashboard/routes/dashboard/jrcContactCenter/composables/useEndingAutomationEditor.js",
+      "preserved_sha256": "12d0c54af4a94130b29f9eac55d8521278f5ba61fc75b7816d98c3967fef6ecd",
+      "candidate_path": "app/javascript/dashboard/routes/dashboard/jrcContactCenter/composables/useEndingAutomationEditor.js",
+      "candidate_git_blob": "12c834c023a8baf5e25b4d69e11bf43b9e03c62d",
+      "classification": "identical_after_EOL_normalization",
+      "original_file_untouched": true
+    },
+    {
+      "preserved_path": "app/javascript/dashboard/routes/dashboard/jrcContactCenter/composables/useEndingAutomationEditor.spec.js",
+      "preserved_sha256": "d6e24e6907d9d78cb4ea22a7ebeebcf94f2ec1d468912677b21bfa918f8fb2a3",
+      "candidate_path": "app/javascript/dashboard/routes/dashboard/jrcContactCenter/composables/useEndingAutomationEditor.spec.js",
+      "candidate_git_blob": "75938e0419947217bc75b790170768a082d5e6bf",
+      "classification": "identical_after_EOL_normalization",
+      "original_file_untouched": true
+    },
+    {
+      "preserved_path": "app/javascript/dashboard/routes/dashboard/jrcContactCenter/composables/useEndingAutomationLabels.js",
+      "preserved_sha256": "b3b2c4b8f185243d76da1bf3b2aa480ab7c253583eba83381fd26debfb9fff19",
+      "candidate_path": "app/javascript/dashboard/routes/dashboard/jrcContactCenter/composables/useEndingAutomationLabels.js",
+      "candidate_git_blob": "6168f330e72a1c75dfdd408885f98b127a4cdd3b",
+      "classification": "identical_after_EOL_normalization",
+      "original_file_untouched": true
+    },
+    {
+      "preserved_path": "app/javascript/dashboard/routes/dashboard/notifications/components/NotificationsView.vue",
+      "preserved_sha256": "8097fde01b07b8e1c91590ba4ef2e18931b15f44f1f8bac9f4aef79c706bf612",
+      "candidate_path": "app/javascript/dashboard/routes/dashboard/notifications/components/NotificationsView.vue",
+      "candidate_git_blob": "a9c04aa0dfdd0f76f8dbdbd99b23f0a73d793d8e",
+      "classification": "identical_after_EOL_normalization",
+      "original_file_untouched": true
+    },
+    {
+      "preserved_path": "app/javascript/dashboard/routes/dashboard/notifications/components/NotificationsViewEnding.spec.js",
+      "preserved_sha256": "40917c0ad4138475b283f97a791de677bdd581aeadb8f07e25d058f582319782",
+      "candidate_path": "app/javascript/dashboard/routes/dashboard/notifications/components/NotificationsViewEnding.spec.js",
+      "candidate_git_blob": "d26ba7bdaf76bd6af56308b0fdb8f21d8a0f58d9",
+      "classification": "current_evolved_implementation_reviewed",
+      "original_file_untouched": true
+    },
+    {
+      "preserved_path": "app/javascript/dashboard/store/modules/notifications/actions.js",
+      "preserved_sha256": "3b968aabffed00f7519ea48d3dd0c89fef73556f2f38c378ab9468f78e19bd19",
+      "candidate_path": "app/javascript/dashboard/store/modules/notifications/actions.js",
+      "candidate_git_blob": "d7e12bb9500634213e09821802ff55405cc9b4e7",
+      "classification": "identical_after_EOL_normalization",
+      "original_file_untouched": true
+    },
+    {
+      "preserved_path": "app/javascript/dashboard/store/modules/specs/notifications/endingRead.spec.js",
+      "preserved_sha256": "85338e9eec037a9e923a6f8ac657c1a4fed07a6d854b073b411bcbacb93e39e5",
+      "candidate_path": "app/javascript/dashboard/store/modules/specs/notifications/endingRead.spec.js",
+      "candidate_git_blob": "dd77920eb31117041428cbbcd5c8284b6a2304b5",
+      "classification": "identical_after_EOL_normalization",
+      "original_file_untouched": true
+    },
+    {
+      "preserved_path": "app/jobs/jrc_contact_center/ending_notification_job.rb",
+      "preserved_sha256": "933801c87e04b7cbcb3a306f7aad164a0cf00017bddc9a2e4855ae50dcb856b7",
+      "candidate_path": "app/jobs/jrc_contact_center/ending_notification_job.rb",
+      "candidate_git_blob": "126352c2a50dd3ec9d9201115a86fcd91b3ea27c",
+      "classification": "identical_after_EOL_normalization",
+      "original_file_untouched": true
+    },
+    {
+      "preserved_path": "app/jobs/jrc_contact_center/ending_notification_reconcile_job.rb",
+      "preserved_sha256": "8d562dfc074c3d8724f3cbb146820f85a35b6e4af3b6388a838256d55c55f8e7",
+      "candidate_path": "app/jobs/jrc_contact_center/ending_notification_reconcile_job.rb",
+      "candidate_git_blob": "b9a4287464375eda65c6a004f99de4d6f3e4c7d2",
+      "classification": "identical_after_EOL_normalization",
+      "original_file_untouched": true
+    },
+    {
+      "preserved_path": "app/models/jrc_contact_center/ending_destination_outcome.rb",
+      "preserved_sha256": "1d90d5f894be95ba6b77b7cf76d372f8e2660c33fccceb5d71c83b7c1ca8b013",
+      "candidate_path": "app/models/jrc_contact_center/ending_destination_outcome.rb",
+      "candidate_git_blob": "338e1c8ba40de21b23d52e4234e0a09736596a91",
+      "classification": "identical_after_EOL_normalization",
+      "original_file_untouched": true
+    },
+    {
+      "preserved_path": "app/models/jrc_contact_center/ending_notification_delivery.rb",
+      "preserved_sha256": "d8392e7676b725639f7c8835dc6a46284e56a56cfb428e8dc80cc577c21852b2",
+      "candidate_path": "app/models/jrc_contact_center/ending_notification_delivery.rb",
+      "candidate_git_blob": "e62b84576b33b6119bc70ca959247e0f8d7b9fe8",
+      "classification": "current_evolved_implementation_reviewed",
+      "original_file_untouched": true
+    },
+    {
+      "preserved_path": "app/models/concerns/jrc_contact_center/ending_notification_finder.rb",
+      "preserved_sha256": "48fdf63d1eaf3500b774465131ac47f8a65b1ad3be1a05a340fd183d93f695d6",
+      "candidate_path": "app/models/concerns/jrc_contact_center/ending_notification_finder.rb",
+      "candidate_git_blob": "df6d1d4050d4432925130fd835cbb2d991e1fb21",
+      "classification": "identical_after_EOL_normalization",
+      "original_file_untouched": true
+    },
+    {
+      "preserved_path": "app/models/concerns/notifications/contact_center_ending.rb",
+      "preserved_sha256": "14601f5ed99640f5d6d4ca80e181e3459ff475a1ca9849a4149c3fc4ac96a4cb",
+      "candidate_path": "app/models/concerns/notifications/contact_center_ending.rb",
+      "candidate_git_blob": "7836675d0620dc0040bd37343ae23d4a45a9a21b",
+      "classification": "identical_after_EOL_normalization",
+      "original_file_untouched": true
+    },
+    {
+      "preserved_path": "app/services/jrc_contact_center/ending_actions/destination_attempt_projection.rb",
+      "preserved_sha256": "21471293f9e6fbe817a44b9cb7def69db603e52a1fcb462037328f162650efaa",
+      "candidate_path": "app/services/jrc_contact_center/ending_actions/destination_attempt_projection.rb",
+      "candidate_git_blob": "8dd34936e770f161dae86f1ec830eabacebae069",
+      "classification": "current_evolved_implementation_reviewed",
+      "original_file_untouched": true
+    },
+    {
+      "preserved_path": "app/services/jrc_contact_center/ending_actions/dispatch_native_notification.rb",
+      "preserved_sha256": "85546de155409570a2441cee4f300c09d33607bc5af91f3229b665b7d8420529",
+      "candidate_path": "app/services/jrc_contact_center/ending_actions/dispatch_native_notification.rb",
+      "candidate_git_blob": "93bfc3034faad4de1f76887353a4ee50d160b47c",
+      "classification": "current_evolved_implementation_reviewed",
+      "original_file_untouched": true
+    },
+    {
+      "preserved_path": "app/services/jrc_contact_center/ending_actions/execute_native_notification.rb",
+      "preserved_sha256": "942e5ff4cf4729628946c73759ddae9caaac602934190f188b1f82b42b7cf94d",
+      "candidate_path": "app/services/jrc_contact_center/ending_actions/execute_native_notification.rb",
+      "candidate_git_blob": "131d02f5344ac1cec28786065f40cceb1fcb7081",
+      "classification": "identical_after_EOL_normalization",
+      "original_file_untouched": true
+    },
+    {
+      "preserved_path": "app/services/jrc_contact_center/ending_actions/native_notifications.rb",
+      "preserved_sha256": "775417785e48f935d938c775ced69aff0086dc197ca57b89b1fd0c03f3b705e6",
+      "candidate_path": "app/services/jrc_contact_center/ending_actions/native_notifications.rb",
+      "candidate_git_blob": "ae63bb009629b7e6fba9886c146fe7603076abb1",
+      "classification": "current_evolved_implementation_reviewed",
+      "original_file_untouched": true
+    },
+    {
+      "preserved_path": "app/services/jrc_contact_center/ending_actions/native_notification_audit.rb",
+      "preserved_sha256": "a10e3c999ef7e681250d6f708eaed7a4ecc3feb5272286379fd10d230cc7b7de",
+      "candidate_path": "app/services/jrc_contact_center/ending_actions/native_notification_audit.rb",
+      "candidate_git_blob": "dbd757d50100ed4ad8e8cc28ce8f7f6a2127e4a7",
+      "classification": "current_evolved_implementation_reviewed",
+      "original_file_untouched": true
+    },
+    {
+      "preserved_path": "app/services/jrc_contact_center/ending_actions/native_notification_authority.rb",
+      "preserved_sha256": "985b7b15156fed555ae055298295f91d55e588c0cf318dfbf6b0105c0ab8e00a",
+      "candidate_path": "app/services/jrc_contact_center/ending_actions/native_notification_authority.rb",
+      "candidate_git_blob": "93a2206277c2f4c7a2479b5d704f19d024fc16c9",
+      "classification": "identical_after_EOL_normalization",
+      "original_file_untouched": true
+    },
+    {
+      "preserved_path": "app/services/jrc_contact_center/ending_actions/native_notification_projection.rb",
+      "preserved_sha256": "485655847c7e33d4fcf4cbed2394a07ef812ee72e0fcce3b3b9917f4b4cdba1b",
+      "candidate_path": "app/services/jrc_contact_center/ending_actions/native_notification_projection.rb",
+      "candidate_git_blob": "4af6cd706c3dffb7aaafc105f35af806413c9dc3",
+      "classification": "identical_after_EOL_normalization",
+      "original_file_untouched": true
+    },
+    {
+      "preserved_path": "app/services/jrc_contact_center/ending_actions/native_notification_recipient.rb",
+      "preserved_sha256": "713f5d5b79cfe47b0b4aa5d917db17609f3f58c4314bda7581951b8f87a9f18f",
+      "candidate_path": "app/services/jrc_contact_center/ending_actions/native_notification_recipient.rb",
+      "candidate_git_blob": "28bc1f2c422fc60f0c5db604a10608457e793040",
+      "classification": "current_evolved_implementation_reviewed",
+      "original_file_untouched": true
+    },
+    {
+      "preserved_path": "app/services/jrc_contact_center/ending_actions/record_native_notification_intent.rb",
+      "preserved_sha256": "06e6836254ad9902f1516f00beb875dc611cde9f6ba53321d63cd522ff3510a4",
+      "candidate_path": "app/services/jrc_contact_center/ending_actions/record_native_notification_intent.rb",
+      "candidate_git_blob": "f1b45a04c0ed4619c51d52c27cc1d81997baf212",
+      "classification": "current_evolved_implementation_reviewed",
+      "original_file_untouched": true
+    },
+    {
+      "preserved_path": "app/services/jrc_contact_center/ending_actions/request_native_notification_retry.rb",
+      "preserved_sha256": "1d4170d72a99e2e720ebdcffcc4f6de04b1cd717fbff5d3dea9479e683d7460b",
+      "candidate_path": "app/services/jrc_contact_center/ending_actions/request_native_notification_retry.rb",
+      "candidate_git_blob": "0b2f1f87c2772f455ef39dabcc28ce1eac2e2028",
+      "classification": "current_evolved_implementation_reviewed",
+      "original_file_untouched": true
+    },
+    {
+      "preserved_path": "app/services/jrc_contact_center/ending_actions/rule_definition.rb",
+      "preserved_sha256": "13fe4ce12b43e48a034b2d78ffa491f6a3f7fa54685a58cf3ece3189035afdf2",
+      "candidate_path": "app/services/jrc_contact_center/ending_actions/rule_definition.rb",
+      "candidate_git_blob": "07832122f0edd0f6fe1e0a7725838363e9ac67cf",
+      "classification": "identical_after_EOL_normalization",
+      "original_file_untouched": true
+    },
+    {
+      "preserved_path": "app/services/jrc_contact_center/ending_actions/rule_input.rb",
+      "preserved_sha256": "a0b0d9b3ba13bbc249be5f65208ae0195637ad05ee79b02114c316ad25763eb1",
+      "candidate_path": "app/services/jrc_contact_center/ending_actions/rule_input.rb",
+      "candidate_git_blob": "d63bd71fa6f36e4330dae59686cf2bb4988c2f89",
+      "classification": "current_evolved_implementation_reviewed",
+      "original_file_untouched": true
+    },
+    {
+      "preserved_path": "app/views/api/v1/accounts/notifications/index.json.jbuilder",
+      "preserved_sha256": "92ee296f40d76e3d89c068cf4fcf0bd4d2921c5b8d5ea0e5b6da87e31f80aaa5",
+      "candidate_path": "app/views/api/v1/accounts/notifications/index.json.jbuilder",
+      "candidate_git_blob": "626b1945d4d88a6a77c795058bd3ba5b2bbdb14e",
+      "classification": "identical_after_EOL_normalization",
+      "original_file_untouched": true
+    },
+    {
+      "preserved_path": "spec/support/contact_center_ending_notification_effect.rb",
+      "preserved_sha256": "12e57b759d2d31eeb82c20c24d090fbf097711a2ed590b987944857ac5e4fc5f",
+      "candidate_path": "spec/support/contact_center_ending_notification_effect.rb",
+      "candidate_git_blob": "5af2658fa902c99ef2de850f881aa2f75171a871",
+      "classification": "current_evolved_implementation_reviewed",
+      "original_file_untouched": true
+    },
+    {
+      "preserved_path": "spec/support/contact_center_ending_origin_schema_dependencies.rb",
+      "preserved_sha256": "fbc08f886962ce38811835dcdbc0a292705a20f623c5b34c2dc0266017cbca97",
+      "candidate_path": "spec/support/contact_center_ending_origin_schema_dependencies.rb",
+      "candidate_git_blob": "3d7445dd13194862cc8e888b2a7200c5d4c09068",
+      "classification": "current_evolved_implementation_reviewed",
+      "original_file_untouched": true
+    },
+    {
+      "preserved_path": "spec/integration/jrc_contact_center/owned_ending_notification_worker_boot.rb",
+      "preserved_sha256": "e0e104c92981ed5bf0192b821f1bf4125ac5a6ce17c87cd2494d0211fd7aed67",
+      "candidate_path": "spec/integration/jrc_contact_center/owned_ending_notification_worker_boot.rb",
+      "candidate_git_blob": "7010366dab95af7de5ccc0e81d261b3dce0910a1",
+      "classification": "identical_after_EOL_normalization",
+      "original_file_untouched": true
+    },
+    {
+      "preserved_path": "spec/models/jrc_contact_center/ending_notification_delivery_spec.rb",
+      "preserved_sha256": "012cd5652b78ed8813128d9cd562e1f215df9ad2d7b0578b0f7f6b313de6e5e1",
+      "candidate_path": "spec/models/jrc_contact_center/ending_notification_delivery_spec.rb",
+      "candidate_git_blob": "cc3e99c95254f2eaa4edaddebe2cd9cac5a1ddc6",
+      "classification": "current_evolved_implementation_reviewed",
+      "original_file_untouched": true
+    },
+    {
+      "preserved_path": "spec/requests/api/v1/accounts/jrc_contact_center/ending_notification_actual_broker_spec.rb",
+      "preserved_sha256": "e4d18149d8d1b9d44cfe371a7e5b65e5f30853f5dc228d3760e2eedbc938921a",
+      "candidate_path": "spec/requests/api/v1/accounts/jrc_contact_center/ending_notification_actual_broker_spec.rb",
+      "candidate_git_blob": "23e4eb86320b9895f6502b7037fcb86138886507",
+      "classification": "current_evolved_implementation_reviewed",
+      "original_file_untouched": true
+    },
+    {
+      "preserved_path": "spec/requests/api/v1/accounts/jrc_contact_center/ending_notification_concurrency_spec.rb",
+      "preserved_sha256": "5a66c2e50b28126f86b3a4fd5151278a486e27d4d83f99b954105f0009d10952",
+      "candidate_path": "spec/requests/api/v1/accounts/jrc_contact_center/ending_notification_concurrency_spec.rb",
+      "candidate_git_blob": "d8b06263acaacb990f3ce8a76ba961022bdd7bb9",
+      "classification": "current_evolved_implementation_reviewed",
+      "original_file_untouched": true
+    },
+    {
+      "preserved_path": "spec/requests/api/v1/accounts/jrc_contact_center/ending_notification_inbox_spec.rb",
+      "preserved_sha256": "293a173a4739771819bac04b2193c1e3877a886de25f79b212910b71f2cf3c80",
+      "candidate_path": "spec/requests/api/v1/accounts/jrc_contact_center/ending_notification_inbox_spec.rb",
+      "candidate_git_blob": "6e98df4b3ee98a25d1a7e9f5c7104c41bb561c63",
+      "classification": "current_evolved_implementation_reviewed",
+      "original_file_untouched": true
+    },
+    {
+      "preserved_path": "spec/requests/api/v1/accounts/jrc_contact_center/ending_notification_recovery_spec.rb",
+      "preserved_sha256": "7c2452ff119698c4c2fc4c28eda2d6c39dac77d851f823586520c6877ecf0953",
+      "candidate_path": "spec/requests/api/v1/accounts/jrc_contact_center/ending_notification_recovery_spec.rb",
+      "candidate_git_blob": "4a9aa8942267b04339ce4424a179a5d8f6339483",
+      "classification": "identical_after_EOL_normalization",
+      "original_file_untouched": true
+    },
+    {
+      "preserved_path": "spec/services/jrc_contact_center/synthetic_ending_notification_upgrade_spec.rb",
+      "preserved_sha256": "d0d0fb7027090e68df545655416a96d89d9e32c66816a393dc42b1c6b01640a3",
+      "candidate_path": "spec/services/jrc_contact_center/synthetic_ending_notification_upgrade_spec.rb",
+      "candidate_git_blob": "a6bf30c000fb694a279d15f1fe377a8da34b3369",
+      "classification": "identical_after_EOL_normalization",
+      "original_file_untouched": true
+    },
+    {
+      "preserved_path": "spec/services/jrc_contact_center/ending_actions/execute_native_notification_spec.rb",
+      "preserved_sha256": "50abfdbb24fb26cfb7681a613d90e9d0322df90fc2ca4b5e1b40ea669a460f39",
+      "candidate_path": "spec/services/jrc_contact_center/ending_actions/execute_native_notification_spec.rb",
+      "candidate_git_blob": "939649419ab13cbf229b95a9eb1217a9a4490a1a",
+      "classification": "current_evolved_implementation_reviewed",
+      "original_file_untouched": true
+    },
+    {
+      "preserved_path": "spec/services/jrc_contact_center/ending_actions/native_notification_recipient_spec.rb",
+      "preserved_sha256": "d412f6f4be583446c92c9d5185e6b2086726867b87e5124c1522d2cbf7eb8b61",
+      "candidate_path": "spec/services/jrc_contact_center/ending_actions/native_notification_recipient_spec.rb",
+      "candidate_git_blob": "21719ac568e8f7395f04b150e9e2d73813693e68",
+      "classification": "current_evolved_implementation_reviewed",
+      "original_file_untouched": true
+    },
+    {
+      "preserved_path": "spec/services/jrc_contact_center/ending_actions/rule_definition_notification_option_spec.rb",
+      "preserved_sha256": "a259b06aa92ebe3cdeb162e98872c2dadb66e9b61f4626a05db12b5666e7cab1",
+      "candidate_path": "spec/services/jrc_contact_center/ending_actions/rule_definition_notification_option_spec.rb",
+      "candidate_git_blob": "34d65a450317844e1c990735e657b9c803b84030",
+      "classification": "identical_after_EOL_normalization",
+      "original_file_untouched": true
+    },
+    {
+      "preserved_path": "config/locales/en.yml",
+      "preserved_sha256": "6c0b08f135258b495dbbbe04e5b4b572393c9b395d485114178241cc8e370aa6",
+      "candidate_path": "config/locales/en.yml",
+      "candidate_git_blob": "a4fb1e9dc9ded67bc078eda2d3e48b1c4917d62c",
+      "classification": "identical_after_EOL_normalization",
+      "original_file_untouched": true
+    },
+    {
+      "preserved_path": "config/routes/jrc_contact_center_acw.rb",
+      "preserved_sha256": "2dd8cada36584d91ce82e4bcec1ea4e363fbcdc39a15a3dfe4a31f83c83742f5",
+      "candidate_path": "config/routes/jrc_contact_center_acw.rb",
+      "candidate_git_blob": "40aadca9d5d5f1c29b03cc50b121899fff0fe293",
+      "classification": "identical_after_EOL_normalization",
+      "original_file_untouched": true
+    },
+    {
+      "preserved_path": "db/functions/20261128210000_contact_center_ending_notification_deliveries.sql",
+      "preserved_sha256": "59f6cdc83e2d8658456926454516ddd3c38417becc9f69d1319c3b32372c0e07",
+      "candidate_path": "db/functions/20261202010000_contact_center_ending_notification_deliveries.sql",
+      "candidate_git_blob": "574fd265211bd1debdc2233cfda2e0da208fe4df",
+      "classification": "unpublished_prototype_has_current_technical_successor",
+      "original_file_untouched": true
+    },
+    {
+      "preserved_path": "db/migrate/20261128210000_create_contact_center_ending_notification_deliveries.rb",
+      "preserved_sha256": "c0277be700f566b3e0e064a90ab23b14f9a933ce055abfc35cc9bab35d6d71f2",
+      "candidate_path": "db/migrate/20261202010000_create_contact_center_ending_notification_deliveries.rb",
+      "candidate_git_blob": "feb84958f38520fa64e13345614567b302fa6193",
+      "classification": "unpublished_prototype_has_current_technical_successor",
+      "original_file_untouched": true
+    },
+    {
+      "preserved_path": "script/jrc_call_center_ending_notification_schema_probe.rb",
+      "preserved_sha256": "f90fadb8c9eaa99c04b0f50d903ffb5802b9cca85992aebc458343cf1592ea87",
+      "candidate_path": "script/jrc_call_center_ending_notification_schema_probe.rb",
+      "candidate_git_blob": "c20ccfaea9986b527bad7c426ce5384d23b80c26",
+      "classification": "current_evolved_implementation_reviewed",
+      "original_file_untouched": true
+    },
+    {
+      "preserved_path": "script/jrc_call_center_ending_notification_upgrade.rb",
+      "preserved_sha256": "2eb8bb72e7e5bd9385d81c6242989eea1353a71d0f028a62cd005e9cf85af93c",
+      "candidate_path": "script/jrc_call_center_ending_notification_upgrade.rb",
+      "candidate_git_blob": "2a9ffda7ccd2dcab03e5495744d9e15c43b93603",
+      "classification": "current_evolved_implementation_reviewed",
+      "original_file_untouched": true
+    }
+  ],
+  "semantic_findings": [
+    "No need to reapply the 63-file prototype: all63 have current implementation paths;39 are byte-equivalent after EOL normalization.",
+    "The current after_commit create/update callback and its explicit newly-committed enqueue regression are in preserved commit236a62c73a094aa4fdf0b0dd08c6d69dad501259.",
+    "Current Service Desk ownership uses native Ticket.assignee_membership -> assignee_account_user, instead of the prototype field that does not exist. Original actor, recipient, account, corporate coverage and native target policies remain revalidated; covered by ad92dbb319358c6f90239862f742c95549e85fa0.",
+    "The two unpublished prototype migration/SQL paths are represented by the already committed forward version20261202010000 (e6297f7203489983b66abdec1c92c9dcb71286a6). Do not add the old same-class migration again. No published migration was renumbered by this reconciliation.",
+    "SQL differs only in three equivalent PostgreSQL text/ANY CHECK expressions; a full-file normalized comparison preserved the remaining procedural SQL and triggers. This static comparison is not database execution.",
+    "All128 original exported API object keys remain; recordingAttendants is additive. All3394 source translation leaf keys remain;19 were added and only the generic unavailable-copy text changed.",
+    "Current tests additionally prove committed creation enqueue, exact native Service Desk assignment, withdrawn corporate coverage, chronological notification events and more than20 real reviewed attempts without replaying a destination. No legacy check was removed to fake acceptance.",
+    "Other changed helpers retain native source, target, worker, Redis/db identity, review and immutability checks; lint helpers use the same actual services."
+  ],
+  "fresh_native_proof_status": {
+    "run": 47328022754,
+    "source": "625873ea03845fb23330ce15ad69e937c15c7fd3",
+    "current_CI_not_complete": true,
+    "final_artifact_audit_pending": true,
+    "new_processing_increment_not_in_this_CI": true,
+    "not_external_PABX_Nico_or_channel_homologation": true
+  },
+  "files_imported_or_overwritten": 0,
+  "new_migrations_or_permissions": 0,
+  "whole_figure_or_Part1_accepted": false
+}
