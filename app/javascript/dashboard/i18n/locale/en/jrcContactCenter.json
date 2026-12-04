@@ -3484,7 +3484,11 @@
       "SUPERVISION_NOTE": "O sentimento é uma estimativa de IA. Este alerta é informado separadamente pela fonte; sentimento negativo não significa criticidade.",
       "SUPERVISION_REASON": "Motivo informado na origem",
       "PERSISTENCE_ERROR": "Não foi possível salvar a revisão. Seus dados continuam no formulário. Tente novamente quando o serviço estiver disponível.",
-      "NO_ANALYSIS": "A fonte ainda não disponibiliza análise para esta chamada. Você pode atualizar a consulta."
+      "NO_ANALYSIS": "A fonte ainda não disponibiliza análise para esta chamada. Você pode atualizar a consulta.",
+      "PROCESSING": "A origem registra esta chamada como em processamento. Esta consulta não confirma execução ativa nem presume uma análise.",
+      "PROCESSING_FAILED": "O processador informou falha nesta chamada. Nenhuma análise ou ação foi criada por esta consulta.",
+      "COMPLETED_WITHOUT_RESULT": "O processamento consta como concluído na origem, mas a análise ainda não está disponível nesta consulta.",
+      "PROCESSING_NOT_REPORTED": "A fonte não informou um estado de processamento reconhecido. A ausência de análise não significa que exista uma execução pendente."
     },
     "QUALITY_HISTORY": {
       "TITLE": "Histórico das revisões",

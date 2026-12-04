@@ -33,6 +33,9 @@ RSpec.describe SyntheticRecordedCallQuality do
         .to raise_error(RuntimeError, /Owned recording media boundary/)
       expect { SyntheticRecordedCallQualityReadState.change(1, 1, 'unavailable') }
         .to raise_error(RuntimeError, /Owned recording media boundary/)
+      %w[processando erro concluido].each do |mode|
+        expect { SyntheticRecordedCallQualityReadState.change(1, 1, mode) }.to raise_error(RuntimeError, /Owned recording media boundary/)
+      end
       expect { SyntheticRecordedCallQualityReadState.change(1, 1, 'unknown') }.to raise_error(ArgumentError)
     end
   end
@@ -66,9 +69,11 @@ RSpec.describe SyntheticRecordedCallQuality do
 
   it 'preserves the metric reader class when installation is refused outside the alternate owned server' do
     before = JrcVoiceQuality::AnalysisMetricReader.ancestors
+    processing_before = JrcVoiceQuality::CallProcessingReader.ancestors
     with_modified_env(GITHUB_ACTIONS: 'false') do
       expect { described_class.install! }.to raise_error(RuntimeError, /Owned recording media boundary/)
     end
     expect(JrcVoiceQuality::AnalysisMetricReader.ancestors).to eq(before)
+    expect(JrcVoiceQuality::CallProcessingReader.ancestors).to eq(processing_before)
   end
 end

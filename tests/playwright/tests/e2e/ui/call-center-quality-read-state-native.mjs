@@ -72,7 +72,7 @@ export async function verifyNativeQualityReadStates(
     const body = await response.json();
     expect(body).toMatchObject({ error: code });
     expect(body).not.toHaveProperty('original');
-    return response.status();
+    return body;
   };
   const capture = async (mode, surface, message) => {
     await expect(message).toBeVisible();
@@ -104,18 +104,24 @@ export async function verifyNativeQualityReadStates(
     return contrast;
   };
   try {
-    for (const mode of ['absent', 'unavailable']) {
+    for (const mode of [
+      'absent',
+      'unavailable',
+      'processando',
+      'erro',
+      'concluido',
+    ]) {
       const fixture = control(mode);
       configured = true;
       baseline ??= fixture.review_count;
       expect(fixture.review_count).toBe(baseline);
-      const status = mode === 'absent' ? 422 : 503;
-      const code =
-        mode === 'absent'
-          ? 'quality_analysis_not_available'
-          : 'quality_analysis_source_unavailable';
-      const state = mode === 'absent' ? 'NO_ANALYSIS' : 'SOURCE_UNAVAILABLE';
-      const role = mode === 'absent' ? 'status' : 'alert';
+      const unavailable = mode === 'unavailable';
+      const status = unavailable ? 503 : 422;
+      const code = unavailable
+        ? 'quality_analysis_source_unavailable'
+        : 'quality_analysis_not_available';
+      const state = unavailable ? 'SOURCE_UNAVAILABLE' : 'NO_ANALYSIS';
+      const role = unavailable ? 'alert' : 'status';
       const summary = await page.request.get(
         `http://127.0.0.1:5387${root}/quality_report`,
         {
@@ -124,7 +130,7 @@ export async function verifyNativeQualityReadStates(
         }
       );
       const aggregate = await summary.json();
-      if (mode === 'absent') {
+      if (!unavailable) {
         expect(summary.status()).toBe(200);
         expect(aggregate.quality_summary).toMatchObject({
           universe: 1,
@@ -147,7 +153,7 @@ export async function verifyNativeQualityReadStates(
       const transcriptState = details.locator('[data-analysis-state]');
       await expect(transcriptState).toHaveAttribute(
         'data-analysis-state',
-        mode === 'absent' ? 'NO_ANALYSIS' : 'UNAVAILABLE'
+        unavailable ? 'UNAVAILABLE' : 'NO_ANALYSIS'
       );
       await expect(transcriptState).toHaveAttribute('role', role);
       await expect(details.locator('[data-transcript-text]')).toHaveCount(0);
@@ -175,7 +181,7 @@ export async function verifyNativeQualityReadStates(
         .getByRole('button', { name: 'Cancelar', exact: true })
         .click();
       await expect(review).toHaveCount(0);
-      await responseTo(
+      const processingResponse = await responseTo(
         quality,
         () => details.locator('[data-recording-analysis-open]').click(),
         status,
@@ -189,17 +195,48 @@ export async function verifyNativeQualityReadStates(
         analysis.locator('[data-analysis-original-score]')
       ).toHaveCount(0);
       const analysisContrast = await capture(mode, 'analysis', analysisState);
+      let processingObservation = null;
+      const processing = analysis.locator('[data-analysis-processing-state]');
+      if (!unavailable) {
+        const expectedState = mode === 'absent' ? 'not_reported' : mode;
+        expect(processingResponse).toMatchObject({
+          account_id: account,
+          recording_id: String(record.id),
+          processing_state: expectedState,
+        });
+        await expect(processing).toHaveAttribute(
+          'data-analysis-processing-state',
+          expectedState
+        );
+        const processingRole = mode === 'erro' ? 'alert' : 'status';
+        await expect(processing).toHaveAttribute('role', processingRole);
+        const processingContrast =
+          mode === 'absent'
+            ? await measureLocatorTextContrast(processing)
+            : await capture(mode, 'processing-state', processing);
+        expect(processingContrast.ratio).toBeGreaterThanOrEqual(4.5);
+        processingObservation = {
+          actual_api_state: processingResponse.processing_state,
+          actual_recording_id: processingResponse.recording_id,
+          actual_account_id: processingResponse.account_id,
+          native_UI_state: expectedState,
+          role: processingRole,
+          contrast: processingContrast,
+        };
+      } else await expect(processing).toHaveCount(0);
       observations.push({
         mode,
         native_status: status,
         native_error: code,
         summary_status: summary.status(),
-        summary_without_analysis:
-          mode === 'absent' ? aggregate.quality_summary.without_analysis : null,
+        summary_without_analysis: unavailable
+          ? null
+          : aggregate.quality_summary.without_analysis,
         aggregate_never_invents_zero_during_outage:
           mode === 'unavailable' ? !('quality_summary' in aggregate) : true,
         role,
         contrast: [transcriptContrast, reviewContrast, analysisContrast],
+        processing_observation: processingObservation,
       });
     }
   } catch (error) {
@@ -245,6 +282,9 @@ export async function verifyNativeQualityReadStates(
       '0'
     );
     await expect(details.locator('[data-analysis-state]')).toHaveCount(0);
+    await expect(
+      details.locator('[data-analysis-processing-state]')
+    ).toHaveCount(0);
     expect(writes).toEqual([]);
     fs.writeFileSync(
       `.codex/call-center-native-e2e/${info.project.name}-quality-read-states.json`,

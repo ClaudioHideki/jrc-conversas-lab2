@@ -10,12 +10,13 @@ module SyntheticRecordedCallQuality
     SyntheticRecordedCallMedia.validate_environment!
     JrcVoiceQuality::SupabaseClient.prepend(Source)
     JrcVoiceQuality::AnalysisMetricReader.prepend(MetricSource)
+    JrcVoiceQuality::CallProcessingReader.prepend(ProcessingSource)
   end
 
   def self.analysis(account_id, call_id)
     account, marker, record = owned_record(account_id, external_unique_id: call_id)
     state = SyntheticRecordedCallQualityReadState.read(account, record, marker)
-    return if state == 'absent'
+    return if %w[absent processando erro concluido].include?(state)
     raise JrcVoiceQuality::PersistenceError.new('SYNTHETIC source unavailable', code: :supabase_error) if state == 'unavailable'
 
     source(record)
@@ -85,6 +86,14 @@ module SyntheticRecordedCallQuality
   module Source
     def find_analysis(account_id:, call_id:)
       SyntheticRecordedCallQuality.analysis(account_id, call_id)
+    end
+  end
+
+  module ProcessingSource
+    def call(account_id:, call_id:)
+      account, marker, record = SyntheticRecordedCallQuality.owned_record(account_id, external_unique_id: call_id)
+      state = SyntheticRecordedCallQualityReadState.read(account, record, marker)
+      JrcVoiceQuality::CallProcessingReader::STATES.include?(state) ? state : nil
     end
   end
 end

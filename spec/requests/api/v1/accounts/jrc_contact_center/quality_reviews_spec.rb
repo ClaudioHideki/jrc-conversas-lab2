@@ -238,4 +238,53 @@ RSpec.describe 'Native recorded-call human quality reviews', :pabx do
                                              'motivo_alerta' => analysis[:motivo_alerta])
     expect(row.reviewed_values.fetch('classification')).to eq('negative')
   end
+
+  it 'shows explicit native processing failure and completion states without manufacturing an original analysis or review' do
+    allow(provider).to receive(:find_analysis).and_return(nil)
+    %w[processando erro concluido].each do |state|
+      allow(processing_reader).to receive(:call).and_return(state)
+      get path, headers: headers, as: :json
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body).to eq(
+        'contract_version' => 1, 'account_id' => account.id.to_s, 'recording_id' => record.id.to_s,
+        'error' => 'quality_analysis_not_available', 'processing_state' => state
+      )
+    end
+    expect(processing_reader).to have_received(:call).with(account_id: account.id, call_id: record.external_unique_id).exactly(3).times
+    counts = [JrcContactCenter::QualityReviewRevision.where(account: account).count, JrcContactCenter::Command.where(account: account).count]
+    expect(counts).to eq([0, 0])
+  end
+
+  it 'keeps an unreported processing state distinct from a pending analysis' do
+    allow(provider).to receive(:find_analysis).and_return(nil)
+    get path, headers: headers, as: :json
+    expect(response).to have_http_status(:unprocessable_entity)
+    expect(response.parsed_body).to include('error' => 'quality_analysis_not_available', 'processing_state' => 'not_reported')
+    expect(response.parsed_body).not_to have_key('original')
+    expect(response.parsed_body).not_to have_key('can_review')
+  end
+
+  it 'withdraws processing metadata when listening authority is revoked during its source read' do
+    allow(provider).to receive(:find_analysis).and_return(nil)
+    allow(processing_reader).to receive(:call) do
+      role.update!(permissions: recording_rights - ['jrc_contact_center_recordings_listen'])
+      'erro'
+    end
+    get path, headers: headers, as: :json
+    expect(response.status).to eq(401)
+    expect(response.parsed_body).not_to have_key('processing_state')
+    expect(JrcContactCenter::QualityReviewRevision.where(account: account)).to be_empty
+  end
+
+  it 'reports a processing source failure without rendering private provider details or automatically retrying' do
+    allow(provider).to receive(:find_analysis).and_return(nil)
+    allow(processing_reader).to receive(:call).and_raise(
+      JrcVoiceQuality::PersistenceError.new('SYNTHETIC private processing failure', code: :supabase_error)
+    )
+    get path, headers: headers, as: :json
+    expect(response).to have_attributes(status: 503, parsed_body: { 'error' => 'quality_analysis_source_unavailable' })
+    expect(response.body).not_to include('SYNTHETIC private processing failure')
+    expect(processing_reader).to have_received(:call).once
+    expect(JrcContactCenter::QualityReviewRevision.where(account: account)).to be_empty
+  end
 end

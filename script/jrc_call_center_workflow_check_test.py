@@ -97,7 +97,7 @@ class CompletionWorkflowTest(unittest.TestCase):
     def test_refuses_weakening_an_exact_count_to_a_lower_bound(self):
         for guard in ["== len(report['examples']) == sum(expected.values()) == 92",
                       "report['numTotalTests'] == report['numPassedTests'] == sum(expected.values()) == 100",
-                      "vue['numPassedTests'] == vue['numTotalTests'] == 2758", "len(vue['testResults']) == 210"]:
+                      "vue['numPassedTests'] == vue['numTotalTests'] == 2761", "len(vue['testResults']) == 210"]:
             with self.subTest(guard=guard), self.assertRaises(ValueError):
                 validate_completion_gates(self.workflow().replace(guard, guard.replace('==', '>=')))
 
@@ -245,8 +245,8 @@ class CompletionWorkflowTest(unittest.TestCase):
     def test_requires_native_confidence_source_warning_and_actual_contrast_without_sentiment_inference(self):
         for token in ["confidence['value'] == 'baixa' and confidence['sentiment_confidence'] is None",
                       "confidence['source_reported_low_confidence_visible'] is confidence['no_inferred_threshold_or_action'] is True",
-                      "confidence['contrast']['ratio'] >= 4.5", "'RecordingAnalysis.spec.js': 15",
-                      "report['numTotalTests'] == report['numPassedTests'] == 536"]:
+                      "confidence['contrast']['ratio'] >= 4.5", "'RecordingAnalysis.spec.js': 18",
+                      "report['numTotalTests'] == report['numPassedTests'] == 539"]:
             with self.subTest(guard=token), self.assertRaises(ValueError):
                 validate_completion_gates(self.workflow().replace(token, 'True'))
 
@@ -318,6 +318,18 @@ class CompletionWorkflowTest(unittest.TestCase):
         self.assertIn('/quality_review/transcript`', client)
         self.assertIn("resource :quality_review", routes)
         self.assertIn('get :transcript', routes)
+
+    def test_requires_native_processing_state_scope_real_concurrency_and_all_prior_availability_surfaces(self):
+        for token in ["'spec/services/jrc_contact_center/recording_processing_state_spec.rb': 6",
+                      "'spec/services/jrc_voice_quality/call_processing_reader_spec.rb': 8",
+                      "'spec/requests/api/v1/accounts/jrc_contact_center/quality_review_concurrency_spec.rb': 4",
+                      "len(row['observations']) == 5 and set(states) == {'absent', 'unavailable', 'processando', 'erro', 'concluido'}",
+                      "states['absent']['processing_observation']['actual_api_state'] == 'not_reported'",
+                      "processing['actual_api_state'] == processing['native_UI_state'] == mode",
+                      "processing['actual_account_id'] == row['account_id'] and processing['actual_recording_id'] == row['recording_id']",
+                      "len(row['screenshots']) == 18 and set(row['screenshots']) == expected_states"]:
+            with self.subTest(token=token), self.assertRaises(ValueError):
+                validate_completion_gates(self.workflow().replace(token, 'True'))
 
     def test_native_relationship_navigation_requires_the_selected_agenda_record_heading(self):
         root = Path(__file__).resolve().parents[1]

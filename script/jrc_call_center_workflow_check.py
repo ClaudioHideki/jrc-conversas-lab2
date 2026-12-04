@@ -225,6 +225,14 @@ def validate_completion_gates(text):
     require_tokens(text, ["len(read_states) == 4", "row['review_count_before'] == row['review_count_after'] and row['writes'] == []",
                           "states['absent']['native_status'] == 422", "states['unavailable']['native_status'] == states['unavailable']['summary_status'] == 503",
                           "row['source_state_restored'] is row['no_queue_or_processing_state_invented'] is True"])
+    require_tokens(text, ["'spec/services/jrc_contact_center/recording_processing_state_spec.rb': 6",
+                          "'spec/services/jrc_voice_quality/call_processing_reader_spec.rb': 8",
+                          "'spec/requests/api/v1/accounts/jrc_contact_center/quality_review_concurrency_spec.rb': 4",
+                          "len(row['observations']) == 5 and set(states) == {'absent', 'unavailable', 'processando', 'erro', 'concluido'}",
+                          "states['absent']['processing_observation']['actual_api_state'] == 'not_reported'",
+                          "processing['actual_api_state'] == processing['native_UI_state'] == mode",
+                          "processing['actual_account_id'] == row['account_id'] and processing['actual_recording_id'] == row['recording_id']",
+                          "len(row['screenshots']) == 18 and set(row['screenshots']) == expected_states"])
 
     require_tokens(text, ["native_leads['numPassedTests'] == native_leads['numTotalTests'] == 43",
                           "Path(row['name']).name == 'nativeNavigation.spec.js'",
@@ -237,13 +245,13 @@ def validate_completion_gates(text):
                           "row['selected_permissions_after_filtered_save'] == ['jrc_contact_center_configure', 'jrc_contact_center_view', 'jrc_crm']",
                           "row['native_CRM_permission'] == {'before': 401, 'explicitly_selected': True, 'after': 200, 'restored': 401}"])
 
-    require_tokens(text, ["assert vue['numPassedTests'] == vue['numTotalTests'] == 2758",
+    require_tokens(text, ["assert vue['numPassedTests'] == vue['numTotalTests'] == 2761",
                           "assert vue['numFailedTests'] == vue['numPendingTests'] == 0",
                           "assert len(vue['testResults']) == 210 and all(row['status'] == 'passed' for row in vue['testResults'])"])
     require_tokens(text, ["confidence['value'] == 'baixa' and confidence['sentiment_confidence'] is None",
                           "confidence['source_reported_low_confidence_visible'] is confidence['no_inferred_threshold_or_action'] is True",
                           "confidence['contrast']['ratio'] >= 4.5",
-                          "'RecordingAnalysis.spec.js': 15", "report['numTotalTests'] == report['numPassedTests'] == 536"])
+                          "'RecordingAnalysis.spec.js': 18", "report['numTotalTests'] == report['numPassedTests'] == 539"])
     require_tokens(text, ["0 <= popup['left'] < popup['right'] <= popup['viewport_width'] and popup['horizontal_overflow'] is False",
                           "960 <= popup['width'] <= 1024 and popup['tab_rows'] == 1",
                           "popup['viewport_width'] == 390 and popup['width'] <= 390"])

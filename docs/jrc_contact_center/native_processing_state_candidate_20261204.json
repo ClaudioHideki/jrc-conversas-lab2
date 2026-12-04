@@ -1,0 +1,95 @@
+{
+  "date": "2026-12-04",
+  "parent_sha": "625873ea03845fb23330ce15ad69e937c15c7fd3",
+  "active_CI_preserved": 47328022754,
+  "active_CI_does_not_include_this_increment": true,
+  "literal_criteria": [
+    "D2-P0386-C01",
+    "D2-P0389-C01"
+  ],
+  "scope": "Existing recording original-analysis read and explicit stored native processing state; no new endpoint, model, migration or grant",
+  "native_source_contract": {
+    "table": "chamadas_pabx",
+    "fields": [
+      "account_id",
+      "call_id",
+      "status"
+    ],
+    "existing_GET": "app/services/jrc_voice_quality/supabase_client.rb:98",
+    "writer": "app/services/jrc_voice_quality/processor.rb",
+    "known_values": [
+      "processando",
+      "concluido",
+      "erro"
+    ],
+    "not_monitoring_status": "analises_qualidade_pabx.status_monitoria is an independent original analysis field; it is not a processing status",
+    "not_a_worker_heartbeat": true,
+    "unknown_or_missing_row": "not_reported, never an invented queued execution"
+  },
+  "implementation": {
+    "reader": "app/services/jrc_voice_quality/call_processing_reader.rb",
+    "authority": "app/services/jrc_contact_center/recording_processing_state.rb",
+    "API": "GET existing recordings/:recording_id/quality_review only when the original analysis is absent",
+    "preserved_error": "HTTP422 quality_analysis_not_available; only canonical account/recording IDs and processing_state are added",
+    "source_failure": "HTTP503 quality_analysis_source_unavailable without provider details or automatic retry",
+    "same_original_actor_current_listen_and_corporate_scope_before_and_after_IO": true,
+    "account_lock_not_held_during_upstream_IO": true,
+    "record_call_unit_queue_reference_and_connection_identity_checked_after_IO": true,
+    "current_native_PG_counterpart_test_prepared": true,
+    "no_review_or_destination_work_created": true,
+    "UI": "Distinct known states in the original-analysis panel; clears on identity change/retry/denial, rejects mismatched/error-body identities and malformed enum values",
+    "localization": "Only existing English source catalog updated with Portuguese product copy"
+  },
+  "prepared_cases_not_execution_results": {
+    "new_protocol_reader_native": 8,
+    "new_scoped_state_service_native": 6,
+    "new_authenticated_API": 4,
+    "new_actual_committed_PG_backend_race": 1,
+    "quality_native_preflight_expected": 139,
+    "quality_concurrency_expected": 5,
+    "new_Vue": 3,
+    "RecordingAnalysis_file_expected": 18,
+    "focused_Vue_expected": 539,
+    "broad_Vue_expected": 2761,
+    "Vue_files_preserved": 210,
+    "logical_Chrome_cases_preserved": 308,
+    "existing_four_mode_scenario_extended": true,
+    "old_absent_and_unavailable_cases_and_six_captures_preserved": true,
+    "known_source_state_modes": [
+      "absent",
+      "unavailable",
+      "processando",
+      "erro",
+      "concluido"
+    ],
+    "source_state_captures_per_mode_expected": 18,
+    "new_captures_across_four_modes": 48,
+    "native_and_browser_acceptance": false
+  },
+  "light_checks_executed": {
+    "workflow_regressions": 62,
+    "Chrome_inventory_regressions": 23,
+    "inline_Python_blocks_compiled": 85,
+    "pinned_Prettier_and_Vue_SFC_compile": true,
+    "Node_syntax": true,
+    "Git_diff_check": true,
+    "not_Rails_Vue_or_Chrome_test_execution": true
+  },
+  "test_boundaries": {
+    "native_rails_authority_and_PostgreSQL_real": true,
+    "provider_IO_substituted_only_in_owned_tests": true,
+    "HTTP_reader_tests_use_declared_synthetic_WebMock_responses": true,
+    "browser_upstream_state_fixture_explicitly_simulated": true,
+    "upstream_fixture_installs_only_in_owned_alternate_Rack_entry": true,
+    "no_external_Nico_Supabase_PABX_homologation": true
+  },
+  "remaining": [
+    "Fresh native CI for this increment including real PG concurrency and all308 Chrome cases",
+    "Live provider schema, RLS, credentials and processing-status freshness require separately authorized external homologation",
+    "Whole D2-P0386 includes audio and transcript states; this increment alone does not accept the whole clause or figure",
+    "CSV remains native recording metadata only; quality-mode export is intentionally unavailable rather than exporting a different sentiment cohort"
+  ],
+  "formal_554_statuses_preserved": true,
+  "protected_66_original_files_not_modified": true,
+  "whole_figure_or_Part1_or_Docker_accepted": false
+}

@@ -4,7 +4,7 @@
 # The original owned media marker remains unchanged and retains its exact keys.
 module SyntheticRecordedCallQualityReadState
   KEY = 'jrc_cc_owned_quality_read_state'
-  MODES = %w[available absent unavailable].freeze
+  MODES = %w[available absent unavailable processando erro concluido].freeze
 
   def self.read(account, record, marker)
     SyntheticRecordedCallMedia.validate_environment!
@@ -31,7 +31,7 @@ module SyntheticRecordedCallQualityReadState
 
   def self.valid_state?(value, marker)
     value.is_a?(Hash) && value.keys.sort == %w[mode recording_id source_sha] &&
-      value['source_sha'] == marker.fetch('source_sha') && %w[absent unavailable].include?(value['mode']) &&
+      value['source_sha'] == marker.fetch('source_sha') && (MODES - ['available']).include?(value['mode']) &&
       marker.fetch('record_ids').include?(value['recording_id'])
   end
 

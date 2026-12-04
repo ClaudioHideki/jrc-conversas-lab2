@@ -1520,5 +1520,12 @@
     "no_new_directory_lookup_or_grant": true,
     "fresh_native_and_Chrome_acceptance": false,
     "formal_status_preserved": true
+  },
+  "native_processing_state_candidate_20261204": {
+    "report": "docs/jrc_contact_center/native_processing_state_candidate_20261204.json",
+    "native_status_source": "Existing chamadas_pabx.status written by the native Processor",
+    "no_original_analysis_or_job_state_invented": true,
+    "native_and_browser_acceptance": false,
+    "formal_status_preserved": true
   }
 }

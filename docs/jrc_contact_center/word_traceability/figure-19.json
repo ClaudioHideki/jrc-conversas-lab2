@@ -1092,5 +1092,12 @@
     "second_page_one_row_check_retained": true,
     "formal_status_preserved": true,
     "new_source_accepted": false
+  },
+  "native_processing_state_candidate_20261204": {
+    "report": "docs/jrc_contact_center/native_processing_state_candidate_20261204.json",
+    "native_status_source": "Existing chamadas_pabx.status written by the native Processor",
+    "no_original_analysis_or_job_state_invented": true,
+    "native_and_browser_acceptance": false,
+    "formal_status_preserved": true
   }
 }

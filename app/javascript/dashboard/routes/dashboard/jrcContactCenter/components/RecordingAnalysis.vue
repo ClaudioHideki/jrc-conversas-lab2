@@ -10,6 +10,14 @@ const props = defineProps({
 const { t } = useI18n();
 const labels = computed(() => ({
   NO_ANALYSIS: t('JRC_CONTACT_CENTER.QUALITY_REVIEW.NO_ANALYSIS'),
+  PROCESSING: t('JRC_CONTACT_CENTER.QUALITY_REVIEW.PROCESSING'),
+  PROCESSING_FAILED: t('JRC_CONTACT_CENTER.QUALITY_REVIEW.PROCESSING_FAILED'),
+  COMPLETED_WITHOUT_RESULT: t(
+    'JRC_CONTACT_CENTER.QUALITY_REVIEW.COMPLETED_WITHOUT_RESULT'
+  ),
+  PROCESSING_NOT_REPORTED: t(
+    'JRC_CONTACT_CENTER.QUALITY_REVIEW.PROCESSING_NOT_REPORTED'
+  ),
   UNKNOWN: t('JRC_CONTACT_CENTER.QUALITY_REVIEW.UNKNOWN'),
   IMMUTABLE_ORIGINAL: t('JRC_CONTACT_CENTER.QUALITY_REVIEW.IMMUTABLE_ORIGINAL'),
   LOADING: t('JRC_CONTACT_CENTER.QUALITY_REVIEW.LOADING'),
@@ -54,6 +62,13 @@ const text = key => labels.value[key];
 const source = ref(null);
 const loading = ref(false);
 const error = ref('');
+const processingState = ref(null);
+const processingLabels = {
+  processando: 'PROCESSING',
+  erro: 'PROCESSING_FAILED',
+  concluido: 'COMPLETED_WITHOUT_RESULT',
+  not_reported: 'PROCESSING_NOT_REPORTED',
+};
 let generation = 0;
 const original = computed(() => source.value?.original || {});
 const confidenceLabel = computed(() => {
@@ -93,6 +108,7 @@ async function load() {
   generation += 1;
   const own = generation;
   source.value = null;
+  processingState.value = null;
   loading.value = true;
   error.value = '';
   try {
@@ -110,9 +126,16 @@ async function load() {
     else if (
       status === 422 &&
       failure.response?.data?.error === 'quality_analysis_not_available'
-    )
+    ) {
       error.value = 'NO_ANALYSIS';
-    else if (status === 503) error.value = 'SOURCE_UNAVAILABLE';
+      const data = failure.response.data;
+      if (
+        sameOrigin(data) &&
+        typeof data.processing_state === 'string' &&
+        Object.hasOwn(processingLabels, data.processing_state)
+      )
+        processingState.value = data.processing_state;
+    } else if (status === 503) error.value = 'SOURCE_UNAVAILABLE';
     else error.value = 'ERROR';
   } finally {
     if (own === generation) loading.value = false;
@@ -125,6 +148,7 @@ onMounted(load);
 onBeforeUnmount(() => {
   generation += 1;
   source.value = null;
+  processingState.value = null;
 });
 </script>
 
@@ -143,6 +167,17 @@ onBeforeUnmount(() => {
         :data-analysis-state="error"
       >
         {{ text(error) }}
+      </p>
+      <p
+        v-if="processingState"
+        :role="processingState === 'erro' ? 'alert' : 'status'"
+        class="break-words"
+        :class="
+          processingState === 'erro' ? 'text-n-ruby-11' : 'text-n-slate-11'
+        "
+        :data-analysis-processing-state="processingState"
+      >
+        {{ text(processingLabels[processingState]) }}
       </p>
       <button
         type="button"

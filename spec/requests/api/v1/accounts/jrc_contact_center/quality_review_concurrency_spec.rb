@@ -120,4 +120,41 @@ RSpec.describe 'Native human quality review contention', :pabx do
     expect(Timeout.timeout(8) { state[:results].pop }).to be_a(Pundit::NotAuthorizedError)
     expect(JrcContactCenter::QualityReviewRevision.where(account: account)).to be_empty
   end
+
+  it 'releases the actual Account lock during processing source I/O and refuses current authority withdrawn by another backend' do
+    ids = [account.id, member.id, actor.id, record.id]
+    observed = Queue.new
+    release = Queue.new
+    workers = []
+    allow(processing_reader).to receive(:call) do
+      connection = ApplicationRecord.connection
+      observed << [connection.raw_connection.backend_pid, connection.transaction_open?]
+      Timeout.timeout(8) { release.pop }
+      'erro'
+    end
+    begin
+      workers << Thread.new do
+        ApplicationRecord.connection_pool.with_connection do
+          reader = JrcContactCenter::RecordingProcessingState.new(account: Account.find(ids[0]), member: AccountUser.find(ids[1]), actor_id: ids[2])
+          state[:results] << reader.call(ids[3]) { raise 'Revoked processing metadata disclosed' }
+        end
+      rescue StandardError => e
+        state[:results] << e
+      end
+      pid, transaction_open = Timeout.timeout(8) { observed.pop }
+      ApplicationRecord.transaction do
+        ApplicationRecord.connection.execute("SET LOCAL lock_timeout = '2s'")
+        account.with_lock { role.update!(permissions: recording_rights - ['jrc_contact_center_recordings_listen']) }
+      end
+    ensure
+      release << true
+      join_quality_workers(workers)
+    end
+    expect(pid).not_to eq(ApplicationRecord.connection.raw_connection.backend_pid)
+    expect(transaction_open).to be(false)
+    expect(Timeout.timeout(8) { state[:results].pop }).to be_a(Pundit::NotAuthorizedError)
+    expect(processing_reader).to have_received(:call).once
+    counts = [JrcContactCenter::QualityReviewRevision.where(account: account).count, JrcContactCenter::Command.where(account: account).count]
+    expect(counts).to eq([0, 0])
+  end
 end

@@ -318,4 +318,108 @@ describe('authorized original analysis in the existing recording popup', () => {
       'positivo'
     );
   });
+
+  it('distinguishes explicit native processing, failure, completion and unreported states without inventing analysis or actions', async () => {
+    const cases = [
+      ['processando', 'PROCESSING', 'status'],
+      ['erro', 'PROCESSING_FAILED', 'alert'],
+      ['concluido', 'COMPLETED_WITHOUT_RESULT', 'status'],
+      ['not_reported', 'PROCESSING_NOT_REPORTED', 'status'],
+    ];
+    const wrappers = cases.map(([state]) => {
+      api.qualityReview.mockRejectedValueOnce({
+        response: {
+          status: 422,
+          data: {
+            account_id: '1',
+            recording_id: '15',
+            error: 'quality_analysis_not_available',
+            processing_state: state,
+          },
+        },
+      });
+      return create();
+    });
+    await flushPromises();
+    wrappers.forEach((wrapper, index) => {
+      const state = wrapper.get('[data-analysis-processing-state]');
+      expect(state.attributes('data-analysis-processing-state')).toBe(
+        cases[index][0]
+      );
+      expect(state.text()).toContain(cases[index][1]);
+      expect(state.attributes('role')).toBe(cases[index][2]);
+      expect(
+        wrapper.find('[data-analysis-original-score], form, input').exists()
+      ).toBe(false);
+      expect(wrapper.findAll('button')).toHaveLength(1);
+      wrapper.unmount();
+    });
+  });
+
+  it('does not use malformed or other-account processing metadata in an absent-analysis response', async () => {
+    const data = {
+      account_id: '1',
+      recording_id: '15',
+      error: 'quality_analysis_not_available',
+      processing_state: 'processando',
+    };
+    const wrappers = [
+      { ...data, account_id: '2' },
+      { ...data, recording_id: '16' },
+      { ...data, processing_state: ['processando'] },
+      { ...data, processing_state: '<script>SYNTHETIC-private-state</script>' },
+    ].map(value => {
+      api.qualityReview.mockRejectedValueOnce({
+        response: { status: 422, data: value },
+      });
+      return create();
+    });
+    await flushPromises();
+    wrappers.forEach(wrapper => {
+      expect(wrapper.find('[data-analysis-processing-state]').exists()).toBe(
+        false
+      );
+      expect(wrapper.get('[data-analysis-state]').text()).toContain(
+        'NO_ANALYSIS'
+      );
+      expect(wrapper.text()).not.toContain('SYNTHETIC-private-state');
+      wrapper.unmount();
+    });
+  });
+
+  it('clears the previous processing state and ignores a late old-account failure after current access is denied', async () => {
+    const data = {
+      account_id: '1',
+      recording_id: '15',
+      error: 'quality_analysis_not_available',
+      processing_state: 'processando',
+    };
+    api.qualityReview.mockRejectedValueOnce({
+      response: { status: 422, data },
+    });
+    const wrapper = create();
+    await flushPromises();
+    expect(wrapper.get('[data-analysis-processing-state]').text()).toContain(
+      'PROCESSING'
+    );
+    let rejectPrevious;
+    api.qualityReview.mockReturnValueOnce(
+      new Promise((resolve, reject) => {
+        rejectPrevious = reject;
+      })
+    );
+    await wrapper.get('[data-recording-analysis-retry]').trigger('click');
+    expect(wrapper.find('[data-analysis-processing-state]').exists()).toBe(
+      false
+    );
+    api.qualityReview.mockRejectedValueOnce({ response: { status: 401 } });
+    await wrapper.setProps({ accountId: '2' });
+    await flushPromises();
+    rejectPrevious({ response: { status: 422, data } });
+    await flushPromises();
+    expect(wrapper.get('[role="alert"]').text()).toContain('DENIED');
+    expect(wrapper.find('[data-analysis-processing-state]').exists()).toBe(
+      false
+    );
+  });
 });

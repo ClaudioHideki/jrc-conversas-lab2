@@ -15,6 +15,13 @@ class Api::V1::Accounts::JrcContactCenter::QualityReviewsController < Api::V1::A
                                       revision: all_revisions(record).maximum(:revision) || 0,
                                       latest_review: present(latest), can_review: call.current_unit_id.present? && current_review_authority?)
     end
+  rescue JrcContactCenter::OperationError => e
+    raise unless e.message == 'quality_analysis_not_available'
+
+    processing_state.call(params[:recording_id]) do |state, recording_id|
+      render json: base_payload.merge(recording_id: recording_id, error: 'quality_analysis_not_available',
+                                      processing_state: state), status: :unprocessable_entity
+    end
   end
 
   def create
@@ -70,6 +77,10 @@ class Api::V1::Accounts::JrcContactCenter::QualityReviewsController < Api::V1::A
 
   def reader
     JrcContactCenter::QualityReviewSource.new(account: Current.account, member: Current.account_user, action: :recordings_listen)
+  end
+
+  def processing_state
+    JrcContactCenter::RecordingProcessingState.new(account: Current.account, member: Current.account_user, actor_id: Current.user.id)
   end
 
   def revisions(record)
