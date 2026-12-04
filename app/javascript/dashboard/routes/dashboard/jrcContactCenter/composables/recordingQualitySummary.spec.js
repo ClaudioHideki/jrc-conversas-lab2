@@ -253,6 +253,26 @@ describe('native quality response integrity and usable original-recording filter
     expect(
       validRecordingQualitySummary(data, data.items, data.meta.total)
     ).toBe(true);
+    [null, { revision: 3 }].forEach(review => {
+      data.items[0].quality.human_review = review;
+      expect(
+        validRecordingQualitySummary(data, data.items, data.meta.total)
+      ).toBe(true);
+    });
+    [
+      false,
+      [],
+      '3',
+      { revision: 0 },
+      { revision: -1 },
+      { revision: '3' },
+    ].forEach(review => {
+      data.items[0].quality.human_review = review;
+      expect(
+        validRecordingQualitySummary(data, data.items, data.meta.total)
+      ).toBe(false);
+    });
+    delete data.items[0].quality.human_review;
     data.quality_summary.quality_average = null;
     expect(
       validRecordingQualitySummary(data, data.items, data.meta.total)

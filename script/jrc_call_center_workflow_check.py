@@ -210,7 +210,7 @@ def validate_completion_gates(text):
                           "row['actual_dark_theme'] == row['actual_operator_dark_theme'] == row['project'].endswith('dark')"])
 
     require_tokens(text, ["'native-notification-timeline'",
-                          "assert len(stages) == len(expected) == len(row['screenshots']) == 23"])
+                          "assert len(stages) == len(expected) == len(row['screenshots']) == 24"])
 
     require_tokens(text, ["flow['native_route_committed_before_reload'] is True and flow['independent_readback_status'] == 200",
                           "flow['native_detail_path'] == f\"/app/accounts/{flow['account_id']}/service-desk/tickets/{ticket['id']}\""])
@@ -237,19 +237,27 @@ def validate_completion_gates(text):
                           "row['selected_permissions_after_filtered_save'] == ['jrc_contact_center_configure', 'jrc_contact_center_view', 'jrc_crm']",
                           "row['native_CRM_permission'] == {'before': 401, 'explicitly_selected': True, 'after': 200, 'restored': 401}"])
 
-    require_tokens(text, ["assert vue['numPassedTests'] == vue['numTotalTests'] == 2757",
+    require_tokens(text, ["assert vue['numPassedTests'] == vue['numTotalTests'] == 2758",
                           "assert vue['numFailedTests'] == vue['numPendingTests'] == 0",
                           "assert len(vue['testResults']) == 210 and all(row['status'] == 'passed' for row in vue['testResults'])"])
     require_tokens(text, ["confidence['value'] == 'baixa' and confidence['sentiment_confidence'] is None",
                           "confidence['source_reported_low_confidence_visible'] is confidence['no_inferred_threshold_or_action'] is True",
                           "confidence['contrast']['ratio'] >= 4.5",
-                          "'RecordingAnalysis.spec.js': 15", "report['numTotalTests'] == report['numPassedTests'] == 535"])
+                          "'RecordingAnalysis.spec.js': 15", "report['numTotalTests'] == report['numPassedTests'] == 536"])
     require_tokens(text, ["0 <= popup['left'] < popup['right'] <= popup['viewport_width'] and popup['horizontal_overflow'] is False",
                           "960 <= popup['width'] <= 1024 and popup['tab_rows'] == 1",
                           "popup['viewport_width'] == 390 and popup['width'] <= 390"])
+    require_tokens(text, ["reviewed_list['actual_GET_status'] == 200 and reviewed_list['recording_id'] == row['recording_id']",
+                          "reviewed_list['human_review'] == {'revision': row['native']['actual_native_revisions'][-1]['revision']} == {'revision': 3}",
+                          "reviewed_list['original_sentiment'] == 'positivo' and reviewed_list['original_score'] == 0",
+                          "reviewed_list['actual_UI_after_reload'] is reviewed_list['native_listener_without_review_permission'] is True",
+                          "reviewed_list['contrast']['ratio'] >= 4.5",
+                          "len(stages) == len(expected) == len(row['screenshots']) == 24",
+                          "'existing-native-ending-context-reloaded', 'native-list-human-review']",
+                          'recording_quality_reports_spec.rb":25'])
     require_tokens(text, ["flow['actual_UI_denied_unit_status'] == 404 and flow['actual_UI_filter_names_withdrawn_after_server_denial'] is True"])
     require_tokens(text, ["flow['actual_UI_explicit_clear_recovery_status'] == 200 and flow['actual_UI_filter_names_reloaded_after_explicit_clear'] is True"])
-    require_tokens(text, ["assert stats['expected'] == 308", "'AcwRuleTarget.spec.js': 12", "'useScopedRecordings.spec.js': 62",
+    require_tokens(text, ["assert stats['expected'] == 308", "'AcwRuleTarget.spec.js': 12", "'useScopedRecordings.spec.js': 63",
                           "'spec/requests/api/v1/accounts/jrc_contact_center/recording_filter_shapes_spec.rb': 28",
                           "'spec/requests/api/v1/accounts/jrc_contact_center/recording_people_filters_spec.rb': 8",
                           '"spec/requests/api/v1/accounts/jrc_contact_center/recording_quality_report_concurrency_spec.rb":4',

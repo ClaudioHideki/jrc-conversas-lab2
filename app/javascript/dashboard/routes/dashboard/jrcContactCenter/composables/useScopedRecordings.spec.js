@@ -822,6 +822,62 @@ describe('current-scope recording browser state', () => {
     );
     expect(API.recordingBytes).not.toHaveBeenCalled();
   });
+
+  it('shows a native human revision separately from original quality and removes it when the next authorized read hides history', async () => {
+    nativeStore.user = ref({ id: 7, accounts: [] });
+    nativeStore.route = {
+      params: { accountId: '1' },
+      query: { recordings_mode: 'quality' },
+    };
+    API.units.mockResolvedValue({ data: { items: [], meta: { pages: 1 } } });
+    API.queues.mockResolvedValue({ data: { items: [], meta: { pages: 1 } } });
+    const quality = {
+      available: true,
+      sentiment: 'positivo',
+      quality_score: 0,
+      observed_at: '2026-11-27T10:00:00Z',
+      human_review: { revision: 3 },
+    };
+    const data = {
+      ...page([{ ...row, quality }]).data,
+      meta: { page: 1, per_page: 20, pages: 1, total: 1 },
+      observed_at: '2026-11-27T11:00:00Z',
+      quality_summary: {
+        universe: 1,
+        analyzed: 1,
+        without_analysis: 0,
+        unclassified: 0,
+        counts: { positivo: 1, neutro: 0, negativo: 0 },
+        percentages: { positivo: 100, neutro: 0, negativo: 0 },
+        denominator: 'latest_original_analyses',
+        quality_measured: 1,
+        quality_average: 0,
+      },
+    };
+    API.recordingQualityReport.mockResolvedValue({ data });
+    const wrapper = mount(RecordingsPage, {
+      global: { stubs: { Icon: true } },
+    });
+    wrappers.push(wrapper);
+    await flushPromises();
+    expect(wrapper.get('[data-recording-human-review="11"]').text()).toBe(
+      'JRC_CONTACT_CENTER.QUALITY_REVIEW.REVISION 3'
+    );
+    expect(wrapper.get('[data-recording-quality="11"]').text()).toContain(
+      'JRC_CONTACT_CENTER.RECORDINGS.QUALITY_REPORT.POSITIVE'
+    );
+    expect(
+      wrapper.get('[data-quality-filter="positivo"] > span:nth-child(2)').text()
+    ).toBe('1');
+    data.items[0].quality = { ...quality, human_review: null };
+    await wrapper.get('[data-recording-header] button').trigger('click');
+    await flushPromises();
+    expect(wrapper.find('[data-recording-human-review]').exists()).toBe(false);
+    expect(wrapper.get('[data-recording-quality="11"]').text()).toContain(
+      'JRC_CONTACT_CENTER.RECORDINGS.QUALITY_REPORT.POSITIVE'
+    );
+    expect(API.recordingBytes).not.toHaveBeenCalled();
+  });
 });
 
 describe('native authorized period summary', () => {

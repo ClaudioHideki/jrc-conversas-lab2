@@ -483,6 +483,58 @@ export async function verifyNativeQualityReview(parent, info, target) {
     await verifyNativeRecordingActions(parent, page, info, target, capture);
     await verifyNativeManualRecordingTask(parent, info, target);
     await verifyNativeRecordingTicket(parent, info, target);
+    const reportResponse = await parent.request.get(
+      `http://127.0.0.1:5387/api/v1/accounts/${account}/jrc_contact_center/recordings/quality_report`,
+      { headers: target.scoped, params: { q: record.call_id } }
+    );
+    expect(reportResponse.status()).toBe(200);
+    const reviewedList = await reportResponse.json();
+    expect(reviewedList.items).toHaveLength(1);
+    expect(reviewedList.items[0]).toMatchObject({
+      id: record.id,
+      quality: {
+        sentiment: 'positivo',
+        quality_score: 0,
+        human_review: { revision: cancelState.revision },
+      },
+    });
+    expect(reviewedList.quality_summary).toMatchObject({
+      universe: 1,
+      analyzed: 1,
+      counts: { positivo: 1, neutro: 0, negativo: 0 },
+      percentages: { positivo: 100, neutro: 0, negativo: 0 },
+      denominator: 'latest_original_analyses',
+    });
+    await viewer.goto(
+      `/app/accounts/${account}/contact-center/gravacoes?native_navigation=1&recordings_mode=quality&recordings_q=${encodeURIComponent(record.call_id)}`
+    );
+    await expect(viewer.locator('[data-recording-row]')).toHaveCount(1);
+    await expect(
+      viewer.locator(`[data-recording-human-review="${record.id}"]`)
+    ).toHaveText('Revisão 3');
+    await viewer.reload();
+    await expect(
+      viewer.locator(`[data-recording-human-review="${record.id}"]`)
+    ).toHaveText('Revisão 3');
+    await expect(
+      viewer.locator(`[data-recording-quality="${record.id}"]`)
+    ).toContainText('Positivo');
+    const humanReviewContrast = await measureTextContrast(
+      viewer.locator(`[data-recording-quality="${record.id}"] dt`).last()
+    );
+    expect(humanReviewContrast.ratio).toBeGreaterThanOrEqual(4.5);
+    await capture(viewer, 'native-list-human-review');
+    const nativeListHumanReview = {
+      actual_GET_status: reportResponse.status(),
+      recording_id: reviewedList.items[0].id,
+      human_review: reviewedList.items[0].quality.human_review,
+      original_sentiment: reviewedList.items[0].quality.sentiment,
+      original_score: reviewedList.items[0].quality.quality_score,
+      summary: reviewedList.quality_summary,
+      actual_UI_after_reload: true,
+      native_listener_without_review_permission: true,
+      contrast: humanReviewContrast,
+    };
     const raw = execFileSync(
       'bundle',
       [
@@ -553,6 +605,7 @@ export async function verifyNativeQualityReview(parent, info, target) {
           },
           explicit_cancel_and_keep_editing_preserved_native_revision: true,
           nativeTabReceipt,
+          nativeListHumanReview,
           cancelState: {
             revision: cancelState.revision,
             adjusted_summary: cancelState.latest_review.values.adjusted_summary,

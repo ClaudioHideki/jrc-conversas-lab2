@@ -21,7 +21,18 @@ class Api::V1::Accounts::JrcContactCenter::RecordingQualityReportsController < A
 
   def report_payload(reader, relation, metrics)
     params[:page] = 1 if params[:page].blank?
-    list_payload(relation) { |record| reader.present(record).merge(quality: metrics.present(record.external_unique_id)) }
+    list_payload(relation) do |record|
+      row = reader.present(record)
+      quality = metrics.present(record.external_unique_id).merge(human_review: latest_human_review(record, row.fetch(:call_session_id)))
+      row.merge(quality: quality)
+    end
+  end
+
+  def latest_human_review(record, call_id)
+    rows = JrcContactCenter::QualityReviewRevision.where(account: Current.account, recording: record, call_session_id: call_id)
+    scope = JrcContactCenter::QualityReviewScope.new(context: pundit_user, relation: rows).call
+    revision = scope.order(revision: :desc).pick(:revision)
+    revision && { revision: revision }
   end
 
   def period(reader)

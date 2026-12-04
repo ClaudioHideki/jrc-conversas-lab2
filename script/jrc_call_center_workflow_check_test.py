@@ -97,7 +97,7 @@ class CompletionWorkflowTest(unittest.TestCase):
     def test_refuses_weakening_an_exact_count_to_a_lower_bound(self):
         for guard in ["== len(report['examples']) == sum(expected.values()) == 92",
                       "report['numTotalTests'] == report['numPassedTests'] == sum(expected.values()) == 100",
-                      "vue['numPassedTests'] == vue['numTotalTests'] == 2757", "len(vue['testResults']) == 210"]:
+                      "vue['numPassedTests'] == vue['numTotalTests'] == 2758", "len(vue['testResults']) == 210"]:
             with self.subTest(guard=guard), self.assertRaises(ValueError):
                 validate_completion_gates(self.workflow().replace(guard, guard.replace('==', '>=')))
 
@@ -112,8 +112,8 @@ class CompletionWorkflowTest(unittest.TestCase):
                 validate_completion_gates(self.workflow().replace(old, new))
 
     def test_preserves_the_added_notification_capture_and_exact_inventory(self):
-        guard = "assert len(stages) == len(expected) == len(row['screenshots']) == 23"
-        for old, new in [(guard, guard.replace('23', '22')),
+        guard = "assert len(stages) == len(expected) == len(row['screenshots']) == 24"
+        for old, new in [(guard, guard.replace('24', '23')),
                          ("'native-notification-timeline'", "'missing-notification-capture'")]:
             with self.subTest(old=old), self.assertRaises(ValueError):
                 validate_completion_gates(self.workflow().replace(old, new))
@@ -246,7 +246,7 @@ class CompletionWorkflowTest(unittest.TestCase):
         for token in ["confidence['value'] == 'baixa' and confidence['sentiment_confidence'] is None",
                       "confidence['source_reported_low_confidence_visible'] is confidence['no_inferred_threshold_or_action'] is True",
                       "confidence['contrast']['ratio'] >= 4.5", "'RecordingAnalysis.spec.js': 15",
-                      "report['numTotalTests'] == report['numPassedTests'] == 535"]:
+                      "report['numTotalTests'] == report['numPassedTests'] == 536"]:
             with self.subTest(guard=token), self.assertRaises(ValueError):
                 validate_completion_gates(self.workflow().replace(token, 'True'))
 
@@ -267,7 +267,7 @@ class CompletionWorkflowTest(unittest.TestCase):
 
 
     def test_requires_all_old_browser_cases_and_new_native_people_shape_and_concurrency_examples(self):
-        for guard in ["assert stats['expected'] == 308", "'AcwRuleTarget.spec.js': 12", "'useScopedRecordings.spec.js': 62",
+        for guard in ["assert stats['expected'] == 308", "'AcwRuleTarget.spec.js': 12", "'useScopedRecordings.spec.js': 63",
                       "'spec/requests/api/v1/accounts/jrc_contact_center/recording_filter_shapes_spec.rb': 28",
                       "'spec/requests/api/v1/accounts/jrc_contact_center/recording_people_filters_spec.rb': 8",
                       '"spec/requests/api/v1/accounts/jrc_contact_center/recording_quality_report_concurrency_spec.rb":4']:
@@ -550,6 +550,18 @@ class CompletionWorkflowTest(unittest.TestCase):
                       "assert len({row['id'] for row in report['examples']}) == 92"]:
             with self.subTest(guard=guard), self.assertRaises(ValueError):
                 validate_completion_gates(text.replace(guard, guard.replace('92', '90')))
+
+    def test_requires_current_native_human_review_scope_without_replacing_original_sentiment_or_screenshots(self):
+        for token in ["reviewed_list['actual_GET_status'] == 200 and reviewed_list['recording_id'] == row['recording_id']",
+                      "reviewed_list['human_review'] == {'revision': row['native']['actual_native_revisions'][-1]['revision']} == {'revision': 3}",
+                      "reviewed_list['original_sentiment'] == 'positivo' and reviewed_list['original_score'] == 0",
+                      "reviewed_list['actual_UI_after_reload'] is reviewed_list['native_listener_without_review_permission'] is True",
+                      "reviewed_list['contrast']['ratio'] >= 4.5",
+                      "len(stages) == len(expected) == len(row['screenshots']) == 24",
+                      "'existing-native-ending-context-reloaded', 'native-list-human-review']",
+                      'recording_quality_reports_spec.rb":25']:
+            with self.subTest(token=token), self.assertRaises(ValueError):
+                validate_completion_gates(self.workflow().replace(token, 'True'))
 
 
 if __name__ == '__main__':

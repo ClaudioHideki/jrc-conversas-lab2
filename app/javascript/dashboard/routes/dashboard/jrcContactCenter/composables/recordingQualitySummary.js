@@ -45,6 +45,13 @@ export const validRecordingQualitySummary = (data, items, total) => {
     }) &&
     items.every(row => {
       const quality = row.quality;
+      const review = quality?.human_review;
+      if (
+        review !== undefined &&
+        review !== null &&
+        (!Number.isSafeInteger(review.revision) || review.revision <= 0)
+      )
+        return false;
       if (quality?.available === false)
         return quality.sentiment === null && quality.quality_score === null;
       return (

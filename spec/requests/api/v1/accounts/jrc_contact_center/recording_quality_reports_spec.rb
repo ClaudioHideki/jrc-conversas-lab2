@@ -17,6 +17,12 @@ RSpec.describe 'Control Desk complete scoped original quality report', :pabx, ty
   let(:path) { "/api/v1/accounts/#{account.id}/jrc_contact_center/recordings/quality_report" }
   let(:metric_reader) { instance_double(JrcVoiceQuality::AnalysisMetricReader) }
   let(:metric_rows) { {} }
+  let(:review_values) do
+    snapshot = JrcContactCenter::QualityAnalysisSnapshot.new(analysis: analysis, authorized_call_id: record.external_unique_id)
+    { 'classification' => 'negative', 'adjusted_summary' => 'SYNTHETIC private human summary', 'adjusted_themes' => [],
+      'recommendation_ids' => [], 'justification' => 'SYNTHETIC private human reason', 'expected_revision' => 0,
+      'expected_source_sha256' => snapshot.sha256, 'request_id' => SecureRandom.uuid }
+  end
 
   def metric_row(call_id, sentiment: 'positivo', score: 0)
     { 'account_id' => account.id, 'call_id' => call_id, 'analise_id' => "SYNTHETIC-#{call_id}",
@@ -138,6 +144,49 @@ RSpec.describe 'Control Desk complete scoped original quality report', :pabx, ty
     expect(response.headers['Cache-Control']).to include('private', 'no-store')
   end
 
+  it 'shows only the latest authorized human revision without replacing original sentiment or changing its denominator' do
+    writer = JrcContactCenter::QualityReviewWrite.new(account: account, member: member)
+    writer.call(record.id, review_values)
+    writer.call(record.id, review_values.merge('expected_revision' => 1, 'request_id' => SecureRandom.uuid))
+    get path, headers: headers
+    expect(response).to have_http_status(:ok)
+    expect(response.parsed_body.fetch('items').sole.fetch('quality')).to include(
+      'human_review' => { 'revision' => 2 }, 'sentiment' => 'positivo', 'quality_score' => 0
+    )
+    expect(response.parsed_body.fetch('quality_summary')).to include(
+      'analyzed' => 1, 'counts' => { 'positivo' => 1, 'neutro' => 0, 'negativo' => 0 },
+      'percentages' => { 'positivo' => 100.0, 'neutro' => 0.0, 'negativo' => 0.0 }
+    )
+    expect(response.body).not_to include('SYNTHETIC private human summary', 'SYNTHETIC private human reason', 'original_analysis', 'reviewed_values')
+    metric_rows.clear
+    get path, headers: headers
+    expect(response.parsed_body.fetch('items').sole.fetch('quality')).to eq(
+      'available' => false, 'sentiment' => nil, 'quality_score' => nil, 'human_review' => { 'revision' => 2 }
+    )
+    expect(response.parsed_body.fetch('quality_summary')).to include('analyzed' => 0, 'without_analysis' => 1)
+    role.update!(permissions: recording_rights - ['jrc_contact_center_recordings_listen'])
+    get path, headers: headers
+    expect([response.status, response.parsed_body.key?('items')]).to eq([401, false])
+  end
+
+  it 'hides the historical human revision after current coverage moves while retaining the authorized recording row' do
+    JrcContactCenter::QualityReviewWrite.new(account: account, member: member).call(record.id, review_values)
+    other = account.jrc_crm_business_units.create!(operating_company: company, code: 'B', name: 'SYNTHETIC other business')
+    target = JrcContactCenter::Unit.create!(account: account, code: 'B', name: 'SYNTHETIC other unit', kind: 'sac',
+                                            settings: { issuer_company_id: company.id, business_unit_id: other.id })
+    other_queue = JrcContactCenter::Queue.create!(account: account, unit: target, code: 'B', name: 'SYNTHETIC other queue')
+    JrcContactCenter::QueueMembership.create!(account: account, queue: other_queue, account_user: member)
+    source_call.update!(current_unit: target, current_queue: other_queue)
+    account.jrc_crm_user_business_units.where(user: actor).find_each { |coverage| coverage.update!(active: false) }
+    account.jrc_crm_user_business_units.create!(user: actor, scope: 'BUSINESS_UNIT', company: company, business_unit: other,
+                                                active: true, structure_managed: true)
+    get path, headers: headers
+    expect(response).to have_http_status(:ok)
+    expect(response.parsed_body.fetch('items').sole).to include('id' => record.id.to_s, 'quality' => hash_including('human_review' => nil))
+    expect(JrcContactCenter::QualityReviewRevision.where(account: account, recording: record).count).to eq(1)
+    expect(response.body).not_to include('SYNTHETIC private human summary', 'SYNTHETIC private human reason')
+  end
+
   it 'proves the complete five-thousand-row native cohort without replacing the denominator with a twenty-row page',
      :cc_owned_quality_scale do
     scale_cohort(4_999)
@@ -191,7 +240,9 @@ RSpec.describe 'Control Desk complete scoped original quality report', :pabx, ty
       'analyzed' => 0, 'without_analysis' => 1, 'quality_average' => nil,
       'percentages' => { 'positivo' => nil, 'neutro' => nil, 'negativo' => nil }
     )
-    expect(response.parsed_body.fetch('items').sole.fetch('quality')).to eq('available' => false, 'sentiment' => nil, 'quality_score' => nil)
+    expect(response.parsed_body.fetch('items').sole.fetch('quality')).to eq(
+      'available' => false, 'sentiment' => nil, 'quality_score' => nil, 'human_review' => nil
+    )
   end
 
   it 'passes an explicitly empty verified cohort after native result filtering without widening the universe' do

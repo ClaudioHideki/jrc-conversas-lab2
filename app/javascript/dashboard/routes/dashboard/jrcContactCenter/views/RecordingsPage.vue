@@ -608,6 +608,17 @@ const duration = value =>
                     t('JRC_CONTACT_CENTER.RECORDINGS.QUALITY_REPORT.NO_SCORE')
                   }}
                 </dd>
+                <template v-if="row.quality.human_review">
+                  <dt class="mt-2 text-n-blue-11">
+                    {{
+                      t('JRC_CONTACT_CENTER.QUALITY_REVIEW.LATEST_HUMAN_REVIEW')
+                    }}
+                  </dt>
+                  <dd :data-recording-human-review="row.id">
+                    {{ t('JRC_CONTACT_CENTER.QUALITY_REVIEW.REVISION') }}
+                    {{ row.quality.human_review.revision }}
+                  </dd>
+                </template>
               </dl>
             </td>
           </tr>

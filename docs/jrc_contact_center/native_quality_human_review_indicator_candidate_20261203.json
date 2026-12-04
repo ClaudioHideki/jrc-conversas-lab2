@@ -1,0 +1,53 @@
+{
+  "parent_sha": "ea79ffbd6b8cf132a7a13b2e74c64432581daad2",
+  "active_CI_preserved": 47239115660,
+  "active_CI_does_not_include_this_increment": true,
+  "literal_requirement": "D2-P0384-C02",
+  "figure": 19,
+  "Word_image_sha256": "f9571418af5e9443cbb6a9c4e62658f4aab1d26cf1548756b9d3c7d104a0b96a",
+  "observed_gap": "The original-quality table did not indicate an existing human review,although native revisions and their independently scoped detail/history already existed.",
+  "minimal_implementation": [
+    "Read only the latest revision number through the existing QualityReviewScope,matching exact Account,recording and immutable call_session_id inside the report authority transaction. Never project private summary,reason,actor,original analysis or reviewed values.",
+    "Show the latest revision available within the current historical scope in the existing quality row. Keep the original sentiment,zero score,denominator and all percentages unchanged. Hide the indication when the authorized scope has no readable revision; do not claim that no revision exists globally.",
+    "Retain legacy responses without the optional field and reject malformed/nonpositive revision metadata before displaying the report."
+  ],
+  "existing_native_source_reused": "JrcContactCenter::QualityReviewRevision and QualityReviewScope; no parallel review catalogue,new permission,grant,model,migration,provider operation or source mutation.",
+  "prepared_tests_not_results": {
+    "native_new_cases": 2,
+    "native_behaviours": [
+      "Two real native human revisions:only latest minimal metadata,original positive/zero metrics preserved;human history survives absence of original metrics without inventing a sentiment;listener authority withdrawn at the next request.",
+      "Current call and corporate coverage move to a new authorized unit:recording remains visible,former-unit revision metadata hidden,immutable review retained."
+    ],
+    "new_Vue_cases": 1,
+    "existing_Vue_validation_case_extended": true,
+    "Vue_behaviours": [
+      "Human revision badge remains separate from original sentiment and whole-universe counts;next authorized read hides historical revision without changing the recording row.",
+      "Legacy absent/null metadata accepted;false,array,string,zero,negative or string revision rejected."
+    ],
+    "existing_Chrome_modes_extended": 4,
+    "new_Chrome_case_titles": 0,
+    "total_required_Chrome_cases": 308,
+    "Chrome_behaviour": "After the existing real three-revision workflow,a native listener without review authority reads the exact recording quality report and its historical revision,returns to the actual quality screen,reloads,sees the matching revision and unchanged positive/zero source,with actual contrast and an additional screenshot.",
+    "screenshot_inventory": "All23 previous quality captures retained,plus native-list-human-review,24 per mode.",
+    "exact_reviewed_inventories": {
+      "quality_report_RSpec_file_non_scale": 25,
+      "useScopedRecordings_Vue": 63,
+      "focused_recording_Vue": 536,
+      "broad_Vue": 2758,
+      "broad_Vue_files": 210
+    }
+  },
+  "light_validation": {
+    "workflow_checker": 60,
+    "Chrome_counter_checker": 23,
+    "embedded_Python_AST": 85,
+    "pinned_Prettierv3_3_3_LF": true,
+    "Node_JS_mjs_syntax": true,
+    "Vue_script_template_compile": true,
+    "native_Rails_Vue_and_Chrome_not_executed_on_Windows": true,
+    "pure_JS_shape_assertions": 9
+  },
+  "fresh_native_acceptance_pending": true,
+  "whole_literal_clause_figure_or_Part1_accepted": false,
+  "formal_554_status_counts_unchanged": true
+}
