@@ -1,3 +1,7 @@
+import {
+  observeNativeChild,
+  preserveNativeChildFailure,
+} from './call-center-native-child-failure.mjs';
 import { verifyNativeRecordingResultFilters } from './call-center-recording-result-filters-native.mjs';
 import { expect } from '@playwright/test';
 import fs from 'node:fs';
@@ -9,6 +13,7 @@ import { measureTextContrast } from './call-center-text-contrast.mjs';
 // Only the explicitly owned PABX byte boundary is substituted, never an authorization or API response.
 export async function verifyNativeRecordingHistory(parent, info, target) {
   const page = await parent.context().newPage();
+  observeNativeChild(page);
   const account = String(target.account_id);
   const root = `http://127.0.0.1:5387/api/v1/accounts/${account}/jrc_contact_center/recordings`;
   const expected = target.recordings.allowed;
@@ -275,7 +280,22 @@ export async function verifyNativeRecordingHistory(parent, info, target) {
     );
     const table = page.locator('[data-recordings-table]');
     await expect(table).toBeVisible();
-    await expect(table.locator('thead th[scope="col"]')).toHaveCount(7);
+    const headers = table.locator('thead th[scope="col"]');
+    const expectedHeaders = [
+      'Chamada',
+      'Número',
+      'Último atendente registrado',
+      'Início',
+      'Tempo em conversação',
+      'Unidade operacional',
+      'Fila',
+      'Detalhes da gravação',
+    ];
+    await expect(headers).toHaveCount(expectedHeaders.length);
+    await expect(headers).toHaveText(expectedHeaders);
+    const nativeTableHeaders = (await headers.allTextContents()).map(value =>
+      value.trim()
+    );
     await expect(table.locator('[data-recording-row]')).toHaveCount(1);
     if (page.viewportSize().width >= 768)
       await expect(table.locator('thead')).toBeVisible();
@@ -588,6 +608,7 @@ export async function verifyNativeRecordingHistory(parent, info, target) {
           denied_unit_tenant_and_unmapped_provider: true,
           real_pagination_filter_URL_and_reload: true,
           original_operator_nonadministrator: true,
+          native_table_headers: nativeTableHeaders,
           private_audio: {
             bytes: body.byteLength,
             sha256: createHash('sha256').update(body).digest('hex'),
@@ -627,6 +648,13 @@ export async function verifyNativeRecordingHistory(parent, info, target) {
       )
     );
     await verifyNativeRecordingResultFilters(page, info, target);
+  } catch (error) {
+    // Preserve the actual child before cleanup. Diagnostic capture failures
+    // must not replace the original test failure.
+    await preserveNativeChildFailure(info, 'recording-history', [page]).catch(
+      () => null
+    );
+    throw error;
   } finally {
     await page.close();
   }
