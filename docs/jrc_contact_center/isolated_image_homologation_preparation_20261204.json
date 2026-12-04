@@ -1,0 +1,99 @@
+{
+  "recorded_at": "2026-12-04T15:58:52.793631+00:00",
+  "source_parent_sha": "e67085abc1c06a51b6758549e24a655b6a36df00",
+  "status": "prepared_pending_Linux_native_gate_no_image_started",
+  "scope": "Optional, exact-source, disposable Control Desk candidate construction and real image smoke; no publication/deploy.",
+  "workflow": ".github/workflows/call-center-administration.yml",
+  "native_workflow_preservation": {
+    "prior_normalized_SHA256": "8700b70fca87ace275d95cbe8039ffef00d90782ed20adae404c18c906d87951",
+    "proof": "Removing only new inputs, the explicit manual image/native selector, early image-tool checks and the image_candidate job restores the entire e67085ab native workflow byte-for-byte. All native steps/services/migrations/308 assertions remain present.",
+    "push_behavior": "All native gates run. Image job is skipped without a runner; this placeholder is never counted as an approval.",
+    "native_concurrency_preserved": true
+  },
+  "image_admission": {
+    "required_prior_run": "Successful, attempt1, native push on the same exact product/infrastructure SHA; independent run ID and artifact ID/digest verified against GitHub API and streamed ZIP bytes.",
+    "reports": {
+      "native": 74,
+      "Vue": 15,
+      "Chrome": 308,
+      "broad_Vue": 2774,
+      "broad_Vue_files": 211,
+      "navigation_and_reports_Vue": 52
+    },
+    "requirement": "Positive examples, no failures/pending/outside errors; unique 308 cases and four modes. Unknown/skipped native work cannot qualify.",
+    "manual_inputs": [
+      "expected_sha",
+      "image_candidate=true",
+      "native_run_id",
+      "native_artifact_id",
+      "native_artifact_sha256"
+    ]
+  },
+  "execution": {
+    "environment": "Owned repository, hosted Linux GitHub runner only; exact branch and first attempt; source/infrastructure both GITHUB_SHA.",
+    "architecture": "linux/amd64",
+    "start_minimum_RAM_GiB": 8,
+    "start_minimum_disk_GiB": 3,
+    "reserve_RAM_MiB": 750,
+    "reserve_disk_bytes": 750000000,
+    "monitor_interval_ms": 500,
+    "build_attempts_per_dispatch": 1,
+    "heap_MiB": 6144,
+    "heap_scope": "Only existing frontend compilation wrapper; actual runtime environment also rejects6144 in NODE_OPTIONS.",
+    "registry_authentication": false,
+    "registry_push": false,
+    "permissions": {
+      "contents": "read",
+      "actions": "read"
+    },
+    "image_archive_uploaded": false,
+    "storage_or_budget_settings_changed": false
+  },
+  "smoke_plan": [
+    "Reuse existing image ABI/Scout/PDF/XLSX probe; generate and extract actual regular/bold DejaVu Unicode PDF.",
+    "Compare exact runtime application/config/migration/lockfile bytes plus real Vite manifest and CSS, not a label alone.",
+    "Run actual native ffmpeg/ffprobe decoder on exact synthetic PCM inside the newly constructed image.",
+    "Reuse unchanged Backoffice image smoke for isolated PostgreSQL/Redis, Rails, Sidekiq, OCR and durable receipts. Only its exclusive labelled resources are cleaned by its existing trap.",
+    "Full built application native login, actual local RoomChannel confirmation, menu,15cards, unit create/edit/reload/readback, denied-user menu/route/API and four desktop/mobile light/dark modes; no injected fixture store or auth tokens.",
+    "Keep private synthetic passwords/session files out of logs/artifacts; browser blocks external origins."
+  ],
+  "executed_light_tool_tests": {
+    "native_evidence_verifier": 15,
+    "final_image_verifier": 5,
+    "build_identity_resource_and_owned_builder_checks": 4,
+    "YAML_unique_key_structure_validation": true,
+    "prior_native_workflow_restoration_proof": true,
+    "Windows_product_tests_or_builds": false
+  },
+  "mandatory_pending_Linux_checks": [
+    "Bash syntax and actual Ruby seed syntax/RuboCop in next native CI. Windows Bash could not initialize its signal pipe; no smoke script body was executed locally.",
+    "Full final-SHA native reports and all308 Chrome; prior2e122d59 CI does not validate this new infrastructure or Reports change.",
+    "One guarded actual image construction and every real image smoke. Tool-only tests are not image or external-integration acceptance."
+  ],
+  "artifacts_and_identity": {
+    "planned_local_tag": "ghcr.io/claudiohideki/jrc-conversas-lab2:sha-<final_SOURCE_SHA> (runner-local, never pushed)",
+    "config_digest": "Measured only after actual build; not available yet.",
+    "local_manifest_digest": "Measured only after actual build; not available yet.",
+    "registry_digest": null,
+    "important_limit": "Without registry publication or a large image archive, the image exists only until the disposable runner is removed. A runner-local tag is not pullable from GHCR or usable in production Compose. Logs, digests, source proof and smoke receipts are retained7days; image bytes are not claimed preserved."
+  },
+  "files_sha256": {
+    "script/cc_image_preparation/evidence_inventory.json": "9dcf7307ca330765d5a61a80c1ebf6a02e4f7160c0d130f494cc6c22bd9f67bc",
+    "script/cc_image_preparation/guarded_image_build.mjs": "9eba1f9c123a57607330a603e4e6a1ef8b323b99924663e7b22dbcf0ded395f8",
+    "script/cc_image_preparation/guarded_image_build.test.mjs": "3edc40eabb73b3e463dc34aec11d65eaa02016fdaebda6e46028eeafd7bd5a98",
+    "script/cc_image_preparation/image_smoke.sh": "f4e5733463d26b2836cce5429e63f080ca3ad4c1d4d76a84b80ecf4f7c3d4670",
+    "script/cc_image_preparation/image_ui_probe.mjs": "bf71131e9cd049ddd350562e4e57fa613d5c350fca88f5d571aae856c129a0ff",
+    "script/cc_image_preparation/image_ui_seed.rb": "78b77bf33643e45d39976819fed6332e12c3242b0bda1c53a08ad4e449024ac5",
+    "script/cc_image_preparation/verify_image_results.py": "5cbb936f46a070e231a974d0665f15a9ad22eb96201137722e756b6e62365a80",
+    "script/cc_image_preparation/verify_image_results_test.py": "76431be4a7a024aa9b3d0f19beadee10ae0a3727ca6c21cf3e7413a536a02535",
+    "script/cc_image_preparation/verify_native_evidence.py": "edee5ccbd1d1d963dd516cb43c303f54581fc8f67d49f93f34329f69d0fc5838",
+    "script/cc_image_preparation/verify_native_evidence_bundle.py": "612996e9830d9cce5672d54c267eea74fac496839a874f56458a2943a98a62db",
+    "script/cc_image_preparation/verify_native_evidence_test.py": "33120771fcf99441616a31f0dfeb477eaea26c815df417b4ef45c42c317a3aa5"
+  },
+  "acceptance": {
+    "whole_Parte1": false,
+    "external_PABX_Nico_Supabase_RLS": false,
+    "real_customers_or_production": false,
+    "554_formal_statuses_changed": false
+  }
+}
