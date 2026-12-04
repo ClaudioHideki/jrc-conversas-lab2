@@ -308,6 +308,9 @@ def validate_completion_gates(text):
     require_tokens(text, ["attendant = flow['native_row_attendant']",
                           "attendant['id'] == flow['last_attendant_id'] and attendant['name'] and attendant['initial_rows'] == 20",
                           "attendant['actual_UI_matches_lookup_after_reload_and_quality'] is True"])
+    require_tokens(text, ["grant['accessible_label_position'] == 'absolute' and grant['accessible_label_parent_position'] == 'relative'",
+                          "grant['accessible_label_local_containing_block'] is True",
+                          "geometry['dialog_scroll_width'] <= geometry['dialog_client_width']"])
     require_command(workflow_step(text, 'recording_protocol_preflight'), ['bundle', 'exec', 'rspec',
                             'spec/requests/api/v1/accounts/jrc_contact_center/recording_ticket_filter_spec.rb',
                             '--format', 'progress', '--format', 'json', '--out', '/tmp/call-center-recording-protocol-preflight.json'])

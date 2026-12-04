@@ -190,6 +190,11 @@ describe('native Call Center role categories', () => {
       expect(permissionRow.get('th[scope="row"]').text()).toBe(
         wrapper.get(`label[for="${permission}"]`).text()
       );
+      const label = permissionRow.get(`label[for="${permission}"]`);
+      expect(label.classes()).toContain('sr-only');
+      expect(label.element.parentElement.classList.contains('relative')).toBe(
+        true
+      );
     });
     expect(wrapper.find('#jrc_contact_center_delete').exists()).toBe(false);
     expect(wrapper.find('#jrc_contact_center_create').exists()).toBe(false);

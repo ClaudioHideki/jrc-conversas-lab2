@@ -1384,5 +1384,10 @@
     "existing_native_permission_ids_mapping_and_save_unchanged": true,
     "current_native_and_four_mode_acceptance": false,
     "all_literal_statuses_preserved": true
+  },
+  "native_label_containment_candidate_20261203": {
+    "reference": "docs/jrc_contact_center/native_permission_label_containment_QA_20261203.json",
+    "native_acceptance_pending": true,
+    "formal_statuses_preserved": true
   }
 }

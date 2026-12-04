@@ -1439,3 +1439,6 @@ Protocolo aprovado: numero do chamado Service Desk vinculado. Preparada consulta
 
 
 - [ ] **CC-ATTENDANT-UNKNOWN-SCOPE-QA-20261203:** A preparacao do caso sem atendente respeita AccessScope: retirar os vinculos de agente torna a chamada inacessivel no escopo pessoal. O teste primeiro exige lista vazia; apenas depois concede supervisao explicitamente ao perfil sintetico e exige ausencia real de atendente. Sem alteracao nas permissoes do produto, ampliacao implicita do escopo ou casos removidos. Check57 aprovado; execucao nativa pendente.
+
+
+- [ ] **CC-PERMISSION-LABEL-CONTAINMENT-QA-20261203:** CI285855a5:74 relatorios Rails e15 Vue positivos,3824/2757 amplos; Chrome22 aprovados,1 falha real de overflow do popup e285 nao executados. Rotulos sr-only absolutos das novas linhas nao tinham ancestral posicionado local a matriz. Preparado apenas relative no contenedor do checkbox, preservando tabela/scroll/rotulo/grants. Mesmo caso Vue e quatro Chrome passam a exigir offsetParent local e dimensoes reais; criterio estrito de popup sem overflow permanece, com diagnostico anexado antes da falha.58 checks leves e23 de inventario passaram; nova CI integral ainda obrigatoria. Ver native_permission_label_containment_QA_20261203.json.

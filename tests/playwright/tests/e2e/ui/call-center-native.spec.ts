@@ -2175,6 +2175,7 @@ test('native permission popup reuses the role editor and persists only explicitl
           rows.map(row => {
             const permission = row.getAttribute('data-native-role-permission');
             const operation = row.getAttribute('data-native-role-operation');
+            const label = row.querySelector('label');
             return {
               permission,
               operation,
@@ -2189,7 +2190,13 @@ test('native permission popup reuses the role editor and persists only explicitl
               visible_label: row
                 .querySelector('th[scope="row"]')
                 .textContent.trim(),
-              accessible_label: row.querySelector('label').textContent.trim(),
+              accessible_label: label.textContent.trim(),
+              accessible_label_position: getComputedStyle(label).position,
+              accessible_label_parent_position: getComputedStyle(
+                label.parentElement
+              ).position,
+              accessible_label_local_containing_block:
+                label.offsetParent === label.parentElement,
             };
           })
         );
@@ -2202,15 +2209,21 @@ test('native permission popup reuses the role editor and persists only explicitl
         expect(row.operation_values).toEqual([row.permission]);
         expect(row.visible_label).toBe(row.accessible_label);
         expect(row.visible_label.length).toBeGreaterThan(0);
+        expect(row.accessible_label_position).toBe('absolute');
+        expect(row.accessible_label_parent_position).toBe('relative');
+        expect(row.accessible_label_local_containing_block).toBe(true);
       });
       const geometry = await matrixRegion.evaluate(element => {
         const rect = element.getBoundingClientRect();
         const modal = element.closest('dialog').getBoundingClientRect();
+        const dialogElement = element.closest('dialog');
         const style = getComputedStyle(element);
         return {
           viewport_width: innerWidth,
           viewport_height: innerHeight,
           dialog_width: modal.width,
+          dialog_client_width: dialogElement.clientWidth,
+          dialog_scroll_width: dialogElement.scrollWidth,
           region_width: rect.width,
           region_height: rect.height,
           region_top: rect.top,
@@ -2280,11 +2293,35 @@ test('native permission popup reuses the role editor and persists only explicitl
     await expect(dialog.getByLabel('Descrição', { exact: true })).toHaveValue(
       'SYNTHETIC explicitly reviewed permissions'
     );
-    expect(
-      await dialog.evaluate(
-        element => element.scrollWidth <= element.clientWidth
-      )
-    ).toBe(true);
+    const containment = await dialog.evaluate(element => {
+      const bounds = element.getBoundingClientRect();
+      return {
+        client_width: element.clientWidth,
+        scroll_width: element.scrollWidth,
+        left: bounds.left,
+        right: bounds.right,
+        viewport: innerWidth,
+        category_panels: Array.from(
+          element.querySelectorAll('[data-role-category-panel]'),
+          panel => ({
+            category: panel.getAttribute('data-role-category-panel'),
+            display: getComputedStyle(panel).display,
+            client_width: panel.clientWidth,
+            scroll_width: panel.scrollWidth,
+          })
+        ),
+      };
+    });
+    await info.attach(`native-role-dialog-containment-${category}`, {
+      body: JSON.stringify({
+        sha: process.env.GITHUB_SHA,
+        project: info.project.name,
+        category,
+        containment,
+      }),
+      contentType: 'application/json',
+    });
+    expect(containment.scroll_width <= containment.client_width).toBe(true);
     await page.screenshot({
       path: `.codex/call-center-native-e2e/${info.project.name}-permissions-${category}.png`,
       fullPage: true,

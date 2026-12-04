@@ -2160,6 +2160,8 @@ jobs:
               for grant in permissions:
                   assert grant['input_values'] == grant['operation_values'] == [grant['permission']]
                   assert grant['visible_label'] == grant['accessible_label'] and grant['visible_label'].strip()
+                  assert grant['accessible_label_position'] == 'absolute' and grant['accessible_label_parent_position'] == 'relative'
+                  assert grant['accessible_label_local_containing_block'] is True
                   assert grant['operation'] in {'view', 'create', 'edit', 'delete', 'export', 'approve', 'publish', 'manage', 'other'}
               assert row['native_search_enter_did_not_submit'] is row['native_search_no_results_and_clear_verified'] is True
               assert row['selected_permissions_after_filtered_save'] == ['jrc_contact_center_configure', 'jrc_contact_center_view', 'jrc_crm']
@@ -2170,6 +2172,7 @@ jobs:
               assert 0 < geometry['region_height'] <= geometry['max_height'] + 1
               assert 0 <= geometry['region_top'] < geometry['region_bottom'] <= geometry['viewport_height'] + 1
               assert geometry['dialog_width'] <= geometry['viewport_width'] + 1
+              assert geometry['dialog_scroll_width'] <= geometry['dialog_client_width']
               if row['project'].startswith('desktop'):
                   assert geometry['dialog_width'] >= 960 and geometry['region_width'] >= 880
               assert Path(row['screenshot']).is_file()

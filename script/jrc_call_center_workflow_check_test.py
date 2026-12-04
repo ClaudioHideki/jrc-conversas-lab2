@@ -505,5 +505,17 @@ class CompletionWorkflowTest(unittest.TestCase):
                 validate_completion_gates(self.workflow().replace(token, 'True'))
 
 
+    def test_requires_local_native_accessible_labels_and_keeps_real_dialog_overflow_rejection(self):
+        for token in ["grant['accessible_label_position'] == 'absolute' and grant['accessible_label_parent_position'] == 'relative'",
+                      "grant['accessible_label_local_containing_block'] is True",
+                      "geometry['dialog_scroll_width'] <= geometry['dialog_client_width']"]:
+            with self.subTest(token=token), self.assertRaises(ValueError):
+                validate_completion_gates(self.workflow().replace(token, 'True'))
+        root = Path(__file__).resolve().parents[1]
+        probe = (root / 'tests/playwright/tests/e2e/ui/call-center-native.spec.ts').read_text(encoding='utf-8')
+        self.assertIn('expect(containment.scroll_width <= containment.client_width).toBe(true);', probe)
+        self.assertIn('label.offsetParent === label.parentElement', probe)
+
+
 if __name__ == '__main__':
     unittest.main()

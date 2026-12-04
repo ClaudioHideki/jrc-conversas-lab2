@@ -338,7 +338,7 @@ const navigate = (event, index) => {
                 >
                   <div
                     v-if="action === entry.action"
-                    class="flex min-w-0 items-start gap-2"
+                    class="relative flex min-w-0 items-start gap-2"
                   >
                     <input
                       :id="entry.permission"
