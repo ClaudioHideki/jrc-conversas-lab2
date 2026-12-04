@@ -166,15 +166,26 @@ describe('native report observations and current authority', () => {
   );
 
   it('clears the prior profile observations immediately and reauthorizes before accepting new data', async () => {
+    let reject;
     API.reportSummary.mockResolvedValueOnce(response({ offered_count: 98 }));
     const wrapper = render();
     await flushPromises();
-    API.reportSummary.mockRejectedValueOnce({ response: { status: 401 } });
+    API.reportSummary.mockImplementationOnce(
+      () =>
+        new Promise((resolve, fail) => {
+          reject = fail;
+        })
+    );
     mocks.user.value.accounts[0].custom_role_id = 8;
+    await flushPromises();
     expect(screen(wrapper).metrics[0].value).toBe('—');
+    expect(wrapper.get('[aria-busy]').attributes('aria-busy')).toBe('true');
+    expect(API.reportSummary).toHaveBeenCalledTimes(2);
+    reject({ response: { status: 401 } });
     await flushPromises();
     expect(screen(wrapper).metrics[0].value).toBe('—');
     expect(screen(wrapper).status.tone).toBe('ruby');
+    expect(wrapper.get('[aria-busy]').attributes('aria-busy')).toBe('false');
     expect(API.reportSummary).toHaveBeenCalledTimes(2);
   });
 

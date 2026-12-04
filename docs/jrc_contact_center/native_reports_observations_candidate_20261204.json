@@ -95,5 +95,30 @@
     "new_product_Rails_and_broad_Vue_and_Chrome_not_executed": true,
     "raw_log_sha256": "6fed1b2293cf62ec1c054094a6cbb40da599d41e274043140d4a800c86c5e1b7",
     "sanitized_log_sha256": "233244aef028ce3f7a3d56fcbccb188b0dd34288fb3eb73edf7ee1d9f5fdc8bb"
+  },
+  "profile_pending_render_QA": {
+    "source_parent_sha": "93ec51682c3b3cd7dea9ad05bba3a1c684057ffa",
+    "run": 47381635759,
+    "job": 145211021345,
+    "artifact_id": 15865880176,
+    "artifact_sha256": "8c593f0cebdc666e8f65e81f0573b04d6119c73d80b131a1839d19f2395f20e2",
+    "targeted_navigation": {
+      "passed": 51,
+      "failed": 1,
+      "pending": 0,
+      "total": 52
+    },
+    "Reports": {
+      "passed": 12,
+      "failed": 1,
+      "total": 13
+    },
+    "failure_location": "ReportsPage.spec.js:174, reading child rendered props immediately after changing reactive membership, before Vue patches its render.",
+    "correction": "Keep the new report response deliberately unresolved, allow Vue to render, then require unknown metrics/loading=true and a new request before rejecting the API. After rejection require metrics still unknown, explicit failure and loading=false. No production logic, test count, permission or timeout was changed.",
+    "light_ESLint_errors": 0,
+    "light_ESLint_warnings": 0,
+    "native_gate_still_required": true,
+    "raw_log_sha256": "377e71ceeb63663ddbed2e72a17326c01b281e2a2dfa47dedf0650bb4a5d505b",
+    "sanitized_log_sha256": "dca2df0ef1d99cbbaa529f370d0d274fd7899db41b28339a7e7945bcc256d1dc"
   }
 }
