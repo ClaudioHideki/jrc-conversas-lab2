@@ -38,9 +38,9 @@ jobs:
       contents: read
       actions: read
     env:
-      SOURCE_SHA: 730a4f6b56c7e0d9a51597da5a87afaf4e0a2776
+      SOURCE_SHA: b5ed02c6a6015f6397216298c82c79739af56061
       EXPECTED_SHA: ${{ inputs.expected_sha }}
-      JRC_CC_AUTHORIZED_IMAGE_SHA: 730a4f6b56c7e0d9a51597da5a87afaf4e0a2776
+      JRC_CC_AUTHORIZED_IMAGE_SHA: b5ed02c6a6015f6397216298c82c79739af56061
       EXPECTED_INFRA_SHA: ${{ inputs.expected_sha }}
       JRC_CC_PRODUCT_WORKSPACE: ${{ github.workspace }}/product
       JRC_CC_INFRASTRUCTURE_WORKSPACE: ${{ github.workspace }}/infrastructure
@@ -59,7 +59,7 @@ jobs:
           path: infrastructure
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: 730a4f6b56c7e0d9a51597da5a87afaf4e0a2776
+          ref: b5ed02c6a6015f6397216298c82c79739af56061
           fetch-depth: 0
           persist-credentials: false
           path: product

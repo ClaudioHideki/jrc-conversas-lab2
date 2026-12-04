@@ -26,7 +26,7 @@ const { measureLocatorTextContrast } = await import(
 const session = JSON.parse(
   fs.readFileSync(process.env.JRC_CC_IMAGE_UI_SESSION, 'utf8')
 );
-assert.equal(session.source_sha, '730a4f6b56c7e0d9a51597da5a87afaf4e0a2776');
+assert.equal(session.source_sha, 'b5ed02c6a6015f6397216298c82c79739af56061');
 assert.equal(session.source_sha, process.env.SOURCE_SHA);
 assert.equal(session.explicit_synthetic_grants_only, true);
 assert.equal(session.external_provider_connected, false);
@@ -221,7 +221,7 @@ try {
           const name = `SYNTHETIC full image ${mode}`;
           const code = `IMAGE_${mode.replaceAll('-', '_')}`;
           await dialog.getByLabel('Nome', { exact: true }).fill(name);
-          await dialog.getByLabel('CÃ³digo', { exact: true }).fill(code);
+          await dialog.getByLabel('CÃƒÂ³digo', { exact: true }).fill(code);
           const unitPath = `/api/v1/accounts/${session.account_id}/jrc_contact_center/units`;
           const createdResponse = page.waitForResponse(
             response =>

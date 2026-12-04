@@ -9,7 +9,7 @@ test "${GITHUB_REPOSITORY:?}" = ClaudioHideki/jrc-conversas-lab2
 test "${GITHUB_REF:?}" = refs/heads/codex/control-desk-image-ci-20261204
 test "${GITHUB_RUN_ATTEMPT:?}" = 1
 test "${EXPECTED_INFRA_SHA:?}" = "${GITHUB_SHA:?}"
-test "${SOURCE_SHA:?}" = 730a4f6b56c7e0d9a51597da5a87afaf4e0a2776
+test "${SOURCE_SHA:?}" = b5ed02c6a6015f6397216298c82c79739af56061
 test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
 test "${IMAGE:?}" = claudiohideki/jrc-conversas-lab2
 
@@ -40,11 +40,11 @@ Tempfile.create(['jrc-image-fonts-', '.pdf']) do |file|
   Prawn::Document.generate(file.path) do |document|
     document.font_families.update('Candidate' => { normal: fonts[0], bold: fonts[1] })
     document.font('Candidate')
-    document.text 'JRC — relatório sintético: ação, São Paulo'
-    document.text 'APROVAÇÃO — R$ 1.234,56', style: :bold
+    document.text 'JRC â€” relatÃ³rio sintÃ©tico: aÃ§Ã£o, SÃ£o Paulo'
+    document.text 'APROVAÃ‡ÃƒO â€” R$ 1.234,56', style: :bold
   end
   text, _error, status = Open3.capture3('pdftotext', file.path, '-')
-  raise 'Unicode PDF text not preserved' unless status.success? && text.include?('ação, São Paulo') && text.include?('APROVAÇÃO')
+  raise 'Unicode PDF text not preserved' unless status.success? && text.include?('aÃ§Ã£o, SÃ£o Paulo') && text.include?('APROVAÃ‡ÃƒO')
   embedded, _error, status = Open3.capture3('pdffonts', file.path)
   raise 'Regular and bold DejaVu are not embedded' unless status.success? && embedded.include?('DejaVuSans') && embedded.include?('DejaVuSans-Bold')
 end

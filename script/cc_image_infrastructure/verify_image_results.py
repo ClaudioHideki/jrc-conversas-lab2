@@ -69,7 +69,7 @@ def main():
     source = os.environ['SOURCE_SHA']
     infrastructure = os.environ['EXPECTED_INFRA_SHA']
     require(infrastructure == os.environ['GITHUB_SHA'] and re.fullmatch('[0-9a-f]{40}', infrastructure), 'Exact infrastructure SHA required')
-    require(source == '730a4f6b56c7e0d9a51597da5a87afaf4e0a2776', 'Exact approved product SHA required')
+    require(source == 'b5ed02c6a6015f6397216298c82c79739af56061', 'Exact approved product SHA required')
     root = Path(os.environ['RUNNER_TEMP']) / ('jrc-cc-image-' + os.environ['GITHUB_RUN_ID'] + '-1')
 
     def read(name):

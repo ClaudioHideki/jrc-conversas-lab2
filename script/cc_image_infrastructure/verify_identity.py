@@ -4,7 +4,8 @@ import os
 from pathlib import Path
 import subprocess
 
-PRODUCT = '730a4f6b56c7e0d9a51597da5a87afaf4e0a2776'
+BASE_SOURCE = '730a4f6b56c7e0d9a51597da5a87afaf4e0a2776'
+PRODUCT = 'b5ed02c6a6015f6397216298c82c79739af56061'
 BRANCH = 'codex/control-desk-image-ci-20261204'
 ALLOWED = ['.github/workflows/teste-runner.yml', 'script/cc_image_infrastructure/guarded_image_build.mjs', 'script/cc_image_infrastructure/guarded_image_build.test.mjs', 'script/cc_image_infrastructure/image_smoke.sh', 'script/cc_image_infrastructure/image_ui_probe.mjs', 'script/cc_image_infrastructure/verify_identity.py', 'script/cc_image_infrastructure/verify_image_results.py', 'script/cc_image_infrastructure/verify_image_results_test.py']
 
@@ -24,11 +25,11 @@ def main():
     workspace = Path(os.environ['GITHUB_WORKSPACE']).resolve(strict=True)
     assert infrastructure == workspace / 'infrastructure' and product == workspace / 'product'
     assert git(infrastructure, 'rev-parse', 'HEAD') == os.environ['EXPECTED_INFRA_SHA'] == os.environ['GITHUB_SHA']
-    subprocess.run(['git', 'merge-base', '--is-ancestor', PRODUCT, 'HEAD'], cwd=infrastructure, check=True)
+    subprocess.run(['git', 'merge-base', '--is-ancestor', BASE_SOURCE, 'HEAD'], cwd=infrastructure, check=True)
     assert git(product, 'rev-parse', 'HEAD') == os.environ['SOURCE_SHA'] == PRODUCT
     assert git(infrastructure, 'status', '--porcelain') == git(product, 'status', '--porcelain') == ''
-    assert git(infrastructure, 'diff', '--name-only', PRODUCT, 'HEAD').splitlines() == ALLOWED
-    print(json.dumps({'product_sha': PRODUCT, 'infrastructure_sha': os.environ['GITHUB_SHA'],
+    assert git(infrastructure, 'diff', '--name-only', BASE_SOURCE, 'HEAD').splitlines() == ALLOWED
+    print(json.dumps({'product_sha': PRODUCT, 'infrastructure_base_sha': BASE_SOURCE, 'infrastructure_sha': os.environ['GITHUB_SHA'],
                       'changed_paths': ALLOWED, 'no_product_source_changes': True, 'image_build_started': False}))
 
 

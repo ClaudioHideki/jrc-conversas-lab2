@@ -139,7 +139,7 @@ class SeparateInfrastructureIdentityTest(unittest.TestCase):
                 return infrastructure_identity.PRODUCT if root.name == 'product' else infrastructure
             if args == ('status', '--porcelain'):
                 return ''
-            if args == ('diff', '--name-only', infrastructure_identity.PRODUCT, 'HEAD'):
+            if args == ('diff', '--name-only', infrastructure_identity.BASE_SOURCE, 'HEAD'):
                 return '\n'.join(infrastructure_identity.ALLOWED)
             raise AssertionError('Unexpected read-only command')
 
@@ -152,11 +152,12 @@ class SeparateInfrastructureIdentityTest(unittest.TestCase):
                 ancestry.side_effect = RuntimeError('SYNTHETIC missing product ancestry')
             infrastructure_identity.main()
             ancestry.assert_called_once_with(
-                ['git', 'merge-base', '--is-ancestor', infrastructure_identity.PRODUCT, 'HEAD'],
+                ['git', 'merge-base', '--is-ancestor', infrastructure_identity.BASE_SOURCE, 'HEAD'],
                 cwd=workspace / 'infrastructure', check=True,
             )
 
     def test_separate_real_action_identity_and_pinned_product_are_both_required(self):
+        self.assertNotEqual(infrastructure_identity.PRODUCT, infrastructure_identity.BASE_SOURCE)
         self.check_identity()
 
     def test_wrong_context_or_spoofed_product_infrastructure_or_directory_is_rejected(self):
@@ -178,8 +179,8 @@ class SeparateInfrastructureIdentityTest(unittest.TestCase):
             ('infrastructure', ('rev-parse', 'HEAD'), 'f' * 40),
             ('product', ('status', '--porcelain'), ' M app/real_product.rb'),
             ('infrastructure', ('status', '--porcelain'), ' M script/guard.py'),
-            ('infrastructure', ('diff', '--name-only', infrastructure_identity.PRODUCT, 'HEAD'), expected + '\napp/real_product.rb'),
-            ('infrastructure', ('diff', '--name-only', infrastructure_identity.PRODUCT, 'HEAD'), expected.split('\n', 1)[1]),
+            ('infrastructure', ('diff', '--name-only', infrastructure_identity.BASE_SOURCE, 'HEAD'), expected + '\napp/real_product.rb'),
+            ('infrastructure', ('diff', '--name-only', infrastructure_identity.BASE_SOURCE, 'HEAD'), expected.split('\n', 1)[1]),
         ]:
             with self.subTest(root=root, args=args), self.assertRaises(AssertionError):
                 self.check_identity(git_change=(root, args, value))
