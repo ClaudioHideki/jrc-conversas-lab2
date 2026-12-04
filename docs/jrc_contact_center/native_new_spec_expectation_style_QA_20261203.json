@@ -17,5 +17,15 @@
     "Chrome_inventory_checker": 23,
     "git_diff_check": true
   },
-  "native_acceptance_pending_next_CI": true
+  "native_acceptance_pending_next_CI": true,
+  "additional_pinned_format_review": {
+    "cause": "Four newly introduced lines exceeded printWidth after their containing indentation was restored.",
+    "minimal_change": "Wrap only those new Vue/probe lines; preserve every expression,route,case and existing formatting.",
+    "pinned_prettier": "3.3.3 with project .prettierrc",
+    "Vue_and_spec_check": true,
+    "three_probe_checks": "Actual source normalized to the LF representation Git publishes; Windows working-copy CRLF are recorded and are not asserted to satisfy raw LF formatting. All three Linux-LF representations match pinned Prettier.",
+    "node_syntax": true,
+    "SFC_script_template_compile": true,
+    "native_lint_still_required": true
+  }
 }

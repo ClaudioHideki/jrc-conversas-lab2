@@ -128,7 +128,9 @@ export async function verifyNativeRecordingPeopleFilters(
     });
     expect(first.meta.total).toBe(21);
     const nativeRowAttendant = choices.items[0];
-    first.items.forEach(row => expect(row.attendant).toEqual(nativeRowAttendant));
+    first.items.forEach(row =>
+      expect(row.attendant).toEqual(nativeRowAttendant)
+    );
     const rowNames = operator.locator(
       '[data-recording-column="ATTENDANT"] > span:last-child'
     );

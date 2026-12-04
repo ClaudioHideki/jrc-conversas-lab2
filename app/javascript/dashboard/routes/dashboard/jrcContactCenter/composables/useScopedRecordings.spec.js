@@ -789,7 +789,9 @@ describe('current-scope recording browser state', () => {
     API.units.mockResolvedValue({ data: { items: [], meta: { pages: 1 } } });
     API.queues.mockResolvedValue({ data: { items: [], meta: { pages: 1 } } });
     API.recordings.mockResolvedValue(
-      page([{ ...row, attendant: { id: '17', name: 'SYNTHETIC last attendant' } }])
+      page([
+        { ...row, attendant: { id: '17', name: 'SYNTHETIC last attendant' } },
+      ])
     );
     const wrapper = mount(RecordingsPage, {
       global: { stubs: { Icon: true } },

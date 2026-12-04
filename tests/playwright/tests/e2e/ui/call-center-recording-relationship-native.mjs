@@ -206,7 +206,8 @@ export async function verifyNativeRecordingRelationship(parent, info, target) {
     });
     const creationEvents = timeline.items.filter(
       row =>
-        row.native_event === 'relationship_updated.control_desk_activity_created' &&
+        row.native_event ===
+          'relationship_updated.control_desk_activity_created' &&
         row.target?.kind === 'crm_activity' &&
         row.target.id === receipt.activity_id
     );

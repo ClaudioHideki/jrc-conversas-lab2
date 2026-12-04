@@ -154,7 +154,8 @@ export async function verifyNativeRecordingQualityReport(
               valid_color: CSS.supports('color', source),
               color,
               ratio:
-                (Math.max(first, second) + 0.05) / (Math.min(first, second) + 0.05),
+                (Math.max(first, second) + 0.05) /
+                (Math.min(first, second) + 0.05),
             };
           }),
         };
