@@ -4855,5 +4855,12 @@
     "complete_browser_acceptance": false,
     "whole_figure_accepted": false,
     "no_formal_requirement_status_promoted": true
+  },
+  "native_reports_observation_candidate": {
+    "report": "docs/jrc_contact_center/native_reports_observations_candidate_20261204.json",
+    "status": "pending_native_and_browser_acceptance",
+    "literal_statuses_unchanged": true,
+    "global_reference": "D1-P0018-C01",
+    "no_new_requirement_or_automatic_acceptance": true
   }
 }

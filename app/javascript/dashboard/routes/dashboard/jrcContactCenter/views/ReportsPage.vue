@@ -1,8 +1,10 @@
 <script setup>
 import { useI18n } from 'vue-i18n';
-import { computed, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import JrcContactCenterAPI from 'dashboard/api/jrcContactCenter';
+import { useMapGetter } from 'dashboard/composables/store';
+import { accountMembershipAccess } from 'dashboard/helper/accountMembershipAccess';
 import VisualShowcasePage from '../components/visual/VisualShowcasePage.vue';
 import VisualSectionCard from '../components/visual/VisualSectionCard.vue';
 import VisualStatusBadge from '../components/visual/VisualStatusBadge.vue';
@@ -13,106 +15,179 @@ const { t } = useI18n();
 const route = useRoute();
 const loading = ref(true);
 const failed = ref(false);
-const metrics = ref({});
+const metrics = ref(null);
+const from = ref('');
+const to = ref('');
 const accountId = computed(() => route.params.accountId);
+const currentUser = useMapGetter('getCurrentUser');
+const contextKey = computed(() => {
+  const account = currentUser.value?.accounts?.find(
+    row => String(row.id) === String(accountId.value)
+  );
+  return JSON.stringify([
+    accountId.value,
+    currentUser.value?.id,
+    currentUser.value?.type,
+    accountMembershipAccess(account),
+  ]);
+});
+const invalidRange = computed(() => {
+  if (!from.value && !to.value) return false;
+  const start = Date.parse(from.value);
+  const end = Date.parse(to.value);
+  return (
+    !Number.isFinite(start) ||
+    !Number.isFinite(end) ||
+    end < start ||
+    end - start > 366 * 86400000
+  );
+});
+const observedDetail = computed(() =>
+  metrics.value
+    ? t('JRC_CONTACT_CENTER.REPORTS.OBSERVED_PERIOD', {
+        from: metrics.value.from,
+        to: metrics.value.to,
+      })
+    : t('JRC_CONTACT_CENTER.REPORTS.UNOBSERVED')
+);
+const count = key => metrics.value?.[key] ?? '—';
 
 const reportScreen = computed(() => {
   const source = contactCenterScreen('reports', t);
+  const seconds = metrics.value?.tma_seconds;
   const values = [
-    metrics.value.offered_count,
-    metrics.value.abandoned_count,
-    metrics.value.tma_seconds
-      ? `${Math.floor(metrics.value.tma_seconds / 60)
+    count('offered_count'),
+    count('abandoned_count'),
+    Number.isFinite(seconds)
+      ? `${Math.floor(seconds / 60)
           .toString()
-          .padStart(2, '0')}:${(metrics.value.tma_seconds % 60)
+          .padStart(2, '0')}:${Math.floor(seconds % 60)
           .toString()
           .padStart(2, '0')}`
-      : null,
-    metrics.value.nps_score,
+      : '—',
+    '—',
   ];
   return {
     ...source,
+    description: t('JRC_CONTACT_CENTER.REPORTS.DESCRIPTION'),
+    status: {
+      label: loading.value
+        ? t('JRC_CONTACT_CENTER.COMMON.LOADING')
+        : failed.value
+          ? t('JRC_CONTACT_CENTER.COMMON.ERROR')
+          : observedDetail.value,
+      tone: failed.value ? 'ruby' : 'blue',
+    },
+    primary: null,
+    secondary: null,
+    actions: [],
     metrics: source.metrics.map((item, index) => ({
       ...item,
-      value: values[index] ?? item.value,
+      label:
+        index === 1 ? t('JRC_CONTACT_CENTER.VISUAL.ABANDONADAS') : item.label,
+      value: values[index],
+      trend: '',
+      detail:
+        index === 3
+          ? t('JRC_CONTACT_CENTER.REPORTS.NPS_PENDING')
+          : index === 2
+            ? t('JRC_CONTACT_CENTER.REPORTS.TMA_SOURCE')
+            : observedDetail.value,
     })),
   };
 });
 
 const operationalRows = computed(() => [
-  [
-    t('JRC_CONTACT_CENTER.VISUAL.OFERECIDAS'),
-    metrics.value.offered_count || 0,
-    'blue',
-  ],
+  [t('JRC_CONTACT_CENTER.VISUAL.OFERECIDAS'), count('offered_count'), 'blue'],
   [
     t('JRC_CONTACT_CENTER.VISUAL.ATENDIDAS'),
-    metrics.value.answered_count || 0,
+    count('answered_count'),
     'emerald',
   ],
   [
     t('JRC_CONTACT_CENTER.VISUAL.ABANDONADAS'),
-    metrics.value.abandoned_count || 0,
+    count('abandoned_count'),
     'ruby',
   ],
   [
     t('JRC_CONTACT_CENTER.VISUAL.TRANSFERIDAS'),
-    metrics.value.transferred_count || 0,
+    count('transferred_count'),
     'violet',
   ],
   [
     t('JRC_CONTACT_CENTER.VISUAL.FALLBACK_COE_SAC'),
-    metrics.value.fallback_count || 0,
+    count('fallback_count'),
     'amber',
   ],
 ]);
 
 let generation = 0;
 const load = async () => {
+  if (invalidRange.value) return;
   generation += 1;
   const version = generation;
+  const id = accountId.value;
   loading.value = true;
   failed.value = false;
+  metrics.value = null;
+  if (!currentUser.value?.id) {
+    failed.value = true;
+    loading.value = false;
+    return;
+  }
   try {
-    const { data } = await JrcContactCenterAPI.reportSummary(accountId.value);
-    if (version === generation) metrics.value = data.metrics || {};
+    const params = from.value ? { from: from.value, to: to.value } : {};
+    const { data } = await JrcContactCenterAPI.reportSummary(id, params);
+    if (version !== generation) return;
+    if (String(data.account_id) !== String(id) || !data.metrics) {
+      throw new Error('Unexpected native report context');
+    }
+    metrics.value = data.metrics;
   } catch {
     if (version === generation) failed.value = true;
   } finally {
     if (version === generation) loading.value = false;
   }
 };
-watch(accountId, load, { immediate: true });
+watch(
+  contextKey,
+  () => {
+    from.value = '';
+    to.value = '';
+    load();
+  },
+  { immediate: true, flush: 'sync' }
+);
+onBeforeUnmount(() => {
+  generation += 1;
+});
 </script>
 
 <template>
-  <div>
-    <VisualShowcasePage :screen="reportScreen" />
+  <div data-native-reports>
+    <VisualShowcasePage
+      :screen="reportScreen"
+      :show-demo-badge="false"
+      overview-only
+    />
 
     <section class="space-y-5 px-4 pb-6 sm:px-6">
       <div
         v-if="failed"
+        role="alert"
         class="rounded-2xl border border-n-amber-6 bg-n-amber-2 p-4 text-sm text-n-amber-11"
       >
-        {{
-          $t(
-            'JRC_CONTACT_CENTER.VISUAL.A_PROJECAO_VISUAL_PERMANECE_DISPONIVEL_OS_DADOS_NATIVOS'
-          )
-        }}
+        {{ $t('JRC_CONTACT_CENTER.REPORTS.ERROR') }}
       </div>
 
       <div class="grid gap-5 xl:grid-cols-[minmax(0,1.3fr)_minmax(320px,.7fr)]">
         <VisualSectionCard
           :title="$t('JRC_CONTACT_CENTER.VISUAL.RESUMO_OPERACIONAL_NATIVO')"
-          :subtitle="
-            loading
-              ? $t('JRC_CONTACT_CENTER.VISUAL.TEXT_1146')
-              : $t('JRC_CONTACT_CENTER.VISUAL.TEXT_1147')
-          "
+          :subtitle="observedDetail"
           icon="i-lucide-chart-column"
           flush
         >
-          <div class="divide-y divide-n-weak">
+          <div class="divide-y divide-n-weak" :aria-busy="loading">
             <div
               v-for="[label, value, tone] in operationalRows"
               :key="label"
@@ -128,65 +203,58 @@ watch(accountId, load, { immediate: true });
 
         <VisualSectionCard
           :title="$t('JRC_CONTACT_CENTER.VISUAL.FILTROS_E_EXPORTACAO')"
-          :subtitle="
-            $t(
-              'JRC_CONTACT_CENTER.VISUAL.ESTRUTURA_VISUAL_PREPARADA_PARA_A_CAMADA_DE_BI'
-            )
-          "
+          :subtitle="$t('JRC_CONTACT_CENTER.REPORTS.SCOPE')"
           icon="i-lucide-filter"
         >
-          <div class="space-y-3">
+          <form class="space-y-3" @submit.prevent="load">
             <label class="block">
               <span class="text-xs font-semibold text-n-slate-10">{{
-                $t('JRC_CONTACT_CENTER.VISUAL.PERIODO')
+                $t('JRC_CONTACT_CENTER.REPORTS.FROM')
               }}</span>
-              <select
-                class="mt-1.5 w-full rounded-xl border border-n-weak bg-n-solid-1 px-3 py-2.5 text-sm text-n-slate-12"
-              >
-                <option>
-                  {{ $t('JRC_CONTACT_CENTER.VISUAL.ULTIMOS_30_DIAS') }}
-                </option>
-                <option>{{ $t('JRC_CONTACT_CENTER.VISUAL.HOJE') }}</option>
-                <option>
-                  {{ $t('JRC_CONTACT_CENTER.VISUAL.ESTA_SEMANA') }}
-                </option>
-              </select>
+              <input
+                v-model="from"
+                data-report-from
+                type="date"
+                :max="to || undefined"
+                class="mt-1.5 w-full min-w-0 rounded-xl border border-n-weak bg-n-solid-1 px-3 py-2.5 text-sm text-n-slate-12"
+              />
             </label>
             <label class="block">
               <span class="text-xs font-semibold text-n-slate-10">{{
-                $t('JRC_CONTACT_CENTER.VISUAL.UNIDADE_FILA')
+                $t('JRC_CONTACT_CENTER.REPORTS.TO')
               }}</span>
-              <select
-                class="mt-1.5 w-full rounded-xl border border-n-weak bg-n-solid-1 px-3 py-2.5 text-sm text-n-slate-12"
-              >
-                <option>
-                  {{
-                    $t(
-                      'JRC_CONTACT_CENTER.VISUAL.TODAS_AS_UNIDADES_AUTORIZADAS'
-                    )
-                  }}
-                </option>
-                <option>
-                  {{ $t('JRC_CONTACT_CENTER.VISUAL.SAC_NACIONAL') }}
-                </option>
-                <option>
-                  {{ $t('JRC_CONTACT_CENTER.VISUAL.FINANCEIRO') }}
-                </option>
-              </select>
+              <input
+                v-model="to"
+                data-report-to
+                type="date"
+                :min="from || undefined"
+                class="mt-1.5 w-full min-w-0 rounded-xl border border-n-weak bg-n-solid-1 px-3 py-2.5 text-sm text-n-slate-12"
+              />
             </label>
+            <p v-if="invalidRange" role="alert" class="text-sm text-n-ruby-11">
+              {{ $t('JRC_CONTACT_CENTER.REPORTS.INVALID_RANGE') }}
+            </p>
             <div class="grid grid-cols-2 gap-2 pt-1">
               <button
-                class="rounded-xl bg-n-brand px-3 py-2.5 text-sm font-semibold text-white"
+                type="submit"
+                :disabled="loading || invalidRange"
+                class="rounded-xl bg-n-brand px-3 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
               >
                 {{ $t('JRC_CONTACT_CENTER.VISUAL.APLICAR') }}
               </button>
               <button
-                class="rounded-xl border border-n-weak bg-n-solid-1 px-3 py-2.5 text-sm font-semibold text-n-slate-11"
+                type="button"
+                disabled
+                :title="$t('JRC_CONTACT_CENTER.REPORTS.EXPORT_PENDING')"
+                class="rounded-xl border border-n-weak bg-n-solid-1 px-3 py-2.5 text-sm font-semibold text-n-slate-11 opacity-50"
               >
                 {{ $t('JRC_CONTACT_CENTER.VISUAL.EXPORTAR') }}
               </button>
             </div>
-          </div>
+            <p class="text-xs text-n-slate-11">
+              {{ $t('JRC_CONTACT_CENTER.REPORTS.EXPORT_PENDING') }}
+            </p>
+          </form>
         </VisualSectionCard>
       </div>
     </section>

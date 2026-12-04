@@ -245,9 +245,14 @@ def validate_completion_gates(text):
                           "row['selected_permissions_after_filtered_save'] == ['jrc_contact_center_configure', 'jrc_contact_center_view', 'jrc_crm']",
                           "row['native_CRM_permission'] == {'before': 401, 'explicitly_selected': True, 'after': 200, 'restored': 401}"])
 
-    require_tokens(text, ["assert vue['numPassedTests'] == vue['numTotalTests'] == 2761",
+    require_tokens(text, ["assert vue['numPassedTests'] == vue['numTotalTests'] == 2774",
                           "assert vue['numFailedTests'] == vue['numPendingTests'] == 0",
-                          "assert len(vue['testResults']) == 210 and all(row['status'] == 'passed' for row in vue['testResults'])"])
+                          "assert len(vue['testResults']) == 211 and all(row['status'] == 'passed' for row in vue['testResults'])"])
+    require_tokens(text, ["'ReportsPage.spec.js': 13",
+                          "assert len(reports_vue) == 1 and len(reports_vue[0]['assertionResults']) == 13",
+                          "assert len(native_reports) == 4 and {row['project'] for row in native_reports} == expected_projects",
+                          "row['native_SQL_and_authenticated_HTTP'] is row['foreign_account_fact_excluded'] is True",
+                          "row['denied_without_reports_status'] == 401 and row['observed_contrast']['ratio'] >= 4.5"])
     require_tokens(text, ["confidence['value'] == 'baixa' and confidence['sentiment_confidence'] is None",
                           "confidence['source_reported_low_confidence_visible'] is confidence['no_inferred_threshold_or_action'] is True",
                           "confidence['contrast']['ratio'] >= 4.5",

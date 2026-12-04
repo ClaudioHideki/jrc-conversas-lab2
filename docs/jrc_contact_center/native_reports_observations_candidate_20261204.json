@@ -1,0 +1,62 @@
+{
+  "recorded_at": "2026-12-04T15:47:28.049205+00:00",
+  "source_parent_sha": "2e122d592680343c9ee55a471f2414158e8d900a",
+  "status": "implemented_pending_native_and_browser_acceptance",
+  "scope": "Real observations and current authority in the existing native Reports page; not a new BI module.",
+  "word_reference": {
+    "general_requirement": "D1-P0018-C01",
+    "notes": "Illustrative Word/catalog values must not become claimed operational metrics. No entire figure is accepted by this change."
+  },
+  "findings": [
+    "Unavailable metrics fell back to illustrative catalog numbers and trends; missing rows were coerced to zero.",
+    "Measured zero TMA was considered absent. Abandonment count was mislabeled with a rate description.",
+    "Account/profile changes could retain old observations; failed reads did not clear metrics.",
+    "Period/unit selects and export had no handlers; the native summary API supports from/to dates and already applies authorized scopes."
+  ],
+  "implementation": [
+    "Reuse the native API, source account identity and DailyFact aggregations. Clear observations synchronously on account, actor or membership authority change, and ignore stale reads.",
+    "Preserve actual zeros, show unknown values as an em dash, label the abandonment count correctly and use only measured talk-time TMA. Do not claim NPS, trends, hold or ACW aggregation.",
+    "Apply date inputs with the existing maximum 366-day range, using backend timezone/default period. Unit/queue narrowing and summary export explicitly remain unavailable; existing recording CSV is preserved."
+  ],
+  "files": [
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/views/ReportsPage.vue",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/views/ReportsPage.spec.js",
+    "app/javascript/dashboard/i18n/locale/en/jrcContactCenter.json",
+    "tests/playwright/tests/e2e/ui/call-center-reports-native.mjs",
+    "tests/playwright/tests/e2e/ui/call-center-native.spec.ts",
+    "script/jrc_call_center_e2e_seed.rb"
+  ],
+  "prepared_tests": {
+    "vue": 13,
+    "broad_vue_expected": 2774,
+    "broad_vue_files_expected": 211,
+    "native_chrome": {
+      "existing_total_cases_preserved": 308,
+      "new_test_cases": 0,
+      "existing_modes_extended": 4,
+      "checks": [
+        "Real authenticated summary and existing SQL scope; seeded own fact13 vs foreign999, measured TMA62.5; observed empty-period zero vs unavailable mean.",
+        "No demo/trend/export success; real CSS contrast and no overflow at desktop/mobile light/dark.",
+        "Existing no-reports actor receives401."
+      ]
+    }
+  },
+  "executed_light_checks": {
+    "workflow_tool_tests": 62,
+    "chrome_inventory_tests": 23,
+    "embedded_Python_AST_blocks": 85,
+    "vue_script_and_template_compilation": true,
+    "node_syntax": true,
+    "heavy_Windows_tests_executed": false
+  },
+  "limits": [
+    "Vue component dependencies are mocked, not proof of native integration. New RSpec/Vue/Chrome checks require the next exact-SHA CI.",
+    "The active CI47347646161 validates parent2e122d59 only; its evidence does not validate this uncommitted increment.",
+    "The new historical date and explicit roles are synthetic fixture data only; no real users, policy, DB or external PABX/Nico were changed.",
+    "No whole Parte1 acceptance; formal554 statuses preserved; no production or provider operation authorized."
+  ],
+  "pending": [
+    "Run native gates and all308 Chrome on final checkpoint; inspect four Reports captures and receipts.",
+    "Additional Reports filters and export require an actual authorized backend implementation, not inert controls."
+  ]
+}

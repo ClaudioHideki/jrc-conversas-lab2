@@ -170,7 +170,17 @@
       "ANSWERED": "Atendidas",
       "ABANDONED": "Abandonadas",
       "TRANSFERRED": "Transferidas",
-      "FALLBACK": "Fallback COE > SAC"
+      "FALLBACK": "Fallback COE > SAC",
+      "OBSERVED_PERIOD": "Fatos locais de {from} a {to}.",
+      "UNOBSERVED": "Indicadores ainda não consultados; ausência de resposta não significa zero.",
+      "ERROR": "Não foi possível consultar os indicadores no acesso atual. Nenhum dado anterior ou demonstrativo é exibido. Tente novamente.",
+      "NPS_PENDING": "NPS pendente de fonte validada; nenhum valor estimado.",
+      "TMA_SOURCE": "Média do tempo em conversação medido nos fatos locais. Sem medições, o tempo permanece indisponível.",
+      "SCOPE": "O período usa o fuso configurado na conta. Unidades e filas seguem a cobertura autorizada do backend; seleções adicionais ainda não estão disponíveis.",
+      "FROM": "Data inicial",
+      "TO": "Data final",
+      "INVALID_RANGE": "Informe as duas datas em ordem, com intervalo de até 366 dias, ou deixe ambas vazias para o período padrão da conta.",
+      "EXPORT_PENDING": "Exportação deste resumo ainda indisponível. O CSV nativo de gravações permanece na lista de gravações."
     },
     "SETTINGS": {
       "LOCAL_STRUCTURE": "Estrutura local. Criar uma fila aqui nao configura o ACD no PABX.",

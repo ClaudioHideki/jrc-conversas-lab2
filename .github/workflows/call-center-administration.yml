@@ -238,16 +238,16 @@ jobs:
           assert {Path(row['name']).name: len(row['assertionResults']) for row in report['testResults']} == expected
           assert all(case['status'] == 'passed' and not case.get('failureMessages') for row in report['testResults'] for case in row['assertionResults'])
           PY
-          pnpm exec vitest run app/javascript/dashboard/routes/dashboard/jrcContactCenter/layout.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/ContactCenterLayout.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/views/AgentCockpit.spec.js \
+          pnpm exec vitest run app/javascript/dashboard/routes/dashboard/jrcContactCenter/layout.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/ContactCenterLayout.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/views/AgentCockpit.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/views/ReportsPage.spec.js \
             --maxWorkers=1 --minWorkers=1 --no-file-parallelism --reporter=default --reporter=json --outputFile=/tmp/call-center-navigation-authority-vitest.json
           python3 -B - <<'PY'
           import json
           from pathlib import Path
           report = json.loads(Path('/tmp/call-center-navigation-authority-vitest.json').read_text())
-          assert report['numTotalTests'] == report['numPassedTests'] == 39
+          assert report['numTotalTests'] == report['numPassedTests'] == 52
           assert report['numFailedTests'] == report['numPendingTests'] == 0
-          assert len(report['testResults']) == 3 and all(row['status'] == 'passed' for row in report['testResults'])
-          expected = {'ContactCenterLayout.spec.js': 21, 'AgentCockpit.spec.js': 9, 'layout.spec.js': 9}
+          assert len(report['testResults']) == 4 and all(row['status'] == 'passed' for row in report['testResults'])
+          expected = {'ContactCenterLayout.spec.js': 21, 'AgentCockpit.spec.js': 9, 'layout.spec.js': 9, 'ReportsPage.spec.js': 13}
           assert {Path(row['name']).name: len(row['assertionResults']) for row in report['testResults']} == expected
           assert all(case['status'] == 'passed' and not case.get('failureMessages') for row in report['testResults'] for case in row['assertionResults'])
           PY
@@ -2587,6 +2587,17 @@ jobs:
               assert row['completed_records'] == 1 and row['browser_write_count'] == 2
               assert row['actual_dark_theme'] is row['project'].endswith('dark')
               assert row['horizontal_overflow'] is row['provider_command_executed'] is False
+          native_reports = [json.loads(path.read_text()) for path in Path('.codex/call-center-native-e2e').glob('*-native-reports-period.json')]
+          assert len(native_reports) == 4 and {row['project'] for row in native_reports} == expected_projects
+          for row in native_reports:
+              assert row['sha'] == os.environ['GITHUB_SHA'] and row['synthetic'] is True
+              assert row['native_SQL_and_authenticated_HTTP'] is row['foreign_account_fact_excluded'] is True
+              assert row['metrics']['offered_count'] == 13 and row['metrics']['abandoned_count'] == 4 and row['metrics']['tma_seconds'] == 62.5
+              assert row['empty_metrics']['offered_count'] == 0 and row['empty_metrics']['tma_seconds'] is None
+              assert row['denied_without_reports_status'] == 401 and row['observed_contrast']['ratio'] >= 4.5
+              assert row['horizontal_overflow'] is row['external_PABX_or_Nico_homologated'] is False
+              assert row['actual_dark_theme'] == row['project'].endswith('dark')
+              assert Path(row['screenshot']).read_bytes().startswith(b'\x89PNG\r\n\x1a\n')
           native_leads = json.loads(Path('/tmp/call-center-native-lead-vitest.json').read_text())
           assert native_leads['numPassedTests'] == native_leads['numTotalTests'] == 43
           assert len([case for row in native_leads['testResults'] if Path(row['name']).name == 'nativeNavigation.spec.js' for case in row['assertionResults'] if case['status'] == 'passed']) == 6
@@ -2600,9 +2611,12 @@ jobs:
           assert len(history_navigation) == 1 and len(history_navigation[0]['assertionResults']) == 9
           assert all(row['status'] == 'passed' for row in history_navigation[0]['assertionResults'])
           vue = json.loads(Path('/tmp/call-center-vitest.json').read_text())
-          assert vue['numPassedTests'] == vue['numTotalTests'] == 2761
+          assert vue['numPassedTests'] == vue['numTotalTests'] == 2774
           assert vue['numFailedTests'] == vue['numPendingTests'] == 0
-          assert len(vue['testResults']) == 210 and all(row['status'] == 'passed' for row in vue['testResults'])
+          assert len(vue['testResults']) == 211 and all(row['status'] == 'passed' for row in vue['testResults'])
+          reports_vue = [row for row in vue['testResults'] if row['name'].replace('\\', '/').endswith('/jrcContactCenter/views/ReportsPage.spec.js')]
+          assert len(reports_vue) == 1 and len(reports_vue[0]['assertionResults']) == 13
+          assert all(row['status'] == 'passed' and not row.get('failureMessages') for row in reports_vue[0]['assertionResults'])
           after_call_vue = [row for row in vue['testResults'] if row['name'].replace('\\', '/').endswith('/jrcContactCenter/views/AfterCallPage.spec.js')]
           assert len(after_call_vue) == 1 and after_call_vue[0]['status'] == 'passed'
           assert len(after_call_vue[0]['assertionResults']) == 15

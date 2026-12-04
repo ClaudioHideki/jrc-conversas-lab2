@@ -20,6 +20,7 @@ import { test, expect } from './cc-native-test.mjs';
 import { verifyNativeCalendars } from './call-center-calendar-native.mjs';
 import { verifyNativeIvrCalendar } from './call-center-ivr-calendar-native.mjs';
 import { verifyCalendarIvrInventory } from './call-center-calendar-ivr-inventory-native.mjs';
+import { verifyNativeReports } from './call-center-reports-native.mjs';
 import type { Page } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -1568,6 +1569,7 @@ test('fifteen permission-bound cards, actual CSS, honest pending states and no o
       2
     )
   );
+  await verifyNativeReports(page, info, session);
 });
 
 test('native unit popup: validation failure preserves values, creation editing reload and API persistence', async ({

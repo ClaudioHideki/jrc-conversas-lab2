@@ -26,6 +26,10 @@ limited.save!
 viewer = CustomRole.create!(account: account, name: 'SYNTHETIC view only', permissions: ['jrc_contact_center_view'])
 AccountUser.create!(account: account, user: limited, role: :agent, custom_role: viewer)
 unit = JrcContactCenter::Unit.create!(account: account, name: 'SYNTHETIC primary', code: 'PRIMARY', kind: 'sac')
+# Explicit synthetic historical facts for native Reports date/scope assertions.
+JrcContactCenter::DailyFact.create!(account: account, unit: unit, fact_date: Date.new(2001, 1, 1), offered_count: 13,
+                                   answered_count: 9, abandoned_count: 4, data: { talk_measured_count: 2, talk_measured_seconds: 125 })
+JrcContactCenter::DailyFact.create!(account: other, fact_date: Date.new(2001, 1, 1), offered_count: 999, answered_count: 999)
 23.times do |index|
   JrcContactCenter::Queue.create!(account: account, unit: unit, code: "QUEUE-#{index}", name: "SYNTHETIC queue #{index.to_s.rjust(2, '0')}")
 end
