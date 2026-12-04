@@ -3,6 +3,8 @@
 
 ## Em progresso (WIP)
 
+- [ ] **CC-TEAM-ROSTER-SUMMARY-20261204:** Corrigida a recarga da contagem nativa depois de salvar participantes, preservando validações, revisão de retirada e contexto da lista. Regressão Vue e asserção Chrome reforçam a consulta antes de recarregar a página, sem alterar os 308 cenários ou as permissões. Aguarda CI no próximo checkpoint; [candidata](docs/jrc_contact_center/team_roster_summary_reload_candidate_20261204.json).
+
 - [ ] **CALL-CENTER-PART1-COMPLETION-20261130:** Recuperados os seis commits do pacote até `56ec6323`. Implementadas associação explícita de equipes/filas, composição dos popups, matriz de direitos nativos, compartilhamento interno auditado, histórico consolidado e sincronização da transcrição condicionada a tempos reais e digest do áudio. Regressão ampla de 2.690 testes e 381 verificações suplementares de navegador registradas no [relatório](docs/jrc_contact_center/control_desk_completion_candidate_20261130.md); execução Rails/RuboCop, CI do SHA final, integrações PABX e implantação continuam pendentes. Os 63 caminhos reservados de notificações permanecem preservados; faltam os arquivos originais externos ao pacote.
 
 - [ ] **CALL-CENTER-RECORDING-TOTALS-20261127:** Quantidade e duração conhecidas do período filtrado, antes da paginação, com ausências distintas de zero e os escopos nativos preservados. Quatro novos casos Rails e seis Vue preparados; os quatro cenários Chrome de gravações serão ampliados. Candidata sem aceite: docs/jrc_contact_center/recording_period_totals_candidate_20261127.json.

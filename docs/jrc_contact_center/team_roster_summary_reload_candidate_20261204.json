@@ -1,0 +1,25 @@
+{
+  "source_parent": "566665570dea2c4fe00879429452c82e42859a7c",
+  "status": "implemented_awaiting_native_CI",
+  "problem": "Saving native team participants persisted the roster but left the visible directory count unchanged until a separate reload.",
+  "observed_source": {
+    "sha": "2e122d592680343c9ee55a471f2414158e8d900a",
+    "run": 47347646161,
+    "artifact": 15862086628,
+    "artifact_sha256": "d525d0ded84a6098f5751a52a41bf0d4825704dcfc5b8ef126d19da0794c33c2",
+    "desktop_capture": "desktop-light-team.png",
+    "mobile_capture": "mobile-dark-team.png",
+    "source_function": "AdministrationSection.saveTeamMembers"
+  },
+  "correction": "After the existing successful identity/revision guard, reload the same native scoped administrative list. Do not infer a count from the local checkbox selection.",
+  "requirements": ["D2-P0088-C01", "D2-P0257-C01"],
+  "validation": {
+    "Vue": "Extend the existing independent roster-write case with initial and refreshed backend counts, exact scoped read parameters, unchanged dialog and no queue/team-field mutations.",
+    "Chrome": "Extend the existing manager-reviewed last-agent withdrawal case to require the native directory count to change to zero before page reload, in all four existing modes.",
+    "expected_Chrome_cases": 308,
+    "expected_broad_Vue_cases": 2774,
+    "expected_broad_Vue_files": 211,
+    "native_test_result": "pending"
+  },
+  "preservation": ["No API, permission, migration, roster validation, withdrawal confirmation or external command changed.", "The current CI continues; no concurrent CI or image build is started."]
+}

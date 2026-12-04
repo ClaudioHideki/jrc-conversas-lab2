@@ -979,7 +979,14 @@ describe('administrative workflow', () => {
     mocks.route.query = { queues_tab: 'teams' };
     API.administrativeList.mockResolvedValue({
       data: {
-        items: [{ id: 4, name: 'Native team', description: 'Original' }],
+        items: [
+          {
+            id: 4,
+            name: 'Native team',
+            description: 'Original',
+            native_member_count: 0,
+          },
+        ],
         agents: [{ user_id: 8, name: 'Eligible member' }],
         can_manage: true,
       },
@@ -988,6 +995,9 @@ describe('administrative workflow', () => {
     TeamsAPI.updateAgents.mockResolvedValue({ data: [] });
     const wrapper = mountSection('queues');
     await flushPromises();
+    expect(
+      wrapper.get('[data-summary-field="native_member_count"]').text()
+    ).toBe('0');
     await wrapper.get('[data-edit]').trigger('click');
     await flushPromises();
     await wrapper.get('[data-team-tab="members"]').trigger('click');
@@ -999,6 +1009,20 @@ describe('administrative workflow', () => {
     expect(wrapper.get('[role="alert"]').text()).toBe(
       'JRC_CONTACT_CENTER.ADMIN.TEAM_MEMBERS_UNSAVED'
     );
+    API.administrativeList.mockResolvedValueOnce({
+      data: {
+        items: [
+          {
+            id: 4,
+            name: 'Native team',
+            description: 'Original',
+            native_member_count: 1,
+          },
+        ],
+        agents: [{ user_id: 8, name: 'Eligible member' }],
+        can_manage: true,
+      },
+    });
     await wrapper.get('[data-team-tab="members"]').trigger('click');
     await wrapper.get('[data-save-team-members]').trigger('click');
     await flushPromises();
@@ -1009,6 +1033,16 @@ describe('administrative workflow', () => {
     expect(TeamsAPI.update).not.toHaveBeenCalled();
     expect(API.saveQueueMembership).not.toHaveBeenCalled();
     expect(wrapper.find('[data-dialog]').exists()).toBe(true);
+    expect(API.administrativeList).toHaveBeenCalledTimes(2);
+    expect(API.administrativeList).toHaveBeenLastCalledWith('1', 'teams', {
+      page: 1,
+      per_page: 20,
+      q: '',
+      status: '',
+    });
+    expect(
+      wrapper.get('[data-summary-field="native_member_count"]').text()
+    ).toBe('1');
   });
 
   it('preserves general, member and linked queue drafts across the composite team tabs without automatic writes', async () => {

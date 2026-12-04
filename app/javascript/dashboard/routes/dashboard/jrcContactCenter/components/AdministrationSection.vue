@@ -465,6 +465,7 @@ const saveTeamMembers = async () => {
       membersSaved.value = true;
       savedTeamMemberIds.value = [...teamMemberIds.value];
       teamWithdrawal.clear();
+      await load();
     }
   } catch (error) {
     if (

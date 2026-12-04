@@ -5363,6 +5363,9 @@ test('team roster last eligible withdrawal uses real native review, persistence 
   await dialog.locator('[data-save-team-members]').click();
   expect((await save).status()).toBe(200);
   await expect(impact).toHaveCount(0);
+  await expect(
+    teamRow.locator('[data-summary-field="native_member_count"]')
+  ).toHaveText('0');
   await page.reload();
   const persisted = await page.request.get(rosterEndpoint, {
     headers: target.administrator,
