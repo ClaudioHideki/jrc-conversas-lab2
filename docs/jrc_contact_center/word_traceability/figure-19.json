@@ -27,6 +27,46 @@
       "git_blob_at_validated_base": "9e316ad13bf4e1516f70ebd5766d172caf49fbe3",
       "state": "presente_na_base_validada",
       "current_sha256": "03b41b93b6349f4162e8de1030d84819cd02a0a1c1baca67e53bb01e54d450cc"
+    },
+    {
+      "path": "app/services/jrc_voice_quality/call_processing_reader.rb",
+      "git_blob_at_validated_base": null,
+      "state": "implementado_em_checkpoint_local_sem_aceite_nativo_ou_Chrome",
+      "candidate_source_sha": "a2e46f3c247b449e7cad2674d5fa1a529fb59ef0",
+      "candidate_git_blob": "f51916d6fbdc5210b8f104f0864f46726f99c944",
+      "current_sha256": "38835e59ab793a09a4417f77e2180db5f08dba3b7515a8c2b80675cefcdd9a3a"
+    },
+    {
+      "path": "app/services/jrc_contact_center/recording_processing_state.rb",
+      "git_blob_at_validated_base": null,
+      "state": "implementado_em_checkpoint_local_sem_aceite_nativo_ou_Chrome",
+      "candidate_source_sha": "a2e46f3c247b449e7cad2674d5fa1a529fb59ef0",
+      "candidate_git_blob": "6425ec4ed65d5f49b8dc152464aeee4657331ba2",
+      "current_sha256": "ab9a54472aafb4c89099e6d9dc24535e541105d5407a226c157c440c3c40cc86"
+    },
+    {
+      "path": "app/controllers/api/v1/accounts/jrc_contact_center/quality_reviews_controller.rb",
+      "git_blob_at_validated_base": null,
+      "state": "implementado_em_checkpoint_local_sem_aceite_nativo_ou_Chrome",
+      "candidate_source_sha": "a2e46f3c247b449e7cad2674d5fa1a529fb59ef0",
+      "candidate_git_blob": "8dbc755e5969aa7961ae0308d4e183b7c5c2e27b",
+      "current_sha256": "30360577c065c9176495e4571cf6c64e1218139b943885f17d92dc437d294b91"
+    },
+    {
+      "path": "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingAnalysis.vue",
+      "git_blob_at_validated_base": null,
+      "state": "implementado_em_checkpoint_local_sem_aceite_nativo_ou_Chrome",
+      "candidate_source_sha": "a2e46f3c247b449e7cad2674d5fa1a529fb59ef0",
+      "candidate_git_blob": "ecdd50ce1da93d41e659618360178023a556acc8",
+      "current_sha256": "0e2864a43d58093a1a0a2547e33b3b064acc45b4e54e07f34f267276907e26f8"
+    },
+    {
+      "path": "app/javascript/dashboard/i18n/locale/en/jrcContactCenter.json",
+      "git_blob_at_validated_base": null,
+      "state": "implementado_em_checkpoint_local_sem_aceite_nativo_ou_Chrome",
+      "candidate_source_sha": "a2e46f3c247b449e7cad2674d5fa1a529fb59ef0",
+      "candidate_git_blob": "c700f79012d4dc1b523a04d3ad205ed59834b422",
+      "current_sha256": "28c2b51ea1f67e08833b666b03f1062c1542b7d978c98cdd926d406061ded002"
     }
   ],
   "planned_not_present": [],
@@ -52,9 +92,57 @@
       ],
       "evidence_sha": "8f362263c9b6c337c0bb2052b3c7fe75b9f4012a",
       "level": "Rails em PostgreSQL sintético; fornecedores podem ser substituídos nos testes"
+    },
+    {
+      "path": "spec/services/jrc_voice_quality/call_processing_reader_spec.rb",
+      "passed_examples": null,
+      "expected_total_examples": 8,
+      "new_prepared_examples": 8,
+      "candidate_source_sha": "a2e46f3c247b449e7cad2674d5fa1a529fb59ef0",
+      "level": "Preparado; nenhum resultado Rails nativo deste incremento foi emitido",
+      "provider_boundary": "Only declared provider I/O substituted; Rails authority/SQL and the dedicated two-backend test remain native",
+      "accepted": false
+    },
+    {
+      "path": "spec/services/jrc_contact_center/recording_processing_state_spec.rb",
+      "passed_examples": null,
+      "expected_total_examples": 6,
+      "new_prepared_examples": 6,
+      "candidate_source_sha": "a2e46f3c247b449e7cad2674d5fa1a529fb59ef0",
+      "level": "Preparado; nenhum resultado Rails nativo deste incremento foi emitido",
+      "provider_boundary": "Only declared provider I/O substituted; Rails authority/SQL and the dedicated two-backend test remain native",
+      "accepted": false
+    },
+    {
+      "path": "spec/requests/api/v1/accounts/jrc_contact_center/quality_reviews_spec.rb",
+      "passed_examples": null,
+      "expected_total_examples": 22,
+      "new_prepared_examples": 4,
+      "candidate_source_sha": "a2e46f3c247b449e7cad2674d5fa1a529fb59ef0",
+      "level": "Preparado; nenhum resultado Rails nativo deste incremento foi emitido",
+      "provider_boundary": "Only declared provider I/O substituted; Rails authority/SQL and the dedicated two-backend test remain native",
+      "accepted": false
+    },
+    {
+      "path": "spec/requests/api/v1/accounts/jrc_contact_center/quality_review_concurrency_spec.rb",
+      "passed_examples": null,
+      "expected_total_examples": 4,
+      "new_prepared_examples": 1,
+      "candidate_source_sha": "a2e46f3c247b449e7cad2674d5fa1a529fb59ef0",
+      "level": "Preparado; nenhum resultado Rails nativo deste incremento foi emitido",
+      "provider_boundary": "Only declared provider I/O substituted; Rails authority/SQL and the dedicated two-backend test remain native",
+      "accepted": false
     }
   ],
-  "tests_vue_related_not_browser_proof": [],
+  "tests_vue_related_not_browser_proof": [
+    {
+      "path": "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingAnalysis.spec.js",
+      "candidate_source_sha": "a2e46f3c247b449e7cad2674d5fa1a529fb59ef0",
+      "expected_total_examples": 18,
+      "new_prepared_examples": 3,
+      "accepted": false
+    }
+  ],
   "chrome_related_titles_not_complete_figure_acceptance": [],
   "requirements": [
     {
@@ -874,7 +962,12 @@
       "code_reference_ids": [
         0,
         1,
-        2
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
       ],
       "test_reference_ids": [
         0,
@@ -884,13 +977,24 @@
       "divergences": [
         "Consulta/processamento existentes não equivalem ao painel agregado real, denominadores, filtros e insights do Word."
       ],
-      "candidate_test_reference_ids_not_approval": [],
+      "candidate_test_reference_ids_not_approval": [
+        2,
+        3,
+        4,
+        5
+      ],
       "candidate_absence_followup_not_acceptance": {
         "report": "docs/jrc_contact_center/native_quality_absence_candidate_20261203.json",
         "native_and_four_mode_browser_pending": true,
         "source_absence_is_not_inferred_processing": true,
         "formal_status_preserved": "parcial"
-      }
+      },
+      "candidate_source_sha": "a2e46f3c247b449e7cad2674d5fa1a529fb59ef0",
+      "candidate_limits": [
+        "Stored native processing states only; no heartbeat or fabricated active execution",
+        "Does not by itself close audio, transcription or whole-panel requirements",
+        "Fresh Rails and four-mode Chrome proof remains pending"
+      ]
     },
     {
       "id": "D2-P0386-C02",
@@ -970,7 +1074,12 @@
       "code_reference_ids": [
         0,
         1,
-        2
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
       ],
       "test_reference_ids": [
         0,
@@ -980,7 +1089,18 @@
       "divergences": [
         "Consulta/processamento existentes não equivalem ao painel agregado real, denominadores, filtros e insights do Word."
       ],
-      "candidate_test_reference_ids_not_approval": []
+      "candidate_test_reference_ids_not_approval": [
+        2,
+        3,
+        4,
+        5
+      ],
+      "candidate_source_sha": "a2e46f3c247b449e7cad2674d5fa1a529fb59ef0",
+      "candidate_limits": [
+        "Stored native processing states only; no heartbeat or fabricated active execution",
+        "Does not by itself close audio, transcription or whole-panel requirements",
+        "Fresh Rails and four-mode Chrome proof remains pending"
+      ]
     }
   ],
   "divergences": [
@@ -1098,6 +1218,20 @@
     "native_status_source": "Existing chamadas_pabx.status written by the native Processor",
     "no_original_analysis_or_job_state_invented": true,
     "native_and_browser_acceptance": false,
-    "formal_status_preserved": true
+    "formal_status_preserved": true,
+    "candidate_source_sha": "a2e46f3c247b449e7cad2674d5fa1a529fb59ef0",
+    "code_reference_ids": [
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "prepared_native_test_reference_ids": [
+      2,
+      3,
+      4,
+      5
+    ]
   }
 }
