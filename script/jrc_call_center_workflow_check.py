@@ -255,6 +255,9 @@ def validate_completion_gates(text):
                           "len(stages) == len(expected) == len(row['screenshots']) == 24",
                           "'existing-native-ending-context-reloaded', 'native-list-human-review']",
                           'recording_quality_reports_spec.rb":25'])
+    require_tokens(text, ["native_attendant['actual_native_recording_GET_status'] == 200 and native_attendant['recording_id'] == row['recording_id']",
+                          "native_attendant['id'] and native_attendant['name']",
+                          "native_attendant['details_UI_matches_native_DTO'] is native_attendant['review_UI_matches_native_DTO'] is True"])
     require_tokens(text, ["flow['actual_UI_denied_unit_status'] == 404 and flow['actual_UI_filter_names_withdrawn_after_server_denial'] is True"])
     require_tokens(text, ["flow['actual_UI_explicit_clear_recovery_status'] == 200 and flow['actual_UI_filter_names_reloaded_after_explicit_clear'] is True"])
     require_tokens(text, ["assert stats['expected'] == 308", "'AcwRuleTarget.spec.js': 12", "'useScopedRecordings.spec.js': 63",

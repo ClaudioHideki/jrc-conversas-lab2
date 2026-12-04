@@ -164,6 +164,7 @@ const labels = computed(() => ({
   EXTENSION: t('JRC_CONTACT_CENTER.RECORDINGS.EXTENSION'),
   UNIT: t('JRC_CONTACT_CENTER.RECORDINGS.UNIT'),
   QUEUE: t('JRC_CONTACT_CENTER.RECORDINGS.QUEUE'),
+  ATTENDANT: t('JRC_CONTACT_CENTER.RECORDINGS.ATTENDANT_TARGET'),
   STARTED: t('JRC_CONTACT_CENTER.RECORDINGS.STARTED'),
   DURATION: t('JRC_CONTACT_CENTER.RECORDINGS.DURATION'),
   NO_MEASUREMENT: t('JRC_CONTACT_CENTER.RECORDINGS.NO_MEASUREMENT'),
@@ -258,6 +259,7 @@ const metadata = computed(() => [
   ['EXTENSION', props.item.extension],
   ['UNIT', props.item.unit_name],
   ['QUEUE', props.item.queue_name],
+  ['ATTENDANT', props.item.attendant?.name],
   ['STARTED', props.item.started_at],
   ['DURATION', props.formattedDuration],
 ]);
@@ -281,9 +283,15 @@ const formattedStartedAt = computed(() => {
 const identityMetadata = computed(() =>
   metadata.value
     .filter(([key]) =>
-      ['CALL', 'EXTENSION', 'UNIT', 'QUEUE', 'STARTED', 'DURATION'].includes(
-        key
-      )
+      [
+        'CALL',
+        'EXTENSION',
+        'UNIT',
+        'QUEUE',
+        'ATTENDANT',
+        'STARTED',
+        'DURATION',
+      ].includes(key)
     )
     .map(([key, value]) => [
       key,

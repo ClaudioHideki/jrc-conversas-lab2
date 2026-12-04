@@ -1945,5 +1945,12 @@
     "only_existing_source_enum": true,
     "formal_status_preserved": true,
     "native_and_four_mode_Chrome_accepted": false
+  },
+  "native_popup_attendant_candidate_20261203": {
+    "report": "docs/jrc_contact_center/native_recording_popup_attendant_candidate_20261203.json",
+    "last_attendant_from_already_authorized_native_DTO": true,
+    "no_new_directory_lookup_or_grant": true,
+    "fresh_native_and_Chrome_acceptance": false,
+    "formal_status_preserved": true
   }
 }

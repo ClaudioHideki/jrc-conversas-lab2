@@ -24,6 +24,7 @@ const labels = computed(() => ({
   TITLE: t('JRC_CONTACT_CENTER.QUALITY_REVIEW.TITLE'),
   NUMBER: t('JRC_CONTACT_CENTER.QUALITY_REVIEW.NUMBER'),
   EXTENSION: t('JRC_CONTACT_CENTER.QUALITY_REVIEW.EXTENSION'),
+  ATTENDANT: t('JRC_CONTACT_CENTER.RECORDINGS.ATTENDANT_TARGET'),
   STARTED: t('JRC_CONTACT_CENTER.QUALITY_REVIEW.STARTED'),
   DURATION: t('JRC_CONTACT_CENTER.QUALITY_REVIEW.DURATION'),
   INTRO: t('JRC_CONTACT_CENTER.QUALITY_REVIEW.INTRO'),
@@ -341,6 +342,9 @@ onBeforeUnmount(() => {
           <span class="min-w-0 break-words">
             {{ recording.unit_name }} {{ text('SEPARATOR') }}
             {{ recording.queue_name }}
+          </span>
+          <span class="min-w-0 break-words" data-quality-attendant>
+            {{ text('ATTENDANT') }}: {{ display(recording.attendant?.name) }}
           </span>
           <span>{{ text('REVISION') }} {{ source.revision }}</span>
         </div>

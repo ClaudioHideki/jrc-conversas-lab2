@@ -2238,6 +2238,10 @@ jobs:
               assert row['contrast']['ratio'] >= 4.5 and not row['errors'] and not row['prohibited']
               assert row['real_native_persistence_and_reload'] and row['original_operator_nonadministrator']
               assert row['explicit_conflict_review_preserved_draft'] and row['listener_without_own_review_permission_denied']
+              native_attendant = row['nativeTabReceipt']['native_attendant']
+              assert native_attendant['actual_native_recording_GET_status'] == 200 and native_attendant['recording_id'] == row['recording_id']
+              assert native_attendant['id'] and native_attendant['name']
+              assert native_attendant['details_UI_matches_native_DTO'] is native_attendant['review_UI_matches_native_DTO'] is True
               reviewed_list = row['nativeListHumanReview']
               assert reviewed_list['actual_GET_status'] == 200 and reviewed_list['recording_id'] == row['recording_id']
               assert reviewed_list['human_review'] == {'revision': row['native']['actual_native_revisions'][-1]['revision']} == {'revision': 3}

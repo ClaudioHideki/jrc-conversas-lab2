@@ -19,7 +19,8 @@ import { verifyNativeQualityHistory } from './call-center-quality-history-native
 export async function verifyNativeQualityReview(parent, info, target) {
   const account = String(target.account_id);
   const record = target.recordings.allowed;
-  const path = `/api/v1/accounts/${account}/jrc_contact_center/recordings/${record.id}/quality_review`;
+  const recordingPath = `/api/v1/accounts/${account}/jrc_contact_center/recordings/${record.id}`;
+  const path = `${recordingPath}/quality_review`;
   const endpoint = `http://127.0.0.1:5387${path}`;
   const dark = info.project.name.endsWith('dark');
   const screenshots = [];
@@ -91,7 +92,20 @@ export async function verifyNativeQualityReview(parent, info, target) {
       `/app/accounts/${account}/contact-center/gravacoes?native_navigation=1&recordings_q=${encodeURIComponent(record.call_id)}`
     );
     await expect(page.locator('[data-recording-row]')).toHaveCount(1);
+    const recordingResponse = page.waitForResponse(
+      response =>
+        response.request().method() === 'GET' &&
+        new URL(response.url()).pathname === recordingPath
+    );
     await page.locator('[data-recording-details]').click();
+    const actualRecording = await recordingResponse;
+    expect(actualRecording.status()).toBe(200);
+    const recordingSource = (await actualRecording.json()).item;
+    expect(recordingSource.id).toBe(record.id);
+    expect(recordingSource.attendant?.name).toBeTruthy();
+    await expect(
+      page.locator('[data-recording-identity-field="ATTENDANT"] dd')
+    ).toHaveText(recordingSource.attendant.name);
     const sourceResponse = page.waitForResponse(
       response =>
         response.request().method() === 'GET' &&
@@ -194,6 +208,13 @@ export async function verifyNativeQualityReview(parent, info, target) {
         expect(popupLayout.width).toBeLessThanOrEqual(390);
       }
       nativeTabReceipt = {
+        native_attendant: {
+          recording_id: recordingSource.id,
+          id: recordingSource.attendant.id,
+          name: recordingSource.attendant.name,
+          actual_native_recording_GET_status: actualRecording.status(),
+          details_UI_matches_native_DTO: true,
+        },
         popup_layout: popupLayout,
         labels: labels.map(label => label.trim()),
         contrasts,
@@ -224,6 +245,11 @@ export async function verifyNativeQualityReview(parent, info, target) {
     await expect(page.locator('[data-quality-original-summary]')).toContainText(
       'SYNTHETIC original immutable summary'
     );
+    await expect(page.locator('[data-quality-attendant]')).toContainText(
+      recordingSource.attendant.name
+    );
+    if (nativeSource.can_review)
+      nativeTabReceipt.native_attendant.review_UI_matches_native_DTO = true;
     return page;
   };
   const persistenceControl = action => {

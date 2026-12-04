@@ -163,6 +163,24 @@ describe('native recording human quality review dialog', () => {
   it('keeps sentiment, quality score zero, missing confidence/model and original text separate without a default human classification', async () => {
     const wrapper = create();
     await flushPromises();
+    expect(wrapper.get('[data-quality-attendant]').text()).toContain(
+      'JRC_CONTACT_CENTER.QUALITY_REVIEW.UNKNOWN'
+    );
+    await wrapper.setProps({
+      recording: {
+        ...recording,
+        attendant: { id: '42', name: 'SYNTHETIC native last attendant' },
+      },
+    });
+    await flushPromises();
+    expect(wrapper.get('[data-quality-attendant]').text()).toContain(
+      'SYNTHETIC native last attendant'
+    );
+    await wrapper.setProps({ recording });
+    await flushPromises();
+    expect(wrapper.get('[data-quality-attendant]').text()).not.toContain(
+      'SYNTHETIC native last attendant'
+    );
     expect(wrapper.get('[data-quality-original-summary]').text()).toBe(
       'SYNTHETIC immutable original'
     );

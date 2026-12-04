@@ -1,0 +1,47 @@
+{
+  "parent_sha": "ae989d67fb54a910595d1f218bbeceadbc4a6b30",
+  "active_CI_preserved": 47239115660,
+  "active_CI_source": "ea79ffbd6b8cf132a7a13b2e74c64432581daad2",
+  "active_CI_does_not_include_this_increment": true,
+  "figures": [
+    17,
+    20,
+    23
+  ],
+  "literal_requirements": [
+    "D1-P0196-C01",
+    "D2-P0395-C03"
+  ],
+  "observed_gap": "The Word popup header identifies the agent,but the existing recording/review headers still omitted the native last-attendant DTO now used by the scoped recording list.",
+  "minimal_change": "Present only item.attendant.name from that already authorized exact native recording DTO in the existing details identity and review banner. Do not query the user directory or guess the current authenticated actor,assigned agent or any other participant. Missing source names remain explicitly unknown.",
+  "preserved": [
+    "All six previous recording identity fields remain;attendant is the seventh field.",
+    "No backend permission,query,model,migration,API,provider command or audit behaviour changes.",
+    "No client/company identity inferred from a telephone number;customer details remain independently scoped in the native Context."
+  ],
+  "prepared_regressions_not_results": [
+    "Extend existing native details Vue case with the source name and disappearance after changing the selected recording.",
+    "Extend existing review Vue case with missing/known/removed source identity;wait for its unchanged authorized source reload.",
+    "Extend the same four real Chrome review workflows:intercept the actual recording GET,match the recording ID and last-attendant name in both existing popups,retain native source/permission/conflict/persistence checks and existing screenshots.",
+    "Final artifact gate requires four source-matched agent receipts without assuming that the logged-in agent is the last attendant."
+  ],
+  "case_inventory_preserved": {
+    "new_Rails": 0,
+    "new_Vue": 0,
+    "new_Chrome_case_titles": 0,
+    "required_Chrome_cases": 308,
+    "recordings_preflight_Vue": 536,
+    "broad_Vue": 2758
+  },
+  "light_checks": {
+    "workflow_checker": 61,
+    "embedded_Python_AST": 85,
+    "pinned_LF_formatter": true,
+    "Node_syntax": true,
+    "two_Vue_script_template_compilations": true,
+    "git_diff_check": true
+  },
+  "fresh_native_and_visual_acceptance_pending": true,
+  "formal_554_status_counts_unchanged": true,
+  "whole_figure_or_Part1_accepted": false
+}

@@ -563,6 +563,13 @@ class CompletionWorkflowTest(unittest.TestCase):
             with self.subTest(token=token), self.assertRaises(ValueError):
                 validate_completion_gates(self.workflow().replace(token, 'True'))
 
+    def test_requires_the_same_actual_native_attendant_in_both_recording_dialog_headers(self):
+        for token in ["native_attendant['actual_native_recording_GET_status'] == 200 and native_attendant['recording_id'] == row['recording_id']",
+                      "native_attendant['id'] and native_attendant['name']",
+                      "native_attendant['details_UI_matches_native_DTO'] is native_attendant['review_UI_matches_native_DTO'] is True"]:
+            with self.subTest(token=token), self.assertRaises(ValueError):
+                validate_completion_gates(self.workflow().replace(token, 'True'))
+
 
 if __name__ == '__main__':
     unittest.main()

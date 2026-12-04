@@ -259,7 +259,11 @@ describe('authorized native recording details popup', () => {
   it('shows existing authorized metadata and honest storage limits without fetching or exposing a provider reference', async () => {
     const startedAt = '2026-11-26T12:00:00Z';
     const wrapper = create({
-      item: { ...item, started_at: startedAt },
+      item: {
+        ...item,
+        started_at: startedAt,
+        attendant: { id: '42', name: 'SYNTHETIC native last attendant' },
+      },
       formattedDuration: '00:00',
       timezone: 'America/Sao_Paulo',
     });
@@ -273,7 +277,10 @@ describe('authorized native recording details popup', () => {
     expect(wrapper.text()).not.toContain(item.recording_reference);
     const identity = wrapper.get('[data-recording-identity]');
     expect(wrapper.getComponent(Dialog).attributes('width')).toBe('5xl');
-    expect(identity.findAll('dt')).toHaveLength(6);
+    expect(identity.findAll('dt')).toHaveLength(7);
+    expect(
+      identity.get('[data-recording-identity-field="ATTENDANT"] dd').text()
+    ).toBe('SYNTHETIC native last attendant');
     expect(identity.attributes('data-account-id')).toBe('1');
     expect(identity.attributes('data-recording-id')).toBe(item.id);
     expect(identity.attributes('data-call-id')).toBe(item.unique_id);
@@ -300,6 +307,10 @@ describe('authorized native recording details popup', () => {
     expect(identity.attributes('data-recording-id')).toBe('16');
     expect(identity.text()).toContain('SYNTHETIC-next-call');
     expect(identity.text()).not.toContain(item.unique_id);
+    expect(identity.text()).not.toContain('SYNTHETIC native last attendant');
+    expect(
+      identity.get('[data-recording-identity-field="ATTENDANT"] dd').text()
+    ).toBe('JRC_CONTACT_CENTER.RECORDINGS.NO_MEASUREMENT');
     expect(identity.text()).toContain(startedAt);
     expect(identity.text()).toContain(
       'JRC_CONTACT_CENTER.RECORDINGS.NO_MEASUREMENT'
