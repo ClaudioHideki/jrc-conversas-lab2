@@ -1,0 +1,156 @@
+#!/usr/bin/env bash
+set -euo pipefail
+umask 077
+
+test "$(uname -s)" = Linux
+test "${GITHUB_ACTIONS:?}" = true
+test "${RUNNER_ENVIRONMENT:?}" = github-hosted
+test "${GITHUB_REPOSITORY:?}" = ClaudioHideki/jrc-conversas-lab2
+test "${GITHUB_REF:?}" = refs/heads/codex/control-desk-image-ci-20261204
+test "${GITHUB_RUN_ATTEMPT:?}" = 1
+test "${EXPECTED_INFRA_SHA:?}" = "${GITHUB_SHA:?}"
+test "${SOURCE_SHA:?}" = 730a4f6b56c7e0d9a51597da5a87afaf4e0a2776
+test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+test "${IMAGE:?}" = claudiohideki/jrc-conversas-lab2
+
+candidate="ghcr.io/$IMAGE:sha-$SOURCE_SHA" # Local loaded image; never authenticated or pushed to a registry.
+image_output="$RUNNER_TEMP/jrc-cc-image-$GITHUB_RUN_ID-1"
+image_id="$(cat "$image_output/image-id.txt")"
+test "$(docker image inspect --format '{{.Id}}' "$candidate")" = "$image_id"
+
+# Existing ABI, Scout, decimal, PDF and XLSX probe; mounted because tests are excluded from the image.
+docker run --rm --network none --read-only --tmpfs /tmp:rw,noexec,nosuid,nodev,size=64m \
+  -e JRC_CANDIDATE_IMAGE_SMOKE=1 \
+  --mount "type=bind,source=$PWD/test/jrc_runtime/image_smoke.rb,target=/candidate-image-smoke.rb,readonly" \
+  --entrypoint bundle "$candidate" exec ruby /candidate-image-smoke.rb > "$image_output/runtime-libraries.json"
+
+docker run --rm -i --network none --read-only --tmpfs /tmp:rw,noexec,nosuid,nodev,size=64m \
+  --entrypoint bundle "$candidate" exec ruby - > "$image_output/runtime-fonts.json" <<'RUBY'
+require 'json'
+require 'open3'
+require 'prawn'
+require 'tempfile'
+fonts = [['DejaVuSans', 'DejaVuSans.ttf'], ['DejaVuSans:style=Bold', 'DejaVuSans-Bold.ttf']].map do |family, expected|
+  output, _error, status = Open3.capture3('fc-match', '--format', '%{file}', family)
+  path = output.strip
+  raise 'Actual DejaVu font unavailable' unless status.success? && File.file?(path) && File.basename(path) == expected
+  path
+end
+Tempfile.create(['jrc-image-fonts-', '.pdf']) do |file|
+  Prawn::Document.generate(file.path) do |document|
+    document.font_families.update('Candidate' => { normal: fonts[0], bold: fonts[1] })
+    document.font('Candidate')
+    document.text 'JRC — relatório sintético: ação, São Paulo'
+    document.text 'APROVAÇÃO — R$ 1.234,56', style: :bold
+  end
+  text, _error, status = Open3.capture3('pdftotext', file.path, '-')
+  raise 'Unicode PDF text not preserved' unless status.success? && text.include?('ação, São Paulo') && text.include?('APROVAÇÃO')
+  embedded, _error, status = Open3.capture3('pdffonts', file.path)
+  raise 'Regular and bold DejaVu are not embedded' unless status.success? && embedded.include?('DejaVuSans') && embedded.include?('DejaVuSans-Bold')
+end
+puts JSON.generate(actual_regular_and_bold_DejaVu: true, actual_PDF_Unicode_extraction: true)
+RUBY
+
+# Verify the actual runtime sources, not only a label or a successful old build.
+python3 - "$image_output/candidate-source-files.json" <<'PY'
+import hashlib, json, pathlib, subprocess, sys
+paths = subprocess.check_output(['git', 'ls-files', '-z', 'app', 'config', 'db', 'enterprise', 'lib', 'public', 'script',
+                                 'Gemfile', 'Gemfile.lock', 'package.json', 'pnpm-lock.yaml', '.ruby-version', '.nvmrc']).decode().split('\0')
+excluded_parts = {'spec', 'specs', 'test', 'tests', 'node_modules', '__pycache__'}
+excluded_suffixes = ('.md', '.log', '.zip', '.dump', '.backup', '.pem', '.key', '.p12', '.pfx', '.swp', '.pyc', '.spec.js', '.spec.vue', '~')
+files = {}
+for name in paths:
+    if not name:
+        continue
+    path = pathlib.Path(name)
+    if excluded_parts.intersection(path.parts) or name.endswith(excluded_suffixes):
+        continue
+    if path.name.startswith('.env') or path.name in {'id_rsa', 'id_ed25519'} or name.endswith('.sql') and 'dump' in path.name:
+        continue
+    if name.startswith(('public/vite', 'public/packs', 'public/system', 'script/precimech_hotfix/', 'script/cc_image_preparation/')):
+        continue
+    digest = hashlib.sha256()
+    with path.open('rb') as stream:
+        for chunk in iter(lambda: stream.read(256 * 1024), b''):
+            digest.update(chunk)
+    files[name] = digest.hexdigest()
+for required in ['app/javascript/dashboard/components-next/sidebar/Sidebar.vue',
+                 'app/javascript/dashboard/routes/dashboard/jrcContactCenter/ContactCenterLayout.vue',
+                 'app/javascript/dashboard/routes/dashboard/jrcContactCenter/views/ControlDeskPage.vue',
+                 'app/services/jrc_contact_center/recording_processing_state.rb',
+                 'app/policies/jrc_contact_center/module_policy.rb', 'script/jrc_vite_build.mjs',
+                 'Gemfile', 'Gemfile.lock', 'package.json', 'pnpm-lock.yaml', '.ruby-version', '.nvmrc']:
+    assert required in files, required
+with pathlib.Path(sys.argv[1]).open('x') as stream:
+    json.dump(files, stream)
+print('Runtime source files prepared for exact byte comparison:', len(files))
+PY
+
+docker run --rm -i --network none --read-only \
+  -e CANDIDATE_SHA="$SOURCE_SHA" \
+  --mount "type=bind,source=$image_output/candidate-source-files.json,target=/candidate-files.json,readonly" \
+  --entrypoint bundle "$candidate" exec ruby - > "$image_output/runtime-source-assets.json" <<'RUBY'
+require 'json'
+require 'digest'
+require 'pathname'
+raise 'Wrong image source' unless File.read('/app/.git_sha').strip == ENV.fetch('CANDIDATE_SHA')
+expected = JSON.parse(File.read('/candidate-files.json'))
+expected.each do |path, hash|
+  raise "Runtime source missing or changed: #{path}" unless File.file?(path) && Digest::SHA256.file(path).hexdigest == hash
+end
+manifest_path = %w[public/vite/manifest.json public/vite/.vite/manifest.json].find { |path| File.file?(path) }
+raise 'Compiled manifest missing' unless manifest_path
+manifest = JSON.parse(File.read(manifest_path))
+%w[entrypoints/dashboard.js entrypoints/v3app.js entrypoints/requester_portal.js].each do |key|
+  entry = manifest.fetch(key)
+  path = File.expand_path(entry.fetch('file'), '/app/public/vite')
+  raise 'Compiled entry missing or outside image' unless entry['isEntry'] && path.start_with?('/app/public/vite/') && File.file?(path)
+end
+raise 'Actual compiled CSS missing' if Dir.glob('/app/public/vite/**/*.css').empty?
+puts JSON.generate(source_sha: ENV.fetch('CANDIDATE_SHA'), runtime_files_verified: expected.length,
+                   native_migrations: expected.keys.count { |path| path.start_with?('db/migrate/') },
+                   manifest_sha256: Digest::SHA256.file(manifest_path).hexdigest, compiled_entrypoints: 3)
+RUBY
+
+# The same production decoder/process and exact synthetic PCM, now inside this candidate.
+docker run --rm -i --network none --read-only --tmpfs /tmp:rw,noexec,nosuid,nodev,size=64m \
+  -e GITHUB_ACTIONS=true -e RUNNER_ENVIRONMENT=github-hosted -e GITHUB_SHA="$SOURCE_SHA" \
+  --entrypoint ruby "$candidate" - > "$image_output/runtime-audio.json" <<'RUBY'
+require './script/jrc_call_center_audio_runtime_probe'
+ControlDeskAudioRuntimeProbe.validate_environment!
+versions = ControlDeskAudioRuntimeProbe.tools
+decoded = ControlDeskAudioRuntimeProbe.with_owned_wav { |file, pcm| ControlDeskAudioRuntimeProbe.probe(file, pcm) }
+puts JSON.generate(source_sha: ENV.fetch('GITHUB_SHA'), tools: versions, decoded: decoded,
+                   actual_image_media_dependency_test: true, external_PABX_homologation: false)
+RUBY
+
+# Keep the original complete Rails/Sidekiq/OCR/PDF smoke and its cleanup trap.
+# Sourcing keeps only these labelled, private test services alive until this wrapper exits.
+source script/smoke_backoffice_candidate.sh
+test "$(docker network inspect --format '{{.Internal}}' "$network")" = true
+test "$(docker inspect --format '{{.Image}}' "$rails")" = "$image_id"
+test "$(docker inspect --format '{{.Image}}' "$sidekiq")" = "$image_id"
+
+private_raw="$RUNNER_TEMP/cc-image-session-$GITHUB_RUN_ID.raw.private"
+private_session="$RUNNER_TEMP/cc-image-session-$GITHUB_RUN_ID.private"
+test ! -e "$private_raw"
+test ! -e "$private_session"
+docker run --rm "${runtime_env[@]}" -e GITHUB_RUN_ID -e GITHUB_RUN_ATTEMPT -e JRC_CC_IMAGE_UI=1 \
+  --mount "type=bind,source=$PWD/script/cc_image_preparation/image_ui_seed.rb,target=/candidate-ui-seed.rb,readonly" \
+  --entrypoint bundle "$candidate" exec rails runner /candidate-ui-seed.rb > "$private_raw"
+python3 - "$private_raw" "$private_session" <<'PY'
+import json, pathlib, sys
+raw = pathlib.Path(sys.argv[1])
+assert raw.stat().st_size <= 1024 * 1024
+session = json.loads(raw.read_text().splitlines()[-1])
+assert session['explicit_synthetic_grants_only'] is True and session['external_provider_connected'] is False
+with pathlib.Path(sys.argv[2]).open('x') as stream:
+    json.dump(session, stream)
+print('Private synthetic image UI session prepared; no credentials exported.')
+PY
+ip="$(docker inspect --format "{{(index .NetworkSettings.Networks \"$network\").IPAddress}}" "$rails")"
+JRC_CC_IMAGE_UI=1 JRC_CC_IMAGE_UI_BASE="http://$ip:3000" JRC_CC_IMAGE_ID="$image_id" \
+  JRC_CC_IMAGE_UI_SESSION="$private_session" JRC_CC_IMAGE_UI_OUTPUT="$image_output/full-ui" \
+  node "$JRC_CC_INFRASTRUCTURE_WORKSPACE/script/cc_image_infrastructure/image_ui_probe.mjs"
+git diff --exit-code
+printf 'Exact isolated image passed library, source, assets, Rails, Sidekiq, OCR, PDF, audio and full-app UI probes: %s\n' "$image_id"

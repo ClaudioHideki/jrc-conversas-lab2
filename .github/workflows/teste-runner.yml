@@ -1,10 +1,171 @@
-﻿name: Teste Runner
-
+name: Control Desk isolated unpublished image
 on:
   workflow_dispatch:
-
+    inputs:
+      expected_sha:
+        type: string
+        required: true
+        description: Exact separate infrastructure commit, never the product SHA
+      build_candidate:
+        type: boolean
+        default: false
+        description: Explicit build after complete independent product acceptance
+      native_run_id:
+        type: string
+        required: true
+      native_artifact_id:
+        type: string
+        required: true
+      native_artifact_sha256:
+        type: string
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: control-desk-image-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
   teste:
+    if: ${{ !inputs.build_candidate }}
     runs-on: ubuntu-latest
     steps:
       - run: echo "Runner funcionando!"
+  image_candidate:
+    if: ${{ inputs.build_candidate }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    permissions:
+      contents: read
+      actions: read
+    env:
+      SOURCE_SHA: 730a4f6b56c7e0d9a51597da5a87afaf4e0a2776
+      EXPECTED_SHA: ${{ inputs.expected_sha }}
+      JRC_CC_AUTHORIZED_IMAGE_SHA: 730a4f6b56c7e0d9a51597da5a87afaf4e0a2776
+      EXPECTED_INFRA_SHA: ${{ inputs.expected_sha }}
+      JRC_CC_PRODUCT_WORKSPACE: ${{ github.workspace }}/product
+      JRC_CC_INFRASTRUCTURE_WORKSPACE: ${{ github.workspace }}/infrastructure
+      PYTHONPATH: ${{ github.workspace }}/product/script/cc_image_preparation
+      IMAGE: claudiohideki/jrc-conversas-lab2
+    defaults:
+      run:
+        shell: bash
+        working-directory: product
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+          path: infrastructure
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 730a4f6b56c7e0d9a51597da5a87afaf4e0a2776
+          fetch-depth: 0
+          persist-credentials: false
+          path: product
+      - name: Admit only the exact isolated Control Desk image source
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = ClaudioHideki/jrc-conversas-lab2
+          test "$GITHUB_REPOSITORY_ID" = 1402004925
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          test "$GITHUB_REF_NAME" = codex/control-desk-image-ci-20261204
+          test "$GITHUB_EVENT_NAME" = workflow_dispatch
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "$EXPECTED_SHA" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          test -z "$(git status --porcelain)"
+          python3 -B "$JRC_CC_INFRASTRUCTURE_WORKSPACE/script/cc_image_infrastructure/verify_identity.py"
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: product/.nvmrc
+      - name: Validate workflow and Bash before dependencies or image construction
+        run: |
+          set -euo pipefail
+          url='https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz'
+          archive="$RUNNER_TEMP/cc-image-actionlint.tar.gz"
+          curl --proto '=https' --proto-redir '=https' --location --fail --silent --show-error --connect-timeout 10 --max-time 60 --output "$archive" "$url"
+          printf '%s  %s\n' '8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8' "$archive" | sha256sum -c -
+          mkdir "$RUNNER_TEMP/cc-image-linter"
+          tar -xzf "$archive" -C "$RUNNER_TEMP/cc-image-linter" actionlint
+          "$RUNNER_TEMP/cc-image-linter/actionlint" "$JRC_CC_INFRASTRUCTURE_WORKSPACE/.github/workflows/teste-runner.yml"
+          bash -n "$JRC_CC_INFRASTRUCTURE_WORKSPACE/script/cc_image_infrastructure/image_smoke.sh"
+      - name: Check the evidence and resource guards without building
+        run: |
+          python3 -B script/cc_image_preparation/verify_native_evidence_test.py
+          python3 -B "$JRC_CC_INFRASTRUCTURE_WORKSPACE/script/cc_image_infrastructure/verify_image_results_test.py"
+          node --test "$JRC_CC_INFRASTRUCTURE_WORKSPACE/script/cc_image_infrastructure/guarded_image_build.test.mjs"
+          node --check "$JRC_CC_INFRASTRUCTURE_WORKSPACE/script/cc_image_infrastructure/image_ui_probe.mjs"
+          bash -n "$JRC_CC_INFRASTRUCTURE_WORKSPACE/script/cc_image_infrastructure/image_smoke.sh"
+          node --input-type=module -e 'import {sampleResources,resourceReason} from "./script/jrc_vite_build.mjs"; const s=sampleResources(process.cwd()); console.log(JSON.stringify(s)); const reason=resourceReason(s,true); if(reason)throw new Error(reason)'
+      - name: Retrieve and independently verify the complete native evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NATIVE_RUN_ID: ${{ inputs.native_run_id }}
+          NATIVE_ARTIFACT_ID: ${{ inputs.native_artifact_id }}
+          NATIVE_ARTIFACT_SHA256: ${{ inputs.native_artifact_sha256 }}
+        run: |
+          set -euo pipefail
+          [[ "$NATIVE_RUN_ID" =~ ^[1-9][0-9]*$ ]]
+          [[ "$NATIVE_ARTIFACT_ID" =~ ^[1-9][0-9]*$ ]]
+          [[ "$NATIVE_ARTIFACT_SHA256" =~ ^[a-f0-9]{64}$ ]]
+          test "$NATIVE_RUN_ID" != "$GITHUB_RUN_ID"
+          gate="$RUNNER_TEMP/jrc-cc-image-gate-$GITHUB_RUN_ID"
+          mkdir "$gate"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$NATIVE_RUN_ID" > "$gate/run.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$NATIVE_RUN_ID/jobs?per_page=100" > "$gate/jobs.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$NATIVE_ARTIFACT_ID" > "$gate/artifact.json"
+          python3 -c 'import json,sys; a=json.load(open(sys.argv[1])); assert type(a["size_in_bytes"]) is int and 0<a["size_in_bytes"]<=512*1024**2 and a["expired"] is False' "$gate/artifact.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$NATIVE_ARTIFACT_ID/zip" > "$gate/native.zip"
+          python3 -B script/cc_image_preparation/verify_native_evidence_bundle.py \
+            --run "$gate/run.json" --jobs "$gate/jobs.json" --artifact "$gate/artifact.json" --archive "$gate/native.zip" \
+            --output "$gate/proof.json" --source "$SOURCE_SHA" --native-run "$NATIVE_RUN_ID" --current-run "$GITHUB_RUN_ID" \
+            --artifact-id "$NATIVE_ARTIFACT_ID" --artifact-sha256 "$NATIVE_ARTIFACT_SHA256"
+          echo "JRC_CC_NATIVE_PROOF=$gate/proof.json" >> "$GITHUB_ENV"
+          echo "JRC_CC_NATIVE_PROOF_SHA256=$(sha256sum "$gate/proof.json" | cut -d ' ' -f 1)" >> "$GITHUB_ENV"
+      - name: Verified Linux native dependencies for the existing smoke
+        run: |
+          bash -n .github/scripts/jrc_ci_apt_setup.sh
+          bash .github/scripts/jrc_ci_apt_setup.sh libpq-dev libvips libvips-dev fonts-dejavu-core postgresql-client poppler-utils
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.4.12'
+          bundler: 2.5.16
+          bundler-cache: true
+          working-directory: product
+      - uses: pnpm/action-setup@v4
+        with:
+          run_install: false
+          package_json_file: product/package.json
+      - name: Validate the synthetic seed and prepare only the browser test tools
+        run: |
+          ruby -c script/cc_image_preparation/image_ui_seed.rb
+          bundle exec rubocop script/cc_image_preparation/image_ui_seed.rb --format json --out "$RUNNER_TEMP/cc-image-seed-lint.json"
+          pnpm --dir tests/playwright install --frozen-lockfile --ignore-scripts
+          google-chrome --version
+      - name: One protected Linux amd64 construction without a registry push
+        run: node "$JRC_CC_INFRASTRUCTURE_WORKSPACE/script/cc_image_infrastructure/guarded_image_build.mjs" --execute
+      - name: Native libraries assets Rails Sidekiq OCR PDF audio and full application UI
+        run: |
+          set -euo pipefail
+          node --input-type=module -e 'import {sampleResources,resourceReason} from "./script/jrc_vite_build.mjs"; const s=sampleResources(process.cwd()); console.log(JSON.stringify(s)); const reason=resourceReason(s,true); if(reason)throw new Error(reason)'
+          bash "$JRC_CC_INFRASTRUCTURE_WORKSPACE/script/cc_image_infrastructure/image_smoke.sh" | tee "$RUNNER_TEMP/cc-image-smoke.log"
+      - name: Exact image evidence and source preservation
+        run: |
+          python3 -B "$JRC_CC_INFRASTRUCTURE_WORKSPACE/script/cc_image_infrastructure/verify_image_results.py"
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          git diff --exit-code
+          git diff --check
+          test -z "$(git -C "$JRC_CC_INFRASTRUCTURE_WORKSPACE" status --porcelain)"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: control-desk-image-${{ github.sha }}-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/jrc-cc-image-${{ github.run_id }}-1
+            ${{ runner.temp }}/jrc-cc-image-gate-${{ github.run_id }}/*.json
+            ${{ runner.temp }}/cc-image-seed-lint.json
+            ${{ runner.temp }}/cc-image-smoke.log
+            ${{ runner.temp }}/jrc-bo-candidate-${{ github.run_id }}-1-*.log
+          if-no-files-found: error
+          retention-days: 7
