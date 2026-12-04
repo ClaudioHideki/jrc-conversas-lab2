@@ -551,10 +551,10 @@ jobs:
               'spec/services/jrc_contact_center/module_policy_recordings_share_spec.rb': 6,
               'spec/requests/api/v1/accounts/jrc_contact_center/recording_internal_shares_spec.rb': 12,
           }
-          assert report['summary']['example_count'] == len(report['examples']) == sum(expected.values()) == 90
+          assert report['summary']['example_count'] == len(report['examples']) == sum(expected.values()) == 92
           assert all(report['summary'][key] == 0 for key in ['failure_count', 'pending_count', 'errors_outside_of_examples_count'])
           assert Counter(row['file_path'].removeprefix('./') for row in report['examples']) == expected
-          assert len({row['id'] for row in report['examples']}) == 90
+          assert len({row['id'] for row in report['examples']}) == 92
           assert all(row['status'] == 'passed' for row in report['examples'])
           PY_COMPLETION
       - name: Native local recording policy authorization revision privacy and audit

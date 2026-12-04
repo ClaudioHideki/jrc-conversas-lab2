@@ -120,10 +120,10 @@ def validate_completion_gates(text):
         raise ValueError('Native completion file/count inventory changed')
     require_command(native, ['bundle', 'exec', 'rspec', *COMPLETION_NATIVE,
                              '--format', 'progress', '--format', 'json', '--out', '/tmp/call-center-word-completion-rspec.json'])
-    require_tokens(native, ["== len(report['examples']) == sum(expected.values()) == 90",
+    require_tokens(native, ["== len(report['examples']) == sum(expected.values()) == 92",
                             "== 0 for key in ['failure_count', 'pending_count', 'errors_outside_of_examples_count']",
                             "assert Counter(row['file_path'].removeprefix('./') for row in report['examples']) == expected",
-                            "assert len({row['id'] for row in report['examples']}) == 90",
+                            "assert len({row['id'] for row in report['examples']}) == 92",
                             "assert all(row['status'] == 'passed' for row in report['examples'])"])
 
     vue = workflow_step(text, 'word_completion_vue')

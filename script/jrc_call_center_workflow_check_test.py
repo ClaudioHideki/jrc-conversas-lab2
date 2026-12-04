@@ -2,10 +2,12 @@
 import unittest
 import ast
 import hashlib
+import json
 import textwrap
+from unittest.mock import patch
 from types import SimpleNamespace
 from pathlib import Path
-from jrc_call_center_workflow_check import validate_source, validate_owned_ticket_step, validate_completion_gates
+from jrc_call_center_workflow_check import validate_source, validate_owned_ticket_step, validate_completion_gates, COMPLETION_NATIVE
 
 PREFIX = "          python3 -B - <<'PY'\n"
 SUFFIX = "          PY\n"
@@ -93,7 +95,7 @@ class CompletionWorkflowTest(unittest.TestCase):
                         validate_completion_gates(self.workflow().replace(old, replacement))
 
     def test_refuses_weakening_an_exact_count_to_a_lower_bound(self):
-        for guard in ["== len(report['examples']) == sum(expected.values()) == 90",
+        for guard in ["== len(report['examples']) == sum(expected.values()) == 92",
                       "report['numTotalTests'] == report['numPassedTests'] == sum(expected.values()) == 100",
                       "vue['numPassedTests'] == vue['numTotalTests'] == 2757", "len(vue['testResults']) == 210"]:
             with self.subTest(guard=guard), self.assertRaises(ValueError):
@@ -515,6 +517,39 @@ class CompletionWorkflowTest(unittest.TestCase):
         probe = (root / 'tests/playwright/tests/e2e/ui/call-center-native.spec.ts').read_text(encoding='utf-8')
         self.assertIn('expect(containment.scroll_width <= containment.client_width).toBe(true);', probe)
         self.assertIn('label.offsetParent === label.parentElement', probe)
+
+    def test_native_completion_executes_the_exact_92_case_gate_and_rejects_the_old_90_total(self):
+        text = self.workflow()
+        lines = text.splitlines()
+        sources = [textwrap.dedent('\n'.join(lines[row['line']:row['end'] - 1]))
+                   for row in validate_source(text, 'owned-workflow.yml')]
+        source = next(value for value in sources if "Path('/tmp/call-center-word-completion-rspec.json').read_text()" in value)
+        code = compile(source, 'native-completion-report-gate', 'exec')
+        examples = [{'id': f'{path}[{index}]', 'file_path': './' + path, 'status': 'passed'}
+                    for path, count in COMPLETION_NATIVE.items() for index in range(count)]
+        summary = {'example_count': 92, 'failure_count': 0, 'pending_count': 0, 'errors_outside_of_examples_count': 0}
+        report = {'summary': summary, 'examples': examples}
+        with patch.object(Path, 'read_text', return_value=json.dumps(report)):
+            exec(code, {})
+            with self.assertRaises(AssertionError):
+                exec(compile(source.replace('== 92', '== 90'), 'original-stale-90-count', 'exec'), {})
+        invalid = [
+            {'summary': summary, 'examples': examples[:-1]},
+            {'summary': summary, 'examples': examples[:-1] + [examples[0]]},
+            {'summary': summary, 'examples': [{**examples[0], 'file_path': './spec/unreviewed_spec.rb'}, *examples[1:]]},
+            *[{'summary': summary, 'examples': [{**examples[0], 'status': state}, *examples[1:]]}
+              for state in ['failed', 'pending']],
+            *[{'summary': {**summary, key: 1}, 'examples': examples}
+              for key in ['failure_count', 'pending_count', 'errors_outside_of_examples_count']],
+        ]
+        for value in invalid:
+            with self.subTest(summary=value['summary']), patch.object(Path, 'read_text', return_value=json.dumps(value)):
+                with self.assertRaises(AssertionError):
+                    exec(code, {})
+        for guard in ["== len(report['examples']) == sum(expected.values()) == 92",
+                      "assert len({row['id'] for row in report['examples']}) == 92"]:
+            with self.subTest(guard=guard), self.assertRaises(ValueError):
+                validate_completion_gates(text.replace(guard, guard.replace('92', '90')))
 
 
 if __name__ == '__main__':
