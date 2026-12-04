@@ -830,6 +830,7 @@
         "policy_disabled": "Policy disabled",
         "policy_disabled_or_changed": "Policy disabled or changed",
         "recipient_missing": "Recipient missing",
+        "recipient_ambiguous": "More than one contact uses this phone number or email. Check the requester in Edit ticket.",
         "recipient_blocked": "Recipient blocked",
         "conversation_not_linked": "Conversation not linked",
         "conversation_denied": "Conversation denied",

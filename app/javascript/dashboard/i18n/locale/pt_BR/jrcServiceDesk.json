@@ -830,6 +830,7 @@
         "policy_disabled": "Política desativada",
         "policy_disabled_or_changed": "Política desativada ou alterada",
         "recipient_missing": "Destinatário ausente",
+        "recipient_ambiguous": "Mais de um cadastro usa este telefone ou e-mail. Confira o contato do solicitante em Editar chamado.",
         "recipient_blocked": "Destinatário bloqueado",
         "conversation_not_linked": "Conversa não vinculada",
         "conversation_denied": "Acesso à conversa negado",

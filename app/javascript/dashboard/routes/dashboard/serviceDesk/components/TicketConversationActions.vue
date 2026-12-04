@@ -157,7 +157,7 @@ const replyErrorKey = (error, inbox) => {
     case 'reply_recipient_missing':
       return 'JRC_SERVICE_DESK.R2.reasons.recipient_missing';
     case 'reply_recipient_ambiguous':
-      return `${contactField.value.translation}.DUPLICATE`;
+      return 'JRC_SERVICE_DESK.R2.reasons.recipient_ambiguous';
     case 'reply_window_closed':
       return [INBOX_TYPES.WHATSAPP, INBOX_TYPES.TWILIO].includes(
         inbox.channelType

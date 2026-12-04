@@ -50,12 +50,19 @@ class JrcServiceDesk::CockpitProjection
   def conversations
     return [] unless @policy.view_conversations?
 
+    matched_recipients = {}
     @ticket.ticket_conversations.includes(conversation: :inbox).filter_map do |link|
       next unless JrcServiceDesk::TicketConversationPolicy.new(@context.to_h, link).show?
 
       conversation = link.conversation
       channel = JrcServiceDesk::ConversationReplyService.channel(conversation.inbox)
       requester = conversation.contact_id == @ticket.requester_id
+      if !requester && channel
+        matched_id = matched_recipients.fetch(channel) do
+          matched_recipients[channel] = JrcServiceDesk::RequesterContactDetails.matching_reply_contact(@ticket.requester, channel, context: @context)&.id
+        end
+        requester = matched_id == conversation.contact_id
+      end
       { id: link.conversation_id.to_s, display_id: conversation.display_id.to_s,
         channel: channel, customer_recipient: requester, inbox_id: requester && channel ? conversation.inbox_id.to_s : nil,
         can_reply: requester && channel == 'whatsapp' && conversation.can_reply? }

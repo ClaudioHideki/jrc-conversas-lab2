@@ -113,6 +113,26 @@ RSpec.describe 'Service Desk replies from the ticket', type: :request do
     expect(conversation.messages.outgoing).to be_empty
   end
 
+  it 'uses the email of the existing contact when both requester addresses match' do
+    email = sd_contact.email
+    phone = sd_contact.phone_number
+    sd_contact.update!(email: nil, phone_number: nil)
+    sd_contact.contact_points.create!(account: sd_account, kind: 'email', value: email)
+    sd_contact.contact_points.create!(account: sd_account, kind: 'phone', value: phone)
+    existing = create(:contact, account: sd_account, name: sd_contact.name, email: email, phone_number: phone)
+    create(:inbox_member, inbox: email_inbox, user: sd_user)
+
+    send_reply(email_inbox)
+
+    expect(response).to have_http_status(:ok)
+    conversation = ticket.ticket_conversations.sole.conversation
+    expect(conversation).to have_attributes(contact: existing, inbox: email_inbox)
+    expect(conversation.contact_inbox.source_id).to eq(email)
+    expect(conversation.messages.outgoing.sole.sender).to eq(sd_user)
+    expect(ticket.reload.requester).to eq(sd_contact)
+    expect(sd_contact.reload.email).to be_nil
+  end
+
   it 'opens and links an existing WhatsApp conversation without sending anything or requiring an open reply window' do
     create(:inbox_member, inbox: whatsapp_inbox, user: sd_user)
     existing = create(:conversation, inbox: whatsapp_inbox, account: sd_account, contact: sd_contact)
@@ -360,13 +380,41 @@ RSpec.describe 'Service Desk replies from the ticket', type: :request do
       phone = '+5511999991001'
       sd_contact.update!(phone_number: nil)
       sd_contact.contact_points.create!(account: sd_account, kind: 'mobile', value: phone)
-      create(:contact, account: sd_account, phone_number: phone)
+      create(:contact, account: sd_account, name: sd_contact.name, email: 'different@example.test', phone_number: phone)
 
       expect { send_reply(broker_inbox) }.not_to change(JrcBrokerWebhookObligation, :count)
       expect(response).to have_http_status(:unprocessable_entity)
       expect(response.parsed_body).to eq('code' => 'reply_recipient_ambiguous')
       expect(sd_contact.reload.phone_number).to be_nil
       expect(ticket.ticket_conversations).to be_empty
+    end
+
+    it 'opens the matching WhatsApp contact, then sends through the linked conversation' do
+      email = sd_contact.email
+      phone = sd_contact.phone_number
+      sd_contact.update!(email: nil, phone_number: nil)
+      sd_contact.contact_points.create!(account: sd_account, kind: 'email', value: email)
+      sd_contact.contact_points.create!(account: sd_account, kind: 'whatsapp', value: phone)
+      existing = create(:contact, account: sd_account, name: sd_contact.name, email: email, phone_number: phone)
+      conversation = create(:conversation, account: sd_account, inbox: broker_inbox, contact: existing)
+
+      expect do
+        send_reply(broker_inbox, service_desk_open: true, message: nil)
+      end.not_to change(JrcBrokerWebhookObligation, :count)
+      expect(response).to have_http_status(:ok)
+      expect(ticket.ticket_conversations.sole.conversation).to eq(conversation)
+      get "#{detail_path}/cockpit", headers: headers
+      expect(response.parsed_body.dig('cockpit', 'conversations')).to include(
+        a_hash_including('id' => conversation.id.to_s, 'customer_recipient' => true, 'inbox_id' => broker_inbox.id.to_s)
+      )
+
+      send_reply(broker_inbox, service_desk_conversation_id: conversation.id)
+      expect(response).to have_http_status(:ok)
+      message = conversation.messages.outgoing.sole
+      obligation = JrcBrokerWebhookObligation.find_by!(message_id: message.id)
+      expect(obligation.payload.dig('conversation', 'meta', 'sender')).to include('phone_number' => phone, 'id' => existing.id)
+      expect(ticket.reload.requester).to eq(sd_contact)
+      expect(sd_contact.reload.phone_number).to be_nil
     end
 
     it 'reports a configured reply window without creating a conversation or a delivery' do

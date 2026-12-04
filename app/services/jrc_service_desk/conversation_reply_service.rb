@@ -16,10 +16,10 @@ class JrcServiceDesk::ConversationReplyService < JrcServiceDesk::BaseService
       channel = self.class.channel(inbox)
       raise JrcServiceDesk::ConversationReplyError, 'reply_channel_unavailable' unless channel
 
-      prepare_address!(contact, channel)
+      recipient = prepare_recipient!(contact, channel)
       message = reply_message(params)
-      conversation = linked_conversation(ticket, inbox, params[:service_desk_conversation_id]) ||
-                     link_new_conversation(ticket, contact, inbox, channel, params)
+      conversation = linked_conversation(ticket, inbox, recipient, params[:service_desk_conversation_id]) ||
+                     link_new_conversation(ticket, recipient, inbox, channel, params)
       authorize!(conversation, :show?)
       # The native inbox webhook needs the public number assigned by PostgreSQL.
       conversation.reload if conversation.display_id.nil?
@@ -77,19 +77,24 @@ class JrcServiceDesk::ConversationReplyService < JrcServiceDesk::BaseService
     raise Pundit::NotAuthorizedError
   end
 
-  def prepare_address!(contact, channel)
+  def prepare_recipient!(contact, channel)
     field = JrcServiceDesk::RequesterContactDetails.address_field(channel)
     contact.with_lock do
-      address = JrcServiceDesk::RequesterContactDetails.call(contact).fetch(field)
+      details = JrcServiceDesk::RequesterContactDetails.call(contact)
+      address = details.fetch(field)
       raise JrcServiceDesk::ConversationReplyError, 'reply_recipient_missing' if address.blank?
       if JrcServiceDesk::RequesterContactDetails.shared_address?(contact, channel, address)
+        existing = JrcServiceDesk::RequesterContactDetails.matching_reply_contact(contact, channel, context: context, details: details, lock: true)
+        next existing if existing
+
         raise JrcServiceDesk::ConversationReplyError, 'reply_recipient_ambiguous'
       end
-      next if contact[field].present?
+      next contact if contact[field].present?
 
       # Native channels read the contact again when the queued reply is sent.
       authorize!(contact, :update?)
       contact.update!(field => address)
+      contact
     end
   end
 
@@ -107,9 +112,9 @@ class JrcServiceDesk::ConversationReplyService < JrcServiceDesk::BaseService
     end
   end
 
-  def linked_conversation(ticket, inbox, explicit_id)
+  def linked_conversation(ticket, inbox, recipient, explicit_id)
     links = ticket.ticket_conversations.joins(:conversation).includes(:conversation)
-                  .where(conversations: { account_id: ticket.account_id, contact_id: ticket.requester_id, inbox_id: inbox.id })
+                  .where(conversations: { account_id: ticket.account_id, contact_id: recipient.id, inbox_id: inbox.id })
     if explicit_id.present?
       requested = links.find_by!(conversation_id: identifier!(explicit_id))
       authorize!(requested, :show?)
