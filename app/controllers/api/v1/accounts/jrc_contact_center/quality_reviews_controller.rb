@@ -8,13 +8,7 @@ class Api::V1::Accounts::JrcContactCenter::QualityReviewsController < Api::V1::A
   rescue_from Pabx::Error, with: :source_unavailable
 
   def show
-    reader.call(params[:recording_id]) do |record, call, snapshot|
-      latest = revisions(record).order(revision: :desc).first
-      render json: base_payload.merge(recording_id: record.id.to_s, source_sha256: snapshot.sha256, timezone: Time.zone.tzinfo.name,
-                                      original: JrcContactCenter::QualityReviewPresentation.original(snapshot),
-                                      revision: all_revisions(record).maximum(:revision) || 0,
-                                      latest_review: present(latest), can_review: call.current_unit_id.present? && current_review_authority?)
-    end
+    reader.call(params[:recording_id]) { |record, call, snapshot| render_original_analysis(record, call, snapshot) }
   rescue JrcContactCenter::OperationError => e
     raise unless e.message == 'quality_analysis_not_available'
 
@@ -57,6 +51,14 @@ class Api::V1::Accounts::JrcContactCenter::QualityReviewsController < Api::V1::A
   end
 
   private
+
+  def render_original_analysis(record, call, snapshot)
+    latest = revisions(record).order(revision: :desc).first
+    render json: base_payload.merge(recording_id: record.id.to_s, source_sha256: snapshot.sha256, timezone: Time.zone.tzinfo.name,
+                                    original: JrcContactCenter::QualityReviewPresentation.original(snapshot),
+                                    revision: all_revisions(record).maximum(:revision) || 0,
+                                    latest_review: present(latest), can_review: call.current_unit_id.present? && current_review_authority?)
+  end
 
   def transcript_text(snapshot)
     text = snapshot.data['texto_transcrito']

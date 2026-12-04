@@ -14,7 +14,7 @@ RSpec.describe JrcVoiceQuality::CallProcessingReader do
   %w[processando concluido erro].each do |state|
     it "reads only the exact authorized native #{state} state without changing the source" do
       request = stub_request(:get, url).with(query: query)
-                                    .to_return(body: [{ account_id: 11, call_id: 'same-call', status: state }].to_json)
+                                       .to_return(body: [{ account_id: 11, call_id: 'same-call', status: state }].to_json)
       expect(reader.call(account_id: 11, call_id: 'same-call')).to eq(state)
       expect(request).to have_been_requested.once
     end

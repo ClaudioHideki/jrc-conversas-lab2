@@ -4,7 +4,9 @@
 # current recording/call and connection are checked again before rendering.
 class JrcContactCenter::RecordingProcessingState
   def initialize(account:, member:, actor_id:)
-    @account, @member, @actor_id = account, member, actor_id
+    @account = account
+    @member = member
+    @actor_id = actor_id
     @source = JrcContactCenter::QualityReviewSource.new(account: account, member: member, action: :recordings_listen)
   end
 
