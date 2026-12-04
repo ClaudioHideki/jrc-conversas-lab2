@@ -4862,5 +4862,14 @@
     "literal_statuses_unchanged": true,
     "global_reference": "D1-P0018-C01",
     "no_new_requirement_or_automatic_acceptance": true
+  },
+  "latest_independent_all_modes_native_acceptance": {
+    "source_sha": "2e122d592680343c9ee55a471f2414158e8d900a",
+    "run": 47347646161,
+    "report": "docs/jrc_contact_center/native_all_modes_acceptance_2e122d59_20261204.json",
+    "Chrome": 308,
+    "figure_capture_references": 92,
+    "whole_Parte1_accepted": false,
+    "later_source_and_hydrated_picker_capture_pending_next_CI": true
   }
 }

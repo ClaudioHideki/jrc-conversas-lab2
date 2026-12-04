@@ -154,6 +154,13 @@ export async function verifyNativeRecordingPeopleFilters(
     await expect(selector).toHaveValue(source.last_attendant_id);
     await expect(operator.locator('[data-recording-row]')).toHaveCount(1);
     await expect(rowNames).toHaveText([nativeRowAttendant.name]);
+    await expect(
+      selector.locator(`option[value="${source.last_attendant_id}"]`)
+    ).toHaveText(nativeRowAttendant.name);
+    await expect(selector).toBeEnabled();
+    await expect(
+      operator.locator('[data-recording-attendant-filter] [role="status"]')
+    ).toHaveCount(0);
     await capture(operator, 'last-attendant-reloaded');
     const quality = waitFor(operator, 'recordings/quality_report', {
       attendant_id: source.last_attendant_id,
