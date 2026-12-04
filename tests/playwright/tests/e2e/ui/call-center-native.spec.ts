@@ -1870,6 +1870,11 @@ test('native team popup and member editor persist without granting queue partici
   await expect(dialog.getByRole('status')).toHaveText(
     'Participantes da equipe salvos.'
   );
+  await expect(
+    page.locator(
+      '[data-resource-row] [data-summary-field="native_member_count"]'
+    )
+  ).toHaveText('1');
   await page.screenshot({
     path: `.codex/call-center-native-e2e/${info.project.name}-team.png`,
     fullPage: true,

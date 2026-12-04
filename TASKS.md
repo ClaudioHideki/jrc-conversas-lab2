@@ -3,6 +3,8 @@
 
 ## Em progresso (WIP)
 
+- [ ] **CC-TEAM-SAVE-FEEDBACK-20261204:** A CI `47401225865` confirmou dois status simultâneos durante a recarga nativa dos participantes. A confirmação de salvamento passa a aparecer somente ao terminar o processamento. O caso Vue existente agora mantém a consulta pendente para conferir exclusividade dos status; o Chrome conserva a asserção estrita e acrescenta a contagem antes da recarga da página. Sem alterações de permissões, APIs ou contadores: próxima CI exige 2.776 Vue e 308 Chrome. [Causa e evidências](docs/jrc_contact_center/team_roster_summary_reload_candidate_20261204.json).
+
 - [ ] **CC-REPORTS-DECIMAL-20261204:** Corrigida a apresentação do TMA decimal serializado como string pelo Rails, causa confirmada na CI `47385184571`. Preservados ausência de medição, zero real e contrato JSON dos demais módulos. Vue cobre números e strings; Chrome exige o contrato HTTP real e o valor renderizado. Nova CI deve manter 308 Chrome e ampliar Vue para 2.776/211 arquivos; [histórico e candidata](docs/jrc_contact_center/native_reports_observations_candidate_20261204.json).
 
 - [ ] **CC-TEAM-ROSTER-SUMMARY-20261204:** Corrigida a recarga da contagem nativa depois de salvar participantes, preservando validações, revisão de retirada e contexto da lista. Regressão Vue e asserção Chrome reforçam a consulta antes de recarregar a página, sem alterar os 308 cenários ou as permissões. Aguarda CI no próximo checkpoint; [candidata](docs/jrc_contact_center/team_roster_summary_reload_candidate_20261204.json).

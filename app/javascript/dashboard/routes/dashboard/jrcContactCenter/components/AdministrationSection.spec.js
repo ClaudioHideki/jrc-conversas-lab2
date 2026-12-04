@@ -1009,7 +1009,26 @@ describe('administrative workflow', () => {
     expect(wrapper.get('[role="alert"]').text()).toBe(
       'JRC_CONTACT_CENTER.ADMIN.TEAM_MEMBERS_UNSAVED'
     );
-    API.administrativeList.mockResolvedValueOnce({
+    let finishList;
+    API.administrativeList.mockImplementationOnce(
+      () =>
+        new Promise(resolve => {
+          finishList = resolve;
+        })
+    );
+    await wrapper.get('[data-team-tab="members"]').trigger('click');
+    await wrapper.get('[data-save-team-members]').trigger('click');
+    await flushPromises();
+    expect(TeamsAPI.updateAgents).toHaveBeenCalledWith({
+      teamId: 4,
+      agentsList: [8],
+    });
+    expect(wrapper.findAll('[data-dialog] [role="status"]')).toHaveLength(1);
+    expect(wrapper.get('[data-dialog] [role="status"]').text()).toBe(
+      'JRC_CONTACT_CENTER.COMMON.LOADING'
+    );
+    expect(wrapper.get('[data-dialog] fieldset').element.disabled).toBe(true);
+    finishList({
       data: {
         items: [
           {
@@ -1023,13 +1042,12 @@ describe('administrative workflow', () => {
         can_manage: true,
       },
     });
-    await wrapper.get('[data-team-tab="members"]').trigger('click');
-    await wrapper.get('[data-save-team-members]').trigger('click');
     await flushPromises();
-    expect(TeamsAPI.updateAgents).toHaveBeenCalledWith({
-      teamId: 4,
-      agentsList: [8],
-    });
+    expect(wrapper.findAll('[data-dialog] [role="status"]')).toHaveLength(1);
+    expect(wrapper.get('[data-dialog] [role="status"]').text()).toBe(
+      'JRC_CONTACT_CENTER.ADMIN.TEAM_MEMBERS_SAVED'
+    );
+    expect(wrapper.get('[data-dialog] fieldset').element.disabled).toBe(false);
     expect(TeamsAPI.update).not.toHaveBeenCalled();
     expect(API.saveQueueMembership).not.toHaveBeenCalled();
     expect(wrapper.find('[data-dialog]').exists()).toBe(true);

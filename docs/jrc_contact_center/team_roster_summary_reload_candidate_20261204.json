@@ -17,9 +17,53 @@
     "Vue": "Extend the existing independent roster-write case with initial and refreshed backend counts, exact scoped read parameters, unchanged dialog and no queue/team-field mutations.",
     "Chrome": "Extend the existing manager-reviewed last-agent withdrawal case to require the native directory count to change to zero before page reload, in all four existing modes.",
     "expected_Chrome_cases": 308,
-    "expected_broad_Vue_cases": 2774,
+    "expected_broad_Vue_cases": 2776,
     "expected_broad_Vue_files": 211,
     "native_test_result": "pending"
   },
-  "preservation": ["No API, permission, migration, roster validation, withdrawal confirmation or external command changed.", "The current CI continues; no concurrent CI or image build is started."]
+  "save_feedback_followup": {
+    "failed_source": "730a4f6b56c7e0d9a51597da5a87afaf4e0a2776",
+    "run": 47401225865,
+    "native_job": 145279860107,
+    "artifact": 15883154791,
+    "artifact_sha256": "6b1f78a2b82b72e16b96b4289fb131489593af70048866f3d38af5becf4d30a7",
+    "audit_sha256": "3efcfce2279e2ccc3f145763a00bf0a858c1b94a9f27981daad7aafe4dcb0c81",
+    "sanitized_log_sha256": "20aca89f5364558fc78b41a2fc43372dd7b4a1999587a8f74445902b1956755d",
+    "screenshot_sha256": "92dfe0038a67cae73278db89c2ca4b6670bd9795b5c02fba75270844f9be6bb8",
+    "verified_prior_results": {
+      "native_reports": 74,
+      "Vue_reports": 15,
+      "main_RSpec": 3846,
+      "main_Vue": 2776,
+      "main_Vue_files": 211,
+      "Chrome_passed": 18,
+      "Chrome_failed": 1,
+      "Chrome_not_run": 289,
+      "Chrome_outside_error": "Playwright stopped the matrix after its unchanged maximum of one failure.",
+      "overlapping_reports_must_not_be_added": true,
+      "whole_CI_approved": false
+    },
+    "cause": "The real team popup displayed both Loading and Members saved while awaiting the newly required native directory refresh. The unchanged strict success-status assertion correctly detected two accessible status elements.",
+    "minimal_correction": "Keep the actual save/refresh and all authority guards; render the existing success status only when savingMembers is false. The native disabled fieldset remains unchanged.",
+    "stronger_existing_Vue_case": "Keep the directory response unresolved; require exactly one Loading status and a disabled fieldset. Resolve the actual-shaped response; require exactly one Saved status, an enabled fieldset and refreshed native count1. Retain exact scoped GET and no queue/team-field writes.",
+    "stronger_existing_Chrome_case": "Preserve the original strict success-status assertion and additionally require native directory count1 before editing another tab or reloading the page. All308 cases remain required.",
+    "light_checks": {
+      "ESLint_errors": 0,
+      "existing_component_warnings": 32,
+      "new_or_changed_warning_signatures": 0,
+      "Vue_script_and_template_compiled": true,
+      "Chrome_TypeScript_syntax": true,
+      "Chrome_inventory_tool_tests": 23,
+      "new_Vitest_or_Chrome_execution_on_Windows": false
+    },
+    "desktop_light_native_TMA_progress": {
+      "receipt_sha256": "b0d3535690e9a20d49db6e345441539066d047e06644b49a945c07f91f4eb7db",
+      "native_decimal_string_rendered_as_duration": true,
+      "other_three_modes_not_executed": true
+    },
+    "separate_infrastructure_checkpoint_preserved": "c25d7c3ced64e295055ab24c84864724681dd7e9",
+    "image_build_started": false,
+    "new_native_and_full_Chrome_acceptance": "pending final corrected product SHA; do not build the failed730a4f6b"
+  },
+  "preservation": ["No API, permission, migration, roster validation, withdrawal confirmation or external command changed.", "No concurrent CI or image build is started; the failed run and the separate infrastructure checkpoint remain preserved."]
 }

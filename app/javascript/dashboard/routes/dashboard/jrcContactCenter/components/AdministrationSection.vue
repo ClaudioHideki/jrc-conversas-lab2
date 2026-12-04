@@ -1557,7 +1557,11 @@ onBeforeUnmount(() => {
           <p v-if="savingMembers" role="status" class="text-sm text-n-slate-11">
             {{ t('JRC_CONTACT_CENTER.COMMON.LOADING') }}
           </p>
-          <p v-if="membersSaved" role="status" class="text-sm text-n-teal-11">
+          <p
+            v-if="membersSaved && !savingMembers"
+            role="status"
+            class="text-sm text-n-teal-11"
+          >
             {{ label('TEAM_MEMBERS_SAVED') }}
           </p>
         </fieldset>
