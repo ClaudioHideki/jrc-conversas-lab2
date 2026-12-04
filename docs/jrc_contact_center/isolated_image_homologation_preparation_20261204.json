@@ -1,7 +1,7 @@
 {
   "recorded_at": "2026-12-04T15:58:52.793631+00:00",
   "source_parent_sha": "e67085abc1c06a51b6758549e24a655b6a36df00",
-  "status": "prepared_pending_Linux_native_gate_no_image_started",
+  "status": "Linux_syntax_and_guard_tools_passed_one_Ruby_style_correction_pending_native_revalidation",
   "scope": "Optional, exact-source, disposable Control Desk candidate construction and real image smoke; no publication/deploy.",
   "workflow": ".github/workflows/call-center-administration.yml",
   "native_workflow_preservation": {
@@ -83,7 +83,7 @@
     "script/cc_image_preparation/guarded_image_build.test.mjs": "3edc40eabb73b3e463dc34aec11d65eaa02016fdaebda6e46028eeafd7bd5a98",
     "script/cc_image_preparation/image_smoke.sh": "f4e5733463d26b2836cce5429e63f080ca3ad4c1d4d76a84b80ecf4f7c3d4670",
     "script/cc_image_preparation/image_ui_probe.mjs": "bf71131e9cd049ddd350562e4e57fa613d5c350fca88f5d571aae856c129a0ff",
-    "script/cc_image_preparation/image_ui_seed.rb": "78b77bf33643e45d39976819fed6332e12c3242b0bda1c53a08ad4e449024ac5",
+    "script/cc_image_preparation/image_ui_seed.rb": "a9ab8e3371064ac8dbb1bc2caa95e6f98ce934287e02f8bedfb27d69e6130b16",
     "script/cc_image_preparation/verify_image_results.py": "5cbb936f46a070e231a974d0665f15a9ad22eb96201137722e756b6e62365a80",
     "script/cc_image_preparation/verify_image_results_test.py": "76431be4a7a024aa9b3d0f19beadee10ae0a3727ca6c21cf3e7413a536a02535",
     "script/cc_image_preparation/verify_native_evidence.py": "edee5ccbd1d1d963dd516cb43c303f54581fc8f67d49f93f34329f69d0fc5838",
@@ -95,5 +95,29 @@
     "external_PABX_Nico_Supabase_RLS": false,
     "real_customers_or_production": false,
     "554_formal_statuses_changed": false
+  },
+  "Linux_preparation_followup": {
+    "source_sha": "82791abd892c5fddd7f2590bcb565162faa5c4ab",
+    "run": 47378356480,
+    "job": 145199407204,
+    "artifact_id": 15863361854,
+    "artifact_sha256": "bb9f405a7f6286e8519f2d12924509ad1bd785cab0da9137e1b17742ef2ccc61",
+    "native_evidence_tool_tests_passed": 15,
+    "image_result_tool_tests_passed": 5,
+    "Node_guard_tests_passed": 4,
+    "Bash_syntax_passed": true,
+    "Ruby_syntax_passed": true,
+    "Ruby_lint_offenses": 1,
+    "cop": "Style/IfUnlessModifier",
+    "correction": "Only collapse the single-body operator condition into the required modifier form; explicit synthetic grants remain restricted to that operator.",
+    "new_Ruby_max_line_length": 145,
+    "product_Rails_Vue_Chrome_not_executed": true,
+    "image_candidate_job_skipped_without_runner": true,
+    "raw_API_skipped_steps": [],
+    "connector_normalized_steps_null_not_used_for_gate": true,
+    "Docker_build_started": false,
+    "correction_requires_new_native_CI": true,
+    "raw_log_sha256": "cd8847e5da20bb838bddb109fcfac8d09964b477d9278ad73ed2981b5b7b0111",
+    "sanitized_log_sha256": "77857fb425e73fbb0b31d7faf98d1b4fc3f9a8b6d063593930a5964e2146e3a3"
   }
 }

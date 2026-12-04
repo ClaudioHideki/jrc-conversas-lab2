@@ -32,9 +32,7 @@ session = ApplicationRecord.transaction do
       user.save!
       member = AccountUser.create!(account: account, user: user, role: :agent, custom_role: kind == 'operator' ? role : nil)
       JrcContactCenter::AccessGrant.create!(account: account, account_user: member, eligible: kind == 'operator')
-      if kind == 'operator'
-        JrcCrm::UserBusinessUnit.create!(account: account, user: user, scope: 'GROUP', active: true, structure_managed: true)
-      end
+      JrcCrm::UserBusinessUnit.create!(account: account, user: user, scope: 'GROUP', active: true, structure_managed: true) if kind == 'operator'
       { user_id: user.id, email: user.email, password: password }
     end
   end
