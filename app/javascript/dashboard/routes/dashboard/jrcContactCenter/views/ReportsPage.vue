@@ -67,17 +67,22 @@ const reportScreen = computed(() => {
       : '—',
     '—',
   ];
+  const details = [
+    observedDetail.value,
+    observedDetail.value,
+    t('JRC_CONTACT_CENTER.REPORTS.TMA_SOURCE'),
+    t('JRC_CONTACT_CENTER.REPORTS.NPS_PENDING'),
+  ];
+  let status = { label: observedDetail.value, tone: 'blue' };
+  if (loading.value) {
+    status = { label: t('JRC_CONTACT_CENTER.COMMON.LOADING'), tone: 'blue' };
+  } else if (failed.value) {
+    status = { label: t('JRC_CONTACT_CENTER.COMMON.ERROR'), tone: 'ruby' };
+  }
   return {
     ...source,
     description: t('JRC_CONTACT_CENTER.REPORTS.DESCRIPTION'),
-    status: {
-      label: loading.value
-        ? t('JRC_CONTACT_CENTER.COMMON.LOADING')
-        : failed.value
-          ? t('JRC_CONTACT_CENTER.COMMON.ERROR')
-          : observedDetail.value,
-      tone: failed.value ? 'ruby' : 'blue',
-    },
+    status,
     primary: null,
     secondary: null,
     actions: [],
@@ -87,12 +92,7 @@ const reportScreen = computed(() => {
         index === 1 ? t('JRC_CONTACT_CENTER.VISUAL.ABANDONADAS') : item.label,
       value: values[index],
       trend: '',
-      detail:
-        index === 3
-          ? t('JRC_CONTACT_CENTER.REPORTS.NPS_PENDING')
-          : index === 2
-            ? t('JRC_CONTACT_CENTER.REPORTS.TMA_SOURCE')
-            : observedDetail.value,
+      detail: details[index],
     })),
   };
 });

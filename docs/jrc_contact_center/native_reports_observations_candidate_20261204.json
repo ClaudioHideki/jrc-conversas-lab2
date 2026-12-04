@@ -58,5 +58,22 @@
   "pending": [
     "Run native gates and all308 Chrome on final checkpoint; inspect four Reports captures and receipts.",
     "Additional Reports filters and export require an actual authorized backend implementation, not inert controls."
-  ]
+  ],
+  "frontend_lint_followup": {
+    "source_parent_sha": "81fbab468e8b6657fe9a81c746e77b6d6677f585",
+    "cause": "Two nested conditional expressions conflict with the existing Airbnb no-nested-ternary rule.",
+    "correction": "Explicit loading/error status branches and a metric-details array; no API, permission, date, data or counter change.",
+    "light_check": {
+      "tool": "ESLint existing installed dependencies with the complete current source .eslintrc.js; only equivalent dependency resolution paths supplied in memory. No repository configuration changed, no rules disabled, fix=false.",
+      "files": [
+        "ReportsPage.vue",
+        "ReportsPage.spec.js"
+      ],
+      "errors": 0,
+      "warnings": 0,
+      "max_old_space_MiB": 256,
+      "seconds": 5,
+      "not_native_CI_acceptance": true
+    }
+  }
 }
