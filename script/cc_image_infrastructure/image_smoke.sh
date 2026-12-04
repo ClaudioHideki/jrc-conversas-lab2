@@ -40,11 +40,11 @@ Tempfile.create(['jrc-image-fonts-', '.pdf']) do |file|
   Prawn::Document.generate(file.path) do |document|
     document.font_families.update('Candidate' => { normal: fonts[0], bold: fonts[1] })
     document.font('Candidate')
-    document.text 'JRC â€” relatÃ³rio sintÃ©tico: aÃ§Ã£o, SÃ£o Paulo'
-    document.text 'APROVAÃ‡ÃƒO â€” R$ 1.234,56', style: :bold
+    document.text 'JRC — relatório sintético: ação, São Paulo'
+    document.text 'APROVAÇÃO — R$ 1.234,56', style: :bold
   end
   text, _error, status = Open3.capture3('pdftotext', file.path, '-')
-  raise 'Unicode PDF text not preserved' unless status.success? && text.include?('aÃ§Ã£o, SÃ£o Paulo') && text.include?('APROVAÃ‡ÃƒO')
+  raise 'Unicode PDF text not preserved' unless status.success? && text.include?('ação, São Paulo') && text.include?('APROVAÇÃO')
   embedded, _error, status = Open3.capture3('pdffonts', file.path)
   raise 'Regular and bold DejaVu are not embedded' unless status.success? && embedded.include?('DejaVuSans') && embedded.include?('DejaVuSans-Bold')
 end

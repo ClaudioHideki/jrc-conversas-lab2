@@ -221,7 +221,7 @@ try {
           const name = `SYNTHETIC full image ${mode}`;
           const code = `IMAGE_${mode.replaceAll('-', '_')}`;
           await dialog.getByLabel('Nome', { exact: true }).fill(name);
-          await dialog.getByLabel('CÃƒÂ³digo', { exact: true }).fill(code);
+          await dialog.getByLabel('Código', { exact: true }).fill(code);
           const unitPath = `/api/v1/accounts/${session.account_id}/jrc_contact_center/units`;
           const createdResponse = page.waitForResponse(
             response =>
