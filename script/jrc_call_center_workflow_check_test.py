@@ -502,6 +502,9 @@ class CompletionWorkflowTest(unittest.TestCase):
     def test_requires_actual_last_attendant_row_identity_after_native_reload_and_quality_navigation(self):
         for token in ["attendant = flow['native_row_attendant']",
                       "attendant['id'] == flow['last_attendant_id'] and attendant['name'] and attendant['initial_rows'] == 20",
+                      "attendant['quality_page'] == 1 and attendant['quality_rows'] == 20",
+                      "len(attendant['quality_row_ids']) == len(set(attendant['quality_row_ids'])) == 20",
+                      "set(attendant['quality_row_ids']) < set(flow['native_filtered_ids'])",
                       "attendant['actual_UI_matches_lookup_after_reload_and_quality'] is True"]:
             with self.subTest(token=token), self.assertRaises(ValueError):
                 validate_completion_gates(self.workflow().replace(token, 'True'))

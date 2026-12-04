@@ -1,0 +1,70 @@
+{
+  "date": "2026-12-03",
+  "scope": "Existing recordings people-filter Chrome QA; no product behavior or authority change",
+  "parent": "662e66e424499c7311fc863fe29ed2d3bb365cc3",
+  "failed_source": "ea79ffbd6b8cf132a7a13b2e74c64432581daad2",
+  "CI": {
+    "run": 47239115660,
+    "job": 144725727372,
+    "conclusion": "failure",
+    "artifact": 15797335552,
+    "artifact_bytes": 42023735,
+    "artifact_sha256": "f104ecf022f0235a2350c1b0ac65e640d173c61febb76d76d08f514d0ac1d7a4",
+    "independent_native_report_sha256": "1069174d68595c4fd95972249f515ebb1090abc6d30dee28042ee3729360f252",
+    "positive_RSpec_reports": 74,
+    "positive_Vue_reports": 15,
+    "broad_RSpec_examples": 3826,
+    "broad_Vue_examples": 2757,
+    "broad_Vue_files": 210,
+    "overlapping_suites_not_added": true,
+    "Chrome": {
+      "passed": 70,
+      "failed": 1,
+      "not_run": 237,
+      "outside_errors": [
+        "Testing stopped early after 1 maximum allowed failures."
+      ]
+    },
+    "bootstrap_real_Chrome_passed": true,
+    "native_CSS_build_passed": true
+  },
+  "cause": {
+    "file": "tests/playwright/tests/e2e/ui/call-center-recording-people-filters-native.mjs",
+    "line_at_failed_source": 169,
+    "incorrect_assumption": "Switching to quality retained the one-row second page. The existing changeMode intentionally uses persist(filters,1), and the native response/UI correctly reset to20 rows on page1.",
+    "actual_UI_screenshot_sha256": "b08a39deec522b94c087d3b34b0ac971e0ef77f08797a1bef0aac19cc702208f",
+    "actual_screenshot_visually_read": true
+  },
+  "correction": {
+    "product_code_changed": false,
+    "first_page_exact_native_count": 20,
+    "second_page_exact_native_count_preserved": 1,
+    "quality_mode_requires_page": 1,
+    "quality_mode_requires_total": 21,
+    "all_native_attendant_names_checked": true,
+    "all_UI_row_IDs_equal_same_response_in_order": true,
+    "final_gate_requires_20_unique_IDs_within_exact_native_21_record_CSV_cohort": true,
+    "Vue_existing_case_extended": "Starts on page2, keeps customer/agent/team criteria and requires page1 and removed page query after mode change",
+    "existing_308_logical_Chrome_cases_preserved": true,
+    "no_first_nth_or_count_relaxation": true
+  },
+  "light_checks": {
+    "workflow_checker": 61,
+    "Chrome_inventory": 23,
+    "inline_Python_AST": 85,
+    "pinned_Prettier_LF": true,
+    "Node_syntax": true,
+    "Git_diff_check": true
+  },
+  "prepared_not_executed_on_this_source": {
+    "native_Rails_Vue_and_Chrome": true,
+    "308_Chrome_required": true,
+    "whole_figure_or_Part1_accepted": false
+  },
+  "preservation": {
+    "same_exclusive_branch": true,
+    "protected_66_not_modified": true,
+    "formal_554_ids_and_statuses_unchanged": true,
+    "no_main_merge_production_Docker_publication_or_telephony": true
+  }
+}

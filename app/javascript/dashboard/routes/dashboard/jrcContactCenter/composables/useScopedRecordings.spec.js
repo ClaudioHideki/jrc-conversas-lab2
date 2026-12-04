@@ -1132,15 +1132,32 @@ describe('explicit native customer recording criteria', () => {
         },
       },
     });
-    const { state, routeQuery } = fixture({ recordings_contact_id: '33' });
+    const { state, routeQuery } = fixture({
+      recordings_contact_id: '33',
+      recordings_attendant_id: '17',
+      recordings_team_id: '23',
+      recordings_page: '2',
+    });
     await flushPromises();
+    expect(API.recordings).toHaveBeenLastCalledWith(
+      '1',
+      expect.objectContaining({ page: 2 })
+    );
     await state.changeMode(true);
     await flushPromises();
     expect(state.error.value).toBe('');
     expect(API.recordingQualityReport).toHaveBeenLastCalledWith(
       '1',
-      expect.objectContaining({ contact_id: '33', sentiment: '', page: 1 })
+      expect.objectContaining({
+        contact_id: '33',
+        attendant_id: '17',
+        team_id: '23',
+        sentiment: '',
+        page: 1,
+      })
     );
+    expect(state.page.value).toBe(1);
+    expect(routeQuery.value.recordings_page).toBeUndefined();
     await state.filterSentiment('without_analysis');
     await flushPromises();
     expect(routeQuery.value.recordings_contact_id).toBe('33');

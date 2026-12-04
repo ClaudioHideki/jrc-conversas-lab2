@@ -163,10 +163,21 @@ export async function verifyNativeRecordingPeopleFilters(
     expect(qualityResponse.status()).toBe(200);
     const metrics = await qualityResponse.json();
     expect(metrics.quality_summary.universe).toBe(21);
+    expect(metrics.meta).toMatchObject({ page: 1, total: 21 });
+    expect(metrics.items).toHaveLength(20);
     metrics.items.forEach(row =>
       expect(row.attendant).toEqual(nativeRowAttendant)
     );
-    await expect(rowNames).toHaveText([nativeRowAttendant.name]);
+    await expect(rowNames).toHaveCount(metrics.items.length);
+    await expect(rowNames).toHaveText(
+      metrics.items.map(row => row.attendant.name)
+    );
+    const qualityRowIds = await operator
+      .locator('[data-recording-row]')
+      .evaluateAll(rows =>
+        rows.map(row => row.getAttribute('data-recording-row'))
+      );
+    expect(qualityRowIds).toEqual(metrics.items.map(row => String(row.id)));
     expect(
       new URL(operator.url()).searchParams.get('recordings_attendant_id')
     ).toBe(source.last_attendant_id);
@@ -299,6 +310,9 @@ export async function verifyNativeRecordingPeopleFilters(
             id: nativeRowAttendant.id,
             name: nativeRowAttendant.name,
             initial_rows: first.items.length,
+            quality_page: metrics.meta.page,
+            quality_rows: metrics.items.length,
+            quality_row_ids: qualityRowIds,
             actual_UI_matches_lookup_after_reload_and_quality: true,
           },
           previous_attendant_status: previous.status(),
