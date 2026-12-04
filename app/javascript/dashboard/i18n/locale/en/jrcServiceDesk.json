@@ -834,6 +834,7 @@
         "recipient_blocked": "Recipient blocked",
         "conversation_not_linked": "Conversation not linked",
         "conversation_denied": "Conversation denied",
+        "conversation_unconfirmed": "The conversation for the current WhatsApp connection could not be confirmed.",
         "channel_unavailable": "Channel unavailable",
         "smtp_unavailable": "Smtp unavailable",
         "recipient_changed": "Recipient changed",

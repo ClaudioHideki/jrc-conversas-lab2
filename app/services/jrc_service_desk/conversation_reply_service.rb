@@ -18,8 +18,7 @@ class JrcServiceDesk::ConversationReplyService < JrcServiceDesk::BaseService
 
       recipient = prepare_recipient!(contact, channel)
       message = reply_message(params)
-      conversation = linked_conversation(ticket, inbox, recipient, params[:service_desk_conversation_id]) ||
-                     link_new_conversation(ticket, recipient, inbox, channel, params)
+      conversation = reply_conversation(ticket, recipient, inbox, channel, params)
       authorize!(conversation, :show?)
       # The native inbox webhook needs the public number assigned by PostgreSQL.
       conversation.reload if conversation.display_id.nil?
@@ -30,10 +29,20 @@ class JrcServiceDesk::ConversationReplyService < JrcServiceDesk::BaseService
 
   private
 
-  def link_new_conversation(ticket, contact, inbox, channel, params)
+  def reply_conversation(ticket, contact, inbox, channel, params)
+    linked = linked_conversation(ticket, inbox, contact, params[:service_desk_conversation_id])
+    broker_whatsapp = channel == 'whatsapp' && inbox.api?
+    mapped = mapped_whatsapp_conversation(contact, inbox) if broker_whatsapp
+    return linked if linked && (linked == mapped || (!mapped && !historical_whatsapp_route?(linked, broker_whatsapp)))
+
     authorize!(ticket, :link_conversation?)
-    conversation = open_whatsapp_conversation(contact, inbox) if channel == 'whatsapp'
+    conversation = mapped
+    conversation ||= existing_whatsapp_conversation(contact, inbox) if channel == 'whatsapp'
     conversation ||= build_conversation(contact, inbox, params)
+    if !mapped && historical_whatsapp_route?(conversation, broker_whatsapp)
+      raise JrcServiceDesk::ConversationReplyError, 'reply_conversation_unconfirmed'
+    end
+
     JrcServiceDesk::LinkConversationService.new(user_context: context.to_h).call(ticket_id: ticket.id, conversation_id: conversation.id)
     conversation
   end
@@ -105,11 +114,45 @@ class JrcServiceDesk::ConversationReplyService < JrcServiceDesk::BaseService
       ContactInboxBuilder.new(contact: contact, inbox: inbox, source_id: nil).perform
   end
 
-  def open_whatsapp_conversation(contact, inbox)
-    contact.conversations.where(account_id: context.account.id, inbox_id: inbox.id)
-           .where.not(status: :resolved).order(last_activity_at: :desc, id: :desc).find do |conversation|
+  def mapped_whatsapp_conversation(contact, inbox)
+    phone = JrcCustomers::Identity.phone(contact.phone_number, country: 'BR')
+    return unless phone
+
+    jid = "#{phone.delete_prefix('+')}@s.whatsapp.net"
+    mapped_ids = JrcBrokerHistoryReceipt.current_chats(context.account).where(inbox_id: inbox.id, contact_id: contact.id)
+                                       .where("recipient->>'kind' = 'INDIVIDUAL' AND recipient->>'jid' = ?", jid)
+                                       .distinct.limit(2).pluck(:conversation_id)
+    return if mapped_ids.empty?
+    raise JrcServiceDesk::ConversationReplyError, 'reply_conversation_unconfirmed' unless mapped_ids.one?
+
+    contact.conversations.where(account_id: context.account.id, inbox_id: inbox.id).find(mapped_ids.first)
+  end
+
+  def historical_whatsapp_route?(conversation, broker_whatsapp)
+    return false unless broker_whatsapp
+
+    conversation.additional_attributes.to_h['jrc_broker_historical'].to_s == 'true' ||
+      historical_whatsapp_routes(conversation.inbox).exists?(conversation_id: conversation.id)
+  end
+
+  def historical_whatsapp_routes(inbox)
+    JrcBrokerHistoryReceipt.where(account_id: context.account.id, inbox_id: inbox.id, record_kind: 'CHAT')
+  end
+
+  def existing_whatsapp_conversation(contact, inbox)
+    scope = contact.conversations.where(account_id: context.account.id, inbox_id: inbox.id).order(last_activity_at: :desc, id: :desc)
+    if inbox.api?
+      scope = scope.where.not(id: historical_whatsapp_routes(inbox).select(:conversation_id))
+                   .where("conversations.additional_attributes->>'jrc_broker_historical' IS DISTINCT FROM 'true'")
+    end
+
+    active = scope.where.not(status: :resolved).find do |conversation|
       Pundit.policy!(context.to_h, conversation).show?
     end
+    return active if active
+
+    incoming = Message.incoming.where(account_id: context.account.id, inbox_id: inbox.id).select(:conversation_id)
+    scope.resolved.where(id: incoming).find { |conversation| Pundit.policy!(context.to_h, conversation).show? }
   end
 
   def linked_conversation(ticket, inbox, recipient, explicit_id)

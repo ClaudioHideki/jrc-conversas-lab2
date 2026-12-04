@@ -158,6 +158,8 @@ const replyErrorKey = (error, inbox) => {
       return 'JRC_SERVICE_DESK.R2.reasons.recipient_missing';
     case 'reply_recipient_ambiguous':
       return 'JRC_SERVICE_DESK.R2.reasons.recipient_ambiguous';
+    case 'reply_conversation_unconfirmed':
+      return 'JRC_SERVICE_DESK.R2.reasons.conversation_unconfirmed';
     case 'reply_window_closed':
       return [INBOX_TYPES.WHATSAPP, INBOX_TYPES.TWILIO].includes(
         inbox.channelType

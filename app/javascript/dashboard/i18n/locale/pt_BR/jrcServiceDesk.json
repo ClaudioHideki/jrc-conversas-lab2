@@ -834,6 +834,7 @@
         "recipient_blocked": "Destinatário bloqueado",
         "conversation_not_linked": "Conversa não vinculada",
         "conversation_denied": "Acesso à conversa negado",
+        "conversation_unconfirmed": "Não foi possível confirmar qual conversa pertence à conexão atual do WhatsApp.",
         "channel_unavailable": "Canal indisponível",
         "smtp_unavailable": "SMTP indisponível",
         "recipient_changed": "Destinatário alterado",

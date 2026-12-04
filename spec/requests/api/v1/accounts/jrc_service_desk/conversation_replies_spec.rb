@@ -315,6 +315,73 @@ RSpec.describe 'Service Desk replies from the ticket', type: :request do
       create(:inbox_member, inbox: broker_inbox, user: sd_user)
     end
 
+    def record_broker_conversation(conversation, revision: 1)
+      binding = JrcBrokerInboxBinding.find_by!(inbox: broker_inbox)
+      integration = JrcBrokerIntegration.find_by!(account: sd_account)
+      JrcBrokerHistoryReceipt.create!(
+        account: sd_account, inbox: broker_inbox, contact: sd_contact, conversation: conversation,
+        receipt_id: SecureRandom.uuid, organization_id: integration.organization_id, integration_id: binding.integration_id,
+        history_account_identity: SecureRandom.uuid, source_id: SecureRandom.uuid, broker_conversation_id: SecureRandom.uuid,
+        record_kind: 'CHAT', request_hash: 'a' * 64, recipient: { 'kind' => 'INDIVIDUAL', 'jid' => "#{sd_contact.phone_number.delete_prefix('+')}@s.whatsapp.net" },
+        origin_context: { 'instance_id' => binding.instance_id, 'destination_revision' => revision }, created_at: Time.current
+      )
+    end
+
+    it 'uses the existing WhatsApp thread from the current connection even if a newer local thread was linked' do
+      existing = create(:conversation, account: sd_account, inbox: broker_inbox, contact: sd_contact, status: :resolved,
+                                      additional_attributes: { jrc_broker_historical: true })
+      draft = create(:conversation, account: sd_account, inbox: broker_inbox, contact: sd_contact, contact_inbox: existing.contact_inbox)
+      record_broker_conversation(existing)
+      JrcServiceDesk::LinkConversationService.new(user_context: sd_context).call(ticket_id: ticket.id, conversation_id: draft.id)
+      attributes = { service_desk_conversation_id: draft.id }
+
+      expect { send_reply(broker_inbox, attributes.merge(service_desk_open: true)) }.not_to change(Message, :count)
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body['id']).to eq(existing.display_id)
+      expect { send_reply(broker_inbox, attributes) }.not_to change(Conversation, :count)
+      expect(response).to have_http_status(:ok)
+      expect(ticket.ticket_conversations.pluck(:conversation_id)).to contain_exactly(draft.id, existing.id)
+      expect(draft.messages.outgoing).to be_empty
+      message = existing.messages.outgoing.sole
+      expect(JrcBrokerWebhookObligation.find_by!(message_id: message.id).payload.dig('conversation', 'id')).to eq(existing.display_id)
+    end
+
+    it 'does not select a thread confirmed only by a previous connection revision' do
+      stale = create(:conversation, account: sd_account, inbox: broker_inbox, contact: sd_contact,
+                                   additional_attributes: { jrc_broker_historical: true })
+      current = create(:conversation, account: sd_account, inbox: broker_inbox, contact: sd_contact,
+                                     contact_inbox: stale.contact_inbox, last_activity_at: 1.hour.ago)
+      JrcBrokerIntegration.find_by!(account: sd_account).update!(destination_revision: 2)
+      record_broker_conversation(stale)
+
+      send_reply(broker_inbox, service_desk_open: true)
+
+      expect(response).to have_http_status(:ok)
+      expect(ticket.ticket_conversations.sole.conversation).to eq(current)
+    end
+
+    it 'creates no delivery when two distinct threads are confirmed for the same number and connection' do
+      first = create(:conversation, account: sd_account, inbox: broker_inbox, contact: sd_contact)
+      second = create(:conversation, account: sd_account, inbox: broker_inbox, contact: sd_contact, contact_inbox: first.contact_inbox)
+      record_broker_conversation(first)
+      record_broker_conversation(second)
+
+      expect { send_reply(broker_inbox) }.not_to change(JrcBrokerWebhookObligation, :count)
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body['code']).to eq('reply_conversation_unconfirmed')
+      expect(ticket.ticket_conversations).to be_empty
+    end
+
+    it 'reuses the closed local thread with inbound history when there is no current thread or broker mapping' do
+      existing = create(:conversation, account: sd_account, inbox: broker_inbox, contact: sd_contact, status: :resolved)
+      create(:message, conversation: existing, inbox: broker_inbox, account: sd_account, message_type: :incoming, sender: sd_contact)
+      existing.update!(status: :resolved)
+
+      expect { send_reply(broker_inbox, service_desk_open: true) }.not_to change(Conversation, :count)
+      expect(response).to have_http_status(:ok)
+      expect(ticket.ticket_conversations.sole.conversation).to eq(existing)
+    end
+
     it 'offers only supported authorized channels and creates the first WhatsApp reply in the chosen inbox' do
       unavailable = create(:channel_api, account: sd_account).inbox
       unavailable.update!(name: 'WhatsApp desconectado')
