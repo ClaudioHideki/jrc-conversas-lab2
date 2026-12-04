@@ -18,7 +18,7 @@ RSpec.describe 'Native human quality review contention', :pabx do
     example.run
   end
 
-  include_context 'with native authorized quality review source'
+  include_context 'with native authorized quality processing state'
 
   let(:snapshot) { JrcContactCenter::QualityAnalysisSnapshot.new(analysis: analysis, authorized_call_id: record.external_unique_id) }
   let(:values) do

@@ -38,7 +38,6 @@ RSpec.shared_context 'with native authorized quality review source' do
       payload_completo: { assuntos_abordados: ['SYNTHETIC service'], oportunidades_melhoria: ['SYNTHETIC suggestion'] } }
   end
   let(:provider) { instance_double(JrcVoiceQuality::SupabaseClient, find_analysis: analysis) }
-  let(:processing_reader) { instance_double(JrcVoiceQuality::CallProcessingReader, call: nil) }
 
   before do
     account.enable_features!('jrc_contact_center', 'custom_roles')
@@ -53,7 +52,6 @@ RSpec.shared_context 'with native authorized quality review source' do
     record
     allow(Pabx::Client).to receive(:new) { raise 'External PABX client forbidden in quality source tests' }
     allow(JrcVoiceQuality::SupabaseClient).to receive(:new).and_return(provider)
-    allow(JrcVoiceQuality::CallProcessingReader).to receive(:new).and_return(processing_reader)
   end
 
   # Explicit synthetic grants demonstrate why the original authenticated actor
@@ -72,5 +70,16 @@ RSpec.shared_context 'with native authorized quality review source' do
     context = { account: account, account_user: member, user: replacement }
     expect(JrcContactCenter::ModulePolicy.new(context, :contact_center).quality_review?).to be(true)
     expect(JrcContactCenter::RecordedCalls.new(account: account, member: member).records.pluck(:id)).to include(record.id)
+  end
+end
+
+# Only consumers of the optional native processing read install its external I/O seam.
+RSpec.shared_context 'with native authorized quality processing state' do
+  include_context 'with native authorized quality review source'
+
+  let(:processing_reader) { instance_double(JrcVoiceQuality::CallProcessingReader, call: nil) }
+
+  before do
+    allow(JrcVoiceQuality::CallProcessingReader).to receive(:new).and_return(processing_reader)
   end
 end

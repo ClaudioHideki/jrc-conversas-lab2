@@ -3,7 +3,7 @@
 require 'rails_helper'
 
 RSpec.describe JrcContactCenter::RecordingProcessingState, :pabx do
-  include_context 'with native authorized quality review source'
+  include_context 'with native authorized quality processing state'
 
   let(:service) { described_class.new(account: account, member: member, actor_id: actor.id) }
 

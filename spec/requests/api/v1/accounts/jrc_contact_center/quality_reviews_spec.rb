@@ -3,7 +3,7 @@
 require 'rails_helper'
 
 RSpec.describe 'Native recorded-call human quality reviews', :pabx do
-  include_context 'with native authorized quality review source'
+  include_context 'with native authorized quality processing state'
 
   let(:path) { "/api/v1/accounts/#{account.id}/jrc_contact_center/recordings/#{record.id}/quality_review" }
   let(:headers) { actor.create_new_auth_token }
