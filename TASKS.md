@@ -1,6 +1,11 @@
 <!-- jrc-operational-init:v1 -->
 # Backlog operacional — JRC Conversas LAB2 — Grupo JRC
 
+- [x] Implementar autorização individual do histórico no Webphone e testar com dados fictícios. [ADR 0007](docs/adr/0007-webphone-historico-por-agente.md).
+- [ ] Validar o contrato do CDR, as gravações e a configuração na conta que receberá o histórico.
+- [x] Exibir ramais da equipe e histórico em Nova ligação, conforme a supervisão por fila.
+- [ ] Validar com o PABX uma fonte de registro SIP remoto para Ramais da equipe.
+
 - **Canal automático de pesquisas, 09/12/2026.** Prioriza WhatsApp e usa e-mail elegível quando o WhatsApp estiver indisponível antes do envio. [Decisão](docs/adr/0017-pesquisa-automatica-service-desk.md).
 
 - **Pesquisas de satisfação do Service Desk, 08/12/2026.** Configuração por unidade, disparo após o encerramento confirmado, links revogáveis sem validade e painel com carregamento automático. [Escopo e compatibilidade](docs/adr/0017-pesquisa-automatica-service-desk.md).

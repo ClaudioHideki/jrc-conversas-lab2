@@ -9,7 +9,7 @@ class Pabx::Access
     integration = @account.telephony_integration
     credential = @account.sip_credentials.find_by!(user: @user)
     settings = Pabx::Settings.new(integration) if integration
-    raise Pabx::Error, 'HISTORY_DISABLED' unless settings&.enabled? && credential.configured?
+    raise Pabx::Error, 'FORBIDDEN' unless settings&.enabled? && credential.history_available?(integration)
     raise ActiveRecord::RecordNotFound unless @account.users.exists?(id: @user.id)
     state = integration.pabx_sync_state
     if state['last_error'] == 'TENANT_MISMATCH' || state.dig('diagnostic', 'tenant_compatible') == false
@@ -18,5 +18,6 @@ class Pabx::Access
 
     TelephonyCallRecord.where(account: @account, provider: Pabx::Settings::PROVIDER,
                              external_tenant: settings.data.fetch('expected_tenant').to_s, extension: credential.history_extension)
+                       .where(started_at: credential.history_authorized_at..)
   end
 end

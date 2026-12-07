@@ -26,6 +26,13 @@ export default {
   supervisor: accountId => axios.get(`${base(accountId)}/supervisor`),
   pabxMonitor: (accountId, signal) =>
     axios.get(`${base(accountId)}/pabx_monitor`, { signal, timeout: 30000 }),
+  extensions: (accountId, signal) =>
+    axios.get(`${base(accountId)}/supervisor/extensions`, { signal }),
+  extensionHistory: (accountId, memberId, params) =>
+    axios.get(
+      `${base(accountId)}/supervisor/extensions/${encodeURIComponent(memberId)}/history`,
+      { params }
+    ),
   operationalHealth: accountId =>
     axios.get(`${base(accountId)}/integrations/health`),
   commands: accountId => axios.get(`${base(accountId)}/commands`),

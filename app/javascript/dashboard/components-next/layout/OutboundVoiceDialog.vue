@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, defineAsyncComponent, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import InboxVoicePanel from 'dashboard/routes/dashboard/inbox/InboxVoicePanel.vue';
@@ -9,12 +9,23 @@ import { useCallsStore } from 'dashboard/stores/calls';
 import { useWhatsappCallSession } from 'dashboard/composables/useWhatsappCallSession';
 import ContactCenterAPI from 'dashboard/api/jrcContactCenter';
 
+const CallHistoryPanel = defineAsyncComponent(
+  () => import('dashboard/routes/dashboard/webphone/CallHistoryPanel.vue')
+);
+const ExtensionsPanel = defineAsyncComponent(
+  () =>
+    import(
+      'dashboard/routes/dashboard/jrcContactCenter/components/ExtensionsPanel.vue'
+    )
+);
+
 const props = defineProps({
   accountId: { type: Number, required: true },
   userId: { type: Number, required: true },
   allowed: { type: Boolean, default: false },
   qualificationPending: { type: Boolean, default: false },
   canLookup: { type: Boolean, default: false },
+  canSupervise: { type: Boolean, default: false },
   initialPhone: { type: String, default: '' },
 });
 const emit = defineEmits(['started', 'close']);
@@ -23,6 +34,7 @@ const sip = useSipWebphone();
 const calls = useCallsStore();
 const { isInitiating } = useWhatsappCallSession();
 const dialog = ref(null);
+const openPanel = ref('');
 const phone = ref(props.initialPhone);
 const tones = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '*', '0', '#'];
 const reason = ref('');
@@ -48,6 +60,17 @@ const activeStatus = computed(() => {
 watch(active, (isActive, wasActive) => {
   if (!isActive && wasActive) dialog.value?.close();
 });
+const canViewHistory = computed(
+  () => sameAccount.value && sip.credential.value?.history_available === true
+);
+const visiblePanel = computed(() => {
+  if (openPanel.value === 'personal' && canViewHistory.value) return 'personal';
+  if (openPanel.value === 'team' && props.canSupervise) return 'team';
+  return '';
+});
+const togglePanel = panel => {
+  openPanel.value = visiblePanel.value === panel ? '' : panel;
+};
 const pressTone = tone => {
   if (
     !busy.value &&
@@ -349,5 +372,43 @@ onMounted(() => dialog.value?.open());
         </button>
       </div>
     </form>
+      <div
+        v-if="!active && (canViewHistory || canSupervise)"
+        class="min-w-0 space-y-3"
+        :class="!visiblePanel && 'mt-3'"
+      >
+        <div class="flex flex-wrap gap-2">
+          <button
+            v-if="canViewHistory"
+            type="button"
+            class="rounded-lg border border-n-weak px-3 py-2 text-sm"
+            :aria-expanded="visiblePanel === 'personal'"
+            @click="togglePanel('personal')"
+          >
+            {{ t('JRC_CONTACT_CENTER.EXTENSIONS.MY_HISTORY') }}
+          </button>
+          <button
+            v-if="canSupervise"
+            type="button"
+            class="rounded-lg border border-n-weak px-3 py-2 text-sm"
+            :aria-expanded="visiblePanel === 'team'"
+            @click="togglePanel('team')"
+          >
+            {{ t('JRC_CONTACT_CENTER.EXTENSIONS.TEAM_EXTENSIONS') }}
+          </button>
+        </div>
+        <CallHistoryPanel
+          v-if="visiblePanel === 'personal'"
+          :key="accountId"
+          :assigned-extension="
+            sip.credential.value?.call_history_extension ||
+            sip.credential.value?.extension
+          "
+        />
+        <ExtensionsPanel
+          v-else-if="visiblePanel === 'team'"
+          :account-id="accountId"
+        />
+      </div>
   </Dialog>
 </template>

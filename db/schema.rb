@@ -6871,6 +6871,8 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_11_150000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.string "call_history_extension"
+    t.datetime "history_authorized_at"
+    t.index "account_id, COALESCE(NULLIF(call_history_extension, ''::character varying), extension)", name: "index_active_call_history_extension", unique: true, where: "(history_authorized_at IS NOT NULL)"
     t.index ["account_id", "user_id"], name: "index_sip_credentials_on_account_id_and_user_id", unique: true
     t.index ["account_id"], name: "index_sip_credentials_on_account_id"
     t.index ["user_id"], name: "index_sip_credentials_on_user_id"

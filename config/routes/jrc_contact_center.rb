@@ -9,6 +9,8 @@ namespace :api, defaults: { format: 'json' } do
         resources :qualifications, only: %i[index create update]
         get 'supervisor', to: 'supervisor#show'
         get 'pabx_monitor', to: 'pabx_monitor#show'
+        get 'supervisor/extensions', to: 'supervisor#extensions'
+        get 'supervisor/extensions/:member_id/history', to: '/api/v1/accounts/call_history#supervised'
         resources :commands, only: %i[index show create]
         resources :events, only: [:index] do
           post :reprocess, on: :member

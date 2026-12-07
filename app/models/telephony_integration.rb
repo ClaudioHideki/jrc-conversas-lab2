@@ -41,12 +41,35 @@ class TelephonyIntegration < ApplicationRecord
   validates :default_period_days, inclusion: { in: PERIODS }
   validates :cdr_token, presence: true, if: :history_enabled?
   validate :secure_cdr_base_url
+  after_update :revoke_grants_on_provider_scope_change
 
   def configured?
     history_enabled? && cdr_token.present? && cdr_base_url.present? && cdr_api_version.present?
   end
 
+  def history_scope_key
+    settings = Pabx::Settings.new(self)
+    if settings.enabled?
+      return unless settings.configured?
+
+      return ['pabx_v1', URI(settings.data.fetch('base_url')).origin, settings.data.fetch('expected_tenant').to_s]
+    end
+    return unless configured?
+
+    ['hodupbx', URI(cdr_base_url).normalize.to_s.delete_suffix('/'), Digest::SHA256.hexdigest(cdr_token)]
+  end
+
   private
+
+  def revoke_grants_on_provider_scope_change
+    previous = pabx_settings_before_last_save || {}
+    keys = %w[enabled base_url expected_tenant technical_identity cdr_extension_identity cdr_timezone cdr_fields]
+    changed = saved_change_to_pabx_settings? && previous.slice(*keys) != pabx_settings.to_h.slice(*keys)
+    return unless changed || saved_change_to_cdr_base_url? || saved_change_to_tenant_type? ||
+                 saved_change_to_cdr_api_version? || saved_change_to_cdr_token? || saved_change_to_pabx_username?
+
+    account.sip_credentials.where.not(history_authorized_at: nil).update_all(history_authorized_at: nil) # rubocop:disable Rails/SkipsModelValidations
+  end
 
   def valid_pabx_settings
     Pabx::Settings.new(self).validate! if pabx_settings.present?

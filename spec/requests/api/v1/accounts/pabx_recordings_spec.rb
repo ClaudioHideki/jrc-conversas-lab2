@@ -9,14 +9,14 @@ RSpec.describe 'PABX private recording requests', :pabx, type: :request do
   end
   let(:record) do
     TelephonyCallRecord.create!(account: account, provider: 'pabx_v1', external_tenant: '8', extension: '1410',
-                               external_unique_id: 'synthetic-http-recording', synced_at: Time.current, has_recording: true,
+                               external_unique_id: 'synthetic-http-recording', synced_at: Time.current, started_at: Time.current, has_recording: true,
                                recording_reference: '/var/spool/asterisk/monitor/8/synthetic.wav')
   end
   let(:path) { "/api/v1/accounts/#{account.id}/call_history/#{record.id}/recording" }
   let(:audio) { 'RIFF'.b + [36].pack('V') + 'WAVEfmt '.b + [16, 1, 1, 8000, 16000, 2, 16].pack('VvvVVvv') + 'data'.b + [0].pack('V') }
   before do
     integration
-    create(:sip_credential, account: account, user: user, extension: '1410', call_history_extension: '1410')
+    create(:sip_credential, account: account, user: user, extension: '1410', call_history_extension: '1410', history_enabled: true)
     allow(Resolv).to receive(:getaddresses).with('pbx.example.test').and_return(['93.184.216.34'])
     stub_request(:post, 'https://pbx.example.test/api/v1/auth/login').to_return(body: { token: 'synthetic-token' }.to_json)
     stub_request(:get, 'https://pbx.example.test/api/v1/admin/dashboard-extension').to_return(body: { accountcode: '8' }.to_json)
@@ -46,7 +46,7 @@ RSpec.describe 'PABX private recording requests', :pabx, type: :request do
   it 'rejects another Account and another operator before accessing the provider' do
     foreign = create(:user, account: create(:account))
     other = create(:user, account: account)
-    create(:sip_credential, account: account, user: other, extension: '9999', call_history_extension: '9999')
+    create(:sip_credential, account: account, user: other, extension: '9999', call_history_extension: '9999', history_enabled: true)
     expect(Pabx::Client).not_to receive(:new)
     get path, headers: foreign.create_new_auth_token
     expect(response).to have_http_status(:unauthorized)

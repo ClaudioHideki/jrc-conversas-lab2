@@ -23,6 +23,13 @@ class JrcContactCenter::AgentStateSnapshot
                              .joins(:call_session).merge(JrcContactCenter::CallSession.where.not(status: %w[ended failed])).exists?
   end
 
+  def operational_state
+    return 'in_call' if active_call?
+    return 'acw' if pending_qualifications.exists?
+
+    current&.state
+  end
+
   def memberships
     now = Time.current
     JrcContactCenter::QueueMembership.where(account: @account, account_user: @member, active: true, role: 'agent')

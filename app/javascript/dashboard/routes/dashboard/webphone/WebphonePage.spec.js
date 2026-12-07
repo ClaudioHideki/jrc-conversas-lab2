@@ -34,7 +34,7 @@ vi.mock('dashboard/api/contacts', () => ({
 vi.mock('./useSipWebphone', async () => {
   const { ref } = await import('vue');
   const state = {
-    credential: ref({ extension: '101' }),
+    credential: ref({ extension: '101', history_available: true }),
     loading: ref(false),
     connecting: ref(false),
     status: ref('Em chamada'),
@@ -201,6 +201,10 @@ describe('transfer form', () => {
     wrapper.vm.activeTab = 'history';
     await wrapper.vm.$nextTick();
     expect(wrapper.findComponent(CallHistoryPanel).exists()).toBe(true);
+    mockState.credential.value = { extension: '101', history_available: false };
+    await wrapper.vm.$nextTick();
+    expect(wrapper.findComponent(CallHistoryPanel).exists()).toBe(false);
+    mockState.credential.value = { extension: '101', history_available: true };
     await wrapper.setProps({ externalBusy: true });
     mockState.hasCall.value = false;
     mockState.call.mockClear();

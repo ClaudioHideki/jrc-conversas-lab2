@@ -11,11 +11,12 @@ class Hodupbx::CallHistoryService
   REQUEST_TIMEOUT = 20
   EMPTY_VALUES = ['', '-', ' - ', 'N/A', '00-00-0000 00:00:00'].freeze
 
-  def initialize(integration:, extension:, start_date:, end_date:)
+  def initialize(integration:, extension:, start_date:, end_date:, authorized_since: nil)
     @integration = integration
     @extension = extension.to_s
     @start_date = start_date
     @end_date = end_date
+    @authorized_since = authorized_since
   end
 
   def call
@@ -24,7 +25,12 @@ class Hodupbx::CallHistoryService
     payload = parse_payload(response)
     validate_payload!(response, payload)
 
-    calls = Array(payload['data']).map { |record| normalize(record) }
+    calls = Array(payload['data']).filter_map do |record|
+      next unless record.is_a?(Hash)
+      next if @authorized_since && !authorized_record?(record)
+
+      normalize(record)
+    end
     { count: calls.size, calls: calls }
   rescue Timeout::Error
     raise Error.new('Tempo limite ao consultar o PABX', code: :timeout)
@@ -33,6 +39,20 @@ class Hodupbx::CallHistoryService
   end
 
   private
+
+  def authorized_record?(record)
+    timestamp = Time.zone.strptime(record['start_date'].to_s, '%d-%m-%Y %H:%M:%S')
+    return false if timestamp < @authorized_since || !timestamp.to_date.between?(@start_date, @end_date)
+
+    case normalized_direction(record['call_direction'])
+    when 'inbound' then nullable(record['callee']) == @extension
+    when 'outbound' then nullable(record['caller']) == @extension
+    when 'local' then [nullable(record['caller']), nullable(record['callee'])].include?(@extension)
+    else false
+    end
+  rescue ArgumentError
+    false
+  end
 
   def validate_configuration!
     raise Error.new('Histórico desativado', code: :history_disabled) unless @integration.history_enabled?
@@ -47,7 +67,8 @@ class Hodupbx::CallHistoryService
       endpoint,
       body: { token_id: @integration.cdr_token, number: @extension }.to_json,
       headers: { 'Content-Type' => 'application/json', 'Accept' => 'application/json' },
-      timeout: REQUEST_TIMEOUT
+      timeout: REQUEST_TIMEOUT,
+      follow_redirects: false
     )
   end
 
@@ -180,7 +201,7 @@ class Hodupbx::CallHistoryService
     return if raw.blank?
 
     uri = URI.parse(raw)
-    raw if uri.is_a?(URI::HTTP) && uri.host.present?
+    raw if uri.is_a?(URI::HTTPS) && uri.host.present? && uri.userinfo.nil?
   rescue URI::InvalidURIError
     nil
   end

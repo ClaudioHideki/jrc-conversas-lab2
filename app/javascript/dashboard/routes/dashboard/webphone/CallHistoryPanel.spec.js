@@ -191,6 +191,7 @@ describe('CallHistoryPanel', () => {
     await flushPromises();
     expect(CallHistoryAPI.recording).toHaveBeenCalledOnce();
     expect(wrapper.find('audio').attributes('src')).toBe('blob:synthetic');
+    expect(wrapper.find('audio').attributes('controlslist')).toBe('nodownload');
     wrapper.unmount();
     expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:synthetic');
   });
