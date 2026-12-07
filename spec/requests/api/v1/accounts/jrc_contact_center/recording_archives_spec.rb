@@ -254,4 +254,3 @@ RSpec.describe 'Control Desk selected recording archives through both native sco
     expect(downloads).to be_empty
   end
 end
-
