@@ -177,6 +177,44 @@ afterEach(() => {
 });
 
 describe('ticket timeline audience and history controls', () => {
+  it('shows ticket notes and closure in Attendance without displaying linked messages or notifications', async () => {
+    const closure = row('event', '42', {
+      event_type: 'lifecycle_transitioned',
+      data: { action: 'close', closing_reason: 'Resolved after review' },
+    });
+    mocks.timeline.mockResolvedValue(
+      timeline([
+        row('event', '41', { event_type: 'ticket_created' }),
+        note(),
+        closure,
+        row('message', '43', { body: 'Linked conversation history' }),
+        row('delivery', '44', {
+          state: 'blocked',
+          content: 'Automatic closure email',
+        }),
+      ])
+    );
+    const wrapper = mountTimeline({ attendance: true, view: 'all' });
+    await flushPromises();
+
+    expect(mocks.timeline.mock.lastCall[4]).toBe('attendance');
+    expect(wrapper.get('ol').findAll('li')).toHaveLength(3);
+    expect(wrapper.findAll('article').map(article => article.text())).toEqual([
+      expect.stringContaining(labels.OPS.EVENTS.ticket_created),
+      expect.stringContaining('Original private note'),
+      expect.stringContaining(labels.R2.events.closed),
+    ]);
+    expect(wrapper.text()).toContain('Resolved after review');
+    expect(wrapper.text()).not.toContain('Linked conversation history');
+    expect(wrapper.text()).not.toContain('Automatic closure email');
+
+    await wrapper.get('select').setValue('attendance_flow');
+    await flushPromises();
+    expect(mocks.timeline.mock.lastCall[4]).toBe('attendance_flow');
+    expect(wrapper.text()).not.toContain('Original private note');
+    expect(wrapper.text()).toContain(labels.R2.events.closed);
+  });
+
   it('shows a provider receipt only when the outgoing message has delivery evidence', async () => {
     const base = {
       message_type: 'outgoing',

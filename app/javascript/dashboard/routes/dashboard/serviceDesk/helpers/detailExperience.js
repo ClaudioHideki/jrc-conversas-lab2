@@ -25,6 +25,9 @@ export function audiencesForMode(audiences, mode = 'all') {
 // when previously loaded data is reused after switching a tab.
 export function visibleTimelineItems(items, view = 'all') {
   return items.filter(row => {
+    if (view === 'attendance_notes') return row.kind === 'note';
+    if (view === 'attendance_flow') return row.kind === 'event';
+    if (view === 'attendance') return ['note', 'event'].includes(row.kind);
     if (view === 'thread') return ['note', 'message'].includes(row.kind);
     if (view === 'notes')
       return row.kind === 'note' && privateAudiences.includes(row.visibility);

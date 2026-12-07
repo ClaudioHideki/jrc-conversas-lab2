@@ -1,10 +1,16 @@
 class JrcServiceDesk::TimelineSources
+  ATTENDANCE_VIEWS = %w[attendance attendance_notes attendance_flow].freeze
+  ATTENDANCE_EVENTS = %w[ticket_created ticket_assigned ticket_claimed ticket_transferred ticket_auto_routed lifecycle_transitioned].freeze
+  TERMINAL_ACTIONS = %w[close cancel].freeze
+
   def initialize(ticket:, context:)
     @ticket = ticket
     @context = context
   end
 
   def call(view: 'all')
+    return attendance_sources(view) if ATTENDANCE_VIEWS.include?(view)
+
     sources = {
       'note' => scope(JrcServiceDesk::TicketNote), 'event' => events(history: view == 'history'),
       'task' => scope(JrcServiceDesk::TicketTask), 'approval' => scope(JrcServiceDesk::TicketApproval),
@@ -40,6 +46,32 @@ class JrcServiceDesk::TimelineSources
   end
 
   private
+
+  def attendance_sources(view)
+    notes = scope(JrcServiceDesk::TicketNote)
+    events = scope(JrcServiceDesk::TicketEvent).where(event_type: ATTENDANCE_EVENTS)
+    at, id = attendance_boundary
+    if at
+      notes = notes.where(created_at: ..at)
+      events = id ? events.where('(created_at, id) <= (?, ?)', at, id) : events.where(created_at: ..at)
+    end
+
+    case view
+    when 'attendance_notes' then { 'note' => notes }
+    when 'attendance_flow' then { 'event' => events }
+    else { 'note' => notes, 'event' => events }
+    end
+  end
+
+  def attendance_boundary
+    return unless %w[closed cancelled].include?(@ticket.status.phase)
+
+    # Use the saved event as the timeline boundary even when its details are restricted.
+    event = @ticket.ticket_events.where(event_type: 'lifecycle_transitioned')
+                   .where("data->>'action' IN (?) AND data->>'to_status_id' = ?", TERMINAL_ACTIONS, @ticket.status_id.to_s)
+                   .order(created_at: :desc, id: :desc).pick(:created_at, :id)
+    event || [@ticket.lifecycle_transitions.where(action: TERMINAL_ACTIONS, to_status_id: @ticket.status_id).maximum(:occurred_at)]
+  end
 
   def file_sources(sources)
     message_ids = ::Attachment.where(account_id: @ticket.account_id).joins(:file_attachment).select(:message_id)

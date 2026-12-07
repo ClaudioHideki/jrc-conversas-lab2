@@ -616,7 +616,7 @@ const deleteTicket = async () => {
         >
           <div
             v-if="tab === 'attendance'"
-            class="grid gap-6"
+            class="grid gap-6 rounded-xl bg-n-solid-1 p-4 sm:p-6"
           >
             <section class="space-y-2 border-b border-n-weak pb-5">
               <h2 class="text-lg font-semibold text-n-slate-12">
@@ -630,9 +630,7 @@ const deleteTicket = async () => {
             </section>
             <TicketTimeline
               v-if="
-                ticket.permissions.view_notes ||
-                ticket.permissions.view_conversations ||
-                ticket.permissions.view_history
+                ticket.permissions.view_notes || ticket.permissions.view_history
               "
               :key="`${ticket.id}:attendance`"
               :ticket="ticket"

@@ -1,5 +1,6 @@
 class JrcServiceDesk::TicketTimeline
   PURPOSE = 'service_desk_timeline'.freeze
+  VIEWS = (%w[all conversations thread notes history files] + JrcServiceDesk::TimelineSources::ATTENDANCE_VIEWS).freeze
 
   def initialize(ticket:, context:)
     @ticket = ticket
@@ -7,7 +8,7 @@ class JrcServiceDesk::TicketTimeline
   end
 
   def call(cursor: nil, per_page: 30, view: 'all', event_type: nil, author_id: nil, date_from: nil, date_to: nil)
-    raise ArgumentError unless %w[all conversations thread notes history files].include?(view)
+    raise ArgumentError unless VIEWS.include?(view)
 
     @view = view
     @filters = { 'event_type' => event_type, 'author_id' => author_id, 'date_from' => date_from, 'date_to' => date_to }.compact
@@ -23,6 +24,10 @@ class JrcServiceDesk::TicketTimeline
   end
 
   private
+
+  def ascending?
+    JrcServiceDesk::TimelineSources::ATTENDANCE_VIEWS.include?(@view)
+  end
 
   def page_size(value)
     size = value.is_a?(String) ? Integer(value, 10) : value
@@ -64,16 +69,18 @@ class JrcServiceDesk::TicketTimeline
       table = relation.klass.table_name
       relation.reorder(nil).select("#{table}.id AS record_id, #{table}.created_at AS occurred_at, '#{kind}' AS origin").to_sql
     end
+    direction, origin_direction = ascending? ? %w[ASC DESC] : %w[DESC ASC]
     "SELECT * FROM (#{queries.join(' UNION ALL ')}) timeline #{predicate(boundary)} " \
-      "ORDER BY occurred_at DESC, origin ASC, record_id DESC LIMIT #{limit}"
+      "ORDER BY occurred_at #{direction}, origin #{origin_direction}, record_id #{direction} LIMIT #{limit}"
   end
 
   def predicate(boundary)
     return '' unless boundary
 
+    comparison, origin_comparison = ascending? ? %w[> <] : %w[< >]
     ActiveRecord::Base.sanitize_sql_array([
-                                            'WHERE occurred_at < :at OR (occurred_at = :at AND ' \
-                                            '(origin > :kind OR (origin = :kind AND record_id < :id)))',
+                                            "WHERE occurred_at #{comparison} :at OR (occurred_at = :at AND " \
+                                            "(origin #{origin_comparison} :kind OR (origin = :kind AND record_id #{comparison} :id)))",
                                             { at: boundary.fetch('occurred_at'), kind: boundary.fetch('origin'), id: boundary.fetch('record_id') }
                                           ])
   end
