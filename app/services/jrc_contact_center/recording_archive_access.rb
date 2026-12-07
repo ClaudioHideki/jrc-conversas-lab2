@@ -31,6 +31,7 @@ class JrcContactCenter::RecordingArchiveAccess
         unless value.fetch(:identity) == entry.fetch(:identity)
           raise JrcContactCenter::OperationError.new('recording_archive_source_changed', status: :conflict)
         end
+
         value
       end
       current.each { |entry| audit!(entry, operation_id) }
@@ -51,9 +52,8 @@ class JrcContactCenter::RecordingArchiveAccess
 
   def snapshot(reader, item)
     record, call = reader.find(item.fetch('recording_id'), action: :download)
-    unless call.id.to_s == item.fetch('call_session_id')
-      raise JrcContactCenter::OperationError.new('recording_link_changed', status: :conflict)
-    end
+    raise JrcContactCenter::OperationError.new('recording_link_changed', status: :conflict) unless call.id.to_s == item.fetch('call_session_id')
+
     integration = @account.telephony_integration
     identity = [record.attributes.slice(*SOURCE_FIELDS), call.id, call.current_unit_id, call.current_queue_id,
                 integration.id, Pabx::Settings.new(integration).fingerprint]
@@ -65,7 +65,7 @@ class JrcContactCenter::RecordingArchiveAccess
     changes = { 'schema_version' => 1, 'operation' => 'download', 'archive_operation_id' => operation_id,
                 'call_session_id' => call.id.to_s, 'unit_id' => call.current_unit_id&.to_s, 'queue_id' => call.current_queue_id&.to_s }
     Audited.audit_class.create!(auditable: entry.fetch(:record), associated: @account, user: @actor, action: 'read',
-                               comment: 'jrc_contact_center_recording_access_v1',
-                               audited_changes: changes.merge(JrcContactCenter::RecordingAudit.scope_fields(call)))
+                                comment: 'jrc_contact_center_recording_access_v1',
+                                audited_changes: changes.merge(JrcContactCenter::RecordingAudit.scope_fields(call)))
   end
 end

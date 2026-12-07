@@ -1495,3 +1495,5 @@ Control Desk: D2-P0386-C01/figura19 com leitura opcional do estado registrado em
 - Extended the approved pause policy to each catalog row (Word figure7), with checked/disabled editor and four-mode assertions.
 - Shared routeHelpers (26) and permissionsHelper (9) regressions are now mandatory alongside all10 CC navigation cases; main Vue contract increases to2818/213 files without removing any cases.
 - A new workflow-guard regression rejects removal of these existing shared tests even when aggregate counts remain present.
+
+- [ ] **CC-RECORDING-ARCHIVE-LINT-20261207:** Corrigidas as 29 infrações novas identificadas na CI 47885163776, mantendo validação, escopos, concorrência e recibos. Grupo Vue antecipado: 562 casos/35 arquivos, sem retirar os 539 anteriores. Popup condicionado à autoridade atual. Ferramentas locais aprovadas; aceite nativo e Chrome aguardam nova CI. [Diagnóstico e limites](docs/jrc_contact_center/recording_archive_lint_candidate_20261207.json).

@@ -266,7 +266,7 @@ class CompletionWorkflowTest(unittest.TestCase):
         for token in ["confidence['value'] == 'baixa' and confidence['sentiment_confidence'] is None",
                       "confidence['source_reported_low_confidence_visible'] is confidence['no_inferred_threshold_or_action'] is True",
                       "confidence['contrast']['ratio'] >= 4.5", "'RecordingAnalysis.spec.js': 18",
-                      "report['numTotalTests'] == report['numPassedTests'] == 539"]:
+                      "report['numTotalTests'] == report['numPassedTests'] == 562"]:
             with self.subTest(guard=token), self.assertRaises(ValueError):
                 validate_completion_gates(self.workflow().replace(token, 'True'))
 
@@ -629,6 +629,20 @@ class CompletionWorkflowTest(unittest.TestCase):
         ]:
             with self.subTest(token=token), self.assertRaises(ValueError):
                 validate_completion_gates(self.workflow().replace(token, 'True'))
+
+
+    def test_keeps_all_recording_preflight_cases_and_runs_them_before_the_broad_ruby_gate(self):
+        for token in ["expected.update({'useRecordingArchive.spec.js': 23})", "len(report['testResults']) == 35"]:
+            with self.subTest(token=token), self.assertRaises(ValueError):
+                validate_completion_gates(self.workflow().replace(token, 'True'))
+        workflow = self.workflow()
+        name = '      - name: Focused native recordings selection, shared player and retained ACW target controls'
+        begin = workflow.index(name)
+        end = workflow.index('      - name:', begin + len(name))
+        block = workflow[begin:end]
+        changed = workflow[:begin] + workflow[end:] + '\n' + block
+        with self.assertRaises(ValueError):
+            validate_completion_gates(changed)
 
 
 if __name__ == '__main__':

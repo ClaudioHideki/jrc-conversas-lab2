@@ -283,10 +283,13 @@ def validate_completion_gates(text):
                           "row['metrics']['tma_seconds'] == '62.5'",
                           "row['native_decimal_string_rendered_as_duration'] is True",
                           "row['denied_without_reports_status'] == 401 and row['observed_contrast']['ratio'] >= 4.5"])
+    require_tokens(text, ["expected.update({'useRecordingArchive.spec.js': 23})", "len(report['testResults']) == 35"])
+    if text.index('      - name: Focused native recordings selection') > text.index('      - name: Incremental Ruby lint'):
+        raise ValueError('Run scoped recording Vue checks before the broad Ruby gate')
     require_tokens(text, ["confidence['value'] == 'baixa' and confidence['sentiment_confidence'] is None",
                           "confidence['source_reported_low_confidence_visible'] is confidence['no_inferred_threshold_or_action'] is True",
                           "confidence['contrast']['ratio'] >= 4.5",
-                          "'RecordingAnalysis.spec.js': 18", "report['numTotalTests'] == report['numPassedTests'] == 539"])
+                          "'RecordingAnalysis.spec.js': 18", "report['numTotalTests'] == report['numPassedTests'] == 562"])
     require_tokens(text, ["0 <= popup['left'] < popup['right'] <= popup['viewport_width'] and popup['horizontal_overflow'] is False",
                           "960 <= popup['width'] <= 1024 and popup['tab_rows'] == 1",
                           "popup['viewport_width'] == 390 and popup['width'] <= 390"])

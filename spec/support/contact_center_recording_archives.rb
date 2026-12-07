@@ -39,7 +39,7 @@ RSpec.shared_context 'with native authorized recording archive source' do
     call.assign_attributes(external_session_id: 'synthetic-second-archive-call', correlation_id: 'synthetic-second-archive-origin')
     call.save!
     JrcContactCenter::CallLeg.create!(account: account, call_session: call, account_user: member, queue: queue,
-                                     direction: 'inbound', status: 'ended', started_at: call.started_at, ended_at: call.ended_at)
+                                      direction: 'inbound', status: 'ended', started_at: call.started_at, ended_at: call.ended_at)
     row = record.dup
     row.assign_attributes(external_unique_id: call.external_session_id, recording_reference: '/var/spool/asterisk/monitor/8/synthetic-second.wav')
     row.save!

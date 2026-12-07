@@ -665,6 +665,12 @@ describe('current-scope recording browser state', () => {
         meta: { pages: 1 },
       },
     });
+    const currentPage = page();
+    currentPage.data.archive_limits = {
+      max_entries: 20,
+      max_bytes: 40 * 1024 ** 2,
+    };
+    API.recordings.mockResolvedValue(currentPage);
     const wrapper = mount(RecordingsPage, {
       global: { stubs: { Icon: true, CallRecordingPlayer: true } },
     });
@@ -672,6 +678,10 @@ describe('current-scope recording browser state', () => {
     await flushPromises();
     expect(wrapper.text()).toContain('SYNTHETIC previously covered unit');
     expect(wrapper.text()).toContain('SYNTHETIC previously covered queue');
+    expect(wrapper.find('[data-recording-archive-open]').exists()).toBe(false);
+    expect(
+      document.querySelector('[data-recording-archive-dialog]')
+    ).toBeNull();
     API.units.mockRejectedValue({ response: { status: 403 } });
     API.queues.mockRejectedValue({ response: { status: 403 } });
     API.recordings.mockResolvedValue(page([]));

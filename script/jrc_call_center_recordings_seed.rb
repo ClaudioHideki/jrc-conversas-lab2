@@ -46,6 +46,12 @@ class JrcContactCenter::SyntheticRecordingsSeed
     rows = create_rows
     extras = (1..20).map { |index| create_record("extra-#{index.to_s.rjust(2, '0')}", @queues.first) }
     install_marker!(rows.values + extras)
+    recording_context(rows, extras)
+  end
+
+  private
+
+  def recording_context(rows, extras)
     { recordings: rows.transform_values { |record| recording_identity(record) },
       authorized_recording_count: 21, recording_provider_boundary: 'synthetic_in_memory_wav_not_external_homologation',
       quality_history_record: recording_identity(extras.first), ending_context: owned_ending_context(extras.first),
@@ -56,8 +62,6 @@ class JrcContactCenter::SyntheticRecordingsSeed
         account: @account, operator: @operator, viewer: @viewer, record: rows.fetch(:allowed)
       ) }
   end
-
-  private
 
   def people_filter_source
     return unless @administrator

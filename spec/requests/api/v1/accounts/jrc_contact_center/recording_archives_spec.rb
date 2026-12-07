@@ -11,6 +11,7 @@ RSpec.describe 'Control Desk selected recording archives through both native sco
 
   let(:provider) { instance_double(Pabx::Provider, recording: { body: audio, content_type: 'audio/wav' }) }
   let(:selection) { [{ 'recording_id' => record.id.to_s, 'call_session_id' => source_call.id.to_s }] }
+
   before do
     allow(Pabx::Provider).to receive(:new).with(integration).and_return(provider)
   end
@@ -88,9 +89,9 @@ RSpec.describe 'Control Desk selected recording archives through both native sco
     expect(response).to have_http_status(:unauthorized)
     other = foreign.accounts.first
     foreign_call = JrcContactCenter::CallSession.create!(account: other, provider: Pabx::Settings::PROVIDER,
-                                                        external_session_id: 'synthetic-foreign-archive-call',
-                                                        correlation_id: 'synthetic-foreign-archive-origin', direction: 'inbound',
-                                                        status: 'ended', started_at: 30.minutes.ago, ended_at: 29.minutes.ago)
+                                                         external_session_id: 'synthetic-foreign-archive-call',
+                                                         correlation_id: 'synthetic-foreign-archive-origin', direction: 'inbound',
+                                                         status: 'ended', started_at: 30.minutes.ago, ended_at: 29.minutes.ago)
     foreign_record = record.dup
     foreign_record.assign_attributes(account: other, external_unique_id: foreign_call.external_session_id)
     foreign_record.save!
@@ -103,7 +104,7 @@ RSpec.describe 'Control Desk selected recording archives through both native sco
     items = two_items
     other_business = account.jrc_crm_business_units.create!(operating_company: company, code: 'B', name: 'SYNTHETIC denied archive business')
     other_unit = JrcContactCenter::Unit.create!(account: account, code: 'B', name: 'SYNTHETIC denied archive unit', kind: 'sac',
-                                               settings: { issuer_company_id: company.id, business_unit_id: other_business.id })
+                                                settings: { issuer_company_id: company.id, business_unit_id: other_business.id })
     other_queue = JrcContactCenter::Queue.create!(account: account, unit: other_unit, code: 'B', name: 'SYNTHETIC denied archive queue')
     second_source.last.update!(current_unit: other_unit, current_queue: other_queue)
     expect(provider).not_to receive(:recording)
@@ -227,7 +228,7 @@ RSpec.describe 'Control Desk selected recording archives through both native sco
     items = two_items
     allow(Audited.audit_class).to receive(:create!).and_call_original
     allow(Audited.audit_class).to receive(:create!).with(hash_including(auditable: second_source.first))
-                                    .and_raise(ActiveRecord::StatementInvalid, 'SYNTHETIC archive audit failure')
+                                                   .and_raise(ActiveRecord::StatementInvalid, 'SYNTHETIC archive audit failure')
     submit(items)
     expect(response).to have_http_status(:service_unavailable)
     expect(response.parsed_body.fetch('error')).to eq('recording_archive_audit_unavailable')

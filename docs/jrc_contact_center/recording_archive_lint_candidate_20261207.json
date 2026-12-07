@@ -1,0 +1,224 @@
+{
+  "date": "2026-12-07",
+  "failed_source": "c0a27357aafd8ef3965002b922c364291da5a722",
+  "failed_run": 47885163776,
+  "artifact": 16089589510,
+  "artifact_sha256": "7c63f09ffa473d174d230dd67803ea463ab711c29a7824446413f7fd82560141",
+  "new_offenses": 29,
+  "files": 8,
+  "findings": [
+    {
+      "path": "app/services/jrc_contact_center/recording_archive_access.rb",
+      "offenses": [
+        {
+          "cop": "Layout/EmptyLineAfterGuardClause",
+          "line": 33,
+          "message": "Add empty line after guard clause."
+        },
+        {
+          "cop": "Style/IfUnlessModifier",
+          "line": 54,
+          "message": "Favor modifier `unless` usage when having a single-line body. Another good alternative is the usage of control flow `&&`/`||`."
+        },
+        {
+          "cop": "Layout/EmptyLineAfterGuardClause",
+          "line": 56,
+          "message": "Add empty line after guard clause."
+        },
+        {
+          "cop": "Layout/ArgumentAlignment",
+          "line": 68,
+          "message": "Align the arguments of a method call if they span more than one line."
+        },
+        {
+          "cop": "Layout/HashAlignment",
+          "line": 68,
+          "message": "Align the keys of a hash literal if they span more than one line."
+        },
+        {
+          "cop": "Layout/ArgumentAlignment",
+          "line": 69,
+          "message": "Align the arguments of a method call if they span more than one line."
+        },
+        {
+          "cop": "Layout/HashAlignment",
+          "line": 69,
+          "message": "Align the keys of a hash literal if they span more than one line."
+        }
+      ]
+    },
+    {
+      "path": "app/services/jrc_contact_center/recording_archive_input.rb",
+      "offenses": [
+        {
+          "cop": "Metrics/AbcSize",
+          "line": 13,
+          "message": "Assignment Branch Condition size for call is too high. [<6, 28, 12> 31.05/26]"
+        },
+        {
+          "cop": "Metrics/CyclomaticComplexity",
+          "line": 13,
+          "message": "Cyclomatic complexity for `call` is too high. [11/7]"
+        },
+        {
+          "cop": "Metrics/PerceivedComplexity",
+          "line": 13,
+          "message": "Perceived complexity for `call` is too high. [11/8]"
+        }
+      ]
+    },
+    {
+      "path": "app/services/jrc_contact_center/recording_archives.rb",
+      "offenses": [
+        {
+          "cop": "Style/IfUnlessModifier",
+          "line": 35,
+          "message": "Favor modifier `if` usage when having a single-line body. Another good alternative is the usage of control flow `&&`/`||`."
+        },
+        {
+          "cop": "Layout/EmptyLineAfterGuardClause",
+          "line": 37,
+          "message": "Add empty line after guard clause."
+        },
+        {
+          "cop": "Layout/ArgumentAlignment",
+          "line": 52,
+          "message": "Align the arguments of a method call if they span more than one line."
+        },
+        {
+          "cop": "Layout/HashAlignment",
+          "line": 52,
+          "message": "Align the keys of a hash literal if they span more than one line."
+        }
+      ]
+    },
+    {
+      "path": "config/routes/jrc_contact_center.rb",
+      "offenses": [
+        {
+          "cop": "Metrics/BlockLength",
+          "line": 95,
+          "message": "Block has too many lines. [31/30]"
+        }
+      ]
+    },
+    {
+      "path": "script/jrc_call_center_recordings_seed.rb",
+      "offenses": [
+        {
+          "cop": "Metrics/AbcSize",
+          "line": 41,
+          "message": "Assignment Branch Condition size for call is too high. [<4, 27, 2> 27.37/26]"
+        }
+      ]
+    },
+    {
+      "path": "spec/requests/api/v1/accounts/jrc_contact_center/recording_archive_concurrency_spec.rb",
+      "offenses": [
+        {
+          "cop": "Metrics/AbcSize",
+          "line": 32,
+          "message": "Assignment Branch Condition size for archive_worker is too high. [<6, 34, 1> 34.54/26]"
+        }
+      ]
+    },
+    {
+      "path": "spec/requests/api/v1/accounts/jrc_contact_center/recording_archives_spec.rb",
+      "offenses": [
+        {
+          "cop": "RSpec/EmptyLineAfterFinalLet",
+          "line": 13,
+          "message": "Add an empty line after the last `let`."
+        },
+        {
+          "cop": "Layout/ArgumentAlignment",
+          "line": 91,
+          "message": "Align the arguments of a method call if they span more than one line."
+        },
+        {
+          "cop": "Layout/HashAlignment",
+          "line": 91,
+          "message": "Align the keys of a hash literal if they span more than one line."
+        },
+        {
+          "cop": "Layout/ArgumentAlignment",
+          "line": 92,
+          "message": "Align the arguments of a method call if they span more than one line."
+        },
+        {
+          "cop": "Layout/HashAlignment",
+          "line": 92,
+          "message": "Align the keys of a hash literal if they span more than one line."
+        },
+        {
+          "cop": "Layout/ArgumentAlignment",
+          "line": 93,
+          "message": "Align the arguments of a method call if they span more than one line."
+        },
+        {
+          "cop": "Layout/HashAlignment",
+          "line": 93,
+          "message": "Align the keys of a hash literal if they span more than one line."
+        },
+        {
+          "cop": "Layout/ArgumentAlignment",
+          "line": 106,
+          "message": "Align the arguments of a method call if they span more than one line."
+        },
+        {
+          "cop": "Layout/HashAlignment",
+          "line": 106,
+          "message": "Align the keys of a hash literal if they span more than one line."
+        },
+        {
+          "cop": "Layout/MultilineMethodCallIndentation",
+          "line": 230,
+          "message": "Align `.and_raise` with `.with` on line 229."
+        }
+      ]
+    },
+    {
+      "path": "spec/support/contact_center_recording_archives.rb",
+      "offenses": [
+        {
+          "cop": "Layout/ArgumentAlignment",
+          "line": 42,
+          "message": "Align the arguments of a method call if they span more than one line."
+        },
+        {
+          "cop": "Layout/HashAlignment",
+          "line": 42,
+          "message": "Align the keys of a hash literal if they span more than one line."
+        }
+      ]
+    }
+  ],
+  "corrections": [
+    "Hash-verified native formatter suggestions applied only to four owned Ruby files",
+    "Extract unchanged strict per-item normalization; preserve identifiers, duplicate checks, frozen results and bounds",
+    "Move same recording archive route into existing additive account namespace; no URL or authority change",
+    "Extract unchanged synthetic recording context and thread operation; PostgreSQL contenders and assertions retained",
+    "Mount archive review dialog only with current download authority and authorized limits; actual page denial test retained",
+    "Retain all 539 existing focused Vue checks and add 23 archive checks; run focused group before broad Ruby lint"
+  ],
+  "prepared_targeted_Vue": {
+    "cases": 562,
+    "files": 35
+  },
+  "mandatory_reports_preserved": {
+    "native": 74,
+    "Vue": 15,
+    "Chrome": 308
+  },
+  "native_Ruby_acceptance": false,
+  "new_source_native_acceptance": "requires fresh CI",
+  "previous_full_native_acceptance_source": "fa809833575cab8c3a7ce0c8724f55cafd4b0120",
+  "local_tools": {
+    "workflow_gate_tests": 67,
+    "embedded_python_compiled": 85,
+    "targeted_ESLint_files": 6,
+    "ESLint_errors": 0,
+    "ESLint_warnings": 0
+  },
+  "production_or_external_acceptance": false
+}

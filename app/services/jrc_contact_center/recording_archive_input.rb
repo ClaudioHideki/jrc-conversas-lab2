@@ -13,16 +13,21 @@ class JrcContactCenter::RecordingArchiveInput
   def self.call(items)
     invalid! unless items.is_a?(Array) && items.length.between?(1, MAX_ENTRIES)
 
-    rows = items.map do |item|
-      row = item.respond_to?(:to_unsafe_h) ? item.to_unsafe_h : item
-      invalid! unless row.is_a?(Hash)
-      row = row.stringify_keys
-      invalid! unless row.keys.sort == KEYS && row.values.all? { |value| identifier?(value) }
-      row.sort.to_h.transform_values { |value| value.dup.freeze }.freeze
-    end
+    rows = items.map { |item| normalize(item) }
     invalid! unless rows.pluck('recording_id').uniq.length == rows.length
     rows.freeze
   end
+
+  def self.normalize(item)
+    row = item.respond_to?(:to_unsafe_h) ? item.to_unsafe_h : item
+    invalid! unless row.is_a?(Hash)
+
+    row = row.stringify_keys
+    invalid! unless row.keys.sort == KEYS && row.values.all? { |value| identifier?(value) }
+
+    row.sort.to_h.transform_values { |value| value.dup.freeze }.freeze
+  end
+  private_class_method :normalize
 
   def self.identifier?(value)
     value.is_a?(String) && value.match?(/\A[1-9][0-9]{0,18}\z/) && value.to_i <= 9_223_372_036_854_775_807

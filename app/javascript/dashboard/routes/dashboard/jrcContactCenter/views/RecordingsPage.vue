@@ -742,6 +742,7 @@ const duration = value =>
       </nav>
     </template>
     <Dialog
+      v-if="archiveAllowed && archiveLimits"
       ref="archiveDialog"
       contained
       :title="archiveCopy('TITLE')"

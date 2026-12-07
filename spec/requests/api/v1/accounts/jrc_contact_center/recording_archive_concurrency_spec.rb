@@ -35,13 +35,17 @@ RSpec.describe 'Selected recording ZIP current authority under PostgreSQL conten
     Thread.new do
       ApplicationRecord.connection_pool.with_connection do |connection|
         shared[:ready] << connection.raw_connection.backend_pid
-        context = { account: Account.find(ids[0]), account_user: AccountUser.find(ids[1]), user: User.find(ids[2]) }
-        selection = [{ 'recording_id' => ids[3].to_s, 'call_session_id' => ids[4].to_s }]
-        shared[:results] << JrcContactCenter::RecordingArchives.new(context: context).call(items: selection)
+        shared[:results] << execute_archive(ids)
       end
     rescue StandardError => e
       shared[:results] << e
     end
+  end
+
+  def execute_archive(ids)
+    context = { account: Account.find(ids[0]), account_user: AccountUser.find(ids[1]), user: User.find(ids[2]) }
+    selection = [{ 'recording_id' => ids[3].to_s, 'call_session_id' => ids[4].to_s }]
+    JrcContactCenter::RecordingArchives.new(context: context).call(items: selection)
   end
 
   def join_archive_worker(worker)

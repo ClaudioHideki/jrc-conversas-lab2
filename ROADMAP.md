@@ -353,3 +353,7 @@ A CI `46916014499` de `e6297f72` teve 73 relatorios RSpec positivos (sobrepostos
 ### Control Desk — 07/12/2026
 
 A regra aprovada de retirada obrigatória durante pausas foi explicitada na interface. O próximo incremento fecha a seleção de gravações da figura 17 usando o leitor e a auditoria nativos, sem alterar originais. O aceite exige nova CI com 308 cenários Chrome e testes de concorrência; imagem e fornecedores continuam separados. Consulte as candidatas registradas em TASKS.md.
+
+### Validação dirigida das gravações — 07/12/2026
+
+A CI 47885163776 rejeitou 29 infrações Ruby novas antes dos testes nativos. A correção preserva as regras e os 308 cenários; antecipa 562 verificações Vue de gravações para detectar problemas antes da regressão ampla. Não concede aceite ao novo código; detalhes no [registro](docs/jrc_contact_center/recording_archive_lint_candidate_20261207.json).

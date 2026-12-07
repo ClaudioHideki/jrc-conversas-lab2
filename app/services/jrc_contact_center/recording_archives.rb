@@ -32,9 +32,8 @@ class JrcContactCenter::RecordingArchives
         result = @access.bytes(entry)
         body = result.fetch(:body)
         total += body.bytesize
-        if total > JrcContactCenter::RecordingArchiveInput::MAX_BYTES
-          raise JrcContactCenter::OperationError, 'recording_archive_limit_exceeded'
-        end
+        raise JrcContactCenter::OperationError, 'recording_archive_limit_exceeded' if total > JrcContactCenter::RecordingArchiveInput::MAX_BYTES
+
         write_entry(output, entry, result)
       end
       output.put_next_entry('manifesto.json')
@@ -49,7 +48,7 @@ class JrcContactCenter::RecordingArchives
     output.put_next_entry(filename)
     output.write(result.fetch(:body))
     entry.fetch(:selection).merge('archive_name' => filename, 'content_type' => type,
-                                 'byte_size' => result.fetch(:body).bytesize, 'sha256' => Digest::SHA256.hexdigest(result.fetch(:body)))
+                                  'byte_size' => result.fetch(:body).bytesize, 'sha256' => Digest::SHA256.hexdigest(result.fetch(:body)))
   end
 
   def media_type(result)

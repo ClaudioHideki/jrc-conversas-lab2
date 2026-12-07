@@ -72,6 +72,7 @@ namespace :api, defaults: { format: 'json' } do
         resources :agent_state_histories, only: [:index]
         resources :audio_asset_moves, only: [:create]
         resources :audio_archives, only: [:create]
+        resources :recording_archives, only: [:create]
         resources :audio_folders, only: %i[index show create update]
         resources :unit_calendars, only: %i[index show create update] do
           get :ivr_usages, on: :member
@@ -98,7 +99,6 @@ namespace :api, defaults: { format: 'json' } do
       namespace :jrc_contact_center, module: 'accounts/jrc_contact_center' do
         get 'reports/recordings/export', to: 'reports#recordings_export'
         get 'recordings/attendants', to: 'recording_attendants#index'
-        resources :recording_archives, only: [:create]
         resources :recordings, only: %i[index show] do
           get :quality_report, on: :collection, to: 'recording_quality_reports#index'
           get :playback, :download, on: :member
