@@ -26,7 +26,7 @@ const { measureLocatorTextContrast } = await import(
 const session = JSON.parse(
   fs.readFileSync(process.env.JRC_CC_IMAGE_UI_SESSION, 'utf8')
 );
-assert.equal(session.source_sha, 'b5ed02c6a6015f6397216298c82c79739af56061');
+assert.equal(session.source_sha, 'fa809833575cab8c3a7ce0c8724f55cafd4b0120');
 assert.equal(session.source_sha, process.env.SOURCE_SHA);
 assert.equal(session.explicit_synthetic_grants_only, true);
 assert.equal(session.external_provider_connected, false);
@@ -387,14 +387,49 @@ try {
       } catch (error) {
         const screenshot = path.join(output, `${mode}-${kind}-failure.png`);
         await page
-          .screenshot({ path: screenshot, fullPage: true, timeout: 5000 })
+          .screenshot({ path: screenshot, fullPage: false, animations: 'disabled', caret: 'hide', timeout: 5000 })
           .catch(() => null);
+        // Failure evidence cannot authorize a case or expose credentials/storage.
+        // Keep URL paths only; never serialize headers, cookies, HTML or input values.
+        let visibleStructure;
+        try {
+          visibleStructure = await Promise.race([
+            page.evaluate(() => ({
+              ready_state: document.readyState,
+              body_classes: document.body?.className || '',
+              aside_count: document.querySelectorAll('aside').length,
+              native_layout_count: document.querySelectorAll(
+                '[data-native-contact-center-layout]'
+              ).length,
+              control_desk_count: document.querySelectorAll(
+                '[data-control-desk]'
+              ).length,
+              sidebar_link_paths: Array.from(
+                document.querySelectorAll('aside a[href]')
+              ).slice(0, 60).map(link => new URL(link.href).pathname),
+            })),
+            new Promise(resolve => setTimeout(() => resolve({
+              unavailable: 'diagnostic evaluation timed out',
+            }), 2000)),
+          ]);
+        } catch {
+          visibleStructure = { unavailable: 'diagnostic evaluation failed' };
+        }
         receipt.failed_case = {
           mode,
           kind,
           diagnostic_only: true,
+          current_path: new URL(page.url()).pathname,
+          visible_structure: visibleStructure,
+          page_errors: errors.slice(0, 30),
+          failed_assets: failedAssets.slice(0, 30),
+          server_errors: serverErrors.slice(0, 30),
+          blocked_external_paths: blockedExternal.slice(0, 30),
           screenshot: fs.existsSync(screenshot)
             ? path.basename(screenshot)
+            : null,
+          screenshot_sha256: fs.existsSync(screenshot)
+            ? createHash('sha256').update(fs.readFileSync(screenshot)).digest('hex')
             : null,
         };
         throw error;

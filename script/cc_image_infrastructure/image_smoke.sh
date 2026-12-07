@@ -9,7 +9,7 @@ test "${GITHUB_REPOSITORY:?}" = ClaudioHideki/jrc-conversas-lab2
 test "${GITHUB_REF:?}" = refs/heads/codex/control-desk-image-ci-20261204
 test "${GITHUB_RUN_ATTEMPT:?}" = 1
 test "${EXPECTED_INFRA_SHA:?}" = "${GITHUB_SHA:?}"
-test "${SOURCE_SHA:?}" = b5ed02c6a6015f6397216298c82c79739af56061
+test "${SOURCE_SHA:?}" = fa809833575cab8c3a7ce0c8724f55cafd4b0120
 test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
 test "${IMAGE:?}" = claudiohideki/jrc-conversas-lab2
 
