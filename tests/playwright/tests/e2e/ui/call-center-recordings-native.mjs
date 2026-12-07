@@ -282,6 +282,7 @@ export async function verifyNativeRecordingHistory(parent, info, target) {
     await expect(table).toBeVisible();
     const headers = table.locator('thead th[scope="col"]');
     const expectedHeaders = [
+      'Selecionar',
       'Chamada',
       'Número',
       'Último atendente registrado',

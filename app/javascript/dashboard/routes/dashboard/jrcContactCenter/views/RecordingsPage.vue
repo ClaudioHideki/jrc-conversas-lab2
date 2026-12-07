@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { useMapGetter } from 'dashboard/composables/store';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
+import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import RecordingDetailsDialog from '../components/RecordingDetailsDialog.vue';
 import RecordingQualitySummary from '../components/RecordingQualitySummary.vue';
 import RecordingReportExport from '../components/RecordingReportExport.vue';
@@ -11,6 +12,7 @@ import RecordingCustomerFilter from '../components/RecordingCustomerFilter.vue';
 import { accountMembershipAccess } from 'dashboard/helper/accountMembershipAccess';
 import AcwRuleTarget from '../components/AcwRuleTarget.vue';
 import { useScopedRecordings } from '../composables/useScopedRecordings';
+import { useRecordingArchive } from '../composables/useRecordingArchive';
 
 const route = useRoute();
 const router = useRouter();
@@ -39,6 +41,7 @@ const {
   period,
   appliedReportCriteria,
   summary,
+  archiveLimits,
   qualitySummary,
   qualityMode,
   sentiment,
@@ -53,6 +56,49 @@ const {
   selected,
   url,
 } = state;
+const archiveAllowed = computed(
+  () => capabilities.value.recordings_download === true && !qualityMode.value
+);
+const archive = useRecordingArchive({
+  accountId,
+  actorScope,
+  rows: items,
+  allowed: archiveAllowed,
+  limits: archiveLimits,
+  loading,
+  onDenied: state.denyAccess,
+});
+const archiveDialog = archive.dialog;
+const archiveLabels = {
+  CALL_ROW: values =>
+    t('JRC_CONTACT_CENTER.RECORDING_ARCHIVE.CALL_ROW', values),
+  SELECT: values => t('JRC_CONTACT_CENTER.RECORDING_ARCHIVE.SELECT', values),
+  SELECT_CALL: values =>
+    t('JRC_CONTACT_CENTER.RECORDING_ARCHIVE.SELECT_CALL', values),
+  SELECTED: values =>
+    t('JRC_CONTACT_CENTER.RECORDING_ARCHIVE.SELECTED', values),
+  OPEN: values => t('JRC_CONTACT_CENTER.RECORDING_ARCHIVE.OPEN', values),
+  TITLE: values => t('JRC_CONTACT_CENTER.RECORDING_ARCHIVE.TITLE', values),
+  DOWNLOAD: values =>
+    t('JRC_CONTACT_CENTER.RECORDING_ARCHIVE.DOWNLOAD', values),
+  PAGE_LOCAL: values =>
+    t('JRC_CONTACT_CENTER.RECORDING_ARCHIVE.PAGE_LOCAL', values),
+  EXPLANATION: values =>
+    t('JRC_CONTACT_CENTER.RECORDING_ARCHIVE.EXPLANATION', values),
+  LIMITS: values => t('JRC_CONTACT_CENTER.RECORDING_ARCHIVE.LIMITS', values),
+  REVIEWED: values =>
+    t('JRC_CONTACT_CENTER.RECORDING_ARCHIVE.REVIEWED', values),
+  LOADING: values => t('JRC_CONTACT_CENTER.RECORDING_ARCHIVE.LOADING', values),
+  DELIVERED: values =>
+    t('JRC_CONTACT_CENTER.RECORDING_ARCHIVE.DELIVERED', values),
+  CHANGED: values => t('JRC_CONTACT_CENTER.RECORDING_ARCHIVE.CHANGED', values),
+  INVALID_RESPONSE: values =>
+    t('JRC_CONTACT_CENTER.RECORDING_ARCHIVE.INVALID_RESPONSE', values),
+  LIMIT_OR_INPUT: values =>
+    t('JRC_CONTACT_CENTER.RECORDING_ARCHIVE.LIMIT_OR_INPUT', values),
+  FAILED: values => t('JRC_CONTACT_CENTER.RECORDING_ARCHIVE.FAILED', values),
+};
+const archiveCopy = (key, values = {}) => archiveLabels[key](values);
 const attendantCriteria = computed(() => {
   const criteria = { ...filters.value };
   delete criteria.attendant_id;
@@ -509,8 +555,29 @@ const duration = value =>
       <p v-if="!items.length" class="rounded-lg border border-n-weak p-4">
         {{ copy('EMPTY') }}
       </p>
+      <div
+        v-if="archiveAllowed && archiveLimits && items.length"
+        class="flex min-w-0 flex-wrap items-center gap-3 rounded-lg border border-n-weak p-3 text-sm"
+        data-recording-archive-toolbar
+      >
+        <span>{{
+          archiveCopy('SELECTED', { count: archive.ids.value.length })
+        }}</span>
+        <button
+          type="button"
+          class="rounded-lg border border-n-blue-6 px-3 py-2 text-n-blue-11 disabled:opacity-40"
+          :disabled="!archive.admitted.value || archive.busy.value"
+          data-recording-archive-open
+          @click="archive.open"
+        >
+          {{ archiveCopy('OPEN') }}
+        </button>
+        <span class="break-words text-n-slate-11">{{
+          archiveCopy('PAGE_LOCAL')
+        }}</span>
+      </div>
       <table
-        v-else
+        v-if="items.length"
         class="block w-full border-separate border-spacing-y-2 text-left md:table md:table-fixed md:border-spacing-y-0"
         data-recordings-table
       >
@@ -521,6 +588,13 @@ const duration = value =>
         </caption>
         <thead class="hidden text-xs text-n-slate-11 md:table-header-group">
           <tr>
+            <th
+              v-if="archiveAllowed && archiveLimits"
+              scope="col"
+              class="w-16 p-3"
+            >
+              {{ archiveCopy('SELECT') }}
+            </th>
             <th
               v-for="key in [
                 'CALL',
@@ -547,6 +621,21 @@ const duration = value =>
             class="block min-w-0 rounded-xl border border-n-weak bg-n-solid-1 p-3 md:table-row md:rounded-none md:p-0"
             :data-recording-row="row.id"
           >
+            <td v-if="archiveAllowed && archiveLimits" class="py-2 md:p-3">
+              <label class="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  :checked="archive.selected(row)"
+                  :disabled="!archive.selectable(row)"
+                  :aria-label="
+                    archiveCopy('SELECT_CALL', { id: row.unique_id })
+                  "
+                  :data-recording-select="row.id"
+                  @change="archive.toggle(row)"
+                />
+                <span class="md:sr-only">{{ archiveCopy('SELECT') }}</span>
+              </label>
+            </td>
             <td
               v-for="[key, value] in [
                 ['CALL', row.unique_id],
@@ -652,6 +741,74 @@ const duration = value =>
         </button>
       </nav>
     </template>
+    <Dialog
+      ref="archiveDialog"
+      contained
+      :title="archiveCopy('TITLE')"
+      :confirm-button-label="archiveCopy('DOWNLOAD')"
+      :cancel-button-label="copy('CLOSE')"
+      :disable-confirm-button="!archive.canDownload.value"
+      :is-loading="archive.busy.value"
+      @confirm="archive.download"
+      @close="archive.close"
+    >
+      <div
+        class="min-w-0 space-y-3 text-sm text-n-slate-12"
+        data-recording-archive-dialog
+      >
+        <p class="break-words">{{ archiveCopy('EXPLANATION') }}</p>
+        <p v-if="archiveLimits" class="break-words text-n-slate-11">
+          {{
+            archiveCopy('LIMITS', {
+              count: archiveLimits.max_entries,
+              mib: archiveLimits.max_bytes / 1024 ** 2,
+            })
+          }}
+        </p>
+        <ul class="max-h-56 space-y-2 overflow-y-auto">
+          <li
+            v-for="row in archive.selectedRows.value"
+            :key="row.id"
+            class="break-words rounded-lg border border-n-weak p-2"
+          >
+            {{
+              archiveCopy('CALL_ROW', {
+                id: row.unique_id,
+                date: row.started_at,
+              })
+            }}
+          </li>
+        </ul>
+        <label
+          class="flex items-start gap-2 rounded-lg border border-n-weak p-3"
+        >
+          <input
+            v-model="archive.reviewed.value"
+            type="checkbox"
+            :disabled="archive.busy.value || archive.delivered.value"
+            data-recording-archive-reviewed
+          />
+          <span>{{ archiveCopy('REVIEWED') }}</span>
+        </label>
+        <p v-if="archive.busy.value" role="status">
+          {{ archiveCopy('LOADING') }}
+        </p>
+        <p
+          v-if="archive.delivered.value"
+          role="status"
+          data-recording-archive-delivered
+        >
+          {{ archiveCopy('DELIVERED') }}
+        </p>
+        <p
+          v-if="archive.error.value"
+          role="alert"
+          class="break-words text-n-ruby-11"
+        >
+          {{ archiveCopy(archive.error.value) }}
+        </p>
+      </div>
+    </Dialog>
     <RecordingReportExport
       :account-id="accountId"
       :actor-scope="actorScope"

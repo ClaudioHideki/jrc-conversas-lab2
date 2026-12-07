@@ -3,6 +3,8 @@
 
 ## Em progresso (WIP)
 
+- [ ] **CC-SELECTED-RECORDING-ARCHIVE-20261207:** Seleção por página e ZIP privado com revisão explícita, reautorização de todas as gravações, recibos nativos e bloqueio de entrega parcial. Preparados 22 HTTP, 2 corridas PostgreSQL e 23 Vue; os 308 Chrome existentes serão ampliados em quatro modos. Lint frontend e 65 guardas leves aprovados; Rails/Vue/Chrome do novo SHA ainda pendentes. [Escopo, requisitos e limites](docs/jrc_contact_center/recording_archive_candidate_20261207.json).
+
 - [ ] **CC-ONLY-LOGIN-20261207:** Aplicado o destino padrão do Call Center para o perfil que já possui `jrc_contact_center_view`, sem conceder acesso a Conversas ou alterar prioridades existentes. Seis regressões Vue preparadas; gates passam a exigir 2.782 casos/211 arquivos e mantêm 308 Chrome. A CI e os oito cenários da aplicação completa devem aprovar o novo SHA antes da liberação da imagem. [Candidata e limites](docs/jrc_contact_center/cc_only_login_candidate_20261207.json).
 
 - [ ] **CC-TEAM-SAVE-FEEDBACK-20261204:** A CI `47401225865` confirmou dois status simultâneos durante a recarga nativa dos participantes. A confirmação de salvamento passa a aparecer somente ao terminar o processamento. O caso Vue existente agora mantém a consulta pendente para conferir exclusividade dos status; o Chrome conserva a asserção estrita e acrescenta a contagem antes da recarga da página. Sem alterações de permissões, APIs ou contadores: próxima CI exige 2.776 Vue e 308 Chrome. [Causa e evidências](docs/jrc_contact_center/team_roster_summary_reload_candidate_20261204.json).

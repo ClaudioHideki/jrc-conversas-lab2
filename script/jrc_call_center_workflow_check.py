@@ -245,9 +245,21 @@ def validate_completion_gates(text):
                           "row['selected_permissions_after_filtered_save'] == ['jrc_contact_center_configure', 'jrc_contact_center_view', 'jrc_crm']",
                           "row['native_CRM_permission'] == {'before': 401, 'explicitly_selected': True, 'after': 200, 'restored': 401}"])
 
-    require_tokens(text, ["assert vue['numPassedTests'] == vue['numTotalTests'] == 2818",
+    require_tokens(text, [
+        'spec/requests/api/v1/accounts/jrc_contact_center/recording_archives_spec.rb',
+        'spec/requests/api/v1/accounts/jrc_contact_center/recording_archive_concurrency_spec.rb',
+        "'spec/requests/api/v1/accounts/jrc_contact_center/recording_archives_spec.rb': 22",
+        "'spec/requests/api/v1/accounts/jrc_contact_center/recording_archive_concurrency_spec.rb': 2",
+        "'/jrcContactCenter/composables/useRecordingArchive.spec.js': 23",
+        "assert len(archives) == 4 and {row['project'] for row in archives} == expected_projects",
+        "len(flow['selection']) == len(flow['manifest']['items']) == len(flow['native_audit_receipts']) == 2",
+        "flow['viewer_without_download_status'] == 401 and flow['mixed_denied_unit_status'] == 404",
+        "flow['explicit_review_before_request'] is flow['single_UI_request_and_delivery'] is True",
+    ])
+
+    require_tokens(text, ["assert vue['numPassedTests'] == vue['numTotalTests'] == 2841",
                           "assert vue['numFailedTests'] == vue['numPendingTests'] == 0",
-                          "assert len(vue['testResults']) == 213 and all(row['status'] == 'passed' for row in vue['testResults'])",
+                          "assert len(vue['testResults']) == 214 and all(row['status'] == 'passed' for row in vue['testResults'])",
                           'app/javascript/dashboard/helper/specs/routeHelpers.spec.js',
                           'app/javascript/dashboard/helper/specs/permissionsHelper.spec.js',
                           "'/helper/specs/routeHelpers.spec.js': 26",

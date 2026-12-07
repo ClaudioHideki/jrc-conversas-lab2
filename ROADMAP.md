@@ -349,3 +349,7 @@ Integracao incremental das notificacoes nativas preservadas e correcao do seleto
 ### Control Desk 02/12 — continuation with preserved acceptance limits
 
 A CI `46916014499` de `e6297f72` teve 73 relatorios RSpec positivos (sobrepostos), incluindo 82 exemplos de notificacoes, 61 do feed nativo e 3770 da regressao Rails; 2713 casos Vue passaram. A migration M27 passou em instalacao, recarga e upgrade legado populado, sem retroatividade. O Chrome teve 43 aprovados, uma falha de seletor relativo no rotulo de alerta de pausa e 260 nao executados. A captura confirma o campo real; o seletor foi corrigido mantendo contraste 4.5. O historico cronologico reutiliza Audited e ainda depende de CI/Chrome no novo SHA. Os 554 estados formais, os tres arquivos originais e o rascunho de 63 caminhos permanecem preservados. Nenhuma figura inteira, imagem Docker ou Parte 1 e declarada concluida. [Evidencias e limites](docs/jrc_contact_center/control_desk_homologacao_20261202.json).
+
+### Control Desk — 07/12/2026
+
+A regra aprovada de retirada obrigatória durante pausas foi explicitada na interface. O próximo incremento fecha a seleção de gravações da figura 17 usando o leitor e a auditoria nativos, sem alterar originais. O aceite exige nova CI com 308 cenários Chrome e testes de concorrência; imagem e fornecedores continuam separados. Consulte as candidatas registradas em TASKS.md.

@@ -109,7 +109,7 @@ class CompletionWorkflowTest(unittest.TestCase):
     def test_refuses_weakening_an_exact_count_to_a_lower_bound(self):
         for guard in ["== len(report['examples']) == sum(expected.values()) == 92",
                       "report['numTotalTests'] == report['numPassedTests'] == sum(expected.values()) == 100",
-                      "vue['numPassedTests'] == vue['numTotalTests'] == 2818", "len(vue['testResults']) == 213",
+                      "vue['numPassedTests'] == vue['numTotalTests'] == 2841", "len(vue['testResults']) == 214",
                       "len(reports_vue[0]['assertionResults']) == 15", "len(native_reports) == 4",
                       "row['denied_without_reports_status'] == 401"]:
             with self.subTest(guard=guard), self.assertRaises(ValueError):
@@ -602,6 +602,19 @@ class CompletionWorkflowTest(unittest.TestCase):
         for token in ["native_attendant['actual_native_recording_GET_status'] == 200 and native_attendant['recording_id'] == row['recording_id']",
                       "native_attendant['id'] and native_attendant['name']",
                       "native_attendant['details_UI_matches_native_DTO'] is native_attendant['review_UI_matches_native_DTO'] is True"]:
+            with self.subTest(token=token), self.assertRaises(ValueError):
+                validate_completion_gates(self.workflow().replace(token, 'True'))
+
+    def test_requires_selected_recording_zip_scopes_integrity_review_and_real_native_contention(self):
+        for token in [
+            "'spec/requests/api/v1/accounts/jrc_contact_center/recording_archives_spec.rb': 22",
+            "'spec/requests/api/v1/accounts/jrc_contact_center/recording_archive_concurrency_spec.rb': 2",
+            "'/jrcContactCenter/composables/useRecordingArchive.spec.js': 23",
+            "assert len(archives) == 4 and {row['project'] for row in archives} == expected_projects",
+            "len(flow['selection']) == len(flow['manifest']['items']) == len(flow['native_audit_receipts']) == 2",
+            "flow['viewer_without_download_status'] == 401 and flow['mixed_denied_unit_status'] == 404",
+            "flow['explicit_review_before_request'] is flow['single_UI_request_and_delivery'] is True",
+        ]:
             with self.subTest(token=token), self.assertRaises(ValueError):
                 validate_completion_gates(self.workflow().replace(token, 'True'))
 

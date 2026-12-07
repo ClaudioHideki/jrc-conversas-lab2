@@ -59,3 +59,6 @@ Não marcar uma proposta como aceita sem a decisão correspondente. Preserve os 
 - [Desativação das automações de encerramento](20261123-call-center-ending-deactivation.md): decisão de negócio aprovada; barreira histórica preparada, executor e validação nativa ainda pendentes.
 
 - [Continuidade das notificacoes nativas do Control Desk](20261202-control-desk-native-notification-continuity.md): rascunho preservado, migration prospectiva e CI isolada.
+
+- [Pausas e distribuição](20261207-call-center-pause-distribution.md): opção fixa conforme decisão do usuário, sem mudança no contrato PABX.
+- [Download de gravações selecionadas](20261207-call-center-recording-download-selection.md): reuso do leitor privado e auditoria por arquivo; aceite nativo pendente.

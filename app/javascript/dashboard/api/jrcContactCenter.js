@@ -584,6 +584,15 @@ export default {
     }),
   recordings: (accountId, params = {}) =>
     axios.get(`${base(accountId)}/recordings`, { params }),
+  recordingArchive: (accountId, items, options = {}) =>
+    axios.post(
+      `${base(accountId)}/recording_archives`,
+      { items },
+      {
+        ...options,
+        responseType: 'blob',
+      }
+    ),
   recordingAttendants: (accountId, params = {}) =>
     axios.get(`${base(accountId)}/recordings/attendants`, { params }),
   recording: (accountId, id) =>

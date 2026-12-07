@@ -26,7 +26,8 @@ class Api::V1::Accounts::JrcContactCenter::RecordingsController < Api::V1::Accou
       payload = list_payload(relation) { |record| reader.present(record) }
       range = recording_period(reader)
       audit_list!(payload)
-      render json: payload.merge(period: range, summary: reader.period_summary(relation, total: payload.dig(:meta, :total)))
+      render json: payload.merge(period: range, summary: reader.period_summary(relation, total: payload.dig(:meta, :total)),
+                                 archive_limits: JrcContactCenter::RecordingArchiveInput.limits)
     end
   rescue ArgumentError
     render_invalid_range

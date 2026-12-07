@@ -18,6 +18,7 @@ export const useScopedRecordings = ({
   const period = ref(null);
   const appliedReportCriteria = ref(null);
   const summary = ref(null);
+  const archiveLimits = ref(null);
   const qualitySummary = ref(null);
   const qualityMode = ref(false);
   const sentiment = ref('');
@@ -84,6 +85,7 @@ export const useScopedRecordings = ({
     period.value = null;
     appliedReportCriteria.value = null;
     summary.value = null;
+    archiveLimits.value = null;
     qualitySummary.value = null;
     observedAt.value = '';
     capabilities.value = {};
@@ -148,6 +150,7 @@ export const useScopedRecordings = ({
     period.value = null;
     appliedReportCriteria.value = null;
     summary.value = null;
+    archiveLimits.value = null;
     qualitySummary.value = null;
     observedAt.value = '';
     error.value = '';
@@ -232,6 +235,7 @@ export const useScopedRecordings = ({
         observedAt.value = data.observed_at;
       }
       summary.value = totals ?? null;
+      archiveLimits.value = data.archive_limits ?? null;
       items.value = data.items;
       meta.value = data.meta;
       period.value = data.period;
@@ -505,6 +509,7 @@ export const useScopedRecordings = ({
     period,
     appliedReportCriteria,
     summary,
+    archiveLimits,
     qualitySummary,
     qualityMode,
     sentiment,

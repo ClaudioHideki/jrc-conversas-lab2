@@ -5,6 +5,7 @@ import { test } from './cc-native-test.mjs';
 import fs from 'node:fs';
 import { verifyNativeQualityReview } from './call-center-quality-review-native.mjs';
 import { verifyNativeRecordingHistory } from './call-center-recordings-native.mjs';
+import { verifyNativeRecordingArchive } from './call-center-recording-archive-native.mjs';
 import { verifyNativeRecordingCustomerLink } from './call-center-recording-customer-link-native.mjs';
 import { verifyNativeRecordingPeopleFilters } from './call-center-recording-people-filters-native.mjs';
 
@@ -32,12 +33,13 @@ test('native last-attendant and current queue-team filters preserve scoped lists
 test('native own-extension recordings require current scoped authority and play actual isolated bytes', async ({
   page,
 }, info) => {
-  test.setTimeout(150000);
+  test.setTimeout(240000);
   await verifyNativeRecordingHistory(
     page,
     info,
     session.pause_targets[info.project.name].recordings
   );
+  await verifyNativeRecordingArchive(page, info, session.pause_targets[info.project.name].recordings);
 });
 
 test('native human Nico correction preserves immutable source, reviewed conflicts and independent authority', async ({

@@ -1,0 +1,67 @@
+{
+  "date": "2026-12-07",
+  "status": "implemented_candidate_requires_fresh_native_and_Chrome_acceptance",
+  "base_checkpoint": "33ff57df6941969f42453bff6943e614917ad72e",
+  "scope": "Figure 17 selected recording downloads through the existing private provider reader and both native authorization scopes",
+  "requirements": [
+    "D1-P0194-C01",
+    "D1-P0197-C01",
+    "D2-P0348-C05",
+    "D2-P0351-C02",
+    "D2-P0353-C01"
+  ],
+  "behavior": [
+    "Page-local selection, explicit review, current download authority independent from listening",
+    "A single bounded transient ZIP with exact selected recording/call pairs, per-file digest and sanitized manifest",
+    "All selections authorized before any provider I/O; provider reads and compression outside the account mutex",
+    "Current actor, account, corporate coverage, personal SIP recording scope, source fields and connection fingerprint revalidated under the native authority transaction",
+    "Independent per-record native download receipts committed atomically; any provider, source or audit failure releases no partial ZIP",
+    "Original records and storage are not modified; no new archive catalogue, provider operation, permission or migration",
+    "Client invalidates selection and pending byte responses on account/profile/cohort/permission changes, verifies response identity and SHA-256, and prevents simultaneous submissions"
+  ],
+  "technical_limits": {
+    "max_entries": 20,
+    "max_audio_bytes": 41943040,
+    "not_provider_capacity_or_retention_policy": true
+  },
+  "prepared_native_tests": {
+    "authenticated_HTTP": 22,
+    "actual_PostgreSQL_contention": 2,
+    "main_provider_preflight_total": 88,
+    "existing_task_and_new_archive_concurrency_total": 4
+  },
+  "prepared_Vue_tests": {
+    "new_composable": 23,
+    "main_cases": 2841,
+    "main_files": 214
+  },
+  "prepared_Chrome": {
+    "existing_cases_preserved": 308,
+    "modes": [
+      "desktop-light",
+      "desktop-dark",
+      "mobile-light",
+      "mobile-dark"
+    ],
+    "same_recordings_case_extended": "two exact ZIP members, review, independent integrity check, real native audit receipts, viewer denial and mixed-scope denial",
+    "no_external_PABX_homologation_claimed": true
+  },
+  "local_light_checks": {
+    "targeted_ESLint": "five modified JS/Vue paths, zero errors and warnings",
+    "workflow_tool_regressions": 65,
+    "embedded_Python_blocks_compile": 85,
+    "native_Rails_or_Vue_execution_on_Windows": false
+  },
+  "acceptance": {
+    "new_native_tests_executed": false,
+    "new_browser_cases_executed": false,
+    "whole_figure17": false,
+    "whole_Part1": false,
+    "external_provider": false
+  },
+  "preservation": [
+    "66 original protected files remain sealed",
+    "main, original checkout, original source branch, Docker, WSL and server 5379 untouched",
+    "No production permissions, migrations, registry publication or deployment"
+  ]
+}

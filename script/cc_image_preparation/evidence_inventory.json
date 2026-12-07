@@ -102,13 +102,20 @@
   ],
   "prepared_expected_quality_counts": {
     "call-center-quality-review-preflight.json": 139,
-    "call-center-quality-review-concurrency-rspec.json": 5
+    "call-center-quality-review-concurrency-rspec.json": 5,
+    "call-center-recordings-preflight.json": 88,
+    "call-center-recording-task-concurrency-rspec.json": 4
   },
   "prepared_expected_Vue_counts": {
     "call-center-recordings-preflight-vitest.json": 539,
-    "call-center-vitest.json": 2818,
+    "call-center-vitest.json": 2841,
     "call-center-navigation-authority-vitest.json": 54
   },
   "mode": "ci_preparation_requires_exact_native_gate",
-  "requires_fresh_successful_native_CI_before_image_admission": true
+  "requires_fresh_successful_native_CI_before_image_admission": true,
+  "prepared_expected_archive_counts": {
+    "call-center-recordings-preflight.json": 88,
+    "call-center-recording-task-concurrency-rspec.json": 4,
+    "useRecordingArchive.spec.js": 23
+  }
 }

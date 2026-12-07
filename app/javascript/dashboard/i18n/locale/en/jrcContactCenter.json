@@ -3717,6 +3717,25 @@
       "UNKNOWN": "Não foi possível confirmar a resposta. O pedido pode ter sido registrado. Atualize o histórico antes de decidir sobre outra tentativa.",
       "DENIED": "O acesso atual não permite essa tentativa. Atualize o histórico para conferir seu escopo.",
       "CONFLICT": "A tentativa mudou desde a revisão. Atualize o histórico e revise o estado atual."
+    },
+    "RECORDING_ARCHIVE": {
+      "SELECT": "Selecionar",
+      "SELECT_CALL": "Selecionar a chamada {id}",
+      "SELECTED": "{count} selecionada(s) nesta página",
+      "OPEN": "Baixar selecionadas",
+      "TITLE": "Revisar gravações selecionadas",
+      "DOWNLOAD": "Baixar ZIP revisado",
+      "PAGE_LOCAL": "A seleção é limpa ao mudar os filtros, a página ou o perfil.",
+      "EXPLANATION": "Cada gravação será revalidada com suas permissões atuais. Se algum arquivo falhar ou perder autorização, nenhum ZIP parcial será entregue. O download ficará registrado na auditoria de cada gravação.",
+      "LIMITS": "Limite técnico por download: {count} gravações e {mib} MiB de áudio. Os arquivos originais permanecem preservados.",
+      "REVIEWED": "Conferi as chamadas selecionadas e confirmo o download dos arquivos autorizados.",
+      "LOADING": "Validando acesso e preparando o ZIP…",
+      "DELIVERED": "ZIP verificado e entregue ao navegador. Confira os downloads.",
+      "CHANGED": "A origem ou a autorização mudou. Atualize a lista e revise uma nova seleção.",
+      "INVALID_RESPONSE": "Não foi possível verificar a integridade do arquivo. Nenhum download foi liberado.",
+      "LIMIT_OR_INPUT": "A seleção excede o limite técnico ou não é válida. Revise os arquivos antes de tentar novamente.",
+      "FAILED": "Não foi possível concluir o download. A seleção foi preservada; confira o acesso antes de tentar novamente.",
+      "CALL_ROW": "{id} — {date}"
     }
   }
 }
