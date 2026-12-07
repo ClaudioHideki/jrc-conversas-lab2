@@ -2198,6 +2198,8 @@
       "PROFILE_INHERITANCE": "Sem seleção: todos os perfis que já podem operar. Não concede permissões.",
       "ACTIVE_FOR_NEW": "Ativo para novas pausas",
       "TIME_INFORMATION": "Tempos são informativos nesta versão. A pausa não termina sozinha. Publicação no PABX e regras avançadas continuam pendentes.",
+      "WITHDRAWAL_REQUIRED": "Retirar da distribuição durante a pausa",
+      "WITHDRAWAL_POLICY": "Obrigatório para todos os motivos: a pausa bloqueia a elegibilidade para novas chamadas no JRC. Se houver chamada em andamento, a pausa só começa depois de encerrar a chamada e concluir o pós-atendimento (ACW). O retorno depende de elegibilidade e confirmação técnica; esta opção não envia comandos ao PABX.",
       "INVALID_TIME": "Informe HH:MM e mantenha mínimo ≤ padrão ≤ máximo.",
       "INVALID_FIELD": "Verifique este campo antes de salvar.",
       "TIME_PLACEHOLDER": "HH:MM",

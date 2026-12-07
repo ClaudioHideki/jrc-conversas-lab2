@@ -96,6 +96,28 @@ beforeEach(() => {
 });
 
 describe('native pause catalog editor', () => {
+  it('keeps withdrawal mandatory without adding a new catalog policy or changing legacy enforcement', async () => {
+    const wrapper = render();
+    await flushPromises();
+    await button(wrapper, 'EDIT').trigger('click');
+    const withdrawal = wrapper.get('[data-pause-withdrawal-required]');
+    expect(withdrawal.element.checked).toBe(true);
+    expect(withdrawal.element.disabled).toBe(true);
+    expect(wrapper.get('[data-pause-withdrawal-policy]').text()).toBe(
+      copy('WITHDRAWAL_POLICY')
+    );
+    // Tampering with a disabled DOM checkbox cannot change the API definition.
+    withdrawal.element.checked = false;
+    await withdrawal.trigger('change');
+    await wrapper.get('[data-confirm]').trigger('click');
+    await flushPromises();
+    expect(API.updatePauseCatalog).toHaveBeenCalledTimes(1);
+    expect(API.updatePauseCatalog.mock.calls[0][1]).toEqual({
+      enforced: false,
+      entries: [definition],
+    });
+  });
+
   it('loads the account-bound catalog without activating or writing any configuration', async () => {
     const wrapper = render();
     await flushPromises();

@@ -60,6 +60,10 @@ const copy = computed(() => ({
   ),
   ACTIVE_FOR_NEW: t('JRC_CONTACT_CENTER.PAUSE_CATALOG.ACTIVE_FOR_NEW'),
   TIME_INFORMATION: t('JRC_CONTACT_CENTER.PAUSE_CATALOG.TIME_INFORMATION'),
+  WITHDRAWAL_REQUIRED: t(
+    'JRC_CONTACT_CENTER.PAUSE_CATALOG.WITHDRAWAL_REQUIRED'
+  ),
+  WITHDRAWAL_POLICY: t('JRC_CONTACT_CENTER.PAUSE_CATALOG.WITHDRAWAL_POLICY'),
   INVALID_TIME: t('JRC_CONTACT_CENTER.PAUSE_CATALOG.INVALID_TIME'),
   INVALID_FIELD: t('JRC_CONTACT_CENTER.PAUSE_CATALOG.INVALID_FIELD'),
   TIME_PLACEHOLDER: t('JRC_CONTACT_CENTER.PAUSE_CATALOG.TIME_PLACEHOLDER'),
@@ -606,6 +610,25 @@ onBeforeUnmount(() => {
               class="mt-1 block text-xs text-n-ruby-11"
             >
               {{ text('INVALID_TIME') }}
+            </span>
+          </label>
+          <label
+            class="flex min-w-0 items-start gap-2 text-sm text-n-slate-12 sm:col-span-2"
+          >
+            <input
+              type="checkbox"
+              checked
+              disabled
+              data-pause-withdrawal-required
+            />
+            <span class="space-y-1">
+              <span class="block">{{ text('WITHDRAWAL_REQUIRED') }}</span>
+              <span
+                class="block text-xs text-n-slate-11"
+                data-pause-withdrawal-policy
+              >
+                {{ text('WITHDRAWAL_POLICY') }}
+              </span>
             </span>
           </label>
           <label

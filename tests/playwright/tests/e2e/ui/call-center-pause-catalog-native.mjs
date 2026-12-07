@@ -57,6 +57,15 @@ export async function verifyNativePauseCatalogEditor(
     .click();
   await expectContainedDialog(page);
   let dialog = page.getByRole('dialog');
+  await expect(
+    dialog.locator('[data-pause-withdrawal-required]')
+  ).toBeChecked();
+  await expect(
+    dialog.locator('[data-pause-withdrawal-required]')
+  ).toBeDisabled();
+  await expect(
+    dialog.locator('[data-pause-withdrawal-policy]')
+  ).toContainText('concluir o pós-atendimento (ACW)');
   await dialog.getByLabel('Código', { exact: true }).fill('INVALID SPACE');
   await dialog
     .getByLabel('Nome', { exact: true })
@@ -213,6 +222,8 @@ export async function verifyNativePauseCatalogEditor(
         after_cancel_revision: afterCancel.revision,
         canceledWrites,
         real_native_persistence_and_reopen: true,
+        mandatory_withdrawal_checked_and_disabled: true,
+        active_call_and_ACW_transition_explained: true,
         actual_dark_theme: await page.evaluate(() =>
           document.documentElement.classList.contains('dark')
         ),

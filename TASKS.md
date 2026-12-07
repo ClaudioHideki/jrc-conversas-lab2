@@ -1480,3 +1480,10 @@ Control Desk: D2-P0386-C01/figura19 com leitura opcional do estado registrado em
 - 2026-12-04 — CI47379976006/cb933689 passed Linux image guard/syntax/Ruby seed lint and92 native-notification Vue cases, then stopped at2 alignment offenses on the same continued DailyFact fixture line. Aligned with its first argument; no value or logic change. Artifact15861804769 SHA25617f871a2c2bc2a22921ca3315a317c20109498c444bee882579c18ae6571922b preserved. Remaining Rails/broad Vue/308 Chrome stayed unexecuted, not approved.
 
 - 2026-12-04 — CI47381635759/93ec5168 passed prior lint and reached52 navigation Vue cases (51passed/1failed); Reports12/13. The failure reads child render props before the Vue update flush, not after an authorization response. Strengthened with a deliberately unresolved read: after rendering require unknown observations and loading=true while permissions are pending, then reject and require unknown/error/loading=false. Same13 cases/52 targeted/2774 broad/308 Chrome. Source logic and all safety assertions preserved; light ESLint0errors/0warnings. Artifact15865880176 SHA2568c593f0cebdc666e8f65e81f0573b04d6119c73d80b131a1839d19f2395f20e2 retained.
+
+## PAUSE-WITHDRAWAL-20261207
+
+- User approved: every pause blocks new-call eligibility; show a checked disabled option and explain the call/ACW transition.
+- Preserve backend/catalog/legacy behavior; do not add a new policy flag or provider command.
+- Added one Vue regression and extended the existing four-mode native pause case; exact new SHA validation pending.
+- Preserve native run 47855678706 for its original SHA; repin image infrastructure only after the final increment passes.

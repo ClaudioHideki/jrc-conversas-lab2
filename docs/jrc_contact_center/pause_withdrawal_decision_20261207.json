@@ -1,0 +1,35 @@
+{
+  "decision_date": "2026-12-07",
+  "source_parent_sha": "fa809833575cab8c3a7ce0c8724f55cafd4b0120",
+  "business_decision": "Toda pausa deve impedir novas chamadas; manter a opção fixa e explicar na tela.",
+  "related_requirements": [
+    "D1-P0113-C01",
+    "D1-P0117-C01",
+    "D1-P0118-C01",
+    "D2-P0179-C01",
+    "D2-P0188-C03",
+    "D2-P0189-C01"
+  ],
+  "figures": [7, 8],
+  "implementation": {
+    "fixed_checked_disabled_control": true,
+    "account_catalog_schema_unchanged": true,
+    "legacy_enforcement_unchanged": true,
+    "backend_permission_and_eligibility_rules_unchanged": true,
+    "active_call_and_ACW_preserved": true,
+    "no_automatic_return_or_provider_command": true,
+    "new_native_provider_homologation": false
+  },
+  "validation_required_on_next_commit": {
+    "main_Vue_examples": 2783,
+    "main_Vue_files": 211,
+    "native_positive_reports": 74,
+    "Vue_positive_reports": 15,
+    "Chrome_cases": 308,
+    "pause_catalog_case_expanded_in_four_modes": true,
+    "full_image_UI_cases": 8
+  },
+  "acceptance": "pending_exact_source_CI_and_visual_evidence",
+  "prior_native_execution_preserved": 47855678706,
+  "preservation": "No real account, PABX, main, Compose, deployment or registry change. The original 66 protected files remain outside this isolated checkout."
+}
