@@ -4,6 +4,10 @@ import { useI18n } from 'vue-i18n';
 import CallHistoryAPI from 'dashboard/api/callHistory';
 import CallQualityAnalysesAPI from 'dashboard/api/callQualityAnalyses';
 
+const props = defineProps({
+  assignedExtension: { type: String, default: '' },
+  fetchSupervisedHistory: { type: Function, default: null },
+});
 const { t } = useI18n();
 const recordings = ref({});
 const recordingBusy = ref({});
@@ -34,7 +38,9 @@ const loadRecording = async call => {
   delete recordingErrors.value[call.id];
   recordingBusy.value[call.id] = true;
   try {
-    const id = call.recording_reference ? `hodu-${call.recording_reference}` : call.id;
+    const id = call.recording_reference
+      ? `hodu-${call.recording_reference}`
+      : call.id;
     const { data } = await CallHistoryAPI.recording(id, {
       signal: controller.signal,
     });
@@ -119,12 +125,10 @@ const errorMessage = ref('');
 const calls = ref([]);
 const total = ref(0);
 const summary = ref({ total: 0, answered: 0, unanswered: 0 });
-const props = defineProps({
-  assignedExtension: { type: String, default: '' },
-  fetchSupervisedHistory: { type: Function, default: null },
-});
 const loadedExtension = ref('');
-const extension = computed(() => loadedExtension.value || props.assignedExtension);
+const extension = computed(
+  () => loadedExtension.value || props.assignedExtension
+);
 const fetchedAt = ref('');
 const period = ref(7);
 const direction = ref('');

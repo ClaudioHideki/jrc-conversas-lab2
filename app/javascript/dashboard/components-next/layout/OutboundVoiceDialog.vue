@@ -8,16 +8,6 @@ import { useCallsStore } from 'dashboard/stores/calls';
 import { useWhatsappCallSession } from 'dashboard/composables/useWhatsappCallSession';
 import ContactCenterAPI from 'dashboard/api/jrcContactCenter';
 
-const CallHistoryPanel = defineAsyncComponent(
-  () => import('dashboard/routes/dashboard/webphone/CallHistoryPanel.vue')
-);
-const ExtensionsPanel = defineAsyncComponent(
-  () =>
-    import(
-      'dashboard/routes/dashboard/jrcContactCenter/components/ExtensionsPanel.vue'
-    )
-);
-
 const props = defineProps({
   accountId: { type: Number, required: true },
   userId: { type: Number, required: true },
@@ -28,6 +18,15 @@ const props = defineProps({
   initialPhone: { type: String, default: '' },
 });
 const emit = defineEmits(['started', 'close']);
+const CallHistoryPanel = defineAsyncComponent(
+  () => import('dashboard/routes/dashboard/webphone/CallHistoryPanel.vue')
+);
+const ExtensionsPanel = defineAsyncComponent(
+  () =>
+    import(
+      'dashboard/routes/dashboard/jrcContactCenter/components/ExtensionsPanel.vue'
+    )
+);
 const { t } = useI18n();
 const sip = useSipWebphone();
 const calls = useCallsStore();
