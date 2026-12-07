@@ -43,11 +43,6 @@ const { t } = useI18n();
 const currentUser = useMapGetter('getCurrentUser');
 const activeTab = ref('phone');
 const keypadOpen = ref(false);
-const phoneTabs = computed(() => [
-  { key: 'phone', label: t('SOFTPHONE.TABS.PHONE') },
-  { key: 'contacts', label: t('SOFTPHONE.TABS.CONTACTS') },
-  { key: 'history', label: t('SOFTPHONE.TABS.HISTORY') },
-].filter(tab => tab.key !== 'history' || credential.value?.history_available === true));
 const startingCall = ref(false);
 const conferenceMessage = ref('');
 const phoneActionPending = ref(false);
@@ -113,6 +108,15 @@ const {
   pressKey,
 } = useSipWebphone();
 
+const phoneTabs = computed(() =>
+  [
+    { key: 'phone', label: t('SOFTPHONE.TABS.PHONE') },
+    { key: 'contacts', label: t('SOFTPHONE.TABS.CONTACTS') },
+    { key: 'history', label: t('SOFTPHONE.TABS.HISTORY') },
+  ].filter(
+    tab => tab.key !== 'history' || credential.value?.history_available === true
+  )
+);
 const remoteAudio = ref(null);
 const destinationInput = ref(null);
 defineExpose({
@@ -1105,9 +1109,14 @@ watch(hasCall, active => {
       </div>
 
       <CallHistoryPanel
-        v-if="credential?.history_available === true && (!compact || activeTab === 'history')"
+        v-if="
+          credential?.history_available === true &&
+          (!compact || activeTab === 'history')
+        "
         :key="route.params.accountId"
-        :assigned-extension="credential.call_history_extension || credential.extension"
+        :assigned-extension="
+          credential.call_history_extension || credential.extension
+        "
         :class="{ 'xl:h-full xl:min-h-0': !compact }"
       />
     </div>
