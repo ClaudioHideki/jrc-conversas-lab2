@@ -79,6 +79,18 @@ class CompletionWorkflowTest(unittest.TestCase):
     def test_accepts_the_exact_native_and_vue_gates_without_execution(self):
         validate_completion_gates(self.workflow())
 
+    def test_shared_navigation_regressions_cannot_be_removed_or_replaced_by_total_counts(self):
+        for token in [
+            'app/javascript/dashboard/helper/specs/routeHelpers.spec.js',
+            'app/javascript/dashboard/helper/specs/permissionsHelper.spec.js',
+            "'/helper/specs/routeHelpers.spec.js': 26",
+            "'/helper/specs/permissionsHelper.spec.js': 9",
+            "'/jrcContactCenter/navigationPermissions.spec.js': 10",
+            "assert len(selected) == 1 and len(selected[0]['assertionResults']) == count",
+        ]:
+            with self.subTest(required=token), self.assertRaises(ValueError):
+                validate_completion_gates(self.workflow().replace(token, 'REMOVED_SHARED_NAVIGATION_COVERAGE', 1))
+
     def test_rejects_the_old_client_inventory_after_two_new_provenance_examples(self):
         text = self.workflow().replace("'spec/services/jrc_voice_quality/openai_client_spec.rb': 13,",
                                        "'spec/services/jrc_voice_quality/openai_client_spec.rb': 11,")
@@ -97,7 +109,7 @@ class CompletionWorkflowTest(unittest.TestCase):
     def test_refuses_weakening_an_exact_count_to_a_lower_bound(self):
         for guard in ["== len(report['examples']) == sum(expected.values()) == 92",
                       "report['numTotalTests'] == report['numPassedTests'] == sum(expected.values()) == 100",
-                      "vue['numPassedTests'] == vue['numTotalTests'] == 2783", "len(vue['testResults']) == 211",
+                      "vue['numPassedTests'] == vue['numTotalTests'] == 2818", "len(vue['testResults']) == 213",
                       "len(reports_vue[0]['assertionResults']) == 15", "len(native_reports) == 4",
                       "row['denied_without_reports_status'] == 401"]:
             with self.subTest(guard=guard), self.assertRaises(ValueError):

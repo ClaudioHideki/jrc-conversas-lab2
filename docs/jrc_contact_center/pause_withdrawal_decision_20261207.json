@@ -21,8 +21,11 @@
     "new_native_provider_homologation": false
   },
   "validation_required_on_next_commit": {
-    "main_Vue_examples": 2783,
-    "main_Vue_files": 211,
+    "main_Vue_examples": 2818,
+    "main_Vue_files": 213,
+    "existing_shared_route_helper_examples": 26,
+    "existing_shared_permission_helper_examples": 9,
+    "contact_center_navigation_examples_including_six_new_cases": 10,
     "native_positive_reports": 74,
     "Vue_positive_reports": 15,
     "Chrome_cases": 308,

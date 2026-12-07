@@ -245,9 +245,15 @@ def validate_completion_gates(text):
                           "row['selected_permissions_after_filtered_save'] == ['jrc_contact_center_configure', 'jrc_contact_center_view', 'jrc_crm']",
                           "row['native_CRM_permission'] == {'before': 401, 'explicitly_selected': True, 'after': 200, 'restored': 401}"])
 
-    require_tokens(text, ["assert vue['numPassedTests'] == vue['numTotalTests'] == 2783",
+    require_tokens(text, ["assert vue['numPassedTests'] == vue['numTotalTests'] == 2818",
                           "assert vue['numFailedTests'] == vue['numPendingTests'] == 0",
-                          "assert len(vue['testResults']) == 211 and all(row['status'] == 'passed' for row in vue['testResults'])"])
+                          "assert len(vue['testResults']) == 213 and all(row['status'] == 'passed' for row in vue['testResults'])",
+                          'app/javascript/dashboard/helper/specs/routeHelpers.spec.js',
+                          'app/javascript/dashboard/helper/specs/permissionsHelper.spec.js',
+                          "'/helper/specs/routeHelpers.spec.js': 26",
+                          "'/helper/specs/permissionsHelper.spec.js': 9",
+                          "'/jrcContactCenter/navigationPermissions.spec.js': 10",
+                          "assert len(selected) == 1 and len(selected[0]['assertionResults']) == count"])
     require_tokens(text, ["'ReportsPage.spec.js': 15",
                           "assert len(reports_vue) == 1 and len(reports_vue[0]['assertionResults']) == 15",
                           "assert len(native_reports) == 4 and {row['project'] for row in native_reports} == expected_projects",

@@ -99,6 +99,9 @@ describe('native pause catalog editor', () => {
   it('keeps withdrawal mandatory without adding a new catalog policy or changing legacy enforcement', async () => {
     const wrapper = render();
     await flushPromises();
+    expect(wrapper.get('[data-pause-withdrawal-row]').text()).toBe(
+      copy('WITHDRAWAL_ROW')
+    );
     await button(wrapper, 'EDIT').trigger('click');
     const withdrawal = wrapper.get('[data-pause-withdrawal-required]');
     expect(withdrawal.element.checked).toBe(true);

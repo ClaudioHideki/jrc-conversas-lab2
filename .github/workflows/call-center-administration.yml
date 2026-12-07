@@ -2039,6 +2039,7 @@ jobs:
           pnpm exec vitest run app/javascript/dashboard/routes/dashboard/jrcContactCenter app/javascript/dashboard/routes/dashboard/approvals app/javascript/dashboard/routes/dashboard/jrcCustomers/components/ContactDetailsDialog.spec.js app/javascript/dashboard/routes/dashboard/jrcCustomers/components/MasterContactDetails.spec.js app/javascript/dashboard/routes/dashboard/jrcCustomers/components/Contact360Panel.spec.js \
             app/javascript/dashboard/routes/dashboard/webphone app/javascript/dashboard/routes/dashboard/settings/customRoles \
             app/javascript/dashboard/components/widgets/BackButton.spec.js \
+            app/javascript/dashboard/helper/specs/routeHelpers.spec.js app/javascript/dashboard/helper/specs/permissionsHelper.spec.js \
             app/javascript/dashboard/api/specs/teams.spec.js app/javascript/dashboard/store/modules/specs/teamMembers app/javascript/dashboard/store/modules/specs/teams \
             app/javascript/dashboard/api/specs/jrcContactCenterRecordingExport.spec.js app/javascript/dashboard/api/specs/jrcContactCenterHistoryContract.spec.js app/javascript/dashboard/api/specs/nativeCallSourceIdentity.spec.js app/javascript/dashboard/routes/dashboard/inbox/useEndingDestinationHistory.spec.js app/javascript/dashboard/routes/dashboard/inbox/useEndingDestinationRequests.spec.js \
             app/javascript/dashboard/routes/dashboard/inbox/usePendingEndingRun.spec.js app/javascript/dashboard/routes/dashboard/inbox/useEndingAttemptHistory.spec.js app/javascript/dashboard/routes/dashboard/inbox/useEndingReasonConfirmation.spec.js app/javascript/dashboard/routes/dashboard/inbox/EndingReasonConfirmation.spec.js app/javascript/dashboard/routes/dashboard/inbox/PendingQualificationReasons.spec.js app/javascript/dashboard/routes/dashboard/inbox/useAttendanceClosing.spec.js app/javascript/dashboard/routes/dashboard/inbox/useQualificationForms.spec.js app/javascript/dashboard/routes/dashboard/inbox/useQualificationDraftForms.spec.js app/javascript/dashboard/routes/dashboard/inbox/HoyaInboxWorkspace.spec.js app/javascript/dashboard/routes/dashboard/inbox/InboxVoicePanel.spec.js \
@@ -2639,9 +2640,18 @@ jobs:
           assert len(history_navigation) == 1 and len(history_navigation[0]['assertionResults']) == 9
           assert all(row['status'] == 'passed' for row in history_navigation[0]['assertionResults'])
           vue = json.loads(Path('/tmp/call-center-vitest.json').read_text())
-          assert vue['numPassedTests'] == vue['numTotalTests'] == 2783
+          assert vue['numPassedTests'] == vue['numTotalTests'] == 2818
           assert vue['numFailedTests'] == vue['numPendingTests'] == 0
-          assert len(vue['testResults']) == 211 and all(row['status'] == 'passed' for row in vue['testResults'])
+          assert len(vue['testResults']) == 213 and all(row['status'] == 'passed' for row in vue['testResults'])
+          shared_navigation_cases = {
+              '/helper/specs/routeHelpers.spec.js': 26,
+              '/helper/specs/permissionsHelper.spec.js': 9,
+              '/jrcContactCenter/navigationPermissions.spec.js': 10,
+          }
+          for suffix, count in shared_navigation_cases.items():
+              selected = [row for row in vue['testResults'] if row['name'].replace('\\', '/').endswith(suffix)]
+              assert len(selected) == 1 and len(selected[0]['assertionResults']) == count
+              assert all(row['status'] == 'passed' and not row.get('failureMessages') for row in selected[0]['assertionResults'])
           reports_vue = [row for row in vue['testResults'] if row['name'].replace('\\', '/').endswith('/jrcContactCenter/views/ReportsPage.spec.js')]
           assert len(reports_vue) == 1 and len(reports_vue[0]['assertionResults']) == 15
           assert all(row['status'] == 'passed' and not row.get('failureMessages') for row in reports_vue[0]['assertionResults'])

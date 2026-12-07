@@ -64,6 +64,7 @@ const copy = computed(() => ({
     'JRC_CONTACT_CENTER.PAUSE_CATALOG.WITHDRAWAL_REQUIRED'
   ),
   WITHDRAWAL_POLICY: t('JRC_CONTACT_CENTER.PAUSE_CATALOG.WITHDRAWAL_POLICY'),
+  WITHDRAWAL_ROW: t('JRC_CONTACT_CENTER.PAUSE_CATALOG.WITHDRAWAL_ROW'),
   INVALID_TIME: t('JRC_CONTACT_CENTER.PAUSE_CATALOG.INVALID_TIME'),
   INVALID_FIELD: t('JRC_CONTACT_CENTER.PAUSE_CATALOG.INVALID_FIELD'),
   TIME_PLACEHOLDER: t('JRC_CONTACT_CENTER.PAUSE_CATALOG.TIME_PLACEHOLDER'),
@@ -461,6 +462,9 @@ onBeforeUnmount(() => {
                 status: row.active ? text('ACTIVE') : text('INACTIVE'),
               })
             }}
+          </p>
+          <p class="text-sm text-n-slate-11" data-pause-withdrawal-row>
+            {{ text('WITHDRAWAL_ROW') }}
           </p>
         </div>
         <button

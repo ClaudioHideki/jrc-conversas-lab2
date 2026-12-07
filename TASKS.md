@@ -1487,3 +1487,7 @@ Control Desk: D2-P0386-C01/figura19 com leitura opcional do estado registrado em
 - Preserve backend/catalog/legacy behavior; do not add a new policy flag or provider command.
 - Added one Vue regression and extended the existing four-mode native pause case; exact new SHA validation pending.
 - Preserve native run 47855678706 for its original SHA; repin image infrastructure only after the final increment passes.
+
+- Extended the approved pause policy to each catalog row (Word figure7), with checked/disabled editor and four-mode assertions.
+- Shared routeHelpers (26) and permissionsHelper (9) regressions are now mandatory alongside all10 CC navigation cases; main Vue contract increases to2818/213 files without removing any cases.
+- A new workflow-guard regression rejects removal of these existing shared tests even when aggregate counts remain present.

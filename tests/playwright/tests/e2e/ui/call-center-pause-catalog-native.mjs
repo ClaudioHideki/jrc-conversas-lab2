@@ -48,6 +48,10 @@ export async function verifyNativePauseCatalogEditor(
     })
   ).toBeVisible();
   await expect(catalog.locator('article')).toHaveCount(20);
+  await expect(catalog.locator('[data-pause-withdrawal-row]')).toHaveCount(20);
+  await expect(
+    catalog.locator('[data-pause-withdrawal-row]').first()
+  ).toHaveText('Retirada da distribuição: obrigatória durante a pausa.');
   await verifyNativePauseWorkspace(page, info, target);
   await expect(page.locator('html')).toHaveClass(
     info.project.name.endsWith('dark') ? /dark/ : /^(?!.*\bdark\b).*$/
