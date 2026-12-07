@@ -5,29 +5,12 @@ require 'zip'
 require 'stringio'
 require 'digest'
 
-# Real authenticated HTTP/PostgreSQL scopes. Only the existing provider byte boundary is substituted.
+# Real authenticated HTTP/PostgreSQL scopes. External media and the explicitly labelled audit fault are substituted.
 RSpec.describe 'Control Desk selected recording archives through both native scoped domains', :pabx, type: :request do
   include_context 'with native authorized recording archive source'
 
   let(:provider) { instance_double(Pabx::Provider, recording: { body: audio, content_type: 'audio/wav' }) }
   let(:selection) { [{ 'recording_id' => record.id.to_s, 'call_session_id' => source_call.id.to_s }] }
-  let(:second_source) do
-    call = source_call.dup
-    call.assign_attributes(external_session_id: 'synthetic-second-archive-call', correlation_id: 'synthetic-second-archive-origin')
-    call.save!
-    JrcContactCenter::CallLeg.create!(account: account, call_session: call, account_user: member, queue: queue,
-                                     direction: 'inbound', status: 'ended', started_at: call.started_at, ended_at: call.ended_at)
-    row = record.dup
-    row.assign_attributes(external_unique_id: call.external_session_id, recording_reference: '/var/spool/asterisk/monitor/8/synthetic-second.wav')
-    row.save!
-    [row, call]
-  end
-
-  def two_items
-    row, call = second_source
-    selection + [{ 'recording_id' => row.id.to_s, 'call_session_id' => call.id.to_s }]
-  end
-
   before do
     allow(Pabx::Provider).to receive(:new).with(integration).and_return(provider)
   end
@@ -229,7 +212,7 @@ RSpec.describe 'Control Desk selected recording archives through both native sco
     expect(downloads).to be_empty
   end
 
-  it 'rolls back all successful access receipts when a later mandatory audit cannot persist' do
+  it 'rolls back native receipts after a simulated mandatory audit exception before delivery' do
     items = two_items
     allow(Audited.audit_class).to receive(:create!).and_call_original
     allow(Audited.audit_class).to receive(:create!).with(hash_including(auditable: second_source.first))

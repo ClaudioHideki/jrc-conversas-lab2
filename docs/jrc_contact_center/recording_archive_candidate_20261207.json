@@ -28,7 +28,8 @@
     "authenticated_HTTP": 22,
     "actual_PostgreSQL_contention": 2,
     "main_provider_preflight_total": 88,
-    "existing_task_and_new_archive_concurrency_total": 4
+    "existing_task_and_new_archive_concurrency_total": 5,
+    "actual_PostgreSQL_CHECK_rejection": 1
   },
   "prepared_Vue_tests": {
     "new_composable": 23,
@@ -63,5 +64,6 @@
     "66 original protected files remain sealed",
     "main, original checkout, original source branch, Docker, WSL and server 5379 untouched",
     "No production permissions, migrations, registry publication or deployment"
-  ]
+  ],
+  "fault_seams": "The HTTP audit-failure example injects a labelled exception; the separate committed PostgreSQL test installs and removes only its own account/record-specific CHECK and proves actual PG::CheckViolation rollback. Neither is production evidence."
 }

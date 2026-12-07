@@ -104,7 +104,7 @@
     "call-center-quality-review-preflight.json": 139,
     "call-center-quality-review-concurrency-rspec.json": 5,
     "call-center-recordings-preflight.json": 88,
-    "call-center-recording-task-concurrency-rspec.json": 4
+    "call-center-recording-task-concurrency-rspec.json": 5
   },
   "prepared_expected_Vue_counts": {
     "call-center-recordings-preflight-vitest.json": 539,
@@ -115,7 +115,7 @@
   "requires_fresh_successful_native_CI_before_image_admission": true,
   "prepared_expected_archive_counts": {
     "call-center-recordings-preflight.json": 88,
-    "call-center-recording-task-concurrency-rspec.json": 4,
+    "call-center-recording-task-concurrency-rspec.json": 5,
     "useRecordingArchive.spec.js": 23
   }
 }

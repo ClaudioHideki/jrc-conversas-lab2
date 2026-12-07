@@ -608,7 +608,7 @@ class CompletionWorkflowTest(unittest.TestCase):
     def test_requires_selected_recording_zip_scopes_integrity_review_and_real_native_contention(self):
         for token in [
             "'spec/requests/api/v1/accounts/jrc_contact_center/recording_archives_spec.rb': 22",
-            "'spec/requests/api/v1/accounts/jrc_contact_center/recording_archive_concurrency_spec.rb': 2",
+            "'spec/requests/api/v1/accounts/jrc_contact_center/recording_archive_concurrency_spec.rb': 3",
             "'/jrcContactCenter/composables/useRecordingArchive.spec.js': 23",
             "assert len(archives) == 4 and {row['project'] for row in archives} == expected_projects",
             "len(flow['selection']) == len(flow['manifest']['items']) == len(flow['native_audit_receipts']) == 2",

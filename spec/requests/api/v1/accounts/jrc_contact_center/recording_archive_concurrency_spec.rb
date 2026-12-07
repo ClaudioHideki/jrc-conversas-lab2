@@ -95,4 +95,30 @@ RSpec.describe 'Selected recording ZIP current authority under PostgreSQL conten
     expect(Audited.audit_class.where(associated: account, comment: 'jrc_contact_center_recording_access_v1')).to be_empty
     expect(record.reload.has_recording).to be(true)
   end
+
+  it 'rolls back every native receipt after an actual PostgreSQL CHECK rejects the second selected download audit' do
+    first, call = second_source
+    items = [{ 'recording_id' => record.id.to_s, 'call_session_id' => source_call.id.to_s },
+             { 'recording_id' => first.id.to_s, 'call_session_id' => call.id.to_s }]
+    originals = [record, first].map(&:attributes)
+    allow(media_provider).to receive(:recording).and_return(body: audio, content_type: 'audio/wav')
+    connection = ApplicationRecord.connection
+    table = Audited.audit_class.quoted_table_name
+    name = connection.quote_column_name("jrc_cc_recording_archive_fault_#{account.id}")
+    condition = "associated_type = 'Account' AND associated_id = #{Integer(account.id)} AND " \
+                "auditable_type = 'TelephonyCallRecord' AND auditable_id = #{Integer(first.id)} AND " \
+                "comment = 'jrc_contact_center_recording_access_v1'"
+    installed = false
+    begin
+      connection.execute("ALTER TABLE #{table} ADD CONSTRAINT #{name} CHECK (NOT (#{condition}))")
+      installed = true
+      context = { account: account, account_user: member, user: actor }
+      expect { JrcContactCenter::RecordingArchives.new(context: context).call(items: items) }
+        .to raise_error(ActiveRecord::StatementInvalid) { |failure| expect(failure.cause.class.name).to eq('PG::CheckViolation') }
+      expect(Audited.audit_class.where(associated: account, comment: 'jrc_contact_center_recording_access_v1')).to be_empty
+      expect([record, first].map { |row| row.reload.attributes }).to eq(originals)
+    ensure
+      connection.execute("ALTER TABLE #{table} DROP CONSTRAINT #{name}") if installed
+    end
+  end
 end

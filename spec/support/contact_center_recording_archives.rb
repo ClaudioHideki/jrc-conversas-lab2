@@ -34,6 +34,23 @@ RSpec.shared_context 'with native authorized recording archive source' do
                                 recording_reference: '/var/spool/asterisk/monitor/8/synthetic-test.wav')
   end
 
+  let(:second_source) do
+    call = source_call.dup
+    call.assign_attributes(external_session_id: 'synthetic-second-archive-call', correlation_id: 'synthetic-second-archive-origin')
+    call.save!
+    JrcContactCenter::CallLeg.create!(account: account, call_session: call, account_user: member, queue: queue,
+                                     direction: 'inbound', status: 'ended', started_at: call.started_at, ended_at: call.ended_at)
+    row = record.dup
+    row.assign_attributes(external_unique_id: call.external_session_id, recording_reference: '/var/spool/asterisk/monitor/8/synthetic-second.wav')
+    row.save!
+    [row, call]
+  end
+
+  def two_items
+    row, call = second_source
+    selection + [{ 'recording_id' => row.id.to_s, 'call_session_id' => call.id.to_s }]
+  end
+
   def audio
     "RIFF#{[36].pack('V')}WAVEfmt #{[16, 1, 1, 8_000, 16_000, 2, 16].pack('VvvVVvv')}data#{[0].pack('V')}".b
   end

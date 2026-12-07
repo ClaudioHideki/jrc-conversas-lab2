@@ -1687,14 +1687,14 @@ jobs:
           import json
           from pathlib import Path
           report = json.loads(Path('/tmp/call-center-recording-task-concurrency-rspec.json').read_text())
-          assert report['summary']['example_count'] == len(report['examples']) == 4
+          assert report['summary']['example_count'] == len(report['examples']) == 5
           assert all(report['summary'][key] == 0 for key in ['failure_count', 'pending_count', 'errors_outside_of_examples_count'])
           assert all(row['status'] == 'passed' for row in report['examples'])
           from collections import Counter
           expected = {'spec/requests/api/v1/accounts/jrc_contact_center/recording_task_concurrency_spec.rb': 2,
-                      'spec/requests/api/v1/accounts/jrc_contact_center/recording_archive_concurrency_spec.rb': 2}
+                      'spec/requests/api/v1/accounts/jrc_contact_center/recording_archive_concurrency_spec.rb': 3}
           assert Counter(row['file_path'].removeprefix('./') for row in report['examples']) == expected
-          assert len({row['id'] for row in report['examples']}) == 4
+          assert len({row['id'] for row in report['examples']}) == 5
           PY
       - name: Human quality review actual PostgreSQL conflicts and revocation
         id: quality_review_concurrency
