@@ -31,6 +31,7 @@ const props = defineProps({
   hideAttachments: Boolean,
   statusOnly: Boolean,
   selectionLocked: Boolean,
+  attendance: Boolean,
   conversations: { type: Array, default: () => [] },
   view: { type: String, default: 'all' },
 });
@@ -47,6 +48,7 @@ const filters = reactive({
 });
 const appliedFilters = ref({});
 const effectiveView = computed(() => (props.onlyFiles ? 'files' : props.view));
+const attendanceFilter = ref('all');
 const { items, cursor, status, busy, load } = useTicketTimeline({
   get ticket() {
     return props.ticket;
@@ -55,7 +57,7 @@ const { items, cursor, status, busy, load } = useTicketTimeline({
     return props.revision;
   },
   get view() {
-    return effectiveView.value;
+    return props.attendance ? attendanceFilter.value : effectiveView.value;
   },
   get filters() {
     return appliedFilters.value;
@@ -80,7 +82,10 @@ const currentRequest = (context, ticket, turn) =>
   ticket.account_id === props.ticket.account_id &&
   ticket.id === props.ticket.id;
 const visibleItems = computed(() => {
-  const rows = visibleTimelineItems(items.value, effectiveView.value);
+  const rows = visibleTimelineItems(
+    items.value,
+    props.attendance ? attendanceFilter.value : effectiveView.value
+  );
   return props.statusOnly
     ? rows.filter(row =>
         ['ticket_created', 'status_changed', 'lifecycle_transitioned'].includes(
@@ -94,6 +99,18 @@ const conversationSearch = ref('');
 const selectedConversation = ref('');
 const isConversation = computed(() => effectiveView.value === 'conversations');
 const isThread = computed(() => effectiveView.value === 'thread');
+const dayFormatter = computed(
+  () =>
+    new Intl.DateTimeFormat(locale.value.replace('_', '-'), {
+      dateStyle: 'long',
+    })
+);
+const threadDay = value => {
+  const date = new Date(value);
+  return value && Number.isFinite(date.getTime())
+    ? dayFormatter.value.format(date)
+    : '';
+};
 const threadHistory = ref(null);
 const groups = computed(() =>
   conversationGroups(visibleItems.value, props.conversations)
@@ -561,6 +578,39 @@ onBeforeUnmount(() => {
           :conversation="activeConversation"
         />
         <div
+          v-if="attendance"
+          class="flex flex-wrap items-center justify-between gap-3"
+        >
+          <h2 class="text-lg font-semibold text-n-slate-12">
+            {{ t('JRC_SERVICE_DESK.FIELDS.attendance') }}
+          </h2>
+          <select
+            v-model="attendanceFilter"
+            :aria-label="t('JRC_SERVICE_DESK.FIELDS.attendance')"
+            class="rounded-lg border border-n-weak bg-n-solid-1 px-3 py-2 text-sm"
+          >
+            <option value="all">{{ t('JRC_SERVICE_DESK.COMMON.all') }}</option>
+            <option
+              v-if="ticket.permissions.view_conversations"
+              value="conversations"
+            >
+              {{ t('JRC_SERVICE_DESK.TICKET.tabs.conversation') }}
+            </option>
+            <option
+              v-if="ticket.permissions.view_notes"
+              value="notes"
+            >
+              {{ t('JRC_SERVICE_DESK.TICKET.tabs.notes') }}
+            </option>
+            <option
+              v-if="ticket.permissions.view_history"
+              value="history"
+            >
+              {{ t('JRC_SERVICE_DESK.TICKET.tabs.history') }}
+            </option>
+          </select>
+        </div>
+        <div
           ref="threadHistory"
           :class="
             isThread
@@ -589,252 +639,278 @@ onBeforeUnmount(() => {
           >
             {{ labels.empty }}
           </p>
-          <article
-            v-for="row in displayedItems"
+          <template
+            v-for="(row, index) in displayedItems"
             :key="row.key"
-            class="grid gap-2 rounded-xl border border-n-weak"
-            :class="[
-              compact ? 'p-2' : 'p-4',
-              effectiveView === 'notes' || (isThread && privateRow(row))
-                ? 'bg-n-amber-2'
-                : outgoingInteraction(row)
-                  ? 'bg-n-blue-2'
-                  : 'bg-n-solid-1',
-              (isConversation || isThread) && !privateRow(row)
-                ? outgoingInteraction(row)
-                  ? 'w-fit max-w-[92%] justify-self-end'
-                  : 'w-fit max-w-[92%] justify-self-start'
-                : isThread
-                  ? 'w-full'
-                  : '',
-            ]"
           >
             <div
-              v-if="row.kind !== 'event' && !compact"
-              class="flex flex-wrap items-start justify-between gap-2 text-xs text-n-slate-11"
+              v-if="
+                isThread &&
+                threadDay(row.created_at) &&
+                threadDay(row.created_at) !==
+                  threadDay(displayedItems[index - 1]?.created_at)
+              "
+              class="my-1 flex items-center gap-3 text-center text-xs text-n-slate-11 before:h-px before:flex-1 before:bg-n-weak after:h-px after:flex-1 after:bg-n-weak"
             >
-              <p>
-                <span class="font-semibold text-n-slate-12">
-                  {{
-                    row.author?.name ||
-                    t('JRC_SERVICE_DESK.COMMON.not_informed')
-                  }}
-                </span>
-                <span v-if="!isThread || privateRow(row)">
-                  ·
-                  {{
-                    privateRow(row) && isThread
-                      ? t('JRC_SERVICE_DESK.FIELDS.note')
-                      : labels.kinds[row.kind]
-                  }}
-                </span>
-                <span v-if="rowChannel(row)">
-                  · {{ values.channel[rowChannel(row)] }}
-                </span>
-              </p>
-              <time :datetime="row.created_at">
-                {{ formatTimestamp(row.created_at, locale) }}
-              </time>
+              {{ threadDay(row.created_at) }}
             </div>
-            <p
-              v-if="row.visibility && !compact && !isThread"
-              class="text-xs font-medium text-n-slate-11"
+            <article
+              class="grid min-w-0 gap-2 rounded-xl"
+              :class="[
+                compact ? 'p-2' : isThread ? 'px-3 py-2' : 'p-4',
+                attendance
+                  ? 'border-s-2 border-n-blue-6'
+                  : isThread
+                    ? ''
+                    : 'border border-n-weak',
+                effectiveView === 'notes' ||
+                ((isThread || attendance) && privateRow(row))
+                  ? 'bg-n-amber-2'
+                  : outgoingInteraction(row) && !attendance
+                    ? 'bg-n-blue-2'
+                    : isThread
+                      ? 'bg-n-solid-2'
+                      : 'bg-n-solid-1',
+                (isConversation || isThread) && !privateRow(row)
+                  ? outgoingInteraction(row)
+                    ? 'w-fit max-w-[92%] justify-self-end'
+                    : 'w-fit max-w-[92%] justify-self-start'
+                  : isThread
+                    ? 'w-full'
+                    : '',
+              ]"
             >
-              {{ values.visibility[row.visibility] }}
-            </p>
-            <p
-              v-if="row.title && !compact"
-              class="font-medium text-sm"
-            >
-              {{ row.title }}
-            </p>
-            <p
-              v-if="row.body && !onlyFiles && !compact"
-              class="whitespace-pre-wrap break-words text-sm"
-            >
-              {{ row.body }}
-            </p>
-            <p
-              v-if="row.comment && !onlyFiles && !compact"
-              class="whitespace-pre-wrap text-sm"
-            >
-              {{ row.comment }}
-            </p>
-            <HistoryEventCard
-              v-if="row.kind === 'event' && row.event_type"
-              :event="row"
-              :ticket="ticket"
-            />
-            <p
-              v-if="!onlyFiles && !compact && messageState(row)"
-              class="text-xs text-n-slate-11"
-            >
-              {{ messageState(row) }}
-            </p>
-            <template v-if="row.kind === 'delivery' && !compact">
-              <p class="text-sm">
-                {{ values.channel[row.channel] }} ·
-                {{ values.delivery[row.state] }} ·
-                {{ row.recipient }}
-              </p>
-              <p
-                v-if="row.reason"
-                class="text-xs text-n-amber-11"
+              <div
+                v-if="row.kind !== 'event' && !compact"
+                class="flex flex-wrap items-start justify-between gap-2 text-xs text-n-slate-11"
               >
-                {{ labels.reasons[row.reason] || labels.unavailable }}
+                <p>
+                  <span class="font-semibold text-n-slate-12">
+                    {{
+                      row.author?.name ||
+                      t('JRC_SERVICE_DESK.COMMON.not_informed')
+                    }}
+                  </span>
+                  <span v-if="!isThread || privateRow(row)">
+                    ·
+                    {{
+                      privateRow(row) && isThread
+                        ? t('JRC_SERVICE_DESK.FIELDS.note')
+                        : labels.kinds[row.kind]
+                    }}
+                  </span>
+                  <span v-if="rowChannel(row)">
+                    · {{ values.channel[rowChannel(row)] }}
+                  </span>
+                </p>
+                <time :datetime="row.created_at">
+                  {{ formatTimestamp(row.created_at, locale) }}
+                </time>
+              </div>
+              <p
+                v-if="row.visibility && !compact && !isThread"
+                class="text-xs font-medium text-n-slate-11"
+              >
+                {{ values.visibility[row.visibility] }}
               </p>
               <p
-                v-if="!isConversation"
+                v-if="row.title && !compact"
+                class="font-medium text-sm"
+              >
+                {{ row.title }}
+              </p>
+              <p
+                v-if="row.body && !onlyFiles && !compact"
                 class="whitespace-pre-wrap break-words text-sm"
               >
-                {{ row.content }}
+                {{ row.body }}
               </p>
-              <details class="text-xs text-n-slate-11">
-                <summary class="cursor-pointer">
-                  {{ t('JRC_SERVICE_DESK.REDESIGN_DETAIL.delivery_details') }}
-                </summary>
+              <p
+                v-if="row.comment && !onlyFiles && !compact"
+                class="whitespace-pre-wrap text-sm"
+              >
+                {{ row.comment }}
+              </p>
+              <HistoryEventCard
+                v-if="row.kind === 'event' && row.event_type"
+                :event="row"
+                :ticket="ticket"
+              />
+              <p
+                v-if="!onlyFiles && !compact && messageState(row)"
+                class="text-xs text-n-slate-11"
+              >
+                {{ messageState(row) }}
+              </p>
+              <template v-if="row.kind === 'delivery' && !compact">
+                <p class="text-sm">
+                  {{ values.channel[row.channel] }} ·
+                  {{ values.delivery[row.state] }} ·
+                  {{ row.recipient }}
+                </p>
                 <p
-                  v-if="isConversation && row.content"
+                  v-if="row.reason"
+                  class="text-xs text-n-amber-11"
+                >
+                  {{ labels.reasons[row.reason] || labels.unavailable }}
+                </p>
+                <p
+                  v-if="!isConversation"
                   class="whitespace-pre-wrap break-words text-sm"
                 >
                   {{ row.content }}
                 </p>
-                <p>
-                  {{ labels.attempt }} {{ row.attempt_number }} ·
-                  {{ labels.policy_version }} {{ row.policy_version }}
-                </p>
-                <p>
-                  {{ labels.provider }} {{ row.provider }} ·
-                  {{ labels.receipt }}
-                  {{ row.provider_id }}
-                </p>
-                <p>
-                  {{
-                    formatTimestamp(
-                      row.read_at || row.delivered_at || row.sent_at,
-                      locale
-                    )
-                  }}
-                </p>
-              </details>
-              <NotificationControls
-                :row="row"
-                :ticket="ticket"
-                @updated="
-                  load();
-                  emit('updated');
-                "
-              />
-            </template>
-            <template v-if="!hideAttachments">
-              <div
-                v-for="attachment in [
-                  ...(row.attachments || []),
-                  ...(row.recordings || []),
-                ]"
-                :key="attachment.id"
-                class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-n-solid-2 p-3"
-              >
-                <div class="min-w-0 flex-1">
-                  <p class="break-all text-sm font-medium">
-                    {{ attachment.filename }}
-                  </p>
+                <details class="text-xs text-n-slate-11">
+                  <summary class="cursor-pointer">
+                    {{ t('JRC_SERVICE_DESK.REDESIGN_DETAIL.delivery_details') }}
+                  </summary>
                   <p
-                    v-if="attachment.byte_size"
-                    class="text-xs text-n-slate-11"
+                    v-if="isConversation && row.content"
+                    class="whitespace-pre-wrap break-words text-sm"
                   >
-                    {{ fileSize(attachment.byte_size) }} ·
-                    {{ attachment.content_type }}
+                    {{ row.content }}
+                  </p>
+                  <p>
+                    {{ labels.attempt }} {{ row.attempt_number }} ·
+                    {{ labels.policy_version }} {{ row.policy_version }}
+                  </p>
+                  <p>
+                    {{ labels.provider }} {{ row.provider }} ·
+                    {{ labels.receipt }}
+                    {{ row.provider_id }}
+                  </p>
+                  <p>
+                    {{
+                      formatTimestamp(
+                        row.read_at || row.delivered_at || row.sent_at,
+                        locale
+                      )
+                    }}
+                  </p>
+                </details>
+                <NotificationControls
+                  v-if="!attendance"
+                  :row="row"
+                  :ticket="ticket"
+                  @updated="
+                    load();
+                    emit('updated');
+                  "
+                />
+              </template>
+              <template v-if="!hideAttachments">
+                <div
+                  v-for="attachment in [
+                    ...(row.attachments || []),
+                    ...(row.recordings || []),
+                  ]"
+                  :key="attachment.id"
+                  class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-n-solid-2 p-3"
+                >
+                  <div class="min-w-0 flex-1">
+                    <p class="break-all text-sm font-medium">
+                      {{ attachment.filename }}
+                    </p>
+                    <p
+                      v-if="attachment.byte_size"
+                      class="text-xs text-n-slate-11"
+                    >
+                      {{ fileSize(attachment.byte_size) }} ·
+                      {{ attachment.content_type }}
+                    </p>
+                  </div>
+                  <div class="flex flex-wrap gap-1">
+                    <Button
+                      v-if="canPreview(attachment)"
+                      size="xs"
+                      color="slate"
+                      variant="ghost"
+                      :label="t('JRC_SERVICE_DESK.COMMON.preview')"
+                      :disabled="attachment.scan_state !== 'clean'"
+                      @click="download(row, attachment, true)"
+                    />
+                    <Button
+                      size="xs"
+                      color="slate"
+                      variant="outline"
+                      icon="i-lucide-download"
+                      :label="t('JRC_SERVICE_DESK.REDESIGN_DETAIL.download')"
+                      :disabled="attachment.scan_state !== 'clean'"
+                      @click="download(row, attachment)"
+                    />
+                    <Button
+                      v-if="
+                        !compact &&
+                        !attendance &&
+                        row.kind === 'note' &&
+                        attachment.permissions?.destroy
+                      "
+                      size="xs"
+                      color="ruby"
+                      variant="ghost"
+                      icon="i-lucide-trash-2"
+                      :label="t('JRC_SERVICE_DESK.REDESIGN_DETAIL.delete')"
+                      @click="openAction('file', row, attachment)"
+                    />
+                  </div>
+                  <p
+                    v-if="attachment.scan_state !== 'clean'"
+                    class="w-full text-xs text-n-slate-11"
+                  >
+                    {{ t('JRC_SERVICE_DESK.COCKPIT.scan_unavailable') }}
                   </p>
                 </div>
-                <div class="flex flex-wrap gap-1">
-                  <Button
-                    v-if="canPreview(attachment)"
-                    size="xs"
-                    color="slate"
-                    variant="ghost"
-                    :label="t('JRC_SERVICE_DESK.COMMON.preview')"
-                    :disabled="attachment.scan_state !== 'clean'"
-                    @click="download(row, attachment, true)"
-                  />
-                  <Button
-                    size="xs"
-                    color="slate"
-                    variant="outline"
-                    icon="i-lucide-download"
-                    :label="t('JRC_SERVICE_DESK.REDESIGN_DETAIL.download')"
-                    :disabled="attachment.scan_state !== 'clean'"
-                    @click="download(row, attachment)"
-                  />
-                  <Button
-                    v-if="
-                      !compact &&
-                      row.kind === 'note' &&
-                      attachment.permissions?.destroy
-                    "
-                    size="xs"
-                    color="ruby"
-                    variant="ghost"
-                    icon="i-lucide-trash-2"
-                    :label="t('JRC_SERVICE_DESK.REDESIGN_DETAIL.delete')"
-                    @click="openAction('file', row, attachment)"
-                  />
-                </div>
-                <p
-                  v-if="attachment.scan_state !== 'clean'"
-                  class="w-full text-xs text-n-slate-11"
-                >
-                  {{ t('JRC_SERVICE_DESK.COCKPIT.scan_unavailable') }}
-                </p>
+              </template>
+              <p
+                v-else-if="row.attachments?.length || row.recordings?.length"
+                class="text-xs text-n-slate-11"
+              >
+                {{ t('JRC_SERVICE_DESK.DETAIL_REVIEW.files_in_panel') }}
+              </p>
+              <div
+                v-if="
+                  row.kind === 'note' && !onlyFiles && !compact && !attendance
+                "
+                class="flex flex-wrap gap-2"
+              >
+                <Button
+                  v-if="
+                    row.permissions?.update &&
+                    ['internal', 'technical_team'].includes(row.visibility)
+                  "
+                  size="xs"
+                  color="slate"
+                  variant="ghost"
+                  icon="i-lucide-pencil"
+                  :label="t('JRC_SERVICE_DESK.COMMON.edit')"
+                  @click="openAction('edit', row)"
+                />
+                <Button
+                  v-if="row.permissions?.destroy"
+                  size="xs"
+                  color="ruby"
+                  variant="ghost"
+                  icon="i-lucide-trash-2"
+                  :label="t('JRC_SERVICE_DESK.REDESIGN_DETAIL.delete')"
+                  @click="openAction('delete', row)"
+                />
+                <Button
+                  v-if="
+                    effectiveView !== 'notes' &&
+                    ticket.permissions.add_note &&
+                    ['customer', 'public_without_notification'].includes(
+                      row.visibility
+                    )
+                  "
+                  size="xs"
+                  color="slate"
+                  variant="ghost"
+                  :label="t('JRC_SERVICE_DESK.COCKPIT.republish')"
+                  @click="emit('republish', row)"
+                />
               </div>
-            </template>
-            <p
-              v-else-if="row.attachments?.length || row.recordings?.length"
-              class="text-xs text-n-slate-11"
-            >
-              {{ t('JRC_SERVICE_DESK.DETAIL_REVIEW.files_in_panel') }}
-            </p>
-            <div
-              v-if="row.kind === 'note' && !onlyFiles && !compact"
-              class="flex flex-wrap gap-2"
-            >
-              <Button
-                v-if="
-                  row.permissions?.update &&
-                  ['internal', 'technical_team'].includes(row.visibility)
-                "
-                size="xs"
-                color="slate"
-                variant="ghost"
-                icon="i-lucide-pencil"
-                :label="t('JRC_SERVICE_DESK.COMMON.edit')"
-                @click="openAction('edit', row)"
-              />
-              <Button
-                v-if="row.permissions?.destroy"
-                size="xs"
-                color="ruby"
-                variant="ghost"
-                icon="i-lucide-trash-2"
-                :label="t('JRC_SERVICE_DESK.REDESIGN_DETAIL.delete')"
-                @click="openAction('delete', row)"
-              />
-              <Button
-                v-if="
-                  effectiveView !== 'notes' &&
-                  ticket.permissions.add_note &&
-                  ['customer', 'public_without_notification'].includes(
-                    row.visibility
-                  )
-                "
-                size="xs"
-                color="slate"
-                variant="ghost"
-                :label="t('JRC_SERVICE_DESK.COCKPIT.republish')"
-                @click="emit('republish', row)"
-              />
-            </div>
-          </article>
+            </article>
+          </template>
           <Button
             v-if="cursor && !isThread"
             variant="outline"

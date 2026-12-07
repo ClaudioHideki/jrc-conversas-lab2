@@ -6,7 +6,10 @@ import Panel from './ServiceDeskPanel.vue';
 import { useServiceDesk } from '../composables/useServiceDesk';
 import { formatTimestamp } from '../helpers/presentation';
 
-const props = defineProps({ ticket: { type: Object, required: true } });
+const props = defineProps({
+  ticket: { type: Object, required: true },
+  showCustomer: { type: Boolean, default: true },
+});
 const emit = defineEmits(['edit', 'action']);
 const { t, te, locale } = useI18n();
 const session = useServiceDesk();
@@ -14,16 +17,13 @@ const unit = computed(() =>
   session.state.context?.units.find(row => row.id === props.ticket.unit_id)
 );
 const noValue = computed(() => t('JRC_SERVICE_DESK.COMMON.no_value'));
-const classification = computed(() => [
+const classification = ['service', 'priority', 'assignee', 'queue'];
+const additionalClassification = [
   'category',
   'subcategory',
   'ticket_type',
-  'service',
-  'queue',
   'team',
-  'assignee',
-  'priority',
-]);
+];
 const sourceLabel = computed(() => {
   const source = props.ticket.source;
   const key = `JRC_SERVICE_DESK.REDESIGN_LIST.sources.${source}`;
@@ -32,8 +32,8 @@ const sourceLabel = computed(() => {
 </script>
 
 <template>
-  <div class="grid gap-4 md:grid-cols-2">
-    <Panel :title="t('JRC_SERVICE_DESK.REDESIGN_DETAIL.general')">
+  <div class="grid gap-4">
+    <Panel :title="t('JRC_SERVICE_DESK.REDESIGN_DETAIL.general')" flat>
       <template #actions>
         <Button
           v-if="ticket.permissions.update"
@@ -45,14 +45,14 @@ const sourceLabel = computed(() => {
           @click="emit('edit', 0)"
         />
       </template>
-      <dl class="grid gap-3 text-sm">
-        <div>
+      <dl class="grid gap-2 text-sm">
+        <div class="grid gap-1 sm:grid-cols-[11rem_minmax(0,1fr)]">
           <dt class="text-xs text-n-slate-11">
             {{ t('JRC_SERVICE_DESK.FIELDS.title') }}
           </dt>
           <dd class="break-words font-medium">{{ ticket.title }}</dd>
         </div>
-        <div>
+        <div class="grid gap-1 sm:grid-cols-[11rem_minmax(0,1fr)]">
           <dt class="text-xs text-n-slate-11">
             {{ t('JRC_SERVICE_DESK.FIELDS.description') }}
           </dt>
@@ -60,29 +60,15 @@ const sourceLabel = computed(() => {
             {{ ticket.description || noValue }}
           </dd>
         </div>
-        <div>
+        <div class="grid gap-1 sm:grid-cols-[11rem_minmax(0,1fr)]">
           <dt class="text-xs text-n-slate-11">
             {{ t('JRC_SERVICE_DESK.FIELDS.source') }}
           </dt>
           <dd>{{ sourceLabel || noValue }}</dd>
         </div>
-        <div>
-          <dt class="text-xs text-n-slate-11">
-            {{ t('JRC_SERVICE_DESK.FIELDS.opened_at') }}
-          </dt>
-          <dd>
-            {{ formatTimestamp(ticket.opened_at || ticket.created_at, locale) }}
-          </dd>
-        </div>
-        <div>
-          <dt class="text-xs text-n-slate-11">
-            {{ t('JRC_SERVICE_DESK.FIELDS.updated_at') }}
-          </dt>
-          <dd>{{ formatTimestamp(ticket.updated_at, locale) }}</dd>
-        </div>
       </dl>
     </Panel>
-    <Panel :title="t('JRC_SERVICE_DESK.REDESIGN_DETAIL.classification')">
+    <Panel :title="t('JRC_SERVICE_DESK.REDESIGN_DETAIL.classification')" flat>
       <template #actions>
         <Button
           v-if="ticket.permissions.update"
@@ -94,14 +80,35 @@ const sourceLabel = computed(() => {
           @click="emit('edit', 1)"
         />
       </template>
-      <dl class="grid gap-3 sm:grid-cols-2 text-sm">
-        <div v-for="field in classification" :key="field">
+      <dl class="grid gap-2 text-sm">
+        <div
+          v-for="field in classification"
+          :key="field"
+          class="grid gap-1 sm:grid-cols-[11rem_minmax(0,1fr)]"
+        >
           <dt class="text-xs text-n-slate-11">
             {{ t(`JRC_SERVICE_DESK.FIELDS.${field}`) }}
           </dt>
           <dd class="break-words">{{ ticket[field]?.name || noValue }}</dd>
         </div>
       </dl>
+      <details class="mt-3 text-sm">
+        <summary class="cursor-pointer text-n-blue-11">
+          {{ t('CRM.SETTINGS_LAYOUT.fields.TITLE') }}
+        </summary>
+        <dl class="mt-2 grid gap-2">
+          <div
+            v-for="field in additionalClassification"
+            :key="field"
+            class="grid gap-1 sm:grid-cols-[11rem_minmax(0,1fr)]"
+          >
+            <dt class="text-n-slate-11">
+              {{ t(`JRC_SERVICE_DESK.FIELDS.${field}`) }}
+            </dt>
+            <dd class="break-words">{{ ticket[field]?.name || noValue }}</dd>
+          </div>
+        </dl>
+      </details>
       <div class="mt-4 flex flex-wrap gap-2">
         <Button
           v-if="ticket.permissions.change_priority"
@@ -121,7 +128,11 @@ const sourceLabel = computed(() => {
         />
       </div>
     </Panel>
-    <Panel :title="t('JRC_SERVICE_DESK.REDESIGN_DETAIL.customer')">
+    <Panel
+      v-if="showCustomer"
+      :title="t('JRC_SERVICE_DESK.REDESIGN_DETAIL.customer')"
+      flat
+    >
       <template #actions>
         <Button
           v-if="ticket.permissions.update"
@@ -144,27 +155,27 @@ const sourceLabel = computed(() => {
         {{ ticket.requester.email }}
       </p>
     </Panel>
-    <Panel :title="t('JRC_SERVICE_DESK.REDESIGN_DETAIL.location')">
-      <dl class="grid gap-3 text-sm">
-        <div>
+    <Panel :title="t('JRC_SERVICE_DESK.REDESIGN_DETAIL.location')" flat>
+      <dl class="grid gap-2 text-sm">
+        <div class="grid gap-1 sm:grid-cols-[11rem_minmax(0,1fr)]">
           <dt class="text-xs text-n-slate-11">
             {{ t('JRC_SERVICE_DESK.FIELDS.operator_company') }}
           </dt>
           <dd>{{ unit?.operator_company?.name || noValue }}</dd>
         </div>
-        <div>
+        <div class="grid gap-1 sm:grid-cols-[11rem_minmax(0,1fr)]">
           <dt class="text-xs text-n-slate-11">
             {{ t('JRC_SERVICE_DESK.FIELDS.unit') }}
           </dt>
           <dd>{{ unit?.name || noValue }}</dd>
         </div>
-        <div>
+        <div class="grid gap-1 sm:grid-cols-[11rem_minmax(0,1fr)]">
           <dt class="text-xs text-n-slate-11">
             {{ t('JRC_SERVICE_DESK.FIELDS.contract') }}
           </dt>
           <dd>{{ ticket.contract?.name || noValue }}</dd>
         </div>
-        <div>
+        <div class="grid gap-1 sm:grid-cols-[11rem_minmax(0,1fr)]">
           <dt class="text-xs text-n-slate-11">
             {{ t('JRC_SERVICE_DESK.FIELDS.service') }}
           </dt>
@@ -182,5 +193,20 @@ const sourceLabel = computed(() => {
         @click="emit('edit', 2)"
       />
     </Panel>
+    <dl class="flex flex-wrap gap-x-5 gap-y-2 text-xs text-n-slate-11">
+      <div class="flex flex-wrap gap-1">
+        <dt>{{ t('JRC_SERVICE_DESK.FIELDS.opened_at') }}</dt>
+        <dd>
+          {{
+            formatTimestamp(ticket.opened_at || ticket.created_at, locale) ||
+            noValue
+          }}
+        </dd>
+      </div>
+      <div class="flex flex-wrap gap-1">
+        <dt>{{ t('JRC_SERVICE_DESK.FIELDS.updated_at') }}</dt>
+        <dd>{{ formatTimestamp(ticket.updated_at, locale) || noValue }}</dd>
+      </div>
+    </dl>
   </div>
 </template>

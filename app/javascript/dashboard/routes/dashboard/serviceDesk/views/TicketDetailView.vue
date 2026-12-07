@@ -1,10 +1,8 @@
 <script setup>
 import CloseTicketForm from '../components/CloseTicketForm.vue';
-import TicketAssetLinks from '../components/TicketAssetLinks.vue';
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
-import OperationsLinks from '../../jrcOperations/components/OperationsLinks.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import API from 'dashboard/api/serviceDeskCockpit';
@@ -19,7 +17,7 @@ import LifecyclePanel from '../components/LifecyclePanel.vue';
 import SlaSnapshotEditor from '../components/SlaSnapshotEditor.vue';
 import TicketOperations from '../components/TicketOperations.vue';
 import TicketActivity from '../components/TicketActivity.vue';
-import CustomerContextPanel from '../components/CustomerContextPanel.vue';
+import TicketRelationships from '../components/TicketRelationships.vue';
 import TicketInformationPanel from '../components/TicketInformationPanel.vue';
 import TicketHeader from '../components/TicketHeader.vue';
 import { useServiceDesk } from '../composables/useServiceDesk';
@@ -37,7 +35,7 @@ const route = useRoute();
 const router = useRouter();
 const session = useServiceDesk();
 const key = 'ticket:detail';
-const tab = ref('details');
+const tab = ref('attendance');
 const action = ref('');
 const lifecycleBusy = ref(false);
 const sidebarOpen = ref(true);
@@ -108,6 +106,7 @@ const confirmedSnapshot = computed(() =>
     : null
 );
 const tabKeys = [
+  'attendance',
   'details',
   'conversation',
   'notes',
@@ -132,6 +131,7 @@ const visibleTabKeys = computed(() =>
   })
 );
 const tabTheme = {
+  attendance: ['blue', 'i-lucide-headset'],
   details: ['blue', 'i-lucide-ticket'],
   conversation: ['teal', 'i-lucide-messages-square'],
   notes: ['iris', 'i-lucide-sticky-note'],
@@ -144,16 +144,22 @@ const tabTheme = {
 const tabs = computed(() =>
   visibleTabKeys.value.map(value => ({
     value,
-    label: t(`JRC_SERVICE_DESK.TICKET.tabs.${value}`),
+    label: t(
+      value === 'attendance'
+        ? 'JRC_SERVICE_DESK.FIELDS.attendance'
+        : `JRC_SERVICE_DESK.TICKET.tabs.${value}`
+    ),
   }))
 );
 watch(visibleTabKeys, keys => {
   if (result.value.status !== 'ready' || !ticket.value) return;
-  if (!keys.includes(tab.value)) tab.value = 'details';
+  if (!keys.includes(tab.value)) tab.value = 'attendance';
 });
 const load = () => {
   action.value = '';
-  tab.value = tabKeys.includes(route.query?.tab) ? route.query.tab : 'details';
+  tab.value = tabKeys.includes(route.query?.tab)
+    ? route.query.tab
+    : 'attendance';
   if (!canonicalId(route.params.ticketId)) return session.resetResource(key);
   return session.load(key, 'tickets', {}, route.params.ticketId);
 };
@@ -609,50 +615,65 @@ const deleteTicket = async () => {
           :aria-labelledby="`sd-tab-${tab}`"
         >
           <div
-            v-if="tab === 'details'"
+            v-if="tab === 'attendance'"
+            class="grid gap-6"
+          >
+            <section class="space-y-2 border-b border-n-weak pb-5">
+              <h2 class="text-lg font-semibold text-n-slate-12">
+                {{ t('JRC_SERVICE_DESK.FIELDS.description') }}
+              </h2>
+              <p class="whitespace-pre-wrap break-words text-sm">
+                {{
+                  ticket.description || t('JRC_SERVICE_DESK.COMMON.no_value')
+                }}
+              </p>
+            </section>
+            <TicketTimeline
+              v-if="
+                ticket.permissions.view_notes ||
+                ticket.permissions.view_conversations ||
+                ticket.permissions.view_history
+              "
+              :key="`${ticket.id}:attendance`"
+              :ticket="ticket"
+              attendance
+            />
+            <LifecyclePanel
+              v-if="ticket.permissions.lifecycle_inspect"
+              :key="`${ticket.id}:solution-summary`"
+              :ticket="ticket"
+              mode="summary"
+            />
+          </div>
+          <div
+            v-else-if="tab === 'details'"
             class="grid gap-4"
           >
             <TicketDetailsPanel
               :ticket="ticket"
+              :show-customer="!sidebarOpen"
               @edit="go('edit', $event)"
               @action="action = $event"
             />
-            <Panel :title="t('JRC_SERVICE_DESK.TICKET.tabs.related')">
-              <OperationsLinks
-                :ticket-id="ticket.id"
-                :title="ticket.title"
-              />
-              <TicketAssetLinks :ticket="ticket" />
-              <CustomerContextPanel
-                v-if="ticket.permissions.view_customer"
-                :ticket="ticket"
-              />
-            </Panel>
+            <TicketRelationships
+              v-if="!sidebarOpen"
+              :ticket="ticket"
+            />
           </div>
-          <Panel
-            v-else-if="
-              ['notes', 'tasks', 'files', 'conversation'].includes(tab)
-            "
-            :title="t(`JRC_SERVICE_DESK.TICKET.tabs.${tab}`)"
+          <section
+            v-else-if="tab === 'conversation'"
+            class="grid min-w-0 gap-3"
           >
             <TicketCockpit
-              :key="`${ticket.id}:${tab}`"
+              :key="`${ticket.id}:conversation`"
               :ticket="ticket"
-              :mode="tab === 'conversation' ? 'communication' : tab"
-              :create-task-on-open="createTaskOnOpen"
-              :reply-focus-request="
-                tab === 'conversation' ? replyFocusRequest : 0
-              "
-              :hide-attachments="sidebarOpen && tab === 'notes'"
-              @task-editor-opened="createTaskOnOpen = false"
+              mode="communication"
+              :reply-focus-request="replyFocusRequest"
               @updated="published"
               @requester-updated="refreshRequester"
               @conversation-refreshed="fileRevision += 1"
             />
-            <details
-              v-if="tab === 'conversation'"
-              class="mt-4 rounded-lg border border-n-weak p-3"
-            >
+            <details class="rounded-lg border border-n-weak px-3 py-2">
               <summary class="cursor-pointer text-sm font-medium">
                 {{ t('JRC_SERVICE_DESK.EXPERIENCE.linked_conversations') }}
               </summary>
@@ -663,6 +684,20 @@ const deleteTicket = async () => {
                 @updated="refresh"
               />
             </details>
+          </section>
+          <Panel
+            v-else-if="['notes', 'tasks', 'files'].includes(tab)"
+            :title="t(`JRC_SERVICE_DESK.TICKET.tabs.${tab}`)"
+          >
+            <TicketCockpit
+              :key="`${ticket.id}:${tab}`"
+              :ticket="ticket"
+              :mode="tab"
+              :create-task-on-open="createTaskOnOpen"
+              :hide-attachments="sidebarOpen && tab === 'notes'"
+              @task-editor-opened="createTaskOnOpen = false"
+              @updated="published"
+            />
           </Panel>
           <LifecyclePanel
             v-else-if="
@@ -709,7 +744,12 @@ const deleteTicket = async () => {
         @edit="go('edit')"
         @assign="action = 'assign'"
         @tab="selectTab"
-      />
+      >
+        <TicketRelationships
+          v-if="['details', 'attendance', 'conversation'].includes(tab)"
+          :ticket="ticket"
+        />
+      </TicketInformationPanel>
     </div>
     <ServiceDeskDialog
       :open="!!action && !!ticket"

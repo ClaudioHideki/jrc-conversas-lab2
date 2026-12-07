@@ -6,6 +6,7 @@ import { formatTimestamp } from '../helpers/presentation';
 const props = defineProps({
   ticket: { type: Object, required: true },
   compact: Boolean,
+  separateRequester: Boolean,
 });
 const { t, te, locale } = useI18n();
 const { state } = useServiceDesk();
@@ -54,7 +55,9 @@ const details = computed(() =>
           'team',
           'assignee',
           'opened_at',
-        ].map(key => [key, allDetails.value[key]])
+        ]
+          .filter(key => key !== 'requester' || !props.separateRequester)
+          .map(key => [key, allDetails.value[key]])
       )
     : allDetails.value
 );

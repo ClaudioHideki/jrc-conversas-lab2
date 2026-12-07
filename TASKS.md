@@ -1,6 +1,8 @@
 <!-- jrc-operational-init:v1 -->
 # Backlog operacional — JRC Conversas LAB2 — Grupo JRC
 
+- [x] **Abas do chamado, 07/12/2026.** Atendimento abre com descrição, interações autorizadas e solução registrada. Conversas mantém o envio existente com uma apresentação mais compacta. Detalhes reúne os campos e as ações de edição em seções verticais.
+
 - [x] **Cadastro e abertura da primeira conversa no chamado, 03/12/2026.** A aba Conversas permite completar o telefone ou o e-mail do solicitante vinculado. O botão Abrir conversa usa a caixa autorizada selecionada, preserva o rascunho e cria o vínculo sem enviar uma mensagem. A validação local passou com 142 exemplos Rails e 91 testes Vue. Publicação e implantação pendentes.
 
 - [x] **Destinatário ausente com telefone visível no chamado, 03/12/2026.** O chamado mostrava os dados adicionais do solicitante, mas a resposta exigia telefone ou e-mail no campo principal do contato. A seleção de caixas agora usa os mesmos dados exibidos no chamado. Quando o campo principal está vazio, a abertura ou resposta preenche o cadastro da própria pessoa, com autorização de edição e após conferir se o endereço pertence a outro contato. Os três cenários específicos falharam na base `48e00a66`. Com a correção, passaram 139 exemplos Rails e 90 testes Vue com dados sintéticos. Publicação e validação em produção pendentes.

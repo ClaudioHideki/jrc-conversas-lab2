@@ -12,6 +12,8 @@ Referência inicial: INIT solicitado pelo usuário em 2026-11-13. É uma trilha 
 
 ## Fase 2: Operação e desenvolvimento ativo
 
+- [x] Reorganizar Atendimento, Conversas e Detalhes na página do chamado do Service Desk.
+
 - CRM com navegação por área, ordenação de contatos e acesso à agenda após criar o negócio. Os layouts de Pipelines, Propostas e Gestão de equipe usam os dados disponíveis no módulo. [Validação local](TASKS.md).
 
 - Negócios com visualizações Lista e Kanban e abertura contextual de chamados na Empresa 360°. Validação local registrada em [TASKS.md](TASKS.md).

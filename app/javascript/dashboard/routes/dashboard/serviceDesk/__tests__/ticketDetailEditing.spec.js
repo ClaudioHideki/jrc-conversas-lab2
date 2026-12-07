@@ -258,7 +258,17 @@ describe('ticket details, preview and authorized editing', () => {
   });
   it('renders full description and navigates authorized editing then returns to my queue', async () => {
     const { router } = await render(TicketDetailView, 'detail');
+    const tabs = wrapper.findAll('[role="tab"]');
+    expect(tabs.slice(0, 2).map(item => item.attributes('data-tab'))).toEqual([
+      'attendance',
+      'details',
+    ]);
+    expect(tabs[0].attributes('aria-selected')).toBe('true');
     expect(wrapper.text()).toContain('Test-only text');
+    await wrapper.get('[data-tab="details"]').trigger('click');
+    await flushPromises();
+    expect(wrapper.text()).toContain('Informações gerais');
+    expect(router.currentRoute.value.query.tab).toBe('details');
     await click('Editar chamado');
     expect(router.currentRoute.value.name).toBe(serviceDeskRouteName('edit'));
     expect(router.currentRoute.value.params.ticketId).toBe('20');
