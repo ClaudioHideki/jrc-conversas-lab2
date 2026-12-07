@@ -81,11 +81,21 @@ RSpec.describe 'Control Desk selected recording archives through both native sco
     expect(downloads).to be_empty
   end
 
-  it 'never borrows an authenticated user from a different account' do
+  it 'rejects foreign actors and mixed-account selections before any media read' do
     foreign = create(:user, account: create(:account))
     expect(provider).not_to receive(:recording)
     post archive_path, headers: foreign.create_new_auth_token, params: { items: selection }, as: :json
     expect(response).to have_http_status(:unauthorized)
+    other = foreign.accounts.first
+    foreign_call = JrcContactCenter::CallSession.create!(account: other, provider: Pabx::Settings::PROVIDER,
+                                                        external_session_id: 'synthetic-foreign-archive-call',
+                                                        correlation_id: 'synthetic-foreign-archive-origin', direction: 'inbound',
+                                                        status: 'ended', started_at: 30.minutes.ago, ended_at: 29.minutes.ago)
+    foreign_record = record.dup
+    foreign_record.assign_attributes(account: other, external_unique_id: foreign_call.external_session_id)
+    foreign_record.save!
+    submit(selection + [{ 'recording_id' => foreign_record.id.to_s, 'call_session_id' => foreign_call.id.to_s }])
+    expect(response).to have_http_status(:not_found)
     expect(downloads).to be_empty
   end
 
@@ -94,7 +104,8 @@ RSpec.describe 'Control Desk selected recording archives through both native sco
     other_business = account.jrc_crm_business_units.create!(operating_company: company, code: 'B', name: 'SYNTHETIC denied archive business')
     other_unit = JrcContactCenter::Unit.create!(account: account, code: 'B', name: 'SYNTHETIC denied archive unit', kind: 'sac',
                                                settings: { issuer_company_id: company.id, business_unit_id: other_business.id })
-    second_source.last.update!(current_unit: other_unit)
+    other_queue = JrcContactCenter::Queue.create!(account: account, unit: other_unit, code: 'B', name: 'SYNTHETIC denied archive queue')
+    second_source.last.update!(current_unit: other_unit, current_queue: other_queue)
     expect(provider).not_to receive(:recording)
     submit(items)
     expect(response).to have_http_status(:not_found)
