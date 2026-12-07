@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { routeIsAccessibleFor } from 'dashboard/helper/routeHelpers';
+import {
+  defaultRedirectPage,
+  routeIsAccessibleFor,
+  validateLoggedInRoutes,
+} from 'dashboard/helper/routeHelpers';
 import { getUserPermissions } from 'dashboard/helper/permissionsHelper';
 import { routes } from './routes';
 
@@ -64,5 +68,67 @@ describe('Call Center native route permissions', () => {
         'jrc_contact_center_recordings_view',
       ])
     ).toBe(true);
+  });
+});
+
+describe('Call Center-only application landing', () => {
+  const dashboard = {
+    name: 'home',
+    params: { accountId: 2 },
+    meta: { permissions: ['agent', 'administrator', 'conversation_manage'] },
+  };
+
+  it('redirects an explicit Call Center-only role to its authorized native route', () => {
+    const permissions = ['custom_role', 'jrc_contact_center_view'];
+    const user = { accounts: [{ id: 2, status: 'active', permissions }] };
+    expect(routeIsAccessibleFor(dashboard, permissions)).toBe(false);
+    expect(validateLoggedInRoutes(dashboard, user)).toBe(
+      'accounts/2/contact-center/operacao'
+    );
+    expect(
+      validateLoggedInRoutes(
+        { ...named('jrc_contact_center_cockpit'), params: { accountId: 2 } },
+        user
+      )
+    ).toBeNull();
+    expect(permissions).toEqual(['custom_role', 'jrc_contact_center_view']);
+  });
+
+  it.each([
+    ['agent', 'dashboard'],
+    ['jrc_crm', 'crm/dashboard'],
+    ['jrc_service_desk_module_view', 'service-desk'],
+  ])('preserves the existing %s landing priority', (permission, target) => {
+    expect(
+      defaultRedirectPage(dashboard, ['jrc_contact_center_view', permission])
+    ).toBe(`accounts/2/${target}`);
+  });
+
+  it('does not infer module access from a different Call Center action', () => {
+    const permissions = ['custom_role', 'jrc_contact_center_quality_review'];
+    expect(defaultRedirectPage(dashboard, permissions)).toBe(
+      'accounts/2/dashboard'
+    );
+    expect(
+      routeIsAccessibleFor(named('jrc_contact_center_cockpit'), permissions)
+    ).toBe(false);
+  });
+
+  it('does not borrow the view right from a different account', () => {
+    const user = {
+      accounts: [
+        {
+          id: 1,
+          status: 'active',
+          permissions: ['custom_role', 'jrc_contact_center_view'],
+        },
+      ],
+    };
+    expect(
+      validateLoggedInRoutes(
+        { ...named('jrc_contact_center_cockpit'), params: { accountId: 2 } },
+        user
+      )
+    ).toBe('app/login');
   });
 });

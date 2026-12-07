@@ -245,7 +245,7 @@ def validate_completion_gates(text):
                           "row['selected_permissions_after_filtered_save'] == ['jrc_contact_center_configure', 'jrc_contact_center_view', 'jrc_crm']",
                           "row['native_CRM_permission'] == {'before': 401, 'explicitly_selected': True, 'after': 200, 'restored': 401}"])
 
-    require_tokens(text, ["assert vue['numPassedTests'] == vue['numTotalTests'] == 2776",
+    require_tokens(text, ["assert vue['numPassedTests'] == vue['numTotalTests'] == 2782",
                           "assert vue['numFailedTests'] == vue['numPendingTests'] == 0",
                           "assert len(vue['testResults']) == 211 and all(row['status'] == 'passed' for row in vue['testResults'])"])
     require_tokens(text, ["'ReportsPage.spec.js': 15",

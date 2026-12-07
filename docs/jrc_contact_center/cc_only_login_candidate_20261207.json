@@ -1,0 +1,48 @@
+{
+  "date": "2026-12-07",
+  "base_sha": "b5ed02c6a6015f6397216298c82c79739af56061",
+  "status": "candidate_requires_new_native_CI_and_built_app_acceptance",
+  "authorization": "User explicitly authorized applying the six-file proposal, isolated commits/pushes, native validation and protected image retries without registry publication or deploy.",
+  "previous_native_evidence": {
+    "run": 47418327209,
+    "source_sha": "b5ed02c6a6015f6397216298c82c79739af56061",
+    "artifact": 15897685749,
+    "artifact_sha256": "342896e70a7137b8bbb418bb89b73885e4d86872d120ea179a2675220fd3ac1e",
+    "main_RSpec_examples": 3846,
+    "main_Vue_examples": 2776,
+    "Chrome": 308,
+    "not_acceptance_of_new_source": true
+  },
+  "previous_image_failure": {
+    "run": 47446911583,
+    "infrastructure_sha": "ee38791a322157fc4ca782229a354ea452169825",
+    "build_passed": true,
+    "full_app_UI_passed": false,
+    "failed_case": "desktop-light operator: global Call Center link absent after login",
+    "artifact": 15902610045,
+    "artifact_sha256": "a89e666b60325bd8caf513a33f3a40a93d203f3a9f0d647e588bc17c92f1f23e",
+    "image_published": false
+  },
+  "change": "Append the explicit Call Center view fallback after all existing module priorities. A CC-only custom role no longer falls back to the unauthorized conversation dashboard.",
+  "new_permissions_or_grants": false,
+  "existing_priority_cases_checked_with_actual_pure_helper": 13,
+  "new_Vue_regression_cases": 6,
+  "new_native_gate_requirements": {
+    "main_Vue_examples": 2782,
+    "main_Vue_files": 211,
+    "Chrome_cases": 308,
+    "built_application_cases": 8,
+    "failures_pending_skips_or_outside_errors_allowed": 0
+  },
+  "local_light_checks": {
+    "workflow_guard_tests": 63,
+    "embedded_Python_blocks_compiled": 85,
+    "JS_lint_errors": 0,
+    "JS_lint_warnings": 0,
+    "native_Vue_Rails_browser_or_image_tests_executed_on_Windows": false
+  },
+  "runtime_diagnostic_limit": "The previous failed full-app run did not preserve its DOM/profile. The routing defect is independently reproduced; all eight full-app cases must still pass to exclude additional issues.",
+  "Word_554_statuses_automatically_promoted": 0,
+  "external_PABX_Nico_or_storage_homologation": false,
+  "main_merge_registry_publication_Compose_or_deploy": false
+}
