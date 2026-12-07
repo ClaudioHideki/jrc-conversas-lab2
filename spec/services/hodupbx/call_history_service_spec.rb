@@ -61,6 +61,21 @@ RSpec.describe Hodupbx::CallHistoryService do
     expect(call[:recording_url]).to eq('https://portal-cloud.jrcpabx.com.br/recording.wav')
   end
 
+  it 'keeps exact, time-scoped participation and preserves separate provider rows with a repeated token' do
+    outbound = payload['data'].first
+    payload['data'].concat([
+      outbound.merge('callid' => 'in', 'call_direction' => 'INBOUND', 'caller' => '1199991110', 'callee' => '1110'),
+      outbound.merge('callid' => 'local', 'call_direction' => 'LOCAL', 'callee' => '1111'),
+      outbound.merge('callid' => 'suffix', 'caller' => '10081110'),
+      outbound.merge('callid' => 'external', 'call_direction' => 'INBOUND', 'callee' => '1199991110'),
+      outbound.merge('callid' => 'old', 'start_date' => '04-08-2026 08:00:00'),
+      outbound.merge('callid' => 'unknown', 'call_direction' => 'TRANSFER')
+    ])
+    scoped = described_class.new(integration: integration, extension: '1110', start_date: Date.new(2026, 8, 1),
+                                 end_date: Date.new(2026, 8, 6), authorized_since: Time.zone.local(2026, 8, 5))
+    expect(scoped.call[:calls].pluck(:id)).to eq(%w[52635714 in local])
+  end
+
   it 'normalizes sentinel dates and missing recordings to nil' do
     payload['data'][0]['answer_time'] = '00-00-0000 00:00:00'
     payload['data'][0]['call_rec_path'] = '-'

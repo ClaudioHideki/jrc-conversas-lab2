@@ -1,6 +1,11 @@
 <!-- jrc-operational-init:v1 -->
 # Backlog operacional — JRC Conversas LAB2 — Grupo JRC
 
+- [x] Implementar autorização individual do histórico no Webphone e testar com dados fictícios. [ADR 0007](docs/adr/0007-webphone-historico-por-agente.md).
+- [ ] Validar o contrato do CDR, as gravações e a configuração na conta que receberá o histórico.
+- [x] Exibir ramais da equipe e histórico em Nova ligação, conforme a supervisão por fila.
+- [ ] Validar com o PABX uma fonte de registro SIP remoto para Ramais da equipe.
+
 - [ ] **OPUS-MIME-20261117:** Alinhar Marcel/Broker em LIVE e histórico com assinatura Ogg/Opus, mantendo envelope/hash. RED44154858796:74/75 nativos; correção e GREEN pendentes. Base runtime6886261 + main89779191 preservadas. Ver ADR0006. Sem deploy ou novo envio real nesta etapa.
 
 ## Estado vigente — publicação de 16/11/2026

@@ -294,6 +294,7 @@ const openAttendance = () => {
       :allowed="allowed"
       :initial-phone="initialPhone"
       :can-lookup="lookupEnabled"
+      :can-supervise="context?.capabilities?.supervise === true"
       :qualification-pending="qualificationPending"
       @started="setOutboundVoiceDraft"
       @close="outboundOpen = false"

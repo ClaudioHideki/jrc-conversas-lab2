@@ -178,7 +178,7 @@
                 <span class="mt-2 block text-xs text-slate-500">Identificador do ramal no SIP.</span>
               </label>
               <label class="md:col-span-2">
-                <span class="mb-2 block text-sm font-medium text-slate-700">Ramal para histórico (HoduPBX)</span>
+                <span class="mb-2 block text-sm font-medium text-slate-700">Ramal do histórico</span>
                 <%= text_field_tag 'sip_credential[call_history_extension]', credential&.history_extension, required: true, inputmode: 'numeric', class: 'h-11 w-full rounded-lg border border-slate-200 px-3 text-sm text-slate-900 focus:border-woot-500 focus:outline-none' %>
                 <span class="mt-2 block text-xs text-slate-500">Usado somente na consulta do Call Log. Nunca é substituído pelo Usuário SIP.</span>
               </label>
@@ -192,10 +192,18 @@
                 <%= check_box_tag 'sip_credential[enabled]', '1', credential.nil? || credential.enabled?, class: 'h-4 w-4 rounded border-slate-300 text-woot-500' %>
                 <span class="text-sm font-medium text-slate-800">Ativar botão Ramal para este agente</span>
               </label>
+              <label class="flex items-center gap-3 md:col-span-2">
+                <%= hidden_field_tag 'sip_credential[history_enabled]', '0' %>
+                <%= check_box_tag 'sip_credential[history_enabled]', '1', credential&.history_enabled?, class: 'h-4 w-4 rounded border-slate-300 text-woot-500' %>
+                <span class="text-sm font-medium text-slate-800">Ativar histórico de chamadas</span>
+              </label>
+              <% if credential&.history_enabled? %>
+                <p class="text-xs text-slate-600 md:col-span-2">Autorizado desde <%= l(credential.history_authorized_at, format: :short) %>.</p>
+              <% end %>
             </div>
 
             <div class="mt-7 flex flex-wrap gap-3">
-              <%= form.submit 'Salvar e ativar ramal', class: 'cursor-pointer rounded-lg border-0 bg-woot-500 px-5 py-3 text-sm font-medium text-white hover:bg-woot-600' %>
+              <%= form.submit 'Salvar configuração', class: 'cursor-pointer rounded-lg border-0 bg-woot-500 px-5 py-3 text-sm font-medium text-white hover:bg-woot-600' %>
               <% if credential %>
                 <%= link_to 'Remover configuração',
                             super_admin_sip_credential_path(@selected_agent, account_id: @account.id),

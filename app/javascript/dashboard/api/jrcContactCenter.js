@@ -24,6 +24,13 @@ export default {
   updateAgentState: (accountId, agentState) =>
     axios.patch(`${base(accountId)}/agent_state`, { agent_state: agentState }),
   supervisor: accountId => axios.get(`${base(accountId)}/supervisor`),
+  extensions: (accountId, signal) =>
+    axios.get(`${base(accountId)}/supervisor/extensions`, { signal }),
+  extensionHistory: (accountId, memberId, params) =>
+    axios.get(
+      `${base(accountId)}/supervisor/extensions/${encodeURIComponent(memberId)}/history`,
+      { params }
+    ),
   operationalHealth: accountId =>
     axios.get(`${base(accountId)}/integrations/health`),
   commands: accountId => axios.get(`${base(accountId)}/commands`),

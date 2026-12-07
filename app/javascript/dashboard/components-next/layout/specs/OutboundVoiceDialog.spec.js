@@ -43,6 +43,21 @@ beforeEach(() => {
   });
 });
 describe('outbound confirmation without changing selected attendance', () => {
+  it('shows personal history and team extensions according to their independent permissions', async () => {
+    state.sip.credential.value = { extension: '1234', history_available: true };
+    const wrapper = mount(OutboundVoiceDialog, options);
+    expect(wrapper.text()).toContain('JRC_CONTACT_CENTER.EXTENSIONS.MY_HISTORY');
+    expect(wrapper.text()).not.toContain('JRC_CONTACT_CENTER.EXTENSIONS.TEAM_EXTENSIONS');
+
+    await wrapper.setProps({ canSupervise: true });
+    expect(wrapper.text()).toContain('JRC_CONTACT_CENTER.EXTENSIONS.TEAM_EXTENSIONS');
+
+    state.sip.accountId.value = 8;
+    await flushPromises();
+    expect(wrapper.text()).not.toContain('JRC_CONTACT_CENTER.EXTENSIONS.MY_HISTORY');
+    wrapper.unmount();
+  });
+
   it('keeps an in-flight originate visible until it resolves instead of dismissing and losing its reviewed draft', async () => {
     let resolve;
     state.sip.call.mockImplementation(

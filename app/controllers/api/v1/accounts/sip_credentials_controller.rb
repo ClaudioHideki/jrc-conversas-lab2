@@ -21,6 +21,7 @@ class Api::V1::Accounts::SipCredentialsController < Api::V1::Accounts::BaseContr
       sip_domain: credential.sip_domain,
       extension: credential.extension,
       call_history_extension: credential.history_extension,
+      history_available: credential.history_available?(Current.account.telephony_integration),
       username: credential.username,
       sip_username: credential.sip_username,
       password: credential.password
@@ -55,7 +56,7 @@ class Api::V1::Accounts::SipCredentialsController < Api::V1::Accounts::BaseContr
   end
 
   def credential_params
-    params.require(:sip_credential).permit(:wss_server, :sip_domain, :extension, :call_history_extension, :username, :password, :enabled)
+    params.require(:sip_credential).permit(:wss_server, :sip_domain, :extension, :call_history_extension, :username, :password, :enabled, :history_enabled)
   end
 
   def admin_payload(credential)
@@ -70,6 +71,7 @@ class Api::V1::Accounts::SipCredentialsController < Api::V1::Accounts::BaseContr
       username: credential.username,
       sip_username: credential.sip_username,
       enabled: credential.enabled?,
+      history_enabled: credential.history_enabled?,
       configured: credential.configured?,
       password_configured: credential.password.present?
     }
@@ -87,6 +89,7 @@ class Api::V1::Accounts::SipCredentialsController < Api::V1::Accounts::BaseContr
     {
       configured: required_values.all?(&:present?),
       enabled: credential.enabled?,
+      history_available: credential.history_available?(Current.account.telephony_integration),
       extension: credential.extension,
       call_history_extension: credential.history_extension
     }

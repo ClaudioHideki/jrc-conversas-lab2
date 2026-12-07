@@ -34,7 +34,8 @@ const loadRecording = async call => {
   delete recordingErrors.value[call.id];
   recordingBusy.value[call.id] = true;
   try {
-    const { data } = await CallHistoryAPI.recording(call.id, {
+    const id = call.recording_reference ? `hodu-${call.recording_reference}` : call.id;
+    const { data } = await CallHistoryAPI.recording(id, {
       signal: controller.signal,
     });
     if (disposed || generation !== recordingGeneration) return;
@@ -118,7 +119,12 @@ const errorMessage = ref('');
 const calls = ref([]);
 const total = ref(0);
 const summary = ref({ total: 0, answered: 0, unanswered: 0 });
-const extension = ref('');
+const props = defineProps({
+  assignedExtension: { type: String, default: '' },
+  fetchSupervisedHistory: { type: Function, default: null },
+});
+const loadedExtension = ref('');
+const extension = computed(() => loadedExtension.value || props.assignedExtension);
 const fetchedAt = ref('');
 const period = ref(7);
 const direction = ref('');
@@ -181,14 +187,17 @@ const fetchHistory = async () => {
   loading.value = true;
   errorMessage.value = '';
   try {
-    const { data } = await CallHistoryAPI.get({
+    const params = {
       ...queryDates.value,
       direction: direction.value || undefined,
       status: status.value || undefined,
       per_page: 100,
       page: page.value,
       time_zone: SAO_PAULO_TIME_ZONE,
-    });
+    };
+    const { data } = await (props.fetchSupervisedHistory
+      ? props.fetchSupervisedHistory(params)
+      : CallHistoryAPI.get(params));
     if (disposed) return;
     clearRecordings();
     recordingErrors.value = {};
@@ -206,7 +215,7 @@ const fetchHistory = async () => {
         }),
         { total: 0, answered: 0, unanswered: 0 }
       );
-    extension.value = data.extension;
+    loadedExtension.value = data.extension;
     fetchedAt.value = data.fetched_at;
     loaded.value = true;
   } catch (error) {
@@ -615,8 +624,8 @@ onUnmounted(() => {
 
     <div v-else class="min-h-0 flex-1 space-y-2 overflow-y-auto pr-1">
       <article
-        v-for="call in sortedCalls"
-        :key="call.unique_id || call.id"
+        v-for="(call, index) in sortedCalls"
+        :key="`${call.unique_id || call.id}-${index}`"
         class="rounded-2xl border border-n-weak bg-n-alpha-1 p-4"
       >
         <div class="flex items-start gap-3">
@@ -661,19 +670,9 @@ onUnmounted(() => {
             >
               {{ call.hangup_reason }}
             </p>
-            <audio
-              v-if="call.recording_url"
-              class="mt-3 h-9 w-full"
-              controls
-              controlslist="nodownload noplaybackrate"
-              preload="none"
-              :src="call.recording_url"
-              @contextmenu.prevent
-            />
             <button
               v-if="
-                call.has_recording &&
-                call.provider === 'pabx_v1' &&
+                (call.has_recording || call.recording_reference) &&
                 call.recording_state === 'requestable' &&
                 !recordings[call.id]
               "
@@ -688,6 +687,7 @@ onUnmounted(() => {
               v-if="recordings[call.id]"
               :src="recordings[call.id]"
               controls
+              controlslist="nodownload"
               preload="none"
               class="mt-3 h-9 w-full"
             />
@@ -701,7 +701,11 @@ onUnmounted(() => {
               {{ t('SOFTPHONE.PABX.RECORDING_PENDING') }}
             </p>
             <p
-              v-if="call.provider === 'pabx_v1' && !call.has_recording"
+              v-if="
+                !fetchSupervisedHistory &&
+                call.provider === 'pabx_v1' &&
+                !call.has_recording
+              "
               class="mt-2 text-xs text-n-slate-10"
             >
               {{ t('SOFTPHONE.PABX.RECORDING_NONE') }}
@@ -714,7 +718,7 @@ onUnmounted(() => {
               {{ recordingErrors[call.id] }}
             </p>
             <div
-              v-if="call.recording_url"
+              v-if="call.recording_reference"
               class="mt-3 flex flex-wrap items-center gap-2"
             >
               <button

@@ -1,6 +1,26 @@
 {
   "JRC_CONTACT_CENTER": {
     "TITLE": "JRC Contact Center",
+    "EXTENSIONS": {
+      "TITLE": "Ramais",
+      "MY_HISTORY": "Meu histórico",
+      "TEAM_EXTENSIONS": "Ramais da equipe",
+      "AGENT": "Agente",
+      "EXTENSION": "Ramal",
+      "STATE": "Estado no Call Center",
+      "SIP": "Credencial SIP",
+      "SIP_ENABLED": "Habilitada",
+      "SIP_DISABLED": "Indisponível",
+      "REGISTRATION_UNAVAILABLE": "O registro SIP em tempo real ainda não está disponível nesta tela.",
+      "UNKNOWN": "Sem estado informado",
+      "HISTORY": "Ver histórico",
+      "HISTORY_UNAVAILABLE": "Histórico indisponível",
+      "CLOSE": "Fechar histórico",
+      "LOADING": "Carregando ramais…",
+      "EMPTY": "Nenhum agente nas filas sob sua supervisão.",
+      "ERROR": "Não foi possível carregar os ramais.",
+      "REFRESH": "Atualizar"
+    },
     "AGENT": {
       "TITLE": "Estado do agente",
       "REASON": "Motivo da pausa",

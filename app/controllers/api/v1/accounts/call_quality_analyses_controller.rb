@@ -38,7 +38,8 @@ class Api::V1::Accounts::CallQualityAnalysesController < Api::V1::Accounts::Base
 
   def current_credential!
     credential = Current.account.sip_credentials.find_by(user: Current.user)
-    return credential if credential&.configured?
+    integration = Current.account.telephony_integration
+    return credential if credential&.history_available?(integration) && !Pabx::Settings.new(integration).enabled?
 
     raise JrcVoiceQuality::ConfigurationError.new('Ramal do usuario nao configurado.', code: :configuration_missing)
   end
@@ -52,11 +53,13 @@ class Api::V1::Accounts::CallQualityAnalysesController < Api::V1::Accounts::Base
       integration: integration,
       extension: credential.history_extension,
       start_date: start_date,
-      end_date: end_date
+      end_date: end_date,
+      authorized_since: credential.history_authorized_at
     ).call
 
     call_id = call_params[:unique_id].presence || call_params[:id].presence
-    call = result[:calls].find { |record| record[:unique_id].to_s == call_id.to_s || record[:id].to_s == call_id.to_s }
+    matches = result[:calls].select { |record| [record[:unique_id], record[:id]].compact.map(&:to_s).include?(call_id.to_s) } if call_id.present?
+    call = matches.first if matches&.one?
     raise JrcVoiceQuality::RecordingError.new('Chamada nao encontrada no historico do usuario.', code: :call_not_found) unless call
 
     call
