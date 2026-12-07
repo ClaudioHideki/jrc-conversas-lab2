@@ -81,8 +81,11 @@ class EvidencePreparationTest(unittest.TestCase):
         with self.assertRaises(EvidenceError):
             verify_native(report, 'synthetic')
 
+    def test_image_inventory_requires_the_extra_timed_fixture_example(self):
+        self.assertEqual(INVENTORY['prepared_expected_quality_counts']['call-center-quality-review-preflight.json'], 140)
+
     def test_old_processing_coverage_is_not_accepted_as_the_new_increment(self):
-        for old, current in [(121, 139), (4, 5)]:
+        for old, current in [(121, 140), (139, 140), (4, 5)]:
             with self.subTest(old=old), self.assertRaises(EvidenceError):
                 verify_native(native_report(old), 'synthetic', current)
 

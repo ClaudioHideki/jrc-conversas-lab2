@@ -1497,3 +1497,5 @@ Control Desk: D2-P0386-C01/figura19 com leitura opcional do estado registrado em
 - A new workflow-guard regression rejects removal of these existing shared tests even when aggregate counts remain present.
 
 - [ ] **CC-RECORDING-ARCHIVE-LINT-20261207:** Corrigidas as 29 infrações novas identificadas na CI 47885163776, mantendo validação, escopos, concorrência e recibos. Grupo Vue antecipado: 562 casos/35 arquivos, sem retirar os 539 anteriores. Popup condicionado à autoridade atual. Ferramentas locais aprovadas; aceite nativo e Chrome aguardam nova CI. [Diagnóstico e limites](docs/jrc_contact_center/recording_archive_lint_candidate_20261207.json).
+
+- [ ] **CC-TIMED-INVENTORY-QA-20261207:** A CI 47890057196 executou os 140 exemplos de revisão humana sem falhas; o gate reteve o SHA porque duas cópias ainda exigiam 139. Mapas alinhados ao oitavo caso de origem temporal, com regressão contra mapa antigo e relatório de 139 casos. Nenhuma aplicação/permissão alterada; nova CI integral obrigatória. [Evidência e limites](docs/jrc_contact_center/timed_transcript_inventory_QA_20261207.json).

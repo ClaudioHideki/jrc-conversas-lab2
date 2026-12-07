@@ -645,5 +645,16 @@ class CompletionWorkflowTest(unittest.TestCase):
             validate_completion_gates(changed)
 
 
+    def test_timed_source_case_is_required_in_both_quality_review_inventories(self):
+        token = "'spec/services/jrc_contact_center/synthetic_recorded_call_quality_spec.rb': 8"
+        workflow = self.workflow()
+        self.assertEqual(workflow.count(token), 2)
+        for position in (0, 1):
+            offset = workflow.index(token) if position == 0 else workflow.rindex(token)
+            changed = workflow[:offset] + workflow[offset:].replace(token, token[:-1] + '7', 1)
+            with self.subTest(position=position), self.assertRaises(ValueError):
+                validate_completion_gates(changed)
+
+
 if __name__ == '__main__':
     unittest.main()

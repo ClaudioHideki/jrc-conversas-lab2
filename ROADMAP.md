@@ -357,3 +357,7 @@ A regra aprovada de retirada obrigatória durante pausas foi explicitada na inte
 ### Validação dirigida das gravações — 07/12/2026
 
 A CI 47885163776 rejeitou 29 infrações Ruby novas antes dos testes nativos. A correção preserva as regras e os 308 cenários; antecipa 562 verificações Vue de gravações para detectar problemas antes da regressão ampla. Não concede aceite ao novo código; detalhes no [registro](docs/jrc_contact_center/recording_archive_lint_candidate_20261207.json).
+
+### Consistência dos inventários de transcrição — 07/12/2026
+
+O incremento temporal acrescentou um caso real ao conjunto nativo de revisão. O gate recusou a contagem antiga apesar de 140/140 exemplos aprovados; as cópias e o verificador independente passam a exigir exatamente 140, incluindo os oito casos da origem sintética. A reprovação permanece no histórico e o próximo SHA exige CI própria, sem reutilizar este resultado como aceite integral. [Registro](docs/jrc_contact_center/timed_transcript_inventory_QA_20261207.json).

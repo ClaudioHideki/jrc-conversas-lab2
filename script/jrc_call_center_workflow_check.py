@@ -245,6 +245,12 @@ def validate_completion_gates(text):
                           "row['selected_permissions_after_filtered_save'] == ['jrc_contact_center_configure', 'jrc_contact_center_view', 'jrc_crm']",
                           "row['native_CRM_permission'] == {'before': 401, 'explicitly_selected': True, 'after': 200, 'restored': 401}"])
 
+    timed_fixture = 'spec/services/jrc_contact_center/synthetic_recorded_call_quality_spec.rb'
+    quality_counts = expected_literal(workflow_step(text, 'quality_review_preflight'))
+    if quality_counts.get(timed_fixture) != 8 or sum(quality_counts.values()) != 140:
+        raise ValueError('Quality review must retain all 139 examples and add the eighth timed fixture case')
+    if text.count(f"'{timed_fixture}': 8") != 2:
+        raise ValueError('Both quality review inventories must require the same eight timed fixture examples')
     require_tokens(text, [
         'synthetic_recorded_call_quality_spec.rb":8',
         "assert len(timed_transcripts) == 4 and {row['project'] for row in timed_transcripts} == expected_projects",

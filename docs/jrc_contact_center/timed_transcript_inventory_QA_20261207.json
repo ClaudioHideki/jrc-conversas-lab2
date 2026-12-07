@@ -1,0 +1,49 @@
+{
+  "source_with_failed_gate": "68c35e3cf30277ba90c2dcfdab4ab94ca5bfc613",
+  "run": 47890057196,
+  "job": 146877562634,
+  "artifact": 16092569105,
+  "artifact_sha256": "889f82314de78fe644c4d8c66b0419ffff68651d19862de10012e7f70d187e5d",
+  "cause": "The new eighth synthetic timing-source case was executed successfully, but two human quality-review file maps and independent image inventory still expected seven/139. The summary group already correctly required eight/86.",
+  "captured_reports_not_whole_run_acceptance": {
+    "quality_review": {
+      "examples": 140,
+      "files": 16,
+      "failures": 0,
+      "pending": 0,
+      "outside_errors": 0,
+      "timing_source_cases": 8
+    },
+    "quality_summary": {
+      "examples": 86,
+      "failures": 0,
+      "pending": 0,
+      "outside_errors": 0
+    },
+    "recording_scopes_and_archives": {
+      "examples": 88,
+      "failures": 0,
+      "pending": 0,
+      "outside_errors": 0
+    },
+    "recording_Vue": {
+      "examples": 562,
+      "files": 35,
+      "failures": 0,
+      "pending": 0
+    },
+    "incremental_Ruby_new_offenses": 0
+  },
+  "correction": "Increase both existing timing-source entries from seven to eight and the exact independent inventory from 139 to 140. No existing test, assertion or zero-error criterion removed.",
+  "regression": "Static gate now rejects either stale duplicate map; independent verifier rejects a 139-example report and requires 140. Exact captured per-file report reproduces old rejection and matches the corrected map.",
+  "local_tools": {
+    "workflow_gate_cases": 68,
+    "native_evidence_verifier_cases": 16,
+    "Python_blocks_compiled": 85
+  },
+  "application_code_modified_by_this_correction": false,
+  "migrations_permissions_or_provider_contract_changed": false,
+  "new_SHA_native_or_browser_accepted": false,
+  "all_554_requirements_and_308_Chrome_retained": true,
+  "registry_build_merge_or_deploy_executed": false
+}
