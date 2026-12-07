@@ -246,6 +246,16 @@ def validate_completion_gates(text):
                           "row['native_CRM_permission'] == {'before': 401, 'explicitly_selected': True, 'after': 200, 'restored': 401}"])
 
     require_tokens(text, [
+        'synthetic_recorded_call_quality_spec.rb":8',
+        "assert len(timed_transcripts) == 4 and {row['project'] for row in timed_transcripts} == expected_projects",
+        "flow['actual_duration_seconds'] == 90 and abs(flow['actual_seek_seconds'] - 85) < flow['seek_tolerance_seconds'] == 0.05",
+        "flow['disabled_until_exact_audio_bound'] is flow['source_and_audio_hash_match'] is True",
+        "flow['seek_did_not_start_playback_or_bypass_audit'] is flow['current_segment_highlighted'] is True",
+        "len(set(flow['native_transcript_audit_ids'])) == len(flow['native_transcript_audit_ids']) == 2",
+        "flow['external_Nico_homologated'] is flow['whole_figure20_accepted'] is False",
+    ])
+
+    require_tokens(text, [
         'spec/requests/api/v1/accounts/jrc_contact_center/recording_archives_spec.rb',
         'spec/requests/api/v1/accounts/jrc_contact_center/recording_archive_concurrency_spec.rb',
         "'spec/requests/api/v1/accounts/jrc_contact_center/recording_archives_spec.rb': 22",

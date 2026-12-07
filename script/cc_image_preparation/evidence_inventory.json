@@ -104,7 +104,8 @@
     "call-center-quality-review-preflight.json": 139,
     "call-center-quality-review-concurrency-rspec.json": 5,
     "call-center-recordings-preflight.json": 88,
-    "call-center-recording-task-concurrency-rspec.json": 5
+    "call-center-recording-task-concurrency-rspec.json": 5,
+    "call-center-quality-summary-preflight.json": 86
   },
   "prepared_expected_Vue_counts": {
     "call-center-recordings-preflight-vitest.json": 539,

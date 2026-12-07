@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import { verifyNativeQualityReview } from './call-center-quality-review-native.mjs';
 import { verifyNativeRecordingHistory } from './call-center-recordings-native.mjs';
 import { verifyNativeRecordingArchive } from './call-center-recording-archive-native.mjs';
+import { verifyNativeTimedTranscript } from './call-center-timed-transcript-native.mjs';
 import { verifyNativeRecordingCustomerLink } from './call-center-recording-customer-link-native.mjs';
 import { verifyNativeRecordingPeopleFilters } from './call-center-recording-people-filters-native.mjs';
 
@@ -39,7 +40,11 @@ test('native own-extension recordings require current scoped authority and play 
     info,
     session.pause_targets[info.project.name].recordings
   );
-  await verifyNativeRecordingArchive(page, info, session.pause_targets[info.project.name].recordings);
+  await verifyNativeRecordingArchive(
+    page,
+    info,
+    session.pause_targets[info.project.name].recordings
+  );
 });
 
 test('native human Nico correction preserves immutable source, reviewed conflicts and independent authority', async ({
@@ -47,6 +52,11 @@ test('native human Nico correction preserves immutable source, reviewed conflict
 }, info) => {
   test.setTimeout(300000);
   await verifyNativeQualityReview(
+    page,
+    info,
+    session.pause_targets[info.project.name].recordings
+  );
+  await verifyNativeTimedTranscript(
     page,
     info,
     session.pause_targets[info.project.name].recordings
@@ -80,12 +90,25 @@ test('native whole-period sentiment filters reuse real recording scopes, paginat
   );
 });
 
-test('native reviewed recording creates one authorized Relationship activity through the reused form and workflow', async ({ page }, info) => {
+test('native reviewed recording creates one authorized Relationship activity through the reused form and workflow', async ({
+  page,
+}, info) => {
   test.setTimeout(180000);
-  await verifyNativeRecordingRelationship(page, info, session.pause_targets[info.project.name].recordings);
+  await verifyNativeRecordingRelationship(
+    page,
+    info,
+    session.pause_targets[info.project.name].recordings
+  );
 });
 
-test('native recording policy draft retains current unit authority, reviewed persistence and response-loss recovery without provider application', async ({ page }, info) => {
+test('native recording policy draft retains current unit authority, reviewed persistence and response-loss recovery without provider application', async ({
+  page,
+}, info) => {
   test.setTimeout(180000);
-  await verifyNativeRecordingPolicyDraft(page, info, session.recording_policy_targets[info.project.name], session.unit_id);
+  await verifyNativeRecordingPolicyDraft(
+    page,
+    info,
+    session.recording_policy_targets[info.project.name],
+    session.unit_id
+  );
 });

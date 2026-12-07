@@ -844,7 +844,7 @@ jobs:
           from collections import Counter
           from pathlib import Path
           report = json.loads(Path('/tmp/call-center-quality-summary-preflight.json').read_text())
-          expected = {"spec/services/jrc_contact_center/recording_quality_metrics_spec.rb":16,"spec/services/jrc_voice_quality/analysis_metric_reader_spec.rb":22,"spec/requests/api/v1/accounts/jrc_contact_center/recording_quality_reports_spec.rb":25,"spec/services/jrc_contact_center/synthetic_recorded_call_quality_spec.rb":7,"spec/services/jrc_contact_center/quality_review_source_spec.rb":12}
+          expected = {"spec/services/jrc_contact_center/recording_quality_metrics_spec.rb":16,"spec/services/jrc_voice_quality/analysis_metric_reader_spec.rb":22,"spec/requests/api/v1/accounts/jrc_contact_center/recording_quality_reports_spec.rb":25,"spec/services/jrc_contact_center/synthetic_recorded_call_quality_spec.rb":8,"spec/services/jrc_contact_center/quality_review_source_spec.rb":12}
           expected['spec/services/jrc_voice_quality/supabase_client_request_spec.rb'] = 3
           assert report['summary']['example_count'] == len(report['examples']) == sum(expected.values())
           assert all(type(report['summary'][key]) is int and report['summary'][key] == 0 for key in ['failure_count', 'pending_count', 'errors_outside_of_examples_count'])
@@ -2835,6 +2835,25 @@ jobs:
               assert destination['private_other_owner_and_project_omitted'] is True
               assert flow['native_commercial_status_and_full_deal_navigation_verified'] is True
               assert flow['no_provider_command'] is True and flow['whole_figure_or_Part1_accepted'] is False
+          timed_transcripts = [json.loads(path.read_text()) for path in Path('.codex/call-center-native-e2e').glob('*-timed-transcript.json')]
+          assert len(timed_transcripts) == 4 and {row['project'] for row in timed_transcripts} == expected_projects
+          assert len({row['account_id'] for row in timed_transcripts}) == 4
+          for flow in timed_transcripts:
+              assert flow['sha'] == os.environ['GITHUB_SHA'] and flow['synthetic'] is True
+              assert flow['actual_dark_theme'] == flow['project'].endswith('dark')
+              assert flow['actual_duration_seconds'] == 90 and abs(flow['actual_seek_seconds'] - 85) < flow['seek_tolerance_seconds'] == 0.05
+              assert flow['actual_player_progress_seconds'] == 85
+              assert [row['start'] for row in flow['source_segments']] == [0, 85]
+              assert re.fullmatch(r'[a-f0-9]{64}', flow['audio_sha256']) and re.fullmatch(r'[a-f0-9]{64}', flow['source_sha256'])
+              assert flow['disabled_until_exact_audio_bound'] is flow['source_and_audio_hash_match'] is True
+              assert flow['seek_did_not_start_playback_or_bypass_audit'] is flow['current_segment_highlighted'] is True
+              assert flow['search_did_not_refetch_source'] is flow['reload_withdrew_old_audio_and_requires_rebinding'] is True
+              assert len(set(flow['native_transcript_audit_ids'])) == len(flow['native_transcript_audit_ids']) == 2
+              assert flow['contrast']['ratio'] >= 4.5 and not flow['page_errors'] and not flow['prohibited_requests']
+              assert len(set(flow['screenshots'])) == len(flow['screenshots']) == 3
+              assert all(Path(image).is_file() for image in flow['screenshots'])
+              assert flow['original_untimed_source_case_retained'] is True
+              assert flow['external_Nico_homologated'] is flow['whole_figure20_accepted'] is False
           archives = [json.loads(path.read_text()) for path in Path('.codex/call-center-native-e2e').glob('*-recording-archive.json')]
           assert len(archives) == 4 and {row['project'] for row in archives} == expected_projects
           assert len({row['account_id'] for row in archives}) == 4

@@ -1527,5 +1527,18 @@
     "no_original_analysis_or_job_state_invented": true,
     "native_and_browser_acceptance": false,
     "formal_status_preserved": true
+  },
+  "timed_transcript_browser_candidate_20261207": {
+    "document": "docs/jrc_contact_center/timed_transcript_browser_candidate_20261207.json",
+    "bounded_requirements": [
+      "D1-P0215-C01",
+      "D2-P0394-C01",
+      "D2-P0396-C01",
+      "D2-P0397-C01",
+      "D2-P0399-C01"
+    ],
+    "formal_status_preserved": true,
+    "graph_emotions_not_invented": true,
+    "native_and_browser_acceptance_pending": true
   }
 }

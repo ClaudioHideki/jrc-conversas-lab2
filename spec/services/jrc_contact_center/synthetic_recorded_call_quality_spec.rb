@@ -17,6 +17,19 @@ RSpec.describe SyntheticRecordedCallQuality do
     expect(old_source.fetch('created_at')).to eq(new_source.fetch('created_at'))
   end
 
+  it 'binds only the separate timed fixture to the exact existing audio bytes while preserving the original untimed source' do
+    timed = TelephonyCallRecord.new(id: 3, external_unique_id: 'synthetic-recording-owned-extra-20')
+    legacy = TelephonyCallRecord.new(id: 1, external_unique_id: 'synthetic-recording-owned-allowed')
+    source = described_class.source(timed)
+    timing = JrcVoiceQuality::TranscriptionTiming.from_analysis(source)
+
+    expect(timing.fetch('call_id')).to eq(timed.external_unique_id)
+    expect(timing.fetch('audio_sha256')).to eq(Digest::SHA256.hexdigest(SyntheticRecordedCallMedia.for_record(timed)))
+    expect(timing.fetch('segments').pluck('start')).to eq([0, 85])
+    expect(timing.fetch('duration_seconds')).to eq(90)
+    expect(JrcVoiceQuality::TranscriptionTiming.from_analysis(described_class.source(legacy))).to be_nil
+  end
+
   it 'refuses installation outside the owned native recording server without modifying the provider client' do
     before = JrcVoiceQuality::SupabaseClient.ancestors
     with_modified_env(GITHUB_ACTIONS: 'false') do

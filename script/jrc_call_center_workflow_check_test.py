@@ -618,6 +618,18 @@ class CompletionWorkflowTest(unittest.TestCase):
             with self.subTest(token=token), self.assertRaises(ValueError):
                 validate_completion_gates(self.workflow().replace(token, 'True'))
 
+    def test_requires_the_exact_timed_audio_binding_without_replacing_the_missing_timing_case(self):
+        for token in [
+            'synthetic_recorded_call_quality_spec.rb":8',
+            "assert len(timed_transcripts) == 4 and {row['project'] for row in timed_transcripts} == expected_projects",
+            "flow['actual_duration_seconds'] == 90 and abs(flow['actual_seek_seconds'] - 85) < flow['seek_tolerance_seconds'] == 0.05",
+            "flow['disabled_until_exact_audio_bound'] is flow['source_and_audio_hash_match'] is True",
+            "flow['seek_did_not_start_playback_or_bypass_audit'] is flow['current_segment_highlighted'] is True",
+            "len(set(flow['native_transcript_audit_ids'])) == len(flow['native_transcript_audit_ids']) == 2",
+        ]:
+            with self.subTest(token=token), self.assertRaises(ValueError):
+                validate_completion_gates(self.workflow().replace(token, 'True'))
+
 
 if __name__ == '__main__':
     unittest.main()

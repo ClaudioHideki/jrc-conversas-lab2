@@ -42,9 +42,14 @@ module SyntheticRecordedCallMedia
     ids.is_a?(Array) && ids.length == 24 && ids.uniq.length == 24 && ids.all? { |id| id.is_a?(Integer) && id.positive? }
   end
 
-  def self.wav
-    data = "\0".b * 48_000
+  def self.wav(seconds: 3)
+    data = "\0".b * (16_000 * seconds)
     "RIFF#{[36 + data.bytesize].pack('V')}WAVEfmt #{[16, 1, 1, 8_000, 16_000, 2, 16].pack('VvvVVvv')}data#{[data.bytesize].pack('V')}#{data}".b
+  end
+
+  # The separate timed source is ninety seconds; original media stays three seconds.
+  def self.for_record(record)
+    wav(seconds: record.external_unique_id.end_with?('-extra-20') ? 90 : 3)
   end
 
   module Factory
@@ -67,7 +72,7 @@ module SyntheticRecordedCallMedia
               record.external_unique_id.start_with?("synthetic-recording-#{@control.fetch('nonce')}-")
       raise 'Only exact owned synthetic media may be returned' unless owned
 
-      { body: SyntheticRecordedCallMedia.wav, content_type: 'audio/wav' }
+      { body: SyntheticRecordedCallMedia.for_record(record), content_type: 'audio/wav' }
     end
   end
 end

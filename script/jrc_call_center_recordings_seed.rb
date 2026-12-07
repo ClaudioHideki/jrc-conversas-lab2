@@ -49,6 +49,7 @@ class JrcContactCenter::SyntheticRecordingsSeed
     { recordings: rows.transform_values { |record| recording_identity(record) },
       authorized_recording_count: 21, recording_provider_boundary: 'synthetic_in_memory_wav_not_external_homologation',
       quality_history_record: recording_identity(extras.first), ending_context: owned_ending_context(extras.first),
+      timed_transcript_record: recording_identity(extras.last),
       manual_task_destination: JrcContactCenter::SyntheticRecordingTaskSeed.call(account: @account, operator: @operator),
       manual_ticket_destination: JrcContactCenter::SyntheticRecordingTicketSeed.call(account: @account, operator: @operator, queue: @queues.first),
       people_filter_context: people_filter_source, customer_records_context: JrcContactCenter::SyntheticRecordingCustomerRecordsSeed.call(

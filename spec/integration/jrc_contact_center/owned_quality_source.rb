@@ -51,6 +51,23 @@ module SyntheticRecordedCallQuality
       JrcVoiceQuality::AnalysisProvenance.attach!(analysis: result.fetch('payload_completo'),
                                                   response: { 'model' => 'synthetic-provider-response-model' })
     end
+    timed_source(result, record)
+  end
+
+  # One distinct owned source supplies explicit timings for its exact existing
+  # ninety-second WAV. No timestamps are inferred for the original untimed source.
+  def self.timed_source(result, record)
+    return result unless record.external_unique_id.end_with?('-extra-20')
+
+    payload = { 'duration' => 90, 'segments' => [
+      { 'id' => 0, 'start' => 0, 'end' => 40, 'text' => 'SYNTHETIC original', 'speaker' => 'SYNTHETIC agent' },
+      { 'id' => 1, 'start' => 85, 'end' => 89.9, 'text' => 'transcript never changed', 'speaker' => 'SYNTHETIC customer' }
+    ] }
+    timing = JrcVoiceQuality::TranscriptionTiming.capture(
+      payload: payload, text: result.fetch('texto_transcrito'), model: 'whisper-1', call_id: record.external_unique_id,
+      audio_sha256: Digest::SHA256.hexdigest(SyntheticRecordedCallMedia.for_record(record))
+    )
+    result.fetch('payload_completo')[JrcVoiceQuality::TranscriptionTiming::KEY] = timing
     result
   end
 

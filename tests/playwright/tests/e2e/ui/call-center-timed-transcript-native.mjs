@@ -1,0 +1,226 @@
+import { expect } from '@playwright/test';
+import fs from 'node:fs';
+import { createHash } from 'node:crypto';
+import {
+  observeNativeChild,
+  preserveNativeChildFailure,
+} from './call-center-native-child-failure.mjs';
+import { measureLocatorTextContrast } from './call-center-text-contrast.mjs';
+
+// Native API, current scopes, DOM and HTMLAudioElement. Explicit timings are
+// supplied only for the separate owned WAV fixture; this is not a Nico acceptance.
+export async function verifyNativeTimedTranscript(parent, info, target) {
+  const page = await parent.context().newPage();
+  observeNativeChild(page);
+  const account = String(target.account_id);
+  const recording = target.timed_transcript_record;
+  const base = `/api/v1/accounts/${account}/jrc_contact_center/recordings`;
+  const transcriptPath = `${base}/${recording.id}/quality_review/transcript`;
+  const errors = [];
+  const prohibited = [];
+  const requests = [];
+  const dark = info.project.name.endsWith('dark');
+  const screenshots = [];
+  page.on('pageerror', error => errors.push(error.message));
+  page.on('request', request => {
+    if (new URL(request.url()).pathname === transcriptPath)
+      requests.push(request.method());
+  });
+  await page.route('**/*', route => {
+    const request = route.request();
+    const url = new URL(request.url());
+    const owned = ['http://127.0.0.1:5386', 'http://127.0.0.1:5387'].includes(
+      url.origin
+    );
+    if (
+      ['http:', 'https:'].includes(url.protocol) &&
+      (!owned || !['GET', 'HEAD'].includes(request.method()))
+    ) {
+      prohibited.push(`${request.method()} ${url.origin}${url.pathname}`);
+      return route.abort('blockedbyclient');
+    }
+    return route.continue();
+  });
+  await page.addInitScript(
+    ({ auth, isDark }) => {
+      Reflect.set(window, '__SYNTHETIC_AUTH__', auth);
+      document.addEventListener('DOMContentLoaded', () =>
+        document.documentElement.classList.toggle('dark', isDark)
+      );
+    },
+    { auth: target.scoped, isDark: dark }
+  );
+  const capture = async suffix => {
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth
+      )
+    ).toBe(true);
+    expect(
+      await page
+        .locator('html')
+        .evaluate(node => node.classList.contains('dark'))
+    ).toBe(dark);
+    const file = `.codex/call-center-native-e2e/${info.project.name}-timed-transcript-${suffix}.png`;
+    await page.screenshot({ path: file });
+    screenshots.push(file);
+  };
+  try {
+    await page.goto(
+      `/app/accounts/${account}/contact-center/gravacoes?native_navigation=1&recordings_q=${encodeURIComponent(recording.call_id)}`
+    );
+    await expect(page.locator('[data-recording-row]')).toHaveCount(1);
+    await page.locator(`[data-recording-details="${recording.id}"]`).click();
+    const opened = page.waitForResponse(
+      response => new URL(response.url()).pathname === transcriptPath
+    );
+    await page.locator('[data-recording-transcript-open]').click();
+    const first = await opened;
+    expect(first.status()).toBe(200);
+    const source = await first.json();
+    expect(source).toMatchObject({
+      account_id: account,
+      recording_id: recording.id,
+      call_id: recording.call_id,
+      temporal_alignment: 'native_source_timestamps',
+      duration_seconds: 90,
+      timing_schema_version: 1,
+    });
+    expect(source.segments.map(row => row.start)).toEqual([0, 85]);
+    expect(source.audio_sha256).toMatch(/^[a-f0-9]{64}$/);
+    const segments = page.locator('[data-transcript-segment]');
+    await expect(segments).toHaveCount(2);
+    await expect(segments.first()).toBeDisabled();
+    await expect(segments.last()).toBeDisabled();
+    await expect(page.locator('[data-transcript-audio-binding]')).toBeVisible();
+    await capture('unbound');
+    const mediaResponse = page.waitForResponse(
+      response =>
+        new URL(response.url()).pathname === `${base}/${recording.id}/playback`
+    );
+    await page.locator('[data-recording-listen]').click();
+    const loaded = await mediaResponse;
+    expect(loaded.status()).toBe(200);
+    const audioSha256 = createHash('sha256')
+      .update(await loaded.body())
+      .digest('hex');
+    expect(audioSha256).toBe(source.audio_sha256);
+    expect(loaded.headers()['x-jrc-recording-content-sha256']).toBe(
+      audioSha256
+    );
+    const audio = page.locator('[data-recording-selected] audio');
+    await expect.poll(() => audio.evaluate(node => node.duration)).toBe(90);
+    await expect(segments.last()).toBeEnabled();
+    await segments.last().click();
+    await expect
+      .poll(() => audio.evaluate(node => node.currentTime))
+      .toBeCloseTo(85, 1);
+    expect(await audio.evaluate(node => node.paused)).toBe(true);
+    await expect(page.locator('[data-native-recording-seek]')).toHaveValue(
+      '85'
+    );
+    const position = await audio.evaluate(node => ({
+      seconds: node.currentTime,
+      duration: node.duration,
+      paused: node.paused,
+    }));
+    const progress = Number(
+      await page.locator('[data-native-recording-seek]').inputValue()
+    );
+    await expect(segments.last()).toContainText('01:25');
+    await expect(segments.last()).toHaveAttribute('aria-current', 'true');
+    await expect(page.locator('[data-transcript-audio-binding]')).toHaveCount(
+      0
+    );
+    const contrast = await measureLocatorTextContrast(
+      segments.last().locator('span.whitespace-pre-wrap')
+    );
+    expect(contrast.ratio).toBeGreaterThanOrEqual(4.5);
+    await capture('bound-position');
+    await page.locator('[data-transcript-search]').fill('never changed');
+    await expect(segments).toHaveCount(1);
+    await expect(segments).toContainText('transcript never changed');
+    expect(requests).toEqual(['GET']);
+    // A native reload withdraws the old Blob. The same source must bind again.
+    await page.reload();
+    await expect(page.locator('[data-recording-row]')).toHaveCount(1);
+    await page.locator(`[data-recording-details="${recording.id}"]`).click();
+    const reread = page.waitForResponse(
+      response => new URL(response.url()).pathname === transcriptPath
+    );
+    await page.locator('[data-recording-transcript-open]').click();
+    const readback = await reread;
+    expect(readback.status()).toBe(200);
+    expect(await readback.json()).toEqual(source);
+    await expect(
+      page.locator('[data-transcript-segment]').last()
+    ).toBeDisabled();
+    await expect(page.locator('[data-recording-selected] audio')).toHaveCount(
+      0
+    );
+    expect(requests).toEqual(['GET', 'GET']);
+    await capture('reload-requires-binding');
+    const profile = await page.request.get(
+      'http://127.0.0.1:5387/api/v1/profile',
+      { headers: target.scoped }
+    );
+    expect(profile.status()).toBe(200);
+    const actorId = String((await profile.json()).id);
+    const history = await page.request.get(
+      `http://127.0.0.1:5387${base}/${recording.id}/access_history`,
+      { headers: target.operator }
+    );
+    expect(history.status()).toBe(200);
+    const receipts = (await history.json()).items.filter(
+      row => row.operation === 'transcript'
+    );
+    expect(receipts).toHaveLength(2);
+    expect(new Set(receipts.map(row => row.id)).size).toBe(2);
+    expect(receipts.every(row => row.actor_id === actorId)).toBe(true);
+    expect(errors).toEqual([]);
+    expect(prohibited).toEqual([]);
+    fs.writeFileSync(
+      `.codex/call-center-native-e2e/${info.project.name}-timed-transcript.json`,
+      JSON.stringify(
+        {
+          sha: process.env.GITHUB_SHA,
+          project: info.project.name,
+          account_id: account,
+          recording_id: recording.id,
+          synthetic: true,
+          actual_dark_theme: dark,
+          source_sha256: source.source_sha256,
+          audio_sha256: audioSha256,
+          source_segments: source.segments,
+          actual_duration_seconds: position.duration,
+          actual_seek_seconds: position.seconds,
+          actual_player_progress_seconds: progress,
+          seek_tolerance_seconds: 0.05,
+          disabled_until_exact_audio_bound: true,
+          source_and_audio_hash_match: true,
+          seek_did_not_start_playback_or_bypass_audit: true,
+          current_segment_highlighted: true,
+          search_did_not_refetch_source: true,
+          reload_withdrew_old_audio_and_requires_rebinding: true,
+          native_transcript_audit_ids: receipts.map(row => row.id),
+          contrast,
+          screenshots,
+          page_errors: errors,
+          prohibited_requests: prohibited,
+          original_untimed_source_case_retained: true,
+          external_Nico_homologated: false,
+          whole_figure20_accepted: false,
+        },
+        null,
+        2
+      ) + '\n'
+    );
+  } catch (error) {
+    await preserveNativeChildFailure(info, 'timed-transcript', [page]).catch(
+      () => null
+    );
+    throw error;
+  } finally {
+    await page.close();
+  }
+}
