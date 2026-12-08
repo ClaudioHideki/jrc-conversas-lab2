@@ -3,12 +3,12 @@
   "product_sha": "bccc5c25552ce0bffd5572a682e063320a086198",
   "product_branch": "codex/control-desk-homologacao-20261202",
   "qa_branch": "codex/control-desk-protocol-qa-20261208",
-  "patch_sha256": "5c5e45d72d49230229bfd1de9ba459dd99128632c84582e01d20760b10751d02",
+  "patch_sha256": "2a0dea95c9ed9572a767c43f3b589dcfa740fd39637647acd27036ae94789292",
   "files": [
     {
       "path": "app/services/jrc_customers/customer360.rb",
       "base_sha256": "ab208cc352d14aad030ee9a3b94446758c1899d0641ff99888f05fc03c83cde9",
-      "overlay_sha256": "2ee23a4a045828cc5e631a07945a6e316a34407238ecfbbf04a82c9b31332663"
+      "overlay_sha256": "547f49cd04f8f1399dd3657dab31cbc8222b807ccc19c999a85eb4e60c77525f"
     },
     {
       "path": "spec/requests/api/v1/accounts/jrc_contact_center/recording_native_context_spec.rb",
