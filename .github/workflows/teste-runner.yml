@@ -256,6 +256,7 @@ jobs:
           export GITHUB_SHA="$PRODUCT_SHA"
           export GITHUB_REF_NAME="codex/control-desk-homologacao-20261202"
           export GITHUB_WORKSPACE="$JRC_QA_PRODUCT"
+          trap 'node "$JRC_QA_INFRASTRUCTURE/script/cc_protocol_qa/api_probe.mjs"' EXIT
           node tests/playwright/node_modules/@playwright/test/cli.js test --config tests/playwright/call-center-native.config.ts tests/playwright/tests/e2e/ui/call-center-recordings-native.spec.ts --grep 'native human Nico correction preserves immutable source, reviewed conflicts and independent authority' --max-failures=1
           python3 -B - <<'PY'
           from pathlib import Path
