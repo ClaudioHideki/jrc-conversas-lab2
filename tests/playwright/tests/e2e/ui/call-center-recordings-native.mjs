@@ -430,9 +430,50 @@ export async function verifyNativeRecordingHistory(parent, info, target) {
     await selected.locator('[data-recording-close]').click();
     await expect(selected).toHaveCount(0);
     await expect(page.locator('dialog[open]')).toHaveCount(0);
+    // Router replacement starts a fresh authorized load. Wait for that exact
+    // unfiltered HTTP result, not a fixed delay or an earlier filtered response.
+    const clearedListResponse = page.waitForResponse(response => {
+      const request = response.request();
+      const candidate = new URL(response.url());
+      return (
+        request.method() === 'GET' &&
+        candidate.pathname === new URL(root).pathname &&
+        [
+          'from',
+          'to',
+          'q',
+          'contact_id',
+          'customer_company_id',
+          'attendant_id',
+          'team_id',
+          'ticket_protocol',
+          'unit_id',
+          'queue_id',
+          'status',
+          'direction',
+        ].every(key => !candidate.searchParams.get(key)) &&
+        candidate.searchParams.get('page') === '1' &&
+        candidate.searchParams.get('per_page') === '20'
+      );
+    });
     await page
       .getByRole('button', { name: 'Limpar filtros', exact: true })
       .click();
+    const clearedList = await clearedListResponse;
+    expect(clearedList.status()).toBe(200);
+    const clearedPayload = await clearedList.json();
+    expect(clearedPayload.account_id).toBe(account);
+    expect(clearedPayload.meta).toMatchObject({
+      page: 1,
+      per_page: 20,
+      total: 21,
+      pages: 2,
+    });
+    expect(clearedPayload.items).toHaveLength(20);
+    expect(new Set(clearedPayload.items.map(row => row.id)).size).toBe(20);
+    await expect(
+      page.getByRole('button', { name: 'Aplicar filtros', exact: true })
+    ).toBeEnabled();
     await expect(page.locator('[data-recording-row]')).toHaveCount(20);
     await expect(selected).toHaveCount(0);
     expect(new URL(page.url()).searchParams.get('recordings_q')).toBeNull();

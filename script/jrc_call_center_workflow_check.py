@@ -273,7 +273,7 @@ def validate_completion_gates(text):
         "flow['explicit_review_before_request'] is flow['single_UI_request_and_delivery'] is True",
     ])
 
-    require_tokens(text, ["assert vue['numPassedTests'] == vue['numTotalTests'] == 2841",
+    require_tokens(text, ["assert vue['numPassedTests'] == vue['numTotalTests'] == 2842",
                           "assert vue['numFailedTests'] == vue['numPendingTests'] == 0",
                           "assert len(vue['testResults']) == 214 and all(row['status'] == 'passed' for row in vue['testResults'])",
                           'app/javascript/dashboard/helper/specs/routeHelpers.spec.js',
@@ -295,7 +295,7 @@ def validate_completion_gates(text):
     require_tokens(text, ["confidence['value'] == 'baixa' and confidence['sentiment_confidence'] is None",
                           "confidence['source_reported_low_confidence_visible'] is confidence['no_inferred_threshold_or_action'] is True",
                           "confidence['contrast']['ratio'] >= 4.5",
-                          "'RecordingAnalysis.spec.js': 18", "report['numTotalTests'] == report['numPassedTests'] == 562"])
+                          "'RecordingAnalysis.spec.js': 18", "report['numTotalTests'] == report['numPassedTests'] == 563"])
     require_tokens(text, ["0 <= popup['left'] < popup['right'] <= popup['viewport_width'] and popup['horizontal_overflow'] is False",
                           "960 <= popup['width'] <= 1024 and popup['tab_rows'] == 1",
                           "popup['viewport_width'] == 390 and popup['width'] <= 390"])
@@ -312,7 +312,7 @@ def validate_completion_gates(text):
                           "native_attendant['details_UI_matches_native_DTO'] is native_attendant['review_UI_matches_native_DTO'] is True"])
     require_tokens(text, ["flow['actual_UI_denied_unit_status'] == 404 and flow['actual_UI_filter_names_withdrawn_after_server_denial'] is True"])
     require_tokens(text, ["flow['actual_UI_explicit_clear_recovery_status'] == 200 and flow['actual_UI_filter_names_reloaded_after_explicit_clear'] is True"])
-    require_tokens(text, ["assert stats['expected'] == 308", "'AcwRuleTarget.spec.js': 12", "'useScopedRecordings.spec.js': 63",
+    require_tokens(text, ["assert stats['expected'] == 308", "'AcwRuleTarget.spec.js': 12", "'useScopedRecordings.spec.js': 64",
                           "'spec/requests/api/v1/accounts/jrc_contact_center/recording_filter_shapes_spec.rb': 28",
                           "'spec/requests/api/v1/accounts/jrc_contact_center/recording_people_filters_spec.rb': 8",
                           '"spec/requests/api/v1/accounts/jrc_contact_center/recording_quality_report_concurrency_spec.rb":4',

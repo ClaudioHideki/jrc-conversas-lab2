@@ -4287,7 +4287,7 @@
     "closed_unique_literal_clauses": 18,
     "not_full_global_implementation_estimate": true
   },
-  "figure10_proven_literal_percentage": 56.0,
+  "figure10_proven_literal_percentage": 56,
   "Parte1_proven_formal_lower_bound_percentage": 15.7,
   "full_global_reaudit_complete": false,
   "typed_durable_delivery_candidate": {
@@ -4532,7 +4532,7 @@
     "native_distinct_examples": 2977,
     "screenshot_hashes_verified": 592
   },
-  "current_figure10_literal_acceptance_percentage": 56.0,
+  "current_figure10_literal_acceptance_percentage": 56,
   "next_manual_native_ticket_delivery": {
     "document": "docs/jrc_contact_center/native_manual_recording_ticket_candidate_20261127.json",
     "native_and_Chrome_acceptance": false,
@@ -4871,5 +4871,20 @@
     "figure_capture_references": 92,
     "whole_Parte1_accepted": false,
     "later_source_and_hydrated_picker_capture_pending_next_CI": true
+  },
+  "clear_filter_synchronization_20261208": {
+    "document": "docs/jrc_contact_center/recording_clear_filters_QA_20261208.json",
+    "product_base_sha": "8d4963f04507f10fd055647c42cd1df57550d69b",
+    "reviewed_test_patch_sha256": "16d46d99dd4710ee10f66013597e6a8b1874adcd4adc6c034a4c1da83f1d19d5",
+    "run": 48055727302,
+    "artifact_id": 16165797271,
+    "artifact_sha256": "a7693ac3c9e421a383799d5c22bbdb5d5b4c7e2f4cd40ba6e9e1b3873a607824",
+    "focused_modes_passed": 4,
+    "scoped_regression_passed": true,
+    "twenty_API_items_and_DOM_rows_required": true,
+    "application_code_unchanged": true,
+    "new_SHA_308_acceptance_pending": true,
+    "whole_figure_accepted": false,
+    "external_provider_homologated": false
   }
 }

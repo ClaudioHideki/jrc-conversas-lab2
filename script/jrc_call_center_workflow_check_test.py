@@ -109,7 +109,7 @@ class CompletionWorkflowTest(unittest.TestCase):
     def test_refuses_weakening_an_exact_count_to_a_lower_bound(self):
         for guard in ["== len(report['examples']) == sum(expected.values()) == 92",
                       "report['numTotalTests'] == report['numPassedTests'] == sum(expected.values()) == 100",
-                      "vue['numPassedTests'] == vue['numTotalTests'] == 2841", "len(vue['testResults']) == 214",
+                      "vue['numPassedTests'] == vue['numTotalTests'] == 2842", "len(vue['testResults']) == 214",
                       "len(reports_vue[0]['assertionResults']) == 15", "len(native_reports) == 4",
                       "row['denied_without_reports_status'] == 401"]:
             with self.subTest(guard=guard), self.assertRaises(ValueError):
@@ -266,7 +266,7 @@ class CompletionWorkflowTest(unittest.TestCase):
         for token in ["confidence['value'] == 'baixa' and confidence['sentiment_confidence'] is None",
                       "confidence['source_reported_low_confidence_visible'] is confidence['no_inferred_threshold_or_action'] is True",
                       "confidence['contrast']['ratio'] >= 4.5", "'RecordingAnalysis.spec.js': 18",
-                      "report['numTotalTests'] == report['numPassedTests'] == 562"]:
+                      "report['numTotalTests'] == report['numPassedTests'] == 563"]:
             with self.subTest(guard=token), self.assertRaises(ValueError):
                 validate_completion_gates(self.workflow().replace(token, 'True'))
 
@@ -287,7 +287,7 @@ class CompletionWorkflowTest(unittest.TestCase):
 
 
     def test_requires_all_old_browser_cases_and_new_native_people_shape_and_concurrency_examples(self):
-        for guard in ["assert stats['expected'] == 308", "'AcwRuleTarget.spec.js': 12", "'useScopedRecordings.spec.js': 63",
+        for guard in ["assert stats['expected'] == 308", "'AcwRuleTarget.spec.js': 12", "'useScopedRecordings.spec.js': 64",
                       "'spec/requests/api/v1/accounts/jrc_contact_center/recording_filter_shapes_spec.rb': 28",
                       "'spec/requests/api/v1/accounts/jrc_contact_center/recording_people_filters_spec.rb': 8",
                       '"spec/requests/api/v1/accounts/jrc_contact_center/recording_quality_report_concurrency_spec.rb":4']:

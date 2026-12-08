@@ -553,6 +553,21 @@
           "document": "docs/jrc_contact_center/literal_pause_audio_and_recording_controls_acceptance_20261126.json",
           "source_sha": "cb4d176fea2e61cc7a158a3f89358971a95a358b",
           "run": 45843151860
+        },
+        "additional_targeted_QA": {
+          "document": "docs/jrc_contact_center/recording_clear_filters_QA_20261208.json",
+          "product_base_sha": "8d4963f04507f10fd055647c42cd1df57550d69b",
+          "reviewed_test_patch_sha256": "16d46d99dd4710ee10f66013597e6a8b1874adcd4adc6c034a4c1da83f1d19d5",
+          "run": 48055727302,
+          "artifact_id": 16165797271,
+          "artifact_sha256": "a7693ac3c9e421a383799d5c22bbdb5d5b4c7e2f4cd40ba6e9e1b3873a607824",
+          "focused_modes_passed": 4,
+          "scoped_regression_passed": true,
+          "twenty_API_items_and_DOM_rows_required": true,
+          "application_code_unchanged": true,
+          "new_SHA_308_acceptance_pending": true,
+          "whole_figure_accepted": false,
+          "external_provider_homologated": false
         }
       }
     },
@@ -1235,5 +1250,20 @@
     "formal_status_preserved": true,
     "native_acceptance": false,
     "browser_acceptance": false
+  },
+  "clear_filter_synchronization_20261208": {
+    "document": "docs/jrc_contact_center/recording_clear_filters_QA_20261208.json",
+    "product_base_sha": "8d4963f04507f10fd055647c42cd1df57550d69b",
+    "reviewed_test_patch_sha256": "16d46d99dd4710ee10f66013597e6a8b1874adcd4adc6c034a4c1da83f1d19d5",
+    "run": 48055727302,
+    "artifact_id": 16165797271,
+    "artifact_sha256": "a7693ac3c9e421a383799d5c22bbdb5d5b4c7e2f4cd40ba6e9e1b3873a607824",
+    "focused_modes_passed": 4,
+    "scoped_regression_passed": true,
+    "twenty_API_items_and_DOM_rows_required": true,
+    "application_code_unchanged": true,
+    "new_SHA_308_acceptance_pending": true,
+    "whole_figure_accepted": false,
+    "external_provider_homologated": false
   }
 }

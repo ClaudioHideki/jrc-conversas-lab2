@@ -1,0 +1,78 @@
+{
+  "date": "2026-12-08",
+  "base_checkpoint": "8d4963f04507f10fd055647c42cd1df57550d69b",
+  "failed_run": 47895226943,
+  "failed_job": 146895860888,
+  "artifact": {
+    "id": 16102690790,
+    "sha256": "0f1d2b1046b8ea4ed338e4f1bf4dc3f9d71ce0bb94de50a68d3a9da9e7a48b9c",
+    "bytes": 46059207,
+    "read_in_memory": true,
+    "local_downloads": 0
+  },
+  "observation": {
+    "failed_line": 436,
+    "required_rows": 20,
+    "observed_rows": 0,
+    "filters_visibly_clear": true,
+    "loading_state_visible": true,
+    "no_final_list_response_in_diagnostic": true,
+    "page_errors": 0,
+    "previous_authenticated_requests": 200
+  },
+  "code_path": "clearFilters returns router persistence; the synchronous route watcher withdraws old rows, then load awaits current authorization context and only afterwards requests the unfiltered list",
+  "change_scope": [
+    "Exact unfiltered native HTTP response awaited before the unchanged 20-row DOM assertion",
+    "Deferred-context and deferred-list unit regression verifies all criteria reset, page one, empty loading state, selection withdrawal, then twenty authorized rows",
+    "Exact existing workflow and independent image inventory counts increase by one; no assertion or zero-error criterion removed"
+  ],
+  "application_permissions_migrations_changed": false,
+  "full_acceptance_pending": true,
+  "external_provider_homologated": false,
+  "qa_workflow": ".github/workflows/teste-runner.yml",
+  "qa_branch": "codex/control-desk-filter-qa-20261208",
+  "qa_infrastructure": "f75a69670d7bf4aad1ca18d522cace49cacf8884",
+  "qa_run": 48055727302,
+  "prior_qa_attempt": {
+    "run": 48055369803,
+    "result": "failed before any product tests; ShellCheck flagged export assignment and unused readiness loop counter; corrected only isolated workflow; no test suppression"
+  },
+  "expected": {
+    "focused_Vue": 87,
+    "focused_Chrome_modes": 4,
+    "full_native_Rails": 3869,
+    "full_Vue": 2842,
+    "full_Chrome": 308
+  },
+  "preserved_files": 66,
+  "main_modified": false,
+  "registry_publish": false,
+  "deploy": false,
+  "targeted_acceptance": {
+    "run": 48055727302,
+    "job": 147440617518,
+    "infrastructure_sha": "f75a69670d7bf4aad1ca18d522cace49cacf8884",
+    "artifact_id": 16165797271,
+    "artifact_sha256": "a7693ac3c9e421a383799d5c22bbdb5d5b4c7e2f4cd40ba6e9e1b3873a607824",
+    "artifact_bytes": 8621945,
+    "actual_bytes_and_reports_verified_in_memory": true,
+    "Vue": 87,
+    "Chrome": 4,
+    "failures": 0,
+    "pending": 0,
+    "flaky": 0,
+    "results_sha256": "eba1c2831b828d043a8cd80bb28be669486931a91818bf847d3a0cd3b7f87f69",
+    "modes": ["desktop-light", "desktop-dark", "mobile-light", "mobile-dark"],
+    "required_rows": 20,
+    "application_code_unchanged_from_8d": true
+  },
+  "cause_confirmed": "The clear action returns after URL persistence and starts an asynchronous, freshly authorized reload. The failed five-second DOM-only assertion ran while the list was deliberately withdrawn and the authorization context was still loading, before the unfiltered recordings response. Four real native HTTP/Chrome passes on the unchanged application prove that waiting for that exact successful 20-item response resolves the test race; there is no evidence of retained criteria, account leakage, authorization failure or zero-row API response at this failure point.",
+  "local_light_checks": {
+    "workflow_gate_tests": 68,
+    "independent_evidence_verifier_tests": 16,
+    "failures": 0,
+    "heavy_Windows_tests": 0
+  },
+  "matrix_requirements": ["D2-P0348-C02"],
+  "whole_figure_or_part1_accepted": false
+}

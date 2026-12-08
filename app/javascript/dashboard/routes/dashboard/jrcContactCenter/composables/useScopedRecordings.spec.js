@@ -368,6 +368,83 @@ describe('current-scope recording browser state', () => {
       per_page: 20,
     });
   });
+  it('keeps every filter cleared and waits for fresh authorized data while context and list requests are pending', async () => {
+    const { state, routeQuery } = fixture({
+      recordings_from: '2026-11-01',
+      recordings_to: '2026-11-15',
+      recordings_q: 'SYNTHETIC previous filter',
+      recordings_contact_id: '33',
+      recordings_customer_company_id: '34',
+      recordings_attendant_id: '35',
+      recordings_team_id: '36',
+      recordings_ticket_protocol: '37',
+      recordings_unit_id: '4',
+      recordings_queue_id: '5',
+      recordings_status: 'answered',
+      recordings_direction: 'inbound',
+      recordings_page: '2',
+    });
+    await flushPromises();
+    API.recording.mockResolvedValueOnce({
+      data: { account_id: '1', item: { ...row } },
+    });
+    await state.select(row);
+    expect(state.selected.value.id).toBe(row.id);
+    let releaseContext;
+    let releaseList;
+    API.context.mockImplementationOnce(
+      () =>
+        new Promise(resolve => {
+          releaseContext = resolve;
+        })
+    );
+    API.recordings.mockImplementationOnce(
+      () =>
+        new Promise(resolve => {
+          releaseList = resolve;
+        })
+    );
+    const previousRequests = API.recordings.mock.calls.length;
+    await state.clearFilters();
+    await flushPromises();
+    expect(routeQuery.value).toEqual({ preserved_other_module: 'yes' });
+    expect(
+      Object.values(state.filters.value).every(value => value === '')
+    ).toBe(true);
+    expect(state.page.value).toBe(1);
+    expect(state.selected.value).toBeNull();
+    expect(state.items.value).toEqual([]);
+    expect(state.loading.value).toBe(true);
+    expect(state.error.value).toBe('');
+    expect(API.recordings).toHaveBeenCalledTimes(previousRequests);
+    releaseContext(context());
+    await flushPromises();
+    expect(API.recordings).toHaveBeenLastCalledWith('1', {
+      ...state.filters.value,
+      page: 1,
+      per_page: 20,
+    });
+    expect(state.loading.value).toBe(true);
+    expect(state.items.value).toEqual([]);
+    const restored = Array.from({ length: 20 }, (_, index) => ({
+      ...row,
+      id: String(101 + index),
+    }));
+    releaseList({
+      data: {
+        ...page(restored).data,
+        meta: { page: 1, per_page: 20, total: 21, pages: 2 },
+      },
+    });
+    await flushPromises();
+    expect(state.items.value).toEqual(restored);
+    expect(state.items.value).toHaveLength(20);
+    expect(state.loading.value).toBe(false);
+    expect(state.error.value).toBe('');
+    expect(state.filters.value.q).toBe('');
+    expect(routeQuery.value).toEqual({ preserved_other_module: 'yes' });
+  });
+
   it('restores the selected native page and criteria from the URL while preserving unrelated navigation context', async () => {
     const { state, routeQuery } = fixture({
       recordings_from: '2026-11-01',

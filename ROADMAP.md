@@ -361,3 +361,5 @@ A CI 47885163776 rejeitou 29 infrações Ruby novas antes dos testes nativos. A 
 ### Consistência dos inventários de transcrição — 07/12/2026
 
 O incremento temporal acrescentou um caso real ao conjunto nativo de revisão. O gate recusou a contagem antiga apesar de 140/140 exemplos aprovados; as cópias e o verificador independente passam a exigir exatamente 140, incluindo os oito casos da origem sintética. A reprovação permanece no histórico e o próximo SHA exige CI própria, sem reutilizar este resultado como aceite integral. [Registro](docs/jrc_contact_center/timed_transcript_inventory_QA_20261207.json).
+
+- 2026-12-08 — Limpeza dos filtros de gravacoes: piloto dirigido isolado aprovado sobre8d4963f0 com apenas patch de testes (87Vue/4Chrome,20linhas obrigatorias). Corrigida sincronizacao com a resposta nativa, sem alterar aplicacao, permissoes ou migrations. Proximo aceite exige uma CI completa do novo SHA com308Chrome; somente depois iniciar build protegido e8cenarios reais da imagem. Fornecedores externos e Parte1 integral continuam separados. [Evidencia](docs/jrc_contact_center/recording_clear_filters_QA_20261208.json).
