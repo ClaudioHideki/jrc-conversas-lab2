@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "product_sha": "bccc5c25552ce0bffd5572a682e063320a086198",
+  "product_branch": "codex/control-desk-homologacao-20261202",
+  "qa_branch": "codex/control-desk-protocol-qa-20261208",
+  "patch_sha256": "3270e81b3b2b7f1518e56db3a0b6b0992595bef21a0eb1fab3fea3d3ad696481",
+  "files": [
+    {
+      "path": "tests/playwright/tests/e2e/ui/call-center-recording-protocol-native.mjs",
+      "base_sha256": "ef9f66d1701777b21a2b40ad8f5d6e46572651d02eb64277f04abdf5a7d14b5d",
+      "overlay_sha256": "2d9c869229f51a78b763d4cc4d45e93a2a291d77b2ef64dccf3f60abb4c6db73"
+    }
+  ],
+  "purpose": "Read-only browser/request diagnostics over unchanged bccc application; no full native acceptance",
+  "artifact_origin": {
+    "id": 16173524386,
+    "sha256": "3b8194833677aa4e47921f7bdc3b94c44c7fb97ad9d9a749de9015f16d2fc86e",
+    "verified_in_memory": true
+  },
+  "expected": {
+    "Vue_tests": 87,
+    "Chrome_tests": 4,
+    "existing_case_timeout_ms": 300000
+  }
+}
