@@ -5,7 +5,7 @@ from pathlib import Path
 import subprocess
 
 BASE_SOURCE = '730a4f6b56c7e0d9a51597da5a87afaf4e0a2776'
-PRODUCT = 'fa809833575cab8c3a7ce0c8724f55cafd4b0120'
+PRODUCT = '3c25e85dbfcf5f9647621e4d3efae7dc0ec8ecf6'
 BRANCH = 'codex/control-desk-image-ci-20261204'
 ALLOWED = ['.github/workflows/teste-runner.yml', 'script/cc_image_infrastructure/guarded_image_build.mjs', 'script/cc_image_infrastructure/guarded_image_build.test.mjs', 'script/cc_image_infrastructure/image_smoke.sh', 'script/cc_image_infrastructure/image_ui_probe.mjs', 'script/cc_image_infrastructure/verify_identity.py', 'script/cc_image_infrastructure/verify_image_results.py', 'script/cc_image_infrastructure/verify_image_results_test.py']
 
