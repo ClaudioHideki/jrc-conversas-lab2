@@ -64,7 +64,7 @@ jobs:
           path: infrastructure
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: 8d4963f04507f10fd055647c42cd1df57550d69b
+          ref: bccc5c25552ce0bffd5572a682e063320a086198
           fetch-depth: 0
           persist-credentials: false
           path: product
