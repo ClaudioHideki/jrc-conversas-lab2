@@ -3,7 +3,7 @@
   "product_sha": "bccc5c25552ce0bffd5572a682e063320a086198",
   "product_branch": "codex/control-desk-homologacao-20261202",
   "qa_branch": "codex/control-desk-protocol-qa-20261208",
-  "patch_sha256": "602cc0682956ac57b7dcd9c78c6c9a979f1660a183c3f073f33f4be7846fa10b",
+  "patch_sha256": "d833688c569b66f7e32768ea17784b69d67468a156acaf1273232feb77f4ca46",
   "files": [
     {
       "path": "app/services/jrc_customers/customer360.rb",
@@ -18,7 +18,7 @@
     {
       "path": "spec/requests/api/v1/accounts/jrc_contact_center/recording_native_context_spec.rb",
       "base_sha256": "24aee3bfd1fab8856af5f60f2febf2494031d37d5aa81b6b0ef6a259a066b65e",
-      "overlay_sha256": "0f16d4bb53088853b86ecc73d01bd55629f9ca84a87ce255b5cf99ac631b2337"
+      "overlay_sha256": "7104ce05d7a5bd8b44e2aeb830bf6dea49c299b48eb1cffee384350f7987528c"
     },
     {
       "path": "app/services/jrc_customers/audit_timeline.rb",
@@ -64,5 +64,16 @@
     "native_failed": 1,
     "SQL_characters": 4147551,
     "SQL_timeout_seconds": 14
+  },
+  "last_query_proof": {
+    "run": 48112434602,
+    "artifact_id": 16191696602,
+    "artifact_sha256": "19a4bdd94d42a0c1c56821d59e3649b004e0cceac76047e046c6d96bdb449d74",
+    "native_passed": 35,
+    "native_failed": 1,
+    "audit_query_bytes": 2586940,
+    "audit_query_elapsed_ms": 1089.795,
+    "timeout_regression": "passed",
+    "remaining": "New fixture queried contact history for an explicitly company-bound playbook. Preserve exclusion at contact; require inclusion at company and withdrawal after CRM revocation."
   }
 }

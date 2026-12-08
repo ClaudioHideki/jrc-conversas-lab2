@@ -115,10 +115,10 @@ index cd7fb75c..8e0ae066 100644
  
    def json_id(key)
 diff --git a/spec/requests/api/v1/accounts/jrc_contact_center/recording_native_context_spec.rb b/spec/requests/api/v1/accounts/jrc_contact_center/recording_native_context_spec.rb
-index 5a8e29d1..0fe7b77c 100644
+index 5a8e29d1..95bfe118 100644
 --- a/spec/requests/api/v1/accounts/jrc_contact_center/recording_native_context_spec.rb
 +++ b/spec/requests/api/v1/accounts/jrc_contact_center/recording_native_context_spec.rb
-@@ -70,4 +70,66 @@ RSpec.describe 'Native authorized call context reused by recordings', :pabx do
+@@ -70,4 +70,71 @@ RSpec.describe 'Native authorized call context reused by recordings', :pabx do
      expect(response).to have_http_status(:unauthorized)
      expect(response.body).not_to include(contact.name, record.external_unique_id)
    end
@@ -165,7 +165,7 @@ index 5a8e29d1..0fe7b77c 100644
 +      expect(role.reload.permissions).not_to include('jrc_relationship_view', 'jrc_relationship_manage')
 +    end
 +
-+    it 'retains a real business-unit playbook history and withdraws it after current CRM access is revoked' do
++    it 'keeps company playbook history out of a contact and withdraws it after current CRM access is revoked' do
 +      book = JrcRelationship::Playbook.create!(account: account, name: 'SYNTHETIC unit history', trigger_kind: 'health', active: true,
 +                                               steps: [{ 'kind' => 'activity', 'title' => 'SYNTHETIC follow-up', 'after_days' => 1,
 +                                                         'step_key' => 'follow-up' }])
@@ -174,11 +174,16 @@ index 5a8e29d1..0fe7b77c 100644
 +      get "/api/v1/accounts/#{account.id}/customers/contacts/#{contact.id}/timeline", headers: headers, as: :json
 +
 +      expect(response).to have_http_status(:ok)
-+      sources = response.parsed_body.fetch('payload').pluck('source')
-+      expect(sources).to include('relationship_playbook_execution')
++      expect(response.parsed_body.fetch('payload').pluck('source')).not_to include('relationship_playbook_execution')
++      company_timeline = "/api/v1/accounts/#{account.id}/customers/companies/#{company.id}/timeline"
++
++      get company_timeline, headers: headers, as: :json
++
++      expect(response).to have_http_status(:ok)
++      expect(response.parsed_body.fetch('payload').pluck('source')).to include('relationship_playbook_execution')
 +      account.disable_features!('jrc_crm')
 +
-+      get "/api/v1/accounts/#{account.id}/customers/contacts/#{contact.id}/timeline", headers: headers, as: :json
++      get company_timeline, headers: headers, as: :json
 +
 +      expect(response).to have_http_status(:ok)
 +      expect(response.parsed_body.fetch('payload').pluck('source')).not_to include('relationship_playbook_execution')
