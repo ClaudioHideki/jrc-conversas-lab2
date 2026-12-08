@@ -43,8 +43,8 @@ class JrcRelationship::SurveyEngine
   end
 
   def self.evaluate_service_desk_closure(event)
-    source = event.ticket
-    return unless enabled?(source.account)
+    source = JrcServiceDesk::Ticket.find_by(account_id: event.account_id, unit_id: event.unit_id, id: event.ticket_id)
+    return unless source && enabled?(source.account)
 
     source.account.with_lock do
       rule = JrcRelationship::AutomaticServiceDeskSurvey.rule_for(source)

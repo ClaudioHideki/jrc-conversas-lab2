@@ -89,7 +89,7 @@ RSpec.describe 'Automatic Service Desk survey delivery' do
     ticket = sd_ticket
     event = close!(ticket)
     other = create(:contact, account: sd_account, custom_attributes: { 'survey_consent' => true })
-    ticket.update!(requester: other)
+    ticket.reload.update!(requester: other)
     expect(evaluate(event)).to have_attributes(reason: 'recipient_changed', survey_id: nil)
   end
 
