@@ -3,7 +3,7 @@ from pathlib import Path
 import hashlib,json,os,re,subprocess,sys
 SOURCE='bccc5c25552ce0bffd5572a682e063320a086198'
 BRANCH='codex/control-desk-protocol-qa-20261208'
-ALLOWED={"tests/playwright/tests/e2e/ui/call-center-recording-context-native.mjs"}
+ALLOWED={"app/services/jrc_customers/customer360.rb","spec/requests/api/v1/accounts/jrc_contact_center/recording_native_context_spec.rb"}
 def require(value,message):
     if not value: raise RuntimeError(message)
 def git(*args):
@@ -18,7 +18,7 @@ directory=Path(os.environ['JRC_QA_INFRASTRUCTURE'])/'script/cc_protocol_qa'
 manifest=json.loads((directory/'manifest.json').read_text())
 patch=directory/'candidate.patch'
 require(manifest['product_sha']==SOURCE and manifest['qa_branch']==BRANCH,'Manifest identity mismatch')
-require({row['path'] for row in manifest['files']}==ALLOWED and len(manifest['files'])==1,'Overlay file scope changed')
+require({row['path'] for row in manifest['files']}==ALLOWED and len(manifest['files'])==2,'Overlay file scope changed')
 require(hashlib.sha256(patch.read_bytes()).hexdigest()==manifest['patch_sha256'],'Overlay patch hash mismatch')
 if '--apply' in sys.argv:
     require(not git('status','--porcelain'),'Clean disposable product checkout required before overlay')
@@ -30,6 +30,6 @@ require(set(git('diff','--name-only').splitlines())==ALLOWED,'Unexpected product
 for row in manifest['files']:
     require(hashlib.sha256(Path(row['path']).read_bytes()).hexdigest()==row['overlay_sha256'],'Reviewed test bytes changed')
 subprocess.run(['git','diff','--check'],check=True)
-proof={'product_sha':SOURCE,'infrastructure_sha':infra,'patch_sha256':manifest['patch_sha256'],'reviewed_test_only_overlay':True,'application_code_changed':False,'native_308_accepted':False,'external_provider_homologated':False,'files':manifest['files']}
+proof={'product_sha':SOURCE,'infrastructure_sha':infra,'patch_sha256':manifest['patch_sha256'],'reviewed_test_only_overlay':False,'application_code_changed':True,'native_308_accepted':False,'external_provider_homologated':False,'files':manifest['files']}
 Path('/tmp/call-center-protocol-overlay.json').write_text(json.dumps(proof,indent=2)+'\n')
 print(json.dumps(proof))

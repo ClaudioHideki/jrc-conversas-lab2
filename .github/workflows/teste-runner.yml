@@ -1,11 +1,11 @@
-name: Control Desk protocol isolated diagnostic
+name: Control Desk scoped timeline candidate QA
 'on':
   workflow_dispatch:
     inputs:
       expected_sha:
         type: string
         required: true
-        description: Exact protocol QA infrastructure SHA; unchanged bccc application
+        description: Exact QA infrastructure SHA; bccc plus declared application overlay
 permissions:
   contents: read
 concurrency:
@@ -68,7 +68,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
           path: product
-      - name: Prove immutable code and exact test-only overlay
+      - name: Prove immutable base and exact declared candidate overlay
         run: |
           set -euo pipefail
           test "$RUNNER_ENVIRONMENT" = github-hosted
@@ -165,6 +165,8 @@ jobs:
           pnpm install --frozen-lockfile
       - name: Focused clear-filter regression and retained archive controls
         run: |
+          ruby -c app/services/jrc_customers/customer360.rb
+          ruby -c spec/requests/api/v1/accounts/jrc_contact_center/recording_native_context_spec.rb
           export GITHUB_SHA="$PRODUCT_SHA"
           export GITHUB_REF_NAME="codex/control-desk-homologacao-20261202"
           export GITHUB_WORKSPACE="$JRC_QA_PRODUCT"
@@ -184,6 +186,31 @@ jobs:
           assert all(s['status']=='passed' and all(c['status']=='passed' and not c.get('failureMessages') for c in s['assertionResults']) for s in r['testResults'])
           assert any('keeps every filter cleared and waits for fresh authorized data' in c['fullName'] for s in r['testResults'] for c in s['assertionResults'])
           print('87 targeted Vue cases passed, including deterministic pending context/list clear regression; no native or external acceptance inferred.')
+          PY
+          python3 -B - <<'PY'
+          import json,pathlib,subprocess,sys
+          sys.path.insert(0,'script')
+          from jrc_call_center_lint import BASE,candidate_reports,classify
+          paths=['app/services/jrc_customers/customer360.rb','spec/requests/api/v1/accounts/jrc_contact_center/recording_native_context_spec.rb']
+          candidate=candidate_reports(paths)
+          rows=[]
+          for path in paths:
+              old=subprocess.run(['git','show',BASE+':'+path],capture_output=True,text=True)
+              baseline=[]
+              if old.returncode==0:
+                  check=subprocess.run(['bundle','exec','rubocop','--stdin',path,'--format','json'],input=old.stdout,capture_output=True,text=True)
+                  assert check.returncode in (0,1)
+                  result=json.loads(check.stdout)
+                  assert len(result['files'])==1 and result['summary']['inspected_file_count']==1
+                  baseline=result['files'][0]['offenses']
+              current=pathlib.Path(path).read_text()
+              added,improved=classify(baseline,candidate[path],old.stdout if old.returncode==0 else '',current)
+              rows.append({'path':path,'new_offenses':added,'baseline':baseline,'candidate':candidate[path],'improved_metrics':improved})
+          pathlib.Path('/tmp/call-center-timeline-candidate-lint.json').write_text(json.dumps(rows,indent=2)+'\n')
+          for row in rows:
+              for issue in row['new_offenses']: print(row['path'],issue['cop_name'],issue['message'])
+          assert len(rows)==2 and not any(r['new_offenses'] for r in rows)
+          print('Both changed Ruby files pass the unchanged native baseline classifier.')
           PY
       - name: Disposable application schema and pending migrations
         id: native_schema
@@ -215,6 +242,19 @@ jobs:
           bundle exec rails runner 'require Rails.root.join("script/jrc_call_center_recording_share_schema_probe"); JrcContactCenter::SyntheticRecordingShareSchemaProbe.record("fresh")'
           } > /tmp/call-center-initial-schema.log 2>&1
           cat /tmp/call-center-initial-schema.log
+          bundle exec rspec spec/requests/api/v1/accounts/jrc_contact_center/recording_native_context_spec.rb spec/services/jrc_customers/timeline_spec.rb spec/services/jrc_customers/customer360_relationship_map_spec.rb spec/requests/api/v1/accounts/customers/contact_records_spec.rb --format progress --format json --out /tmp/call-center-timeline-candidate-rspec.json
+          python3 -B - <<'PY'
+          import json,collections
+          from pathlib import Path
+          r=json.loads(Path('/tmp/call-center-timeline-candidate-rspec.json').read_text())
+          s=r['summary']
+          assert s['example_count']==len(r['examples'])==25
+          assert s['failure_count']==s['pending_count']==s['errors_outside_of_examples_count']==0
+          expected={'spec/requests/api/v1/accounts/jrc_contact_center/recording_native_context_spec.rb':8,'spec/services/jrc_customers/timeline_spec.rb':5,'spec/services/jrc_customers/customer360_relationship_map_spec.rb':7,'spec/requests/api/v1/accounts/customers/contact_records_spec.rb':5}
+          assert collections.Counter(e['file_path'].removeprefix('./') for e in r['examples'])==expected
+          assert all(e['status']=='passed' for e in r['examples'])
+          print('25 native examples passed including unchanged statement budget, current source grant revocation, cursor, account boundaries and private metadata.')
+          PY
       - name: Guarded build of real CSS and components for the isolated Chrome test
         env:
           JRC_VITE_BUILD_HEAP_MIB: '6144'
@@ -253,39 +293,42 @@ jobs:
           export GITHUB_REF_NAME="codex/control-desk-homologacao-20261202"
           export GITHUB_WORKSPACE="$JRC_QA_PRODUCT"
           node tests/playwright/fixtures/call-center-native/probe.mjs
-      - name: Native quality and linked Ticket protocol diagnostic in four modes
+      - name: All 28 recording workflows with current grants and native state
         run: |
           export GITHUB_SHA="$PRODUCT_SHA"
           export GITHUB_REF_NAME="codex/control-desk-homologacao-20261202"
           export GITHUB_WORKSPACE="$JRC_QA_PRODUCT"
           trap 'node "$JRC_QA_INFRASTRUCTURE/script/cc_protocol_qa/api_probe.mjs"' EXIT
-          node tests/playwright/node_modules/@playwright/test/cli.js test --config tests/playwright/call-center-native.config.ts tests/playwright/tests/e2e/ui/call-center-recordings-native.spec.ts --grep 'native human Nico correction preserves immutable source, reviewed conflicts and independent authority' --max-failures=1
+          node tests/playwright/node_modules/@playwright/test/cli.js test --config tests/playwright/call-center-native.config.ts tests/playwright/tests/e2e/ui/call-center-recordings-native.spec.ts --max-failures=1
           python3 -B - <<'PY'
           from pathlib import Path
           import json,hashlib,os
           report=Path('.codex/call-center-native-e2e/results.json')
           r=json.loads(report.read_text())
-          assert r['stats']['expected']==4 and r['stats']['unexpected']==r['stats']['skipped']==r['stats']['flaky']==0
+          assert r['stats']['expected']==28
+          assert r['stats']['unexpected']==r['stats']['skipped']==r['stats']['flaky']==0
           assert not r.get('errors')
           tests=[]
           def walk(v):
-              if isinstance(v,dict):
-                  for s in v.get('specs',[]):
-                      assert s['ok']
-                      for t in s['tests']: tests.append((s,t))
-                  for child in v.get('suites',[]):walk(child)
+              for s in v.get('specs',[]):
+                  assert s['ok']
+                  for t in s['tests']:tests.append((s,t))
+              for child in v.get('suites',[]):walk(child)
           walk(r)
-          assert len(tests)==4
-          assert {t['projectName'] for _,t in tests}=={'desktop-light','desktop-dark','mobile-light','mobile-dark'}
-          for spec,t in tests:
-              assert spec['title']=='native human Nico correction preserves immutable source, reviewed conflicts and independent authority'
+          assert len(tests)==28
+          projects={'desktop-light','desktop-dark','mobile-light','mobile-dark'}
+          assert {t['projectName'] for _,t in tests}==projects
+          titles={s['title'] for s,_ in tests}
+          assert titles==set(["native last-attendant and current queue-team filters preserve scoped lists quality CSV and independent authority","native own-extension recordings require current scoped authority and play actual isolated bytes","native human Nico correction preserves immutable source, reviewed conflicts and independent authority","native explicit customer linkage preserves source history, current authority and initial-link conflicts","native whole-period sentiment filters reuse real recording scopes, pagination, details and current profiles","native reviewed recording creates one authorized Relationship activity through the reused form and workflow","native recording policy draft retains current unit authority, reviewed persistence and response-loss recovery without provider application"])
+          assert len({(s['title'],t['projectName']) for s,t in tests})==28
+          for s,t in tests:
               assert t['status']=='expected' and len(t['results'])==1
               assert t['results'][0]['status']=='passed' and not t['results'][0].get('errors') and t['results'][0].get('retry',0)==0
-          proof={'product_sha':os.environ['GITHUB_SHA'],'infrastructure_sha':os.environ['INFRASTRUCTURE_SHA'],'focused_Chrome_cases':4,'native_protocol_case':True,'diagnostic_only':True,'actual_native_HTTP_and_UI_assertions':True,'results_sha256':hashlib.sha256(report.read_bytes()).hexdigest(),'native_308_accepted':False,'external_PABX_homologated':False}
-          Path('/tmp/call-center-protocol-qa-result.json').write_text(json.dumps(proof,indent=2)+'\n')
+          proof={'base_product_sha':os.environ['PRODUCT_SHA'],'infrastructure_sha':os.environ['INFRASTRUCTURE_SHA'],'focused_Chrome_cases':28,'modes':sorted(projects),'application_overlay_requires_separate_final_SHA':True,'results_sha256':hashlib.sha256(report.read_bytes()).hexdigest(),'native_308_accepted':False,'external_PABX_homologated':False}
+          Path('/tmp/call-center-timeline-candidate-result.json').write_text(json.dumps(proof,indent=2)+'\n')
           print(json.dumps(proof))
           PY
-      - name: Recheck exact overlay and unchanged application code
+      - name: Recheck exact application and spec overlay
         run: |
           python3 -B "$JRC_QA_INFRASTRUCTURE/script/cc_protocol_qa/validate_overlay.py"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

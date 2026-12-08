@@ -3,29 +3,37 @@
   "product_sha": "bccc5c25552ce0bffd5572a682e063320a086198",
   "product_branch": "codex/control-desk-homologacao-20261202",
   "qa_branch": "codex/control-desk-protocol-qa-20261208",
-  "patch_sha256": "d598578e4aef07e060e2b3b45296ab576b0411b3f950aeb73c4da5c8e6d77996",
+  "patch_sha256": "a2488ca7901a5fee1dc36bf83dd7f7cddd9e4aba3fae45695cbbd6f25742c900",
   "files": [
     {
-      "path": "tests/playwright/tests/e2e/ui/call-center-recording-context-native.mjs",
-      "base_sha256": "5168b2a44da4710f3091e6436f29c0476487c659b9298c07e42a077ec20fc540",
-      "overlay_sha256": "caf2a195f817c73378ab135ed978e0684ddd10cfe5271d6542c39c5dcaccb768"
+      "path": "app/services/jrc_customers/customer360.rb",
+      "base_sha256": "ab208cc352d14aad030ee9a3b94446758c1899d0641ff99888f05fc03c83cde9",
+      "overlay_sha256": "6960a2d6ff66b3eded5bffe80f26bcdfb749956dec5fe0caaec559c394779ae3"
+    },
+    {
+      "path": "spec/requests/api/v1/accounts/jrc_contact_center/recording_native_context_spec.rb",
+      "base_sha256": "24aee3bfd1fab8856af5f60f2febf2494031d37d5aa81b6b0ef6a259a066b65e",
+      "overlay_sha256": "4aacf92931cfb6a1ddd4dead84c93811dcff325110f145a95183067ae3c73acc"
     }
   ],
-  "purpose": "Capture original customer timeline 422 body while preserving expect200 and all quality/protocol assertions; unchanged product",
-  "artifact_origin": {
-    "run": 48081074812,
-    "id": 16177302905,
-    "sha256": "45cb8cdb73d17479600808df52711a12ae82864ea1880cb919f9b03d219e5305",
-    "status": "first isolated timeline observation; not acceptance"
-  },
-  "light_validation": {
-    "node_check_sources": 2,
-    "failures": 0,
-    "no_module_execution": true
+  "purpose": "Focused candidate execution before product publication: correlated native audit origins with unchanged policies and PostgreSQL budget; not full-SHA acceptance",
+  "known_baseline_failure": {
+    "run": 48089519906,
+    "artifact_id": 16180149415,
+    "artifact_sha256": "5bf472ad9b07d55e4c64d679324fd6bf63b1177939d058ff59cf67069a8fe1ac",
+    "status": 422,
+    "reason": "PostgreSQL statement timeout on CRM audit query",
+    "query_characters": 4371343,
+    "max_bind_parameter": 3976
   },
   "expected": {
-    "Vue_tests": 87,
-    "Chrome_tests": 4,
-    "case_timeout_ms": 300000
-  }
+    "native_RSpec": 25,
+    "Vue": 87,
+    "Chrome": 28,
+    "recording_cases_per_mode": 7,
+    "full_308_accepted": false
+  },
+  "application_code_changed": true,
+  "statement_timeout_changed": false,
+  "permissions_changed": false
 }
