@@ -1,28 +1,74 @@
 diff --git a/app/services/jrc_customers/customer360.rb b/app/services/jrc_customers/customer360.rb
-index f0810fbe..37523e22 100644
+index f0810fbe..66da9d01 100644
 --- a/app/services/jrc_customers/customer360.rb
 +++ b/app/services/jrc_customers/customer360.rb
-@@ -183,11 +183,13 @@ class JrcCustomers::Customer360
-         assignment_id: @relationship_assignment.id, access_signature: ctx.access_signature)
-       origins['JrcRelationship::HealthSnapshot'] = JrcRelationship::SnapshotAccess.scope(ctx, snapshots)
-       origins.each do |type, records|
--        @audits = @audits.or(relationship_audits.where(resource_type: type, resource_id: records.select(:id)))
-+        @audits = @audits.or(audit_origin(relationship_audits.where(resource_type: type), records))
-       end
-     end
-     { deals => ['JrcCrm::Deal', 'Deal'], leads => ['JrcCrm::Lead', 'Lead'], proposals => ['JrcCrm::Proposal', 'Proposal'], contracts => ['JrcCrm::Contract'], orders => ['JrcCrm::SalesOrder'] }.each do |records, types|
--      @audits = @audits.or(scope.where(resource_type: types, resource_id: records.select(:id)))
-+      @audits = @audits.or(audit_origin(scope.where(resource_type: types), records))
-     end
+@@ -121,12 +121,6 @@ class JrcCustomers::Customer360
+     sources.merge(@relationship_timeline.sources)
    end
-+
-+  def audit_origin(scope, rows) = scope.where(rows.where(rows.klass.arel_table[:id].eq(JrcCrm::AuditEvent.arel_table[:resource_id])).arel.exists)
+ 
+-  def relationship_audit_origins(context)
+-    origins = { 'JrcRelationship::Assignment' => context.assignments, 'JrcCrm::Activity' => activities }
+-    origins.merge!(@relationship_timeline.audit_origins) if @relationship_timeline
+-    origins
+-  end
+-
+   def initialize_operations(contact_ids)
+     ticket_scope = @visibility.tickets
+     @tickets = if @contact
+@@ -170,24 +164,8 @@ class JrcCustomers::Customer360
+   end
+ 
+   def initialize_audits
+-    scope = JrcCrm::AuditEvent.where(account_id: @account.id)
+-    @audits = scope.where(resource_type: 'Contact', resource_id: contacts.select(:id))
+-    @audits = @audits.or(scope.where(resource_type: 'Company', resource_id: @company.id)) if @company
+-    if @relationship_assignment
+-      relationship_audits = scope.where(event_type: 'relationship_updated').where("metadata ->> 'assignment_id' = ?", @relationship_assignment.id.to_s)
+-      ctx = JrcRelationship::Context.new(@account_user)
+-      # Apply the same current source grants to timeline origins and list counts.
+-      origins = relationship_audit_origins(ctx)
+-      JrcRelationship::Workflow::MODELS.each_value { |model| origins[model.name] = ctx.records(model) }
+-      snapshots = JrcRelationship::HealthSnapshot.where(account_id: @account.id, viewer_id: @user.id,
+-        assignment_id: @relationship_assignment.id, access_signature: ctx.access_signature)
+-      origins['JrcRelationship::HealthSnapshot'] = JrcRelationship::SnapshotAccess.scope(ctx, snapshots)
+-      origins.each do |type, records|
+-        @audits = @audits.or(relationship_audits.where(resource_type: type, resource_id: records.select(:id)))
+-      end
+-    end
+-    { deals => ['JrcCrm::Deal', 'Deal'], leads => ['JrcCrm::Lead', 'Lead'], proposals => ['JrcCrm::Proposal', 'Proposal'], contracts => ['JrcCrm::Contract'], orders => ['JrcCrm::SalesOrder'] }.each do |records, types|
+-      @audits = @audits.or(scope.where(resource_type: types, resource_id: records.select(:id)))
+-    end
++    @audits = JrcCustomers::AuditTimeline.new(customer: self, context: { account: @account, user: @user, account_user: @account_user },
++                                            company: @company, assignment: @relationship_assignment,
++                                            relationship_timeline: @relationship_timeline).call
+   end
  end
 diff --git a/app/services/jrc_relationship/customer_timeline.rb b/app/services/jrc_relationship/customer_timeline.rb
-index cd7fb75c..b51e66b6 100644
+index cd7fb75c..efe22f5c 100644
 --- a/app/services/jrc_relationship/customer_timeline.rb
 +++ b/app/services/jrc_relationship/customer_timeline.rb
-@@ -75,22 +75,26 @@ class JrcRelationship::CustomerTimeline
+@@ -1,8 +1,11 @@
+ class JrcRelationship::CustomerTimeline
++  attr_reader :query
++
+   def initialize(context:, customer:, assignment: nil)
+     @context = context
+     @customer = customer
+     @assignment = assignment
++    @query = JrcCustomers::TimelineQuery.new
+   end
+ 
+   def sources
+@@ -14,7 +17,7 @@ class JrcRelationship::CustomerTimeline
+     return result unless @assignment
+ 
+     result.merge('relationship_handoff' => [handoffs.where.not(decided_at: nil), :decided_at],
+-                 'relationship_playbook_execution' => [executions, :created_at])
++                 'relationship_playbook_execution' => [query.apply(executions), :created_at])
+   end
+ 
+   def audit_origins
+@@ -75,22 +78,27 @@ class JrcRelationship::CustomerTimeline
  
    def filter_native_results(rows, results, models)
      models.each do |model|
@@ -51,15 +97,16 @@ index cd7fb75c..b51e66b6 100644
 +  end
 +
 +  def result_origin(scope, key)
-+    scope.where(scope.klass.arel_table[:id].eq(Arel.sql(json_id(key)))).reselect(:id).reorder(nil).to_sql
++    ids = query.ids(scope)
++    ids.where(ids.projections.first.eq(Arel.sql(json_id(key)))).to_sql
    end
  
    def json_id(key)
 diff --git a/spec/requests/api/v1/accounts/jrc_contact_center/recording_native_context_spec.rb b/spec/requests/api/v1/accounts/jrc_contact_center/recording_native_context_spec.rb
-index 5a8e29d1..ee9d4b03 100644
+index 5a8e29d1..64a25950 100644
 --- a/spec/requests/api/v1/accounts/jrc_contact_center/recording_native_context_spec.rb
 +++ b/spec/requests/api/v1/accounts/jrc_contact_center/recording_native_context_spec.rb
-@@ -70,4 +70,47 @@ RSpec.describe 'Native authorized call context reused by recordings', :pabx do
+@@ -70,4 +70,66 @@ RSpec.describe 'Native authorized call context reused by recordings', :pabx do
      expect(response).to have_http_status(:unauthorized)
      expect(response.body).not_to include(contact.name, record.external_unique_id)
    end
@@ -105,5 +152,149 @@ index 5a8e29d1..ee9d4b03 100644
 +      expect(audits.pluck('id')).not_to include(related.id)
 +      expect(role.reload.permissions).not_to include('jrc_relationship_view', 'jrc_relationship_manage')
 +    end
++
++    it 'retains a real business-unit playbook history and withdraws it after current CRM access is revoked' do
++      book = JrcRelationship::Playbook.create!(account: account, name: 'SYNTHETIC unit history', trigger_kind: 'health', active: true,
++                                               steps: [{ 'kind' => 'activity', 'title' => 'SYNTHETIC follow-up', 'after_days' => 1,
++                                                         'step_key' => 'follow-up' }])
++      JrcRelationship::Playbooks.new(JrcRelationship::Context.new(member)).run!(assignment, 'health', playbook_id: book.id)
++
++      get "/api/v1/accounts/#{account.id}/customers/contacts/#{contact.id}/timeline", headers: headers, as: :json
++
++      expect(response).to have_http_status(:ok)
++      sources = response.parsed_body.fetch('payload').pluck('source')
++      expect(sources).to include('relationship_playbook_execution')
++      account.disable_features!('jrc_crm')
++
++      get "/api/v1/accounts/#{account.id}/customers/contacts/#{contact.id}/timeline", headers: headers, as: :json
++
++      expect(response).to have_http_status(:ok)
++      expect(response.parsed_body.fetch('payload').pluck('source')).not_to include('relationship_playbook_execution')
++    end
 +  end
  end
+diff --git a/app/services/jrc_customers/audit_timeline.rb b/app/services/jrc_customers/audit_timeline.rb
+new file mode 100644
+--- /dev/null
++++ b/app/services/jrc_customers/audit_timeline.rb
+@@ -0,0 +1,37 @@
++# Keep native account, source and relationship permissions in the database.
++class JrcCustomers::AuditTimeline
++  def initialize(customer:, context:, company: nil, assignment: nil, relationship_timeline: nil)
++    @customer, @context, @company, @assignment, @relationship_timeline = customer, context, company, assignment, relationship_timeline
++    @account, @user, @member = context.values_at(:account, :user, :account_user)
++    @query = relationship_timeline&.query || JrcCustomers::TimelineQuery.new
++  end
++
++  def call
++    scope = JrcCrm::AuditEvent.where(account_id: @account.id)
++    audits = scope.where(resource_type: 'Contact', resource_id: @customer.contacts.select(:id))
++    audits = audits.or(scope.where(resource_type: 'Company', resource_id: @company.id)) if @company
++    audits = audits.or(relationship_audits(scope)) if @assignment
++    { @customer.deals => ['JrcCrm::Deal', 'Deal'], @customer.leads => ['JrcCrm::Lead', 'Lead'],
++      @customer.proposals => ['JrcCrm::Proposal', 'Proposal'], @customer.contracts => ['JrcCrm::Contract'],
++      @customer.orders => ['JrcCrm::SalesOrder'] }.each do |records, types|
++      audits = audits.or(scope.where(resource_type: types).where(JrcCrm::AuditEvent.arel_table[:resource_id].in(@query.ids(records))))
++    end
++    @query.apply(audits)
++  end
++
++  private
++
++  def relationship_audits(scope)
++    context = JrcRelationship::Context.new(@member)
++    boundary = scope.where(event_type: 'relationship_updated').where("metadata ->> 'assignment_id' = ?", @assignment.id.to_s)
++    origins = { 'JrcRelationship::Assignment' => context.assignments, 'JrcCrm::Activity' => @customer.activities }
++    origins.merge!(@relationship_timeline.audit_origins) if @relationship_timeline
++    JrcRelationship::Workflow::MODELS.each_value { |model| origins[model.name] = context.records(model) }
++    snapshots = JrcRelationship::HealthSnapshot.where(account_id: @account.id, viewer_id: @user.id,
++                                                     assignment_id: @assignment.id, access_signature: context.access_signature)
++    origins['JrcRelationship::HealthSnapshot'] = JrcRelationship::SnapshotAccess.scope(context, snapshots)
++    origins.map do |type, records|
++      boundary.where(resource_type: type).where(JrcCrm::AuditEvent.arel_table[:resource_id].in(@query.ids(records)))
++    end.reduce(&:or)
++  end
++end
+diff --git a/app/services/jrc_customers/timeline_query.rb b/app/services/jrc_customers/timeline_query.rb
+new file mode 100644
+--- /dev/null
++++ b/app/services/jrc_customers/timeline_query.rb
+@@ -0,0 +1,22 @@
++# Reuse native authorized ID relations only within one timeline SQL statement.
++# Definitions contain live predicates, never a cached list of permitted IDs.
++class JrcCustomers::TimelineQuery
++  def initialize
++    @sources = {}
++  end
++
++  def ids(relation)
++    source = relation.reselect(relation.klass.arel_table[:id]).reorder(nil)
++    table, = @sources[source.to_sql] ||= [Arel::Table.new("customer_timeline_source_#{@sources.length}"), source.arel.ast]
++    table.project(table[:id])
++  end
++
++  def apply(relation)
++    statement = relation.reselect(relation.klass.arel_table[:id]).arel
++    definitions = @sources.values.map do |table, source|
++      Arel::Nodes::Cte.new(table.name, Arel::Nodes::Grouping.new(source), materialized: true)
++    end
++    statement.with(*definitions)
++    relation.klass.where(relation.klass.arel_table[:id].in(statement))
++  end
++end
+diff --git a/spec/services/jrc_customers/timeline_query_spec.rb b/spec/services/jrc_customers/timeline_query_spec.rb
+new file mode 100644
+--- /dev/null
++++ b/spec/services/jrc_customers/timeline_query_spec.rb
+@@ -0,0 +1,51 @@
++require 'rails_helper'
++
++RSpec.describe JrcCustomers::TimelineQuery, :pabx do
++  include_context 'with native authorized quality review source'
++
++  let(:query) { described_class.new }
++  let(:table) { JrcCrm::BusinessUnit.arel_table }
++  let(:native_units) do
++    account.jrc_crm_business_units.where(id: JrcCrm::CorporateCoverage.new(account: account, user: actor).unit_ids)
++  end
++  let(:hidden) { account.jrc_crm_business_units.create!(operating_company: company, code: 'B', name: 'SYNTHETIC hidden unit') }
++
++  it 'reuses an identical authorized relation without duplicating its definition or granting another unit' do
++    hidden
++    first = query.ids(native_units)
++    repeated = query.ids(native_units)
++    rows = query.apply(account.jrc_crm_business_units.where(table[:id].in(first).or(table[:id].in(repeated))))
++
++    expect(rows.to_sql.scan(' AS MATERIALIZED ').length).to eq(1)
++    expect(rows.pluck(:id)).to eq([business.id])
++  end
++
++  it 'does not merge two different scopes merely because they share a model' do
++    query.ids(native_units)
++    denied = query.ids(native_units.where(id: hidden.id))
++    rows = query.apply(account.jrc_crm_business_units.where(table[:id].in(denied)))
++
++    expect(rows.to_sql.scan(' AS MATERIALIZED ').length).to eq(2)
++    expect(rows).not_to exist
++  end
++
++  it 'rechecks live corporate coverage even when the same query object is reused' do
++    rows = query.apply(account.jrc_crm_business_units.where(table[:id].in(query.ids(native_units))))
++    expect(rows.pluck(:id)).to eq([business.id])
++
++    account.jrc_crm_user_business_units.where(user: actor).find_each { |coverage| coverage.update!(active: false) }
++
++    expect(rows.pluck(:id)).to be_empty
++    expect(account.jrc_crm_user_business_units.where(user: actor, active: true)).not_to exist
++  end
++
++  it 'keeps dependent authorized subqueries valid through repeated application and pagination' do
++    authorized = account.jrc_crm_business_units.where(table[:id].in(query.ids(native_units)))
++    parent = account.jrc_crm_business_units.where(table[:id].in(query.ids(authorized)))
++    first = query.apply(parent).order(:id).limit(1)
++    repeated = query.apply(parent).order(:id).limit(1)
++
++    expect([first.pluck(:id), repeated.pluck(:id)]).to eq([[business.id], [business.id]])
++    expect(first.to_sql).to eq(repeated.to_sql)
++  end
++end

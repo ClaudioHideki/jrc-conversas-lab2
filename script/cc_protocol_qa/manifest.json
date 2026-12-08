@@ -3,25 +3,40 @@
   "product_sha": "bccc5c25552ce0bffd5572a682e063320a086198",
   "product_branch": "codex/control-desk-homologacao-20261202",
   "qa_branch": "codex/control-desk-protocol-qa-20261208",
-  "patch_sha256": "bca7bdbc6a57dfe327a0cb3f7d4d08b4c2d880c979d49681ecbbb67f5e22febe",
+  "patch_sha256": "fee7359ca74594bc17876ad87dc196d97474b0997f1ad5c1c1601c51d3f7b18c",
   "files": [
     {
       "path": "app/services/jrc_customers/customer360.rb",
       "base_sha256": "ab208cc352d14aad030ee9a3b94446758c1899d0641ff99888f05fc03c83cde9",
-      "overlay_sha256": "806e923f27c11a16936fb7a799770c064683200adc014712bc57b073a4259b02"
+      "overlay_sha256": "fc976a519234c395a8e0e8cf43583237b3372935cd4702640a12e483dd5d95d5"
     },
     {
       "path": "app/services/jrc_relationship/customer_timeline.rb",
       "base_sha256": "06e87d7bd33048c8e4e502d8d769fec7cbca7e1d3fee12dfab92c51cc77c02af",
-      "overlay_sha256": "82711c83e605ed97bc5f70300e69b7bb214bf5340dcb90091c8ce0dd30255456"
+      "overlay_sha256": "d15d89264eb2cf5bc2ec44d7ae5ebdebf0fbc4152c1f447a5ad5b9e15deec7ad"
     },
     {
       "path": "spec/requests/api/v1/accounts/jrc_contact_center/recording_native_context_spec.rb",
       "base_sha256": "24aee3bfd1fab8856af5f60f2febf2494031d37d5aa81b6b0ef6a259a066b65e",
-      "overlay_sha256": "64e662bc6735658a6eec8bac009e1007003312e99d4e92c9486217841391b05d"
+      "overlay_sha256": "0f16d4bb53088853b86ecc73d01bd55629f9ca84a87ce255b5cf99ac631b2337"
+    },
+    {
+      "path": "app/services/jrc_customers/audit_timeline.rb",
+      "base_sha256": null,
+      "overlay_sha256": "320a91b741bcba5d5c8a354100e448573244f4ffeb6c97f65100ca87182701f0"
+    },
+    {
+      "path": "app/services/jrc_customers/timeline_query.rb",
+      "base_sha256": null,
+      "overlay_sha256": "49d5daf125026efcfb620ab9ddda987cf92ea92fa07bcba1a060821e94e2ae0b"
+    },
+    {
+      "path": "spec/services/jrc_customers/timeline_query_spec.rb",
+      "base_sha256": null,
+      "overlay_sha256": "b09ef6ab3ce9af0e3025a6bcef6be16e748852e9633bddeb9fbca481138828e8"
     }
   ],
-  "purpose": "Focused candidate execution before product publication: correlated native audit origins with unchanged policies and PostgreSQL budget; not full-SHA acceptance",
+  "purpose": "Reuse identical native authorized ID relations within one SQL statement; retain the original query deadline, account/source grants and actual native positive/revocation tests. No product branch publication before directed acceptance.",
   "known_baseline_failure": {
     "run": 48089519906,
     "artifact_id": 16180149415,
@@ -32,7 +47,7 @@
     "max_bind_parameter": 3976
   },
   "expected": {
-    "native_RSpec": 31,
+    "native_RSpec": 36,
     "Vue": 87,
     "Chrome": 28,
     "recording_cases_per_mode": 7,
@@ -42,11 +57,12 @@
   "statement_timeout_changed": false,
   "permissions_changed": false,
   "prior_candidate_run": {
-    "run": 48101194177,
-    "artifact_id": 16186533215,
-    "artifact_sha256": "55c18cf8638c847c3845b5f8f1837b85734fbb4d749b8e3a035c211ddc9dbf33",
-    "native_passed": 29,
-    "native_failed": 2,
-    "result": "No PostgreSQL timeout; positive authorized audit and playbook history assertions rejected hash-predicate candidate. Use explicit Arel equality; retain every assertion."
+    "run": 48102749988,
+    "artifact_id": 16186597520,
+    "artifact_sha256": "65c51ad64790b659ba4ea25e1bc68ee79c55d39509b09682ac53d400d569273a",
+    "native_passed": 30,
+    "native_failed": 1,
+    "SQL_characters": 4147551,
+    "SQL_timeout_seconds": 14
   }
 }

@@ -1,11 +1,11 @@
-name: Control Desk scoped timeline candidate QA
+name: Control Desk authorized audit query reuse QA
 'on':
   workflow_dispatch:
     inputs:
       expected_sha:
         type: string
         required: true
-        description: Exact QA infrastructure SHA; bccc plus declared application overlay
+        description: Exact QA infrastructure SHA; immutable bccc plus declared scoped query patch
 permissions:
   contents: read
 concurrency:
@@ -156,43 +156,19 @@ jobs:
           node --test script/validate_cc_recording_task_admission.test.mjs
           node --test script/validate_cc_completion_admission.test.mjs
           node script/validate_cc_access_migration.mjs
-      - name: Frozen frontend dependencies
-        id: frontend_dependencies
+      - name: Native Ruby syntax and unchanged incremental lint before tests
         run: |
-          export GITHUB_SHA="$PRODUCT_SHA"
-          export GITHUB_REF_NAME="codex/control-desk-homologacao-20261202"
-          export GITHUB_WORKSPACE="$JRC_QA_PRODUCT"
-          pnpm install --frozen-lockfile
-      - name: Focused clear-filter regression and retained archive controls
-        run: |
-          ruby -c app/services/jrc_relationship/customer_timeline.rb
+          ruby -c app/services/jrc_customers/timeline_query.rb
+          ruby -c app/services/jrc_customers/audit_timeline.rb
           ruby -c app/services/jrc_customers/customer360.rb
+          ruby -c app/services/jrc_relationship/customer_timeline.rb
+          ruby -c spec/services/jrc_customers/timeline_query_spec.rb
           ruby -c spec/requests/api/v1/accounts/jrc_contact_center/recording_native_context_spec.rb
-          export GITHUB_SHA="$PRODUCT_SHA"
-          export GITHUB_REF_NAME="codex/control-desk-homologacao-20261202"
-          export GITHUB_WORKSPACE="$JRC_QA_PRODUCT"
-          pnpm exec prettier --check tests/playwright/tests/e2e/ui/call-center-recording-protocol-native.mjs app/javascript/dashboard/routes/dashboard/jrcContactCenter/composables/useScopedRecordings.spec.js tests/playwright/tests/e2e/ui/call-center-recordings-native.mjs
-          pnpm exec eslint app/javascript/dashboard/routes/dashboard/jrcContactCenter/composables/useScopedRecordings.spec.js --max-warnings 0
-          node --check tests/playwright/tests/e2e/ui/call-center-recordings-native.mjs
-          node --check tests/playwright/tests/e2e/ui/call-center-recording-protocol-native.mjs
-          pnpm exec vitest run app/javascript/dashboard/routes/dashboard/jrcContactCenter/composables/useScopedRecordings.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/composables/useRecordingArchive.spec.js --maxWorkers=1 --minWorkers=1 --no-file-parallelism --reporter=default --reporter=json --outputFile=/tmp/call-center-protocol-qa-vitest.json
-          python3 -B - <<'PY'
-          import json
-          from pathlib import Path
-          r=json.loads(Path('/tmp/call-center-protocol-qa-vitest.json').read_text())
-          assert r['numTotalTests']==r['numPassedTests']==87
-          assert r['numFailedTests']==r['numPendingTests']==0 and len(r['testResults'])==2
-          expected={'useScopedRecordings.spec.js':64,'useRecordingArchive.spec.js':23}
-          assert {Path(s['name']).name:len(s['assertionResults']) for s in r['testResults']}==expected
-          assert all(s['status']=='passed' and all(c['status']=='passed' and not c.get('failureMessages') for c in s['assertionResults']) for s in r['testResults'])
-          assert any('keeps every filter cleared and waits for fresh authorized data' in c['fullName'] for s in r['testResults'] for c in s['assertionResults'])
-          print('87 targeted Vue cases passed, including deterministic pending context/list clear regression; no native or external acceptance inferred.')
-          PY
           python3 -B - <<'PY'
           import json,pathlib,subprocess,sys
           sys.path.insert(0,'script')
           from jrc_call_center_lint import BASE,candidate_reports,classify
-          paths=['app/services/jrc_relationship/customer_timeline.rb','app/services/jrc_customers/customer360.rb','spec/requests/api/v1/accounts/jrc_contact_center/recording_native_context_spec.rb']
+          paths=["app/services/jrc_customers/timeline_query.rb","app/services/jrc_customers/audit_timeline.rb","app/services/jrc_customers/customer360.rb","app/services/jrc_relationship/customer_timeline.rb","spec/services/jrc_customers/timeline_query_spec.rb","spec/requests/api/v1/accounts/jrc_contact_center/recording_native_context_spec.rb"]
           candidate=candidate_reports(paths)
           rows=[]
           for path in paths:
@@ -210,8 +186,8 @@ jobs:
           pathlib.Path('/tmp/call-center-timeline-candidate-lint.json').write_text(json.dumps(rows,indent=2)+'\n')
           for row in rows:
               for issue in row['new_offenses']: print(row['path'],issue['cop_name'],issue['message'])
-          assert len(rows)==3 and not any(r['new_offenses'] for r in rows)
-          print('All three changed Ruby files pass the unchanged native baseline classifier.')
+          assert len(rows)==6 and not any(r['new_offenses'] for r in rows)
+          print('All six changed Ruby files pass the unchanged native baseline classifier.')
           PY
       - name: Disposable application schema and pending migrations
         id: native_schema
@@ -243,18 +219,47 @@ jobs:
           bundle exec rails runner 'require Rails.root.join("script/jrc_call_center_recording_share_schema_probe"); JrcContactCenter::SyntheticRecordingShareSchemaProbe.record("fresh")'
           } > /tmp/call-center-initial-schema.log 2>&1
           cat /tmp/call-center-initial-schema.log
-          bundle exec rspec spec/services/jrc_relationship/customer_timeline_navigation_spec.rb spec/requests/api/v1/accounts/jrc_contact_center/recording_native_context_spec.rb spec/services/jrc_customers/timeline_spec.rb spec/services/jrc_customers/customer360_relationship_map_spec.rb spec/requests/api/v1/accounts/customers/contact_records_spec.rb --format progress --format json --out /tmp/call-center-timeline-candidate-rspec.json
+          bundle exec rspec --require "$JRC_QA_INFRASTRUCTURE/script/cc_protocol_qa/timeline_metrics.rb" spec/services/jrc_customers/timeline_query_spec.rb spec/services/jrc_relationship/customer_timeline_navigation_spec.rb spec/requests/api/v1/accounts/jrc_contact_center/recording_native_context_spec.rb spec/services/jrc_customers/timeline_spec.rb spec/services/jrc_customers/customer360_relationship_map_spec.rb spec/requests/api/v1/accounts/customers/contact_records_spec.rb --format progress --format json --out /tmp/call-center-timeline-candidate-rspec.json
           python3 -B - <<'PY'
           import json,collections
           from pathlib import Path
           r=json.loads(Path('/tmp/call-center-timeline-candidate-rspec.json').read_text())
           s=r['summary']
-          assert s['example_count']==len(r['examples'])==31
+          assert s['example_count']==len(r['examples'])==36
           assert s['failure_count']==s['pending_count']==s['errors_outside_of_examples_count']==0
-          expected={'spec/services/jrc_relationship/customer_timeline_navigation_spec.rb':6,'spec/requests/api/v1/accounts/jrc_contact_center/recording_native_context_spec.rb':8,'spec/services/jrc_customers/timeline_spec.rb':5,'spec/services/jrc_customers/customer360_relationship_map_spec.rb':7,'spec/requests/api/v1/accounts/customers/contact_records_spec.rb':5}
+          expected={'spec/services/jrc_customers/timeline_query_spec.rb':4,'spec/services/jrc_relationship/customer_timeline_navigation_spec.rb':6,'spec/requests/api/v1/accounts/jrc_contact_center/recording_native_context_spec.rb':9,'spec/services/jrc_customers/timeline_spec.rb':5,'spec/services/jrc_customers/customer360_relationship_map_spec.rb':7,'spec/requests/api/v1/accounts/customers/contact_records_spec.rb':5}
           assert collections.Counter(e['file_path'].removeprefix('./') for e in r['examples'])==expected
           assert all(e['status']=='passed' for e in r['examples'])
-          print('31 native examples passed including unchanged statement budget, current source grant revocation, cursor, account boundaries and private metadata.')
+          print('36 native examples passed including unchanged statement budget, current source grant revocation, cursor, account boundaries and private metadata.')
+          PY
+      - name: Frozen frontend dependencies
+        id: frontend_dependencies
+        run: |
+          export GITHUB_SHA="$PRODUCT_SHA"
+          export GITHUB_REF_NAME="codex/control-desk-homologacao-20261202"
+          export GITHUB_WORKSPACE="$JRC_QA_PRODUCT"
+          pnpm install --frozen-lockfile
+      - name: Vue87 and formatter checks only after all36 native Rails examples pass
+        run: |
+          export GITHUB_SHA="$PRODUCT_SHA"
+          export GITHUB_REF_NAME="codex/control-desk-homologacao-20261202"
+          export GITHUB_WORKSPACE="$JRC_QA_PRODUCT"
+          pnpm exec prettier --check tests/playwright/tests/e2e/ui/call-center-recording-protocol-native.mjs app/javascript/dashboard/routes/dashboard/jrcContactCenter/composables/useScopedRecordings.spec.js tests/playwright/tests/e2e/ui/call-center-recordings-native.mjs
+          pnpm exec eslint app/javascript/dashboard/routes/dashboard/jrcContactCenter/composables/useScopedRecordings.spec.js --max-warnings 0
+          node --check tests/playwright/tests/e2e/ui/call-center-recordings-native.mjs
+          node --check tests/playwright/tests/e2e/ui/call-center-recording-protocol-native.mjs
+          pnpm exec vitest run app/javascript/dashboard/routes/dashboard/jrcContactCenter/composables/useScopedRecordings.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/composables/useRecordingArchive.spec.js --maxWorkers=1 --minWorkers=1 --no-file-parallelism --reporter=default --reporter=json --outputFile=/tmp/call-center-protocol-qa-vitest.json
+          python3 -B - <<'PY'
+          import json
+          from pathlib import Path
+          r=json.loads(Path('/tmp/call-center-protocol-qa-vitest.json').read_text())
+          assert r['numTotalTests']==r['numPassedTests']==87
+          assert r['numFailedTests']==r['numPendingTests']==0 and len(r['testResults'])==2
+          expected={'useScopedRecordings.spec.js':64,'useRecordingArchive.spec.js':23}
+          assert {Path(s['name']).name:len(s['assertionResults']) for s in r['testResults']}==expected
+          assert all(s['status']=='passed' and all(c['status']=='passed' and not c.get('failureMessages') for c in s['assertionResults']) for s in r['testResults'])
+          assert any('keeps every filter cleared and waits for fresh authorized data' in c['fullName'] for s in r['testResults'] for c in s['assertionResults'])
+          print('87 targeted Vue cases passed, including deterministic pending context/list clear regression; no native or external acceptance inferred.')
           PY
       - name: Guarded build of real CSS and components for the isolated Chrome test
         env:
