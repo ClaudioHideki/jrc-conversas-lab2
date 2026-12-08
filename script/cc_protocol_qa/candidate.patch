@@ -18,6 +18,43 @@ index f0810fbe..26b8cbc8 100644
 +
 +  def audit_origin(scope, records) = scope.where(records.where(id: JrcCrm::AuditEvent.arel_table[:resource_id]).arel.exists)
  end
+diff --git a/app/services/jrc_relationship/customer_timeline.rb b/app/services/jrc_relationship/customer_timeline.rb
+index cd7fb75c..528882cc 100644
+--- a/app/services/jrc_relationship/customer_timeline.rb
++++ b/app/services/jrc_relationship/customer_timeline.rb
+@@ -75,22 +75,26 @@ class JrcRelationship::CustomerTimeline
+ 
+   def filter_native_results(rows, results, models)
+     models.each do |model|
+-      visible = @context.records(model).reselect(model.arel_table[:id]).reorder(nil).to_sql
++      visible = result_origin(@context.records(model), 'resource_id')
+       rows = rows.where("NOT EXISTS (SELECT 1 FROM #{results} WHERE result.value ->> 'resource_type' = :resource_type " \
+                         "AND NULLIF(result.value ->> 'resource_id', '') IS NOT NULL " \
+-                        "AND #{json_id('resource_id')} NOT IN (#{visible}))", resource_type: model.name)
++                        "AND NOT EXISTS (#{visible}))", resource_type: model.name)
+     end
+     rows
+   end
+ 
+   def filter_flow_activity_results(rows, results)
+-    flows = JrcRelationship::PlaybookFlow.visible_runs(context: @context, assignment: @assignment).reselect(:id).reorder(nil).to_sql
++    flows = result_origin(JrcRelationship::PlaybookFlow.visible_runs(context: @context, assignment: @assignment), 'resource_id')
+     rows = rows.where("NOT EXISTS (SELECT 1 FROM #{results} WHERE result.value ->> 'resource_type' = 'JrcFlowRun' " \
+                       "AND NULLIF(result.value ->> 'resource_id', '') IS NOT NULL " \
+-                      "AND #{json_id('resource_id')} NOT IN (#{flows}))")
+-    activities = @customer.activities.reselect(JrcCrm::Activity.arel_table[:id]).reorder(nil).to_sql
++                      "AND NOT EXISTS (#{flows}))")
++    activities = result_origin(@customer.activities, 'activity_id')
+     rows.where("NOT EXISTS (SELECT 1 FROM #{results} WHERE NULLIF(result.value ->> 'activity_id', '') IS NOT NULL " \
+-               "AND #{json_id('activity_id')} NOT IN (#{activities}))")
++               "AND NOT EXISTS (#{activities}))")
++  end
++
++  def result_origin(scope, key)
++    scope.where(id: Arel.sql(json_id(key))).reselect(:id).reorder(nil).to_sql
+   end
+ 
+   def json_id(key)
 diff --git a/spec/requests/api/v1/accounts/jrc_contact_center/recording_native_context_spec.rb b/spec/requests/api/v1/accounts/jrc_contact_center/recording_native_context_spec.rb
 index 5a8e29d1..ee9d4b03 100644
 --- a/spec/requests/api/v1/accounts/jrc_contact_center/recording_native_context_spec.rb
