@@ -26,12 +26,12 @@ def evidence():
     files = {'source_sha': SOURCE, 'runtime_files_verified': 1, 'native_migrations': 1,
              'manifest_sha256': 'd' * 64, 'compiled_entrypoints': 3}
     ui = {'passed': True, 'source_sha': SOURCE, 'account_id': '11', 'built_image_id': build['image_config_digest'],
-          'real_built_application': True, 'native_login': True, 'synthetic_database_only': True,
+          'real_built_application': True, 'native_login': True, 'native_login_requests': 8, 'synthetic_database_only': True,
           'fixture_entry_used': False, 'external_integration_homologation': False, 'cases': []}
     for mode in ('desktop-light', 'desktop-dark', 'mobile-light', 'mobile-dark'):
         for kind in ('operator', 'denied'):
             case = {'mode': mode, 'kind': kind, 'authenticated_native_user_id': len(ui['cases']) + 1,
-                    'errors': [], 'serverErrors': [], 'failedAssets': []}
+                    'errors': [], 'serverErrors': [], 'failedAssets': [], 'native_login_status': 200}
             case['native_room_subscription'] = {'channel': 'RoomChannel', 'account_id': '11',
                                                 'user_id': str(case['authenticated_native_user_id'])}
             if kind == 'operator':
@@ -62,6 +62,17 @@ class ImageResultsPreparationTest(unittest.TestCase):
             data[index][field] = value
             with self.subTest(index=index, field=field), self.assertRaises(EvidenceError):
                 validate(*data, SOURCE, INFRASTRUCTURE)
+
+    def test_native_login_failures_throttling_and_retries_are_rejected(self):
+        for status in (401, 429, 500):
+            data = evidence()
+            data[5]['cases'][0]['native_login_status'] = status
+            with self.subTest(status=status), self.assertRaises(EvidenceError):
+                validate(*data, SOURCE, INFRASTRUCTURE)
+        data = evidence()
+        data[5]['native_login_requests'] = 9
+        with self.assertRaises(EvidenceError):
+            validate(*data, SOURCE, INFRASTRUCTURE)
 
     def test_resource_floor_and_reserve_cannot_be_reduced(self):
         for section, field, value in [('initial', 'availableMemory', 5 * 1024 ** 3),

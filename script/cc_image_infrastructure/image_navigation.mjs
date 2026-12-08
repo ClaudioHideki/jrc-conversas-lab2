@@ -39,6 +39,20 @@ export async function closeGlobalMobileSidebar(page) {
     return node && !node.classList.contains('ltr:translate-x-48') && !node.classList.contains('rtl:-translate-x-48');
   }, undefined, { timeout: 5000 });
 }
+export function nativeLoginDelay(attempts, now) {
+  assert.ok(Number.isFinite(now));
+  assert.ok(attempts.every((time, index) => Number.isFinite(time) && time <= now && (!index || time >= attempts[index - 1])));
+  const recent = attempts.filter(time => now - time < 300000);
+  return recent.length < 5 ? 0 : Math.max(0, recent[recent.length - 5] + 301000 - now);
+}
+export async function paceNativeLogin(attempts) {
+  let remaining;
+  while ((remaining = nativeLoginDelay(attempts, performance.now())) > 0) {
+    const wait = Math.min(remaining, 60000);
+    console.log(JSON.stringify({ respecting_native_login_window: true, wait_ms: wait, rate_limit_unchanged: true }));
+    await new Promise(resolve => setTimeout(resolve, wait));
+  }
+}
 export async function settleImageNavigation(page) {
   // Full reloads must not abort lazy chunks/fonts from the preceding document.
   // WebSockets do not count toward Playwright's finite HTTP network-idle check.
@@ -153,6 +167,18 @@ async function regression() {
       await closeGlobalMobileSidebar(page);
       assert.equal(await page.locator('#mobile-sidebar-launcher').getAttribute('class'), '');
       await page.close();
+    });
+    await test('paces the sixth login inside the existing5 per300seconds without discarding attempts or changing the limit', { timeout: 20000 }, () => {
+      const attempts = [0, 60000, 120000, 180000, 240000];
+      const original = [...attempts];
+      assert.equal(nativeLoginDelay(attempts.slice(0, 4), 250000), 0);
+      assert.equal(nativeLoginDelay(attempts, 250000), 51000);
+      assert.equal(nativeLoginDelay(attempts, 301000), 0);
+      assert.deepEqual(attempts, original);
+      attempts.push(301000);
+      assert.equal(nativeLoginDelay(attempts, 301001), 59999);
+      assert.throws(() => nativeLoginDelay([100, 1], 200));
+      assert.throws(() => nativeLoginDelay([201], 200));
     });
   } finally {
     await browser.close();

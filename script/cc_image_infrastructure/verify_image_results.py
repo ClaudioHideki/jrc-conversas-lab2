@@ -35,11 +35,13 @@ def validate(build, libraries, fonts, audio, files, ui, source, infrastructure):
     require(ui['real_built_application'] is ui['native_login'] is ui['synthetic_database_only'] is True and
             ui['fixture_entry_used'] is ui['external_integration_homologation'] is False, 'Unacceptable application UI proof boundary')
     require(re.fullmatch('[1-9][0-9]*', ui['account_id']), 'Native UI account identity required')
+    require(ui['native_login_requests'] == 8, 'Exactly8 actual native sign-ins without retries required')
     expected = {(project, kind) for project in PROJECTS for kind in ('operator', 'denied')}
     actual = [(case['mode'], case['kind']) for case in ui['cases']]
     require(len(actual) == len(set(actual)) == 8 and set(actual) == expected, 'Full UI identity matrix incomplete or duplicated')
     require(len({case['authenticated_native_user_id'] for case in ui['cases']}) == 8, 'Independent synthetic native sessions required')
     for case in ui['cases']:
+        require(case['native_login_status'] == 200, 'Native login failed or was throttled')
         require(case['errors'] == case['serverErrors'] == case['failedAssets'] == [], 'UI errors or missing real assets')
         require(positive_integer(case['authenticated_native_user_id']), 'Authenticated user identity missing')
         require(case['native_room_subscription'] == {'channel': 'RoomChannel', 'account_id': ui['account_id'],

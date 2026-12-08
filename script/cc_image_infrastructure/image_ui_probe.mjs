@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { closeGlobalMobileSidebar, globalCallCenterLink, observeImageAssets, settleImageNavigation } from './image_navigation.mjs';
+import { paceNativeLogin, closeGlobalMobileSidebar, globalCallCenterLink, observeImageAssets, settleImageNavigation } from './image_navigation.mjs';
 
 assert.equal(process.platform, 'linux');
 assert.equal(process.env.GITHUB_ACTIONS, 'true');
@@ -65,6 +65,10 @@ const receipt = {
   passed: false,
 };
 assert.match(receipt.built_image_id, /^sha256:[0-9a-f]{64}$/);
+// The source is immutable; fail rather than guessing a changed security policy.
+assert.match(fs.readFileSync(path.join(root, 'config/initializers/rack_attack.rb'), 'utf8'),
+  /throttle\('login\/ip', limit: 5, period: 5\.minutes\)/);
+const nativeLoginAttempts = [];
 const browser = await chromium.launch({ channel: 'chrome', headless: true });
 try {
   for (const [mode, actors] of Object.entries(session.targets)) {
@@ -132,6 +136,8 @@ try {
       let nativeHeaders;
       page.on('request', request => {
         const url = new URL(request.url());
+        if (url.origin === base.origin && url.pathname === '/auth/sign_in' && request.method() === 'POST')
+          nativeLoginAttempts.push(performance.now());
         if (url.origin !== base.origin || !url.pathname.startsWith('/api/v1/'))
           return;
         const headers = request.headers();
@@ -158,14 +164,20 @@ try {
         await page.goto(new URL('/app/login', base).href);
         await page.locator('input[name=email_address]').fill(actor.email);
         await page.locator('input[name=password]').fill(actor.password);
-        await Promise.all([
-          page.waitForURL(
-            url =>
-              url.pathname.startsWith(`/app/accounts/${session.account_id}/`),
-            { timeout: 45000 }
-          ),
+        await paceNativeLogin(nativeLoginAttempts);
+        const [loginResponse] = await Promise.all([
+          page.waitForResponse(response => {
+            const url = new URL(response.url());
+            return url.origin === base.origin && url.pathname === '/auth/sign_in' && response.request().method() === 'POST';
+          }, { timeout: 45000 }),
           page.getByTestId('submit_button').click(),
         ]);
+        receipt.last_native_login_status = loginResponse.status();
+        assert.equal(loginResponse.status(), 200, 'Native login must succeed without throttling or retries');
+        await page.waitForURL(
+          url => url.pathname.startsWith(`/app/accounts/${session.account_id}/`),
+          { timeout: 45000 }
+        );
         if (mobile)
           await page.locator('#mobile-sidebar-launcher button').click();
         const allCallCenterLinks = page.locator(
@@ -354,6 +366,7 @@ try {
           unitProof.authenticated_readback_status = 200;
           receipt.cases.at(-1).unit_editor = unitProof;
         }
+        receipt.cases.at(-1).native_login_status = loginResponse.status();
         receipt.cases.at(-1).authenticated_native_user_id = identified.id;
         receipt.cases.at(-1).authenticated_context_status = authorized.status();
         await expect
@@ -439,6 +452,8 @@ try {
       }
     }
   }
+  assert.equal(nativeLoginAttempts.length, 8);
+  receipt.native_login_requests = nativeLoginAttempts.length;
   assert.equal(receipt.cases.length, 8);
   assert.equal(
     new Set(receipt.cases.map(row => row.mode + '|' + row.kind)).size,
