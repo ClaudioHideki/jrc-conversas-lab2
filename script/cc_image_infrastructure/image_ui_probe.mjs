@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { observeImageAssets, settleImageNavigation } from './image_navigation.mjs';
+import { globalCallCenterLink, observeImageAssets, settleImageNavigation } from './image_navigation.mjs';
 
 assert.equal(process.platform, 'linux');
 assert.equal(process.env.GITHUB_ACTIONS, 'true');
@@ -168,9 +168,10 @@ try {
         ]);
         if (mobile)
           await page.locator('#mobile-sidebar-launcher button').click();
-        const globalCallCenter = page.locator(
+        const allCallCenterLinks = page.locator(
           `aside a[href="/app/accounts/${session.account_id}/contact-center/operacao"]`
         );
+        const globalCallCenter = globalCallCenterLink(page, session.account_id);
         if (kind === 'operator') {
           await expect(globalCallCenter).toHaveCount(1);
           await expect(globalCallCenter).toBeVisible();
@@ -286,7 +287,7 @@ try {
             blockedExternal,
           });
         } else {
-          await expect(globalCallCenter).toHaveCount(0);
+          await expect(allCallCenterLinks).toHaveCount(0);
           await settleImageNavigation(page);
           await page.goto(
             new URL(
@@ -295,6 +296,8 @@ try {
             ).href
           );
           await expect(page.locator('[data-control-desk]')).toHaveCount(0);
+          await expect(page.locator('[data-native-contact-center-layout]')).toHaveCount(0);
+          await expect(allCallCenterLinks).toHaveCount(0);
           assert.ok(
             new URL(page.url()).pathname.startsWith(
               `/app/accounts/${session.account_id}/`

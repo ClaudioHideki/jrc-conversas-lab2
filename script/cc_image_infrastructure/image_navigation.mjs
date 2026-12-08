@@ -22,6 +22,12 @@ export function observeImageAssets(page, failures) {
       });
   });
 }
+export function globalCallCenterLink(page, accountId) {
+  assert.match(String(accountId), /^[1-9][0-9]*$/);
+  return page.locator(
+    `aside a[href="/app/accounts/${accountId}/contact-center/operacao"]:not([data-contact-center-destination])`
+  );
+}
 export async function settleImageNavigation(page) {
   // Full reloads must not abort lazy chunks/fonts from the preceding document.
   // WebSockets do not count toward Playwright's finite HTTP network-idle check.
@@ -69,7 +75,7 @@ async function regression() {
     return { page, failures, gate };
   }
   try {
-    await test('reproduces all three real in-flight asset aborts before an immediate full navigation', { timeout: 20000 }, async () => {
+    await test('reproduces all three real in-flight asset aborts before an immediate full navigation', async () => {
       const { page, failures, gate } = await prepare('baseline');
       await page.goto(base + '/end');
       await settleImageNavigation(page);
@@ -78,7 +84,7 @@ async function regression() {
       for (const response of gate.pending) response.end('done');
       await page.close();
     });
-    await test('waits for all pending assets before navigating and retains a strict empty failure list', { timeout: 20000 }, async () => {
+    await test('waits for all pending assets before navigating and retains a strict empty failure list', async () => {
       const { page, failures, gate } = await prepare('corrected');
       let settled = false;
       const idle = settleImageNavigation(page).then(() => { settled = true; });
@@ -92,7 +98,7 @@ async function regression() {
       assert.deepEqual(failures, []);
       await page.close();
     });
-    await test('does not hide genuine missing assets after synchronization', { timeout: 20000 }, async () => {
+    await test('does not hide genuine missing assets after synchronization', async () => {
       const page = await browser.newPage();
       const failures = [];
       observeImageAssets(page, failures);
@@ -100,6 +106,22 @@ async function regression() {
       await page.evaluate(url => fetch(url), base + '/missing.css');
       await settleImageNavigation(page);
       assert.deepEqual(failures, [{ path: '/missing.css', kind: 'http', status: 404 }]);
+      await page.close();
+    });
+    await test('distinguishes the unique global menu from an existing native operation menu without hiding denied links', { timeout: 20000 }, async () => {
+      const page = await browser.newPage();
+      await page.setContent('<aside><a id="global" href="/app/accounts/2/contact-center/operacao">Call Center</a></aside><aside data-contact-center-navigation><a data-contact-center-destination="jrc_contact_center_operation" href="/app/accounts/2/contact-center/operacao">Operacao</a></aside>');
+      const allLinks = page.locator('aside a[href="/app/accounts/2/contact-center/operacao"]');
+      assert.equal(await allLinks.count(), 2);
+      const global = globalCallCenterLink(page, 2);
+      assert.equal(await global.count(), 1);
+      assert.equal(await global.getAttribute('id'), 'global');
+      await page.locator('#global').evaluate(element => element.remove());
+      assert.equal(await global.count(), 0);
+      // A denied probe must still inspect ALL links, including the contextual menu.
+      assert.equal(await allLinks.count(), 1);
+      await page.locator('[data-contact-center-navigation]').evaluate(element => element.remove());
+      assert.equal(await allLinks.count(), 0);
       await page.close();
     });
   } finally {
