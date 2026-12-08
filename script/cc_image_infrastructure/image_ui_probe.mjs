@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { observeImageAssets, settleImageNavigation } from './image_navigation.mjs';
 
 assert.equal(process.platform, 'linux');
 assert.equal(process.env.GITHUB_ACTIONS, 'true');
@@ -151,17 +152,8 @@ try {
         const url = new URL(response.url());
         if (response.status() >= 500)
           serverErrors.push({ path: url.pathname, status: response.status() });
-        if (
-          response.status() >= 400 &&
-          /\.(js|css|woff2?|ttf)$/.test(url.pathname)
-        )
-          failedAssets.push(url.pathname);
       });
-      page.on('requestfailed', request => {
-        const url = new URL(request.url());
-        if (/\.(js|css|woff2?|ttf)$/.test(url.pathname))
-          failedAssets.push(url.origin + url.pathname);
-      });
+      observeImageAssets(page, failedAssets);
       try {
         await page.goto(new URL('/app/login', base).href);
         await page.locator('input[name=email_address]').fill(actor.email);
@@ -198,6 +190,7 @@ try {
           await control.click();
           await expect(page.locator('[data-control-desk]')).toBeVisible();
           await expect(page.locator('[data-card]')).toHaveCount(15);
+          await settleImageNavigation(page);
           await page.reload();
           await expect(page.locator('[data-card]')).toHaveCount(15);
           await expect(page.locator('body')).toHaveClass(
@@ -266,6 +259,7 @@ try {
           assert.equal(updated.status(), 200);
           assert.equal((await updated.json()).item.name, `${name} revised`);
           await expect(dialog).not.toBeVisible();
+          await settleImageNavigation(page);
           await page.reload();
           await expect(
             section.locator(`[data-resource-id="${createdUnit.id}"]`)
@@ -293,6 +287,7 @@ try {
           });
         } else {
           await expect(globalCallCenter).toHaveCount(0);
+          await settleImageNavigation(page);
           await page.goto(
             new URL(
               `/app/accounts/${session.account_id}/contact-center/control-desk`,
@@ -373,6 +368,7 @@ try {
               row.account_id === String(session.account_id) &&
               row.user_id === String(actor.user_id)
           );
+        await settleImageNavigation(page);
         assert.deepEqual(errors, []);
         assert.deepEqual(failedAssets, []);
         assert.deepEqual(serverErrors, []);

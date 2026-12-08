@@ -1,0 +1,112 @@
+// Strict resource observation; no failures are ignored, retried or reclassified.
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { createServer } from 'node:http';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const asset = url => /\.(js|css|woff2?|ttf)$/.test(url.pathname);
+export function observeImageAssets(page, failures) {
+  page.on('response', response => {
+    const url = new URL(response.url());
+    if (response.status() >= 400 && asset(url))
+      failures.push({ path: url.pathname, kind: 'http', status: response.status() });
+  });
+  page.on('requestfailed', request => {
+    const url = new URL(request.url());
+    if (asset(url))
+      failures.push({
+        path: url.pathname,
+        kind: 'requestfailed',
+        error: request.failure()?.errorText || 'unknown',
+      });
+  });
+}
+export async function settleImageNavigation(page) {
+  // Full reloads must not abort lazy chunks/fonts from the preceding document.
+  // WebSockets do not count toward Playwright's finite HTTP network-idle check.
+  await page.waitForLoadState('networkidle', { timeout: 15000 });
+}
+
+async function regression() {
+  assert.equal(process.platform, 'linux');
+  assert.equal(process.env.GITHUB_ACTIONS, 'true');
+  assert.equal(process.env.RUNNER_ENVIRONMENT, 'github-hosted');
+  const require = createRequire(path.join(process.env.JRC_CC_PRODUCT_WORKSPACE, 'tests/playwright/package.json'));
+  const { chromium } = require('@playwright/test');
+  const { test } = await import('node:test');
+  const browser = await chromium.launch({ channel: 'chrome', headless: true });
+  const gates = new Map();
+  const server = createServer((req, res) => {
+    const url = new URL(req.url, 'http://127.0.0.1');
+    const mode = url.searchParams.get('case');
+    if (url.pathname === '/start') {
+      res.setHeader('Content-Type', 'text/html');
+      res.end('<body>Fixture<script>addEventListener("load",()=>{for(const ext of ["js","css","woff2"])fetch("/slow."+ext+"?case='+mode+'");});</script>');
+    } else if (url.pathname.startsWith('/slow.')) {
+      const gate = gates.get(mode);
+      gate.pending.push(res);
+      if (gate.pending.length === 3) gate.ready();
+    } else if (url.pathname === '/missing.css') {
+      res.writeHead(404, { 'Content-Type': 'text/css' });
+      res.end('missing');
+    } else {
+      res.end('Finished');
+    }
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const base = 'http://127.0.0.1:' + server.address().port;
+  async function prepare(name) {
+    const page = await browser.newPage();
+    const failures = [];
+    observeImageAssets(page, failures);
+    let ready;
+    const started = new Promise(resolve => { ready = resolve; });
+    const gate = { pending: [], ready };
+    gates.set(name, gate);
+    await page.goto(base + '/start?case=' + name);
+    await started;
+    return { page, failures, gate };
+  }
+  try {
+    await test('reproduces all three real in-flight asset aborts before an immediate full navigation', { timeout: 20000 }, async () => {
+      const { page, failures, gate } = await prepare('baseline');
+      await page.goto(base + '/end');
+      await settleImageNavigation(page);
+      assert.equal(failures.length, 3);
+      assert.ok(failures.every(row => row.kind === 'requestfailed' && /ABORTED|CANCELLED/i.test(row.error)));
+      for (const response of gate.pending) response.end('done');
+      await page.close();
+    });
+    await test('waits for all pending assets before navigating and retains a strict empty failure list', { timeout: 20000 }, async () => {
+      const { page, failures, gate } = await prepare('corrected');
+      let settled = false;
+      const idle = settleImageNavigation(page).then(() => { settled = true; });
+      // Actual outstanding HTTP responses, not a mocked readiness result.
+      assert.equal(settled, false);
+      for (const response of gate.pending) response.end('done');
+      await idle;
+      assert.equal(settled, true);
+      await page.goto(base + '/end');
+      await settleImageNavigation(page);
+      assert.deepEqual(failures, []);
+      await page.close();
+    });
+    await test('does not hide genuine missing assets after synchronization', { timeout: 20000 }, async () => {
+      const page = await browser.newPage();
+      const failures = [];
+      observeImageAssets(page, failures);
+      await page.goto(base + '/end');
+      await page.evaluate(url => fetch(url), base + '/missing.css');
+      await settleImageNavigation(page);
+      assert.deepEqual(failures, [{ path: '/missing.css', kind: 'http', status: 404 }]);
+      await page.close();
+    });
+  } finally {
+    await browser.close();
+    server.closeAllConnections();
+    await new Promise(resolve => server.close(resolve));
+  }
+}
+if (process.argv[1] && pathToFileURL(path.resolve(process.argv[1])).href === import.meta.url)
+  await regression();

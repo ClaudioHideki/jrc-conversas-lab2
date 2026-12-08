@@ -143,6 +143,7 @@ jobs:
           bundle exec rubocop script/cc_image_preparation/image_ui_seed.rb --format json --out "$RUNNER_TEMP/cc-image-seed-lint.json"
           pnpm --dir tests/playwright install --frozen-lockfile --ignore-scripts
           google-chrome --version
+          node --test "$JRC_CC_INFRASTRUCTURE_WORKSPACE/script/cc_image_infrastructure/image_navigation.mjs"
       - name: One protected Linux amd64 construction without a registry push
         run: node "$JRC_CC_INFRASTRUCTURE_WORKSPACE/script/cc_image_infrastructure/guarded_image_build.mjs" --execute
       - name: Native libraries assets Rails Sidekiq OCR PDF audio and full application UI
