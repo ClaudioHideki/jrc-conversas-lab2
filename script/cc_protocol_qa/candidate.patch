@@ -1,5 +1,5 @@
 diff --git a/app/services/jrc_customers/customer360.rb b/app/services/jrc_customers/customer360.rb
-index f0810fbe..66da9d01 100644
+index f0810fbe..84f70d4f 100644
 --- a/app/services/jrc_customers/customer360.rb
 +++ b/app/services/jrc_customers/customer360.rb
 @@ -121,12 +121,6 @@ class JrcCustomers::Customer360
@@ -39,12 +39,12 @@ index f0810fbe..66da9d01 100644
 -      @audits = @audits.or(scope.where(resource_type: types, resource_id: records.select(:id)))
 -    end
 +    @audits = JrcCustomers::AuditTimeline.new(customer: self, context: { account: @account, user: @user, account_user: @account_user },
-+                                            company: @company, assignment: @relationship_assignment,
-+                                            relationship_timeline: @relationship_timeline).call
++                                              company: @company, assignment: @relationship_assignment,
++                                              relationship_timeline: @relationship_timeline).call
    end
  end
 diff --git a/app/services/jrc_relationship/customer_timeline.rb b/app/services/jrc_relationship/customer_timeline.rb
-index cd7fb75c..efe22f5c 100644
+index cd7fb75c..8e0ae066 100644
 --- a/app/services/jrc_relationship/customer_timeline.rb
 +++ b/app/services/jrc_relationship/customer_timeline.rb
 @@ -1,8 +1,11 @@
@@ -68,6 +68,18 @@ index cd7fb75c..efe22f5c 100644
    end
  
    def audit_origins
+@@ -52,9 +55,9 @@ class JrcRelationship::CustomerTimeline
+                                       source_id: @context.records(JrcRelationship::Qbr).where(assignment: @assignment).select(:id)))
+     end
+     managed_rules = JrcRelationship::SurveyRule.where(account: @context.account)
+-      .where("jsonb_exists(settings, 'service_desk_model')").select(:id)
++                                               .where("jsonb_exists(settings, 'service_desk_model')").select(:id)
+     visible.where(rule_id: nil).or(visible.where.not(rule_id: managed_rules))
+-      .or(visible.where(survey_id: survey_scope.select(:id)))
++           .or(visible.where(survey_id: survey_scope.select(:id)))
+   end
+ 
+   def handoffs
 @@ -75,22 +78,27 @@ class JrcRelationship::CustomerTimeline
  
    def filter_native_results(rows, results, models)
@@ -177,12 +189,17 @@ diff --git a/app/services/jrc_customers/audit_timeline.rb b/app/services/jrc_cus
 new file mode 100644
 --- /dev/null
 +++ b/app/services/jrc_customers/audit_timeline.rb
-@@ -0,0 +1,37 @@
+@@ -0,0 +1,46 @@
 +# Keep native account, source and relationship permissions in the database.
 +class JrcCustomers::AuditTimeline
 +  def initialize(customer:, context:, company: nil, assignment: nil, relationship_timeline: nil)
-+    @customer, @context, @company, @assignment, @relationship_timeline = customer, context, company, assignment, relationship_timeline
-+    @account, @user, @member = context.values_at(:account, :user, :account_user)
++    @customer = customer
++    @company = company
++    @assignment = assignment
++    @relationship_timeline = relationship_timeline
++    @account = context.fetch(:account)
++    @user = context.fetch(:user)
++    @member = context.fetch(:account_user)
 +    @query = relationship_timeline&.query || JrcCustomers::TimelineQuery.new
 +  end
 +
@@ -204,15 +221,19 @@ new file mode 100644
 +  def relationship_audits(scope)
 +    context = JrcRelationship::Context.new(@member)
 +    boundary = scope.where(event_type: 'relationship_updated').where("metadata ->> 'assignment_id' = ?", @assignment.id.to_s)
++    relationship_origins(context).map do |type, records|
++      boundary.where(resource_type: type).where(JrcCrm::AuditEvent.arel_table[:resource_id].in(@query.ids(records)))
++    end.reduce(&:or)
++  end
++
++  def relationship_origins(context)
 +    origins = { 'JrcRelationship::Assignment' => context.assignments, 'JrcCrm::Activity' => @customer.activities }
 +    origins.merge!(@relationship_timeline.audit_origins) if @relationship_timeline
 +    JrcRelationship::Workflow::MODELS.each_value { |model| origins[model.name] = context.records(model) }
 +    snapshots = JrcRelationship::HealthSnapshot.where(account_id: @account.id, viewer_id: @user.id,
-+                                                     assignment_id: @assignment.id, access_signature: context.access_signature)
++                                                      assignment_id: @assignment.id, access_signature: context.access_signature)
 +    origins['JrcRelationship::HealthSnapshot'] = JrcRelationship::SnapshotAccess.scope(context, snapshots)
-+    origins.map do |type, records|
-+      boundary.where(resource_type: type).where(JrcCrm::AuditEvent.arel_table[:resource_id].in(@query.ids(records)))
-+    end.reduce(&:or)
++    origins
 +  end
 +end
 diff --git a/app/services/jrc_customers/timeline_query.rb b/app/services/jrc_customers/timeline_query.rb

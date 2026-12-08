@@ -3,17 +3,17 @@
   "product_sha": "bccc5c25552ce0bffd5572a682e063320a086198",
   "product_branch": "codex/control-desk-homologacao-20261202",
   "qa_branch": "codex/control-desk-protocol-qa-20261208",
-  "patch_sha256": "42f4b343ba8e4bc92135b56e2aa83f2979c0496e203ad159b1f1dc7a727e4dff",
+  "patch_sha256": "602cc0682956ac57b7dcd9c78c6c9a979f1660a183c3f073f33f4be7846fa10b",
   "files": [
     {
       "path": "app/services/jrc_customers/customer360.rb",
       "base_sha256": "ab208cc352d14aad030ee9a3b94446758c1899d0641ff99888f05fc03c83cde9",
-      "overlay_sha256": "fc976a519234c395a8e0e8cf43583237b3372935cd4702640a12e483dd5d95d5"
+      "overlay_sha256": "e6bd0890b7acf7f644b0ea2c484ed4d6fa31d41325f36eaaaa19a6c313d01790"
     },
     {
       "path": "app/services/jrc_relationship/customer_timeline.rb",
       "base_sha256": "06e87d7bd33048c8e4e502d8d769fec7cbca7e1d3fee12dfab92c51cc77c02af",
-      "overlay_sha256": "d15d89264eb2cf5bc2ec44d7ae5ebdebf0fbc4152c1f447a5ad5b9e15deec7ad"
+      "overlay_sha256": "c2d5b55af05b2dfb4c21956d68b65634dcfa9d2eba3b4f329e5ea3532ebcfac5"
     },
     {
       "path": "spec/requests/api/v1/accounts/jrc_contact_center/recording_native_context_spec.rb",
@@ -23,7 +23,7 @@
     {
       "path": "app/services/jrc_customers/audit_timeline.rb",
       "base_sha256": null,
-      "overlay_sha256": "320a91b741bcba5d5c8a354100e448573244f4ffeb6c97f65100ca87182701f0"
+      "overlay_sha256": "3f91cdce941b7f1dcaedef6d844479a6a02460ae384978f6b335b56aca181640"
     },
     {
       "path": "app/services/jrc_customers/timeline_query.rb",
