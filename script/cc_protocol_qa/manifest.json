@@ -3,7 +3,7 @@
   "product_sha": "bccc5c25552ce0bffd5572a682e063320a086198",
   "product_branch": "codex/control-desk-homologacao-20261202",
   "qa_branch": "codex/control-desk-protocol-qa-20261208",
-  "patch_sha256": "fee7359ca74594bc17876ad87dc196d97474b0997f1ad5c1c1601c51d3f7b18c",
+  "patch_sha256": "42f4b343ba8e4bc92135b56e2aa83f2979c0496e203ad159b1f1dc7a727e4dff",
   "files": [
     {
       "path": "app/services/jrc_customers/customer360.rb",

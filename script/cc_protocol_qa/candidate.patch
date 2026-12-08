@@ -103,7 +103,7 @@ index cd7fb75c..efe22f5c 100644
  
    def json_id(key)
 diff --git a/spec/requests/api/v1/accounts/jrc_contact_center/recording_native_context_spec.rb b/spec/requests/api/v1/accounts/jrc_contact_center/recording_native_context_spec.rb
-index 5a8e29d1..64a25950 100644
+index 5a8e29d1..0fe7b77c 100644
 --- a/spec/requests/api/v1/accounts/jrc_contact_center/recording_native_context_spec.rb
 +++ b/spec/requests/api/v1/accounts/jrc_contact_center/recording_native_context_spec.rb
 @@ -70,4 +70,66 @@ RSpec.describe 'Native authorized call context reused by recordings', :pabx do
