@@ -3,17 +3,17 @@
   "product_sha": "bccc5c25552ce0bffd5572a682e063320a086198",
   "product_branch": "codex/control-desk-homologacao-20261202",
   "qa_branch": "codex/control-desk-protocol-qa-20261208",
-  "patch_sha256": "38ca291d511aa8ad62c1020a8a4dd9324e8de8e008d98d2a42611686f7e28bff",
+  "patch_sha256": "bca7bdbc6a57dfe327a0cb3f7d4d08b4c2d880c979d49681ecbbb67f5e22febe",
   "files": [
     {
       "path": "app/services/jrc_customers/customer360.rb",
       "base_sha256": "ab208cc352d14aad030ee9a3b94446758c1899d0641ff99888f05fc03c83cde9",
-      "overlay_sha256": "547f49cd04f8f1399dd3657dab31cbc8222b807ccc19c999a85eb4e60c77525f"
+      "overlay_sha256": "806e923f27c11a16936fb7a799770c064683200adc014712bc57b073a4259b02"
     },
     {
       "path": "app/services/jrc_relationship/customer_timeline.rb",
       "base_sha256": "06e87d7bd33048c8e4e502d8d769fec7cbca7e1d3fee12dfab92c51cc77c02af",
-      "overlay_sha256": "dec16643efdb76112934aa9f0ada9899f6200002eeca31ea7d40b01da4c769ff"
+      "overlay_sha256": "82711c83e605ed97bc5f70300e69b7bb214bf5340dcb90091c8ce0dd30255456"
     },
     {
       "path": "spec/requests/api/v1/accounts/jrc_contact_center/recording_native_context_spec.rb",
@@ -42,11 +42,11 @@
   "statement_timeout_changed": false,
   "permissions_changed": false,
   "prior_candidate_run": {
-    "run": 48099481226,
-    "artifact_id": 16186425606,
-    "artifact_sha256": "a2962842afc27cc87d06ee61b4637752ac7a313cc009561f54f8b1b910615ea1",
-    "passed_native": 24,
-    "failed_native": 1,
-    "progress": "Audit query no longer timed out; subsequent playbook history query timed out. Existing lint and87 Vue passed."
+    "run": 48101194177,
+    "artifact_id": 16186533215,
+    "artifact_sha256": "55c18cf8638c847c3845b5f8f1837b85734fbb4d749b8e3a035c211ddc9dbf33",
+    "native_passed": 29,
+    "native_failed": 2,
+    "result": "No PostgreSQL timeout; positive authorized audit and playbook history assertions rejected hash-predicate candidate. Use explicit Arel equality; retain every assertion."
   }
 }

@@ -1,5 +1,5 @@
 diff --git a/app/services/jrc_customers/customer360.rb b/app/services/jrc_customers/customer360.rb
-index f0810fbe..26b8cbc8 100644
+index f0810fbe..37523e22 100644
 --- a/app/services/jrc_customers/customer360.rb
 +++ b/app/services/jrc_customers/customer360.rb
 @@ -183,11 +183,13 @@ class JrcCustomers::Customer360
@@ -16,10 +16,10 @@ index f0810fbe..26b8cbc8 100644
      end
    end
 +
-+  def audit_origin(scope, records) = scope.where(records.where(id: JrcCrm::AuditEvent.arel_table[:resource_id]).arel.exists)
++  def audit_origin(scope, rows) = scope.where(rows.where(rows.klass.arel_table[:id].eq(JrcCrm::AuditEvent.arel_table[:resource_id])).arel.exists)
  end
 diff --git a/app/services/jrc_relationship/customer_timeline.rb b/app/services/jrc_relationship/customer_timeline.rb
-index cd7fb75c..528882cc 100644
+index cd7fb75c..b51e66b6 100644
 --- a/app/services/jrc_relationship/customer_timeline.rb
 +++ b/app/services/jrc_relationship/customer_timeline.rb
 @@ -75,22 +75,26 @@ class JrcRelationship::CustomerTimeline
@@ -51,7 +51,7 @@ index cd7fb75c..528882cc 100644
 +  end
 +
 +  def result_origin(scope, key)
-+    scope.where(id: Arel.sql(json_id(key))).reselect(:id).reorder(nil).to_sql
++    scope.where(scope.klass.arel_table[:id].eq(Arel.sql(json_id(key)))).reselect(:id).reorder(nil).to_sql
    end
  
    def json_id(key)
