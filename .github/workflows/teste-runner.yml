@@ -104,8 +104,8 @@ jobs:
                   body.append(following)
               subprocess.run(['bash','-n'],input=textwrap.dedent('\n'.join(body))+'\n',text=True,check=True)
               count+=1
-          assert count==13,count
-          print('All 13 literal Bash scripts pass syntax; no script was executed by the syntax check.')
+          assert count==14,count
+          print('All 14 literal Bash scripts pass syntax; no script was executed by the syntax check.')
           PY
       - name: Native dependencies over verified HTTPS APT
         run: |
@@ -158,6 +158,7 @@ jobs:
           node script/validate_cc_access_migration.mjs
       - name: Native Ruby syntax and unchanged incremental lint before tests
         run: |
+          ruby -c "$JRC_QA_INFRASTRUCTURE/script/cc_protocol_qa/timeline_metrics.rb"
           ruby -c app/services/jrc_customers/timeline_query.rb
           ruby -c app/services/jrc_customers/audit_timeline.rb
           ruby -c app/services/jrc_customers/customer360.rb
