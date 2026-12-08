@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "product_sha": "8d4963f04507f10fd055647c42cd1df57550d69b",
+  "product_branch": "codex/control-desk-homologacao-20261202",
+  "qa_branch": "codex/control-desk-filter-qa-20261208",
+  "patch_sha256": "16d46d99dd4710ee10f66013597e6a8b1874adcd4adc6c034a4c1da83f1d19d5",
+  "files": [
+    {
+      "path": "app/javascript/dashboard/routes/dashboard/jrcContactCenter/composables/useScopedRecordings.spec.js",
+      "base_sha256": "0deebf8affca224d005ca031ca127bc563909ca3a98c19d8d6fbaca1c5a720f8",
+      "overlay_sha256": "f7551f736d5945181678058a8af9c38846eface5e7fd23fd9f1953864843a839"
+    },
+    {
+      "path": "tests/playwright/tests/e2e/ui/call-center-recordings-native.mjs",
+      "base_sha256": "51d7781edc2893a6d7a5b03a924988928e3b5668e33fa84d4ba52ef8661bf388",
+      "overlay_sha256": "3dd9d0986f95aa21942657deee25a79c3156879aad4c26158b2ea34291dab743"
+    }
+  ],
+  "artifact_origin": {
+    "id": 16102690790,
+    "sha256": "0f1d2b1046b8ea4ed338e4f1bf4dc3f9d71ce0bb94de50a68d3a9da9e7a48b9c",
+    "read_verified_in_memory": true,
+    "local_artifact_files": 0
+  },
+  "purpose": "Targeted test synchronization on unchanged application code; not native 308 acceptance or external provider homologation",
+  "expected": {
+    "Vue_tests": 87,
+    "Vue_files": 2,
+    "scoped_recordings_tests": 64,
+    "archive_tests": 23,
+    "Chrome_tests": 4,
+    "rows_after_clear": 20
+  }
+}

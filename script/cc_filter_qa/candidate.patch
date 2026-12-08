@@ -1,0 +1,143 @@
+diff --git a/app/javascript/dashboard/routes/dashboard/jrcContactCenter/composables/useScopedRecordings.spec.js b/app/javascript/dashboard/routes/dashboard/jrcContactCenter/composables/useScopedRecordings.spec.js
+index 13a4eca5..afd7348a 100644
+--- a/app/javascript/dashboard/routes/dashboard/jrcContactCenter/composables/useScopedRecordings.spec.js
++++ b/app/javascript/dashboard/routes/dashboard/jrcContactCenter/composables/useScopedRecordings.spec.js
+@@ -368,6 +368,83 @@ describe('current-scope recording browser state', () => {
+       per_page: 20,
+     });
+   });
++  it('keeps every filter cleared and waits for fresh authorized data while context and list requests are pending', async () => {
++    const { state, routeQuery } = fixture({
++      recordings_from: '2026-11-01',
++      recordings_to: '2026-11-15',
++      recordings_q: 'SYNTHETIC previous filter',
++      recordings_contact_id: '33',
++      recordings_customer_company_id: '34',
++      recordings_attendant_id: '35',
++      recordings_team_id: '36',
++      recordings_ticket_protocol: '37',
++      recordings_unit_id: '4',
++      recordings_queue_id: '5',
++      recordings_status: 'answered',
++      recordings_direction: 'inbound',
++      recordings_page: '2',
++    });
++    await flushPromises();
++    API.recording.mockResolvedValueOnce({
++      data: { account_id: '1', item: { ...row } },
++    });
++    await state.select(row);
++    expect(state.selected.value.id).toBe(row.id);
++    let releaseContext;
++    let releaseList;
++    API.context.mockImplementationOnce(
++      () =>
++        new Promise(resolve => {
++          releaseContext = resolve;
++        })
++    );
++    API.recordings.mockImplementationOnce(
++      () =>
++        new Promise(resolve => {
++          releaseList = resolve;
++        })
++    );
++    const previousRequests = API.recordings.mock.calls.length;
++    await state.clearFilters();
++    await flushPromises();
++    expect(routeQuery.value).toEqual({ preserved_other_module: 'yes' });
++    expect(
++      Object.values(state.filters.value).every(value => value === '')
++    ).toBe(true);
++    expect(state.page.value).toBe(1);
++    expect(state.selected.value).toBeNull();
++    expect(state.items.value).toEqual([]);
++    expect(state.loading.value).toBe(true);
++    expect(state.error.value).toBe('');
++    expect(API.recordings).toHaveBeenCalledTimes(previousRequests);
++    releaseContext(context());
++    await flushPromises();
++    expect(API.recordings).toHaveBeenLastCalledWith('1', {
++      ...state.filters.value,
++      page: 1,
++      per_page: 20,
++    });
++    expect(state.loading.value).toBe(true);
++    expect(state.items.value).toEqual([]);
++    const restored = Array.from({ length: 20 }, (_, index) => ({
++      ...row,
++      id: String(101 + index),
++    }));
++    releaseList({
++      data: {
++        ...page(restored).data,
++        meta: { page: 1, per_page: 20, total: 21, pages: 2 },
++      },
++    });
++    await flushPromises();
++    expect(state.items.value).toEqual(restored);
++    expect(state.items.value).toHaveLength(20);
++    expect(state.loading.value).toBe(false);
++    expect(state.error.value).toBe('');
++    expect(state.filters.value.q).toBe('');
++    expect(routeQuery.value).toEqual({ preserved_other_module: 'yes' });
++  });
++
+   it('restores the selected native page and criteria from the URL while preserving unrelated navigation context', async () => {
+     const { state, routeQuery } = fixture({
+       recordings_from: '2026-11-01',
+diff --git a/tests/playwright/tests/e2e/ui/call-center-recordings-native.mjs b/tests/playwright/tests/e2e/ui/call-center-recordings-native.mjs
+index e46ed942..2132fb4d 100644
+--- a/tests/playwright/tests/e2e/ui/call-center-recordings-native.mjs
++++ b/tests/playwright/tests/e2e/ui/call-center-recordings-native.mjs
+@@ -430,9 +430,50 @@ export async function verifyNativeRecordingHistory(parent, info, target) {
+     await selected.locator('[data-recording-close]').click();
+     await expect(selected).toHaveCount(0);
+     await expect(page.locator('dialog[open]')).toHaveCount(0);
++    // Router replacement starts a fresh authorized load. Wait for that exact
++    // unfiltered HTTP result, not a fixed delay or an earlier filtered response.
++    const clearedListResponse = page.waitForResponse(response => {
++      const request = response.request();
++      const candidate = new URL(response.url());
++      return (
++        request.method() === 'GET' &&
++        candidate.pathname === new URL(root).pathname &&
++        [
++          'from',
++          'to',
++          'q',
++          'contact_id',
++          'customer_company_id',
++          'attendant_id',
++          'team_id',
++          'ticket_protocol',
++          'unit_id',
++          'queue_id',
++          'status',
++          'direction',
++        ].every(key => !candidate.searchParams.get(key)) &&
++        candidate.searchParams.get('page') === '1' &&
++        candidate.searchParams.get('per_page') === '20'
++      );
++    });
+     await page
+       .getByRole('button', { name: 'Limpar filtros', exact: true })
+       .click();
++    const clearedList = await clearedListResponse;
++    expect(clearedList.status()).toBe(200);
++    const clearedPayload = await clearedList.json();
++    expect(clearedPayload.account_id).toBe(account);
++    expect(clearedPayload.meta).toMatchObject({
++      page: 1,
++      per_page: 20,
++      total: 21,
++      pages: 2,
++    });
++    expect(clearedPayload.items).toHaveLength(20);
++    expect(new Set(clearedPayload.items.map(row => row.id)).size).toBe(20);
++    await expect(
++      page.getByRole('button', { name: 'Aplicar filtros', exact: true })
++    ).toBeEnabled();
+     await expect(page.locator('[data-recording-row]')).toHaveCount(20);
+     await expect(selected).toHaveCount(0);
+     expect(new URL(page.url()).searchParams.get('recordings_q')).toBeNull();
