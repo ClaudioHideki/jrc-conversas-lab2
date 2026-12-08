@@ -7,7 +7,7 @@ class JrcServiceDesk::TicketEvent < JrcServiceDesk::TicketRecord
              first_response_recorded first_response_observed ticket_auto_routed notification_delivery_updated notification_resend_requested interaction_republished
              task_created task_updated approval_requested approval_decided incident_linked incident_updated ticket_claimed ticket_created
              ticket_updated ticket_assigned ticket_transferred note_added conversation_linked sla_snapshot_recorded creation_context_recorded
-             closure_policy_revised lifecycle_policy_bound lifecycle_transitioned].freeze
+             closure_policy_revised lifecycle_policy_bound lifecycle_transitioned reply_identity_confirmed reply_identity_revoked].freeze
 
   belongs_to :actor_membership, class_name: 'JrcServiceDesk::UnitMembership', optional: false
   validates :visibility, inclusion: { in: JrcServiceDesk::InteractionVisibility::VALUES }

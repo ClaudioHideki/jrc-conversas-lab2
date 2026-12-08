@@ -40,9 +40,11 @@ class SendReplyJob < ApplicationJob
 
   def deliver(message)
     return if message.additional_attributes.to_h['jrc_campaign_evolution'] == true
+    return if message.inbox.api? && message.content_attributes.to_h['service_desk_reply_identity_id']
 
     scan_ticket_reply_attachments(message)
     JrcServiceDesk::OutboundAttachments.authorize_message!(message)
+    JrcServiceDesk::ReplyIdentityDelivery.authorize!(message)
     channel_name = message.conversation.inbox.channel.class.to_s
 
     return send_on_facebook_page(message) if channel_name == 'Channel::FacebookPage'

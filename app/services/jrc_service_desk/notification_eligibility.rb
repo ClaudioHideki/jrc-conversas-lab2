@@ -44,12 +44,21 @@ class JrcServiceDesk::NotificationEligibility
   def conversation_blocker
     conversation = @row.conversation
     return 'recipient_missing' unless conversation && conversation.contact_id == (@row.recipient_contact_id || @row.ticket.requester_id)
+    if conversation.contact_id != @row.ticket.requester_id && manual_reply_identity?(conversation)
+      return 'recipient_denied'
+    end
     return 'recipient_blocked' if conversation.contact.blocked?
     return 'recipient_denied' unless JrcServiceDesk::NotificationControls.contact_allowed?(@row.ticket, conversation.contact, @context)
     return 'conversation_not_linked' unless @row.ticket.ticket_conversations.exists?(conversation_id: conversation.id)
 
     permitted = JrcServiceDesk::NativeExecutionContext.with(@context.to_h) { ConversationPolicy.new(@context.to_h, conversation).show? }
     'conversation_denied' unless permitted
+  end
+
+  def manual_reply_identity?(conversation)
+    JrcServiceDesk::ReplyIdentity.where(account_id: @row.account_id, unit_id: @row.unit_id, ticket_id: @row.ticket_id,
+                                       inbox_id: conversation.inbox_id, recipient_id: conversation.contact_id,
+                                       conversation_id: [nil, conversation.id]).exists?
   end
 
   def channel_blocker

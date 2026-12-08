@@ -50,21 +50,22 @@ class JrcServiceDesk::CockpitProjection
   def conversations
     return [] unless @policy.view_conversations?
 
-    matched_recipients = {}
+    identities = JrcServiceDesk::ReplyIdentity.active.where(account_id: @ticket.account_id, unit_id: @ticket.unit_id,
+                                                           ticket_id: @ticket.id).index_by(&:inbox_id)
     @ticket.ticket_conversations.includes(conversation: :inbox).filter_map do |link|
       next unless JrcServiceDesk::TicketConversationPolicy.new(@context.to_h, link).show?
 
       conversation = link.conversation
       channel = JrcServiceDesk::ConversationReplyService.channel(conversation.inbox)
-      requester = conversation.contact_id == @ticket.requester_id
-      if !requester && channel
-        matched_id = matched_recipients.fetch(channel) do
-          matched_recipients[channel] = JrcServiceDesk::RequesterContactDetails.matching_reply_contact(@ticket.requester, channel, context: @context)&.id
-        end
-        requester = matched_id == conversation.contact_id
-      end
+      identity = identities[conversation.inbox_id]
+      requester = if identity
+                    JrcServiceDesk::ReplyIdentityRoute.permits?(identity, @ticket, conversation, @context)
+                  else
+                    conversation.contact_id == @ticket.requester_id
+                  end
       { id: link.conversation_id.to_s, display_id: conversation.display_id.to_s,
-        channel: channel, customer_recipient: requester, inbox_id: requester && channel ? conversation.inbox_id.to_s : nil,
+        channel: channel, customer_recipient: !!requester, inbox_id: requester && channel ? conversation.inbox_id.to_s : nil,
+        reply_identity_confirmed: !!(identity && requester),
         can_reply: requester && channel == 'whatsapp' && conversation.can_reply? }
     end
   end

@@ -1,6 +1,8 @@
 <!-- jrc-operational-init:v1 -->
 # Backlog operacional — JRC Conversas LAB2 — Grupo JRC
 
+- [x] Confirmar e revogar destinatários do Service Desk no escopo do chamado e da caixa. [Procedimento operacional](docs/jrc_consolidation/service-desk-reply-identity-runbook.md).
+
 - [x] **Abas do chamado, 07/12/2026.** Atendimento abre com descrição, interações autorizadas e solução registrada. Conversas mantém o envio existente com uma apresentação mais compacta. Detalhes reúne os campos e as ações de edição em seções verticais.
 
 - [x] **Fluxo do Atendimento, 07/12/2026.** A aba apresenta notas e etapas do chamado em uma linha cronológica até o encerramento registrado. Os 75 testes Vue passaram, incluindo a exclusão de conversas vinculadas e notificações automáticas desse fluxo. O teste de requisição permanece pendente porque o Docker local retornou HTTP 500. Publicação e aceite em produção pendentes.

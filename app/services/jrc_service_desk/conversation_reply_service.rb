@@ -16,18 +16,64 @@ class JrcServiceDesk::ConversationReplyService < JrcServiceDesk::BaseService
       channel = self.class.channel(inbox)
       raise JrcServiceDesk::ConversationReplyError, 'reply_channel_unavailable' unless channel
 
-      recipient = prepare_recipient!(contact, channel)
+      identity = JrcServiceDesk::ReplyIdentityRoute.active_for(ticket, inbox.id)
+      recipient = identity ? confirmed_recipient!(identity, ticket, channel) : prepare_recipient!(contact, channel)
       message = reply_message(params)
-      conversation = reply_conversation(ticket, recipient, inbox, channel, params)
+      conversation = if identity
+                       confirmed_conversation(ticket, identity, recipient, inbox, params)
+                     else
+                       reply_conversation(ticket, recipient, inbox, channel, params)
+                     end
       authorize!(conversation, :show?)
       # The native inbox webhook needs the public number assigned by PostgreSQL.
       conversation.reload if conversation.display_id.nil?
-      send_reply(ticket, conversation, message) if message
+      send_reply(ticket, conversation, message, identity) if message
       conversation
     end
   end
 
   private
+
+  def confirmed_recipient!(identity, ticket, channel)
+    JrcServiceDesk::ReplyIdentity.lock_contacts(ticket, identity.recipient_id)
+    recipient = identity.recipient
+    raise JrcServiceDesk::ConversationReplyError, 'reply_identity_unconfirmed' unless recipient
+
+    unless identity.channel == channel && JrcServiceDesk::ReplyIdentityRoute.current?(identity, ticket, context)
+      raise JrcServiceDesk::ConversationReplyError, 'reply_identity_unconfirmed'
+    end
+
+    recipient
+  end
+
+  def confirmed_conversation(ticket, identity, contact, inbox, params)
+    explicit = params[:service_desk_conversation_id]
+    conversation = identity.conversation
+    if explicit.present?
+      linked = linked_conversation(ticket, inbox, contact, explicit)
+      raise JrcServiceDesk::ConversationReplyError, 'reply_identity_unconfirmed' if conversation && linked != conversation
+
+      conversation ||= linked
+    end
+    conversation ||= contact.conversations.where(account_id: ticket.account_id, inbox_id: inbox.id).order(last_activity_at: :desc, id: :desc)
+                            .find { |row| JrcServiceDesk::ReplyIdentityRoute.permits?(identity, ticket, row, context) }
+    unless conversation
+      authorize!(ticket, :link_conversation?)
+      # A confirmed email route must never move an existing ContactInbox to another contact.
+      binding = inbox.contact_inboxes.create_or_find_by!(source_id: contact.email) { |row| row.contact = contact }
+      raise JrcServiceDesk::ConversationReplyError, 'reply_identity_unconfirmed' if binding.contact_id != contact.id
+
+      conversation = build_conversation(contact, inbox, params, binding: binding)
+    end
+    unless JrcServiceDesk::ReplyIdentityRoute.permits?(identity, ticket, conversation, context)
+      raise JrcServiceDesk::ConversationReplyError, 'reply_identity_unconfirmed'
+    end
+
+    unless ticket.ticket_conversations.exists?(conversation_id: conversation.id)
+      JrcServiceDesk::LinkConversationService.new(user_context: context.to_h).call(ticket_id: ticket.id, conversation_id: conversation.id)
+    end
+    conversation
+  end
 
   def reply_conversation(ticket, contact, inbox, channel, params)
     linked = linked_conversation(ticket, inbox, contact, params[:service_desk_conversation_id])
@@ -53,7 +99,7 @@ class JrcServiceDesk::ConversationReplyService < JrcServiceDesk::BaseService
     params.permit(message: [:content, :cc_emails, :bcc_emails, { attachments: [], template_params: {} }]).require(:message)
   end
 
-  def send_reply(ticket, conversation, message)
+  def send_reply(ticket, conversation, message, identity)
     ensure_reply_allowed!(conversation, message)
     uploads = message[:attachments] || []
     JrcServiceDesk::InteractionAttachments.prepare(uploads) if uploads.present?
@@ -63,6 +109,7 @@ class JrcServiceDesk::ConversationReplyService < JrcServiceDesk::BaseService
 
     Messages::MessageBuilder.new(context.user, conversation, message).perform do |reply|
       reply.content_attributes['service_desk_ticket_id'] = ticket.id.to_s
+      reply.content_attributes['service_desk_reply_identity_id'] = identity.id.to_s if identity
     end
   rescue ArgumentError => e
     raise ActionController::ParameterMissing, e.message
@@ -74,10 +121,10 @@ class JrcServiceDesk::ConversationReplyService < JrcServiceDesk::BaseService
     raise ActiveRecord::RecordNotFound
   end
 
-  def build_conversation(contact, inbox, params)
+  def build_conversation(contact, inbox, params, binding: nil)
     attributes = params.permit(additional_attributes: [:mail_subject])
     attributes[:assignee_id] = context.user.id
-    ConversationBuilder.new(params: attributes, contact_inbox: contact_inbox(contact, inbox)).perform
+    ConversationBuilder.new(params: attributes, contact_inbox: binding || contact_inbox(contact, inbox)).perform
   end
 
   def validate_destination!(ticket, inbox, contact)
@@ -93,11 +140,10 @@ class JrcServiceDesk::ConversationReplyService < JrcServiceDesk::BaseService
       address = details.fetch(field)
       raise JrcServiceDesk::ConversationReplyError, 'reply_recipient_missing' if address.blank?
       if JrcServiceDesk::RequesterContactDetails.shared_address?(contact, channel, address)
-        existing = JrcServiceDesk::RequesterContactDetails.matching_reply_contact(contact, channel, context: context, details: details, lock: true)
-        next existing if existing
-
         raise JrcServiceDesk::ConversationReplyError, 'reply_recipient_ambiguous'
       end
+      groups = JrcBroker::GroupContactAccess.new(account: context.account, user: context.user)
+      raise JrcServiceDesk::ConversationReplyError, 'reply_identity_unconfirmed' if groups.group?(contact)
       next contact if contact[field].present?
 
       # Native channels read the contact again when the queued reply is sent.

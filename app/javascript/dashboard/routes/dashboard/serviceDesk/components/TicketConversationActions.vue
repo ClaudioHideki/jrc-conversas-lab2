@@ -14,6 +14,7 @@ import {
   mergeInboxDetails,
 } from 'dashboard/components-next/NewConversation/helpers/composeConversationHelper';
 import InteractionComposer from './InteractionComposer.vue';
+import ReplyIdentityPanel from './ReplyIdentityPanel.vue';
 import { useServiceDesk } from '../composables/useServiceDesk';
 import { validInteractionFiles } from '../helpers/detailExperience';
 
@@ -158,6 +159,8 @@ const replyErrorKey = (error, inbox) => {
       return 'JRC_SERVICE_DESK.R2.reasons.recipient_missing';
     case 'reply_recipient_ambiguous':
       return 'JRC_SERVICE_DESK.R2.reasons.recipient_ambiguous';
+    case 'reply_identity_unconfirmed':
+      return 'JRC_SERVICE_DESK.REPLY_IDENTITY.unconfirmed';
     case 'reply_conversation_unconfirmed':
       return 'JRC_SERVICE_DESK.R2.reasons.conversation_unconfirmed';
     case 'reply_window_closed':
@@ -621,6 +624,22 @@ watch(
         />
       </div>
     </form>
+    <p
+      v-if="mode === 'reply' && target?.linked?.reply_identity_confirmed"
+      role="status"
+      class="text-xs text-n-teal-11"
+    >
+      {{ t('JRC_SERVICE_DESK.REPLY_IDENTITY.route_confirmed') }}
+    </p>
+    <ReplyIdentityPanel
+      v-if="mode === 'reply' && ticket.permissions.manage_reply_identity"
+      :ticket="ticket"
+      :preferred-inbox-id="target?.inbox.id"
+      @changed="
+        replyError = '';
+        emit('opened');
+      "
+    />
     <InteractionComposer
       v-if="noteOpened && ticket.permissions.add_note"
       v-show="mode === 'note'"

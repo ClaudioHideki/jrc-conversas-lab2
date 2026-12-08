@@ -1,6 +1,7 @@
 <script setup>
 import QuickTicketForm from '../components/QuickTicketForm.vue';
 import InternalTicketForm from '../components/InternalTicketForm.vue';
+import ReplyIdentityPanel from '../components/ReplyIdentityPanel.vue';
 import EstablishmentPicker from '../components/EstablishmentPicker.vue';
 import TicketAssetLinks from '../components/TicketAssetLinks.vue';
 import OperationsLinks from '../../jrcOperations/components/OperationsLinks.vue';
@@ -732,6 +733,11 @@ const submit = async () => {
     />
     <State v-else-if="edit && !mayEdit" status="denied" />
     <template v-else>
+      <ReplyIdentityPanel
+        v-if="edit && record?.permissions.manage_reply_identity"
+        :ticket="record"
+        class="mb-4"
+      />
       <div
         class="mb-4 grid gap-2 sm:grid-cols-2"
         :class="edit ? 'xl:grid-cols-4' : 'xl:grid-cols-5'"

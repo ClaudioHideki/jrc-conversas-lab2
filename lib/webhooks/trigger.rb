@@ -58,6 +58,7 @@ class Webhooks::Trigger
   def execute_delivery
     if api_message_created?
       JrcServiceDesk::OutboundAttachments.authorize_message!(message)
+      JrcServiceDesk::ReplyIdentityDelivery.authorize!(message)
       if message.outgoing? && !message.private? && JrcServiceDesk::OutboundAttachments.protected?(message)
         message.update!(status: :failed,
                         external_error: 'Protected Service Desk attachments require an authenticated media upload transport; ' \
@@ -85,6 +86,10 @@ class Webhooks::Trigger
     accepted = jrc_delivery&.callback_accepted!
     @callback_completed = true
     accepted
+  rescue Pundit::NotAuthorizedError => e
+    raise unless api_message_created? && message.content_attributes.to_h['service_desk_reply_identity_id']
+
+    message.update!(status: :failed, external_error: e.message)
   rescue StandardError => e
     handle_delivery_error(e)
   end

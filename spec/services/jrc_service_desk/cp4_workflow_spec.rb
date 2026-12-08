@@ -11,7 +11,7 @@ RSpec.describe 'JRC Service Desk CP4 transactional workflows', type: :service do
 
   it 'creates the ticket and native relation in a single transaction, with one creation marker' do
     sd_as_admin!
-    conversation = create(:conversation, account: sd_account)
+    conversation = create(:conversation, account: sd_account, contact: sd_contact)
     row = create_workflow(conversation: conversation)
     expect(row.ticket_conversations.pluck(:conversation_id)).to eq([conversation.id])
     expect(row.ticket_events.where(event_type: 'creation_context_recorded').count).to eq(1)

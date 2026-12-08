@@ -68,6 +68,24 @@ export default {
         options(signal)
       )
       .then(r => r.data),
+  replyIdentity: (account, ticket, inbox, signal) =>
+    axios
+      .get(`${base(account, ticket)}/reply_identity`, {
+        ...options(signal),
+        params: inbox ? { inbox_id: id(inbox) } : {},
+      })
+      .then(response => response.data),
+  confirmReplyIdentity: (account, ticket, payload, signal) =>
+    axios
+      .post(`${base(account, ticket)}/reply_identity`, payload, options(signal))
+      .then(response => response.data),
+  revokeReplyIdentity: (account, ticket, payload, signal) =>
+    axios
+      .delete(`${base(account, ticket)}/reply_identity`, {
+        ...options(signal),
+        data: payload,
+      })
+      .then(response => response.data),
   timeline: (account, ticket, cursor, signal, view = 'all', filters = {}) =>
     axios
       .get(`${base(account, ticket)}/timeline`, {

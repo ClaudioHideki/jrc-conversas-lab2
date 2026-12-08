@@ -113,7 +113,7 @@ RSpec.describe 'Service Desk replies from the ticket', type: :request do
     expect(conversation.messages.outgoing).to be_empty
   end
 
-  it 'uses the email of the existing contact when both requester addresses match' do
+  it 'requires administrative confirmation even when both requester addresses match' do
     email = sd_contact.email
     phone = sd_contact.phone_number
     sd_contact.update!(email: nil, phone_number: nil)
@@ -121,9 +121,23 @@ RSpec.describe 'Service Desk replies from the ticket', type: :request do
     sd_contact.contact_points.create!(account: sd_account, kind: 'phone', value: phone)
     existing = create(:contact, account: sd_account, name: sd_contact.name, email: email, phone_number: phone)
     create(:inbox_member, inbox: email_inbox, user: sd_user)
+    values = { inbox_id: email_inbox.id, recipient_id: existing.id, reason: 'Verified with the requester' }
 
     send_reply(email_inbox)
+    expect(response.parsed_body).to eq('code' => 'reply_recipient_ambiguous')
+    post "#{detail_path}/reply_identity", headers: headers, params: values, as: :json
+    expect(response).to have_http_status(:forbidden)
 
+    sd_as_admin!
+    expect do
+      2.times do
+        post "#{detail_path}/reply_identity", headers: headers, params: values, as: :json
+        expect(response).to have_http_status(:ok)
+      end
+    end.to change { JrcServiceDesk::ReplyIdentity.active.count }.by(1)
+    identity = JrcServiceDesk::ReplyIdentity.active.sole
+    sd_account_user.update!(role: :agent)
+    send_reply(email_inbox)
     expect(response).to have_http_status(:ok)
     conversation = ticket.ticket_conversations.sole.conversation
     expect(conversation).to have_attributes(contact: existing, inbox: email_inbox)
@@ -131,6 +145,38 @@ RSpec.describe 'Service Desk replies from the ticket', type: :request do
     expect(conversation.messages.outgoing.sole.sender).to eq(sd_user)
     expect(ticket.reload.requester).to eq(sd_contact)
     expect(sd_contact.reload.email).to be_nil
+    expect(JrcServiceDesk::RequesterContactDetails.notification_recipient(existing, 'email')).to be_nil
+    expect(ticket.ticket_events.where(event_type: 'reply_identity_confirmed').count).to eq(1)
+    sd_contact.contact_points.find_by!(kind: 'email').update!(value: 'changed@example.test')
+    send_reply(email_inbox)
+    expect(response.parsed_body).to eq('code' => 'reply_identity_unconfirmed')
+    sd_contact.contact_points.find_by!(kind: 'email').update!(value: email)
+
+    sd_as_admin!
+    delete "#{detail_path}/reply_identity", headers: headers, as: :json,
+                                           params: { inbox_id: email_inbox.id, identity_id: identity.id, reason: 'Superseded by review' }
+    expect(response).to have_http_status(:ok)
+    expect(identity.reload.revoked_at).to be_present
+    expect { JrcServiceDesk::ReplyIdentityDelivery.authorize!(conversation.messages.outgoing.sole) }.to raise_error(Pundit::NotAuthorizedError)
+    send_reply(email_inbox)
+    expect(response.parsed_body).to eq('code' => 'reply_recipient_ambiguous')
+  end
+
+  it 'denies candidates from another account, outside the ticket company, or representing a group' do
+    sd_as_admin!
+    phone = sd_contact.phone_number
+    sd_contact.update!(phone_number: nil)
+    sd_contact.contact_points.create!(account: sd_account, kind: 'whatsapp', value: phone)
+    outside = JrcCustomers::Company.create!(account: sd_account, name: 'Unrelated enterprise')
+    outside_contact = create(:contact, account: sd_account, company_id: outside.id, phone_number: phone)
+    foreign_contact = create(:contact, account: sd_foreign_account, phone_number: phone)
+    group = create(:contact, account: sd_account, identifier: 'jrc-group-synthetic')
+    [outside_contact, foreign_contact, group].each do |contact|
+      post "#{detail_path}/reply_identity", headers: headers, as: :json,
+                                           params: { inbox_id: whatsapp_inbox.id, recipient_id: contact.id, reason: 'Synthetic review' }
+      expect(response).to have_http_status(contact == foreign_contact ? :not_found : :unprocessable_entity)
+    end
+    expect(JrcServiceDesk::ReplyIdentity.count).to eq(0)
   end
 
   it 'opens and links an existing WhatsApp conversation without sending anything or requiring an open reply window' do
@@ -291,6 +337,19 @@ RSpec.describe 'Service Desk replies from the ticket', type: :request do
       expect(JrcBrokerWebhookObligation.exists?(message_id: reply.id)).to be(false)
       get "#{detail_path}/timeline", params: { view: 'thread' }, headers: headers
       expect(response.parsed_body.dig('timeline', 'items')).to include(a_hash_including('id' => reply.id.to_s, 'delivery_state' => 'unknown'))
+
+      phone = sd_contact.phone_number
+      sd_contact.update!(phone_number: nil)
+      sd_contact.contact_points.create!(account: sd_account, kind: 'whatsapp', value: phone)
+      recipient = create(:contact, account: sd_account, phone_number: phone, email: nil, identifier: "#{phone.delete_prefix('+')}@s.whatsapp.net")
+      verified = create(:conversation, account: sd_account, inbox: inbox, contact: recipient)
+      sd_as_admin!
+      post "#{detail_path}/reply_identity", headers: headers, as: :json,
+                                           params: { inbox_id: inbox.id, recipient_id: recipient.id, conversation_id: verified.id, reason: 'Verified direct JID' }
+      expect(response).to have_http_status(:ok)
+      expect { send_reply(inbox) }.not_to change(Conversation, :count)
+      expect(response).to have_http_status(:ok)
+      expect(verified.messages.outgoing.count).to eq(1)
     end
   end
 
@@ -319,10 +378,11 @@ RSpec.describe 'Service Desk replies from the ticket', type: :request do
       binding = JrcBrokerInboxBinding.find_by!(inbox: broker_inbox)
       integration = JrcBrokerIntegration.find_by!(account: sd_account)
       JrcBrokerHistoryReceipt.create!(
-        account: sd_account, inbox: broker_inbox, contact: sd_contact, conversation: conversation,
+        account: sd_account, inbox: broker_inbox, contact: conversation.contact, conversation: conversation,
         receipt_id: SecureRandom.uuid, organization_id: integration.organization_id, integration_id: binding.integration_id,
         history_account_identity: SecureRandom.uuid, source_id: SecureRandom.uuid, broker_conversation_id: SecureRandom.uuid,
-        record_kind: 'CHAT', request_hash: 'a' * 64, recipient: { 'kind' => 'INDIVIDUAL', 'jid' => "#{sd_contact.phone_number.delete_prefix('+')}@s.whatsapp.net" },
+        record_kind: 'CHAT', request_hash: 'a' * 64,
+        recipient: { 'kind' => 'INDIVIDUAL', 'jid' => "#{conversation.contact.phone_number.delete_prefix('+')}@s.whatsapp.net" },
         origin_context: { 'instance_id' => binding.instance_id, 'destination_revision' => revision }, created_at: Time.current
       )
     end
@@ -456,20 +516,39 @@ RSpec.describe 'Service Desk replies from the ticket', type: :request do
       expect(ticket.ticket_conversations).to be_empty
     end
 
-    it 'opens the matching WhatsApp contact, then sends through the linked conversation' do
+    it 'confirms the WhatsApp recipient among thirteen records and preserves portal history through subsequent sending' do
       email = sd_contact.email
       phone = sd_contact.phone_number
       sd_contact.update!(email: nil, phone_number: nil)
       sd_contact.contact_points.create!(account: sd_account, kind: 'email', value: email)
       sd_contact.contact_points.create!(account: sd_account, kind: 'whatsapp', value: phone)
-      existing = create(:contact, account: sd_account, name: sd_contact.name, email: email, phone_number: phone)
+      existing = create(:contact, account: sd_account, email: nil, phone_number: phone)
+      11.times do |index|
+        candidate = create(:contact, account: sd_account, name: "Imported record #{index}", identifier: "bemtevi:customer:#{index}")
+        candidate.contact_points.create!(account: sd_account, kind: 'whatsapp', value: phone)
+      end
       conversation = create(:conversation, account: sd_account, inbox: broker_inbox, contact: existing)
+      portal = create(:channel_widget, account: sd_account).inbox
+      portal_conversation = create(:conversation, account: sd_account, inbox: portal, contact: sd_contact)
+      create(:jrc_sd_conversation_link, ticket: ticket, conversation: portal_conversation)
+      portal_message = create(:message, account: sd_account, inbox: portal, conversation: portal_conversation)
+
+      sd_as_admin!
+      get "#{detail_path}/reply_identity", headers: headers, params: { inbox_id: broker_inbox.id }
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body.fetch('candidates').size).to eq(12)
+      approval = { inbox_id: broker_inbox.id, recipient_id: existing.id, conversation_id: conversation.id, reason: 'Verified individual' }
+      post "#{detail_path}/reply_identity", headers: headers, as: :json, params: approval
+      expect(response.parsed_body['code']).to eq('reply_identity_unconfirmed')
+      record_broker_conversation(conversation)
+      post "#{detail_path}/reply_identity", headers: headers, as: :json, params: approval
+      expect(response).to have_http_status(:ok)
 
       expect do
         send_reply(broker_inbox, service_desk_open: true, message: nil)
       end.not_to change(JrcBrokerWebhookObligation, :count)
       expect(response).to have_http_status(:ok)
-      expect(ticket.ticket_conversations.sole.conversation).to eq(conversation)
+      expect(ticket.ticket_conversations.pluck(:conversation_id)).to contain_exactly(conversation.id, portal_conversation.id)
       get "#{detail_path}/cockpit", headers: headers
       expect(response.parsed_body.dig('cockpit', 'conversations')).to include(
         a_hash_including('id' => conversation.id.to_s, 'customer_recipient' => true, 'inbox_id' => broker_inbox.id.to_s)
@@ -482,6 +561,12 @@ RSpec.describe 'Service Desk replies from the ticket', type: :request do
       expect(obligation.payload.dig('conversation', 'meta', 'sender')).to include('phone_number' => phone, 'id' => existing.id)
       expect(ticket.reload.requester).to eq(sd_contact)
       expect(sd_contact.reload.phone_number).to be_nil
+      expect(portal_message.reload.conversation).to eq(portal_conversation)
+
+      existing.update!(phone_number: '+5511999992222')
+      send_reply(broker_inbox)
+      expect(response.parsed_body).to eq('code' => 'reply_identity_unconfirmed')
+      expect(conversation.messages.outgoing.count).to eq(1)
     end
 
     it 'reports a configured reply window without creating a conversation or a delivery' do

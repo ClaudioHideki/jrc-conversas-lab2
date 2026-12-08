@@ -1,5 +1,29 @@
 {
   "JRC_SERVICE_DESK": {
+    "REPLY_IDENTITY": {
+      "title": "Identidade do destinatário",
+      "route_confirmed": "Destinatário confirmado para este chamado e esta caixa.",
+      "inbox": "Caixa de saída",
+      "choose_inbox": "Selecione a caixa",
+      "loading": "Consultando destinatários…",
+      "unavailable": "Não foi possível consultar os destinatários desta caixa.",
+      "forbidden": "Seu perfil não pode confirmar ou revogar este vínculo.",
+      "unconfirmed": "A identidade ou a rota do destinatário precisa de confirmação administrativa.",
+      "shared": "Este telefone ou e-mail aparece em mais de um cadastro.",
+      "confirmed": "Destinatário nº {id} confirmado para este chamado e caixa.",
+      "review_required": "A confirmação do contato nº {id} precisa de revisão.",
+      "person": "Pessoa",
+      "organization": "Cadastro empresarial",
+      "import_review": "Cadastro importado em revisão",
+      "no_company": "Sem empresa vinculada",
+      "conversation": "Conversa nº {number} nesta caixa",
+      "new_email": "Usar o e-mail individual nesta caixa",
+      "route_missing": "Rota individual indisponível nesta caixa.",
+      "no_candidates": "Nenhum outro contato autorizado foi encontrado.",
+      "reason": "Justificativa",
+      "revoke": "Revogar confirmação",
+      "confirm": "Confirmar destinatário"
+    },
     "MODULE": "Service Desk",
     "SUBTITLE": "Atendimento conectado. Clientes mais satisfeitos.",
     "GROUPS": {
@@ -830,7 +854,7 @@
         "policy_disabled": "Política desativada",
         "policy_disabled_or_changed": "Política desativada ou alterada",
         "recipient_missing": "Destinatário ausente",
-        "recipient_ambiguous": "Mais de um cadastro usa este telefone ou e-mail. Confira o contato do solicitante em Editar chamado.",
+        "recipient_ambiguous": "Mais de um cadastro usa este telefone ou e-mail. Solicite a confirmação de um administrador em Identidade do destinatário.",
         "recipient_blocked": "Destinatário bloqueado",
         "conversation_not_linked": "Conversa não vinculada",
         "conversation_denied": "Acesso à conversa negado",

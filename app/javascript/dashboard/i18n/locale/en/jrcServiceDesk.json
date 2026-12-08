@@ -1,5 +1,29 @@
 {
   "JRC_SERVICE_DESK": {
+    "REPLY_IDENTITY": {
+      "title": "Recipient identity",
+      "route_confirmed": "Recipient confirmed for this ticket and inbox.",
+      "inbox": "Sending inbox",
+      "choose_inbox": "Select an inbox",
+      "loading": "Loading recipients…",
+      "unavailable": "The recipients for this inbox could not be loaded.",
+      "forbidden": "Your role cannot confirm or revoke this identity.",
+      "unconfirmed": "An administrator must confirm this recipient or channel route.",
+      "shared": "More than one contact uses this phone number or email.",
+      "confirmed": "Contact {id} is confirmed for this ticket and inbox.",
+      "review_required": "The confirmation for contact {id} needs review.",
+      "person": "Person",
+      "organization": "Organization record",
+      "import_review": "Imported contact under review",
+      "no_company": "No linked company",
+      "conversation": "Conversation {number} in this inbox",
+      "new_email": "Use the individual email in this inbox",
+      "route_missing": "An individual route is unavailable for this inbox.",
+      "no_candidates": "No other authorized contacts were found.",
+      "reason": "Reason",
+      "revoke": "Revoke confirmation",
+      "confirm": "Confirm recipient"
+    },
     "CREATION": {
       "title": "Ticket created successfully",
       "verified": "Creation confirmed by a separate server read.",
@@ -830,7 +854,7 @@
         "policy_disabled": "Policy disabled",
         "policy_disabled_or_changed": "Policy disabled or changed",
         "recipient_missing": "Recipient missing",
-        "recipient_ambiguous": "More than one contact uses this phone number or email. Check the requester in Edit ticket.",
+        "recipient_ambiguous": "More than one contact uses this phone number or email. Ask an administrator to confirm the recipient.",
         "recipient_blocked": "Recipient blocked",
         "conversation_not_linked": "Conversation not linked",
         "conversation_denied": "Conversation denied",

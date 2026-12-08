@@ -158,6 +158,7 @@ export function decodeCockpit(payload, context, ticket) {
     display_id: id(row.display_id),
     channel: ['email', 'whatsapp'].includes(row.channel) ? row.channel : null,
     customer_recipient: row.customer_recipient === true,
+    reply_identity_confirmed: row.reply_identity_confirmed === true,
     inbox_id: row.inbox_id == null ? null : id(row.inbox_id),
     can_reply: row.can_reply === true,
   }));

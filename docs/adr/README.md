@@ -7,6 +7,8 @@ Não marcar uma proposta como aceita sem a decisão correspondente. Preserve os 
 
 ## Decisões deste bootstrap
 
+- [0015-identidade-destinatario-service-desk](0015-identidade-destinatario-service-desk.md) — confirmação de destinatário e revalidação da rota de resposta.
+
 - [0013-indicadores-e-exportacoes-gerenciais-service-desk](0013-indicadores-e-exportacoes-gerenciais-service-desk.md): agregações, cobertura de SLA e arquivos gerenciais autorizados.
 
 - [0012-relatorios-gerenciais-service-desk](0012-relatorios-gerenciais-service-desk.md): autorização, período e classificação de origem do relatório gerencial do Service Desk.

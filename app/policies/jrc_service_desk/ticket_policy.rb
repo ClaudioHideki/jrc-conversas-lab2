@@ -38,6 +38,11 @@ class JrcServiceDesk::TicketPolicy < JrcServiceDesk::OperationalPolicy
     add_note? && capability?(:customer_publish)
   end
 
+  def manage_reply_identity?
+    operational_context.administrator? && !operational_context.employee_portal? &&
+      update? && view_customer? && link_conversation?
+  end
+
   def scoped_permission?(permission)
     operational_context.supervision_access.allowed?(record, permission)
   end

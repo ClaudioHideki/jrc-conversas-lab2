@@ -254,6 +254,9 @@ Rails.application.routes.draw do
                 post :work_status
                 post 'notes', to: 'tickets#add_note'
                 post 'conversations', to: 'tickets#link_conversation'
+                get 'reply_identity', to: 'reply_identities#show'
+                post 'reply_identity', to: 'reply_identities#create'
+                delete 'reply_identity', to: 'reply_identities#destroy'
                 get 'notes/:record_id', to: 'tickets#related_item', defaults: { kind: 'notes' }
                 get 'conversations/:record_id', to: 'tickets#related_item', defaults: { kind: 'conversations' }
                 %w[notes events sla conversations status_options].each do |kind|

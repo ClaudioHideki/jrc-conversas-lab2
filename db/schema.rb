@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_11_25_190100) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_08_140000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -6027,6 +6027,32 @@ ActiveRecord::Schema[7.1].define(version: 2026_11_25_190100) do
     t.check_constraint "btrim(code::text) <> ''::text AND btrim(name::text) <> ''::text", name: "jrc_sd_queues_names"
   end
 
+  create_table "jrc_service_desk_reply_identities", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "unit_id", null: false
+    t.bigint "ticket_id", null: false
+    t.bigint "requester_id", null: false
+    t.bigint "recipient_id", null: false
+    t.bigint "inbox_id", null: false
+    t.bigint "conversation_id"
+    t.bigint "confirmed_by_membership_id", null: false
+    t.bigint "revoked_by_membership_id"
+    t.string "channel", null: false
+    t.string "address", null: false
+    t.jsonb "scope_snapshot", null: false
+    t.string "fingerprint", null: false
+    t.string "origin", null: false
+    t.text "reason", null: false
+    t.datetime "revoked_at"
+    t.text "revocation_reason"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "unit_id", "ticket_id"], name: "sd_reply_identity_ticket_scope"
+    t.index ["ticket_id", "inbox_id"], name: "sd_reply_identity_active_inbox", unique: true, where: "(revoked_at IS NULL)"
+    t.check_constraint "channel::text = ANY (ARRAY['whatsapp'::character varying, 'email'::character varying]::text[])", name: "sd_reply_identity_channel"
+    t.check_constraint "((revoked_at IS NULL) = (revoked_by_membership_id IS NULL)) AND ((revoked_at IS NULL) = (revocation_reason IS NULL))", name: "sd_reply_identity_revoke_complete"
+  end
+
   create_table "jrc_service_desk_resource_ticket_links", force: :cascade do |t|
     t.bigint "account_id", null: false
     t.bigint "unit_id", null: false
@@ -7839,6 +7865,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_11_25_190100) do
   add_foreign_key "jrc_service_desk_queues", "jrc_service_desk_queue_policy_versions", column: ["account_id", "unit_id", "current_policy_version_id"], primary_key: ["account_id", "unit_id", "id"], name: "jrc_sd_qpv_current_fk"
   add_foreign_key "jrc_service_desk_queues", "jrc_service_desk_units", column: ["account_id", "unit_id"], primary_key: ["account_id", "id"], name: "jrc_sd_queues_unit_fk"
   add_foreign_key "jrc_service_desk_queues", "teams", column: ["account_id", "team_id"], primary_key: ["account_id", "id"], name: "jrc_sd_queue_team_fk"
+  add_foreign_key "jrc_service_desk_reply_identities", "jrc_service_desk_tickets", column: ["account_id", "unit_id", "ticket_id"], primary_key: ["account_id", "unit_id", "id"], name: "sd_reply_identity_ticket_fk"
   add_foreign_key "jrc_service_desk_resource_ticket_links", "jrc_service_desk_operational_resources", column: ["account_id", "unit_id", "operational_resource_id"], primary_key: ["account_id", "unit_id", "id"], name: "jrc_sd_r3_resource_link_fk"
   add_foreign_key "jrc_service_desk_resource_ticket_links", "jrc_service_desk_tickets", column: ["account_id", "unit_id", "ticket_id"], primary_key: ["account_id", "unit_id", "id"], name: "jrc_sd_r3_resource_ticket_fk"
   add_foreign_key "jrc_service_desk_resource_ticket_links", "jrc_service_desk_unit_memberships", column: ["account_id", "unit_id", "linked_by_membership_id"], primary_key: ["account_id", "unit_id", "id"], name: "jrc_sd_r3_resource_link_actor_fk"
