@@ -3,28 +3,29 @@
   "product_sha": "bccc5c25552ce0bffd5572a682e063320a086198",
   "product_branch": "codex/control-desk-homologacao-20261202",
   "qa_branch": "codex/control-desk-protocol-qa-20261208",
-  "patch_sha256": "b82eab971fffe0be7e7b9cb8a69f96455fca205b4fb3f00f7f1b13111c018faa",
+  "patch_sha256": "d598578e4aef07e060e2b3b45296ab576b0411b3f950aeb73c4da5c8e6d77996",
   "files": [
-    {
-      "path": "tests/playwright/tests/e2e/ui/call-center-recording-protocol-native.mjs",
-      "base_sha256": "ef9f66d1701777b21a2b40ad8f5d6e46572651d02eb64277f04abdf5a7d14b5d",
-      "overlay_sha256": "2d9c869229f51a78b763d4cc4d45e93a2a291d77b2ef64dccf3f60abb4c6db73"
-    },
     {
       "path": "tests/playwright/tests/e2e/ui/call-center-recording-context-native.mjs",
       "base_sha256": "5168b2a44da4710f3091e6436f29c0476487c659b9298c07e42a077ec20fc540",
-      "overlay_sha256": "e10d5672451b127e552e392169d1b392b06457202abe63c9dceace23ba79614c"
+      "overlay_sha256": "caf2a195f817c73378ab135ed978e0684ddd10cfe5271d6542c39c5dcaccb768"
     }
   ],
-  "purpose": "Read-only browser/request diagnostics over unchanged bccc application; no full native acceptance",
+  "purpose": "Capture original customer timeline 422 body while preserving expect200 and all quality/protocol assertions; unchanged product",
   "artifact_origin": {
-    "id": 16173524386,
-    "sha256": "3b8194833677aa4e47921f7bdc3b94c44c7fb97ad9d9a749de9015f16d2fc86e",
-    "verified_in_memory": true
+    "run": 48081074812,
+    "id": 16177302905,
+    "sha256": "45cb8cdb73d17479600808df52711a12ae82864ea1880cb919f9b03d219e5305",
+    "status": "first isolated timeline observation; not acceptance"
+  },
+  "light_validation": {
+    "node_check_sources": 2,
+    "failures": 0,
+    "no_module_execution": true
   },
   "expected": {
     "Vue_tests": 87,
     "Chrome_tests": 4,
-    "existing_case_timeout_ms": 300000
+    "case_timeout_ms": 300000
   }
 }

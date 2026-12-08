@@ -83,6 +83,8 @@ jobs:
       - name: Validate workflow and Bash without product execution
         run: |
           set -euo pipefail
+          node --check tests/playwright/tests/e2e/ui/call-center-recording-context-native.mjs
+          node --check "$JRC_QA_INFRASTRUCTURE/script/cc_protocol_qa/api_probe.mjs"
           curl --proto '=https' --proto-redir '=https' --location --fail --silent --show-error --connect-timeout 10 --max-time 60 --output "$RUNNER_TEMP/actionlint.tgz" https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
           printf '%s  %s\n' 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8 "$RUNNER_TEMP/actionlint.tgz" | sha256sum -c -
           mkdir "$RUNNER_TEMP/filter-actionlint"

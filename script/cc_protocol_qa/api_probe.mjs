@@ -39,7 +39,9 @@ const get = async (path, query = {}) => {
   return body;
 };
 try {
-  const rows = await get(base + "/jrc_contact_center/recordings");
+  const rows = await get(base + "/jrc_contact_center/recordings", {
+    q: target.recordings.allowed.call_id,
+  });
   const row = rows.items.find((r) => r.id === target.recordings.allowed.id);
   assert.ok(row);
   const context = await get(
