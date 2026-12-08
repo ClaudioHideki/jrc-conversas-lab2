@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { globalCallCenterLink, observeImageAssets, settleImageNavigation } from './image_navigation.mjs';
+import { closeGlobalMobileSidebar, globalCallCenterLink, observeImageAssets, settleImageNavigation } from './image_navigation.mjs';
 
 assert.equal(process.platform, 'linux');
 assert.equal(process.env.GITHUB_ACTIONS, 'true');
@@ -182,12 +182,14 @@ try {
           const control = page.locator(
             '[data-contact-center-destination=jrc_contact_center_control_desk]'
           );
-          if (mobile)
+          if (mobile) {
+            await closeGlobalMobileSidebar(page);
             await page
               .locator(
                 '[data-native-contact-center-layout] > header button[aria-expanded]'
               )
               .click();
+          }
           await control.click();
           await expect(page.locator('[data-control-desk]')).toBeVisible();
           await expect(page.locator('[data-card]')).toHaveCount(15);

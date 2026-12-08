@@ -28,6 +28,17 @@ export function globalCallCenterLink(page, accountId) {
     `aside a[href="/app/accounts/${accountId}/contact-center/operacao"]:not([data-contact-center-destination])`
   );
 }
+export async function closeGlobalMobileSidebar(page) {
+  const launcher = page.locator('#mobile-sidebar-launcher');
+  assert.equal(await launcher.count(), 1);
+  const open = (await launcher.getAttribute('class')).split(/\s+/)
+    .some(value => ['ltr:translate-x-48', 'rtl:-translate-x-48'].includes(value));
+  if (open) await launcher.locator('button').click();
+  await page.waitForFunction(() => {
+    const node = document.getElementById('mobile-sidebar-launcher');
+    return node && !node.classList.contains('ltr:translate-x-48') && !node.classList.contains('rtl:-translate-x-48');
+  }, undefined, { timeout: 5000 });
+}
 export async function settleImageNavigation(page) {
   // Full reloads must not abort lazy chunks/fonts from the preceding document.
   // WebSockets do not count toward Playwright's finite HTTP network-idle check.
@@ -122,6 +133,25 @@ async function regression() {
       assert.equal(await allLinks.count(), 1);
       await page.locator('[data-contact-center-navigation]').evaluate(element => element.remove());
       assert.equal(await allLinks.count(), 0);
+      await page.close();
+    });
+    await test('closes an open mobile drawer through its native toggle and leaves an already closed drawer closed', { timeout: 20000 }, async () => {
+      const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+      await page.setContent('<aside id="drawer" style="position:fixed;inset:0 auto 0 0;width:292px;background:white;z-index:40">Menu</aside><div id="mobile-sidebar-launcher" class="ltr:translate-x-48" style="position:fixed;left:208px;bottom:16px;z-index:40"><button>Toggle</button></div><button id="destination" style="position:fixed;left:20px;top:120px" onclick="this.dataset.clicked=\'true\'">Navigation</button>');
+      await page.locator('#mobile-sidebar-launcher button').evaluate(button => {
+        button.addEventListener('click', () => {
+          const launcher = document.getElementById('mobile-sidebar-launcher');
+          launcher.classList.toggle('ltr:translate-x-48');
+          document.getElementById('drawer').style.transform =
+            launcher.classList.contains('ltr:translate-x-48') ? '' : 'translateX(-100%)';
+        });
+      });
+      await assert.rejects(page.locator('#destination').click({ timeout: 700 }), /Timeout/);
+      await closeGlobalMobileSidebar(page);
+      await page.locator('#destination').click();
+      assert.equal(await page.locator('#destination').getAttribute('data-clicked'), 'true');
+      await closeGlobalMobileSidebar(page);
+      assert.equal(await page.locator('#mobile-sidebar-launcher').getAttribute('class'), '');
       await page.close();
     });
   } finally {
