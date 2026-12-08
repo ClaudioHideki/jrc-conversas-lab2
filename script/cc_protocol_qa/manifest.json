@@ -3,17 +3,17 @@
   "product_sha": "bccc5c25552ce0bffd5572a682e063320a086198",
   "product_branch": "codex/control-desk-homologacao-20261202",
   "qa_branch": "codex/control-desk-protocol-qa-20261208",
-  "patch_sha256": "a2488ca7901a5fee1dc36bf83dd7f7cddd9e4aba3fae45695cbbd6f25742c900",
+  "patch_sha256": "5c5e45d72d49230229bfd1de9ba459dd99128632c84582e01d20760b10751d02",
   "files": [
     {
       "path": "app/services/jrc_customers/customer360.rb",
       "base_sha256": "ab208cc352d14aad030ee9a3b94446758c1899d0641ff99888f05fc03c83cde9",
-      "overlay_sha256": "6960a2d6ff66b3eded5bffe80f26bcdfb749956dec5fe0caaec559c394779ae3"
+      "overlay_sha256": "2ee23a4a045828cc5e631a07945a6e316a34407238ecfbbf04a82c9b31332663"
     },
     {
       "path": "spec/requests/api/v1/accounts/jrc_contact_center/recording_native_context_spec.rb",
       "base_sha256": "24aee3bfd1fab8856af5f60f2febf2494031d37d5aa81b6b0ef6a259a066b65e",
-      "overlay_sha256": "4aacf92931cfb6a1ddd4dead84c93811dcff325110f145a95183067ae3c73acc"
+      "overlay_sha256": "64e662bc6735658a6eec8bac009e1007003312e99d4e92c9486217841391b05d"
     }
   ],
   "purpose": "Focused candidate execution before product publication: correlated native audit origins with unchanged policies and PostgreSQL budget; not full-SHA acceptance",

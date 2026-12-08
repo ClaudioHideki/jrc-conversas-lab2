@@ -1,8 +1,8 @@
 diff --git a/app/services/jrc_customers/customer360.rb b/app/services/jrc_customers/customer360.rb
-index f0810fbe..e7e18fa7 100644
+index f0810fbe..e4e97224 100644
 --- a/app/services/jrc_customers/customer360.rb
 +++ b/app/services/jrc_customers/customer360.rb
-@@ -183,11 +183,16 @@ class JrcCustomers::Customer360
+@@ -183,11 +183,14 @@ class JrcCustomers::Customer360
          assignment_id: @relationship_assignment.id, access_signature: ctx.access_signature)
        origins['JrcRelationship::HealthSnapshot'] = JrcRelationship::SnapshotAccess.scope(ctx, snapshots)
        origins.each do |type, records|
@@ -16,13 +16,11 @@ index f0810fbe..e7e18fa7 100644
      end
    end
 +
-+  def audit_origin(scope, records)
-+    matching = records.where(records.klass.arel_table[:id].eq(JrcCrm::AuditEvent.arel_table[:resource_id]))
-+    scope.where(matching.arel.exists)
-+  end
++  def audit_origin(scope, records) =
++    scope.where(records.where(records.klass.arel_table[:id].eq(JrcCrm::AuditEvent.arel_table[:resource_id])).arel.exists)
  end
 diff --git a/spec/requests/api/v1/accounts/jrc_contact_center/recording_native_context_spec.rb b/spec/requests/api/v1/accounts/jrc_contact_center/recording_native_context_spec.rb
-index 5a8e29d1..2a7d7c7b 100644
+index 5a8e29d1..ee9d4b03 100644
 --- a/spec/requests/api/v1/accounts/jrc_contact_center/recording_native_context_spec.rb
 +++ b/spec/requests/api/v1/accounts/jrc_contact_center/recording_native_context_spec.rb
 @@ -70,4 +70,47 @@ RSpec.describe 'Native authorized call context reused by recordings', :pabx do
@@ -44,7 +42,7 @@ index 5a8e29d1..2a7d7c7b 100644
 +    it 'reads authorized audit origins within the unchanged native statement timeout without exporting private metadata' do
 +      direct = JrcCustomers::Audit.record!(account: account, actor: actor, resource: contact, event_type: 'customer_contact_updated')
 +      related = JrcCustomers::Audit.record!(account: account, actor: actor, resource: assignment, event_type: 'relationship_updated',
-+                                          metadata: { assignment_id: assignment.id.to_s, private_snapshot: 'PRIVATE_TIMELINE_CANARY' })
++                                            metadata: { assignment_id: assignment.id.to_s, private_snapshot: 'PRIVATE_TIMELINE_CANARY' })
 +      timeout = ApplicationRecord.connection.select_value('SHOW statement_timeout')
 +
 +      get "/api/v1/accounts/#{account.id}/customers/contacts/#{contact.id}/timeline", headers: headers, as: :json
@@ -60,7 +58,7 @@ index 5a8e29d1..2a7d7c7b 100644
 +    it 'withdraws Relationship audit origins after current rights are removed while retaining native contact history' do
 +      direct = JrcCustomers::Audit.record!(account: account, actor: actor, resource: contact, event_type: 'customer_contact_updated')
 +      related = JrcCustomers::Audit.record!(account: account, actor: actor, resource: assignment, event_type: 'relationship_updated',
-+                                          metadata: { assignment_id: assignment.id.to_s })
++                                            metadata: { assignment_id: assignment.id.to_s })
 +      role.update!(permissions: role.permissions - %w[jrc_relationship_view jrc_relationship_manage])
 +
 +      get "/api/v1/accounts/#{account.id}/customers/contacts/#{contact.id}/timeline", headers: headers, as: :json
