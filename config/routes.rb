@@ -191,6 +191,13 @@ Rails.application.routes.draw do
             end
             get 'satisfaction_reports', to: 'satisfaction_reports#show'
             get 'satisfaction_reports/export', to: 'satisfaction_reports#export'
+            get 'automatic_surveys/:unit_id', to: 'automatic_surveys#show'
+            patch 'automatic_surveys/:unit_id', to: 'automatic_surveys#update'
+            get 'automatic_surveys/:unit_id/company_policy/:company_id', to: 'automatic_surveys#company_policy'
+            patch 'automatic_surveys/:unit_id/company_policy/:company_id', to: 'automatic_surveys#update_company_policy'
+            get 'automatic_surveys/:unit_id/links', to: 'automatic_surveys#links'
+            delete 'automatic_surveys/:unit_id/links/:survey_id', to: 'automatic_surveys#revoke_link'
+            post 'automatic_surveys/:unit_id/links/:survey_id/retry', to: 'automatic_surveys#retry_link'
             get 'recurrence_suggestions', to: 'incident_batches#suggestions'
             post 'incidents/:incident_id/batch_preview', to: 'incident_batches#preview'
             post 'incidents/:incident_id/batches', to: 'incident_batches#create'

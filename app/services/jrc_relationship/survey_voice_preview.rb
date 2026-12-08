@@ -19,7 +19,7 @@ class JrcRelationship::SurveyVoicePreview
   private
 
   def validate_current!
-    raise ArgumentError, 'Survey expired or already answered' if @survey.responded_at || @survey.expires_at <= Time.current
+    raise ArgumentError, 'Survey expired or already answered' if @survey.closed_for_response?
     raise ArgumentError, 'Survey is not available for response' unless %w[awaiting available sent delivered].include?(@survey.status)
     raise ArgumentError, 'Invalid published questions' unless JrcRelationship::SurveyQuestionSchema.new(@survey.questions).valid?
     return if @survey.source_type.blank?

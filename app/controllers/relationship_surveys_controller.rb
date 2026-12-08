@@ -29,13 +29,14 @@ class RelationshipSurveysController < ActionController::Base
               else
                 JrcRelationship::Survey.find_signed(token.first(4096), purpose: :relationship_survey) || raise(ActiveRecord::RecordNotFound)
               end
-    raise ActiveRecord::RecordNotFound unless @survey.account.active? && @survey.account.feature_enabled?('jrc_customer_master') && @survey.account.feature_enabled?('jrc_relationship') && @survey.responded_at.nil? && @survey.expires_at > Time.current
+    raise ActiveRecord::RecordNotFound unless @survey.account.active? && @survey.account.feature_enabled?('jrc_customer_master') && @survey.account.feature_enabled?('jrc_relationship') && !@survey.closed_for_response?
 
     validate_dispatch_state!
   end
 
   def validate_dispatch_state!
     raise ActiveRecord::RecordNotFound if @survey.source_type.present? && %w[available sent delivered].exclude?(@survey.status)
+    return if @survey.automatic_service_desk?
     return unless @survey.definition_snapshot.dig('settings', 'service_desk_model')
 
     raise ActiveRecord::RecordNotFound if JrcRelationship::SurveyExecutionContext.new(@survey).blocker

@@ -111,6 +111,14 @@ jobs:
           name: whatsapp-native-${{ github.sha }}
           path: /tmp/whatsapp-native.json
           if-no-files-found: error
+      - name: Automatic Service Desk surveys
+        if: github.ref_name == 'codex/pesquisas-service-desk-20261208'
+        run: >-
+          bundle exec rspec
+          spec/services/jrc_relationship/automatic_service_desk_surveys_spec.rb
+          spec/services/jrc_relationship/survey_models_delivery_spec.rb
+          spec/services/jrc_relationship/survey_engine_shared_surveys_spec.rb
+          spec/requests/api/v1/accounts/relationship/survey_reports_spec.rb
       - name: Ensure source remains clean
         run: git diff --exit-code
   frontend:
@@ -159,6 +167,14 @@ jobs:
           app/javascript/dashboard/store/modules/conversations/actions.js
           app/javascript/dashboard/components-next/message/specs/MessageError.spec.js
           app/javascript/dashboard/store/modules/specs/conversations/whatsappRetry.spec.js
+
+      - name: Service Desk survey settings and dashboard
+        if: github.ref_name == 'codex/pesquisas-service-desk-20261208'
+        run: >-
+          pnpm exec vitest run
+          app/javascript/dashboard/routes/dashboard/serviceDesk/__tests__/automaticSurveySettings.spec.js
+          app/javascript/dashboard/routes/dashboard/serviceDesk/__tests__/nativeSurveyScope.spec.js
+          --maxWorkers=2 --no-file-parallelism
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()

@@ -18,8 +18,17 @@ class JrcServiceDesk::TicketEvent < JrcServiceDesk::TicketRecord
   before_create :capture_notification_fields
   after_create_commit :schedule_notification_event
   after_create_commit :schedule_survey_response_event
+  after_create_commit :schedule_automatic_survey
 
   private
+
+  def schedule_automatic_survey
+    return unless event_type == 'lifecycle_transitioned' && data['action'] == 'close' && data['survey_origin'].present?
+
+    JrcRelationship::SurveyClosureJob.perform_later(ticket.class.name, ticket_id, nil, id)
+  rescue StandardError => error
+    Rails.logger.error("automatic_survey_closure_enqueue_failed event=#{id} class=#{error.class.name}")
+  end
 
   def capture_notification_fields
     return unless JrcServiceDesk::NotificationEvent.active?(self)

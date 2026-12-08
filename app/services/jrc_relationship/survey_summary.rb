@@ -1,11 +1,11 @@
 class JrcRelationship::SurveySummary
-  def initialize(context, scope, selected_period: false, cohort: nil, **cohort_options)
+  def initialize(context, scope, selected_period: false, cohort: nil, native_service_desk: false, **cohort_options)
     raise ArgumentError, 'Unknown survey cohort option' unless (cohort_options.keys - %i[cohort_available cohort_period]).empty?
 
     @context = context
-    @scope = JrcRelationship::SurveyModelAccess.visible_scope(context, scope, action: 'report', share: 'share_reports')
+    @scope = native_service_desk ? scope : JrcRelationship::SurveyModelAccess.visible_scope(context, scope, action: 'report', share: 'share_reports')
     @selected_period = selected_period
-    @cohort = JrcRelationship::SurveyModelAccess.visible_scope(context, cohort || scope, action: 'report', share: 'share_reports')
+    @cohort = native_service_desk ? (cohort || scope) : JrcRelationship::SurveyModelAccess.visible_scope(context, cohort || scope, action: 'report', share: 'share_reports')
     @cohort_available = cohort_options.fetch(:cohort_available, true)
     @cohort_period = cohort_options.fetch(:cohort_period, {})
   end
@@ -20,8 +20,17 @@ class JrcRelationship::SurveySummary
   def scores(answered)
     { response_count: answered.count, nps: nps_score(answered), calculations: calculations(answered),
       csat: answered.where(kind: 'csat').average(Arel.sql(JrcRelationship::SurveyScale.sql('csat')))&.to_f,
+      satisfaction_percent: satisfaction_percent(answered),
       ces: answered.where(kind: 'ces').average(Arel.sql(JrcRelationship::SurveyScale.sql('ces', reverse: true)))&.to_f,
       normalization: { csat: [1, 5], ces: [0, 10], basis: 'published_question_bounds' } }
+  end
+
+  def satisfaction_percent(answered)
+    csat = answered.where(kind: 'csat').where.not(score: nil)
+    total = csat.count
+    return if total.zero?
+
+    100.0 * csat.where("(#{JrcRelationship::SurveyScale.sql('csat')}) >= 4").count / total
   end
 
   def calculations(answered)

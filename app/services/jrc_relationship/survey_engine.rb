@@ -3,6 +3,7 @@ require 'digest'
 class JrcRelationship::SurveyEngine
   def self.evaluate_closure(source:, cycle_key:, contract_id: nil, product_id: nil)
     references = { contract_id: contract_id, product_id: product_id }
+    return if source.is_a?(JrcServiceDesk::Ticket) && JrcRelationship::AutomaticServiceDeskSurvey.rule_for(source)
     return new(source: source, cycle_key: cycle_key, **references).call unless enabled?(source.account)
 
     chosen = closure_rule(source, cycle_key, references)
@@ -29,6 +30,8 @@ class JrcRelationship::SurveyEngine
 
   def self.evaluate_event(source:, cycle_key:, event:, rule_id: nil)
     raise ArgumentError, 'Unsupported survey event' unless %w[closure first_agent_response manual].include?(event)
+    return if event == 'closure' && source.is_a?(JrcServiceDesk::Ticket) && JrcRelationship::AutomaticServiceDeskSurvey.rule_for(source)
+
     rules = JrcRelationship::SurveyRule.where(account_id: source.account_id).includes(:execution_member, :definition)
     rules = rules.where(id: rule_id) if rule_id
     candidate = rules.filter_map do |rule|
@@ -37,6 +40,21 @@ class JrcRelationship::SurveyEngine
       preview[:rule]
     end.max_by { |rule| [rule.specificity, rule.priority, rule.version, rule.id] }
     new(source: source, cycle_key: cycle_key, member: candidate&.execution_member, event: event, rule_id: rule_id).call
+  end
+
+  def self.evaluate_service_desk_closure(event)
+    source = event.ticket
+    return unless enabled?(source.account)
+
+    source.account.with_lock do
+      rule = JrcRelationship::AutomaticServiceDeskSurvey.rule_for(source)
+      next unless rule&.active? && rule.definition.status == 'active'
+
+      execution = JrcRelationship::AutomaticServiceDeskSurvey.new(source, rule, event)
+      next unless execution.event_valid? && execution.scope_valid?
+
+      new(source: source, cycle_key: execution.cycle_key).enroll_service_desk_closure(execution)
+    end
   end
 
   def self.enabled?(account)
@@ -79,6 +97,24 @@ class JrcRelationship::SurveyEngine
     end
   end
 
+  def enroll_service_desk_closure(execution)
+    key = Digest::SHA256.hexdigest(["automatic-service-desk", @source.id, @cycle_key].join(':'))
+    decisions = JrcRelationship::SurveyDispatchDecision.where(account: @account, source_type: @source.class.name,
+      source_id: @source.id, cycle_key: @cycle_key)
+    prior = decisions.find_by(evaluation_key: key) || decisions.where.not(survey_id: nil).first
+    return prior if prior
+
+    rule = execution.rule
+    reason = execution.recipient_blocker
+    reason ||= 'definition_not_available' unless rule.definition.available_at?(execution.event.created_at)
+    survey = build_automatic_survey!(execution) unless reason
+    decision = decisions.create!(evaluation_key: key, rule: rule, rule_version: rule.version, evaluated_at: Time.current,
+      closure_event_id: execution.event.id,
+      survey: survey, state: reason ? 'skipped' : 'scheduled', reason: reason || 'eligible')
+    execution.audit!(survey, after: { event_id: execution.event.id, cycle_key: @cycle_key }, action: 'survey_auto_enrolled') if survey
+    decision
+  end
+
   def preview(ignore_activation: false)
     return { state: 'skipped', reason: 'automation_disabled' } unless ignore_activation || self.class.enabled?(@account)
 
@@ -96,6 +132,21 @@ class JrcRelationship::SurveyEngine
   end
 
   private
+
+  def build_automatic_survey!(execution)
+    rule = execution.rule
+    recorded = execution.event.data.fetch('survey_origin')
+    agent_id = recorded['agent_id']
+    agent_id = nil if agent_id && !@account.users.exists?(agent_id)
+    metadata = { 'question' => rule.definition.questions.first.fetch('text'), 'unit_id' => @source.unit_id,
+                 'operator_id' => @source.operator_company_id, 'closure_event_id' => execution.event.id,
+                 'survey_trigger' => 'closure' }
+    JrcRelationship::Survey.create!(policy_attributes(rule).merge(account: @account, contact: execution.contact,
+      company_id: execution.company_id, agent_id: agent_id, team_id: recorded['team_id'],
+      source_type: @source.class.name, source_id: @source.id, cycle_key: @cycle_key, metadata: metadata,
+      automatic_service_desk: true, token_digest: Digest::SHA256.hexdigest(SecureRandom.hex(32)),
+      status: 'scheduled', scheduled_at: Time.current))
+  end
 
   def execution_membership
     AccountUser.find_by(id: @member.id, account_id: @account.id, user_id: @member.user_id) if @member

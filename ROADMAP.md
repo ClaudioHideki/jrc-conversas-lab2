@@ -12,6 +12,8 @@ Referência inicial: INIT solicitado pelo usuário em 2026-11-13. É uma trilha 
 
 ## Fase 2: Operação e desenvolvimento ativo
 
+- Simplificar o envio e o acompanhamento das pesquisas de satisfação por unidade do Service Desk. [Decisão de implementação](docs/adr/0017-pesquisa-automatica-service-desk.md).
+
 - [x] Completar o cadastro de ativos de TI, mostrar as médias de SLA em minutos e simplificar propostas e a Central de Aprovações. [Decisão de implementação](docs/adr/0016-cadastro-ativos-sla-aprovacoes.md).
 
 - [x] Adicionar confirmação administrativa de destinatários compartilhados no Service Desk.

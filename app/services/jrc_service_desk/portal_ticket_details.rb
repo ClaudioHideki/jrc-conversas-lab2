@@ -64,8 +64,10 @@ class JrcServiceDesk::PortalTicketDetails
                  { question: q['text'], value: value }
                end }
       end
-      next if survey.expires_at <= Time.current || JrcRelationship::SurveyExecutionContext.new(survey).blocker
-      { id: survey.id.to_s, kind: survey.kind, expires_at: survey.expires_at.iso8601(6),
+      next if survey.closed_for_response?
+      next if !survey.automatic_service_desk? && JrcRelationship::SurveyExecutionContext.new(survey).blocker
+
+      { id: survey.id.to_s, kind: survey.kind, expires_at: survey.expires_at&.iso8601(6),
         path: "/jrc/relacionamento/pesquisas/#{survey.signed_id(purpose: :relationship_survey)}" }
     end
   end

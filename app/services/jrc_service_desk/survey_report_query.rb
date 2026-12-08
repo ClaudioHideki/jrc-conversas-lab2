@@ -2,14 +2,15 @@
 
 # Service Desk is a view of the shared survey engine, not a second survey store.
 class JrcServiceDesk::SurveyReportQuery
-  FIELDS = %w[unit_id service_id company_id type from to period_basis record_status page per_page].freeze
+  FIELDS = %w[unit_id service_id company_id agent_id team_id type from to period_basis record_status page per_page].freeze
   attr_reader :context, :operational, :unit, :scope, :filters, :timezone
 
   def initialize(user_context:, parameters:)
     @operational = JrcServiceDesk::OperationalContext.new(user_context)
     raise Pundit::NotAuthorizedError unless operational.capability?(:tickets_view) && operational.capability?(:customers_view)
 
-    @context = JrcRelationship::Context.new(operational.account_user)
+    @context = operational
+    raise Pundit::NotAuthorizedError unless context.account.feature_enabled?('jrc_relationship')
     @filters = JrcServiceDesk::Input.attributes(parameters, FIELDS)
     @unit = operational.unit_scope.find(JrcServiceDesk::Input.id(filters.fetch('unit_id')))
     @timezone = (Time.find_zone(context.account.reporting_timezone) || Time.zone).tzinfo.name
@@ -23,26 +24,55 @@ class JrcServiceDesk::SurveyReportQuery
 
       @tickets = @tickets.where(company_id: JrcServiceDesk::Input.id(filters['company_id']))
     end
+    @base = authorized_surveys
     @report = JrcRelationship::SurveyReport.new(context,
-                                                filters.except('service_id', 'page', 'per_page').merge('source_type' => 'JrcServiceDesk::Ticket'))
-    @scope = Time.use_zone(timezone) { visible(@report.scope(action: 'report')) }
+      filters.except('service_id', 'page', 'per_page').merge('source_type' => 'JrcServiceDesk::Ticket'), authorized_rows: @base)
+    @scope = Time.use_zone(timezone) { @report.scope(action: 'report') }
   end
 
-  def visible(rows)
-    JrcRelationship::SurveyModelAccess.visible_scope(context, rows, action: 'report', share: 'share_reports')
-                                      .where(source_type: 'JrcServiceDesk::Ticket', source_id: @tickets.select(:id))
+  def authorized_surveys
+    rows = JrcRelationship::Survey.where(account: context.account, source_type: 'JrcServiceDesk::Ticket', source_id: @tickets.select(:id))
+    native = rows.where(automatic_service_desk: true)
+    relationship = JrcRelationship::Context.new(operational.account_user)
+    advanced = JrcRelationship::SurveyModelAccess.visible_scope(relationship, relationship.records(JrcRelationship::Survey, survey_action: 'report'),
+                                                                action: 'report', share: 'share_reports')
+    native.or(rows.where(automatic_service_desk: false, id: advanced.select(:id)))
+  rescue Pundit::NotAuthorizedError
+    native
   end
 
   def summary
     Time.use_zone(timezone) do
       JrcRelationship::SurveySummary.new(context, scope, selected_period: filters['from'].present?,
-                                                         cohort: visible(@report.cohort_scope), cohort_available: @report.cohort_available?,
+                                                         native_service_desk: true, cohort: @report.cohort_scope, cohort_available: @report.cohort_available?,
                                                          cohort_period: @report.cohort_period).call
     end
   end
 
+  def breakdowns
+    { agents: breakdown(:agent_id, context.account.users), teams: breakdown(:team_id, context.account.teams),
+      units: [{ id: unit.id.to_s, name: unit.name, responses: answered.count,
+                csat: answered.where(kind: 'csat').average(Arel.sql(JrcRelationship::SurveyScale.sql('csat')))&.to_f }] }
+  end
+
+  def breakdown(column, members)
+    scale = JrcRelationship::SurveyScale.sql('csat')
+    rows = answered.where.not(column => nil).group(column).order(Arel.sql('COUNT(*) DESC')).limit(50).pluck(
+      column, Arel.sql("AVG(CASE WHEN kind = 'csat' THEN #{scale} END)"), Arel.sql('COUNT(*)')
+    )
+    names = members.where(id: rows.map(&:first)).pluck(:id, :name).to_h
+    rows.map { |id, score, count| { id: id.to_s, name: names[id], csat: score&.to_f, responses: count } }
+  end
+
   def answered
     scope.where.not(responded_at: nil)
+  end
+
+  def deliveries
+    scope.order(created_at: :desc, id: :desc).limit(25).pluck(:id, :source_id, :kind, :status, :created_at, :sent_at).map do |id, ticket_id, kind, status, created_at, sent_at|
+      { id: id.to_s, ticket_id: ticket_id.to_s, kind: kind, status: status,
+        created_at: created_at.iso8601, sent_at: sent_at&.iso8601 }
+    end
   end
 
   def distribution

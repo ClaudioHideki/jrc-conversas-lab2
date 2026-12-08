@@ -1,6 +1,8 @@
 <!-- jrc-operational-init:v1 -->
 # Backlog operacional — JRC Conversas LAB2 — Grupo JRC
 
+- **Pesquisas de satisfação do Service Desk, 08/12/2026.** Configuração por unidade, disparo após o encerramento confirmado, links revogáveis sem validade e painel com carregamento automático. [Escopo e compatibilidade](docs/adr/0017-pesquisa-automatica-service-desk.md).
+
 - [x] **Ativos, SLA e Aprovações, 08/12/2026.** Cadastro com patrimônio, série, identificação técnica, aquisição e garantia. Médias de SLA observado em minutos na tela e no CSV específico. A proposta usa os controles nativos de produto, preço e desconto. A Central reúne solicitações e regras em tabelas, com a mesma operação de solicitação em diálogo. [Escopo e compatibilidade](docs/adr/0016-cadastro-ativos-sla-aprovacoes.md).
 
 - [x] Confirmar e revogar destinatários do Service Desk no escopo do chamado e da caixa. [Procedimento operacional](docs/jrc_consolidation/service-desk-reply-identity-runbook.md).

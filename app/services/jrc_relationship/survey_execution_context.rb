@@ -9,6 +9,7 @@ class JrcRelationship::SurveyExecutionContext
     return 'automation_disabled' unless activation_allowed?(ignore_activation)
     return 'expired_or_responded' if expired_or_responded?
     return 'policy_changed' unless current_rule?
+    return automatic_blocker if @survey.automatic_service_desk?
     return 'definition_not_available' unless definition_available?
 
     initialize_origin || recipient_blocker
@@ -16,19 +17,54 @@ class JrcRelationship::SurveyExecutionContext
     'source_access_denied'
   end
 
-  def conversation
+  def conversation(create: false)
+    return automatic_conversation(create: create) if @survey.automatic_service_desk?
+
     origin.conversation(@survey.rule_snapshot.dig('settings', 'channel'),
                         inbox_id: @survey.rule_snapshot.dig('settings', 'delivery_inbox_id'))
   end
 
+  def conversation_allowed?(conversation)
+    return conversation && conversation.id == automatic_conversation&.id if @survey.automatic_service_desk?
+
+    conversation && ConversationPolicy.new(context.to_h, conversation).show?
+  end
+
   private
+
+  def automatic_blocker
+    ticket = JrcServiceDesk::Ticket.find_by(account_id: @survey.account_id, id: @survey.source_id)
+    return 'source_missing' unless ticket
+
+    @context = JrcRelationship::AutomaticServiceDeskSurvey.new(ticket, @survey.rule, nil)
+    return 'source_access_denied' unless context.scope_valid? && ticket.unit_id == @survey.metadata['unit_id'] &&
+                                         ticket.operator_company_id == @survey.metadata['operator_id']
+    return 'recipient_changed' unless context.contact&.id == @survey.contact_id && context.company_id == @survey.company_id
+
+    context.recipient_blocker
+  end
+
+  def automatic_conversation(create: false)
+    saved = @survey.metadata['automatic_route']
+    return context.conversation(saved) if saved
+    return unless create
+
+    context.routes.each do |route|
+      conversation = context.conversation(route, create: true)
+      next unless conversation
+
+      @survey.update!(metadata: @survey.metadata.merge('automatic_route' => route.merge('conversation_id' => conversation.id)))
+      return conversation
+    end
+    nil
+  end
 
   def activation_allowed?(ignore_activation)
     ignore_activation || JrcRelationship::SurveyEngine.enabled?(@survey.account)
   end
 
   def expired_or_responded?
-    @survey.responded_at || @survey.expires_at <= Time.current
+    @survey.closed_for_response?
   end
 
   def definition_available?

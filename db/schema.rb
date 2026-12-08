@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_08_140000) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_08_160000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -5414,6 +5414,17 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_08_140000) do
     t.index ["project_id"], name: "index_jrc_relationship_success_plans_on_project_id"
   end
 
+  create_table "jrc_relationship_survey_company_policies", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "company_id", null: false
+    t.bigint "approved_by_id", null: false
+    t.boolean "transactional", default: false, null: false
+    t.string "approval_reference", limit: 240, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "company_id"], name: "rel_survey_company_policy", unique: true
+  end
+
   create_table "jrc_relationship_survey_definitions", force: :cascade do |t|
     t.bigint "account_id", null: false
     t.string "name", null: false
@@ -5443,6 +5454,8 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_08_140000) do
     t.datetime "evaluated_at", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "closure_event_id"
+    t.index ["account_id", "closure_event_id"], name: "rel_survey_closure_event", unique: true, where: "(closure_event_id IS NOT NULL)"
     t.index ["account_id", "evaluation_key"], name: "rel_survey_decision_identity", unique: true
     t.index ["account_id"], name: "index_jrc_relationship_survey_dispatch_decisions_on_account_id"
   end
@@ -5479,6 +5492,8 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_08_140000) do
     t.jsonb "settings", default: {}, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "automatic_unit_id"
+    t.index ["account_id", "automatic_unit_id"], name: "rel_survey_automatic_unit", unique: true, where: "(automatic_unit_id IS NOT NULL)"
     t.index ["account_id"], name: "index_jrc_relationship_survey_rules_on_account_id"
   end
 
@@ -5503,7 +5518,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_08_140000) do
     t.integer "lock_version", default: 0, null: false
     t.string "kind", default: "nps", null: false
     t.string "token_digest", null: false
-    t.datetime "expires_at", null: false
+    t.datetime "expires_at"
     t.datetime "responded_at"
     t.integer "score"
     t.text "comment"
@@ -5540,11 +5555,15 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_08_140000) do
     t.datetime "treated_at"
     t.integer "attempts", default: 0, null: false
     t.index ["account_id", "assignment_id"], name: "surveys_rel_scope"
+    t.boolean "automatic_service_desk", default: false, null: false
+    t.datetime "link_revoked_at"
+    t.index ["account_id", "source_id", "cycle_key"], name: "rel_survey_automatic_cycle", unique: true, where: "automatic_service_desk"
     t.index ["account_id", "source_type", "source_id", "cycle_key", "rule_id", "rule_version"], name: "rel_survey_origin_cycle_rule", unique: true, where: "(source_type IS NOT NULL)"
     t.index ["account_id", "status", "scheduled_at"], name: "rel_survey_dispatch_queue"
     t.index ["account_id"], name: "index_jrc_relationship_surveys_on_account_id"
     t.index ["owner_id"], name: "index_jrc_relationship_surveys_on_owner_id"
     t.index ["token_digest"], name: "index_jrc_relationship_surveys_on_token_digest", unique: true
+    t.check_constraint "expires_at IS NOT NULL AND NOT automatic_service_desk OR expires_at IS NULL AND automatic_service_desk AND source_type IS NOT DISTINCT FROM 'JrcServiceDesk::Ticket'::text AND execution_member_id IS NULL", name: "rel_survey_automatic_expiry"
   end
 
   create_table "jrc_service_desk_automation_drafts", force: :cascade do |t|
@@ -7738,6 +7757,9 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_08_140000) do
   add_foreign_key "jrc_relationship_success_plans", "jrc_projects_projects", column: "project_id"
   add_foreign_key "jrc_relationship_success_plans", "jrc_relationship_assignments", column: "assignment_id"
   add_foreign_key "jrc_relationship_success_plans", "users", column: "owner_id"
+  add_foreign_key "jrc_relationship_survey_company_policies", "accounts"
+  add_foreign_key "jrc_relationship_survey_company_policies", "companies"
+  add_foreign_key "jrc_relationship_survey_company_policies", "users", column: "approved_by_id"
   add_foreign_key "jrc_relationship_survey_definitions", "accounts"
   add_foreign_key "jrc_relationship_survey_dispatch_decisions", "accounts"
   add_foreign_key "jrc_relationship_survey_dispatch_decisions", "jrc_relationship_survey_rules", column: "rule_id"
@@ -7749,6 +7771,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_08_140000) do
   add_foreign_key "jrc_relationship_survey_rules", "account_users", column: "execution_member_id", on_delete: :nullify
   add_foreign_key "jrc_relationship_survey_rules", "accounts"
   add_foreign_key "jrc_relationship_survey_rules", "jrc_relationship_survey_definitions", column: "definition_id"
+  add_foreign_key "jrc_relationship_survey_rules", "jrc_service_desk_units", column: "automatic_unit_id"
   add_foreign_key "jrc_relationship_survey_versions", "accounts"
   add_foreign_key "jrc_relationship_survey_versions", "users", column: "actor_id"
   add_foreign_key "jrc_relationship_surveys", "account_users", column: "execution_member_id", on_delete: :nullify

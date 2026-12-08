@@ -3,6 +3,7 @@ class JrcRelationship::SurveyRule < ApplicationRecord
   belongs_to :account
   belongs_to :definition, class_name: 'JrcRelationship::SurveyDefinition'
   belongs_to :execution_member, class_name: 'AccountUser', optional: true
+  belongs_to :automatic_unit, class_name: 'JrcServiceDesk::Unit', optional: true
   validates :name, presence: true, length: { maximum: 120 }
   validates :active, inclusion: { in: [true, false] }
   validates :version, numericality: { only_integer: true, greater_than: 0 }
@@ -16,11 +17,14 @@ class JrcRelationship::SurveyRule < ApplicationRecord
   validate :eligible_execution_member
 
   def effective_settings
-    DEFAULTS.merge(settings)
+    values = DEFAULTS.merge(settings)
+    automatic_unit_id ? values.merge('expires_hours' => nil) : values
   end
 
   def snapshot
-    attributes.slice('id', 'name', 'version', 'priority', 'matchers', 'execution_member_id').merge('settings' => effective_settings)
+    result = attributes.slice('id', 'name', 'version', 'priority', 'matchers', 'execution_member_id').merge('settings' => effective_settings)
+    result['automatic_unit_id'] = automatic_unit_id if automatic_unit_id
+    result
   end
 
   def specificity
@@ -42,6 +46,7 @@ class JrcRelationship::SurveyRule < ApplicationRecord
 
   def valid_policy
     validate_references
+    return validate_automatic_policy if automatic_unit_id
     unless matchers.is_a?(Hash) && (matchers.keys - (REFERENCES.keys + %w[source_type channel_type])).empty?
       errors.add(:matchers, 'unknown policy scope')
       return
@@ -58,6 +63,20 @@ class JrcRelationship::SurveyRule < ApplicationRecord
     errors.add(:settings, 'invalid service desk model contract') if config && !JrcRelationship::SurveyModelContract.new(config).valid?
   end
 
+  def validate_automatic_policy
+    return errors.add(:settings, 'invalid automatic survey scope') unless settings.is_a?(Hash)
+
+    config = settings['automatic_service_desk']
+    valid = settings.keys == ['automatic_service_desk'] && config.is_a?(Hash) &&
+            %w[email whatsapp auto].include?(config['channel']) &&
+            automatic_unit&.account_id == account_id && automatic_unit.operator_company_id.to_s == config['operator_id'].to_s &&
+            execution_member_id.nil? &&
+            matchers == { 'source_type' => 'JrcServiceDesk::Ticket', 'unit_id' => automatic_unit_id }
+    valid &&= config['inboxes'].is_a?(Hash) && (config['inboxes'].keys - %w[email whatsapp]).empty?
+    valid &&= !active || (config['channel'] == 'auto' ? config['inboxes'].any? : config['inboxes'].key?(config['channel']))
+    errors.add(:settings, 'invalid automatic survey scope') unless valid
+  end
+
   def validate_template_settings
     JrcRelationship::SurveyRuleTemplate.new(self).validate!
   rescue ArgumentError, Pundit::NotAuthorizedError, ActiveRecord::RecordNotFound
@@ -71,7 +90,7 @@ class JrcRelationship::SurveyRule < ApplicationRecord
   end
 
   def validate_active_reference
-    return unless active && (!execution_member || definition&.status != 'active')
+    return unless active && ((!execution_member && !automatic_unit_id) || definition&.status != 'active')
 
     errors.add(:active, 'requires an explicit execution member and active definition')
   end

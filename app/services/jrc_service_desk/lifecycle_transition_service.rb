@@ -129,7 +129,19 @@ class JrcServiceDesk::LifecycleTransitionService < JrcServiceDesk::BaseService
              'policy_version' => version.version, 'cycle_id' => sla['cycle_id'],
              'origin' => transition.payload['origin'] }
     data['closing_reason'] = transition.payload['closing_reason'] if transition.payload.key?('closing_reason')
+    origin = automatic_survey_origin(ticket) if transition.action == 'close'
+    data['survey_origin'] = origin if origin
     append_event!(ticket, 'lifecycle_transitioned', data)
+  end
+
+  def automatic_survey_origin(ticket)
+    policy = JrcRelationship::AutomaticServiceDeskSurvey.rule_for(ticket)
+    return unless policy&.active? && JrcRelationship::SurveyEngine.enabled?(ticket.account)
+
+    { 'requester_id' => ticket.requester_id, 'company_id' => ticket.company_id || ticket.requester.company_id,
+      'operator_id' => ticket.operator_company_id, 'team_id' => ticket.team_id,
+      'agent_id' => ticket.assignee_account_user&.user_id || context.user.id,
+      'rule_id' => policy.id, 'rule_version' => policy.version }
   end
 
   def validate_service_approval!(ticket, rule)
@@ -156,6 +168,8 @@ class JrcServiceDesk::LifecycleTransitionService < JrcServiceDesk::BaseService
 
   def dispatch_survey(result)
     ticket = result.ticket
+    return if JrcRelationship::AutomaticServiceDeskSurvey.rule_for(ticket)
+
     reopening = ticket.lifecycle_transitions.where(action: 'reopen').order(:id).last
     JrcRelationship::SurveyClosureJob.perform_later(
       ticket.class.name, ticket.id, "service-desk:ticket:#{ticket.id}:cycle:#{reopening&.id || 'initial'}"

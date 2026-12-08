@@ -42,12 +42,15 @@ class JrcServiceDesk::UiCapabilityProjection
   end
 
   def operations
+    relationship = JrcRelationship::ModulePolicy.new(@context.to_h, @context.account)
     surveys = @context.capability?(:tickets_view) && @context.capability?(:customers_view) &&
-              JrcRelationship::ModulePolicy.new(@context.to_h, @context.account).access?
+              @context.account.feature_enabled?('jrc_relationship')
     services = { index: @context.capability?(:lookups_view), create: @context.capability?(:services_manage) }
     { 'services' => services, 'catalog' => services, 'reports' => { index: @context.capability?(:dashboard_view) },
       'sla' => { index: @context.capability?(:dashboard_view) && @context.capability?(:sla_view) },
-      'surveys' => { index: surveys, export: surveys && @context.reporting_allowed?(permission: 'reports_export') },
+      'surveys' => { index: surveys, export: surveys && @context.reporting_allowed?(permission: 'reports_export'),
+                     advanced: surveys && relationship.access?,
+                     configure: surveys && @context.administrator? && @context.capability?(:settings_view) && relationship.configure? },
       'automations' => { index: @context.capability?(:settings_view) &&
         %i[lifecycle_policies_manage notifications_manage queues_manage priorities_manage incidents_manage]
           .any? { |key| @context.capability?(key) } },

@@ -1,5 +1,14 @@
 <script setup>
-import { computed, getCurrentInstance, reactive, ref, toRef, watch } from 'vue';
+import {
+  computed,
+  getCurrentInstance,
+  onBeforeUnmount,
+  onMounted,
+  reactive,
+  ref,
+  toRef,
+  watch,
+} from 'vue';
 import { useI18n } from 'vue-i18n';
 import API from 'dashboard/api/serviceDeskSatisfaction';
 import { useOperationalScope } from '../composables/useOperationalScope';
@@ -11,7 +20,10 @@ import Panel from './ServiceDeskPanel.vue';
 import ReportDialog from './ReportDialog.vue';
 import CompanyPicker from '../../jrcCustomers/components/CompanyPicker.vue';
 import { useCustomerMaster } from '../../jrcCustomers/useCustomerMaster';
-const props = defineProps({ unitId: { type: String, required: true } });
+const props = defineProps({
+  unitId: { type: String, required: true },
+  showAdvanced: { type: Boolean, default: true },
+});
 const emit = defineEmits(['responses']);
 const { t, locale } = useI18n();
 const { canAccess: masterAllowed } = useCustomerMaster();
@@ -27,12 +39,29 @@ const filters = reactive({
   type: '',
   period_basis: 'cohort',
   record_status: '',
+  agent_id: '',
+  team_id: '',
 });
 const result = ref(null);
 const busy = ref(false);
 const error = ref('');
 const selected = ref(null);
+const page = ref(1);
+const availableGroups = ref({});
 const chartId = `sd-satisfaction-${getCurrentInstance().uid}`;
+const deliveryStatus = {
+  scheduled: 'Na fila',
+  queued: 'Na fila',
+  dispatching: 'Enviando',
+  available: 'Disponível',
+  sent: 'Enviada',
+  delivered: 'Entregue',
+  responded: 'Respondida',
+  failed: 'Falha de envio',
+  blocked: 'Envio bloqueado',
+  unknown: 'Envio sem confirmação',
+  expired: 'Vencida',
+};
 const count = value => Number.isSafeInteger(value) && value >= 0;
 const optional = (value, min, max) =>
   value === null || (Number.isFinite(value) && value >= min && value <= max);
@@ -101,9 +130,11 @@ const validate = data => {
 };
 const params = () =>
   Object.fromEntries(
-    Object.entries({ ...filters, unit_id: props.unitId }).filter(
-      ([, value]) => value !== ''
-    )
+    Object.entries({
+      ...filters,
+      unit_id: props.unitId,
+      page: page.value,
+    }).filter(([, value]) => value !== '')
   );
 const load = async () => {
   if (busy.value) return;
@@ -119,6 +150,9 @@ const load = async () => {
     );
     if (!scope.live(lease)) return;
     result.value = validate(assertEnvelope(data, lease.context, lease.unit));
+    if (!filters.agent_id && !filters.team_id) {
+      availableGroups.value = data.breakdowns || {};
+    }
   } catch {
     if (scope.live(lease)) {
       result.value = null;
@@ -139,6 +173,8 @@ watch(
   [scope.identity, () => props.unitId],
   () => {
     reset();
+    page.value = 1;
+    availableGroups.value = {};
     Object.assign(filters, {
       from: '',
       to: '',
@@ -147,11 +183,32 @@ watch(
       type: '',
       period_basis: 'cohort',
       record_status: '',
+      agent_id: '',
+      team_id: '',
     });
+    load();
+  },
+  { immediate: true }
+);
+watch(
+  filters,
+  () => {
+    reset();
+    page.value = 1;
   },
   { flush: 'sync' }
 );
-watch(filters, reset, { flush: 'sync' });
+let timer;
+onMounted(() => {
+  timer = window.setInterval(() => {
+    if (result.value && !document.hidden) load();
+  }, 30_000);
+});
+onBeforeUnmount(() => window.clearInterval(timer));
+const goToPage = next => {
+  page.value = next;
+  load();
+};
 const download = async () => {
   if (!result.value || busy.value) return;
   const lease = scope.begin();
@@ -187,6 +244,37 @@ const cards = computed(() => {
   const summary = result.value?.summary;
   const delivery = summary?.delivery?.available ? summary.delivery : null;
   return [
+    {
+      key: 'generated',
+      label: 'Geradas',
+      tone: 'blue',
+      icon: 'i-lucide-file-text',
+      value: number(delivery?.eligible_count),
+    },
+    {
+      key: 'awaiting',
+      label: 'Aguardando resposta',
+      tone: 'iris',
+      icon: 'i-lucide-clock',
+      value: number(delivery?.awaiting_count),
+    },
+    {
+      key: 'failed',
+      label: 'Falhas de envio',
+      tone: 'ruby',
+      icon: 'i-lucide-circle-alert',
+      value: number(delivery?.failed_count),
+    },
+    {
+      key: 'satisfied',
+      label: 'Satisfação (CSAT ≥ 4)',
+      tone: 'teal',
+      icon: 'i-lucide-thumbs-up',
+      value:
+        summary?.satisfaction_percent == null
+          ? '—'
+          : `${number(summary.satisfaction_percent, 1)}%`,
+    },
     {
       key: 'sent',
       tone: 'blue',
@@ -310,6 +398,32 @@ const date = value =>
           :show-refresh="false"
           :general-label="t('JRC_SERVICE_DESK.SATISFACTION.all')"
         />
+        <label
+          v-for="entry in [
+            { field: 'agent_id', key: 'agents', label: 'Atendente' },
+            { field: 'team_id', key: 'teams', label: 'Equipe' },
+          ]"
+          :key="entry.field"
+          class="grid gap-1 text-sm"
+        >
+          {{ entry.label }}
+          <select
+            v-model="filters[entry.field]"
+            :disabled="busy"
+            class="rounded-xl border border-blue-200 bg-n-solid-1 p-2.5"
+          >
+            <option value="">
+              {{ t('JRC_SERVICE_DESK.SATISFACTION.all') }}
+            </option>
+            <option
+              v-for="row in availableGroups[entry.key] || []"
+              :key="row.id"
+              :value="row.id"
+            >
+              {{ row.name || '#' + row.id }}
+            </option>
+          </select>
+        </label>
         <CompanyPicker
           v-if="masterAllowed"
           :model-value="filters.company_id || null"
@@ -385,6 +499,7 @@ const date = value =>
               card.value
             }}</strong
             ><span class="text-xs font-medium">{{
+              card.label ||
               t(`JRC_SERVICE_DESK.SATISFACTION.metrics.${card.key}`)
             }}</span>
           </div>
@@ -545,11 +660,40 @@ const date = value =>
         </p>
       </Panel>
     </div>
+    <div v-if="result?.breakdowns" class="grid gap-3 md:grid-cols-3">
+      <Panel
+        v-for="group in [
+          { key: 'agents', title: 'Por atendente' },
+          { key: 'teams', title: 'Por equipe' },
+          { key: 'units', title: 'Por unidade' },
+        ]"
+        :key="group.key"
+        :title="group.title"
+      >
+        <ul class="m-0 grid list-none gap-2 p-0 text-sm">
+          <li
+            v-for="row in result.breakdowns[group.key]"
+            :key="row.id"
+            class="flex justify-between gap-2 border-b border-n-weak py-2"
+          >
+            <span>{{ row.name || '#' + row.id }}</span>
+            <span>{{ row.responses }} · {{ number(row.csat, 1) }}</span>
+          </li>
+        </ul>
+        <p
+          v-if="!result.breakdowns[group.key]?.length"
+          class="m-0 text-sm text-n-slate-11"
+        >
+          {{ t('JRC_SERVICE_DESK.SATISFACTION.no_data') }}
+        </p>
+      </Panel>
+    </div>
     <Panel
       :title="t('JRC_SERVICE_DESK.SATISFACTION.recent')"
       icon="i-lucide-message-square-text"
     >
       <button
+        v-if="showAdvanced"
         type="button"
         class="mb-3 rounded-xl border border-blue-200 px-3 py-2 text-sm text-n-blue-11"
         @click="emit('responses')"
@@ -622,12 +766,58 @@ const date = value =>
           </tbody>
         </table>
       </div>
+      <div
+        v-if="result && result.meta.total > result.meta.per_page"
+        class="mt-3 flex items-center justify-end gap-3 text-sm"
+      >
+        <button
+          type="button"
+          :disabled="busy || page === 1"
+          class="text-n-blue-11 disabled:opacity-50"
+          @click="goToPage(page - 1)"
+        >
+          {{ t('JRC_SERVICE_DESK.AUTOMATIC_SURVEY.previous') }}
+        </button>
+        <span>{{ page }}</span>
+        <button
+          type="button"
+          :disabled="busy || page * result.meta.per_page >= result.meta.total"
+          class="text-n-blue-11 disabled:opacity-50"
+          @click="goToPage(page + 1)"
+        >
+          {{ t('JRC_SERVICE_DESK.AUTOMATIC_SURVEY.next') }}
+        </button>
+      </div>
       <p
         v-if="!result?.items.length"
         class="py-5 text-center text-sm text-n-slate-11"
       >
         {{ t('JRC_SERVICE_DESK.SATISFACTION.no_data') }}
       </p>
+    </Panel>
+    <Panel
+      v-if="result?.deliveries?.length"
+      :title="t('JRC_SERVICE_DESK.AUTOMATIC_SURVEY.recent_deliveries')"
+      icon="i-lucide-send"
+    >
+      <ul class="m-0 grid list-none gap-2 p-0 text-sm">
+        <li
+          v-for="row in result.deliveries"
+          :key="row.id"
+          class="flex flex-wrap items-center justify-between gap-2 border-b border-n-weak py-2"
+        >
+          <span>{{
+            t('JRC_SERVICE_DESK.AUTOMATIC_SURVEY.delivery_label', {
+              ticket: row.ticket_id,
+              kind: row.kind.toUpperCase(),
+            })
+          }}</span>
+          <time :datetime="row.sent_at || row.created_at">{{
+            date(row.sent_at || row.created_at)
+          }}</time>
+          <span>{{ deliveryStatus[row.status] || 'Aguardando' }}</span>
+        </li>
+      </ul>
     </Panel>
     <ReportDialog
       v-if="selected"

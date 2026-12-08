@@ -33,7 +33,7 @@ class JrcRelationship::SurveyDispatchJob < ApplicationJob
 
   def dispatch(survey)
     return unless dispatchable?(survey)
-    return survey.update!(status: 'expired') if survey.expires_at <= Time.current
+    return survey.update!(status: 'expired') if survey.deadline_passed?
     return if survey.attempts >= survey.rule_snapshot.dig('settings', 'max_attempts').to_i
 
     execution = JrcRelationship::SurveyExecutionContext.new(survey)
@@ -57,7 +57,7 @@ class JrcRelationship::SurveyDispatchJob < ApplicationJob
   end
 
   def dispatch_message(survey, execution)
-    conversation = execution.conversation
+    conversation = execution.conversation(create: survey.automatic_service_desk?)
     return survey.update!(status: 'blocked', failure_code: 'channel_unavailable') unless conversation
 
     survey.update!(attempts: survey.attempts + 1)

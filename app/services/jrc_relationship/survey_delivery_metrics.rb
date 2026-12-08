@@ -27,6 +27,8 @@ class JrcRelationship::SurveyDeliveryMetrics
     total = eligible.count
     answered = eligible.where.not(responded_at: nil).count
     { eligible_count: total, eligible_answered_count: answered,
+      awaiting_count: eligible.where(responded_at: nil, link_revoked_at: nil, status: %w[sent delivered available])
+                             .where('expires_at IS NULL OR expires_at > ?', Time.current).count,
       available_link_count: eligible.where(status: 'available').count, queued_count: eligible.where(status: %w[queued dispatching]).count,
       failed_count: eligible.where(status: %w[failed blocked unknown]).count,
       response_rate: total.positive? ? 100.0 * answered / total : nil,

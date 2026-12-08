@@ -505,6 +505,24 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Preservar a imagem candidata validada
+        if: ${{ !inputs.publish && github.ref_name == 'codex/pesquisas-service-desk-20261208' && inputs.component == 'app' }}
+        run: |
+          image="ghcr.io/$IMAGE:sha-$SOURCE_SHA"
+          test "$(docker image inspect --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}' "$image")" = "$SOURCE_SHA"
+          docker image save "$image" | gzip -1 > "$RUNNER_TEMP/jrc-conversas-candidate.tar.gz"
+          cd "$RUNNER_TEMP"
+          sha256sum jrc-conversas-candidate.tar.gz > jrc-conversas-candidate.tar.gz.sha256
+          printf 'Imagem candidata: `%s`\n' "$image" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ !inputs.publish && github.ref_name == 'codex/pesquisas-service-desk-20261208' && inputs.component == 'app' }}
+        with:
+          name: jrc-conversas-survey-candidate-${{ inputs.source_sha }}
+          path: ${{ runner.temp }}/jrc-conversas-candidate.tar.gz*
+          compression-level: 0
+          if-no-files-found: error
+
       - name: Confirmar main e branch sincronizadas antes de publicar
         if: inputs.publish && (github.ref_name == 'codex/diagnostico-latencia-ramal-20261126' || github.ref_name == 'codex/consolidacao-campanhas-20261127')
         env:

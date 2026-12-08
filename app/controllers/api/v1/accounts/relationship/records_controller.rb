@@ -71,7 +71,7 @@ class Api::V1::Accounts::Relationship::RecordsController < Api::V1::Accounts::Re
 
   def survey_link
     survey = relationship_context.records(JrcRelationship::Survey).find(params[:id])
-    raise ArgumentError, 'Survey expired or already answered' if survey.responded_at || survey.expires_at <= Time.current
+    raise ArgumentError, 'Survey expired or already answered' if survey.closed_for_response?
     raise ArgumentError, 'Survey is not available for response' if survey.source_type && %w[available sent delivered].exclude?(survey.status)
 
     render json: { url: "#{request.base_url}/jrc/relacionamento/pesquisas/#{survey.signed_id(purpose: :relationship_survey)}" }
