@@ -136,7 +136,7 @@ describe('Service Desk automatic surveys', () => {
     await flushPromises();
     expect(mocks.api.report).toHaveBeenCalledWith(
       '1',
-      { unit_id: '10', period_basis: 'cohort', page: 1 },
+      { unit_id: '10', period_basis: 'cohort' },
       expect.any(AbortSignal)
     );
     expect(wrapper.text()).toContain('Aguardando resposta');

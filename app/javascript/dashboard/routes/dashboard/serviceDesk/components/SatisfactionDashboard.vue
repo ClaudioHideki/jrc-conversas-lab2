@@ -133,7 +133,6 @@ const params = () =>
     Object.entries({
       ...filters,
       unit_id: props.unitId,
-      page: page.value,
     }).filter(([, value]) => value !== '')
   );
 const load = async () => {
@@ -145,7 +144,7 @@ const load = async () => {
   try {
     const data = await API.report(
       lease.context.account_id,
-      params(),
+      page.value > 1 ? { ...params(), page: page.value } : params(),
       lease.signal
     );
     if (!scope.live(lease)) return;
