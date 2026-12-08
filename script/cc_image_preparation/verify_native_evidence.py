@@ -132,8 +132,8 @@ def verify_vue(data, name, expected_count=None):
     if expected_count is not None:
         require(count == expected_count, 'Required focused Vue coverage mismatch: ' + name)
     if name == 'call-center-vitest.json':
-        require(len(data['testResults']) == 211, 'Broad Vue file coverage must be retained')
-        require(len({file['name'] for file in data['testResults']}) == 211, 'Broad Vue file identities must be unique')
+        require(len(data['testResults']) == 214, 'Broad Vue file coverage must be retained')
+        require(len({file['name'] for file in data['testResults']}) == 214, 'Broad Vue file identities must be unique')
     return count
 
 

@@ -247,8 +247,16 @@ def validate_completion_gates(text):
 
     timed_fixture = 'spec/services/jrc_contact_center/synthetic_recorded_call_quality_spec.rb'
     quality_counts = expected_literal(workflow_step(text, 'quality_review_preflight'))
-    if quality_counts.get(timed_fixture) != 8 or sum(quality_counts.values()) != 140:
-        raise ValueError('Quality review must retain all 139 examples and add the eighth timed fixture case')
+    native_context = 'spec/requests/api/v1/accounts/jrc_contact_center/recording_native_context_spec.rb'
+    query_spec = 'spec/services/jrc_customers/timeline_query_spec.rb'
+    if (quality_counts.get(timed_fixture) != 8 or quality_counts.get(native_context) != 9 or
+            quality_counts.get(query_spec) != 4 or sum(quality_counts.values()) != 147):
+        raise ValueError('Quality review must retain all140 prior examples plus3 native audit cases and4 query-source cases')
+    for path, count in [(native_context, 9), (query_spec, 4)]:
+        if text.count(f"'{path}': {count}") != 2:
+            raise ValueError('Both quality inventories must preserve all scoped audit/query cases')
+    if f'bundle exec rspec {query_spec} ' not in workflow_step(text, 'quality_review_preflight'):
+        raise ValueError('Native query-source cases must actually run in the preflight')
     if text.count(f"'{timed_fixture}': 8") != 2:
         raise ValueError('Both quality review inventories must require the same eight timed fixture examples')
     require_tokens(text, [

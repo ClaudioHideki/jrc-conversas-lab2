@@ -656,5 +656,21 @@ class CompletionWorkflowTest(unittest.TestCase):
                 validate_completion_gates(changed)
 
 
+    def test_requires_native_audit_and_query_cases_in_both_inventories_and_the_actual_command(self):
+        workflow = self.workflow()
+        for path, count in [('spec/requests/api/v1/accounts/jrc_contact_center/recording_native_context_spec.rb', 9),
+                            ('spec/services/jrc_customers/timeline_query_spec.rb', 4)]:
+            token = f"'{path}': {count}"
+            self.assertEqual(workflow.count(token), 2)
+            for position in (0, 1):
+                offset = workflow.index(token) if position == 0 else workflow.rindex(token)
+                changed = workflow[:offset] + workflow[offset:].replace(token, f"'{path}': {count - 1}", 1)
+                with self.subTest(path=path, position=position), self.assertRaises(ValueError):
+                    validate_completion_gates(changed)
+        command = 'bundle exec rspec spec/services/jrc_customers/timeline_query_spec.rb '
+        with self.assertRaises(ValueError):
+            validate_completion_gates(workflow.replace(command, 'bundle exec rspec '))
+
+
 if __name__ == '__main__':
     unittest.main()

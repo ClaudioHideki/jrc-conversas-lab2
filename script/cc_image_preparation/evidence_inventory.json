@@ -101,7 +101,7 @@
     "mobile-dark"
   ],
   "prepared_expected_quality_counts": {
-    "call-center-quality-review-preflight.json": 140,
+    "call-center-quality-review-preflight.json": 147,
     "call-center-quality-review-concurrency-rspec.json": 5,
     "call-center-recordings-preflight.json": 88,
     "call-center-recording-task-concurrency-rspec.json": 5,

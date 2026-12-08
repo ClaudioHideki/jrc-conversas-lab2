@@ -1,0 +1,152 @@
+{
+  "run_id": 48114467694,
+  "infrastructure_sha": "f74d15d21caf97d064c1945cfaf7a67a7f261938",
+  "product_base": "bccc5c25552ce0bffd5572a682e063320a086198",
+  "patch_sha256": "d833688c569b66f7e32768ea17784b69d67468a156acaf1273232feb77f4ca46",
+  "artifact": {
+    "id": 16196390468,
+    "bytes": 121870913,
+    "sha256": "2df4a383e4a2ae0b55debf7c4b744dd3996fb25edce864b2f3b136d799672180"
+  },
+  "reports": {
+    "tmp/call-center-protocol-overlay.json": "d8ece39f450a14c341a52da773f42b5bd5c6495e231c84bf4193d15cdb081a44",
+    "tmp/call-center-protocol-qa-vitest.json": "1736eac1c420000f2eb2d046435f2beb0302ca369b15f74d4c97ac661b9e76a2",
+    "tmp/call-center-timeline-candidate-rspec.json": "88d9f091dfb9d36ffa8c5d1e85bc9c917e19d1aaeb6832506f1efd59b2db6960",
+    "tmp/call-center-timeline-sql-metrics.json": "542dfc74228854fdc567085a5c84266247852ddbd6e1469e5242c9666eb0bc0c",
+    "home/runner/work/jrc-conversas-lab2/jrc-conversas-lab2/product/.codex/call-center-native-e2e/results.json": "3a6f18dc35118dc382e8bb95beaf519aa72c2b92c52f26f6c3873732a026cf77"
+  },
+  "source_files": [
+    {
+      "path": "app/services/jrc_customers/customer360.rb",
+      "base_sha256": "ab208cc352d14aad030ee9a3b94446758c1899d0641ff99888f05fc03c83cde9",
+      "overlay_sha256": "e6bd0890b7acf7f644b0ea2c484ed4d6fa31d41325f36eaaaa19a6c313d01790"
+    },
+    {
+      "path": "app/services/jrc_relationship/customer_timeline.rb",
+      "base_sha256": "06e87d7bd33048c8e4e502d8d769fec7cbca7e1d3fee12dfab92c51cc77c02af",
+      "overlay_sha256": "c2d5b55af05b2dfb4c21956d68b65634dcfa9d2eba3b4f329e5ea3532ebcfac5"
+    },
+    {
+      "path": "spec/requests/api/v1/accounts/jrc_contact_center/recording_native_context_spec.rb",
+      "base_sha256": "24aee3bfd1fab8856af5f60f2febf2494031d37d5aa81b6b0ef6a259a066b65e",
+      "overlay_sha256": "7104ce05d7a5bd8b44e2aeb830bf6dea49c299b48eb1cffee384350f7987528c"
+    },
+    {
+      "path": "app/services/jrc_customers/audit_timeline.rb",
+      "base_sha256": null,
+      "overlay_sha256": "3f91cdce941b7f1dcaedef6d844479a6a02460ae384978f6b335b56aca181640"
+    },
+    {
+      "path": "app/services/jrc_customers/timeline_query.rb",
+      "base_sha256": null,
+      "overlay_sha256": "49d5daf125026efcfb620ab9ddda987cf92ea92fa07bcba1a060821e94e2ae0b"
+    },
+    {
+      "path": "spec/services/jrc_customers/timeline_query_spec.rb",
+      "base_sha256": null,
+      "overlay_sha256": "b09ef6ab3ce9af0e3025a6bcef6be16e748852e9633bddeb9fbca481138828e8"
+    }
+  ],
+  "screenshots": [
+    {
+      "path": "home/runner/work/jrc-conversas-lab2/jrc-conversas-lab2/product/.codex/call-center-native-e2e/desktop-light-customer-context-native-unified-timeline.png",
+      "sha256": "e0db393e778e0654c34ced2c1d6e35cc5edb0a7d688f55c353fac3a623027f56"
+    },
+    {
+      "path": "home/runner/work/jrc-conversas-lab2/jrc-conversas-lab2/product/.codex/call-center-native-e2e/mobile-dark-customer-context-native-unified-timeline.png",
+      "sha256": "92bd674eefb91ea5670f360bda250911055df296bc55068497ef8165a276b4fa"
+    }
+  ],
+  "tests": {
+    "rails": 36,
+    "vue": 87,
+    "chrome": 28
+  },
+  "audit_sample": {
+    "sql_bytes": 2586940,
+    "postgres_elapsed_ms": 865.963,
+    "statement_timeout_seconds": 14
+  },
+  "native_308_accepted": false,
+  "image_built": false,
+  "external_provider_homologated": false,
+  "scope": "Customer360 / CustomerTimeline audit query only; isolated PostgreSQL/Rails and browser fixtures",
+  "root_cause": "Native authorized relations expanded repeatedly inside audit OR branches, workflow origins and nested JSON result authorization. Context and SnapshotAccess origin scopes were embedded multiple times.",
+  "solution": "One per-timeline SQL definition for each distinct complete authorized ID relation; native Arel MATERIALIZED CTEs reuse those definitions in audit and playbook result checks. Correlated NOT EXISTS keeps exact JSON resource eligibility. No permitted-ID cache.",
+  "privacy_preserved": [
+    "Account and native source predicates",
+    "BUSINESS_UNIT coverage; no GROUP fallback",
+    "Snapshot viewer/access signature/assignment guards",
+    "Private project and private audit metadata boundaries",
+    "Current native Relationship and CRM revocation",
+    "Unknown and malformed playbook JSON guards"
+  ],
+  "unchanged": [
+    "PostgreSQL statement timeout (14 seconds in native fixture)",
+    "Policies/grants/feature flags",
+    "Migrations/schema",
+    "Existing 308 Chrome cases and exact 20-row clear-filter assertion",
+    "Original checkout and sealed 66 files"
+  ],
+  "performance_limit": "Measurement is one PostgreSQL statement under a synthetic native BUSINESS_UNIT fixture, not total API latency or production sizing. SQL remains large; current correction removes repeated authorized source expansion without claiming all timeline statements are smaller.",
+  "targeted_validation": {
+    "native_rails": {
+      "examples": 36,
+      "failures": 0,
+      "pending": 0,
+      "outside_errors": 0
+    },
+    "vue": {
+      "examples": 87,
+      "failures": 0,
+      "pending": 0
+    },
+    "chrome": {
+      "examples": 28,
+      "per_mode": 7,
+      "modes": [
+        "desktop-light",
+        "desktop-dark",
+        "mobile-light",
+        "mobile-dark"
+      ],
+      "failed": 0,
+      "skipped": 0,
+      "flaky": 0,
+      "retries": 0
+    },
+    "screenshots_viewed": 2,
+    "artifact_verified_in_memory": true,
+    "artifact_downloaded_to_C": false
+  },
+  "mandatory_full_ci_inventory": {
+    "quality_preflight": 147,
+    "prior_examples_retained": 140,
+    "new_audit_examples": 3,
+    "new_relation_examples": 4,
+    "broad_vue_files": 214,
+    "chrome": 308
+  },
+  "light_control_checks": {
+    "workflow_tests": 69,
+    "evidence_verifier_tests": 16,
+    "embedded_python_AST": 85,
+    "diff_check": "passed"
+  },
+  "experiments": {
+    "preserved_path": "timeline-audit-experiment-preserved-20261208.patch",
+    "sha256": "bca7bdbc6a57dfe327a0cb3f7d4d08b4c2d880c979d49681ecbbb67f5e22febe",
+    "decision": "Preserve diagnostics and original experiment. Keep scope/JSON authorization intent; replace repeated inline EXISTS relation expansion with shared SQL definitions. Do not reapply the failed patch over the accepted candidate."
+  },
+  "remaining": [
+    "New committed product SHA must pass one complete CI with all308 Chrome scenarios",
+    "Only after full exact-SHA success: protected Linux Docker build and8 full-app UI tests",
+    "No whole Word figure /554 requirements /external vendor homologation promoted by these directed checks"
+  ],
+  "publication_restrictions": [
+    "No main merge",
+    "No GHCR",
+    "No deploy",
+    "No production changes"
+  ]
+}

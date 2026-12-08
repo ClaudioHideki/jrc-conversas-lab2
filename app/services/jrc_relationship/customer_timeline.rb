@@ -1,8 +1,11 @@
 class JrcRelationship::CustomerTimeline
+  attr_reader :query
+
   def initialize(context:, customer:, assignment: nil)
     @context = context
     @customer = customer
     @assignment = assignment
+    @query = JrcCustomers::TimelineQuery.new
   end
 
   def sources
@@ -14,7 +17,7 @@ class JrcRelationship::CustomerTimeline
     return result unless @assignment
 
     result.merge('relationship_handoff' => [handoffs.where.not(decided_at: nil), :decided_at],
-                 'relationship_playbook_execution' => [executions, :created_at])
+                 'relationship_playbook_execution' => [query.apply(executions), :created_at])
   end
 
   def audit_origins
@@ -52,9 +55,9 @@ class JrcRelationship::CustomerTimeline
                                       source_id: @context.records(JrcRelationship::Qbr).where(assignment: @assignment).select(:id)))
     end
     managed_rules = JrcRelationship::SurveyRule.where(account: @context.account)
-      .where("jsonb_exists(settings, 'service_desk_model')").select(:id)
+                                               .where("jsonb_exists(settings, 'service_desk_model')").select(:id)
     visible.where(rule_id: nil).or(visible.where.not(rule_id: managed_rules))
-      .or(visible.where(survey_id: survey_scope.select(:id)))
+           .or(visible.where(survey_id: survey_scope.select(:id)))
   end
 
   def handoffs
@@ -75,22 +78,27 @@ class JrcRelationship::CustomerTimeline
 
   def filter_native_results(rows, results, models)
     models.each do |model|
-      visible = @context.records(model).reselect(model.arel_table[:id]).reorder(nil).to_sql
+      visible = result_origin(@context.records(model), 'resource_id')
       rows = rows.where("NOT EXISTS (SELECT 1 FROM #{results} WHERE result.value ->> 'resource_type' = :resource_type " \
                         "AND NULLIF(result.value ->> 'resource_id', '') IS NOT NULL " \
-                        "AND #{json_id('resource_id')} NOT IN (#{visible}))", resource_type: model.name)
+                        "AND NOT EXISTS (#{visible}))", resource_type: model.name)
     end
     rows
   end
 
   def filter_flow_activity_results(rows, results)
-    flows = JrcRelationship::PlaybookFlow.visible_runs(context: @context, assignment: @assignment).reselect(:id).reorder(nil).to_sql
+    flows = result_origin(JrcRelationship::PlaybookFlow.visible_runs(context: @context, assignment: @assignment), 'resource_id')
     rows = rows.where("NOT EXISTS (SELECT 1 FROM #{results} WHERE result.value ->> 'resource_type' = 'JrcFlowRun' " \
                       "AND NULLIF(result.value ->> 'resource_id', '') IS NOT NULL " \
-                      "AND #{json_id('resource_id')} NOT IN (#{flows}))")
-    activities = @customer.activities.reselect(JrcCrm::Activity.arel_table[:id]).reorder(nil).to_sql
+                      "AND NOT EXISTS (#{flows}))")
+    activities = result_origin(@customer.activities, 'activity_id')
     rows.where("NOT EXISTS (SELECT 1 FROM #{results} WHERE NULLIF(result.value ->> 'activity_id', '') IS NOT NULL " \
-               "AND #{json_id('activity_id')} NOT IN (#{activities}))")
+               "AND NOT EXISTS (#{activities}))")
+  end
+
+  def result_origin(scope, key)
+    ids = query.ids(scope)
+    ids.where(ids.projections.first.eq(Arel.sql(json_id(key)))).to_sql
   end
 
   def json_id(key)

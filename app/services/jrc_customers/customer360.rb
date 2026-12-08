@@ -121,12 +121,6 @@ class JrcCustomers::Customer360
     sources.merge(@relationship_timeline.sources)
   end
 
-  def relationship_audit_origins(context)
-    origins = { 'JrcRelationship::Assignment' => context.assignments, 'JrcCrm::Activity' => activities }
-    origins.merge!(@relationship_timeline.audit_origins) if @relationship_timeline
-    origins
-  end
-
   def initialize_operations(contact_ids)
     ticket_scope = @visibility.tickets
     @tickets = if @contact
@@ -170,24 +164,8 @@ class JrcCustomers::Customer360
   end
 
   def initialize_audits
-    scope = JrcCrm::AuditEvent.where(account_id: @account.id)
-    @audits = scope.where(resource_type: 'Contact', resource_id: contacts.select(:id))
-    @audits = @audits.or(scope.where(resource_type: 'Company', resource_id: @company.id)) if @company
-    if @relationship_assignment
-      relationship_audits = scope.where(event_type: 'relationship_updated').where("metadata ->> 'assignment_id' = ?", @relationship_assignment.id.to_s)
-      ctx = JrcRelationship::Context.new(@account_user)
-      # Apply the same current source grants to timeline origins and list counts.
-      origins = relationship_audit_origins(ctx)
-      JrcRelationship::Workflow::MODELS.each_value { |model| origins[model.name] = ctx.records(model) }
-      snapshots = JrcRelationship::HealthSnapshot.where(account_id: @account.id, viewer_id: @user.id,
-        assignment_id: @relationship_assignment.id, access_signature: ctx.access_signature)
-      origins['JrcRelationship::HealthSnapshot'] = JrcRelationship::SnapshotAccess.scope(ctx, snapshots)
-      origins.each do |type, records|
-        @audits = @audits.or(relationship_audits.where(resource_type: type, resource_id: records.select(:id)))
-      end
-    end
-    { deals => ['JrcCrm::Deal', 'Deal'], leads => ['JrcCrm::Lead', 'Lead'], proposals => ['JrcCrm::Proposal', 'Proposal'], contracts => ['JrcCrm::Contract'], orders => ['JrcCrm::SalesOrder'] }.each do |records, types|
-      @audits = @audits.or(scope.where(resource_type: types, resource_id: records.select(:id)))
-    end
+    @audits = JrcCustomers::AuditTimeline.new(customer: self, context: { account: @account, user: @user, account_user: @account_user },
+                                              company: @company, assignment: @relationship_assignment,
+                                              relationship_timeline: @relationship_timeline).call
   end
 end

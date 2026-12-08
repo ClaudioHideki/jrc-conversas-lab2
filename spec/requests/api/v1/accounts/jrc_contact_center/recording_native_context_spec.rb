@@ -70,4 +70,71 @@ RSpec.describe 'Native authorized call context reused by recordings', :pabx do
     expect(response).to have_http_status(:unauthorized)
     expect(response.body).not_to include(contact.name, record.external_unique_id)
   end
+
+  context 'with native CRM and Relationship history under a business-unit grant' do
+    let(:assignment) do
+      JrcRelationship::Assignment.create!(account: account, company: company, owner: actor, business_unit: business, status: 'active')
+    end
+
+    before do
+      account.enable_features!('jrc_crm', 'jrc_relationship')
+      role.update!(permissions: directory_rights + %w[jrc_crm jrc_relationship_view jrc_relationship_manage])
+      member.update!(crm_enabled: true)
+    end
+
+    it 'reads authorized audit origins within the unchanged native statement timeout without exporting private metadata' do
+      direct = JrcCustomers::Audit.record!(account: account, actor: actor, resource: contact, event_type: 'customer_contact_updated')
+      related = JrcCustomers::Audit.record!(account: account, actor: actor, resource: assignment, event_type: 'relationship_updated',
+                                            metadata: { assignment_id: assignment.id.to_s, private_snapshot: 'PRIVATE_TIMELINE_CANARY' })
+      timeout = ApplicationRecord.connection.select_value('SHOW statement_timeout')
+
+      get "/api/v1/accounts/#{account.id}/customers/contacts/#{contact.id}/timeline", headers: headers, as: :json
+
+      expect(response).to have_http_status(:ok)
+      audits = response.parsed_body.fetch('payload').select { |row| row.fetch('source') == 'audit' }
+      expect(audits.pluck('id')).to include(direct.id, related.id)
+      expect(response.body).not_to include('PRIVATE_TIMELINE_CANARY', 'private_snapshot')
+      expect(ApplicationRecord.connection.select_value('SHOW statement_timeout')).to eq(timeout)
+      expect(account.jrc_crm_user_business_units.where(user: actor).pluck(:scope)).to eq(['BUSINESS_UNIT'])
+    end
+
+    it 'withdraws Relationship audit origins after current rights are removed while retaining native contact history' do
+      direct = JrcCustomers::Audit.record!(account: account, actor: actor, resource: contact, event_type: 'customer_contact_updated')
+      related = JrcCustomers::Audit.record!(account: account, actor: actor, resource: assignment, event_type: 'relationship_updated',
+                                            metadata: { assignment_id: assignment.id.to_s })
+      role.update!(permissions: role.permissions - %w[jrc_relationship_view jrc_relationship_manage])
+
+      get "/api/v1/accounts/#{account.id}/customers/contacts/#{contact.id}/timeline", headers: headers, as: :json
+
+      expect(response).to have_http_status(:ok)
+      audits = response.parsed_body.fetch('payload').select { |row| row.fetch('source') == 'audit' }
+      expect(audits.pluck('id')).to include(direct.id)
+      expect(audits.pluck('id')).not_to include(related.id)
+      expect(role.reload.permissions).not_to include('jrc_relationship_view', 'jrc_relationship_manage')
+    end
+
+    it 'keeps company playbook history out of a contact and withdraws it after current CRM access is revoked' do
+      book = JrcRelationship::Playbook.create!(account: account, name: 'SYNTHETIC unit history', trigger_kind: 'health', active: true,
+                                               steps: [{ 'kind' => 'activity', 'title' => 'SYNTHETIC follow-up', 'after_days' => 1,
+                                                         'step_key' => 'follow-up' }])
+      JrcRelationship::Playbooks.new(JrcRelationship::Context.new(member)).run!(assignment, 'health', playbook_id: book.id)
+
+      get "/api/v1/accounts/#{account.id}/customers/contacts/#{contact.id}/timeline", headers: headers, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body.fetch('payload').pluck('source')).not_to include('relationship_playbook_execution')
+      company_timeline = "/api/v1/accounts/#{account.id}/customers/companies/#{company.id}/timeline"
+
+      get company_timeline, headers: headers, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body.fetch('payload').pluck('source')).to include('relationship_playbook_execution')
+      account.disable_features!('jrc_crm')
+
+      get company_timeline, headers: headers, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body.fetch('payload').pluck('source')).not_to include('relationship_playbook_execution')
+    end
+  end
 end
