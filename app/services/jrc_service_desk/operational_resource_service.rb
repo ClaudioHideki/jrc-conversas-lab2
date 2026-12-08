@@ -93,7 +93,11 @@ class JrcServiceDesk::OperationalResourceService < JrcServiceDesk::BaseService
   end
 
   def assign_attributes(row, unit, values)
-    row.assign_attributes(values.except('owner_account_user_id', 'company_id', 'approval_id', 'ticket_ids'))
+    attributes = values.except('owner_account_user_id', 'company_id', 'approval_id', 'ticket_ids')
+    if row.persisted? && row.resource_kind == 'asset' && attributes.key?('details')
+      attributes['details'] = row.details.slice(*JrcServiceDesk::OperationalResourceInput::INVENTORY_DETAILS).merge(attributes['details'])
+    end
+    row.assign_attributes(attributes)
     row.owner_membership = assignee(values['owner_account_user_id'], unit) if values.key?('owner_account_user_id')
     row.company = company(values['company_id']) if values.key?('company_id')
     row.approval = approval(values['approval_id'], unit) if values.key?('approval_id')

@@ -47,6 +47,30 @@ const formOpen = ref(false);
 const busy = ref(false);
 const feedback = ref('');
 const selectedAsset = ref(null);
+const assetSections = [
+  {
+    title: 'identification',
+    fields: [
+      'asset_type',
+      'asset_tag',
+      'serial',
+      'manufacturer',
+      'model',
+      'location',
+    ],
+  },
+  {
+    title: 'technical',
+    fields: ['operating_system', 'hostname', 'ip_address', 'mac_address'],
+  },
+  { title: 'purchase', fields: ['purchase_date', 'warranty_until'] },
+];
+const assetFields = assetSections.flatMap(section => section.fields);
+const assetTableFields = ['asset_tag', 'serial', 'manufacturer', 'location'];
+const changeFields = ['change_type', 'risk', 'rollback_plan', 'resolution'];
+const assetDates = ['purchase_date', 'warranty_until'];
+const inventoryFields = details =>
+  Object.fromEntries(assetFields.map(field => [field, details?.[field] ?? '']));
 const fields = reactive({
   name: '',
   code: '',
@@ -59,10 +83,8 @@ const fields = reactive({
   planned_start_at: '',
   planned_end_at: '',
   ticket_ids: '',
-  serial: '',
-  manufacturer: '',
+  inventory: inventoryFields(),
   change_type: '',
-  location: '',
   risk: '',
   rollback_plan: '',
   resolution: '',
@@ -158,10 +180,8 @@ const begin = row => {
     planned_start_at: localDateTime(row?.planned_start_at),
     planned_end_at: localDateTime(row?.planned_end_at),
     ticket_ids: row?.ticket_ids.join(', ') || '',
-    serial: row?.details.serial || '',
-    manufacturer: row?.details.manufacturer || '',
+    inventory: inventoryFields(row?.details),
     change_type: row?.details.change_type || '',
-    location: row?.details.location || '',
     risk: row?.details.risk || '',
     rollback_plan: row?.details.rollback_plan || '',
     resolution: row?.details.resolution || '',
@@ -191,11 +211,7 @@ const save = async () => {
         .filter(Boolean),
       details:
         props.kind === 'asset'
-          ? {
-              serial: fields.serial,
-              manufacturer: fields.manufacturer,
-              location: fields.location,
-            }
+          ? { ...fields.inventory }
           : {
               change_type: fields.change_type,
               risk: fields.risk,
@@ -554,13 +570,9 @@ defineExpose({ canExport, exportCsv });
               class="block w-full rounded-lg border border-n-weak bg-n-solid-1 p-2"
           /></label>
           <label
-            v-for="field in [
-              'change_type',
-              'risk',
-              'rollback_plan',
-              'resolution',
-            ]"
+            v-for="field in changeFields"
             :key="field"
+            class="grid gap-1 text-sm"
             >{{ t(`JRC_SERVICE_DESK.R3.details.${field}`)
             }}<textarea
               v-model="fields[field]"
@@ -569,18 +581,26 @@ defineExpose({ canExport, exportCsv });
             />
           </label>
         </template>
-        <template v-else>
+        <fieldset
+          v-for="group in kind === 'asset' ? assetSections : []"
+          :key="group.title"
+          class="grid gap-3 rounded-lg border border-n-weak p-4 sm:grid-cols-2 md:col-span-2 xl:grid-cols-3"
+        >
+          <legend class="px-1 text-sm font-semibold">
+            {{ t(`JRC_SERVICE_DESK.R3.inventory.${group.title}`) }}
+          </legend>
           <label
-            v-for="field in ['serial', 'manufacturer', 'location']"
+            v-for="field in group.fields"
             :key="field"
             class="grid gap-1 text-sm"
             >{{ t(`JRC_SERVICE_DESK.R3.details.${field}`)
             }}<input
-              v-model="fields[field]"
-              maxlength="4000"
+              v-model="fields.inventory[field]"
+              :type="assetDates.includes(field) ? 'date' : 'text'"
+              :maxlength="assetDates.includes(field) ? undefined : 4000"
               class="block w-full rounded-lg border border-n-weak bg-n-solid-1 p-2"
           /></label>
-        </template>
+        </fieldset>
         <div class="flex gap-2">
           <Button
             type="submit"
@@ -608,9 +628,7 @@ defineExpose({ canExport, exportCsv });
                 v-for="field in [
                   'title',
                   'code',
-                  'serial',
-                  'manufacturer',
-                  'location',
+                  ...assetTableFields,
                   'status',
                   'priority',
                   'actions',
@@ -649,7 +667,7 @@ defineExpose({ canExport, exportCsv });
                 >
               </td>
               <td
-                v-for="field in ['serial', 'manufacturer', 'location']"
+                v-for="field in assetTableFields"
                 :key="field"
                 class="px-4 py-4"
               >
@@ -751,26 +769,17 @@ defineExpose({ canExport, exportCsv });
             <dd>{{ row.planned_end_at }}</dd>
           </div>
           <div
-            v-for="(value, key) in Object.fromEntries(
-              Object.entries(row.details || {}).filter(([key]) =>
-                [
-                  'serial',
-                  'manufacturer',
-                  'location',
-                  'change_type',
-                  'risk',
-                  'rollback_plan',
-                  'resolution',
-                ].includes(key)
-              )
-            )"
+            v-for="key in (kind === 'asset'
+              ? assetFields
+              : changeFields
+            ).filter(field => row.details[field])"
             :key="key"
           >
             <dt class="text-xs text-n-slate-11">
               {{ t(`JRC_SERVICE_DESK.R3.details.${key}`) }}
             </dt>
             <dd class="whitespace-pre-wrap break-words">
-              {{ value || t('JRC_SERVICE_DESK.COMMON.no_value') }}
+              {{ row.details[key] }}
             </dd>
           </div>
         </dl>

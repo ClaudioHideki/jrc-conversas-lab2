@@ -12,7 +12,8 @@ RSpec.describe 'Asset inventory summaries and CSV export', type: :request do
       unit_id: sd_unit.id,
       attributes: {
         resource_kind: 'asset', priority: 'normal', name: '=Synthetic monitor', code: 'TEST-MONITOR',
-        details: { serial: 'SERIAL-EXACT-19', manufacturer: 'Synthetic', location: 'Matriz' }
+        details: { serial: 'SERIAL-EXACT-19', manufacturer: 'Synthetic', location: 'Matriz',
+                   asset_tag: 'PAT-0019', model: 'Synthetic monitor X' }
       },
       idempotency_key: 'asset-export-fixture'
     )
@@ -24,6 +25,8 @@ RSpec.describe 'Asset inventory summaries and CSV export', type: :request do
     get path, params: { unit_id: sd_unit.id, resource_kind: 'asset', query: 'SERIAL-EXACT-19' }, headers: headers
     expect(response).to have_http_status(:ok)
     expect(response.parsed_body['summary']).to eq('total' => 1, 'by_state' => { 'active' => 1 })
+    expect(response.parsed_body['items'].pluck('id')).to eq([asset.id.to_s])
+    get path, params: { unit_id: sd_unit.id, resource_kind: 'asset', query: 'PAT-0019' }, headers: headers
     expect(response.parsed_body['items'].pluck('id')).to eq([asset.id.to_s])
     get path, params: { unit_id: sd_unit.id, resource_kind: 'asset', query: 'missing-serial' }, headers: headers
     expect(response.parsed_body['summary']).to eq('total' => 0, 'by_state' => {})
@@ -37,6 +40,9 @@ RSpec.describe 'Asset inventory summaries and CSV export', type: :request do
     expect(response).to have_http_status(:ok), response.body
     expect(response.media_type).to eq('text/csv')
     expect(response.body).to include("'=Synthetic monitor", 'SERIAL-EXACT-19')
+    row = CSV.parse(response.body.delete_prefix("\uFEFF"), headers: true).first
+    expect(row['asset_tag']).to eq('PAT-0019')
+    expect(row['model']).to eq('Synthetic monitor X')
     expect(response.headers['Cache-Control']).to include('no-store')
   end
 

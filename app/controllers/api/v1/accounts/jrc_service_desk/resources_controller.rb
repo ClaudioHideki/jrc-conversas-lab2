@@ -20,10 +20,12 @@ class Api::V1::Accounts::JrcServiceDesk::ResourcesController < Api::V1::Accounts
     raise ArgumentError, 'Export is limited to 10000 resources; narrow the filters' if rows.count > 10_000
 
     unit = policy_scope(::JrcServiceDesk::Unit).find(::JrcServiceDesk::Input.id(values.fetch('unit_id')))
+    inventory = values['resource_kind'] == 'asset' ? ::JrcServiceDesk::OperationalResourceInput::INVENTORY_DETAILS : []
     data = rows.order(:id).map do |row|
-      [row.id, row.name, row.code, row.details['serial'], row.details['manufacturer'], row.details['location'], row.state, row.priority]
+      [row.id, row.name, row.code, row.details['serial'], row.details['manufacturer'], row.details['location'], row.state, row.priority,
+       *row.details.values_at(*inventory)]
     end
-    content = ::JrcServiceDesk::OperationalCsv.generate(%w[id name code serial manufacturer location state priority], data)
+    content = ::JrcServiceDesk::OperationalCsv.generate(%w[id name code serial manufacturer location state priority] + inventory, data)
     metadata = { namespace: 'jrc_sd_resource_export_v1', account_id: Current.account.id, unit_id: unit.id,
                  account_user_id: context.account_user.id, filters: values, count: data.size,
                  sha256: Digest::SHA256.hexdigest(content) }
@@ -108,8 +110,11 @@ class Api::V1::Accounts::JrcServiceDesk::ResourcesController < Api::V1::Accounts
     raise ArgumentError unless query.is_a?(String) && query.size <= 200
 
     term = "%#{ActiveRecord::Base.sanitize_sql_like(query)}%"
-    rows.where("name ILIKE ? OR code ILIKE ? OR details->>'serial' ILIKE ? OR details->>'manufacturer' ILIKE ? OR details->>'location' ILIKE ?",
-               term, term, term, term, term)
+    rows.where(
+      "name ILIKE :term OR code ILIKE :term OR details->>'serial' ILIKE :term OR details->>'manufacturer' ILIKE :term OR " \
+      "details->>'location' ILIKE :term OR details->>'asset_tag' ILIKE :term OR details->>'model' ILIKE :term OR details->>'hostname' ILIKE :term",
+      term: term
+    )
   end
 
   def command

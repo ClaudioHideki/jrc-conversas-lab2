@@ -394,6 +394,23 @@
       "target": "Regra de destino publicada"
     },
     "workspace": {
+      "ownRequestsHelp": "Track the requests you have submitted.",
+      "newRequestAction": "New request",
+      "requestHelp": "Choose the request type and the record that needs approval.",
+      "requestType": "Request type",
+      "sendRequest": "Send for approval",
+      "newRule": "New rule",
+      "rulesTitle": "Approval rules",
+      "rulesHelp": "Define when approval is required and who can approve.",
+      "rule": "Rule",
+      "editRule": "Edit",
+      "application": "Application",
+      "approvers": "Approvers",
+      "approverCriteria": "{count} criterion | {count} criteria",
+      "unassignedApprovers": "To be defined",
+      "origin": "Source",
+      "noOwnRequests": "You haven't submitted any requests yet",
+      "viewRules": "View approval rules",
       "subtitle": "Review requests, inspect their origin and decide within your authority.",
       "configure": "Configure approvals",
       "indicators": "Approval indicators",
@@ -405,10 +422,10 @@
         "due_today": "Due today"
       },
       "tabs": {
-        "pending": "Pending approvals",
+        "pending": "Pending",
         "requested": "My requests",
         "history": "History",
-        "policies": "Approval rules",
+        "policies": "Rules",
         "delegations": "Delegations"
       },
       "queue": "Approval inbox",

@@ -129,13 +129,14 @@ describe('Service Desk presentation preserves operational authority', () => {
     expect(mocks.apply).not.toHaveBeenCalled();
   });
 
-  it('displays measured SLA values without deriving invented success percentages', () => {
+  it('displays measured SLA averages in minutes while keeping the original counts', () => {
     const sla = {
       observed_cycles: 8,
       running_breached: 2,
       completed_met: 3,
       completed_breached: 1,
       first_response_average_seconds: null,
+      attendance_average_seconds: 300,
       resolution_average_seconds: 100.25,
     };
     const wrapper = mount(SupervisorPanel, {
@@ -148,7 +149,13 @@ describe('Service Desk presentation preserves operational authority', () => {
       .findAllComponents(MetricRing);
     expect(bars.map(bar => bar.props('value'))).toEqual([2, 3, 1]);
     expect(bars.every(bar => bar.props('maximum') === 8)).toBe(true);
-    expect(wrapper.text()).toContain('100.25');
+    const [firstResponse, attendance, resolution] = wrapper
+      .findAll('dl dd')
+      .slice(-3);
+    expect(firstResponse.text()).toBe('—');
+    expect(attendance.text()).toBe('5');
+    expect(resolution.text()).toBe('1,67');
+    expect(wrapper.text()).toContain('minutos úteis');
     expect(wrapper.text()).toContain('—');
     expect(wrapper.text()).not.toContain('%');
   });

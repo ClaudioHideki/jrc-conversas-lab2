@@ -1,6 +1,8 @@
 <!-- jrc-operational-init:v1 -->
 # Backlog operacional — JRC Conversas LAB2 — Grupo JRC
 
+- [x] **Ativos, SLA e Aprovações, 08/12/2026.** Cadastro com patrimônio, série, identificação técnica, aquisição e garantia. Médias de SLA observado em minutos na tela e no CSV específico. A proposta usa os controles nativos de produto, preço e desconto. A Central reúne solicitações e regras em tabelas, com a mesma operação de solicitação em diálogo. [Escopo e compatibilidade](docs/adr/0016-cadastro-ativos-sla-aprovacoes.md).
+
 - [x] Confirmar e revogar destinatários do Service Desk no escopo do chamado e da caixa. [Procedimento operacional](docs/jrc_consolidation/service-desk-reply-identity-runbook.md).
 
 - [x] **Abas do chamado, 07/12/2026.** Atendimento abre com descrição, interações autorizadas e solução registrada. Conversas mantém o envio existente com uma apresentação mais compacta. Detalhes reúne os campos e as ações de edição em seções verticais.

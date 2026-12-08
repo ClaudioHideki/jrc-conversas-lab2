@@ -5,14 +5,24 @@ import { useI18n } from 'vue-i18n';
 import Panel from './ServiceDeskPanel.vue';
 import MetricRing from './MetricRing.vue';
 import { tones, metricTones } from '../helpers/visualTheme';
+import { observedSlaAverages, secondsToMinutes } from '../helpers/observedSla';
 const props = defineProps({
   data: { type: Object, default: null },
   compact: { type: Boolean, default: false },
 });
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const labels = computed(() => v2Labels(t));
+const numberFormat = computed(
+  () => new Intl.NumberFormat(locale.value.replaceAll('_', '-'))
+);
 const capacitySeparator = '/';
 const maximum = rows => Math.max(1, ...rows.map(row => row.count));
+const metricValue = (key, value) => {
+  if (value === null) return t('JRC_SERVICE_DESK.COMMON.no_value');
+  if (observedSlaAverages.includes(key))
+    return numberFormat.value.format(secondsToMinutes(value));
+  return Number(value.toFixed(2));
+};
 </script>
 
 <template>
@@ -69,11 +79,7 @@ const maximum = rows => Math.max(1, ...rows.map(row => row.count));
           >
             <dt class="text-xs font-medium">{{ labels.supervisor[key] }}</dt>
             <dd class="mt-2 text-xl font-bold tabular-nums">
-              {{
-                value === null
-                  ? t('JRC_SERVICE_DESK.COMMON.no_value')
-                  : Number(value.toFixed(2))
-              }}
+              {{ metricValue(key, value) }}
             </dd>
           </div>
         </dl>

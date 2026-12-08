@@ -7,6 +7,8 @@ Não marcar uma proposta como aceita sem a decisão correspondente. Preserve os 
 
 ## Decisões deste bootstrap
 
+- [0016-cadastro-ativos-sla-aprovacoes](0016-cadastro-ativos-sla-aprovacoes.md) — campos de inventário, unidade de apresentação do SLA e telas de aprovação.
+
 - [0015-identidade-destinatario-service-desk](0015-identidade-destinatario-service-desk.md) — confirmação de destinatário e revalidação da rota de resposta.
 
 - [0013-indicadores-e-exportacoes-gerenciais-service-desk](0013-indicadores-e-exportacoes-gerenciais-service-desk.md): agregações, cobertura de SLA e arquivos gerenciais autorizados.

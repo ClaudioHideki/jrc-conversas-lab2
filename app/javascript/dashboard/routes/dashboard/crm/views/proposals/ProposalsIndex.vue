@@ -28,7 +28,6 @@ import CrmPageHeader from '../../components/shared/CrmPageHeader.vue';
 import CrmStatCard from '../../components/shared/CrmStatCard.vue';
 import ProposalRecipientDelivery from './ProposalRecipientDelivery.vue';
 import ProposalFlowTabs from './ProposalFlowTabs.vue';
-import CommercialGratuityFields from './CommercialGratuityFields.vue';
 import { formatCrmDate } from '../../utils/dateTime';
 import { crmControlClasses } from '../../crmControlClasses';
 import { moneyCents, centsInput } from '../../utils/moneyCents';
@@ -174,7 +173,6 @@ const itemForm = reactive({
   quantity: 1,
   unit_price: '',
   discount: '',
-  commercial_gratuity: {},
 });
 const hasPendingItem = computed(() => Boolean(itemForm.product_id));
 const canCreateProposal = computed(() =>
@@ -269,7 +267,6 @@ const creationDraft = useFormDraft(
         quantity: 1,
         unit_price: '',
         discount: '',
-        commercial_gratuity: {},
       });
     },
   }
@@ -443,7 +440,6 @@ function resetEditing() {
     quantity: 1,
     unit_price: '',
     discount: '',
-    commercial_gratuity: {},
   });
   savedForm.value = '';
   proposalDiscount.value = '';
@@ -756,7 +752,6 @@ const addCreationItem = () => {
     quantity: 1,
     unit_price: '',
     discount: '',
-    commercial_gratuity: {},
   });
 };
 const deleteProposal = async proposal => {
@@ -897,14 +892,12 @@ const addItem = async () => {
         product_id: itemForm.product_id,
         quantity: Number(itemForm.quantity || 1),
         unit_price_cents: centsFromInput(itemForm.unit_price),
-        commercial_gratuity: itemForm.commercial_gratuity,
       },
     });
     if (!(await applyProposalResponse(data, true, context))) return;
     itemForm.product_id = '';
     itemForm.quantity = 1;
     itemForm.unit_price = '';
-    itemForm.commercial_gratuity = {};
   } catch (requestError) {
     if (!currentContext(context)) return;
     useAlert(
@@ -3039,11 +3032,6 @@ onBeforeUnmount(() => {
               >
                 + Adicionar
               </button>
-              <CommercialGratuityFields
-                v-model="itemForm.commercial_gratuity"
-                class="md:col-span-4"
-                :disabled="itemSaving"
-              />
             </form>
 
             <div class="mt-4 overflow-auto rounded-xl border border-n-weak">
@@ -3074,23 +3062,6 @@ onBeforeUnmount(() => {
                       <p class="font-medium text-n-slate-12">
                         {{ item.name_snapshot }}
                       </p>
-                      <form
-                        v-if="!selectedProposal.locked"
-                        class="mt-3 space-y-2"
-                        @submit.prevent="updateItem(item)"
-                      >
-                        <CommercialGratuityFields
-                          v-model="item.commercial_gratuity"
-                          :disabled="itemSaving"
-                        />
-                        <button
-                          type="submit"
-                          :disabled="itemSaving"
-                          class="rounded-lg border border-n-weak px-3 py-2 text-sm"
-                        >
-                          {{ t('CRM.GRATUITY.SAVE') }}
-                        </button>
-                      </form>
                       <p
                         v-if="item.product?.sku"
                         class="text-xs text-n-slate-10"

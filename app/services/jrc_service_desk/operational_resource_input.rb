@@ -3,7 +3,8 @@
 class JrcServiceDesk::OperationalResourceInput
   FIELDS = %w[name code resource_kind description state priority owner_account_user_id company_id approval_id
               planned_start_at planned_end_at details ticket_ids].freeze
-  DETAILS = %w[serial manufacturer location change_type risk rollback_plan resolution].freeze
+  INVENTORY_DETAILS = %w[asset_tag asset_type model operating_system hostname ip_address mac_address purchase_date warranty_until].freeze
+  DETAILS = %w[serial manufacturer location change_type risk rollback_plan resolution].concat(INVENTORY_DETAILS).freeze
   TEXT_LIMITS = { 'name' => 255, 'code' => 80, 'description' => 20_000 }.freeze
 
   def self.call(value, creating:)
@@ -35,6 +36,11 @@ class JrcServiceDesk::OperationalResourceInput
     details = JrcServiceDesk::Input.attributes(data['details'], DETAILS)
     raise ArgumentError, 'Invalid operational details' unless details.values.all? { |item| item.nil? || (item.is_a?(String) && item.size <= 4000) }
 
+    details.slice('purchase_date', 'warranty_until').each_value do |value|
+      next if value.blank?
+
+      raise ArgumentError, 'Invalid inventory date' unless value.match?(/\A\d{4}-\d{2}-\d{2}\z/) && Date.iso8601(value).year.positive?
+    end
     data['details'] = details
   end
   private_class_method :validate_text!, :validate_details!, :parse_dates!

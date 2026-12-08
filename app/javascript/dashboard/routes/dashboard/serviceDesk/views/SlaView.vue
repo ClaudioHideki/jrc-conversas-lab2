@@ -12,6 +12,7 @@ import { metricQuery } from '../helpers/screenExperience';
 import { serviceDeskRouteName } from '../routeDefinitions';
 import { useSupervisionReport } from '../composables/useSupervisionReport.js';
 import { routeQuery } from '../helpers/query';
+import { observedSlaAverages, secondsToMinutes } from '../helpers/observedSla';
 const { t } = useI18n();
 const route = useRoute();
 const router = useRouter();
@@ -25,17 +26,23 @@ const { result, status, load } = useSupervisionReport(
 const slaData = computed(() => result.value?.supervision || null);
 const canExport = computed(() => status.value === 'ready');
 const exportCsv = () => {
-  if (canExport.value)
-    downloadCsv(
+  if (!canExport.value) return;
+
+  const rows = metricRows(slaData.value).map(([key, value]) =>
+    observedSlaAverages.some(field => key === `sla.${field}`)
+      ? [key.replace(/_seconds$/, '_minutes'), secondsToMinutes(value)]
+      : [key, value]
+  );
+  downloadCsv(
+    [
       [
-        [
-          t('JRC_SERVICE_DESK.REPORT_EXPERIENCE.field'),
-          t('JRC_SERVICE_DESK.REPORT_EXPERIENCE.value'),
-        ],
-        ...metricRows(slaData.value),
+        t('JRC_SERVICE_DESK.REPORT_EXPERIENCE.field'),
+        t('JRC_SERVICE_DESK.REPORT_EXPERIENCE.value'),
       ],
-      'sla-indicadores.csv'
-    );
+      ...rows,
+    ],
+    'sla-indicadores.csv'
+  );
 };
 defineExpose({ canExport, exportCsv });
 </script>

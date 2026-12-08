@@ -13,7 +13,6 @@ import SimulatorView from './SimulatorView.vue';
 import DelegationView from './DelegationView.vue';
 import OwnDelegationView from './OwnDelegationView.vue';
 import ResourcePicker from './ResourcePicker.vue';
-import Icon from 'next/icon/Icon.vue';
 import ApprovalInbox from './ApprovalInbox.vue';
 import ApprovalSummary from './ApprovalSummary.vue';
 import ApprovalStatus from './ApprovalStatus.vue';
@@ -28,7 +27,7 @@ import {
 } from './model';
 const route = useRoute();
 const router = useRouter();
-const { t } = useI18n();
+const { t, te } = useI18n();
 const store = useStore();
 const accessIdentity = computed(() =>
   JSON.stringify([route.params.accountId, authorityScope(store.getters)])
@@ -63,6 +62,8 @@ const simulation = ref(null);
 const notice = ref('');
 const configurationDialog = ref(null);
 const policyDialog = ref(null);
+const requestDialog = ref(null);
+const requestError = ref('');
 const configurationView = ref('menu');
 const configure = () => {
   configurationView.value = 'menu';
@@ -87,6 +88,43 @@ const inbox = computed(() => {
 const summary = ref(null);
 const requestKey = ref('');
 const resourceId = ref('');
+const requestTypes = [
+  'crm.deal_price',
+  'crm.proposal_send',
+  'crm.proposal_convert',
+  'crm.order_price',
+  'backoffice.release',
+  'contracts.company_signature',
+];
+const modules = [
+  'crm',
+  'contracts',
+  'backoffice',
+  'relationship',
+  'service_desk',
+];
+const moduleLabel = key => {
+  const label = `JRC_APPROVALS.workspace.modules.${key}`;
+  return te(label) ? t(label) : key;
+};
+const eventLabel = key => {
+  const label = `JRC_APPROVALS.catalogEvents.${key.replace('.', '_')}`;
+  return te(label) ? t(label) : key;
+};
+const policyCriteria = row => {
+  const definition = row.enabled
+    ? row.published_definition
+    : row.draft_definition;
+  return (definition?.steps ?? []).reduce(
+    (count, step) => count + (step.assignees?.length ?? 0),
+    0
+  );
+};
+const resetRequest = () => {
+  requestKey.value = '';
+  resourceId.value = '';
+  requestError.value = '';
+};
 const filters = ref({
   q: '',
   order: 'recent',
@@ -165,32 +203,27 @@ const workspaceTabs = computed(() =>
       key: 'pending',
       target: 'inbox',
       box: can('decide') ? 'assigned' : 'pending_scope',
-      icon: 'i-lucide-inbox',
       show: ['request_create', 'decide', 'view_audit'].some(can),
     },
     {
       key: 'requested',
       target: 'inbox',
       box: 'requested',
-      icon: 'i-lucide-send',
       show: ['request_create', 'decide', 'view_audit'].some(can),
     },
     {
       key: 'history',
       target: 'history',
-      icon: 'i-lucide-history',
       show: can('view_audit'),
     },
     {
       key: 'policies',
       target: 'policies',
-      icon: 'i-lucide-list-checks',
       show: can('policy_manage'),
     },
     {
       key: 'delegations',
       target: 'own-delegations',
-      icon: 'i-lucide-users',
       show: can('delegate') || can('decide') || can('policy_manage'),
     },
   ].filter(tab => tab.show)
@@ -310,25 +343,28 @@ const load = async () => {
     if (result) catalogs.value = result.data;
   }
 };
-const applyInboxFilters = async () => {
-  const query = { box: inbox.value, page: 1 };
+const applyFilters = async () => {
+  const query = {
+    ...(screen.value === 'inbox' ? { box: inbox.value } : {}),
+    page: 1,
+  };
   Object.entries(filters.value).forEach(([key, value]) => {
     if (value !== '') query[key] = value;
   });
   const destination = {
     name: 'jrc_approvals',
-    params: { accountId: state.accountId, screen: 'inbox' },
+    params: { accountId: state.accountId, screen: screen.value },
     query,
   };
   if (router.resolve(destination).fullPath === route.fullPath) {
     await load();
   } else await router.push(destination);
 };
-const clearInboxFilters = () => {
+const clearFilters = () => {
   Object.keys(filters.value).forEach(key => {
     filters.value[key] = key === 'order' ? 'recent' : '';
   });
-  return applyInboxFilters();
+  return applyFilters();
 };
 
 const refresh = async () => {
@@ -341,6 +377,7 @@ watch(
   viewIdentity,
   async () => {
     viewGeneration += 1;
+    requestDialog.value?.close();
     const context = captureView();
     const account = Number(route.params.accountId);
     invalidate();
@@ -368,8 +405,7 @@ watch(
           resource_type: '',
           resource_id: '',
         };
-        requestKey.value = '';
-        resourceId.value = '';
+        resetRequest();
       }
       await loadContext();
     }
@@ -377,8 +413,7 @@ watch(
     Object.keys(filters.value).forEach(key => {
       if (typeof route.query[key] === 'string')
         filters.value[key] = route.query[key];
-      else if (screen.value === 'inbox')
-        filters.value[key] = key === 'order' ? 'recent' : '';
+      else filters.value[key] = key === 'order' ? 'recent' : '';
     });
     if (isCurrent(context) && state.context) await load();
   },
@@ -549,32 +584,6 @@ const revokeOwn = async grantId => {
     notice.value = t('JRC_APPROVALS.revoked');
   }
 };
-const createRequest = async () => {
-  if (!canSubmit()) return;
-  const context = captureView();
-  const result = await run(api =>
-    api.post('requests', {
-      approval_request: requestIntent(
-        {
-          key: requestKey.value,
-          resource_id: resourceId.value,
-        },
-        accessIdentity.value
-      ),
-    })
-  );
-  if (!isCurrent(context)) return;
-  if (result) {
-    await load();
-    if (!isCurrent(context)) return;
-    notice.value = result.data.length
-      ? t('JRC_APPROVALS.saved')
-      : t('JRC_APPROVALS.notRequired');
-  }
-};
-const auditRows = computed(() => state.rows.map(auditPresentation));
-const pageTo = page =>
-  navigate(screen.value, id.value, { ...route.query, page });
 const errorText = computed(() => {
   if (state.error?.status === 422) {
     if (state.error.code === 'INVALID_DELEGATION')
@@ -598,6 +607,40 @@ const errorText = computed(() => {
   }
   return t(`JRC_APPROVALS.error${state.error?.status || 'Network'}`);
 });
+const createRequest = async () => {
+  if (
+    !canSubmit() ||
+    !can('request_create') ||
+    !requestKey.value ||
+    !resourceId.value
+  )
+    return;
+  requestError.value = '';
+  const context = captureView();
+  const result = await run(api =>
+    api.post('requests', {
+      approval_request: requestIntent(
+        {
+          key: requestKey.value,
+          resource_id: resourceId.value,
+        },
+        accessIdentity.value
+      ),
+    })
+  );
+  if (!isCurrent(context)) return;
+  if (result) {
+    requestDialog.value?.close();
+    await load();
+    if (!isCurrent(context)) return;
+    notice.value = result.data.length
+      ? t('JRC_APPROVALS.saved')
+      : t('JRC_APPROVALS.notRequired');
+  } else requestError.value = errorText.value;
+};
+const auditRows = computed(() => state.rows.map(auditPresentation));
+const pageTo = page =>
+  navigate(screen.value, id.value, { ...route.query, page });
 </script>
 
 <template>
@@ -607,30 +650,42 @@ const errorText = computed(() => {
   >
     <div class="mx-auto min-w-0 max-w-[1600px] space-y-5">
       <header class="flex flex-wrap items-center justify-between gap-4">
-        <div class="flex min-w-0 items-center gap-3">
-          <span
-            class="flex size-12 shrink-0 items-center justify-center rounded-xl bg-n-blue-3 text-n-blue-11"
-            ><Icon
-              icon="i-lucide-shield-check"
-              class="size-7"
-          /></span>
-          <div class="min-w-0">
-            <p class="mb-1 text-xs text-n-slate-11">
-              {{ t('JRC_APPROVALS.administration') }} /
-              {{ t('JRC_APPROVALS.title') }}
-            </p>
-            <h1
-              id="approval-center-title"
-              class="break-words text-xl font-bold sm:text-2xl"
-            >
-              {{ t('JRC_APPROVALS.title') }}
-            </h1>
-            <p class="mt-1 text-sm text-n-slate-11">
-              {{ t('JRC_APPROVALS.workspace.subtitle') }}
-            </p>
-          </div>
+        <div class="min-w-0">
+          <p class="mb-1 text-xs text-n-slate-11">
+            {{ t('JRC_APPROVALS.administration') }} /
+            {{ t('JRC_APPROVALS.title') }}
+          </p>
+          <h1
+            id="approval-center-title"
+            class="break-words text-2xl font-bold sm:text-3xl"
+          >
+            {{ t('JRC_APPROVALS.title') }}
+          </h1>
+          <p class="mt-1 text-sm text-n-slate-11">
+            {{
+              t(
+                activeTab === 'requested'
+                  ? 'JRC_APPROVALS.workspace.ownRequestsHelp'
+                  : 'JRC_APPROVALS.workspace.subtitle'
+              )
+            }}
+          </p>
         </div>
         <div class="flex flex-wrap gap-2">
+          <Button
+            v-if="allowed && screen === 'inbox' && can('request_create')"
+            :label="t('JRC_APPROVALS.workspace.newRequestAction')"
+            icon="i-lucide-plus"
+            :disabled="state.loading"
+            @click="requestDialog?.open()"
+          />
+          <Button
+            v-if="allowed && screen === 'policies' && !id"
+            :label="t('JRC_APPROVALS.workspace.newRule')"
+            icon="i-lucide-plus"
+            :disabled="state.loading"
+            @click="navigate('policies', 'new')"
+          />
           <Button
             v-if="can('policy_manage')"
             :label="t('JRC_APPROVALS.workspace.configure')"
@@ -687,27 +742,24 @@ const errorText = computed(() => {
       </Dialog>
       <nav
         :aria-label="t('JRC_APPROVALS.title')"
-        class="flex min-w-0 gap-2 overflow-x-auto rounded-xl border border-n-weak bg-n-solid-2 p-2"
+        class="flex min-w-0 gap-1 overflow-x-auto border-b border-n-weak"
       >
         <button
           v-for="tab in workspaceTabs"
           :key="tab.key"
           type="button"
-          class="inline-flex shrink-0 items-center gap-2 rounded-lg border px-3 py-2.5 text-sm font-medium focus-visible:outline-blue-500"
+          class="shrink-0 border-b-2 px-4 py-3 text-sm font-medium focus-visible:outline-blue-500"
           :class="
             activeTab === tab.key
-              ? 'border-n-blue-9 bg-n-blue-9 text-white shadow-sm'
-              : 'border-transparent bg-n-solid-2 text-n-slate-12 hover:bg-n-alpha-2'
+              ? 'border-n-blue-9 font-semibold text-n-blue-11'
+              : 'border-transparent text-n-slate-11 hover:bg-n-alpha-2'
           "
           :aria-current="activeTab === tab.key ? 'page' : undefined"
           @click="
             navigate(tab.target, undefined, tab.box ? { box: tab.box } : {})
           "
         >
-          <Icon
-            :icon="tab.icon"
-            class="size-4"
-          />{{ t('JRC_APPROVALS.workspace.tabs.' + tab.key) }}
+          {{ t('JRC_APPROVALS.workspace.tabs.' + tab.key) }}
         </button>
       </nav>
       <ApprovalSummary
@@ -773,7 +825,7 @@ const errorText = computed(() => {
               screen
             )
           "
-          class="flex flex-wrap gap-2 rounded-xl border border-n-weak bg-n-solid-2 p-3"
+          class="flex flex-wrap gap-2"
         >
           <Button
             v-if="can('policy_manage')"
@@ -795,7 +847,7 @@ const errorText = computed(() => {
           />
         </div>
         <Button
-          v-if="id"
+          v-if="id && screen !== 'inbox'"
           :label="t('JRC_APPROVALS.back')"
           variant="faded"
           @click="navigate(screen)"
@@ -876,8 +928,8 @@ const errorText = computed(() => {
           class="space-y-4"
         >
           <form
-            class="grid min-w-0 gap-3 rounded-xl border border-n-weak bg-n-solid-2 p-3 sm:grid-cols-2 xl:grid-cols-4"
-            @submit.prevent="applyInboxFilters"
+            class="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-4"
+            @submit.prevent="applyFilters"
           >
             <label class="min-w-0 text-xs font-medium text-n-slate-11"
               >{{ t('JRC_APPROVALS.workspace.search')
@@ -898,13 +950,7 @@ const errorText = computed(() => {
                   {{ t('JRC_APPROVALS.workspace.allModules') }}
                 </option>
                 <option
-                  v-for="key in [
-                    'crm',
-                    'contracts',
-                    'backoffice',
-                    'relationship',
-                    'service_desk',
-                  ]"
+                  v-for="key in modules"
                   :key="key"
                   :value="key"
                 >
@@ -912,23 +958,23 @@ const errorText = computed(() => {
                 </option>
               </select></label
             >
-            <label class="min-w-0 text-xs font-medium text-n-slate-11"
-              >{{ t('JRC_APPROVALS.scope')
+            <label
+              v-if="['requested', 'all'].includes(inbox)"
+              class="min-w-0 text-xs font-medium text-n-slate-11"
+              >{{ t('JRC_APPROVALS.state')
               }}<select
-                v-model="filters.issuer_company_id"
+                v-model="filters.state"
                 class="mt-1 w-full min-w-0 rounded-lg border border-n-weak bg-n-background px-3 py-2.5 text-sm text-n-slate-12"
               >
                 <option value="">
-                  {{ t('JRC_APPROVALS.workspace.authorizedScope') }}
+                  {{ t('JRC_APPROVALS.all') }}
                 </option>
                 <option
-                  v-for="scope in state.context.scopes.filter(
-                    row => row.issuer_company_id && !row.business_unit_id
-                  )"
-                  :key="scope.issuer_company_id"
-                  :value="scope.issuer_company_id"
+                  v-for="value in STATES"
+                  :key="value"
+                  :value="value"
                 >
-                  {{ scope.company_name }}
+                  {{ t(`JRC_APPROVALS.workspace.states.${value}`) }}
                 </option>
               </select></label
             >
@@ -947,7 +993,7 @@ const errorText = computed(() => {
               </select></label
             >
             <div
-              class="flex flex-wrap items-center gap-2 sm:col-span-2 xl:col-span-4"
+              class="flex flex-wrap items-center gap-2 sm:col-span-2 lg:col-span-4"
             >
               <Button
                 type="submit"
@@ -958,7 +1004,7 @@ const errorText = computed(() => {
                 :label="t('JRC_APPROVALS.workspace.clearFilters')"
                 variant="ghost"
                 :disabled="state.loading"
-                @click="clearInboxFilters"
+                @click="clearFilters"
               />
               <label
                 class="flex min-w-0 flex-wrap items-center gap-2 text-xs text-n-slate-11 sm:ml-auto"
@@ -995,13 +1041,33 @@ const errorText = computed(() => {
                 </select></label
               >
             </div>
-            <details class="min-w-0 sm:col-span-2 xl:col-span-4">
+            <details class="min-w-0 sm:col-span-2 lg:col-span-4">
               <summary
                 class="cursor-pointer text-xs font-medium text-n-slate-11"
               >
                 {{ t('JRC_APPROVALS.workspace.moreFilters') }}
               </summary>
               <div class="mt-3 grid gap-3 sm:grid-cols-2">
+                <label class="text-xs">
+                  {{ t('JRC_APPROVALS.scope') }}
+                  <select
+                    v-model="filters.issuer_company_id"
+                    class="mt-1 w-full rounded-lg border border-n-weak bg-n-background p-2 text-sm"
+                  >
+                    <option value="">
+                      {{ t('JRC_APPROVALS.workspace.authorizedScope') }}
+                    </option>
+                    <option
+                      v-for="scope in state.context.scopes.filter(
+                        row => row.issuer_company_id && !row.business_unit_id
+                      )"
+                      :key="scope.issuer_company_id"
+                      :value="String(scope.issuer_company_id)"
+                    >
+                      {{ scope.company_name }}
+                    </option>
+                  </select>
+                </label>
                 <label
                   v-for="field in [
                     'event_key',
@@ -1019,13 +1085,25 @@ const errorText = computed(() => {
               </div>
             </details>
           </form>
+          <h2 class="text-xl font-semibold">
+            {{
+              t(
+                activeTab === 'requested'
+                  ? 'JRC_APPROVALS.workspace.tabs.requested'
+                  : 'JRC_APPROVALS.workspace.queue'
+              )
+            }}
+          </h2>
           <ApprovalInbox
             :rows="state.rows"
             :request="record"
             :context="state.context"
             :loading="state.loading"
             :show-detail="!!id"
+            :requested="inbox === 'requested'"
+            :can-view-rules="can('policy_manage')"
             @select="selectRequest"
+            @view-rules="navigate('policies')"
             @back="navigate('inbox', undefined, { ...route.query, box: inbox })"
           >
             <template #detail>
@@ -1052,51 +1130,70 @@ const errorText = computed(() => {
               />
             </template>
           </ApprovalInbox>
-          <details
+          <Dialog
             v-if="can('request_create')"
-            class="rounded-xl border border-n-weak bg-n-solid-2 p-4"
+            ref="requestDialog"
+            :title="t('JRC_APPROVALS.newRequest')"
+            :description="t('JRC_APPROVALS.workspace.requestHelp')"
+            :dismissible="!state.loading"
+            show-close-button
+            contained
+            width="2xl"
+            @confirm="createRequest"
+            @close="resetRequest"
           >
-            <summary class="cursor-pointer text-sm font-semibold">
-              {{ t('JRC_APPROVALS.newRequest') }}
-            </summary>
-            <form
-              v-if="can('request_create')"
-              class="space-y-3 rounded-xl border border-n-weak p-4"
-              @submit.prevent="createRequest"
-            >
-              <h3 class="font-semibold">{{ t('JRC_APPROVALS.newRequest') }}</h3>
-              <label class="block text-sm"
-                >{{ t('JRC_APPROVALS.event')
+            <div class="grid gap-4">
+              <label class="block text-sm font-medium"
+                >{{ t('JRC_APPROVALS.workspace.requestType')
                 }}<select
                   v-model="requestKey"
-                  class="mt-1 w-full rounded-lg border border-n-weak bg-n-solid-2 p-2"
+                  :disabled="state.loading"
+                  class="mt-1 w-full rounded-lg border border-n-weak bg-n-solid-1 px-3 py-2.5"
                 >
                   <option value="">{{ t('JRC_APPROVALS.select') }}</option>
                   <option
-                    v-for="key in [
-                      'crm.deal_price',
-                      'crm.proposal_send',
-                      'crm.proposal_convert',
-                      'crm.order_price',
-                      'backoffice.release',
-                      'contracts.company_signature',
-                    ]"
+                    v-for="key in requestTypes"
                     :key="key"
+                    :value="key"
                   >
-                    {{ key }}
+                    {{ eventLabel(key) }}
                   </option>
                 </select></label
-              ><ResourcePicker
+              >
+              <ResourcePicker
+                v-if="requestKey"
                 v-model="resourceId"
                 :account-id="state.accountId"
                 :resource-key="requestKey"
-              /><Button
-                type="submit"
-                :disabled="state.loading || !resourceId || !requestKey"
-                :label="t('JRC_APPROVALS.newRequest')"
               />
-            </form>
-          </details>
+              <p
+                v-if="requestError"
+                class="text-sm text-n-ruby-11"
+                role="alert"
+              >
+                {{ requestError }}
+              </p>
+            </div>
+            <template #footer>
+              <div
+                class="flex flex-wrap justify-end gap-2 border-t border-n-weak pt-4"
+              >
+                <Button
+                  :label="t('DIALOG.BUTTONS.CANCEL')"
+                  variant="outline"
+                  type="button"
+                  :disabled="state.loading"
+                  @click="requestDialog?.close()"
+                />
+                <Button
+                  :label="t('JRC_APPROVALS.workspace.sendRequest')"
+                  type="submit"
+                  :is-loading="state.loading"
+                  :disabled="state.loading || !resourceId || !requestKey"
+                />
+              </div>
+            </template>
+          </Dialog>
         </section>
         <SimulatorView
           v-if="screen === 'simulate'"
@@ -1167,19 +1264,26 @@ const errorText = computed(() => {
           </p>
         </section>
         <template v-if="!id && ['policies', 'history'].includes(screen)">
-          <div class="flex flex-wrap gap-2">
-            <Button
+          <div>
+            <h2 class="text-xl font-semibold">
+              {{
+                t(
+                  screen === 'policies'
+                    ? 'JRC_APPROVALS.workspace.rulesTitle'
+                    : 'JRC_APPROVALS.workspace.tabs.history'
+                )
+              }}
+            </h2>
+            <p
               v-if="screen === 'policies'"
-              :label="t('JRC_APPROVALS.newPolicy')"
-              @click="navigate('policies', 'new')"
-            />
+              class="mt-1 text-sm text-n-slate-11"
+            >
+              {{ t('JRC_APPROVALS.workspace.rulesHelp') }}
+            </p>
           </div>
           <form
-            class="grid gap-3 rounded-xl border border-n-weak bg-n-solid-2 p-4 sm:grid-cols-2 lg:grid-cols-4"
-            @submit.prevent="
-              pageTo(1);
-              load();
-            "
+            class="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_auto]"
+            @submit.prevent="applyFilters"
           >
             <label class="text-sm"
               >{{ t('JRC_APPROVALS.state')
@@ -1198,36 +1302,77 @@ const errorText = computed(() => {
                   {{ t(`JRC_APPROVALS.workspace.states.${value}`) }}
                 </option>
               </select></label
-            ><label
-              v-for="field in [
-                'module_key',
-                'event_key',
-                'issuer_company_id',
-                'business_unit_id',
-                ...(screen === 'policies'
-                  ? []
-                  : ['resource_type', 'resource_id']),
-              ]"
-              :key="field"
-              class="text-sm"
-              >{{ t(`JRC_APPROVALS.${field}`)
-              }}<input
-                v-model="filters[field]"
-                class="mt-1 w-full rounded-lg border border-n-weak bg-n-solid-2 p-2" /></label
-            ><Button
-              type="submit"
-              :label="t('JRC_APPROVALS.apply')"
-              :disabled="state.loading"
-            />
-          </form>
-          <p v-if="!state.rows.length && !state.loading">
-            {{ t('JRC_APPROVALS.empty') }}
-          </p>
-          <div class="overflow-x-auto rounded-xl border border-n-weak">
-            <table
-              v-if="state.rows.length"
-              class="w-full text-left text-sm"
             >
+            <label class="text-sm">
+              {{ t('JRC_APPROVALS.workspace.module') }}
+              <select
+                v-model="filters.module_key"
+                class="mt-1 w-full rounded-lg border border-n-weak bg-n-solid-1 p-2"
+              >
+                <option value="">
+                  {{ t('JRC_APPROVALS.workspace.allModules') }}
+                </option>
+                <option
+                  v-for="key in modules"
+                  :key="key"
+                  :value="key"
+                >
+                  {{ moduleLabel(key) }}
+                </option>
+                <option
+                  v-if="
+                    filters.module_key && !modules.includes(filters.module_key)
+                  "
+                  :value="filters.module_key"
+                >
+                  {{ moduleLabel(filters.module_key) }}
+                </option>
+              </select>
+            </label>
+            <div class="flex flex-wrap gap-2">
+              <Button
+                type="submit"
+                :label="t('JRC_APPROVALS.apply')"
+                :disabled="state.loading"
+              />
+              <Button
+                type="button"
+                variant="ghost"
+                :label="t('JRC_APPROVALS.workspace.clearFilters')"
+                :disabled="state.loading"
+                @click="clearFilters"
+              />
+            </div>
+            <details class="min-w-0 sm:col-span-2 lg:col-span-3">
+              <summary class="cursor-pointer text-sm text-n-slate-11">
+                {{ t('JRC_APPROVALS.workspace.moreFilters') }}
+              </summary>
+              <div class="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                <label
+                  v-for="field in [
+                    'event_key',
+                    'issuer_company_id',
+                    'business_unit_id',
+                    ...(screen === 'policies'
+                      ? []
+                      : ['resource_type', 'resource_id']),
+                  ]"
+                  :key="field"
+                  class="text-sm"
+                >
+                  {{ t(`JRC_APPROVALS.${field}`) }}
+                  <input
+                    v-model="filters[field]"
+                    class="mt-1 w-full rounded-lg border border-n-weak bg-n-solid-1 p-2"
+                  />
+                </label>
+              </div>
+            </details>
+          </form>
+          <div
+            class="overflow-x-auto rounded-xl border border-n-weak bg-n-solid-1"
+          >
+            <table class="w-full min-w-[32rem] text-left text-sm">
               <caption class="sr-only">
                 {{
                   t(`JRC_APPROVALS.${screen}`)
@@ -1235,32 +1380,52 @@ const errorText = computed(() => {
               </caption>
               <thead class="bg-n-alpha-2">
                 <tr>
-                  <th class="p-3">{{ t('JRC_APPROVALS.name') }}</th>
-                  <th class="p-3">{{ t('JRC_APPROVALS.scope') }}</th>
-                  <th class="p-3">{{ t('JRC_APPROVALS.event') }}</th>
+                  <th class="p-3">
+                    {{
+                      t(
+                        screen === 'policies'
+                          ? 'JRC_APPROVALS.workspace.rule'
+                          : 'JRC_APPROVALS.request'
+                      )
+                    }}
+                  </th>
+                  <th class="p-3">
+                    {{ t('JRC_APPROVALS.workspace.application') }}
+                  </th>
+                  <th
+                    v-if="screen === 'policies'"
+                    class="p-3"
+                  >
+                    {{ t('JRC_APPROVALS.workspace.approvers') }}
+                  </th>
                   <th class="p-3">{{ t('JRC_APPROVALS.state') }}</th>
-                  <th class="p-3">{{ t('JRC_APPROVALS.version') }}</th>
-                  <th class="p-3">{{ t('JRC_APPROVALS.actions') }}</th>
+                  <th
+                    v-if="screen === 'history'"
+                    class="p-3"
+                  >
+                    {{ t('JRC_APPROVALS.version') }}
+                  </th>
+                  <th class="p-3 text-right">
+                    {{ t('JRC_APPROVALS.actions') }}
+                  </th>
                 </tr>
               </thead>
               <tbody>
                 <tr
                   v-for="row in state.rows"
                   :key="row.id"
-                  class="border-t border-n-weak"
+                  class="border-t border-n-weak hover:bg-n-alpha-2"
                 >
                   <td class="p-3">
-                    <p>{{ row.name || row.policy_name }} #{{ row.id }}</p>
+                    <p class="font-semibold">
+                      {{ row.name || row.policy_name
+                      }}<span v-if="screen === 'history'"> #{{ row.id }}</span>
+                    </p>
                     <p class="text-xs text-n-slate-11">
                       {{
-                        row.code || `${row.resource_type} #${row.resource_id}`
+                        scopeLabel(state.context, row) ||
+                        t('JRC_APPROVALS.groupScope')
                       }}
-                    </p>
-                    <p
-                      v-if="row.author_name"
-                      class="text-xs text-n-slate-11"
-                    >
-                      {{ t('JRC_APPROVALS.author') }}: {{ row.author_name }}
                     </p>
                     <p
                       v-if="row.requester_name"
@@ -1270,28 +1435,28 @@ const errorText = computed(() => {
                     </p>
                   </td>
                   <td class="p-3">
+                    <p class="font-medium">{{ moduleLabel(row.module_key) }}</p>
+                    <p class="text-xs text-n-slate-11">
+                      {{ eventLabel(`${row.module_key}.${row.event_key}`) }}
+                    </p>
+                  </td>
+                  <td
+                    v-if="screen === 'policies'"
+                    class="p-3 text-n-slate-11"
+                  >
                     {{
-                      scopeLabel(state.context, row) ||
-                      t('JRC_APPROVALS.groupScope')
+                      policyCriteria(row)
+                        ? t(
+                            'JRC_APPROVALS.workspace.approverCriteria',
+                            policyCriteria(row)
+                          )
+                        : t('JRC_APPROVALS.workspace.unassignedApprovers')
                     }}
                   </td>
-                  <td class="p-3">{{ row.module_key }}.{{ row.event_key }}</td>
                   <td class="p-3">
-                    <span class="rounded-full bg-n-alpha-2 px-2 py-1"
-                      ><ApprovalStatus :state="row.state"
-                    /></span>
+                    <ApprovalStatus :state="row.state" />
                     <p
-                      v-if="screen === 'policies'"
-                      class="mt-1 text-xs"
-                    >
-                      {{
-                        row.enabled
-                          ? t('JRC_APPROVALS.active')
-                          : t('JRC_APPROVALS.inactive')
-                      }}
-                    </p>
-                    <p
-                      v-else
+                      v-if="screen === 'history'"
                       class="mt-1 text-xs"
                     >
                       {{ row.expires_at }}
@@ -1305,31 +1470,33 @@ const errorText = computed(() => {
                       >
                     </p>
                   </td>
-                  <td class="p-3">
-                    {{ row.current_version || row.policy_version || '—' }}
-                    <p
-                      v-if="row.draft_definition?.selection"
-                      class="text-xs"
-                    >
-                      {{ row.draft_definition.selection.priority }} ·
-                      {{
-                        t(
-                          `JRC_APPROVALS.enum_${row.draft_definition.selection.mode}`
-                        )
-                      }}
-                    </p>
+                  <td
+                    v-if="screen === 'history'"
+                    class="p-3"
+                  >
+                    {{ row.policy_version || '—' }}
                   </td>
-                  <td class="p-3">
+                  <td class="p-3 text-right">
                     <Button
-                      :label="t('JRC_APPROVALS.open')"
-                      variant="faded"
-                      @click="
-                        navigate(
-                          screen === 'history' ? 'history' : screen,
-                          row.id
+                      :label="
+                        t(
+                          screen === 'policies' && row.state !== 'retired'
+                            ? 'JRC_APPROVALS.workspace.editRule'
+                            : 'JRC_APPROVALS.open'
                         )
                       "
+                      variant="ghost"
+                      size="sm"
+                      @click="navigate(screen, row.id)"
                     />
+                  </td>
+                </tr>
+                <tr v-if="!state.rows.length && !state.loading">
+                  <td
+                    colspan="5"
+                    class="p-10 text-center text-n-slate-11"
+                  >
+                    {{ t('JRC_APPROVALS.empty') }}
                   </td>
                 </tr>
               </tbody>
@@ -1338,25 +1505,28 @@ const errorText = computed(() => {
         </template>
         <footer
           v-if="!id || ['inbox', 'history'].includes(screen)"
-          class="flex flex-wrap items-center gap-3 text-sm"
+          class="flex flex-wrap items-center justify-between gap-3 border-t border-n-weak pt-3 text-sm"
         >
           <span
             >{{ t('JRC_APPROVALS.total') }} {{ state.page.total }} ·
             {{ t('JRC_APPROVALS.page') }} {{ state.page.page }}</span
-          ><Button
-            variant="faded"
-            :label="t('JRC_APPROVALS.previous')"
-            :disabled="state.loading || state.page.page <= 1"
-            @click="pageTo(state.page.page - 1)"
-          /><Button
-            variant="faded"
-            :label="t('JRC_APPROVALS.next')"
-            :disabled="
-              state.loading ||
-              state.page.page * state.page.limit >= state.page.total
-            "
-            @click="pageTo(state.page.page + 1)"
-          />
+          >
+          <div class="flex gap-2">
+            <Button
+              variant="faded"
+              :label="t('JRC_APPROVALS.previous')"
+              :disabled="state.loading || state.page.page <= 1"
+              @click="pageTo(state.page.page - 1)"
+            /><Button
+              variant="faded"
+              :label="t('JRC_APPROVALS.next')"
+              :disabled="
+                state.loading ||
+                state.page.page * state.page.limit >= state.page.total
+              "
+              @click="pageTo(state.page.page + 1)"
+            />
+          </div>
         </footer>
       </template>
     </div>
