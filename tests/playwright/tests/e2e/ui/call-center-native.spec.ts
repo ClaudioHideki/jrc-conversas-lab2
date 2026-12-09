@@ -19,6 +19,7 @@ import { verifyAuthorityFilterGeometry } from './call-center-authority-filter-ge
 import { test, expect } from './cc-native-test.mjs';
 import { verifyNativeCalendars } from './call-center-calendar-native.mjs';
 import { verifyNativeIvrCalendar } from './call-center-ivr-calendar-native.mjs';
+import { verifyNativeIvrTemplate } from './call-center-ivr-templates-native.mjs';
 import { verifyCalendarIvrInventory } from './call-center-calendar-ivr-inventory-native.mjs';
 import { verifyNativeReports } from './call-center-reports-native.mjs';
 import type { Page } from '@playwright/test';
@@ -3516,6 +3517,7 @@ test('local IVR real editor persists, simulates, imports and exports immutable r
   await expect(dialog.locator('[data-ivr-history-revision="4"]')).toBeVisible();
   await expect(dialog.locator('[data-ivr-history-revision="1"]')).toBeVisible();
   await dialog.getByRole('button', { name: 'Fechar', exact: true }).click();
+  await verifyNativeIvrTemplate(page, info, target);
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth

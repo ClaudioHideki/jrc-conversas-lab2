@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { mount } from '@vue/test-utils';
 import IvrFlowEditor from './IvrFlowEditor.vue';
+import { emptyIvr } from '../helpers/ivrDraft';
 
 const graph = () => ({
   schema_version: 1,
@@ -20,6 +21,58 @@ const graph = () => ({
 });
 
 describe('accessible native IVR flow controls', () => {
+  it('offers templates only for an explicitly new empty draft and emits an editable structure', async () => {
+    const original = emptyIvr();
+    const wrapper = mount(IvrFlowEditor, {
+      props: {
+        accountId: '1',
+        unitId: '1',
+        modelValue: original,
+        allowTemplates: true,
+      },
+    });
+    expect(wrapper.findAll('[data-ivr-template]')).toHaveLength(3);
+    await wrapper.get('[data-ivr-template="menu"]').trigger('click');
+    const selected = wrapper.emitted('update:modelValue')[0][0];
+    expect(selected.start).toBe('menu');
+    expect(selected.nodes[0].timeout_seconds).toBe('');
+    expect(original).toEqual(emptyIvr());
+    await wrapper.setProps({ modelValue: selected });
+    expect(wrapper.find('[data-ivr-templates]').exists()).toBe(false);
+    expect(wrapper.get('#ivr-start').element.value).toBe('menu');
+  });
+
+  it('does not offer replacement models for existing or nonempty imported flows', () => {
+    [
+      { modelValue: emptyIvr(), allowTemplates: false },
+      { modelValue: graph(), allowTemplates: true },
+    ].forEach(props => {
+      const wrapper = mount(IvrFlowEditor, {
+        props: { accountId: '1', unitId: '1', ...props },
+      });
+      expect(wrapper.find('[data-ivr-templates]').exists()).toBe(false);
+      expect(wrapper.emitted('update:modelValue')).toBeUndefined();
+      wrapper.unmount();
+    });
+  });
+
+  it('does not apply a model while the native editor is locked', async () => {
+    const wrapper = mount(IvrFlowEditor, {
+      props: {
+        accountId: '1',
+        unitId: '1',
+        modelValue: emptyIvr(),
+        allowTemplates: true,
+        disabled: true,
+      },
+    });
+    await wrapper.get('[data-ivr-template="queue"]').trigger('click');
+    expect(wrapper.get('[data-ivr-template="queue"]').element.disabled).toBe(
+      true
+    );
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined();
+  });
+
   it('labels DTMF by its actual label rather than concatenating select option text', async () => {
     const wrapper = mount(IvrFlowEditor, {
       props: { accountId: '1', unitId: '1', modelValue: graph() },

@@ -2065,6 +2065,13 @@
       "CHOOSE_NODE": "Selecione um nó",
       "ADD_NODE": "Adicionar {type}",
       "EMPTY_GRAPH": "Adicione os nós e escolha explicitamente a entrada, tempos e destinos.",
+      "TEMPLATES": {
+        "TITLE": "Começar por um modelo",
+        "HINT": "Estrutura editável somente para um novo fluxo vazio. Selecione as referências autorizadas da unidade e preencha tempos e tentativas antes de salvar ou simular. Nenhum modelo publica alterações no PABX.",
+        "queue": "Destino de fila",
+        "menu": "Menu com duas opções",
+        "calendar": "Atendimento por calendário"
+      },
       "REMOVE_NODE": "Remover nó local",
       "TIMEOUT": "Espera técnica (segundos)",
       "ATTEMPTS": "Tentativas de dígito inválido",

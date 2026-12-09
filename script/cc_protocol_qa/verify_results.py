@@ -1,0 +1,91 @@
+"""Require the complete directed native/Vue/Chrome inventory, positive examples and no unverified result."""
+import collections
+import json
+import os
+from pathlib import Path
+import sys
+
+ROOT = Path(os.environ.get('JRC_QA_REPORT_ROOT', '/'))
+def report(path):
+    return json.loads((ROOT / path.lstrip('/')).read_text())
+
+def verify(mode):
+    if mode == 'rails':
+        data = report('/tmp/call-center-template-rspec.json')
+        summary = data['summary']
+        assert summary['example_count'] == len(data['examples']) > 0
+        assert summary['failure_count'] == summary['pending_count'] == summary['errors_outside_of_examples_count'] == 0
+        assert all(row['status'] == 'passed' for row in data['examples'])
+        expected = {
+            'spec/requests/api/v1/accounts/jrc_contact_center/ivr_drafts_spec.rb',
+            'spec/requests/api/v1/accounts/jrc_contact_center/ivr_draft_concurrency_spec.rb',
+            'spec/requests/api/v1/accounts/jrc_contact_center/ivr_calendar_routing_spec.rb',
+            'spec/services/jrc_contact_center/ivr_graph_schema_validate_spec.rb',
+            'spec/services/jrc_contact_center/ivr_simulator_spec.rb',
+        }
+        files = collections.Counter(row['file_path'].removeprefix('./') for row in data['examples'])
+        assert set(files) == expected and all(count > 0 for count in files.values())
+        return {'examples': summary['example_count'], 'files': dict(files), 'failures': 0, 'pending': 0, 'outside_errors': 0}
+    if mode == 'vue':
+        data = report('/tmp/call-center-template-vitest.json')
+        assert data['numTotalTests'] == data['numPassedTests'] > 0
+        assert data['numFailedTests'] == data['numPendingTests'] == 0
+        expected = {'IvrFlowEditor.spec.js', 'ivrTemplates.spec.js', 'useIvrDraftEditor.spec.js', 'IvrDraftWorkspace.spec.js', 'IvrCalendarFlow.spec.js'}
+        assert {Path(suite['name']).name for suite in data['testResults']} == expected
+        assert all(suite['status'] == 'passed' and suite['assertionResults'] and all(
+            row['status'] == 'passed' and not row.get('failureMessages') for row in suite['assertionResults']
+        ) for suite in data['testResults'])
+        titles = [row['fullName'] for suite in data['testResults'] for row in suite['assertionResults']]
+        assert any('offers templates only for an explicitly new empty draft' in title for title in titles)
+        assert any('does not offer replacement models' in title for title in titles)
+        assert any('does not apply a model while the native editor is locked' in title for title in titles)
+        assert sum('creates an editable ' in title for title in titles) == 3
+        return {'examples': data['numTotalTests'], 'files': sorted(expected), 'failures': 0, 'pending': 0}
+    assert mode == 'chrome'
+    data = report('/product/.codex/call-center-native-e2e/results.json')
+    assert data['stats']['expected'] == 12
+    assert data['stats']['unexpected'] == data['stats']['skipped'] == data['stats']['flaky'] == 0
+    assert not data.get('errors')
+    cases = []
+    def walk(suite):
+        for spec in suite.get('specs', []):
+            assert spec['ok']
+            for test in spec['tests']:
+                assert test['status'] == 'expected' and len(test['results']) == 1
+                result = test['results'][0]
+                assert result['status'] == 'passed' and not result.get('errors') and result.get('retry', 0) == 0
+                cases.append((spec['title'], test['projectName']))
+        for child in suite.get('suites', []):
+            walk(child)
+    walk(data)
+    titles = {
+        'local IVR real editor persists, simulates, imports and exports immutable revisions',
+        'local IVR scoped records and forced URLs obey corporate coverage and fresh eligibility',
+        'local IVR pagination, URL filters and stale editor preserve the reviewed draft',
+    }
+    projects = {'desktop-light', 'desktop-dark', 'mobile-light', 'mobile-dark'}
+    assert len(cases) == len(set(cases)) == 12 and set(cases) == {(title, project) for title in titles for project in projects}
+    for project in projects:
+        path = f'/product/.codex/call-center-native-e2e/{project}-ivr-template-native.json'
+        proof = report(path)
+        assert proof['synthetic'] and proof['native_persistence_verified'] and proof['missing_authorized_queue_rejected']
+        assert proof['provider_applied'] is False and proof['revision'] == 1
+        for suffix in ['ivr-templates', 'ivr-template-persisted']:
+            assert (ROOT / f'product/.codex/call-center-native-e2e/{project}-{suffix}.png').stat().st_size > 1000
+    return {'examples': 12, 'identities': sorted(cases), 'external_homologation': False}
+
+if __name__ == '__main__':
+    mode = sys.argv[1]
+    # In the first job the browser output is in the product workspace; the independent reader uses an archive root.
+    if mode == 'chrome' and not os.environ.get('JRC_QA_REPORT_ROOT'):
+        workspace = Path(os.environ['JRC_QA_PRODUCT'])
+        # No copy: report() maps the known product prefix directly to its owned workspace.
+        original_report = report
+        def report(path):
+            if path.startswith('/product/'):
+                return json.loads((workspace / path.removeprefix('/product/')).read_text())
+            return original_report(path)
+        ROOT = workspace.parent
+    result = verify(mode)
+    print(json.dumps(result, sort_keys=True))
+    Path(f'/tmp/call-center-template-{mode}-verified.json').write_text(json.dumps(result, indent=2) + '\n')

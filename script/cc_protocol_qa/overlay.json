@@ -1,0 +1,37 @@
+{
+  "product_sha": "3c25e85dbfcf5f9647621e4d3efae7dc0ec8ecf6",
+  "files": {
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/helpers/ivrTemplates.js": {
+      "base_sha256": null,
+      "candidate_sha256": "ece48391ffcc4de5c1beb7c09a78a6cc8a97a82ec7cdf6c96a70ecfe51c2ac8d"
+    },
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/helpers/ivrTemplates.spec.js": {
+      "base_sha256": null,
+      "candidate_sha256": "8ec91fa669e6094133bad9f3fd48fd64875099e98751388a78b50e960166b241"
+    },
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/IvrFlowEditor.vue": {
+      "base_sha256": "f86b396d4814cc6ec99e72137c68848b6c32aa47a1f38d7196488e80a0374361",
+      "candidate_sha256": "74d312915735581fc4f59f3eee7c00618e36c9e2695d2a02e7b7dc733d49d585"
+    },
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/IvrFlowEditor.spec.js": {
+      "base_sha256": "a98169d9130acef1cc5f07be780f1b6832b83be2811647979539708eb0feacfd",
+      "candidate_sha256": "d07af2943c065eac9910b91b1f19337ae68dc9d17b6e851888358baddeac57bb"
+    },
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/IvrDraftEditor.vue": {
+      "base_sha256": "d16856db78d3e41b4490682ff61c25ff6be04b2be0ce186ce86261045ce56142",
+      "candidate_sha256": "166ddbff8fe30382f4cb9edfc498a3ef22af7e2c9820d832a4d3900d535bed04"
+    },
+    "tests/playwright/tests/e2e/ui/call-center-ivr-templates-native.mjs": {
+      "base_sha256": null,
+      "candidate_sha256": "94dc32df17f047aff71d02f0036eae701670ed6908b820a770d3ba4b3020bbfd"
+    },
+    "tests/playwright/tests/e2e/ui/call-center-native.spec.ts": {
+      "base_sha256": "2ba39329a29e180276c49da67f849654bec5ac5de8b6f0ef853310690ee8f12c",
+      "candidate_sha256": "9ec21c8ef7621820600a14353912c586ced5ce2252f6dc5fe12fbde762dfeb02"
+    },
+    "app/javascript/dashboard/i18n/locale/en/jrcContactCenter.json": {
+      "base_sha256": "aa07a835f1cf256036a1c6ed882944ff387fa5192c48312f8746c9830cad0f6c",
+      "candidate_sha256": "12602b08acf37b032be264aafef9b5f2ff02c703502f1902b86a5bbc12ec9223"
+    }
+  }
+}
