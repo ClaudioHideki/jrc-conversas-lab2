@@ -746,5 +746,15 @@ class CompletionWorkflowTest(unittest.TestCase):
 
 
 
+    def test_requires_the_real_native_nico_session_lock_suite_and_expanded_processor_cases(self):
+        for old, new in [("'spec/services/jrc_voice_quality/call_processing_lock_spec.rb': 6",
+                          "'spec/services/jrc_voice_quality/call_processing_lock_spec.rb': 0"),
+                         ("'spec/services/jrc_voice_quality/processor_spec.rb': 11",
+                          "'spec/services/jrc_voice_quality/processor_spec.rb': 7")]:
+            with self.subTest(case=old), self.assertRaises(ValueError):
+                validate_completion_gates(self.workflow().replace(old, new))
+
+
+
 if __name__ == '__main__':
     unittest.main()

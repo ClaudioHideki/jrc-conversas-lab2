@@ -45,6 +45,72 @@ RSpec.describe JrcVoiceQuality::Processor do
 
   after { audio.close! }
 
+
+  it 'refuses a contended request before provider lookup or writes without marking another in-progress analysis as failed' do
+    guard = instance_double(JrcVoiceQuality::CallProcessingLock)
+    failure = JrcVoiceQuality::RecordingError.new('SYNTHETIC analysis in progress', code: :analysis_in_progress)
+    allow(JrcVoiceQuality::CallProcessingLock).to receive(:new).with(account_id: 42, call_id: call.fetch(:unique_id)).and_return(guard)
+    allow(guard).to receive(:call).and_raise(failure)
+
+    expect { processor.call }.to raise_error do |error|
+      expect(error.class.name).to eq('JrcVoiceQuality::RecordingError')
+      expect(error.code).to eq(:analysis_in_progress)
+    end
+    expect(supabase).not_to have_received(:find_analysis)
+    expect(supabase).not_to have_received(:upsert_call!)
+    expect(supabase).not_to have_received(:update_call_status!)
+    expect(supabase).not_to have_received(:save_analysis!)
+    expect(openai).not_to have_received(:transcribe_with_timing!)
+    expect(openai).not_to have_received(:analyze!)
+  end
+
+  it 'records a provider failure before releasing its own per-call coordination lock' do
+    guard = instance_double(JrcVoiceQuality::CallProcessingLock)
+    owned = false
+    allow(JrcVoiceQuality::CallProcessingLock).to receive(:new).and_return(guard)
+    allow(guard).to receive(:call) do |&work|
+      owned = true
+      begin
+        work.call
+      ensure
+        owned = false
+      end
+    end
+    failure = JrcVoiceQuality::TranscriptionError.new('SYNTHETIC provider failure', code: :transcription_failed)
+    allow(openai).to receive(:transcribe_with_timing!).and_raise(failure)
+    allow(supabase).to receive(:update_call_status!) do |**values|
+      expect(owned).to be(true) if values[:status] == 'erro'
+    end
+
+    expect { processor.call }.to raise_error(JrcVoiceQuality::TranscriptionError)
+    expect(owned).to be(false)
+    expect(supabase).to have_received(:update_call_status!).with(account_id: 42, chamada_id: 'synthetic-native-call-1', status: 'erro').once
+  end
+
+  it 'never marks a previous successful request as failed if a reused processor meets contention' do
+    processor.call
+    guard = instance_double(JrcVoiceQuality::CallProcessingLock)
+    failure = JrcVoiceQuality::RecordingError.new('SYNTHETIC busy', code: :analysis_in_progress)
+    allow(JrcVoiceQuality::CallProcessingLock).to receive(:new).and_return(guard)
+    allow(guard).to receive(:call).and_raise(failure)
+
+    expect { processor.call }.to raise_error(JrcVoiceQuality::RecordingError)
+    expect(supabase).to have_received(:update_call_status!).with(account_id: 42, chamada_id: 'synthetic-native-call-1', status: 'concluido').once
+    expect(supabase).not_to have_received(:update_call_status!).with(hash_including(status: 'erro'))
+    expect(supabase).to have_received(:upsert_call!).once
+    expect(openai).to have_received(:transcribe_with_timing!).once
+  end
+
+  it 'does not reuse a previous registration when a later analysis lookup fails before registering its own call' do
+    processor.call
+    failure = JrcVoiceQuality::ConfigurationError.new('SYNTHETIC lookup failure', code: :supabase_error)
+    allow(supabase).to receive(:find_analysis).and_raise(failure)
+
+    expect { processor.call }.to raise_error(JrcVoiceQuality::ConfigurationError)
+    expect(supabase).to have_received(:upsert_call!).once
+    expect(supabase).not_to have_received(:update_call_status!).with(hash_including(status: 'erro'))
+  end
+
   it 'persists the original transcript and only timing validated from the same recording and call' do
     result = processor.call
 
