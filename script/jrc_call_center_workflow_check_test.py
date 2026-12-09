@@ -127,7 +127,7 @@ class CompletionWorkflowTest(unittest.TestCase):
                         validate_completion_gates(self.workflow().replace(old, replacement))
 
     def test_refuses_weakening_an_exact_count_to_a_lower_bound(self):
-        for guard in ["== len(report['examples']) == sum(expected.values()) == 115",
+        for guard in ["== len(report['examples']) == sum(expected.values()) == 125",
                       "report['numTotalTests'] == report['numPassedTests'] == sum(expected.values()) == 101",
                       "vue['numPassedTests'] == vue['numTotalTests'] == 2872", "len(vue['testResults']) == 215",
                       "summaries['call-center-rspec.json']['example_count'] == 3904",
@@ -628,10 +628,10 @@ class CompletionWorkflowTest(unittest.TestCase):
             with self.subTest(summary=value['summary']), patch.object(Path, 'read_text', return_value=json.dumps(value)):
                 with self.assertRaises(AssertionError):
                     exec(code, {})
-        for guard in ["== len(report['examples']) == sum(expected.values()) == 115",
-                      "assert len({row['id'] for row in report['examples']}) == 115"]:
+        for guard in ["== len(report['examples']) == sum(expected.values()) == 125",
+                      "assert len({row['id'] for row in report['examples']}) == 125"]:
             with self.subTest(guard=guard), self.assertRaises(ValueError):
-                validate_completion_gates(text.replace(guard, guard.replace('115', '90')))
+                validate_completion_gates(text.replace(guard, guard.replace('125', '90')))
 
     def test_requires_current_native_human_review_scope_without_replacing_original_sentiment_or_screenshots(self):
         for token in ["reviewed_list['actual_GET_status'] == 200 and reviewed_list['recording_id'] == row['recording_id']",
