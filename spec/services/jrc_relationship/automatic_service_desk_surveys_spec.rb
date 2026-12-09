@@ -1,4 +1,5 @@
 require 'rails_helper'
+require Rails.root.join('db/migrate/20261209180000_enable_direct_surveys_for_jrc_unit')
 
 RSpec.describe 'Automatic Service Desk survey delivery' do
   include_context 'JRC Service Desk domain'
@@ -135,6 +136,24 @@ RSpec.describe 'Automatic Service Desk survey delivery' do
     survey = evaluate(close!(sd_ticket)).survey
     JrcRelationship::SurveyDispatchJob.perform_now(survey.id)
     expect(survey.reload).to have_attributes(status: 'blocked', failure_code: 'channel_unavailable')
+  end
+
+  it 'allows a unit to waive individual consent while honoring any recorded opt-out' do
+    sd_contact.update!(custom_attributes: {})
+    publish!
+    expect(evaluate(close!(sd_ticket)).reason).to eq('consent_missing')
+
+    allow(JrcServiceDesk::Unit).to receive(:find_by).and_call_original
+    allow(JrcServiceDesk::Unit).to receive(:find_by).with(id: 1, account_id: 1, name: 'JRC', active: true).and_return(sd_unit)
+    EnableDirectSurveysForJrcUnit.new.up
+    expect(settings.present).to include(channel: 'auto', require_contact_consent: false)
+    survey = evaluate(close!(sd_ticket)).survey
+    expect(dispatch(survey).inbox_id).to eq(inbox.id)
+
+    sd_contact.update!(custom_attributes: { 'survey_consent' => false })
+    expect(evaluate(close!(sd_ticket)).reason).to eq('contact_opted_out')
+    sd_contact.update!(custom_attributes: { 'survey_opt_out' => true })
+    expect(evaluate(close!(sd_ticket)).reason).to eq('contact_opted_out')
   end
 
   it 'prefers WhatsApp over the linked email inbox and falls back when the reply window closes' do

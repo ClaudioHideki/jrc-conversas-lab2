@@ -64,6 +64,7 @@ class JrcRelationship::AutomaticServiceDeskSurvey
 
     flags = contact.custom_attributes.to_h
     return 'contact_opted_out' if flags['survey_consent'] == false || %w[survey_opt_out do_not_contact unsubscribed].any? { |key| flags[key] == true }
+    return if @settings['require_contact_consent'] == false
     return if flags['survey_consent'] == true
     return if company_id && JrcRelationship::SurveyCompanyPolicy.exists?(account: account, company_id: company_id, transactional: true)
 

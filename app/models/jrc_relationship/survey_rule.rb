@@ -73,6 +73,7 @@ class JrcRelationship::SurveyRule < ApplicationRecord
             execution_member_id.nil? &&
             matchers == { 'source_type' => 'JrcServiceDesk::Ticket', 'unit_id' => automatic_unit_id }
     valid &&= config['inboxes'].is_a?(Hash) && (config['inboxes'].keys - %w[email whatsapp]).empty?
+    valid &&= [true, false].include?(config.fetch('require_contact_consent', true))
     valid &&= !active || (config['channel'] == 'auto' ? config['inboxes'].any? : config['inboxes'].key?(config['channel']))
     errors.add(:settings, 'invalid automatic survey scope') unless valid
   end

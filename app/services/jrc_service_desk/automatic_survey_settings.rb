@@ -19,6 +19,7 @@ class JrcServiceDesk::AutomaticSurveySettings
     { unit_id: unit.id.to_s, enabled: row&.active? || false, version: row&.version || 0,
       definition_id: (row&.definition_id || definitions.where(kind: 'csat').first&.id)&.to_s,
       channel: config.fetch('channel', 'email'), inbox_ids: config.fetch('inboxes', {}).transform_values(&:to_s),
+      require_contact_consent: config.fetch('require_contact_consent', true),
       automation_enabled: JrcRelationship::SurveyEngine.enabled?(context.account),
       models: definitions.order(:name).map { |item| { id: item.id.to_s, name: item.name, kind: item.kind } },
       inboxes: inboxes.order(:name).filter_map { |inbox| inbox_option(inbox) } }
@@ -38,6 +39,9 @@ class JrcServiceDesk::AutomaticSurveySettings
       definition = selected_definition(values['definition_id'], current)
       validate_publication!(enabled, channel, routes)
       settings = configuration(definition, channel, routes)
+      if current&.settings&.dig('automatic_service_desk', 'require_contact_consent') == false
+        settings.fetch('automatic_service_desk')['require_contact_consent'] = false
+      end
       next if unchanged?(current, enabled, definition, settings)
 
       administration.save(kind: 'rules', id: current&.id, expected_version: current&.version, automatic_unit: unit,
