@@ -66,6 +66,10 @@ def verify(mode):
             assert row['route_query']['queues_page'] == '1' and 'queues_status' not in row['route_query']
             assert row['route_query']['teams_q'] == row['team_return_context_preserved'] and row['team_return_context_preserved']
             assert row['native_list_GET_status'] == 200 and row['native_queue_editor_opened'] is True
+            assert row['unscoped_team_link_rejected_status'] == 422 and row['unscoped_team_link_reason'] == 'ineligible_team_queue'
+            coverage = row['explicit_fixture_coverage']
+            assert coverage['scope'] == 'BUSINESS_UNIT' and str(coverage['team_id']) == row['team_id']
+            assert str(coverage['account_id']) == row['account_id'] and str(coverage['business_unit_id']).isdigit()
             assert type(row['queue_membership_count_before']) is int and row['queue_membership_count_before'] == row['queue_membership_count_after']
             assert row['actual_dark_theme'] == row['project'].endswith('dark')
             assert row['horizontal_overflow'] is row['external_PABX_homologated'] is False

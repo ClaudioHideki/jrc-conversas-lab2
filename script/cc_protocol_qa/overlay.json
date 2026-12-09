@@ -139,8 +139,12 @@
     },
     "tests/playwright/tests/e2e/ui/call-center-team-queue-navigation-native.mjs": {
       "base_sha256": null,
-      "candidate_sha256": "1395c34882d391f0056ad7af4e68cd9abd16b9b7c2b72646c860a6cafa32e4c1"
+      "candidate_sha256": "e9872cd213f656e2361fd38e9858524458593130d98dd261f1cfc408b5a39714"
+    },
+    "script/jrc_call_center_e2e_seed.rb": {
+      "base_sha256": "5ad0c853f7f0e5ae46ca77cea793d2ad0464eca2da3443c6314eea609ed63c06",
+      "candidate_sha256": "a7ef6bb36213ce9a93df2eee6060dcbdc794579034e74a2884036175528c5aa8"
     }
   },
-  "reviewed_local_checkpoint": "adb22082a4f160df2ca39cfffca1c4d10375efb1"
+  "reviewed_local_checkpoint": "2dbadf170d5ffbaa57fefad031db1c26c16eb4b4"
 }

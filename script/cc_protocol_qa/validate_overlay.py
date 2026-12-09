@@ -12,7 +12,7 @@ infra = Path(os.environ['JRC_QA_INFRASTRUCTURE']).resolve()
 manifest = json.loads((infra / 'script/cc_protocol_qa/overlay.json').read_text())
 assert manifest['product_sha'] == BASE == os.environ['PRODUCT_SHA']
 assert subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=root, text=True).strip() == BASE
-assert len(manifest['files']) == 35
+assert len(manifest['files']) == 36
 apply = sys.argv[1:] == ['--apply']
 assert sys.argv[1:] in ([], ['--apply'])
 assert not subprocess.check_output(['git', 'diff', '--name-only', '--cached'], cwd=root, text=True).strip()
@@ -20,7 +20,7 @@ if apply:
     assert not subprocess.check_output(['git', 'status', '--porcelain'], cwd=root, text=True).strip()
 for relative, row in manifest['files'].items():
     path = Path(relative)
-    assert not path.is_absolute() and '..' not in path.parts and ((relative.startswith(('app/javascript/', 'tests/playwright/')) or relative in {'app/services/jrc_contact_center/pause_reason_definition.rb', 'spec/services/jrc_contact_center/pause_catalog_spec.rb', 'spec/requests/api/v1/accounts/jrc_contact_center/pause_catalog_spec.rb'}) or relative in {'script/jrc_ci_ubuntu_sources_test.py', '.github/scripts/jrc_ci_ubuntu_sources.py', '.github/scripts/jrc_ci_apt_setup_test.py', '.github/scripts/jrc_ci_apt_setup.sh'})
+    assert not path.is_absolute() and '..' not in path.parts and ((relative.startswith(('app/javascript/', 'tests/playwright/')) or relative in {'app/services/jrc_contact_center/pause_reason_definition.rb', 'spec/services/jrc_contact_center/pause_catalog_spec.rb', 'spec/requests/api/v1/accounts/jrc_contact_center/pause_catalog_spec.rb', 'script/jrc_call_center_e2e_seed.rb'}) or relative in {'script/jrc_ci_ubuntu_sources_test.py', '.github/scripts/jrc_ci_ubuntu_sources.py', '.github/scripts/jrc_ci_apt_setup_test.py', '.github/scripts/jrc_ci_apt_setup.sh'})
     target = root / path
     source = infra / path
     content = source.read_bytes()
