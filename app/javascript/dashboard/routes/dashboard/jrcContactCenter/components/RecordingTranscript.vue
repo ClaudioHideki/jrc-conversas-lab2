@@ -332,7 +332,9 @@ onBeforeUnmount(() => {
               @click="seek(segment)"
             >
               <span class="mr-2 font-mono text-xs text-n-violet-11">
-                {{ transcriptTimeLabel(segment.start) }}
+                {{
+                  `${transcriptTimeLabel(segment.start)} – ${transcriptTimeLabel(segment.end)}`
+                }}
               </span>
               <span v-if="segment.speaker" class="text-xs text-n-slate-11">
                 {{

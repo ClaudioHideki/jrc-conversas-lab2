@@ -71,11 +71,11 @@
     },
     "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingTranscript.vue": {
       "base_sha256": "9b583e561b6a043e9d9ba0f9e0556b918dee4683d3a58fcd4d4b22aab5e7bc18",
-      "candidate_sha256": "1e6e6d39702b61987bd2aaa1a2b5f41b3439dbd48d3feac10ad08a9baf79a1ee"
+      "candidate_sha256": "64ea8089d6623b10b2c23d0a28af3500bf708e180d78db4e1441120d3db54250"
     },
     "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingTranscript.spec.js": {
       "base_sha256": "9916730a59960e5f1555816df66405dbf3cd041ff1721908c30c6b5eb118fdc3",
-      "candidate_sha256": "a749568bd0e3c1e0834f688d9fcb776f12cc720857a95c329e102d2225b9246f"
+      "candidate_sha256": "214d8d5674ded23ffd38f781fb06cfe5960730d41865b324fcf3278513bc14a8"
     },
     "app/javascript/dashboard/i18n/locale/en/jrcContactCenterTranscript.json": {
       "base_sha256": "766e5bb4918a54d27eb4fe6bba3c800204cfe05746e53252b089093f73cc69eb",
@@ -163,7 +163,7 @@
     },
     "app/services/jrc_voice_quality/segment_sentiment.rb": {
       "base_sha256": null,
-      "candidate_sha256": "f2f6e00d134df7ba43ee437447dd934347d57749c959f85d2a44cad912e0bd6f"
+      "candidate_sha256": "b02973f56ef4803d0ad36bfc2200b1a58e3effd994da1bb86060f32b41b424af"
     },
     "app/services/jrc_voice_quality/transcription_timing.rb": {
       "base_sha256": "f74323567a60cb51f249e6d823461975bbe0164ccaa385d82500408033119cc4",
@@ -171,15 +171,15 @@
     },
     "spec/integration/jrc_contact_center/owned_quality_source.rb": {
       "base_sha256": "851e1fcc3eab81495865c3d9ad12986a560abef46bed5a06b444717a1a275b97",
-      "candidate_sha256": "65e4c5dc8b575215de95267c8c1960fb9673b52af1b71473ab73dbfc806d340f"
+      "candidate_sha256": "ae4307422a70e68ca1ed2522f2efeadf5f703a9345bc973d111b816e1ee78109"
     },
     "spec/requests/api/v1/accounts/jrc_contact_center/recording_transcripts_spec.rb": {
       "base_sha256": "b9dc01740823d26f943064e1573ccaf83207c79117eb36680fdb2f60fe64405f",
-      "candidate_sha256": "2bfae533143f2422a52196c6c2739d9fbc61dd95a0f7d7ba0b00f78c029ec788"
+      "candidate_sha256": "13308ccc2b61fac9df5b370257e46f46eb04d360b3e7e9211111785de436dab5"
     },
     "spec/services/jrc_contact_center/synthetic_recorded_call_quality_spec.rb": {
       "base_sha256": "4b1ca8a99919a20eba9555f3ed565eb841dc8e4bf071e2373e81e4bd062aa2df",
-      "candidate_sha256": "3a1c79ef989f0feee80ce690509c3ccae7c238d137fec5c567e05d1c47785120"
+      "candidate_sha256": "9e2489c6078137acb663beadd5e723ae53d8594d03fa7cdff9e389ef47245570"
     },
     "spec/services/jrc_voice_quality/openai_client_spec.rb": {
       "base_sha256": "617587a9e3bceccfb562fcce150b1aba23b61b6ab4e862e6909aab2c68b8f0e8",
@@ -187,18 +187,18 @@
     },
     "spec/services/jrc_voice_quality/processor_spec.rb": {
       "base_sha256": "5f8ee9333f8d6f1b326fa7303e4c06f1a8359d7da008b9025378fd3dd10221b3",
-      "candidate_sha256": "ef718a147eb170f348cc7640bd7e643ba325cb10c521f51d35c48b7b1297e7dc"
+      "candidate_sha256": "0a4217c72fefa48820663a64b154e63bb54807bd6d284f88b46aee864b4a39fa"
     },
     "spec/services/jrc_voice_quality/segment_sentiment_spec.rb": {
       "base_sha256": null,
-      "candidate_sha256": "b8617b6eba1e6f649cf38ed0dce02683ce4c39fec11d89df724116239a08ede9"
+      "candidate_sha256": "69ebcd8e22c5b0be5dabebee3a6a2e8c5e322ec6f831a33ca77a42db6a4c2ad7"
     },
     "spec/services/jrc_voice_quality/transcription_timing_spec.rb": {
       "base_sha256": "41b84cf662936b0cf08678ff0372cac8031051a5a5c5c16eccc1a632ee4c8a7e",
       "candidate_sha256": "9b3fff2363a7f58e5df6c3be5eda33d330b03fee59e61199852069128b71dcb0"
     }
   },
-  "reviewed_local_checkpoint": "8dcbb361b5da1fdba41b531b7f3ed0548cca144c",
+  "reviewed_local_checkpoint": "55c231370c3ce4867d6527f0455d3e79f25b3de6",
   "pending_source_files": [
     "app/controllers/api/v1/accounts/jrc_contact_center/quality_reviews_controller.rb",
     "app/javascript/dashboard/i18n/locale/en/jrcContactCenterTranscript.json",

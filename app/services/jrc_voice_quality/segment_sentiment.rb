@@ -19,9 +19,10 @@ class JrcVoiceQuality::SegmentSentiment
   OMISSIONS = %w[not_returned_by_analysis invalid_provider_result snapshot_size_limit].freeze
 
   def self.schema
-    { type: 'array', items: { type: 'object', additionalProperties: false,
-                             properties: { segment_id: { type: 'string' }, sentimento: { type: 'string', enum: SENTIMENTS },
-                                           confianca: { type: 'string', enum: CONFIDENCES } }, required: PROVIDER_FIELDS } }
+    { type: 'array',
+      items: { type: 'object', additionalProperties: false,
+               properties: { segment_id: { type: 'string' }, sentimento: { type: 'string', enum: SENTIMENTS },
+                             confianca: { type: 'string', enum: CONFIDENCES } }, required: PROVIDER_FIELDS } }
   end
 
   def self.prompt(timing)
@@ -77,14 +78,18 @@ class JrcVoiceQuality::SegmentSentiment
       row = by_id.fetch(segment.fetch('id'))
       { 'segment_id' => segment.fetch('id'), 'sentiment' => row.fetch('sentimento'), 'confidence' => row.fetch('confianca') }
     end
+    metadata_for(analysis, timing, call_id).merge('estimates' => estimates)
+  end
+  private_class_method :source_for
+
+  def self.metadata_for(analysis, timing, call_id)
     {
       'schema_version' => 1, 'origin' => 'analysis_of_transcript_segments', 'call_id' => call_id,
       'timing_sha256' => fingerprint(timing), 'audio_sha256' => timing.fetch('audio_sha256'),
-      'text_sha256' => timing.fetch('text_sha256'), 'model' => JrcVoiceQuality::AnalysisProvenance.from_analysis(analysis),
-      'estimates' => estimates
+      'text_sha256' => timing.fetch('text_sha256'), 'model' => JrcVoiceQuality::AnalysisProvenance.from_analysis(analysis)
     }
   end
-  private_class_method :source_for
+  private_class_method :metadata_for
 
   def self.discard_for_snapshot_limit!(analysis)
     return unless analysis.key?(KEY)
@@ -112,12 +117,8 @@ class JrcVoiceQuality::SegmentSentiment
     raise InvalidSource unless timing && source.is_a?(Hash) && string_keys?(source) && source.keys.sort == FIELDS.sort
 
     JrcVoiceQuality::TranscriptionTiming.validate!(timing, text: analysis['texto_transcrito'], call_id: analysis['call_id'].to_s)
-    valid = source['schema_version'] == 1 && source['origin'] == 'analysis_of_transcript_segments'
-    valid &&= source.values_at('call_id', 'audio_sha256', 'text_sha256') == timing.values_at('call_id', 'audio_sha256', 'text_sha256')
-    valid &&= source['timing_sha256'] == fingerprint(timing)
-    valid &&= source['model'] == JrcVoiceQuality::AnalysisProvenance.from_analysis(analysis.fetch('payload_completo'))
-    valid &&= estimate_rows?(source['estimates'], timing)
-    raise InvalidSource unless valid
+    expected = metadata_for(analysis.fetch('payload_completo'), timing, analysis.fetch('call_id').to_s)
+    raise InvalidSource unless source.except('estimates') == expected && estimate_rows?(source['estimates'], timing)
   end
   private_class_method :validate_source!
 
@@ -149,7 +150,7 @@ class JrcVoiceQuality::SegmentSentiment
   private_class_method :collection?
 
   def self.string_keys?(value)
-    value.keys.all? { |key| key.is_a?(String) }
+    value.keys.all?(String)
   end
   private_class_method :string_keys?
 

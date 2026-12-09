@@ -33,10 +33,9 @@ RSpec.describe JrcVoiceQuality::SegmentSentiment do
     attach
     result = described_class.presentation(analysis: snapshot, timing: timing)
     expect(result).to include(segment_sentiment_status: 'provided')
-    expect(result.fetch(:segment_sentiments)).to eq([
-      { 'segment_id' => '0', 'sentiment' => 'negativo', 'confidence' => 'media' },
-      { 'segment_id' => '1', 'sentiment' => 'critico', 'confidence' => 'baixa' }
-    ])
+    expected = [{ 'segment_id' => '0', 'sentiment' => 'negativo', 'confidence' => 'media' },
+                { 'segment_id' => '1', 'sentiment' => 'critico', 'confidence' => 'baixa' }]
+    expect(result.fetch(:segment_sentiments)).to eq(expected)
     expect(analysis.fetch('sentimento_cliente')).to eq('positivo')
     expect(analysis.fetch(described_class::KEY)).to include('call_id' => call_id, 'audio_sha256' => timing['audio_sha256'])
     expect(timing).to eq(original)

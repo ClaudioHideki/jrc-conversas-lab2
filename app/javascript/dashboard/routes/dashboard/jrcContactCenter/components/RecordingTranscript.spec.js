@@ -251,6 +251,9 @@ describe('source-bound textual sentiment estimates, independent of quality and h
     expect(points[0].get('rect').classes()).toContain('fill-n-amber-9');
     expect(points[1].get('rect').classes()).toContain('fill-n-ruby-9');
     expect(wrapper.findAll('[data-segment-estimate]')).toHaveLength(2);
+    expect(wrapper.findAll('[data-transcript-segment]')[1].text()).toContain(
+      '00:05 – 00:15'
+    );
     expect(wrapper.get('[data-transcript-timeline-limit]').text()).toContain(
       'ESTIMATE_LIMIT'
     );

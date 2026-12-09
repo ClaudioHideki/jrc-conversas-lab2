@@ -31,7 +31,7 @@ RSpec.describe 'Native authorized original recording transcript', :pabx do
           { 'segment_id' => 'seg_001', 'sentimento' => 'critico', 'confianca' => 'baixa' }
         ]
         JrcVoiceQuality::SegmentSentiment.attach!(analysis: payload, timing: timing,
-                                                 call_id: record.external_unique_id, text: analysis.fetch(:texto_transcrito))
+                                                call_id: record.external_unique_id, text: analysis.fetch(:texto_transcrito))
       end
 
       it 'returns bound estimates separately from aggregate sentiment with only the authorized metadata audit' do

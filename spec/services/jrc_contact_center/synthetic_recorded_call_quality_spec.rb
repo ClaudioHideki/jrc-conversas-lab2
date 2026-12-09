@@ -28,10 +28,9 @@ RSpec.describe SyntheticRecordedCallQuality do
     expect(timing.fetch('segments').pluck('start')).to eq([0, 85])
     expect(timing.fetch('duration_seconds')).to eq(90)
     estimates = JrcVoiceQuality::SegmentSentiment.presentation(analysis: source, timing: timing)
-    expect(estimates.fetch(:segment_sentiments)).to eq([
-      { 'segment_id' => '0', 'sentiment' => 'negativo', 'confidence' => 'media' },
-      { 'segment_id' => '1', 'sentiment' => 'critico', 'confidence' => 'baixa' }
-    ])
+    expected = [{ 'segment_id' => '0', 'sentiment' => 'negativo', 'confidence' => 'media' },
+                { 'segment_id' => '1', 'sentiment' => 'critico', 'confidence' => 'baixa' }]
+    expect(estimates.fetch(:segment_sentiments)).to eq(expected)
     expect(source.fetch('sentimento_cliente')).to eq('positivo')
     expect(JrcVoiceQuality::TranscriptionTiming.from_analysis(described_class.source(legacy))).to be_nil
   end
