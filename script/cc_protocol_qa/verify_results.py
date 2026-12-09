@@ -7,6 +7,7 @@ import sys
 
 PROJECTS = {'desktop-light', 'desktop-dark', 'mobile-light', 'mobile-dark'}
 TITLE = 'native human Nico correction preserves immutable source, reviewed conflicts and independent authority'
+PAUSE_TITLE = 'local pause catalog editor persists HH:MM, pagination, explicit policy and reviewed conflicts'
 
 def read(path):
     return json.loads(Path(path).read_text())
@@ -26,7 +27,9 @@ def rails(data, collected):
     assert all(summary[key] == 0 for key in ['failure_count', 'pending_count', 'errors_outside_of_examples_count'])
     assert all(row['status'] == 'passed' for row in data['examples'])
     counts = Counter(row['file_path'].removeprefix('./') for row in data['examples'])
-    assert len(counts) == 15
+    assert len(counts) == 17 and summary['example_count'] == 255
+    assert counts['spec/services/jrc_contact_center/pause_catalog_spec.rb'] == 28
+    assert counts['spec/requests/api/v1/accounts/jrc_contact_center/pause_catalog_spec.rb'] == 14
     assert counts['spec/services/jrc_voice_quality/segment_sentiment_spec.rb'] == 16
     descriptions = '\n'.join(row['full_description'] for row in data['examples'])
     for required in ['withdraws already fetched segment estimates', 'blocks the segment-bearing source',
@@ -37,24 +40,25 @@ def rails(data, collected):
 
 def vue(data):
     expected = {'RecordingTranscript.spec.js': 39, 'RecordingAnalysis.spec.js': 20,
-                'RecordingDetailsDialog.spec.js': 28, 'ScopedNativeRecordingPlayer.spec.js': 23}
-    assert data['numTotalTests'] == data['numPassedTests'] == 110
+                'RecordingDetailsDialog.spec.js': 28, 'ScopedNativeRecordingPlayer.spec.js': 23, 'PauseCatalogEditor.spec.js': 21}
+    assert data['numTotalTests'] == data['numPassedTests'] == 131
     assert data['numFailedTests'] == data['numPendingTests'] == 0
-    assert len(data['testResults']) == 4
+    assert len(data['testResults']) == 5
     assert {Path(row['name']).name: len(row['assertionResults']) for row in data['testResults']} == expected
     assert all(row['status'] == 'passed' and not row.get('failureMessage') and all(
         case['status'] == 'passed' and not case.get('failureMessages') for case in row['assertionResults']
     ) for row in data['testResults'])
-    return {'examples': 110, 'files': expected, 'failures': 0, 'pending': 0}
+    return {'examples': 131, 'files': expected, 'failures': 0, 'pending': 0}
 
 def chrome(data, collection=False):
     assert not data.get('errors')
     tests = [(spec, test) for spec in cases(data) for test in spec['tests']]
-    assert len(tests) == 4 and {test['projectName'] for _, test in tests} == PROJECTS
-    assert all(spec['title'] == TITLE for spec, _ in tests)
+    assert len(tests) == 8
+    identities = [(spec['title'],test['projectName']) for spec,test in tests]
+    assert len(set(identities)) == 8 and set(identities) == {(title,project) for title in [TITLE,PAUSE_TITLE] for project in PROJECTS}
     if collection:
-        return {'collected': 4, 'projects': sorted(PROJECTS)}
-    assert data['stats']['expected'] == 4 and all(data['stats'][key] == 0 for key in ['unexpected', 'flaky', 'skipped'])
+        return {'collected': 8, 'projects': sorted(PROJECTS)}
+    assert data['stats']['expected'] == 8 and all(data['stats'][key] == 0 for key in ['unexpected', 'flaky', 'skipped'])
     assert all(test['status'] == 'expected' and len(test['results']) == 1 and test['results'][0]['status'] == 'passed'
                and not test['results'][0].get('errors') and test['results'][0].get('retry', 0) == 0 for _, test in tests)
     folder = Path('.codex/call-center-native-e2e')
@@ -71,6 +75,8 @@ def chrome(data, collection=False):
         ]
         source = row['segment_sentiment_source']
         assert source['audio_sha256'] == row['audio_sha256']
+        assert source['call_id'] == row['call_id']
+        native_controls(row['native_audio_controls'])
         assert source['schema_version'] == 1 and source['origin'] == 'analysis_of_transcript_segments'
         assert source['model'] == 'synthetic-segment-response-model'
         assert row['page_errors'] == row['prohibited_requests'] == []
@@ -87,7 +93,29 @@ def chrome(data, collection=False):
         assert 'segment_sentiments' not in untimed['first']
         assert untimed['original_preserved_after_human_review'] and untimed['external_Nico_homologation'] is False
         assert all(item['status'] == 404 for item in untimed['denied'])
-    return {'Chrome': 4, 'projects': sorted(PROJECTS), 'external_homologation': False}
+    pauses=[read(path) for path in folder.glob('*-pause-catalog-literal-completion.json')]
+    assert len(pauses)==4 and {row['project'] for row in pauses}==PROJECTS
+    for row in pauses:
+        assert row['sha']==os.environ['GITHUB_SHA'] and row['synthetic'] is True
+        assert row['actual_dark_theme']==row['project'].endswith('dark')
+        assert row['canceledWrites']==[] and row['initial_revision']==row['after_cancel_revision']
+        role=row['selected_existing_authorized_profile_id']
+        assert isinstance(role,str) and role.isdigit() and int(role)>0
+        assert row['creation']==row['afterCancel'] and row['creation']['custom_role_ids']==[int(role)]
+        assert row['creation']['remunerated'] is True and Path(row['screenshot']).is_file()
+        assert all(row[key] is True for key in ['same_existing_case_and_all_original_assertions_retained',
+            'profile_persisted_reopened_and_cancelled_change_preserved','real_native_persistence_and_reopen',
+            'explicit_remuneration_saved_and_cancellation_preserved','legacy_reasons_without_remuneration_preserved',
+            'mandatory_withdrawal_checked_and_disabled','active_call_and_ACW_transition_explained'])
+        assert row['external_PABX_or_legal_policy_homologation'] is False
+    return {'Chrome': 8, 'projects': sorted(PROJECTS), 'external_homologation': False}
+
+
+def native_controls(row):
+    assert row['playback_rate']==1.5 and abs(row['volume']-0.4)<0.0001
+    assert 0.05<row['played_seconds']<90 and row['paused_after_click'] is True
+    return True
+
 
 def verify(mode):
     if mode == 'rails':

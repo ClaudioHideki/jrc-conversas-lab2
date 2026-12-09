@@ -1,7 +1,7 @@
 """Native cops on exact changed sources, compared with the immutable approved base; no exclusions or configuration changes."""
 from pathlib import Path
 import hashlib,json,os,runpy,subprocess
-root=Path(os.environ['JRC_QA_PRODUCT']);base=os.environ['PRODUCT_SHA'];assert base=='3c25e85dbfcf5f9647621e4d3efae7dc0ec8ecf6'
+root=Path(os.environ['JRC_QA_PRODUCT']);base='3c25e85dbfcf5f9647621e4d3efae7dc0ec8ecf6';assert os.environ['PRODUCT_SHA']=='4932ac46bc591336e524d7e787bc199239ea19b2'
 os.chdir(root)
 for p in root.glob('.rubocop*.yml'):
     assert p.read_text()==subprocess.check_output(['git','show',base+':'+p.name],text=True)

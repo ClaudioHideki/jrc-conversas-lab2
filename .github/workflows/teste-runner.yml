@@ -1,11 +1,11 @@
-name: Control Desk source-bound Nico segment sentiment QA
+name: Control Desk native player and pause profile QA
 'on':
   workflow_dispatch:
     inputs:
       expected_sha:
         type: string
         required: true
-        description: Exact infrastructure SHA; immutable approved product plus reviewed URA editor overlay
+        description: Exact infrastructure SHA; separate immutable product checkout, no overlay
 permissions:
   contents: read
 concurrency:
@@ -14,7 +14,7 @@ concurrency:
 jobs:
   targeted:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 75
     services:
       postgres:
         image: pgvector/pgvector:pg16@sha256:7b822b0aac60967beb1ea5e576b8602c94c300a157d187f385ae3e0da199b90a
@@ -46,7 +46,7 @@ jobs:
       BUNDLE_FROZEN: 'true'
       SCHEMA: /tmp/call-center-schema.rb
       TZ: UTC
-      PRODUCT_SHA: 3c25e85dbfcf5f9647621e4d3efae7dc0ec8ecf6
+      PRODUCT_SHA: 4932ac46bc591336e524d7e787bc199239ea19b2
       INFRASTRUCTURE_SHA: ${{ github.sha }}
       EXPECTED_INFRASTRUCTURE_SHA: ${{ inputs.expected_sha }}
       JRC_QA_PRODUCT: ${{ github.workspace }}/product
@@ -64,11 +64,11 @@ jobs:
           path: infrastructure
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: 3c25e85dbfcf5f9647621e4d3efae7dc0ec8ecf6
+          ref: 4932ac46bc591336e524d7e787bc199239ea19b2
           fetch-depth: 0
           persist-credentials: false
           path: product
-      - name: Prove immutable base and exact declared candidate overlay
+      - name: Prove immutable product tree and isolated infrastructure
         run: |
           set -euo pipefail
           test "$RUNNER_ENVIRONMENT" = github-hosted
@@ -79,11 +79,18 @@ jobs:
           test "$GITHUB_RUN_ATTEMPT" = 1
           test "$GITHUB_SHA" = "$EXPECTED_INFRASTRUCTURE_SHA"
           test "$(git -C "$JRC_QA_INFRASTRUCTURE" rev-parse HEAD)" = "$GITHUB_SHA"
-          python3 -B "$JRC_QA_INFRASTRUCTURE/script/cc_protocol_qa/validate_overlay.py" --apply
+          python3 -B "$JRC_QA_INFRASTRUCTURE/script/cc_protocol_qa/validate_product.py"
       - name: Validate workflow and Bash without product execution
         run: |
           set -euo pipefail
           node --check tests/playwright/tests/e2e/ui/call-center-ivr-templates-native.mjs
+          node --check tests/playwright/tests/e2e/ui/call-center-timed-transcript-native.mjs
+          node --check tests/playwright/tests/e2e/ui/call-center-pause-catalog-native.mjs
+          python3 -B script/jrc_call_center_workflow_check.py .github/workflows/call-center-administration.yml
+          python3 -B script/jrc_call_center_workflow_check_test.py
+          python3 -B script/cc_image_preparation/verify_native_evidence_test.py
+          python3 -B script/jrc_call_center_traceability_test.py
+          python3 -B script/jrc_call_center_traceability.py
           node --check "$JRC_QA_INFRASTRUCTURE/script/cc_protocol_qa/api_probe.mjs"
           node --check "$JRC_QA_INFRASTRUCTURE/script/cc_protocol_qa/frontend_lint.mjs"
           python3 -B "$JRC_QA_INFRASTRUCTURE/script/cc_protocol_qa/verify_results_test.py"
@@ -91,7 +98,7 @@ jobs:
           printf '%s  %s\n' 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8 "$RUNNER_TEMP/actionlint.tgz" | sha256sum -c -
           mkdir "$RUNNER_TEMP/filter-actionlint"
           tar -xzf "$RUNNER_TEMP/actionlint.tgz" -C "$RUNNER_TEMP/filter-actionlint" actionlint
-          "$RUNNER_TEMP/filter-actionlint/actionlint" "$JRC_QA_INFRASTRUCTURE/.github/workflows/teste-runner.yml"
+          "$RUNNER_TEMP/filter-actionlint/actionlint" "$JRC_QA_INFRASTRUCTURE/.github/workflows/teste-runner.yml" .github/workflows/call-center-administration.yml
           python3 -B - <<'PY'
           import os,re,subprocess,textwrap
           from pathlib import Path
@@ -190,8 +197,8 @@ jobs:
           bundle exec rails runner 'require Rails.root.join("script/jrc_call_center_recording_share_schema_probe"); JrcContactCenter::SyntheticRecordingShareSchemaProbe.record("fresh")'
           } > /tmp/call-center-initial-schema.log 2>&1
           cat /tmp/call-center-initial-schema.log
-          bundle exec rspec spec/services/jrc_voice_quality spec/requests/api/v1/accounts/jrc_contact_center/recording_transcripts_spec.rb spec/requests/api/v1/accounts/jrc_contact_center/quality_reviews_spec.rb spec/services/jrc_contact_center/quality_review_source_spec.rb spec/services/jrc_contact_center/quality_analysis_snapshot_spec.rb spec/services/jrc_contact_center/quality_review_write_spec.rb spec/services/jrc_contact_center/synthetic_recorded_call_quality_spec.rb --dry-run --format json --out /tmp/call-center-segment-rspec-collection.json
-          bundle exec rspec spec/services/jrc_voice_quality spec/requests/api/v1/accounts/jrc_contact_center/recording_transcripts_spec.rb spec/requests/api/v1/accounts/jrc_contact_center/quality_reviews_spec.rb spec/services/jrc_contact_center/quality_review_source_spec.rb spec/services/jrc_contact_center/quality_analysis_snapshot_spec.rb spec/services/jrc_contact_center/quality_review_write_spec.rb spec/services/jrc_contact_center/synthetic_recorded_call_quality_spec.rb --format progress --format json --out /tmp/call-center-segment-rspec.json
+          bundle exec rspec spec/services/jrc_contact_center/pause_catalog_spec.rb spec/requests/api/v1/accounts/jrc_contact_center/pause_catalog_spec.rb spec/services/jrc_voice_quality spec/requests/api/v1/accounts/jrc_contact_center/recording_transcripts_spec.rb spec/requests/api/v1/accounts/jrc_contact_center/quality_reviews_spec.rb spec/services/jrc_contact_center/quality_review_source_spec.rb spec/services/jrc_contact_center/quality_analysis_snapshot_spec.rb spec/services/jrc_contact_center/quality_review_write_spec.rb spec/services/jrc_contact_center/synthetic_recorded_call_quality_spec.rb --dry-run --format json --out /tmp/call-center-segment-rspec-collection.json
+          bundle exec rspec spec/services/jrc_contact_center/pause_catalog_spec.rb spec/requests/api/v1/accounts/jrc_contact_center/pause_catalog_spec.rb spec/services/jrc_voice_quality spec/requests/api/v1/accounts/jrc_contact_center/recording_transcripts_spec.rb spec/requests/api/v1/accounts/jrc_contact_center/quality_reviews_spec.rb spec/services/jrc_contact_center/quality_review_source_spec.rb spec/services/jrc_contact_center/quality_analysis_snapshot_spec.rb spec/services/jrc_contact_center/quality_review_write_spec.rb spec/services/jrc_contact_center/synthetic_recorded_call_quality_spec.rb --format progress --format json --out /tmp/call-center-segment-rspec.json
           python3 -B "$JRC_QA_INFRASTRUCTURE/script/cc_protocol_qa/verify_results.py" rails
       - name: Frozen frontend dependencies
         id: frontend_dependencies
@@ -205,10 +212,10 @@ jobs:
           export GITHUB_SHA="$PRODUCT_SHA"
           export GITHUB_REF_NAME="codex/control-desk-homologacao-20261202"
           export GITHUB_WORKSPACE="$JRC_QA_PRODUCT"
-          pnpm exec prettier --check app/javascript/dashboard/i18n/locale/en/jrcContactCenterTranscript.json app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingTranscript.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingTranscript.vue app/javascript/dashboard/routes/dashboard/jrcContactCenter/composables/recordingTranscriptTiming.js tests/playwright/tests/e2e/ui/call-center-timed-transcript-native.mjs
+          pnpm exec prettier --check app/javascript/dashboard/i18n/locale/en/jrcContactCenterTranscript.json app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingTranscript.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingTranscript.vue app/javascript/dashboard/routes/dashboard/jrcContactCenter/composables/recordingTranscriptTiming.js tests/playwright/tests/e2e/ui/call-center-timed-transcript-native.mjs tests/playwright/tests/e2e/ui/call-center-pause-catalog-native.mjs
           node "$JRC_QA_INFRASTRUCTURE/script/cc_protocol_qa/frontend_lint.mjs"
           node --check tests/playwright/tests/e2e/ui/call-center-ivr-templates-native.mjs
-          pnpm exec vitest run app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingTranscript.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingAnalysis.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingDetailsDialog.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/ScopedNativeRecordingPlayer.spec.js --maxWorkers=1 --minWorkers=1 --no-file-parallelism --reporter=default --reporter=json --outputFile=/tmp/call-center-template-vitest.json
+          pnpm exec vitest run app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/PauseCatalogEditor.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingTranscript.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingAnalysis.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingDetailsDialog.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/ScopedNativeRecordingPlayer.spec.js --maxWorkers=1 --minWorkers=1 --no-file-parallelism --reporter=default --reporter=json --outputFile=/tmp/call-center-template-vitest.json
           python3 -B "$JRC_QA_INFRASTRUCTURE/script/cc_protocol_qa/verify_results.py" vue
       - name: Guarded build of real CSS and components for the isolated Chrome test
         env:
@@ -248,18 +255,18 @@ jobs:
           export GITHUB_REF_NAME="codex/control-desk-homologacao-20261202"
           export GITHUB_WORKSPACE="$JRC_QA_PRODUCT"
           node tests/playwright/fixtures/call-center-native/probe.mjs
-      - name: Four real recording, quality, transcript and source-bound segment Chrome cases
+      - name: Eight native player and pause profile Chrome cases
         run: |
           export GITHUB_SHA="$PRODUCT_SHA"
           export GITHUB_REF_NAME="codex/control-desk-homologacao-20261202"
           export GITHUB_WORKSPACE="$JRC_QA_PRODUCT"
-          node tests/playwright/node_modules/@playwright/test/cli.js test --config tests/playwright/call-center-native.config.ts tests/playwright/tests/e2e/ui/call-center-native.spec.ts tests/playwright/tests/e2e/ui/call-center-recordings-native.spec.ts --grep 'native human Nico correction preserves immutable source, reviewed conflicts and independent authority' --list --reporter=json > /tmp/call-center-template-collection.json
+          node tests/playwright/node_modules/@playwright/test/cli.js test --config tests/playwright/call-center-native.config.ts tests/playwright/tests/e2e/ui/call-center-native.spec.ts tests/playwright/tests/e2e/ui/call-center-recordings-native.spec.ts --grep '(native human Nico correction preserves immutable source, reviewed conflicts and independent authority|local pause catalog editor persists HH:MM, pagination, explicit policy and reviewed conflicts)' --list --reporter=json > /tmp/call-center-template-collection.json
           python3 -B "$JRC_QA_INFRASTRUCTURE/script/cc_protocol_qa/verify_results.py" collection
-          node tests/playwright/node_modules/@playwright/test/cli.js test --config tests/playwright/call-center-native.config.ts tests/playwright/tests/e2e/ui/call-center-native.spec.ts tests/playwright/tests/e2e/ui/call-center-recordings-native.spec.ts --grep 'native human Nico correction preserves immutable source, reviewed conflicts and independent authority' --max-failures=1
+          node tests/playwright/node_modules/@playwright/test/cli.js test --config tests/playwright/call-center-native.config.ts tests/playwright/tests/e2e/ui/call-center-native.spec.ts tests/playwright/tests/e2e/ui/call-center-recordings-native.spec.ts --grep '(native human Nico correction preserves immutable source, reviewed conflicts and independent authority|local pause catalog editor persists HH:MM, pagination, explicit policy and reviewed conflicts)' --max-failures=1
           python3 -B "$JRC_QA_INFRASTRUCTURE/script/cc_protocol_qa/verify_results.py" chrome
-      - name: Recheck exact application and spec overlay
+      - name: Recheck immutable product tree and clean application
         run: |
-          python3 -B "$JRC_QA_INFRASTRUCTURE/script/cc_protocol_qa/validate_overlay.py"
+          python3 -B "$JRC_QA_INFRASTRUCTURE/script/cc_protocol_qa/validate_product.py"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:

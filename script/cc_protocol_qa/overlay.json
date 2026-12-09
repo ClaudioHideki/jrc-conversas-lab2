@@ -1,5 +1,10 @@
 {
+  "format": 1,
+  "mode": "direct_immutable_product_checkout_no_overlay_applied",
   "product_sha": "3c25e85dbfcf5f9647621e4d3efae7dc0ec8ecf6",
+  "candidate_product_sha": "4932ac46bc591336e524d7e787bc199239ea19b2",
+  "candidate_product_tree": "9df83756d2a6225737c0d912c26089901307792b",
+  "candidate_product_branch": "codex/control-desk-completion-remote-20261209",
   "files": {
     "app/javascript/dashboard/routes/dashboard/jrcContactCenter/helpers/ivrTemplates.js": {
       "base_sha256": null,
@@ -83,7 +88,7 @@
     },
     "tests/playwright/tests/e2e/ui/call-center-timed-transcript-native.mjs": {
       "base_sha256": "34a926f486d8391a06c8c79dcb8033c2e20f073edbe96a1dcff55de99d08a7db",
-      "candidate_sha256": "fc11ad4f77a6de7237afe473e382ebfcdf7ceda8567c341e6adce7ce3a7903f2"
+      "candidate_sha256": "03b7b2c3b2ea48136313994c9204b3c3a0f0c895d114b6a473c0a90c676d5220"
     },
     "app/services/jrc_contact_center/pause_reason_definition.rb": {
       "base_sha256": "236c0c321031009237dd75fa60ab98287e4cf8d58dd373baaa6daee51a2449ab",
@@ -107,7 +112,7 @@
     },
     "tests/playwright/tests/e2e/ui/call-center-pause-catalog-native.mjs": {
       "base_sha256": "81ab8ffcdbb9a6bd4ed189846078ceba91cf6aee9ce29e878fb04e2c470c8cce",
-      "candidate_sha256": "2a87247a54d48cc5b79ea59b282df2ca1517ed173bfda4da891460383aa2888c"
+      "candidate_sha256": "597975f09ec69779d045a6c846f8bbca9616b23dcee5624c75ae33a25211bae4"
     },
     "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingAnalysis.vue": {
       "base_sha256": "0e2864a43d58093a1a0a2547e33b3b064acc45b4e54e07f34f267276907e26f8",
@@ -197,25 +202,5 @@
       "base_sha256": "41b84cf662936b0cf08678ff0372cac8031051a5a5c5c16eccc1a632ee4c8a7e",
       "candidate_sha256": "9b3fff2363a7f58e5df6c3be5eda33d330b03fee59e61199852069128b71dcb0"
     }
-  },
-  "reviewed_local_checkpoint": "e99d7ceb84b947107046bfc6010da402fcb80ad6",
-  "pending_source_files": [
-    "app/controllers/api/v1/accounts/jrc_contact_center/quality_reviews_controller.rb",
-    "app/javascript/dashboard/i18n/locale/en/jrcContactCenterTranscript.json",
-    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingTranscript.spec.js",
-    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingTranscript.vue",
-    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/composables/recordingTranscriptTiming.js",
-    "app/services/jrc_voice_quality/openai_client.rb",
-    "app/services/jrc_voice_quality/processor.rb",
-    "app/services/jrc_voice_quality/segment_sentiment.rb",
-    "app/services/jrc_voice_quality/transcription_timing.rb",
-    "spec/integration/jrc_contact_center/owned_quality_source.rb",
-    "spec/requests/api/v1/accounts/jrc_contact_center/recording_transcripts_spec.rb",
-    "spec/services/jrc_contact_center/synthetic_recorded_call_quality_spec.rb",
-    "spec/services/jrc_voice_quality/openai_client_spec.rb",
-    "spec/services/jrc_voice_quality/processor_spec.rb",
-    "spec/services/jrc_voice_quality/segment_sentiment_spec.rb",
-    "spec/services/jrc_voice_quality/transcription_timing_spec.rb",
-    "tests/playwright/tests/e2e/ui/call-center-timed-transcript-native.mjs"
-  ]
+  }
 }
