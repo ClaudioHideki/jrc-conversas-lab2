@@ -88,11 +88,14 @@ jobs:
           python3 -B script/jrc_call_center_runner_branch_test.py
           python3 -B script/jrc_call_center_workflow_check.py .github/workflows/call-center-administration.yml
           python3 -B script/jrc_call_center_chrome_counter_test.py
+          python3 -B script/jrc_call_center_traceability_test.py
+          python3 -B script/jrc_call_center_traceability.py
           free -h
           df -h /
       - name: Native dependencies over verified HTTPS APT
         run: |
           bash -n .github/scripts/jrc_ci_apt_setup.sh
+          python3 -B .github/scripts/jrc_ci_apt_setup_test.py
           bash .github/scripts/jrc_ci_apt_setup.sh libpq-dev libvips libvips-dev fonts-dejavu-core postgresql-client poppler-utils ffmpeg libclamav12
           command -v pdftotext
           pdftotext -v
@@ -345,10 +348,10 @@ jobs:
           import json
           from pathlib import Path
           report = json.loads(Path('/tmp/call-center-recordings-preflight-vitest.json').read_text())
-          assert report['numTotalTests'] == report['numPassedTests'] == 563
+          assert report['numTotalTests'] == report['numPassedTests'] == 581
           assert report['numFailedTests'] == report['numPendingTests'] == 0
           assert len(report['testResults']) == 35 and all(row['status'] == 'passed' for row in report['testResults'])
-          expected = {'RecordingReportExport.spec.js': 17, 'jrcContactCenterRecordingExport.spec.js': 2, 'useScopedRecordings.spec.js': 64, 'ScopedNativeRecordingPlayer.spec.js': 21, 'AcwRuleTarget.spec.js': 12, 'RecordingDetailsDialog.spec.js': 28, 'RecordingAccessHistory.spec.js': 13, 'QualityReviewDialog.spec.js': 14, 'RecordingTranscript.spec.js': 25, 'RecordingCallContext.spec.js': 15, 'RecordingCustomerLink.spec.js': 19, 'RecordingCustomerRecords.spec.js': 29, 'QualityReviewHistory.spec.js': 10, 'RecordingEndingActions.spec.js': 11, 'RecordingAnalysis.spec.js': 18}
+          expected = {'RecordingReportExport.spec.js': 17, 'jrcContactCenterRecordingExport.spec.js': 2, 'useScopedRecordings.spec.js': 64, 'ScopedNativeRecordingPlayer.spec.js': 23, 'AcwRuleTarget.spec.js': 12, 'RecordingDetailsDialog.spec.js': 28, 'RecordingAccessHistory.spec.js': 13, 'QualityReviewDialog.spec.js': 14, 'RecordingTranscript.spec.js': 39, 'RecordingCallContext.spec.js': 15, 'RecordingCustomerLink.spec.js': 19, 'RecordingCustomerRecords.spec.js': 29, 'QualityReviewHistory.spec.js': 10, 'RecordingEndingActions.spec.js': 11, 'RecordingAnalysis.spec.js': 20}
           expected.update({'EndingTaskState.spec.js': 19, 'RecordingManualTasks.spec.js': 21, 'RecordingTaskCreate.spec.js': 9, 'SupervisorPage.spec.js': 28, 'LinkedContactMaster.spec.js': 10, 'ContactDetailsDialog.spec.js': 3, 'Contact360Panel.spec.js': 7})
           expected.update({'RecordingLinkedTickets.spec.js': 14, 'RecordingTicketAction.spec.js': 12, 'useRecordingTicketContext.spec.js': 13, 'recordingTicketSource.spec.js': 13, 'RecordingTicketForm.spec.js': 7, 'serviceDeskOperationsRecording.spec.js': 12})
           expected.update({'useRecordingArchive.spec.js': 23})
@@ -378,10 +381,10 @@ jobs:
           import json
           from pathlib import Path
           report = json.loads(Path('/tmp/call-center-word-completion-vitest.json').read_text())
-          expected = {'TeamQueueLinksPanel.spec.js': 15, 'TeamQueuePolicies.spec.js': 7, 'teamQueueLinksApi.spec.js': 7,
+          expected = {'TeamQueueLinksPanel.spec.js': 15, 'TeamQueuePolicies.spec.js': 8, 'teamQueueLinksApi.spec.js': 7,
                       'RecordingActionTimeline.spec.js': 24, 'recordingActionTimelineApi.spec.js': 10, 'TeamSupervisionEditor.spec.js': 8,
                       'RecordingInternalShare.spec.js': 13, 'recordingInternalShareApi.spec.js': 16}
-          assert report['numTotalTests'] == report['numPassedTests'] == sum(expected.values()) == 100
+          assert report['numTotalTests'] == report['numPassedTests'] == sum(expected.values()) == 101
           assert report['numFailedTests'] == report['numPendingTests'] == 0
           assert len(report['testResults']) == len(expected) == 8
           assert {Path(row['name']).name: len(row['assertionResults']) for row in report['testResults']} == expected
@@ -560,7 +563,7 @@ jobs:
       - name: Native team queues recording timeline sharing and timed transcript pipeline
         id: word_completion_native
         run: |
-          bundle exec rspec spec/models/jrc_contact_center/team_queue_link_spec.rb spec/requests/api/v1/accounts/jrc_contact_center/team_queue_links_spec.rb spec/requests/api/v1/accounts/jrc_contact_center/recording_action_timelines_spec.rb spec/requests/api/v1/accounts/jrc_contact_center/recording_action_timeline_tickets_spec.rb spec/requests/api/v1/accounts/jrc_contact_center/recording_action_timeline_relationship_spec.rb spec/services/jrc_voice_quality/transcription_timing_spec.rb spec/services/jrc_voice_quality/openai_client_spec.rb spec/services/jrc_voice_quality/processor_spec.rb spec/services/jrc_contact_center/add_contact_center_recording_share_authority_spec.rb spec/services/jrc_contact_center/module_policy_recordings_share_spec.rb spec/requests/api/v1/accounts/jrc_contact_center/recording_internal_shares_spec.rb --format progress --format json --out /tmp/call-center-word-completion-rspec.json
+          bundle exec rspec spec/models/jrc_contact_center/team_queue_link_spec.rb spec/requests/api/v1/accounts/jrc_contact_center/team_queue_links_spec.rb spec/requests/api/v1/accounts/jrc_contact_center/recording_action_timelines_spec.rb spec/requests/api/v1/accounts/jrc_contact_center/recording_action_timeline_tickets_spec.rb spec/requests/api/v1/accounts/jrc_contact_center/recording_action_timeline_relationship_spec.rb spec/services/jrc_voice_quality/transcription_timing_spec.rb spec/services/jrc_voice_quality/openai_client_spec.rb spec/services/jrc_voice_quality/processor_spec.rb spec/services/jrc_voice_quality/segment_sentiment_spec.rb spec/services/jrc_contact_center/add_contact_center_recording_share_authority_spec.rb spec/services/jrc_contact_center/module_policy_recordings_share_spec.rb spec/requests/api/v1/accounts/jrc_contact_center/recording_internal_shares_spec.rb --format progress --format json --out /tmp/call-center-word-completion-rspec.json
           python3 -B - <<'PY_COMPLETION'
           from collections import Counter
           import json
@@ -572,17 +575,18 @@ jobs:
               'spec/requests/api/v1/accounts/jrc_contact_center/recording_action_timelines_spec.rb': 9,
               'spec/requests/api/v1/accounts/jrc_contact_center/recording_action_timeline_tickets_spec.rb': 1,
               'spec/requests/api/v1/accounts/jrc_contact_center/recording_action_timeline_relationship_spec.rb': 3,
-              'spec/services/jrc_voice_quality/transcription_timing_spec.rb': 20,
-              'spec/services/jrc_voice_quality/openai_client_spec.rb': 13,
-              'spec/services/jrc_voice_quality/processor_spec.rb': 6,
+              'spec/services/jrc_voice_quality/transcription_timing_spec.rb': 21,
+              'spec/services/jrc_voice_quality/openai_client_spec.rb': 18,
+              'spec/services/jrc_voice_quality/processor_spec.rb': 7,
+              'spec/services/jrc_voice_quality/segment_sentiment_spec.rb': 16,
               'spec/services/jrc_contact_center/add_contact_center_recording_share_authority_spec.rb': 8,
               'spec/services/jrc_contact_center/module_policy_recordings_share_spec.rb': 6,
               'spec/requests/api/v1/accounts/jrc_contact_center/recording_internal_shares_spec.rb': 12,
           }
-          assert report['summary']['example_count'] == len(report['examples']) == sum(expected.values()) == 92
+          assert report['summary']['example_count'] == len(report['examples']) == sum(expected.values()) == 115
           assert all(report['summary'][key] == 0 for key in ['failure_count', 'pending_count', 'errors_outside_of_examples_count'])
           assert Counter(row['file_path'].removeprefix('./') for row in report['examples']) == expected
-          assert len({row['id'] for row in report['examples']}) == 92
+          assert len({row['id'] for row in report['examples']}) == 115
           assert all(row['status'] == 'passed' for row in report['examples'])
           PY_COMPLETION
       - name: Native local recording policy authorization revision privacy and audit
@@ -920,7 +924,7 @@ jobs:
           import json
           from pathlib import Path
           report = json.loads(Path('/tmp/call-center-quality-review-preflight.json').read_text())
-          expected = {'spec/models/jrc_contact_center/quality_review_revision_spec.rb': 5, 'spec/requests/api/v1/accounts/jrc_contact_center/quality_reviews_spec.rb': 22, 'spec/services/jrc_contact_center/create_contact_center_quality_reviews_spec.rb': 5, 'spec/services/jrc_contact_center/quality_review_source_spec.rb': 12, 'spec/services/jrc_contact_center/recording_processing_state_spec.rb': 6, 'spec/services/jrc_voice_quality/call_processing_reader_spec.rb': 8, 'spec/services/jrc_contact_center/quality_review_write_spec.rb': 8, 'spec/services/jrc_contact_center/synthetic_quality_review_upgrade_spec.rb': 4, 'spec/services/jrc_contact_center/synthetic_recorded_call_quality_spec.rb': 8, 'spec/requests/api/v1/accounts/jrc_contact_center/recording_transcripts_spec.rb': 14, 'spec/requests/api/v1/accounts/jrc_contact_center/recording_native_context_spec.rb': 9, 'spec/services/jrc_customers/timeline_query_spec.rb': 4, 'spec/requests/api/v1/accounts/jrc_contact_center/recording_ending_contexts_spec.rb': 9, 'spec/services/jrc_customers/timeline_spec.rb': 5, 'spec/services/jrc_contact_center/synthetic_quality_persistence_failure_spec.rb': 2, 'spec/services/jrc_voice_quality/analysis_provenance_spec.rb': 13, 'spec/services/jrc_voice_quality/openai_client_spec.rb': 13}
+          expected = {'spec/models/jrc_contact_center/quality_review_revision_spec.rb': 5, 'spec/requests/api/v1/accounts/jrc_contact_center/quality_reviews_spec.rb': 22, 'spec/services/jrc_contact_center/create_contact_center_quality_reviews_spec.rb': 5, 'spec/services/jrc_contact_center/quality_review_source_spec.rb': 12, 'spec/services/jrc_contact_center/recording_processing_state_spec.rb': 6, 'spec/services/jrc_voice_quality/call_processing_reader_spec.rb': 8, 'spec/services/jrc_contact_center/quality_review_write_spec.rb': 8, 'spec/services/jrc_contact_center/synthetic_quality_review_upgrade_spec.rb': 4, 'spec/services/jrc_contact_center/synthetic_recorded_call_quality_spec.rb': 8, 'spec/requests/api/v1/accounts/jrc_contact_center/recording_transcripts_spec.rb': 18, 'spec/requests/api/v1/accounts/jrc_contact_center/recording_native_context_spec.rb': 9, 'spec/services/jrc_customers/timeline_query_spec.rb': 4, 'spec/requests/api/v1/accounts/jrc_contact_center/recording_ending_contexts_spec.rb': 9, 'spec/services/jrc_customers/timeline_spec.rb': 5, 'spec/services/jrc_contact_center/synthetic_quality_persistence_failure_spec.rb': 2, 'spec/services/jrc_voice_quality/analysis_provenance_spec.rb': 13, 'spec/services/jrc_voice_quality/openai_client_spec.rb': 18}
           assert report['summary']['example_count'] == len(report['examples']) == sum(expected.values())
           assert all(report['summary'][key] == 0 for key in ['failure_count', 'pending_count', 'errors_outside_of_examples_count'])
           actual, identities = {}, set()
@@ -2092,14 +2096,14 @@ jobs:
                   'spec/services/jrc_contact_center/quality_review_write_spec.rb': 8,
                   'spec/services/jrc_contact_center/synthetic_quality_review_upgrade_spec.rb': 4,
                   'spec/services/jrc_contact_center/synthetic_recorded_call_quality_spec.rb': 8,
-                  'spec/requests/api/v1/accounts/jrc_contact_center/recording_transcripts_spec.rb': 14,
+                  'spec/requests/api/v1/accounts/jrc_contact_center/recording_transcripts_spec.rb': 18,
                   'spec/requests/api/v1/accounts/jrc_contact_center/recording_native_context_spec.rb': 9,
                   'spec/services/jrc_customers/timeline_query_spec.rb': 4,
                   'spec/requests/api/v1/accounts/jrc_contact_center/recording_ending_contexts_spec.rb': 9,
                   'spec/services/jrc_customers/timeline_spec.rb': 5,
                   'spec/services/jrc_contact_center/synthetic_quality_persistence_failure_spec.rb': 2,
                   'spec/services/jrc_voice_quality/analysis_provenance_spec.rb': 13,
-                  'spec/services/jrc_voice_quality/openai_client_spec.rb': 13,
+                  'spec/services/jrc_voice_quality/openai_client_spec.rb': 18,
               },
               'reload': {'spec/models/jrc_contact_center/quality_review_revision_spec.rb': 5,
                          'spec/services/jrc_contact_center/create_contact_center_quality_reviews_spec.rb': 5},
@@ -2227,6 +2231,25 @@ jobs:
               assert row['explicit_cancel_preserved_native_team'] is row['no_automatic_participation_granted'] is True
               assert type(row['queue_membership_count_preserved']) is int and row['queue_membership_count_preserved'] >= 0
               assert Path(row['screenshot']).is_file()
+          team_queue_navigation = [json.loads(path.read_text()) for path in Path('.codex/call-center-native-e2e').glob('*-team-queue-native-management.json')]
+          assert len(team_queue_navigation) == 4 and {row['project'] for row in team_queue_navigation} == expected_projects
+          for row in team_queue_navigation:
+              assert row['sha'] == os.environ['GITHUB_SHA'] and row['synthetic'] is True
+              assert all(row[key].isdigit() for key in ['account_id', 'team_id', 'queue_id', 'unit_id'])
+              assert row['destination_path'] == f"/app/accounts/{row['account_id']}/contact-center/control-desk/queues"
+              assert row['route_query']['queues_tab'] == 'queues' and row['route_query']['queues_q'] == row['queue_name']
+              assert row['route_query']['queues_page'] == '1' and 'queues_status' not in row['route_query']
+              assert row['route_query']['teams_q'] == row['team_return_context_preserved'] and row['team_return_context_preserved']
+              assert row['native_list_GET_status'] == 200 and row['native_queue_editor_opened'] is True
+              assert row['unscoped_team_link_rejected_status'] == 422 and row['unscoped_team_link_reason'] == 'ineligible_team_queue'
+              coverage = row['explicit_fixture_coverage']
+              assert coverage['scope'] == 'BUSINESS_UNIT' and str(coverage['team_id']) == row['team_id']
+              assert str(coverage['account_id']) == row['account_id'] and str(coverage['business_unit_id']).isdigit()
+              assert type(row['queue_membership_count_before']) is int and row['queue_membership_count_before'] == row['queue_membership_count_after']
+              assert row['actual_dark_theme'] == row['project'].endswith('dark')
+              assert row['horizontal_overflow'] is row['external_PABX_homologated'] is False
+              for suffix in ['team-queue-distribution-source', 'team-queue-distribution-native-management']:
+                  assert Path(f".codex/call-center-native-e2e/{row['project']}-{suffix}.png").is_file()
           source_matrix_path = Path('docs/jrc_contact_center/stages_0_2_review_20261116.json')
           matrix = json.loads(source_matrix_path.read_text())
           assert sorted(row['figure'] for row in matrix['figures']) == list(range(1, 24))
@@ -2246,6 +2269,7 @@ jobs:
               assert summary['example_count'] > 0
               assert summary['failure_count'] == summary['pending_count'] == summary['errors_outside_of_examples_count'] == 0
               summaries[name] = summary
+          assert summaries['call-center-rspec.json']['example_count'] == 3904
           pause_schema = [json.loads(Path('/tmp', f'call-center-pause-approval-schema-{stage}.json').read_text()) for stage in ['fresh', 'reload']]
           assert pause_schema[0]['components'] == pause_schema[1]['components']
           assert all(item['product_sha'] == os.environ['GITHUB_SHA'] and set(item['stored'].values()) == {item['calculated']} for item in pause_schema)
@@ -2294,6 +2318,12 @@ jobs:
               assert signal['original_sentiment'] == 'positivo' and signal['original_quality'] == 0
               assert signal['reason'] == 'SYNTHETIC explicit source signal independent of sentiment'
               assert signal['contrast']['ratio'] >= 4.5
+              provenance = row['nativeTabReceipt']['original_analysis_provenance']
+              original_revision = row['native']['actual_native_revisions'][0]
+              assert provenance['source_id'] == original_revision['original']['id']
+              assert provenance['source_state'] == original_revision['original'].get('status')
+              assert provenance['source_sha256'] == original_revision['source_sha256']
+              assert provenance['native_GET_and_read_only_UI_match'] is provenance['human_revision_not_used_as_original_version'] is True
               confidence = row['nativeTabReceipt']['native_analysis_confidence']
               assert confidence['value'] == 'baixa' and confidence['sentiment_confidence'] is None
               assert confidence['source_reported_low_confidence_visible'] is confidence['no_inferred_threshold_or_action'] is True
@@ -2646,9 +2676,14 @@ jobs:
           assert len(history_navigation) == 1 and len(history_navigation[0]['assertionResults']) == 9
           assert all(row['status'] == 'passed' for row in history_navigation[0]['assertionResults'])
           vue = json.loads(Path('/tmp/call-center-vitest.json').read_text())
-          assert vue['numPassedTests'] == vue['numTotalTests'] == 2842
+          assert vue['numPassedTests'] == vue['numTotalTests'] == 2872
           assert vue['numFailedTests'] == vue['numPendingTests'] == 0
-          assert len(vue['testResults']) == 214 and all(row['status'] == 'passed' for row in vue['testResults'])
+          assert len(vue['testResults']) == 215 and all(row['status'] == 'passed' for row in vue['testResults'])
+          template_tests = {'IvrFlowEditor.spec.js': 5, 'ivrTemplates.spec.js': 5}
+          for name, template_count in template_tests.items():
+              template_files = [row for row in vue['testResults'] if Path(row['name']).name == name]
+              assert len(template_files) == 1 and len(template_files[0]['assertionResults']) == template_count
+              assert all(case['status'] == 'passed' for case in template_files[0]['assertionResults'])
           shared_navigation_cases = {
               '/helper/specs/routeHelpers.spec.js': 26,
               '/helper/specs/permissionsHelper.spec.js': 9,
@@ -2845,6 +2880,18 @@ jobs:
               assert flow['actual_dark_theme'] == flow['project'].endswith('dark')
               assert flow['actual_duration_seconds'] == 90 and abs(flow['actual_seek_seconds'] - 85) < flow['seek_tolerance_seconds'] == 0.05
               assert flow['actual_player_progress_seconds'] == 85
+              assert flow['graphical_timeline_uses_only_authorized_source_timestamps'] is flow['graphical_point_and_keyboard_seek_verified'] is True
+              assert flow['estimates_explicitly_textual_and_independent_of_quality_and_human_review'] is True
+              assert flow['negative_and_critical_visually_distinguished'] is True
+              assert flow['segment_sentiments'] == [
+                  {'segment_id': '0', 'sentiment': 'negativo', 'confidence': 'media'},
+                  {'segment_id': '1', 'sentiment': 'critico', 'confidence': 'baixa'},
+              ]
+              segment_source = flow['segment_sentiment_source']
+              assert segment_source['schema_version'] == 1 and segment_source['origin'] == 'analysis_of_transcript_segments'
+              assert segment_source['call_id'] == flow['call_id'] and segment_source['audio_sha256'] == flow['audio_sha256']
+              assert segment_source['model'] == 'synthetic-segment-response-model'
+              assert all(re.fullmatch(r'[a-f0-9]{64}', segment_source[key]) for key in ['timing_sha256', 'text_sha256'])
               assert [row['start'] for row in flow['source_segments']] == [0, 85]
               assert re.fullmatch(r'[a-f0-9]{64}', flow['audio_sha256']) and re.fullmatch(r'[a-f0-9]{64}', flow['source_sha256'])
               assert flow['disabled_until_exact_audio_bound'] is flow['source_and_audio_hash_match'] is True
@@ -2852,10 +2899,23 @@ jobs:
               assert flow['search_did_not_refetch_source'] is flow['reload_withdrew_old_audio_and_requires_rebinding'] is True
               assert len(set(flow['native_transcript_audit_ids'])) == len(flow['native_transcript_audit_ids']) == 2
               assert flow['contrast']['ratio'] >= 4.5 and not flow['page_errors'] and not flow['prohibited_requests']
-              assert len(set(flow['screenshots'])) == len(flow['screenshots']) == 3
+              assert len(set(flow['screenshots'])) == len(flow['screenshots']) == 4
               assert all(Path(image).is_file() for image in flow['screenshots'])
               assert flow['original_untimed_source_case_retained'] is True
               assert flow['external_Nico_homologated'] is flow['whole_figure20_accepted'] is False
+          pause_catalog_completions = [json.loads(path.read_text()) for path in Path('.codex/call-center-native-e2e').glob('*-pause-catalog-literal-completion.json')]
+          assert len(pause_catalog_completions) == 4 and {row['project'] for row in pause_catalog_completions} == expected_projects
+          for flow in pause_catalog_completions:
+              assert flow['sha'] == os.environ['GITHUB_SHA'] and flow['synthetic'] is True
+              assert flow['actual_dark_theme'] == flow['project'].endswith('dark')
+              assert flow['real_native_persistence_and_reopen'] is flow['explicit_remuneration_saved_and_cancellation_preserved'] is True
+              assert flow['legacy_reasons_without_remuneration_preserved'] is flow['mandatory_withdrawal_checked_and_disabled'] is True
+              assert flow['canceledWrites'] == [] and flow['initial_revision'] == flow['after_cancel_revision']
+              assert flow['selected_existing_authorized_profile_id'].isdigit()
+              assert flow['profile_persisted_reopened_and_cancelled_change_preserved'] is True
+              assert flow['creation']['custom_role_ids'] == flow['afterCancel']['custom_role_ids'] == [int(flow['selected_existing_authorized_profile_id'])]
+              assert flow['creation'] == flow['afterCancel'] and flow['creation']['remunerated'] is True
+              assert Path(flow['screenshot']).is_file() and flow['external_PABX_or_legal_policy_homologation'] is False
           archives = [json.loads(path.read_text()) for path in Path('.codex/call-center-native-e2e').glob('*-recording-archive.json')]
           assert len(archives) == 4 and {row['project'] for row in archives} == expected_projects
           assert len({row['account_id'] for row in archives}) == 4
@@ -3214,6 +3274,7 @@ jobs:
       - name: Verified Linux native dependencies for the existing smoke
         run: |
           bash -n .github/scripts/jrc_ci_apt_setup.sh
+          python3 -B .github/scripts/jrc_ci_apt_setup_test.py
           bash .github/scripts/jrc_ci_apt_setup.sh libpq-dev libvips libvips-dev fonts-dejavu-core postgresql-client poppler-utils
       - uses: ruby/setup-ruby@v1
         with:

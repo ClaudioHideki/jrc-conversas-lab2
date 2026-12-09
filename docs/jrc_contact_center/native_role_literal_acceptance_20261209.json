@@ -1,0 +1,194 @@
+{
+  "scope": "Bounded literal acceptance of unchanged native permission categories and reviewed save; not the whole permission matrix or figure.",
+  "literal_ids": [
+    "D2-P0245-C02",
+    "D2-P0245-C04"
+  ],
+  "validated_unchanged_base": "3c25e85dbfcf5f9647621e4d3efae7dc0ec8ecf6",
+  "reviewed_candidate_parent": "8d8d224af244eaf5993dea2af859ccdb8d08ade1",
+  "native_run": 48124149943,
+  "artifact": 16211290659,
+  "official_digest": "sha256:965db7c444199855a9dc911d44889db1183e401b9dc13bd2a7846dd16c93fc84",
+  "source": {
+    "entry": "home/runner/work/jrc-conversas-lab2/jrc-conversas-lab2/.codex/call-center-native-e2e/results.json",
+    "sha256": "ec3952cf8308671fde8d3764ff874524425bc2466d380b9e9bd67c74c300ede1"
+  },
+  "full_stats": {
+    "startTime": "2026-12-08T19:03:09.811Z",
+    "duration": 3809217.9820000003,
+    "expected": 308,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "permission_cases": [
+    {
+      "title": "native permission popup reuses the role editor and persists only explicitly selected capabilities",
+      "project": "desktop-light",
+      "status": "passed",
+      "duration_ms": 4637
+    },
+    {
+      "title": "native permission popup reuses the role editor and persists only explicitly selected capabilities",
+      "project": "desktop-dark",
+      "status": "passed",
+      "duration_ms": 4673
+    },
+    {
+      "title": "native permission popup reuses the role editor and persists only explicitly selected capabilities",
+      "project": "mobile-light",
+      "status": "passed",
+      "duration_ms": 3810
+    },
+    {
+      "title": "native permission popup reuses the role editor and persists only explicitly selected capabilities",
+      "project": "mobile-dark",
+      "status": "passed",
+      "duration_ms": 3690
+    }
+  ],
+  "entry_CRC_verified": true,
+  "archive_hash_not_recomputed_by_partial_read": true,
+  "screenshots": [
+    {
+      "entry": "home/runner/work/jrc-conversas-lab2/jrc-conversas-lab2/.codex/call-center-native-e2e/desktop-light-permissions-modules.png",
+      "sha256": "0b41fd90077c9a8d92f6787511e3fdbd5926636843a94f44c8faca9a9bdb85dd",
+      "dimensions": [
+        1440,
+        1000
+      ],
+      "actually_visually_inspected": true
+    },
+    {
+      "entry": "home/runner/work/jrc-conversas-lab2/jrc-conversas-lab2/.codex/call-center-native-e2e/mobile-dark-permissions-modules.png",
+      "sha256": "5b552b5caaadea9c59ba4bd935234f4d2dada028083168dbb04bbb29205ddf69",
+      "dimensions": [
+        390,
+        871
+      ],
+      "actually_visually_inspected": true
+    },
+    {
+      "entry": "home/runner/work/jrc-conversas-lab2/jrc-conversas-lab2/.codex/call-center-native-e2e/desktop-dark-permissions-modules.png",
+      "sha256": "9178ee065fc3f0f8c78ba90f5802050b500a6e1820a98de0fa7076ec3e2d08cd",
+      "dimensions": [
+        1440,
+        1000
+      ],
+      "actually_visually_inspected": true
+    },
+    {
+      "entry": "home/runner/work/jrc-conversas-lab2/jrc-conversas-lab2/.codex/call-center-native-e2e/mobile-light-permissions-modules.png",
+      "sha256": "b80a4ea183918064d5489a871c95f557762b060d35542320a5c4d69bbb61c58a",
+      "dimensions": [
+        390,
+        871
+      ],
+      "actually_visually_inspected": true
+    }
+  ],
+  "receipts": [
+    {
+      "entry": "home/runner/work/jrc-conversas-lab2/jrc-conversas-lab2/.codex/call-center-native-e2e/desktop-dark-role-matrix-layout.json",
+      "sha256": "e4cc008360a85a5ea2055b5467b6bf0884459deb8ad4fd16c26317b305ee4a21",
+      "project": "desktop-dark",
+      "actual_dark_theme": true,
+      "native_CRM_permission": {
+        "before": 401,
+        "explicitly_selected": true,
+        "after": 200,
+        "restored": 401
+      },
+      "selected_permissions_after_filtered_save": [
+        "jrc_contact_center_configure",
+        "jrc_contact_center_view",
+        "jrc_crm"
+      ],
+      "native_permission_semantics_preserved": true,
+      "original_role_restored_status": 200
+    },
+    {
+      "entry": "home/runner/work/jrc-conversas-lab2/jrc-conversas-lab2/.codex/call-center-native-e2e/desktop-light-role-matrix-layout.json",
+      "sha256": "8239f6c8029d338b0f3aa4c919b87f7f2d850fe6cfbc0a0d5776890bff5bacf9",
+      "project": "desktop-light",
+      "actual_dark_theme": false,
+      "native_CRM_permission": {
+        "before": 401,
+        "explicitly_selected": true,
+        "after": 200,
+        "restored": 401
+      },
+      "selected_permissions_after_filtered_save": [
+        "jrc_contact_center_configure",
+        "jrc_contact_center_view",
+        "jrc_crm"
+      ],
+      "native_permission_semantics_preserved": true,
+      "original_role_restored_status": 200
+    },
+    {
+      "entry": "home/runner/work/jrc-conversas-lab2/jrc-conversas-lab2/.codex/call-center-native-e2e/mobile-dark-role-matrix-layout.json",
+      "sha256": "87ce8fa42c7aa140590f29e4e53314f0631ba26099ef3af89ac35728638ae745",
+      "project": "mobile-dark",
+      "actual_dark_theme": true,
+      "native_CRM_permission": {
+        "before": 401,
+        "explicitly_selected": true,
+        "after": 200,
+        "restored": 401
+      },
+      "selected_permissions_after_filtered_save": [
+        "jrc_contact_center_configure",
+        "jrc_contact_center_view",
+        "jrc_crm"
+      ],
+      "native_permission_semantics_preserved": true,
+      "original_role_restored_status": 200
+    },
+    {
+      "entry": "home/runner/work/jrc-conversas-lab2/jrc-conversas-lab2/.codex/call-center-native-e2e/mobile-light-role-matrix-layout.json",
+      "sha256": "89d6e138047dd4e0d88c7b7614fa15178682d220a69e57cc6b314f167d243f86",
+      "project": "mobile-light",
+      "actual_dark_theme": false,
+      "native_CRM_permission": {
+        "before": 401,
+        "explicitly_selected": true,
+        "after": 200,
+        "restored": 401
+      },
+      "selected_permissions_after_filtered_save": [
+        "jrc_contact_center_configure",
+        "jrc_contact_center_view",
+        "jrc_crm"
+      ],
+      "native_permission_semantics_preserved": true,
+      "original_role_restored_status": 200
+    }
+  ],
+  "literal_observation": {
+    "D2-P0245-C02": "The exact Chrome case switches all four native categories, keeps checked module and additional-category permissions through search/clear, checks 16 category/contrast combinations, and saves those exact selections after switching.",
+    "D2-P0245-C04": "The same native case explicitly opens Revisar alterações, asserts Capacidades a conceder, clicks Confirmar alterações, reads persisted native API state, and verifies synthetic CRM 401 to explicitly granted 200 to restored 401."
+  },
+  "whole_figure_accepted": false,
+  "new_URA_player_graph_pause_or_analysis_increment_accepted": false,
+  "external_homologation": false,
+  "unchanged_native_source_sha256": {
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/NativeRoleEditor.vue": "844c24bbab97cd66ab311199d84eca48795560e089ae916c24391a2bbe3fb359",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/NativeRolePermissions.vue": "b443dd3d17653b693817f24fdf90898567001baecdcdbae3ebccc3a32ef8dbd1",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/nativeRoleActions.js": "7d49881e936f0663e51d63e0648ccf0e179460e2b648f424162eb4e0ef68c655",
+    "app/javascript/dashboard/routes/dashboard/settings/customRoles/component/CustomRoleModal.vue": "f1e89e2addfd6e169cfd20f2dadb3259ceea372358e4bb7b06c4a4aaee1684b5",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/NativeRoleEditor.spec.js": "36c9283fd1cc426c13bf81be9ac6f75efb9c70e0fdc732cda492f86ab291fb6f",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/NativeRoleRevision.spec.js": "2f9dff8d21143cf875083cf26f22360510608a6a5bbe8650fdd186055fffcd88",
+    "app/javascript/dashboard/constants/permissions.js": "2b26f889245448a6442c3afcac08b6553a65135f82afa4d460722ac0f8bb00f5"
+  },
+  "native_Chrome_case_format_comparison": {
+    "path": "tests/playwright/tests/e2e/ui/call-center-native.spec.ts",
+    "baseline_case_sha256": "0400e5084b918abac5f2401ee3d2f5ed390a8897c852e4ada6821abe06978789",
+    "candidate_case_sha256": "9f9231b1c7ef0c4ae742710516a65646e181139155cc62062732099889cebb17",
+    "same_case_after_native_prettier_format": true,
+    "normalized_case_sha256": "9f9231b1c7ef0c4ae742710516a65646e181139155cc62062732099889cebb17",
+    "raw_test_format_changed": true,
+    "assertions_not_removed_or_relaxed": true
+  },
+  "source_identity_checked_against_git_objects": true
+}

@@ -145,8 +145,8 @@
         1,
         2
       ],
-      "status": "parcial",
-      "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
+      "status": "implementado",
+      "verification": "Aceite estrito desta cláusula: referência repetida da capa sem segunda tela, ou inventário/nome/identificação dos 15 cards. Não aprova ações externas dos cards nem a figura completa.",
       "code_reference_ids": [
         0,
         1,
@@ -162,7 +162,38 @@
       "divergences": [
         "Navegação e atividade administrativa interna têm evidência; alertas externos e fidelidade integral ainda não."
       ],
-      "candidate_test_reference_ids_not_approval": []
+      "candidate_test_reference_ids_not_approval": [],
+      "historical_assessment_before_literal_review_20261209": {
+        "status": "parcial",
+        "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
+        "divergences": [
+          "Navegação e atividade administrativa interna têm evidência; alertas externos e fidelidade integral ainda não."
+        ]
+      },
+      "current_literal_review_20261209": {
+        "source_contract": "Both original Word documents read together; explicit caption updates retained.",
+        "validated_unchanged_base_sha": "3c25e85dbfcf5f9647621e4d3efae7dc0ec8ecf6",
+        "current_unchanged_source_sha256": {
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/views/ControlDeskPage.vue": "0d67e88cf8c6a255b022b6546e999ae78be650436ba5fe3096e525dac4782f8c",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/ContactCenterLayout.vue": "a4637e582fdd7bc43f3e1ab6601149ed102e92d023db9f45d517f7e650e00cfe",
+          "app/services/jrc_contact_center/administration.rb": "27b7ac46013590cbe14fdafba490967905ce1aa4305d97368c01ec811bf9948e",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/AdministrationSection.spec.js": "8894b744d61ddcdfe95dafe4e09e9f2d6d38edf7e027790db4b18d5d020a36f5"
+        },
+        "native_run": 48124149943,
+        "native_artifact": 16211290659,
+        "native_artifact_sha256": "965db7c444199855a9dc911d44889db1183e401b9dc13bd2a7846dd16c93fc84",
+        "Chrome_case": "fifteen permission-bound cards, actual CSS, honest pending states and no overflow",
+        "Chrome_modes": [
+          "desktop-light",
+          "desktop-dark",
+          "mobile-light",
+          "mobile-dark"
+        ],
+        "original_image_byte_hashes_verified_in_both_Word": true,
+        "new_template_and_player_changes_accepted": false,
+        "whole_figure_accepted": false,
+        "external_homologation": false
+      }
     },
     {
       "id": "D1-P0048-C01",
@@ -495,8 +526,8 @@
       "figures": [
         2
       ],
-      "status": "parcial",
-      "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
+      "status": "implementado",
+      "verification": "Aceite estrito desta cláusula: referência repetida da capa sem segunda tela, ou inventário/nome/identificação dos 15 cards. Não aprova ações externas dos cards nem a figura completa.",
       "code_reference_ids": [
         0,
         1,
@@ -512,7 +543,38 @@
       "divergences": [
         "Navegação e atividade administrativa interna têm evidência; alertas externos e fidelidade integral ainda não."
       ],
-      "candidate_test_reference_ids_not_approval": []
+      "candidate_test_reference_ids_not_approval": [],
+      "historical_assessment_before_literal_review_20261209": {
+        "status": "parcial",
+        "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
+        "divergences": [
+          "Navegação e atividade administrativa interna têm evidência; alertas externos e fidelidade integral ainda não."
+        ]
+      },
+      "current_literal_review_20261209": {
+        "source_contract": "Both original Word documents read together; explicit caption updates retained.",
+        "validated_unchanged_base_sha": "3c25e85dbfcf5f9647621e4d3efae7dc0ec8ecf6",
+        "current_unchanged_source_sha256": {
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/views/ControlDeskPage.vue": "0d67e88cf8c6a255b022b6546e999ae78be650436ba5fe3096e525dac4782f8c",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/ContactCenterLayout.vue": "a4637e582fdd7bc43f3e1ab6601149ed102e92d023db9f45d517f7e650e00cfe",
+          "app/services/jrc_contact_center/administration.rb": "27b7ac46013590cbe14fdafba490967905ce1aa4305d97368c01ec811bf9948e",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/AdministrationSection.spec.js": "8894b744d61ddcdfe95dafe4e09e9f2d6d38edf7e027790db4b18d5d020a36f5"
+        },
+        "native_run": 48124149943,
+        "native_artifact": 16211290659,
+        "native_artifact_sha256": "965db7c444199855a9dc911d44889db1183e401b9dc13bd2a7846dd16c93fc84",
+        "Chrome_case": "fifteen permission-bound cards, actual CSS, honest pending states and no overflow",
+        "Chrome_modes": [
+          "desktop-light",
+          "desktop-dark",
+          "mobile-light",
+          "mobile-dark"
+        ],
+        "original_image_byte_hashes_verified_in_both_Word": true,
+        "new_template_and_player_changes_accepted": false,
+        "whole_figure_accepted": false,
+        "external_homologation": false
+      }
     },
     {
       "id": "D2-P0065-C02",

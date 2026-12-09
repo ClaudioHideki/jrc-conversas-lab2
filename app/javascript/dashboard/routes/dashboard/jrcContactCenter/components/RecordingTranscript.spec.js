@@ -214,7 +214,219 @@ const timedPayload = () =>
     ],
   });
 
+const estimatedPayload = () => {
+  const data = timedPayload();
+  return {
+    ...data,
+    segment_sentiment_status: 'provided',
+    segment_sentiments: [
+      { segment_id: 'seg_001', sentiment: 'negativo', confidence: 'media' },
+      { segment_id: 'seg_002', sentiment: 'critico', confidence: 'baixa' },
+    ],
+    segment_sentiment_source: {
+      schema_version: 1,
+      origin: 'analysis_of_transcript_segments',
+      call_id: data.call_id,
+      audio_sha256: data.audio_sha256,
+      text_sha256: 'd'.repeat(64),
+      timing_sha256: 'e'.repeat(64),
+      model: 'synthetic-actual-model',
+    },
+  };
+};
+
+describe('source-bound textual sentiment estimates, independent of quality and human review', () => {
+  it('distinguishes negative from critical on the real timed graph and exposes qualitative confidence without starting playback', async () => {
+    const data = estimatedPayload();
+    API.recordingTranscript.mockResolvedValue({ data });
+    const wrapper = create({ mediaHash: data.audio_sha256 });
+    await flushPromises();
+    const points = wrapper.findAll('[data-transcript-timeline-point]');
+    expect(
+      points.map(point => point.attributes('data-segment-sentiment'))
+    ).toEqual(['negativo', 'critico']);
+    expect(
+      points.map(point => point.attributes('data-segment-confidence'))
+    ).toEqual(['media', 'baixa']);
+    expect(points[0].get('rect').classes()).toContain('fill-n-amber-9');
+    expect(points[1].get('rect').classes()).toContain('fill-n-ruby-9');
+    expect(wrapper.findAll('[data-segment-estimate]')).toHaveLength(2);
+    expect(wrapper.findAll('[data-transcript-segment]')[1].text()).toContain(
+      '00:05 – 00:15'
+    );
+    expect(wrapper.get('[data-transcript-timeline-limit]').text()).toContain(
+      'ESTIMATE_LIMIT'
+    );
+    expect(wrapper.emitted('seek')).toBeUndefined();
+    await points[1].trigger('keydown', { key: 'Enter' });
+    expect(wrapper.emitted('seek')[0][0].seconds).toBe(5.2);
+    expect(wrapper.get('[data-transcript-original]').text()).toBe(data.text);
+  });
+
+  it('preserves unknown model and unidentified sentiment without inventing confidence from a quality score', async () => {
+    const data = estimatedPayload();
+    data.segment_sentiment_source.model = null;
+    data.segment_sentiments[0].sentiment = 'nao_identificado';
+    API.recordingTranscript.mockResolvedValue({ data });
+    const wrapper = create();
+    await flushPromises();
+    expect(
+      wrapper
+        .get('[data-transcript-timeline-point]')
+        .attributes('data-segment-sentiment')
+    ).toBe('nao_identificado');
+    expect(
+      wrapper.get('[data-transcript-timeline-point]').get('rect').classes()
+    ).toContain('fill-n-slate-7');
+    expect(wrapper.find('[role=alert]').exists()).toBe(false);
+  });
+
+  it.each([
+    data => {
+      data.segment_sentiment_source.call_id = 'foreign';
+    },
+    data => {
+      data.segment_sentiment_source.audio_sha256 = 'f'.repeat(64);
+    },
+    data => {
+      data.segment_sentiment_source.schema_version = 2;
+    },
+    data => {
+      data.segment_sentiment_source.model = false;
+    },
+    data => {
+      data.segment_sentiments[0].confidence = 0.9;
+    },
+    data => {
+      data.segment_sentiments[0].sentiment = 'made-up';
+    },
+    data => {
+      data.segment_sentiments[1].segment_id = 'seg_001';
+    },
+    data => {
+      data.segment_sentiments[1].segment_id = 'foreign';
+    },
+  ])(
+    'rejects malformed or cross-source classifications without displaying private partial text (%#)',
+    async damage => {
+      const data = estimatedPayload();
+      damage(data);
+      API.recordingTranscript.mockResolvedValue({ data });
+      const wrapper = create();
+      await flushPromises();
+      expect(wrapper.get('[role=alert]').text()).toContain('ERROR');
+      expect(wrapper.find('[data-transcript-text]').exists()).toBe(false);
+      expect(wrapper.find('[data-segment-sentiment]').exists()).toBe(false);
+    }
+  );
+
+  it('preserves timed playback with explicit unavailable estimates instead of copying the aggregate classification', async () => {
+    const data = timedPayload();
+    data.segment_sentiment_status = 'invalid_provider_result';
+    data.segment_sentiments = [];
+    API.recordingTranscript.mockResolvedValue({ data });
+    const wrapper = create({ mediaHash: data.audio_sha256 });
+    await flushPromises();
+    expect(wrapper.findAll('[data-transcript-timeline-point]')).toHaveLength(2);
+    expect(wrapper.get('[data-transcript-timeline-limit]').text()).toContain(
+      'TIMELINE_LIMIT'
+    );
+    expect(wrapper.find('[data-segment-sentiment]').exists()).toBe(false);
+  });
+
+  it('removes estimates on a denied selection change and ignores a late response from the former call', async () => {
+    let complete;
+    API.recordingTranscript.mockReturnValueOnce(
+      new Promise(resolve => {
+        complete = resolve;
+      })
+    );
+    const wrapper = create();
+    API.recordingTranscript.mockRejectedValueOnce({
+      response: { status: 403 },
+    });
+    await wrapper.setProps({
+      accountId: 2,
+      recordingId: 22,
+      callId: 'SYNTHETIC-other',
+    });
+    await flushPromises();
+    complete({ data: estimatedPayload() });
+    await flushPromises();
+    expect(wrapper.get('[role=alert]').text()).toContain('DENIED');
+    expect(wrapper.find('[data-segment-sentiment]').exists()).toBe(false);
+    expect(wrapper.text()).not.toContain('Entrega pendente');
+  });
+});
+
 describe('transcript timing from the authorized native source', () => {
+  it('positions real timeline intervals only after the exact audio is bound and keeps sentiment absence explicit', async () => {
+    const data = timedPayload();
+    API.recordingTranscript.mockResolvedValue({ data });
+    const wrapper = create();
+    await flushPromises();
+    const points = wrapper.findAll('[data-transcript-timeline-point]');
+    expect(points).toHaveLength(2);
+    expect(Number(points[1].get('rect').attributes('x'))).toBeCloseTo(325);
+    expect(Number(points[1].get('rect').attributes('width'))).toBeCloseTo(
+      612.5
+    );
+    expect(wrapper.get('[data-transcript-timeline-limit]').text()).toContain(
+      'TIMELINE_LIMIT'
+    );
+    await points[1].trigger('click');
+    await points[1].trigger('keydown', { key: 'Enter' });
+    expect(wrapper.emitted('seek')).toBeUndefined();
+    expect(points[1].attributes('aria-disabled')).toBe('true');
+    await wrapper.setProps({ mediaHash: data.audio_sha256, currentTime: 10 });
+    expect(points[1].attributes('aria-pressed')).toBe('true');
+    await points[1].trigger('keydown', { key: 'Enter' });
+    expect(wrapper.emitted('seek')).toEqual([
+      [
+        {
+          accountId: '1',
+          recordingId: '15',
+          callId: 'SYNTHETIC-call',
+          audioHash: data.audio_sha256,
+          seconds: 5.2,
+        },
+      ],
+    ]);
+    await points[0].trigger('keydown', { key: ' ', code: 'Space' });
+    expect(wrapper.emitted('seek')[1][0].seconds).toBe(0);
+    expect(API.recordingTranscript).toHaveBeenCalledTimes(1);
+    expect(wrapper.find('audio').exists()).toBe(false);
+    await wrapper.setProps({ mediaHash: 'c'.repeat(64) });
+    await points[1].trigger('click');
+    expect(wrapper.emitted('seek')).toHaveLength(2);
+    expect(points[1].attributes('aria-disabled')).toBe('true');
+  });
+
+  it('never manufactures timeline points without timing and removes the old timeline after a denied account change', async () => {
+    API.recordingTranscript.mockResolvedValueOnce({ data: payload() });
+    const wrapper = create();
+    await flushPromises();
+    expect(wrapper.find('[data-transcript-timeline]').exists()).toBe(false);
+    const data = timedPayload();
+    API.recordingTranscript.mockResolvedValueOnce({ data });
+    await wrapper.setProps({ recordingId: '16' });
+    await flushPromises();
+    expect(wrapper.find('[data-transcript-timeline]').exists()).toBe(false);
+    API.recordingTranscript.mockResolvedValueOnce({ data });
+    await wrapper.setProps({ recordingId: '15' });
+    await flushPromises();
+    expect(wrapper.find('[data-transcript-timeline]').exists()).toBe(true);
+    API.recordingTranscript.mockRejectedValueOnce({
+      response: { status: 403 },
+    });
+    await wrapper.setProps({ accountId: '2' });
+    await flushPromises();
+    expect(wrapper.find('[data-transcript-timeline]').exists()).toBe(false);
+    expect(wrapper.text()).not.toContain('Entrega pendente');
+    expect(wrapper.emitted('seek')).toBeUndefined();
+    expect(wrapper.get('[role=alert]').text()).toContain('DENIED');
+  });
+
   it('preserves the full diarized original and positions only the matching recording using the supplied times', async () => {
     const data = timedPayload();
     API.recordingTranscript.mockResolvedValue({ data });

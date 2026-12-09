@@ -20,6 +20,30 @@ class SourceError(ValueError):
     pass
 
 
+def transient_package_miss(text, mirror):
+    """Retry only an actual missing signed-index package, never an integrity failure."""
+    if mirror not in MIRRORS:
+        return False
+    if re.search(r"GPG error|NO_PUBKEY|not signed|unauthenticated|Hash Sum mismatch|"
+                 r"certificate verification|EXPKEYSIG|BADSIG|weak digest|signature", text, re.I):
+        return False
+    errors = [line.strip() for line in text.splitlines() if line.lstrip().startswith("E:")]
+    misses = 0
+    for line in errors:
+        if line == "E: Unable to fetch some archives, maybe run apt-get update or try with --fix-missing?":
+            continue
+        match = re.fullmatch(r"E: Failed to fetch (\S+)\s+404\s+Not Found(?:\s+\[IP: [^\]]+\])?", line)
+        if not match:
+            return False
+        uri = urlsplit(match[1])
+        origin = urlsplit(mirror)
+        if (uri.scheme != "https" or uri.netloc != origin.netloc or uri.username or uri.password
+                or uri.query or uri.fragment or not uri.path.startswith(origin.path + "/pool/")):
+            return False
+        misses += 1
+    return misses > 0
+
+
 def ubuntu_uri(uri):
     parsed = urlsplit(uri)
     return parsed.hostname in HOSTS or bool(REGIONAL.fullmatch(parsed.hostname or ""))
@@ -154,6 +178,10 @@ def main():
     release = Path("/etc/os-release").read_text(encoding="utf-8")
     if not re.search(r"^ID=ubuntu$", release, re.M) or not re.search(r"^VERSION_CODENAME=noble$", release, re.M):
         raise SourceError("ubuntu_noble_required")
+    if len(sys.argv) == 4 and sys.argv[1] == "--transient-package-miss":
+        accepted = transient_package_miss(Path(sys.argv[3]).read_text(encoding="utf-8"), sys.argv[2])
+        print(json.dumps({"recoverable_missing_package": accepted, "mirror": sys.argv[2]}))
+        raise SystemExit(0 if accepted else 1)
     if len(sys.argv) != 2:
         raise SourceError("one_reviewed_mirror_required")
     print(json.dumps(prepare(Path("/etc/apt"), sys.argv[1])))

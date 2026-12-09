@@ -88,10 +88,44 @@ export async function verifyNativeTimedTranscript(parent, info, target) {
     });
     expect(source.segments.map(row => row.start)).toEqual([0, 85]);
     expect(source.audio_sha256).toMatch(/^[a-f0-9]{64}$/);
+    expect(source.segment_sentiment_status).toBe('provided');
+    expect(source.segment_sentiments).toEqual([
+      { segment_id: '0', sentiment: 'negativo', confidence: 'media' },
+      { segment_id: '1', sentiment: 'critico', confidence: 'baixa' },
+    ]);
+    expect(source.segment_sentiment_source).toMatchObject({
+      schema_version: 1,
+      origin: 'analysis_of_transcript_segments',
+      call_id: recording.call_id,
+      audio_sha256: source.audio_sha256,
+      model: 'synthetic-segment-response-model',
+    });
     const segments = page.locator('[data-transcript-segment]');
     await expect(segments).toHaveCount(2);
     await expect(segments.first()).toBeDisabled();
     await expect(segments.last()).toBeDisabled();
+    const timeline = page.locator('[data-transcript-timeline]');
+    const points = timeline.locator('[data-transcript-timeline-point]');
+    await expect(points).toHaveCount(2);
+    await expect(points.last()).toHaveAttribute('aria-disabled', 'true');
+    await expect(
+      timeline.locator('[data-transcript-timeline-limit]')
+    ).toContainText('sentimento estimado do texto');
+    await expect(points.first()).toHaveAttribute(
+      'data-segment-sentiment',
+      'negativo'
+    );
+    await expect(points.last()).toHaveAttribute(
+      'data-segment-sentiment',
+      'critico'
+    );
+    await expect(points.last()).toHaveAttribute(
+      'data-segment-confidence',
+      'baixa'
+    );
+    await expect(segments.last().locator('[data-segment-estimate]')).toHaveText(
+      'Sentimento estimado: crítico · Confiança qualitativa: baixa'
+    );
     await expect(page.locator('[data-transcript-audio-binding]')).toBeVisible();
     await capture('unbound');
     const mediaResponse = page.waitForResponse(
@@ -137,6 +171,20 @@ export async function verifyNativeTimedTranscript(parent, info, target) {
     );
     expect(contrast.ratio).toBeGreaterThanOrEqual(4.5);
     await capture('bound-position');
+    const transcriptReads = requests.length;
+    await points.first().click();
+    await expect.poll(() => audio.evaluate(node => node.currentTime)).toBe(0);
+    await expect(segments.first()).toHaveAttribute('aria-current', 'true');
+    await points.last().focus();
+    await points.last().press('Enter');
+    await expect
+      .poll(() => audio.evaluate(node => node.currentTime))
+      .toBeCloseTo(85, 1);
+    await expect(points.last()).toHaveAttribute('aria-pressed', 'true');
+    await expect(segments.last()).toHaveAttribute('aria-current', 'true');
+    expect(await audio.evaluate(node => node.paused)).toBe(true);
+    expect(requests).toHaveLength(transcriptReads);
+    await capture('timeline-point-position');
     await page.locator('[data-transcript-search]').fill('never changed');
     await expect(segments).toHaveCount(1);
     await expect(segments).toContainText('transcript never changed');
@@ -187,11 +235,16 @@ export async function verifyNativeTimedTranscript(parent, info, target) {
           project: info.project.name,
           account_id: account,
           recording_id: recording.id,
+          call_id: recording.call_id,
           synthetic: true,
           actual_dark_theme: dark,
           source_sha256: source.source_sha256,
           audio_sha256: audioSha256,
           source_segments: source.segments,
+          segment_sentiments: source.segment_sentiments,
+          segment_sentiment_source: source.segment_sentiment_source,
+          estimates_explicitly_textual_and_independent_of_quality_and_human_review: true,
+          negative_and_critical_visually_distinguished: true,
           actual_duration_seconds: position.duration,
           actual_seek_seconds: position.seconds,
           actual_player_progress_seconds: progress,
@@ -200,6 +253,9 @@ export async function verifyNativeTimedTranscript(parent, info, target) {
           source_and_audio_hash_match: true,
           seek_did_not_start_playback_or_bypass_audit: true,
           current_segment_highlighted: true,
+          graphical_timeline_uses_only_authorized_source_timestamps: true,
+          graphical_point_and_keyboard_seek_verified: true,
+          no_per_segment_sentiment_invented: true,
           search_did_not_refetch_source: true,
           reload_withdrew_old_audio_and_requires_rebinding: true,
           native_transcript_audit_ids: receipts.map(row => row.id),

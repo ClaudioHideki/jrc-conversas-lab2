@@ -204,6 +204,14 @@ session[:recording_policy_targets].each_value do |target|
                                     name: "SYNTHETIC policy queue #{index.to_s.rjust(2, '0')}")
   end
 end
+# Explicit owned fixture coverage, independent of the actor's GROUP coverage.
+# No members, operational grants, participation or provider command are created.
+session[:team_queue_navigation_targets] = access_targets.keys.index_with do |project|
+  target_team = Team.create!(account: account, name: "SYNTHETIC #{project} queue policy navigation")
+  coverage = account.jrc_crm_team_scopes.create!(team: target_team, scope: 'BUSINESS_UNIT', business_unit: business_units.first)
+  { account_id: account.id, team_id: target_team.id, team_name: target_team.name, unit_id: scoped_units.first.id,
+    coverage: coverage.reload.attributes.slice('id', 'account_id', 'team_id', 'scope', 'company_id', 'business_unit_id') }
+end
 # Auth material is ephemeral, mode 0600, excluded from uploaded evidence.
 File.write('/tmp/call-center-e2e-session.private', session.to_json, perm: 0o600)
 puts({ account_id: account.id, synthetic: true, provider_configured: false }.to_json)

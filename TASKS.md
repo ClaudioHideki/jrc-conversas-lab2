@@ -1502,3 +1502,84 @@ Control Desk: D2-P0386-C01/figura19 com leitura opcional do estado registrado em
 
 - [ ] **CC-CLEAR-FILTERS-QA-20261208:** Falha da CI47895226943/8d4963f0 localizada na assercao de20 linhas durante recarga autorizada, antes da resposta da lista. Piloto isolado48055727302 passou87Vue e4Chrome nos4modos com o mesmo codigo da aplicacao; ZIP16165797271/SHA256a7693ac3...607824 recuperado e conferido em memoria, sem arquivo no C:. Assercao de20 linhas preservada e resposta200/coorte exata acrescentadas. Ferramentas68+16 passaram; nova CI integral308 ainda obrigatoria antes do Docker. [Diagnostico e limites](docs/jrc_contact_center/recording_clear_filters_QA_20261208.json).
 - 2026-12-08 — Customer360/Relationship audit SQL: shared native authorized ID relations through per-statement Arel CTEs, retaining current account/BUSINESS_UNIT/source/snapshot/JSON checks and the14s timeout. Directed Linux run48114467694 independently verified36 Rails,87 Vue and28 Chrome (all four modes), zero failures/pending/flaky; artifact16196390468 SHA2562df4a383e4a2ae0b55debf7c4b744dd3996fb25edce864b2f3b136d799672180. Native audit sample2,586,940bytes/865.963ms; not a production latency claim. Preserved the prior three-file experiment and66 sealed paths. Quality preflight now147 (retains140 plus7 regression cases), broad Vue214files; no acceptance weakening. Full exact-SHA308 and protected image/8UI still required. No whole figure/554/vendor acceptance. See docs/jrc_contact_center/customer360_audit_query_QA_20261208.json.
+# Control Desk — continuidade integrada em 09/12/2026
+
+- [x] Reler os dois Word, conferir hashes, imagens e todas as referências literais; consolidar 554 IDs/23 figuras em uma matriz com origem individual preservada. Cinco regressões leves de proveniência aprovadas. Nenhum aceite funcional novo concedido pela consolidação.
+- [ ] Validar os modelos estruturais no editor nativo de URA: fila, menu DTMF e calendário, apenas em fluxo novo vazio, sem referências ou tempos operacionais presumidos. Mantidos importação/exportação, versões, simulação, permissões e bloqueio de publicação sem contrato.
+- [ ] Validar os atalhos de 15 segundos do player existente, habilitados somente no detalhe do Control Desk; sem reprodução automática nem concessão de download. Testes preparados para limites reais, troca de mídia e preservação da autorização.
+- [ ] Concluir a CI dirigida corrigida, publicar o checkpoint somente após os resultados exigidos, executar nova CI integral no SHA final e atualizar os aceites literais. A primeira QA falhou corretamente em cinco guardas de banco de concorrência; corrigida a preparação, não a guarda. Main, candidata publicada, 66 caminhos e experimentos anteriores preservados.
+- [ ] Prosseguir na conciliação das avaliações históricas e demais lacunas internas; os 308 casos e a imagem de `3c25e85d` não aprovam automaticamente este delta. PABX/ACK, síntese Nico e parâmetros operacionais externos continuam separados. Sem GHCR, merge ou deploy.
+
+
+### 2026-12-09 — Contrato Word integrado e revisão literal
+
+- Os dois Word compõem um único Control Desk: 554 IDs, 752 origens literais, 23 posições visuais em cada arquivo. Atualizações explícitas de legenda não apagam funções da base.
+- Onze cláusulas de Ações e Histórico tiveram sua implementação nativa localizada e vinculada a código/testes específicos, sem novo aceite. Não recriar os fluxos. Contagens canônicas: 91 implementadas com aceite histórico, 12 implementadas aguardando aceite literal, 422 parciais, 13 pendentes, 16 bloqueadas.
+- Templates de URA e controles de áudio novos continuam pendentes de aceite Chrome. A QA passou 132 Rails + 5 concorrência e 86 Vue, lint e build protegido, mas o filtro Chrome não coletou casos; seletor corrigido com inventário estrito de 16 identidades. A tentativa seguinte foi bloqueada por HTTP 404 externo no pacote Ubuntu libheif-dev, antes dos testes. Nenhum sucesso integral atribuído.
+- Sem push do produto até validar a correção dirigida, sem build Docker novo, GHCR, merge ou deploy.
+
+
+### 2026-12-09 — Recuperação limitada de pacote Ubuntu indisponível
+
+- Corrigida a preparação APT para renovar índices assinados e repetir somente downloads com HTTP 404 reconhecido, no máximo duas instalações por mirror HTTPS aprovado (seis no total). Erros de assinatura, hash, certificado, dependência e códigos desconhecidos interrompem imediatamente. Mesmos pacotes, quatro suites, keyrings e limites de rede.
+- 29 regressões leves do parser/fontes passaram. O fluxo Bash terá testes herméticos no Linux antes da instalação real, sem sudo/APT reais nos testes unitários; a disponibilidade real e a integridade continuam obrigatórias na etapa seguinte.
+- Nova QA direcionada exigirá as mesmas 16 identidades Chrome e os recibos nativos, sem promover os 554 requisitos por contagens. Checkpoints anteriores e 66 caminhos preservados.
+
+
+### 2026-12-09 — Seleção gráfica da transcrição nativa (candidata)
+
+- Linha temporal interativa no componente existente de transcrição, com intervalos posicionados somente pelos timestamps validados da mesma chamada/áudio. Clique/Enter/Espaço reutilizam o seek nativo; não iniciam reprodução, buscam outra mídia nem reprocessam análise. Sem áudio com SHA correspondente, os pontos permanecem indisponíveis.
+- Não há curva ou classificação emocional inventada: a limitação da fonte é explícita. Requisitos D1-P0215-C01, D2-P0394-C02 e D2-P0399-C01 recebem implementação interna parcial e cenários preparados; aceite depende de CI/Chrome. Mesmas APIs, permissões, auditoria e 308 identidades preservadas.
+- Dois novos Vue preparados (transcrição 27; conjunto amplo esperado 2854/215 arquivos; preflight de gravações 567). Estendido o caso Chrome temporal existente nos quatro modos, com posição real 85s e verificação de sincronização sem novas consultas.
+- QA anterior resolveu APT e passou 137 Rails/86 Vue, mas o novo teste de modelo de URA tentou reabrir o registro mantendo o filtro do rascunho anterior. Corrigida apenas a navegação do teste pelo filtro nativo, mantendo 201, persistência, revisão e escopo obrigatórios. Próxima QA agrupa esses casos e os trechos temporais.
+
+
+### 2026-12-09 — Remuneração declarada no catálogo nativo de pausas (candidata)
+
+- Acrescentada escolha opcional por motivo: não informada/remunerada/não remunerada. Ausência antiga não vira falso; falso explícito permanece armazenado. Mesmos serviços, conta, revisão, auditoria e opt-in do catálogo, sem regra salarial ou parâmetros corporativos presumidos. O snapshot da pausa preserva a política declarada na ocasião.
+- Cinco exemplos Rails e três Vue preparados; quatro casos Chrome existentes ampliados para persistência/recarga/cancelamento/legado. Aceite ainda pendente. Conjunto amplo esperado 3877 Rails e 2857 Vue/215 arquivos, sem retirar cobertura; preflight de gravações 567 e 308 identidades Chrome mantidos.
+- QA agrupada preparada: 179 Rails incluindo 42 de catálogo, 134 Vue/9 arquivos e 24 Chrome, com lint nativo incremental dos três Ruby, permissões atuais e provas independentes por modo. Sem CI concorrente nem aprovação por documentação.
+
+### 2026-12-09 — Conciliação funcional da figura 20 durante a QA
+
+- Cinco cláusulas antes marcadas como pendentes foram conferidas individualmente no código existente: cinco abas na mesma gravação, abertura da revisão humana, ações nativas de chamado/Relacionamento, qualidade separada do sentimento e autorização independente do contexto. Classificadas como implementadas sem aceite, com caminhos e hashes próprios; nenhum fluxo foi recriado nem requisito aprovado por contagem.
+- Matriz atual: 554 IDs, 752 origens e 23 figuras; 91 aceites históricos, 17 implementadas sem aceite, 422 parciais, oito pendentes e 16 bloqueadas. A QA 48323876709 valida o overlay exato da candidata; não substitui a CI integral do SHA final.
+
+### 2026-12-09 — Proveniência da análise no popup existente (candidata)
+
+- Identidade da inferência, estado literal informado pela origem e SHA-256 da fonte passam a aparecer na aba Análise do Nico, reutilizando o DTO autorizado existente. Nenhum endpoint, campo de fornecedor, mutação, concessão ou estado de sucesso foi criado. Versão humana permanece separada; valores ausentes não viram conclusão.
+- Duas regressões Vue preparadas e retirada imediata dos metadados em revogação ampliada no teste existente; quatro casos Chrome nativos passam a comparar UI com GET e com a primeira revisão persistida. Lint antecipado dos seis arquivos do incremento sem erros ou avisos novos. Testes nativos desta alteração ainda não executados; não estão na QA48326119235 atualmente em curso.
+- Próxima candidata exigirá 3877 Rails, 2859 Vue/215 arquivos, 569 no preflight de gravações e 308 Chrome, além dos oito casos de aplicação completa somente depois da CI final. Relatório: docs/jrc_contact_center/native_analysis_source_identity_candidate_20261209.json. Nenhum aceite novo concedido.
+
+### 2026-12-09 — Evidência literal de permissões e espera HTTP da URA
+
+- Aceites pontuais D2-P0245-C02/C04: quatro casos Chrome históricos recuperados, quatro modos visualmente conferidos, sete fontes nativas sem alteração e mesmo teste após formatação Prettier. Categorias preservam seleção e salvamento exige revisão/confirmacão com GET real. Figura11 inteira continua parcial. Matriz:93 implementadas com aceite,17 sem aceite,420 parciais,oito pendentes,16 bloqueadas;554 IDs e752 origens preservadas.
+- QA48326119235:179 Rails/134 Vue, lint nativo e build protegido aprovados; Chrome0/24, primeiro caso falhou e23 não rodaram. A espera comparava URL exata sem query e exigia q ao mesmo tempo, embora a lista já mostrasse o novo rascunho. Corrigido apenas o predicado observado;200, IDs exatos, reload, revisão1 e escopo permanecem obrigatórios. Onze testes utilitários anteriores preservados, sete adicionais aprovados (18 totais).
+- Relatórios:docs/jrc_contact_center/native_role_literal_acceptance_20261209.json e native_ivr_filtered_response_QA_20261209.json. Nova QA deve incluir os metadados de análise preparados depois, sem reutilizar134 Vue como aprovação dos154 novos. Sem push do produto até validação dirigida.
+
+
+### 2026-12-09 — Navegação nativa da distribuição da equipe (candidata)
+
+- O atalho de distribuição da fila vinculada abria regras de entrada. Corrigido para Gestão de Filas existente, com busca da fila, página 1, retirada do status antigo e preservação do contexto de retorno da equipe. Horários também preservam o contexto. Nenhuma API, concessão, participação ou comando PABX foi acrescentado.
+- Oito Vue preparados (um novo) e quatro casos Chrome existentes ampliados: GET autenticado da fila exata, editor nativo, mesma unidade, temas, ausência de transbordamento e nenhuma participação criada. QA48332342641 não contém este incremento; aceite continua pendente.
+- Inventário final exigido: 3877 Rails,2860 Vue/215 arquivos,308 Chrome. Gate exige recibos e duas capturas por modo; 71 testes do workflow e18 do verificador passaram. Os 66 caminhos protegidos foram novamente conferidos por SHA-256. As três cláusulas relacionadas permanecem parciais; capacidade/configuração externa de DAC não foi presumida.
+
+
+### 2026-12-09 — Aceite literal limitado da sincronização temporal
+
+- QA48332342641:179 Rails,154 Vue e24 Chrome aprovados; leitura independente repetiu todas as validações e confirmou os32 hashes do overlay contra2f752402. Os129 JSON,32 PNG originais e log sanitizado foram preservados e recuperados do repositório privado (0c9102a8), com SHA-256 integral c8e9e8c0982734a4a394efdeaedff10617d7c70459e28a2303a9eb05c9c7ee27.
+- Quatro aceites literais: D1-P0215-C01,D2-P0394-C01,D2-P0396-C01,D2-P0399-C01. Quatro modos efetivamente conferidos: fala e ponto do gráfico movem áudio/indicador para85s de uma fonte real de90s, com tolerância0,05s, sem autoplay, nova mídia, edição ou reprocessamento. Nenhum sentimento por trecho foi inventado. Figura20 e candidata inteira continuam parciais.
+- A análise por trecho ainda tem lacuna interna: o cliente Nico existente produz sentimento agregado. A extensão de produção/validação/apresentação por segmento precisa ser implementada; a homologação real do fornecedor é dependência adicional. Não classificada como bloqueio exclusivamente externo para ocultar desenvolvimento pendente.
+
+### 2026-12-09 — QA de equipe exige cobertura própria
+
+- Rodada48344529992 aprovou14 Rails,23 Vue,lint eassets; Chrome0/4 (um422, três não executados). A equipe genérica não possuiTeamScope, e a coberturaGROUP do ator não deve ser herdada. Segurança preservada.
+- O cenário mantém essa rejeição e verifica vínculos vazios. O caminho permitido usa equipe sintética independente comTeamScopeBUSINESS_UNIT explícito, na mesma unidade da fila. Sem membros, concessões operacionais ou participação. Fixtures continuam exclusivas deGHA e banco descartável. Sem alteração de autorização, API ou dados reais.
+- Novo gate exige ambos os resultados (422 sem cobertura e200 com vínculo válido), mesma navegação econtagens. Inventário amplo3877 Rails/2860 Vue/308 Chrome preservado; aprovação positiva ainda pendente.
+
+
+### 2026-12-09 — Equipes validadas e Nico por trecho em QA
+
+- QA48349574369:14 Rails,23 Vue e4 Chrome aprovados. Os49 arquivos da próxima QA não alteram esse aceite limitado da navegação de equipes. A rodada anterior validou os36 blobs de2dbadf17, rejeição422 semTeamScope e vínculo200 com coberturaBUSINESS_UNIT explícita, sem concessões ou participação. As quatro capturas de gestão nativa foram conferidas visualmente;15 arquivos de evidências recuperados e verificados no privado1313de4f. DAC/PABX completo não foi declarado homologado.
+- Checkpoint8dcbb361 implementa sentimento estimado por trecho na mesma requisição Nico existente: IDs exatos, confiança qualitativa, modelo efetivamente informado e vínculo a chamada/texto/áudio/timeline. Não cria tempos nem reutiliza sentimento agregado como classificação de cada fala. Legado, limites do snapshot e permissões preservados.
+- QA48356753327 em andamento, infraestruturae35815fd e49 blobs remotos conferidos contra8dcbb361.110 Vue e4 Chrome exigidos; Rails deve executar todos os exemplos coletados dos15 arquivos nativos, com contagem positiva e zero falhas/pendências/erros. Lint leve passou; nenhum aceite literal novo antes da prova nativa. Integração real com fornecedor continua distinta desses testes internos.

@@ -13,7 +13,27 @@ PREFIX = "          python3 -B - <<'PY'\n"
 SUFFIX = "          PY\n"
 
 
+
+
 class WorkflowPythonCheckTest(unittest.TestCase):
+    @staticmethod
+    def workflow():
+        return (Path(__file__).resolve().parents[1] / '.github/workflows/call-center-administration.yml').read_text(encoding='utf8')
+
+    def test_requires_the_new_segment_suite_and_current_team_navigation_inventory(self):
+        for old, new in [("'spec/services/jrc_voice_quality/segment_sentiment_spec.rb': 16", "'spec/services/jrc_voice_quality/segment_sentiment_spec.rb': 0"),
+                         ("'TeamQueuePolicies.spec.js': 8", "'TeamQueuePolicies.spec.js': 7")]:
+            with self.subTest(guard=old), self.assertRaises(ValueError):
+                validate_completion_gates(self.workflow().replace(old, new))
+
+    def test_requires_bound_segment_and_pause_profile_receipts_in_all_four_modes(self):
+        for token in ["segment_source['call_id'] == flow['call_id'] and segment_source['audio_sha256'] == flow['audio_sha256']",
+                      "flow['negative_and_critical_visually_distinguished'] is True",
+                      "flow['profile_persisted_reopened_and_cancelled_change_preserved'] is True",
+                      "flow['creation']['custom_role_ids'] == flow['afterCancel']['custom_role_ids'] == [int(flow['selected_existing_authorized_profile_id'])]"]:
+            with self.subTest(guard=token), self.assertRaises(ValueError):
+                validate_completion_gates(self.workflow().replace(token, 'True'))
+
     def test_accepts_a_valid_block_without_executing_its_import_or_mutation(self):
         text = PREFIX + "          raise RuntimeError('must only compile')\n" + SUFFIX
         self.assertEqual(len(validate_source(text, 'synthetic.yml')), 1)
@@ -92,7 +112,7 @@ class CompletionWorkflowTest(unittest.TestCase):
                 validate_completion_gates(self.workflow().replace(token, 'REMOVED_SHARED_NAVIGATION_COVERAGE', 1))
 
     def test_rejects_the_old_client_inventory_after_two_new_provenance_examples(self):
-        text = self.workflow().replace("'spec/services/jrc_voice_quality/openai_client_spec.rb': 13,",
+        text = self.workflow().replace("'spec/services/jrc_voice_quality/openai_client_spec.rb': 18,",
                                        "'spec/services/jrc_voice_quality/openai_client_spec.rb': 11,")
         with self.assertRaisesRegex(ValueError, 'Native completion file/count inventory changed'):
             validate_completion_gates(text)
@@ -107,13 +127,21 @@ class CompletionWorkflowTest(unittest.TestCase):
                         validate_completion_gates(self.workflow().replace(old, replacement))
 
     def test_refuses_weakening_an_exact_count_to_a_lower_bound(self):
-        for guard in ["== len(report['examples']) == sum(expected.values()) == 92",
-                      "report['numTotalTests'] == report['numPassedTests'] == sum(expected.values()) == 100",
-                      "vue['numPassedTests'] == vue['numTotalTests'] == 2842", "len(vue['testResults']) == 214",
+        for guard in ["== len(report['examples']) == sum(expected.values()) == 115",
+                      "report['numTotalTests'] == report['numPassedTests'] == sum(expected.values()) == 101",
+                      "vue['numPassedTests'] == vue['numTotalTests'] == 2872", "len(vue['testResults']) == 215",
+                      "summaries['call-center-rspec.json']['example_count'] == 3904",
                       "len(reports_vue[0]['assertionResults']) == 15", "len(native_reports) == 4",
                       "row['denied_without_reports_status'] == 401"]:
             with self.subTest(guard=guard), self.assertRaises(ValueError):
                 validate_completion_gates(self.workflow().replace(guard, guard.replace('==', '>=')))
+
+    def test_requires_unified_word_provenance_and_new_template_inventory(self):
+        for guard in ['python3 -B script/jrc_call_center_traceability_test.py',
+                      'python3 -B script/jrc_call_center_traceability.py',
+                      "template_tests = {'IvrFlowEditor.spec.js': 5, 'ivrTemplates.spec.js': 5}"]:
+            with self.subTest(guard=guard), self.assertRaises(ValueError):
+                validate_completion_gates(self.workflow().replace(guard, ''))
 
     def test_requires_the_native_decimal_contract_and_actual_rendered_duration(self):
         for guard in ["row['metrics']['tma_seconds'] == '62.5'",
@@ -165,7 +193,7 @@ class CompletionWorkflowTest(unittest.TestCase):
             validate_completion_gates(mutated)
 
     def test_refuses_reducing_counts_or_omitting_a_source_file(self):
-        for old, new in [("'spec/services/jrc_voice_quality/processor_spec.rb': 6", "'spec/services/jrc_voice_quality/processor_spec.rb': 5"),
+        for old, new in [("'spec/services/jrc_voice_quality/processor_spec.rb': 7", "'spec/services/jrc_voice_quality/processor_spec.rb': 5"),
                          ('spec/services/jrc_voice_quality/processor_spec.rb spec/services/', 'spec/services/'),
                          ('--no-file-parallelism --reporter=default --reporter=json --outputFile=/tmp/call-center-word-completion-vitest.json',
                           '--passWithNoTests --reporter=default --reporter=json --outputFile=/tmp/call-center-word-completion-vitest.json')]:
@@ -265,8 +293,11 @@ class CompletionWorkflowTest(unittest.TestCase):
     def test_requires_native_confidence_source_warning_and_actual_contrast_without_sentiment_inference(self):
         for token in ["confidence['value'] == 'baixa' and confidence['sentiment_confidence'] is None",
                       "confidence['source_reported_low_confidence_visible'] is confidence['no_inferred_threshold_or_action'] is True",
-                      "confidence['contrast']['ratio'] >= 4.5", "'RecordingAnalysis.spec.js': 18",
-                      "report['numTotalTests'] == report['numPassedTests'] == 563"]:
+                      "provenance['source_id'] == original_revision['original']['id']",
+                      "provenance['source_state'] == original_revision['original'].get('status')",
+                      "provenance['source_sha256'] == original_revision['source_sha256']",
+                      "confidence['contrast']['ratio'] >= 4.5", "'RecordingAnalysis.spec.js': 20",
+                      "report['numTotalTests'] == report['numPassedTests'] == 581"]:
             with self.subTest(guard=token), self.assertRaises(ValueError):
                 validate_completion_gates(self.workflow().replace(token, 'True'))
 
@@ -379,6 +410,20 @@ class CompletionWorkflowTest(unittest.TestCase):
                       "len(team_layouts) == 4",
                       "960 <= geometry['width'] <= 1024 and geometry['tab_rows'] == 1",
                       "row['explicit_cancel_preserved_native_team'] is row['no_automatic_participation_granted'] is True"]:
+            with self.subTest(token=token), self.assertRaises(ValueError):
+                validate_completion_gates(self.workflow().replace(token, 'True'))
+
+
+    def test_requires_native_team_queue_navigation_without_granting_participation(self):
+        for token in ["len(team_queue_navigation) == 4",
+                      "row['route_query']['queues_tab'] == 'queues' and row['route_query']['queues_q'] == row['queue_name']",
+                      "row['route_query']['queues_page'] == '1' and 'queues_status' not in row['route_query']",
+                      "row['route_query']['teams_q'] == row['team_return_context_preserved'] and row['team_return_context_preserved']",
+                      "row['native_list_GET_status'] == 200 and row['native_queue_editor_opened'] is True",
+                      "row['unscoped_team_link_rejected_status'] == 422 and row['unscoped_team_link_reason'] == 'ineligible_team_queue'",
+                      "coverage['scope'] == 'BUSINESS_UNIT' and str(coverage['team_id']) == row['team_id']",
+                      "row['queue_membership_count_before'] == row['queue_membership_count_after']",
+                      "row['horizontal_overflow'] is row['external_PABX_homologated'] is False"]:
             with self.subTest(token=token), self.assertRaises(ValueError):
                 validate_completion_gates(self.workflow().replace(token, 'True'))
 
@@ -553,7 +598,7 @@ class CompletionWorkflowTest(unittest.TestCase):
         self.assertIn('expect(containment.scroll_width <= containment.client_width).toBe(true);', probe)
         self.assertIn('label.offsetParent === label.parentElement', probe)
 
-    def test_native_completion_executes_the_exact_92_case_gate_and_rejects_the_old_90_total(self):
+    def test_native_completion_executes_the_exact_115_case_gate_and_rejects_the_old_90_total(self):
         text = self.workflow()
         lines = text.splitlines()
         sources = [textwrap.dedent('\n'.join(lines[row['line']:row['end'] - 1]))
@@ -562,12 +607,12 @@ class CompletionWorkflowTest(unittest.TestCase):
         code = compile(source, 'native-completion-report-gate', 'exec')
         examples = [{'id': f'{path}[{index}]', 'file_path': './' + path, 'status': 'passed'}
                     for path, count in COMPLETION_NATIVE.items() for index in range(count)]
-        summary = {'example_count': 92, 'failure_count': 0, 'pending_count': 0, 'errors_outside_of_examples_count': 0}
+        summary = {'example_count': 115, 'failure_count': 0, 'pending_count': 0, 'errors_outside_of_examples_count': 0}
         report = {'summary': summary, 'examples': examples}
         with patch.object(Path, 'read_text', return_value=json.dumps(report)):
             exec(code, {})
             with self.assertRaises(AssertionError):
-                exec(compile(source.replace('== 92', '== 90'), 'original-stale-90-count', 'exec'), {})
+                exec(compile(source.replace('== 115', '== 90'), 'original-stale-90-count', 'exec'), {})
         invalid = [
             {'summary': summary, 'examples': examples[:-1]},
             {'summary': summary, 'examples': examples[:-1] + [examples[0]]},
@@ -581,10 +626,10 @@ class CompletionWorkflowTest(unittest.TestCase):
             with self.subTest(summary=value['summary']), patch.object(Path, 'read_text', return_value=json.dumps(value)):
                 with self.assertRaises(AssertionError):
                     exec(code, {})
-        for guard in ["== len(report['examples']) == sum(expected.values()) == 92",
-                      "assert len({row['id'] for row in report['examples']}) == 92"]:
+        for guard in ["== len(report['examples']) == sum(expected.values()) == 115",
+                      "assert len({row['id'] for row in report['examples']}) == 115"]:
             with self.subTest(guard=guard), self.assertRaises(ValueError):
-                validate_completion_gates(text.replace(guard, guard.replace('92', '90')))
+                validate_completion_gates(text.replace(guard, guard.replace('115', '90')))
 
     def test_requires_current_native_human_review_scope_without_replacing_original_sentiment_or_screenshots(self):
         for token in ["reviewed_list['actual_GET_status'] == 200 and reviewed_list['recording_id'] == row['recording_id']",

@@ -18,6 +18,50 @@ RSpec.describe JrcContactCenter::PauseCatalog do
 
   after { Current.reset }
 
+  it 'persists an explicitly declared remuneration boolean including false without activating the catalog' do
+    [true, false].each do |value|
+      saved = catalog.update!({ 'enforced' => false, 'entries' => [definition.merge('remunerated' => value)] },
+                              expected_revision: catalog.revision)
+      expect(saved.fetch('enforced')).to be(false)
+      expect(saved.fetch('entries').sole.fetch('remunerated')).to be(value)
+      account.reload
+      expect(described_class.new(account: account).call.fetch('entries').sole.fetch('remunerated')).to be(value)
+    end
+  end
+
+  it 'keeps an unchanged old-format catalog revision and content without inventing remuneration' do
+    saved = catalog.update!({ 'enforced' => false, 'entries' => [definition] }, expected_revision: catalog.revision)
+    expect(saved.fetch('entries').sole).not_to have_key('remunerated')
+    repeated = catalog.update!({ 'enforced' => false, 'entries' => [definition] }, expected_revision: saved.fetch('revision'))
+    expect(repeated).to eq(saved)
+    expect(Audited.audit_class.where(associated: account, comment: JrcContactCenter::ConfigurationAudit::PAUSE_COMMENT).count).to eq(1)
+  end
+
+  it 'rejects malformed remuneration without storing a policy or an audit' do
+    before = account.settings.deep_dup
+    [nil, 'true', 'false', 0, [], {}].each do |invalid|
+      expect do
+        catalog.update!({ 'enforced' => false, 'entries' => [definition.merge('remunerated' => invalid)] }, expected_revision: catalog.revision)
+      end.to raise_error(JrcContactCenter::PauseReasonDefinition::Invalid) { |failure| expect(failure.fields).to eq(['remunerated']) }
+      expect(account.reload.settings).to eq(before)
+    end
+    expect(Audited.audit_class.where(associated: account, comment: JrcContactCenter::ConfigurationAudit::PAUSE_COMMENT)).to be_empty
+  end
+
+  it 'preserves the declared remuneration in the original pause snapshot after the catalog changes' do
+    catalog.update!({ 'enforced' => true, 'entries' => [definition.merge('remunerated' => true)] },
+                    expected_revision: catalog.revision, activation_confirmed: true)
+    event = manager.transition(state: 'paused', reason_code: definition.fetch('code'), command_id: SecureRandom.uuid, expected_state_version: '0')
+    original = event.attributes.deep_dup
+    catalog.update!({ 'enforced' => true, 'entries' => [definition.merge('remunerated' => false)] }, expected_revision: catalog.revision)
+    expect(event.reload.attributes).to eq(original)
+    expect(event.metadata.fetch('pause_definition').fetch('remunerated')).to be(true)
+    snapshot = JrcContactCenter::PauseDefinitionSnapshot.call(event: event, member: member,
+                                                              memberships: JrcContactCenter::QueueMembership.where(account: account))
+    expect(snapshot.fetch('remunerated')).to be(true)
+    expect(event.metadata.fetch('provider_confirmed')).to be(false)
+  end
+
   it 'keeps an absent catalog disabled and accepts a free legacy reason through the existing manager' do
     expect(catalog.call).to include('enforced' => false, 'entries' => [], 'version' => 0)
     event = manager.transition(state: 'paused', reason_code: 'legacy-custom-reason', command_id: SecureRandom.uuid, expected_state_version: '0')

@@ -737,7 +737,22 @@
       "divergences": [
         "Equipe/fila, elegibilidade, supervisão e calendário internos; aplicar DAC/voz no PABX depende de contrato e ACK."
       ],
-      "candidate_test_reference_ids_not_approval": []
+      "candidate_test_reference_ids_not_approval": [],
+      "current_functional_review_20261209": {
+        "implementation_present": true,
+        "literal_requirement_accepted": false,
+        "code_paths": [
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/TeamQueuePolicies.vue"
+        ],
+        "targeted_test_paths": [
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/TeamQueuePolicies.spec.js",
+          "tests/playwright/tests/e2e/ui/call-center-team-queue-navigation-native.mjs",
+          "tests/playwright/tests/e2e/ui/call-center-native.spec.ts"
+        ],
+        "bounded_correction": "Native management link and query context only; existing queue permissions revalidated by the destination. No DAC provider configuration claim.",
+        "native_acceptance": false,
+        "report": "docs/jrc_contact_center/native_team_queue_navigation_candidate_20261209.json"
+      }
     },
     {
       "id": "D1-P0084-C01",
@@ -1746,7 +1761,22 @@
       "divergences": [
         "Equipe/fila, elegibilidade, supervisão e calendário internos; aplicar DAC/voz no PABX depende de contrato e ACK."
       ],
-      "candidate_test_reference_ids_not_approval": []
+      "candidate_test_reference_ids_not_approval": [],
+      "current_functional_review_20261209": {
+        "implementation_present": true,
+        "literal_requirement_accepted": false,
+        "code_paths": [
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/TeamQueuePolicies.vue"
+        ],
+        "targeted_test_paths": [
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/TeamQueuePolicies.spec.js",
+          "tests/playwright/tests/e2e/ui/call-center-team-queue-navigation-native.mjs",
+          "tests/playwright/tests/e2e/ui/call-center-native.spec.ts"
+        ],
+        "bounded_correction": "Native management link and query context only; existing queue permissions revalidated by the destination. No DAC provider configuration claim.",
+        "native_acceptance": false,
+        "report": "docs/jrc_contact_center/native_team_queue_navigation_candidate_20261209.json"
+      }
     },
     {
       "id": "D2-P0089-C04",

@@ -113,6 +113,11 @@ describe('authorized native recording details popup', () => {
     await wrapper.get('[data-recording-transcript-open]').trigger('click');
     const transcript = wrapper.getComponent({ name: 'RecordingTranscript' });
     const player = wrapper.getComponent({ name: 'CallRecordingPlayer' });
+    expect(player.props()).toMatchObject({
+      rewindLabel: 'JRC_CONTACT_CENTER.RECORDINGS.TRANSCRIPT.REWIND',
+      forwardLabel: 'JRC_CONTACT_CENTER.RECORDINGS.TRANSCRIPT.FORWARD',
+      canDownload: false,
+    });
     expect(transcript.props()).toMatchObject({ mediaHash, currentTime: 0 });
     transcript.vm.$emit('seek', {
       accountId: '1',

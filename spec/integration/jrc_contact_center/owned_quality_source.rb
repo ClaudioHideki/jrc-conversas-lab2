@@ -68,6 +68,18 @@ module SyntheticRecordedCallQuality
       audio_sha256: Digest::SHA256.hexdigest(SyntheticRecordedCallMedia.for_record(record))
     )
     result.fetch('payload_completo')[JrcVoiceQuality::TranscriptionTiming::KEY] = timing
+    segment_source(result, timing)
+  end
+
+  def self.segment_source(result, timing)
+    analysis = result.fetch('payload_completo')
+    analysis[JrcVoiceQuality::SegmentSentiment::PROVIDER_KEY] = [
+      { 'segment_id' => '0', 'sentimento' => 'negativo', 'confianca' => 'media' },
+      { 'segment_id' => '1', 'sentimento' => 'critico', 'confianca' => 'baixa' }
+    ]
+    JrcVoiceQuality::AnalysisProvenance.attach!(analysis: analysis, response: { 'model' => 'synthetic-segment-response-model' })
+    JrcVoiceQuality::SegmentSentiment.attach!(analysis: analysis, timing: timing, call_id: result.fetch('call_id'),
+                                              text: result.fetch('texto_transcrito'))
     result
   end
 

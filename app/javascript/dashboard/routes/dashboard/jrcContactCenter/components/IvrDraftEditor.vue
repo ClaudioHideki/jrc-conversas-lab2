@@ -369,6 +369,7 @@ onBeforeUnmount(() => {
         </p>
         <IvrFlowEditor
           v-show="tab === 'BUILDER'"
+          :allow-templates="!recordId"
           :account-id="accountId"
           :unit-id="draft.unit_id"
           :model-value="draft.definition"

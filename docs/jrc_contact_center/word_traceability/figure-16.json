@@ -576,7 +576,7 @@
         16
       ],
       "status": "parcial",
-      "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
+      "verification": "Biblioteca nativa parcialmente implementada e testada na base: upload, captura, pastas, versões, cópia, movimentação, download e referências locais. A indisponibilidade da síntese Nico não bloqueia essas funcionalidades. Vínculos externos, exclusão com prova de dependências publicadas, codec de telefonia e síntese continuam sem aceite integral.",
       "code_reference_ids": [
         0,
         1,
@@ -636,7 +636,31 @@
       "divergences": [
         "Imagem inspecionada mostra áudio institucional. Não usar como prova de política de gravações; referências publicadas completas ainda faltam."
       ],
-      "candidate_test_reference_ids_not_approval": []
+      "candidate_test_reference_ids_not_approval": [],
+      "historical_assessment_before_scope_review_20261209": {
+        "status": "parcial",
+        "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
+        "divergences": [
+          "Imagem inspecionada mostra áudio institucional. Não usar como prova de política de gravações; referências publicadas completas ainda faltam."
+        ]
+      },
+      "current_scope_review_20261209": {
+        "shared_requirement_preserved_across_figures": [
+          5,
+          6,
+          16
+        ],
+        "native_library_reused": true,
+        "new_parallel_catalog_created": false,
+        "native_evidence_base": "3c25e85dbfcf5f9647621e4d3efae7dc0ec8ecf6",
+        "unimplemented_internal_work_not_hidden_as_external": true,
+        "whole_requirement_accepted": false,
+        "external_contracts_still_required": [
+          "PABX codec and applied reference inventory",
+          "Nico speech synthesis capabilities and authorized environment"
+        ],
+        "note": "Partial classification resolves blanket figure-5 blocked status; it grants no acceptance of deletion, TTS or published PABX state."
+      }
     },
     {
       "id": "D1-P0097-C01",
@@ -659,7 +683,7 @@
         16
       ],
       "status": "parcial",
-      "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
+      "verification": "Biblioteca nativa parcialmente implementada e testada na base: upload, captura, pastas, versões, cópia, movimentação, download e referências locais. A indisponibilidade da síntese Nico não bloqueia essas funcionalidades. Vínculos externos, exclusão com prova de dependências publicadas, codec de telefonia e síntese continuam sem aceite integral.",
       "code_reference_ids": [
         0,
         1,
@@ -719,7 +743,31 @@
       "divergences": [
         "Imagem inspecionada mostra áudio institucional. Não usar como prova de política de gravações; referências publicadas completas ainda faltam."
       ],
-      "candidate_test_reference_ids_not_approval": []
+      "candidate_test_reference_ids_not_approval": [],
+      "historical_assessment_before_scope_review_20261209": {
+        "status": "parcial",
+        "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
+        "divergences": [
+          "Imagem inspecionada mostra áudio institucional. Não usar como prova de política de gravações; referências publicadas completas ainda faltam."
+        ]
+      },
+      "current_scope_review_20261209": {
+        "shared_requirement_preserved_across_figures": [
+          5,
+          6,
+          16
+        ],
+        "native_library_reused": true,
+        "new_parallel_catalog_created": false,
+        "native_evidence_base": "3c25e85dbfcf5f9647621e4d3efae7dc0ec8ecf6",
+        "unimplemented_internal_work_not_hidden_as_external": true,
+        "whole_requirement_accepted": false,
+        "external_contracts_still_required": [
+          "PABX codec and applied reference inventory",
+          "Nico speech synthesis capabilities and authorized environment"
+        ],
+        "note": "Partial classification resolves blanket figure-5 blocked status; it grants no acceptance of deletion, TTS or published PABX state."
+      }
     },
     {
       "id": "D1-P0098-C01",
@@ -742,7 +790,7 @@
         16
       ],
       "status": "parcial",
-      "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
+      "verification": "Biblioteca nativa parcialmente implementada e testada na base: upload, captura, pastas, versões, cópia, movimentação, download e referências locais. A indisponibilidade da síntese Nico não bloqueia essas funcionalidades. Vínculos externos, exclusão com prova de dependências publicadas, codec de telefonia e síntese continuam sem aceite integral.",
       "code_reference_ids": [
         0,
         1,
@@ -802,7 +850,31 @@
       "divergences": [
         "Imagem inspecionada mostra áudio institucional. Não usar como prova de política de gravações; referências publicadas completas ainda faltam."
       ],
-      "candidate_test_reference_ids_not_approval": []
+      "candidate_test_reference_ids_not_approval": [],
+      "historical_assessment_before_scope_review_20261209": {
+        "status": "parcial",
+        "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
+        "divergences": [
+          "Imagem inspecionada mostra áudio institucional. Não usar como prova de política de gravações; referências publicadas completas ainda faltam."
+        ]
+      },
+      "current_scope_review_20261209": {
+        "shared_requirement_preserved_across_figures": [
+          5,
+          6,
+          16
+        ],
+        "native_library_reused": true,
+        "new_parallel_catalog_created": false,
+        "native_evidence_base": "3c25e85dbfcf5f9647621e4d3efae7dc0ec8ecf6",
+        "unimplemented_internal_work_not_hidden_as_external": true,
+        "whole_requirement_accepted": false,
+        "external_contracts_still_required": [
+          "PABX codec and applied reference inventory",
+          "Nico speech synthesis capabilities and authorized environment"
+        ],
+        "note": "Partial classification resolves blanket figure-5 blocked status; it grants no acceptance of deletion, TTS or published PABX state."
+      }
     },
     {
       "id": "D1-P0099-C01",
@@ -825,7 +897,7 @@
         16
       ],
       "status": "parcial",
-      "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
+      "verification": "Biblioteca nativa parcialmente implementada e testada na base: upload, captura, pastas, versões, cópia, movimentação, download e referências locais. A indisponibilidade da síntese Nico não bloqueia essas funcionalidades. Vínculos externos, exclusão com prova de dependências publicadas, codec de telefonia e síntese continuam sem aceite integral.",
       "code_reference_ids": [
         0,
         1,
@@ -885,7 +957,31 @@
       "divergences": [
         "Imagem inspecionada mostra áudio institucional. Não usar como prova de política de gravações; referências publicadas completas ainda faltam."
       ],
-      "candidate_test_reference_ids_not_approval": []
+      "candidate_test_reference_ids_not_approval": [],
+      "historical_assessment_before_scope_review_20261209": {
+        "status": "parcial",
+        "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
+        "divergences": [
+          "Imagem inspecionada mostra áudio institucional. Não usar como prova de política de gravações; referências publicadas completas ainda faltam."
+        ]
+      },
+      "current_scope_review_20261209": {
+        "shared_requirement_preserved_across_figures": [
+          5,
+          6,
+          16
+        ],
+        "native_library_reused": true,
+        "new_parallel_catalog_created": false,
+        "native_evidence_base": "3c25e85dbfcf5f9647621e4d3efae7dc0ec8ecf6",
+        "unimplemented_internal_work_not_hidden_as_external": true,
+        "whole_requirement_accepted": false,
+        "external_contracts_still_required": [
+          "PABX codec and applied reference inventory",
+          "Nico speech synthesis capabilities and authorized environment"
+        ],
+        "note": "Partial classification resolves blanket figure-5 blocked status; it grants no acceptance of deletion, TTS or published PABX state."
+      }
     },
     {
       "id": "D1-P0100-C01",
@@ -908,7 +1004,7 @@
         16
       ],
       "status": "parcial",
-      "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
+      "verification": "Biblioteca nativa parcialmente implementada e testada na base: upload, captura, pastas, versões, cópia, movimentação, download e referências locais. A indisponibilidade da síntese Nico não bloqueia essas funcionalidades. Vínculos externos, exclusão com prova de dependências publicadas, codec de telefonia e síntese continuam sem aceite integral.",
       "code_reference_ids": [
         0,
         1,
@@ -968,7 +1064,31 @@
       "divergences": [
         "Imagem inspecionada mostra áudio institucional. Não usar como prova de política de gravações; referências publicadas completas ainda faltam."
       ],
-      "candidate_test_reference_ids_not_approval": []
+      "candidate_test_reference_ids_not_approval": [],
+      "historical_assessment_before_scope_review_20261209": {
+        "status": "parcial",
+        "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
+        "divergences": [
+          "Imagem inspecionada mostra áudio institucional. Não usar como prova de política de gravações; referências publicadas completas ainda faltam."
+        ]
+      },
+      "current_scope_review_20261209": {
+        "shared_requirement_preserved_across_figures": [
+          5,
+          6,
+          16
+        ],
+        "native_library_reused": true,
+        "new_parallel_catalog_created": false,
+        "native_evidence_base": "3c25e85dbfcf5f9647621e4d3efae7dc0ec8ecf6",
+        "unimplemented_internal_work_not_hidden_as_external": true,
+        "whole_requirement_accepted": false,
+        "external_contracts_still_required": [
+          "PABX codec and applied reference inventory",
+          "Nico speech synthesis capabilities and authorized environment"
+        ],
+        "note": "Partial classification resolves blanket figure-5 blocked status; it grants no acceptance of deletion, TTS or published PABX state."
+      }
     },
     {
       "id": "D1-P0102-C01",
@@ -991,7 +1111,7 @@
         16
       ],
       "status": "parcial",
-      "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
+      "verification": "Biblioteca nativa parcialmente implementada e testada na base: upload, captura, pastas, versões, cópia, movimentação, download e referências locais. A indisponibilidade da síntese Nico não bloqueia essas funcionalidades. Vínculos externos, exclusão com prova de dependências publicadas, codec de telefonia e síntese continuam sem aceite integral.",
       "code_reference_ids": [
         0,
         1,
@@ -1051,7 +1171,31 @@
       "divergences": [
         "Imagem inspecionada mostra áudio institucional. Não usar como prova de política de gravações; referências publicadas completas ainda faltam."
       ],
-      "candidate_test_reference_ids_not_approval": []
+      "candidate_test_reference_ids_not_approval": [],
+      "historical_assessment_before_scope_review_20261209": {
+        "status": "parcial",
+        "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
+        "divergences": [
+          "Imagem inspecionada mostra áudio institucional. Não usar como prova de política de gravações; referências publicadas completas ainda faltam."
+        ]
+      },
+      "current_scope_review_20261209": {
+        "shared_requirement_preserved_across_figures": [
+          5,
+          6,
+          16
+        ],
+        "native_library_reused": true,
+        "new_parallel_catalog_created": false,
+        "native_evidence_base": "3c25e85dbfcf5f9647621e4d3efae7dc0ec8ecf6",
+        "unimplemented_internal_work_not_hidden_as_external": true,
+        "whole_requirement_accepted": false,
+        "external_contracts_still_required": [
+          "PABX codec and applied reference inventory",
+          "Nico speech synthesis capabilities and authorized environment"
+        ],
+        "note": "Partial classification resolves blanket figure-5 blocked status; it grants no acceptance of deletion, TTS or published PABX state."
+      }
     },
     {
       "id": "D1-P0103-C01",
@@ -1074,7 +1218,7 @@
         16
       ],
       "status": "parcial",
-      "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
+      "verification": "Biblioteca nativa parcialmente implementada e testada na base: upload, captura, pastas, versões, cópia, movimentação, download e referências locais. A indisponibilidade da síntese Nico não bloqueia essas funcionalidades. Vínculos externos, exclusão com prova de dependências publicadas, codec de telefonia e síntese continuam sem aceite integral.",
       "code_reference_ids": [
         0,
         1,
@@ -1134,7 +1278,31 @@
       "divergences": [
         "Imagem inspecionada mostra áudio institucional. Não usar como prova de política de gravações; referências publicadas completas ainda faltam."
       ],
-      "candidate_test_reference_ids_not_approval": []
+      "candidate_test_reference_ids_not_approval": [],
+      "historical_assessment_before_scope_review_20261209": {
+        "status": "parcial",
+        "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
+        "divergences": [
+          "Imagem inspecionada mostra áudio institucional. Não usar como prova de política de gravações; referências publicadas completas ainda faltam."
+        ]
+      },
+      "current_scope_review_20261209": {
+        "shared_requirement_preserved_across_figures": [
+          5,
+          6,
+          16
+        ],
+        "native_library_reused": true,
+        "new_parallel_catalog_created": false,
+        "native_evidence_base": "3c25e85dbfcf5f9647621e4d3efae7dc0ec8ecf6",
+        "unimplemented_internal_work_not_hidden_as_external": true,
+        "whole_requirement_accepted": false,
+        "external_contracts_still_required": [
+          "PABX codec and applied reference inventory",
+          "Nico speech synthesis capabilities and authorized environment"
+        ],
+        "note": "Partial classification resolves blanket figure-5 blocked status; it grants no acceptance of deletion, TTS or published PABX state."
+      }
     },
     {
       "id": "D1-P0104-C01",
@@ -1157,7 +1325,7 @@
         16
       ],
       "status": "parcial",
-      "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
+      "verification": "Biblioteca nativa parcialmente implementada e testada na base: upload, captura, pastas, versões, cópia, movimentação, download e referências locais. A indisponibilidade da síntese Nico não bloqueia essas funcionalidades. Vínculos externos, exclusão com prova de dependências publicadas, codec de telefonia e síntese continuam sem aceite integral.",
       "code_reference_ids": [
         0,
         1,
@@ -1217,7 +1385,31 @@
       "divergences": [
         "Imagem inspecionada mostra áudio institucional. Não usar como prova de política de gravações; referências publicadas completas ainda faltam."
       ],
-      "candidate_test_reference_ids_not_approval": []
+      "candidate_test_reference_ids_not_approval": [],
+      "historical_assessment_before_scope_review_20261209": {
+        "status": "parcial",
+        "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
+        "divergences": [
+          "Imagem inspecionada mostra áudio institucional. Não usar como prova de política de gravações; referências publicadas completas ainda faltam."
+        ]
+      },
+      "current_scope_review_20261209": {
+        "shared_requirement_preserved_across_figures": [
+          5,
+          6,
+          16
+        ],
+        "native_library_reused": true,
+        "new_parallel_catalog_created": false,
+        "native_evidence_base": "3c25e85dbfcf5f9647621e4d3efae7dc0ec8ecf6",
+        "unimplemented_internal_work_not_hidden_as_external": true,
+        "whole_requirement_accepted": false,
+        "external_contracts_still_required": [
+          "PABX codec and applied reference inventory",
+          "Nico speech synthesis capabilities and authorized environment"
+        ],
+        "note": "Partial classification resolves blanket figure-5 blocked status; it grants no acceptance of deletion, TTS or published PABX state."
+      }
     },
     {
       "id": "D2-P0336-C01",

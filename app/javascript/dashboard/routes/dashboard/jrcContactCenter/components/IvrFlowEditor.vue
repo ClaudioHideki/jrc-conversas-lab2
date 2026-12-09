@@ -1,4 +1,5 @@
 <script setup>
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import IvrReferencePicker from './IvrReferencePicker.vue';
@@ -6,6 +7,7 @@ import IvrFlowOverview from './IvrFlowOverview.vue';
 import IvrAudioReferencePicker from './IvrAudioReferencePicker.vue';
 import IvrCalendarReferencePicker from './IvrCalendarReferencePicker.vue';
 import { setIvrCalendarReference } from '../helpers/ivrCalendar';
+import { createIvrTemplate, IVR_TEMPLATE_KEYS } from '../helpers/ivrTemplates';
 import {
   addIvrNode,
   removeIvrNode,
@@ -18,9 +20,15 @@ const props = defineProps({
   unitId: { type: [String, Number], required: true },
   modelValue: { type: Object, required: true },
   disabled: { type: Boolean, default: false },
+  allowTemplates: { type: Boolean, default: false },
 });
 const emit = defineEmits(['update:modelValue', 'denied']);
 const { t } = useI18n();
+const templateLabels = computed(() => ({
+  queue: t('JRC_CONTACT_CENTER.LOCAL_IVR.TEMPLATES.queue'),
+  menu: t('JRC_CONTACT_CENTER.LOCAL_IVR.TEMPLATES.menu'),
+  calendar: t('JRC_CONTACT_CENTER.LOCAL_IVR.TEMPLATES.calendar'),
+}));
 const change = operation => {
   const graph = JSON.parse(JSON.stringify(props.modelValue));
   operation(graph);
@@ -45,10 +53,45 @@ const branchLabel = field =>
     ? t('JRC_CONTACT_CENTER.IVR_CALENDAR.ON_OPEN')
     : t('JRC_CONTACT_CENTER.IVR_CALENDAR.ON_CLOSED');
 const typeLabel = type => t(`JRC_CONTACT_CENTER.LOCAL_IVR.TYPES.${type}`);
+const applyTemplate = kind => {
+  if (
+    props.disabled ||
+    !props.allowTemplates ||
+    props.modelValue.nodes.length ||
+    props.modelValue.start
+  )
+    return;
+  emit('update:modelValue', createIvrTemplate(kind));
+};
 </script>
 
 <template>
   <fieldset :disabled="disabled" class="min-w-0 space-y-4" data-ivr-flow-editor>
+    <section
+      v-if="allowTemplates && !modelValue.nodes.length && !modelValue.start"
+      class="min-w-0 space-y-3 rounded-xl border border-n-blue-6 bg-n-blue-2 p-3"
+      data-ivr-templates
+    >
+      <h4 class="font-semibold text-n-slate-12">
+        {{ t('JRC_CONTACT_CENTER.LOCAL_IVR.TEMPLATES.TITLE') }}
+      </h4>
+      <p class="text-sm text-n-slate-11">
+        {{ t('JRC_CONTACT_CENTER.LOCAL_IVR.TEMPLATES.HINT') }}
+      </p>
+      <div class="flex flex-wrap gap-2">
+        <button
+          v-for="kind in IVR_TEMPLATE_KEYS"
+          :key="kind"
+          type="button"
+          :disabled="disabled"
+          :data-ivr-template="kind"
+          class="rounded-lg border border-n-blue-6 bg-n-solid-1 px-3 py-2 text-sm text-n-blue-11 disabled:opacity-50"
+          @click="applyTemplate(kind)"
+        >
+          {{ templateLabels[kind] }}
+        </button>
+      </div>
+    </section>
     <IvrFlowOverview :model-value="modelValue" />
     <label class="block text-sm text-n-slate-12" for="ivr-start">
       {{ t('JRC_CONTACT_CENTER.LOCAL_IVR.START') }}

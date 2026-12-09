@@ -30,25 +30,37 @@ for candidate in https://archive.ubuntu.com/ubuntu https://azure.archive.ubuntu.
   done
   if [ "$reachable" = true ]; then
     mirror="$candidate"
-    break
+    printf 'CI Ubuntu mirror selected: %s (APT signature verification follows)\n' "$mirror"
+    # The same authenticated settings apply to every bounded recovery attempt.
+    printf '%s\n' 'Acquire::ForceIPv4 "true";' 'Acquire::Retries "2";' \
+      'Acquire::http::Timeout "20";' 'Acquire::https::Timeout "20";' 'APT::Update::Error-Mode "any";' \
+      'Acquire::AllowInsecureRepositories "false";' 'Acquire::AllowDowngradeToInsecureRepositories "false";' \
+      'APT::Get::AllowUnauthenticated "false";' |
+      sudo tee /etc/apt/apt.conf.d/99-jrc-disposable-ci-network >/dev/null
+    # Two installs per reviewed mirror at most. A 404 can occur between a
+    # successful signed index update and a mirror finishing its package sync.
+    for attempt in 1 2; do
+      sudo --preserve-env=GITHUB_ACTIONS,RUNNER_ENVIRONMENT,GITHUB_REPOSITORY,RUNNER_OS \
+        python3 -B .github/scripts/jrc_ci_ubuntu_sources.py "$mirror"
+      sudo apt-get update
+      printf 'CI Ubuntu APT metadata update passed with signature checks enabled: %s attempt=%s\n' "$mirror" "$attempt"
+      install_log="$(mktemp /tmp/call-center-apt-install.XXXXXX.txt)"
+      if sudo apt-get install -y --no-install-recommends "$@" 2>&1 | tee "$install_log"; then
+        printf 'CI Ubuntu packages installed with verified indexes: %s attempt=%s\n' "$mirror" "$attempt"
+        exit 0
+      else
+        install_status=("${PIPESTATUS[@]}")
+      fi
+      # Failed logging, dependency resolution, signatures, hashes and all
+      # unrecognized errors stop immediately rather than selecting a mirror.
+      if [ "${install_status[1]}" != 0 ]; then exit "${install_status[1]}"; fi
+      if [ "${install_status[0]}" != 100 ] || ! python3 -B .github/scripts/jrc_ci_ubuntu_sources.py \
+        --transient-package-miss "$mirror" "$install_log"; then
+        exit "${install_status[0]}"
+      fi
+      printf 'CI Ubuntu package 404: refreshing signed metadata before bounded recovery, mirror=%s attempt=%s/2\n' "$mirror" "$attempt" >&2
+    done
   fi
 done
-if [ -z "$mirror" ]; then
-  echo 'No approved HTTPS Ubuntu mirror serves all four suites; preparation stopped.' >&2
-  exit 1
-fi
-printf 'CI Ubuntu mirror selected: %s (APT signature verification follows)\n' "$mirror"
-
-# Resolve the actual Ubuntu sources, including regional EC2 mirror+file lists.
-# Only URLs change; the helper verifies all four suites before the first write.
-sudo --preserve-env=GITHUB_ACTIONS,RUNNER_ENVIRONMENT,GITHUB_REPOSITORY,RUNNER_OS \
-  python3 -B .github/scripts/jrc_ci_ubuntu_sources.py "$mirror"
-# Persist the same bounded settings for Playwright --with-deps on this disposable VM.
-printf '%s\n' 'Acquire::ForceIPv4 "true";' 'Acquire::Retries "2";' \
-  'Acquire::http::Timeout "20";' 'Acquire::https::Timeout "20";' 'APT::Update::Error-Mode "any";' \
-  'Acquire::AllowInsecureRepositories "false";' 'Acquire::AllowDowngradeToInsecureRepositories "false";' \
-  'APT::Get::AllowUnauthenticated "false";' |
-  sudo tee /etc/apt/apt.conf.d/99-jrc-disposable-ci-network >/dev/null
-sudo apt-get update
-printf 'CI Ubuntu APT metadata update passed with signature checks enabled: %s\n' "$mirror"
-sudo apt-get install -y --no-install-recommends "$@"
+echo 'No approved HTTPS Ubuntu mirror completed verified package installation within the bounded attempts; preparation stopped.' >&2
+exit 100

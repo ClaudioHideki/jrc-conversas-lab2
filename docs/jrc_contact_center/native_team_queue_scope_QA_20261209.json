@@ -1,0 +1,19 @@
+{
+  "application_parent": "6994fe1e58b1171b50c41361c1e19cae97e638ac",
+  "failed_run": 48344529992,
+  "infrastructure_sha": "72a0b330da077c80adf0527783c1f2ffffd15dfa",
+  "artifact": 16305813668,
+  "artifact_sha256": "53754804caf5cee2c1fe30baf2056859921aa5259e7de68f4ead872d033a5bd1",
+  "passed": {"Rails": 14, "Vue": 23, "lint_new_errors_or_warnings": 0, "protected_assets_build": true},
+  "Chrome": {"passed": 0, "failed": 1, "not_run": 3, "accepted": false},
+  "failure": "The new navigation helper attempted to link a generic synthetic team with no TeamScope after the account already had company-bound business units. TeamQueueScope correctly rejects this with 422; actor GROUP coverage must not be transferred to the team.",
+  "correction": "Keep the unscoped team's actual 422 ineligible_team_queue and empty links as a mandatory negative assertion. Use separate explicitly seeded BUSINESS_UNIT team coverage for the positive native queue route. No runtime authorization or provider behavior changes.",
+  "synthetic_fixture_only": true,
+  "existing_account_actor_permissions_unchanged": true,
+  "new_fixture_team_members_or_operational_grants": 0,
+  "no_PABX_command_or_publication": true,
+  "new_schema_or_migration": false,
+  "full_candidate_inventory_unchanged": {"Rails": 3877, "Vue": 2860, "Vue_files": 215, "Chrome": 308},
+  "next_directed_QA": {"Rails": 14, "Vue": 23, "Chrome": 4, "Ruby_changed_sources_linted": 4},
+  "acceptance_pending": true
+}

@@ -5,6 +5,7 @@ import API from 'dashboard/api/jrcContactCenter';
 import {
   transcriptTimeLabel,
   validTranscriptTiming,
+  validSegmentSentiments,
 } from '../composables/recordingTranscriptTiming';
 
 const props = defineProps({
@@ -43,6 +44,44 @@ const timed = computed(
 const synchronized = computed(
   () => timed.value && props.mediaHash === source.value.audio_sha256
 );
+const estimates = computed(
+  () =>
+    new Map(
+      (source.value?.segment_sentiments || []).map(row => [row.segment_id, row])
+    )
+);
+const sentimentLabels = computed(() => ({
+  positivo: t('JRC_CONTACT_CENTER_TRANSCRIPT.SENTIMENT.positivo'),
+  neutro: t('JRC_CONTACT_CENTER_TRANSCRIPT.SENTIMENT.neutro'),
+  negativo: t('JRC_CONTACT_CENTER_TRANSCRIPT.SENTIMENT.negativo'),
+  critico: t('JRC_CONTACT_CENTER_TRANSCRIPT.SENTIMENT.critico'),
+  nao_identificado: t(
+    'JRC_CONTACT_CENTER_TRANSCRIPT.SENTIMENT.nao_identificado'
+  ),
+}));
+const confidenceLabels = computed(() => ({
+  alta: t('JRC_CONTACT_CENTER_TRANSCRIPT.CONFIDENCE.alta'),
+  media: t('JRC_CONTACT_CENTER_TRANSCRIPT.CONFIDENCE.media'),
+  baixa: t('JRC_CONTACT_CENTER_TRANSCRIPT.CONFIDENCE.baixa'),
+}));
+const sentimentLabel = segment => {
+  const estimate = estimates.value.get(segment.id);
+  if (!estimate) return '';
+  return t('JRC_CONTACT_CENTER_TRANSCRIPT.SEGMENT_ESTIMATE', {
+    sentiment: sentimentLabels.value[estimate.sentiment],
+    confidence: confidenceLabels.value[estimate.confidence],
+  });
+};
+const pointFill = segment => {
+  const fills = {
+    positivo: 'fill-n-teal-9',
+    neutro: 'fill-n-slate-9',
+    negativo: 'fill-n-amber-9',
+    critico: 'fill-n-ruby-9',
+    nao_identificado: 'fill-n-slate-7',
+  };
+  return fills[estimates.value.get(segment.id)?.sentiment] || 'fill-n-slate-7';
+};
 const audioBindingLabel = computed(() =>
   props.mediaHash
     ? t('JRC_CONTACT_CENTER_TRANSCRIPT.AUDIO_MISMATCH')
@@ -94,7 +133,8 @@ async function load() {
       (data.text === null || typeof data.text === 'string') &&
       typeof data.source_sha256 === 'string' &&
       /^[0-9a-f]{64}$/.test(data.source_sha256) &&
-      validTranscriptTiming(data);
+      validTranscriptTiming(data) &&
+      validSegmentSentiments(data);
     if (!valid) throw new Error('transcript_source_identity_mismatch');
     source.value = data;
   } catch (failure) {
@@ -188,6 +228,81 @@ onBeforeUnmount(() => {
             data-transcript-search
           />
         </label>
+        <section
+          v-if="timed && segments.length"
+          class="my-3 min-w-0 space-y-2 rounded-lg border border-n-weak p-3"
+          data-transcript-timeline
+        >
+          <h4 class="font-medium">
+            {{ t('JRC_CONTACT_CENTER_TRANSCRIPT.TIMELINE') }}
+          </h4>
+          <p class="text-xs text-n-slate-11" data-transcript-timeline-limit>
+            {{
+              estimates.size
+                ? t('JRC_CONTACT_CENTER_TRANSCRIPT.ESTIMATE_LIMIT')
+                : t('JRC_CONTACT_CENTER_TRANSCRIPT.TIMELINE_LIMIT')
+            }}
+          </p>
+          <svg
+            viewBox="0 0 1000 64"
+            role="group"
+            :aria-label="t('JRC_CONTACT_CENTER_TRANSCRIPT.TIMELINE')"
+            class="h-16 w-full overflow-visible rounded-lg bg-n-solid-2"
+          >
+            <line x1="0" x2="1000" y1="32" y2="32" class="stroke-n-slate-7" />
+            <g
+              v-for="segment in segments"
+              :key="segment.id"
+              role="button"
+              :tabindex="synchronized ? 0 : -1"
+              :aria-disabled="!synchronized"
+              :aria-pressed="currentSegment(segment)"
+              :aria-label="
+                t('JRC_CONTACT_CENTER_TRANSCRIPT.TIMELINE_POINT', {
+                  start: transcriptTimeLabel(segment.start),
+                  end: transcriptTimeLabel(segment.end),
+                  text: segment.text,
+                }) +
+                ' ' +
+                sentimentLabel(segment)
+              "
+              class="outline-n-violet-9"
+              :class="synchronized ? 'cursor-pointer' : 'opacity-50'"
+              :data-transcript-timeline-point="segment.id"
+              :data-segment-sentiment="estimates.get(segment.id)?.sentiment"
+              :data-segment-confidence="estimates.get(segment.id)?.confidence"
+              @click="seek(segment)"
+              @keydown.enter.prevent="seek(segment)"
+              @keydown.space.prevent="seek(segment)"
+            >
+              <title>{{ `${segment.text} ${sentimentLabel(segment)}` }}</title>
+              <rect
+                :x="(1000 * segment.start) / source.duration_seconds"
+                :width="
+                  Math.max(
+                    1,
+                    (1000 * (segment.end - segment.start)) /
+                      source.duration_seconds
+                  )
+                "
+                y="16"
+                height="32"
+                rx="6"
+                class="stroke-n-violet-11"
+                :class="[
+                  pointFill(segment),
+                  currentSegment(segment) ? 'stroke-4' : 'stroke-1',
+                ]"
+              />
+            </g>
+          </svg>
+          <div
+            class="flex justify-between text-xs tabular-nums text-n-slate-11"
+          >
+            <span>{{ transcriptTimeLabel(0) }}</span>
+            <span>{{ transcriptTimeLabel(source.duration_seconds) }}</span>
+          </div>
+        </section>
         <div
           class="max-h-72 min-w-0 overflow-y-auto rounded-lg border border-n-weak p-3"
           data-transcript-text
@@ -217,7 +332,9 @@ onBeforeUnmount(() => {
               @click="seek(segment)"
             >
               <span class="mr-2 font-mono text-xs text-n-violet-11">
-                {{ transcriptTimeLabel(segment.start) }}
+                {{
+                  `${transcriptTimeLabel(segment.start)} – ${transcriptTimeLabel(segment.end)}`
+                }}
               </span>
               <span v-if="segment.speaker" class="text-xs text-n-slate-11">
                 {{
@@ -229,6 +346,13 @@ onBeforeUnmount(() => {
               <span class="block whitespace-pre-wrap break-words">{{
                 segment.text
               }}</span>
+              <span
+                v-if="estimates.has(segment.id)"
+                class="block text-xs text-n-slate-11"
+                data-segment-estimate
+              >
+                {{ sentimentLabel(segment) }}
+              </span>
               <span v-if="currentSegment(segment)" class="sr-only">
                 {{ t('JRC_CONTACT_CENTER_TRANSCRIPT.CURRENT') }}
               </span>

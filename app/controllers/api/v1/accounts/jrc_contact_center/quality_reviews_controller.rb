@@ -33,12 +33,13 @@ class Api::V1::Accounts::JrcContactCenter::QualityReviewsController < Api::V1::A
     reader.call(params[:recording_id]) do |record, call, snapshot|
       text = transcript_text(snapshot)
       timing = JrcVoiceQuality::TranscriptionTiming.from_analysis(snapshot.data)
+      sentiment = JrcVoiceQuality::SegmentSentiment.presentation(analysis: snapshot.data, timing: timing)
       audit_transcript!(record, call)
       render json: base_payload.merge(recording_id: record.id.to_s, call_session_id: call.id.to_s,
                                       call_id: record.external_unique_id, source_sha256: snapshot.sha256,
-                                      text: text).merge(transcript_timing_payload(timing, snapshot.data.fetch('payload_completo')))
+                                      text: text).merge(transcript_timing_payload(timing, snapshot.data.fetch('payload_completo'))).merge(sentiment)
     end
-  rescue JrcVoiceQuality::TranscriptionTiming::InvalidSource
+  rescue JrcVoiceQuality::TranscriptionTiming::InvalidSource, JrcVoiceQuality::SegmentSentiment::InvalidSource
     raise JrcContactCenter::OperationError, 'quality_analysis_source_unavailable'
   end
 

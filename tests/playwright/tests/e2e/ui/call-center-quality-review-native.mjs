@@ -128,6 +128,20 @@ export async function verifyNativeQualityReview(parent, info, target) {
           'SYNTHETIC explicit source signal independent of sentiment',
       },
     });
+    expect(nativeSource.original.id).toBeDefined();
+    expect(nativeSource.source_sha256).toMatch(/^[0-9a-f]{64}$/);
+    await expect(page.locator('[data-analysis-source-id]')).toHaveText(
+      String(nativeSource.original.id)
+    );
+    const reportedState = nativeSource.original.status;
+    await expect(page.locator('[data-analysis-source-state]')).toHaveText(
+      typeof reportedState === 'string' && reportedState.trim()
+        ? reportedState
+        : 'Não informado pela fonte'
+    );
+    await expect(page.locator('[data-analysis-source-version]')).toHaveText(
+      nativeSource.source_sha256
+    );
     await expect(page.locator('[data-analysis-supervision-state]')).toHaveText(
       'Alerta informado pelo Nico'
     );
@@ -208,6 +222,13 @@ export async function verifyNativeQualityReview(parent, info, target) {
         expect(popupLayout.width).toBeLessThanOrEqual(390);
       }
       nativeTabReceipt = {
+        original_analysis_provenance: {
+          source_id: nativeSource.original.id,
+          source_state: nativeSource.original.status ?? null,
+          source_sha256: nativeSource.source_sha256,
+          native_GET_and_read_only_UI_match: true,
+          human_revision_not_used_as_original_version: true,
+        },
         native_attendant: {
           recording_id: recordingSource.id,
           id: recordingSource.attendant.id,

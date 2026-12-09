@@ -1,5 +1,8 @@
 {
   "format_version": 1,
+  "canonical_matrix_file": "consolidated-requirements.json",
+  "canonical_matrix_check": "python3 -B script/jrc_call_center_traceability.py",
+  "source_views_policy": "Figure/global files preserve historical assessments. The canonical matrix keeps all 554 IDs and individual Word origins; differing statuses require literal review, never automatic promotion.",
   "review_at": "2026-11-23T20:15:50.371122+00:00",
   "validated_base_sha": "62f8f4b1defc467c3f5a14fd4817e36385beaebf",
   "candidate_source_parent_sha": "a042a3a6d6441f61c22eab1b01da77a0723b2143",
@@ -4509,11 +4512,11 @@
     "whole_figure_or_Part1_accepted": false
   },
   "current_unique_requirement_counts": {
-    "parcial": 409,
-    "implementado": 87,
-    "bloqueado": 24,
-    "pendente": 33,
-    "implementado_sem_aceite": 1
+    "bloqueado": 16,
+    "implementado": 91,
+    "implementado_sem_aceite": 12,
+    "parcial": 422,
+    "pendente": 13
   },
   "current_literal_acceptance_percentage": 15.7,
   "historical_literal_functional_progress_before_this_acceptance": {
@@ -4886,5 +4889,43 @@
     "new_SHA_308_acceptance_pending": true,
     "whole_figure_accepted": false,
     "external_provider_homologated": false
+  },
+  "historical_counts_before_literal_review_20261209": {
+    "parcial": 409,
+    "implementado": 87,
+    "bloqueado": 24,
+    "pendente": 33,
+    "implementado_sem_aceite": 1
+  },
+  "literal_review_20261209": {
+    "unique_ids": 554,
+    "source_assessments": 689,
+    "verified_literal_word_sources": 752,
+    "figures_in_each_document": 23,
+    "caption_updates_do_not_remove_original_functionality": true,
+    "strict_unchanged_base_clauses_closed": [
+      "D1-P0047-C01",
+      "D2-P0009-C01",
+      "D2-P0010-C01",
+      "D2-P0065-C01"
+    ],
+    "unreconciled_status_conflicts": 0,
+    "new_template_player_or_whole_figure_acceptance": false,
+    "audio_blanket_blocking_resolved_without_full_acceptance": 8,
+    "old_family_absence_reconciled_as_partial_without_acceptance": 10
+  },
+  "historical_counts_before_functional_review_20261209": {
+    "bloqueado": 16,
+    "implementado": 91,
+    "implementado_sem_aceite": 1,
+    "parcial": 423,
+    "pendente": 23
+  },
+  "functional_review_20261209": {
+    "unique_existing_implementations_reclassified_without_acceptance": 11,
+    "literal_acceptances_added": 0,
+    "consolidated_review_field": "functional_review_refs_not_acceptance",
+    "purpose": "Avoid rebuilding native actions, chronology and human review. Each reviewed path is compared with exact validated Git source. Whole-clause acceptance remains pending.",
+    "QA_blocker": "Ubuntu libheif-dev HTTPS 404 after signed metadata; no new native or Chrome acceptance granted."
   }
 }

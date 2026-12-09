@@ -40,6 +40,9 @@ const labels = computed(() => ({
     'JRC_CONTACT_CENTER.QUALITY_REVIEW.LOW_CONFIDENCE_NOTE'
   ),
   MODEL: t('JRC_CONTACT_CENTER.QUALITY_REVIEW.MODEL'),
+  SOURCE_ID: t('JRC_CONTACT_CENTER.QUALITY_REVIEW.SOURCE_ID'),
+  SOURCE_STATE: t('JRC_CONTACT_CENTER.QUALITY_REVIEW.SOURCE_STATE'),
+  SOURCE_VERSION: t('JRC_CONTACT_CENTER.QUALITY_REVIEW.SOURCE_VERSION'),
   ORIGINAL_SUMMARY: t('JRC_CONTACT_CENTER.QUALITY_REVIEW.ORIGINAL_SUMMARY'),
   ORIGINAL_THEMES: t('JRC_CONTACT_CENTER.QUALITY_REVIEW.ORIGINAL_THEMES'),
   RECOMMENDATIONS: t('JRC_CONTACT_CENTER.QUALITY_REVIEW.RECOMMENDATIONS'),
@@ -71,6 +74,16 @@ const processingLabels = {
 };
 let generation = 0;
 const original = computed(() => source.value?.original || {});
+const sourceState = computed(() => {
+  const value = original.value.status;
+  return typeof value === 'string' && value.trim() ? value : text('UNKNOWN');
+});
+const sourceVersion = computed(() => {
+  const value = source.value?.source_sha256;
+  return typeof value === 'string' && /^[0-9a-f]{64}$/.test(value)
+    ? value
+    : text('UNKNOWN');
+});
 const confidenceLabel = computed(() => {
   switch (original.value.analysis_confidence) {
     case 'baixa':
@@ -217,6 +230,24 @@ onBeforeUnmount(() => {
         <div>
           <dt class="text-xs text-n-slate-11">{{ text('MODEL') }}</dt>
           <dd class="break-all">{{ shown(original.model) }}</dd>
+        </div>
+        <div>
+          <dt class="text-xs text-n-slate-11">{{ text('SOURCE_ID') }}</dt>
+          <dd class="break-all" data-analysis-source-id>
+            {{ shown(original.id) }}
+          </dd>
+        </div>
+        <div>
+          <dt class="text-xs text-n-slate-11">{{ text('SOURCE_STATE') }}</dt>
+          <dd class="break-words" data-analysis-source-state>
+            {{ sourceState }}
+          </dd>
+        </div>
+        <div class="sm:col-span-2">
+          <dt class="text-xs text-n-slate-11">{{ text('SOURCE_VERSION') }}</dt>
+          <dd class="break-all text-xs" data-analysis-source-version>
+            {{ sourceVersion }}
+          </dd>
         </div>
       </dl>
       <p

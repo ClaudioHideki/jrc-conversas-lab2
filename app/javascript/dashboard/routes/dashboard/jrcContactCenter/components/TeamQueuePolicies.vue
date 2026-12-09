@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useRoute } from 'vue-router';
 import { useMapGetter } from 'dashboard/composables/store';
 import API from 'dashboard/api/jrcContactCenter';
 import TeamQueuesAPI from 'dashboard/api/jrcContactCenterTeamQueues';
@@ -19,6 +20,7 @@ const props = defineProps({
 });
 const emit = defineEmits(['denied']);
 const { t } = useI18n();
+const route = useRoute();
 const currentUser = useMapGetter('getCurrentUser');
 const authority = computed(() =>
   teamRosterReviewAuthority(currentUser.value, props.accountId)
@@ -54,11 +56,24 @@ const definition = computed(
 );
 const destination = computed(() => ({
   name: 'jrc_contact_center_admin_section',
-  params: { accountId: props.accountId, section: props.mode },
+  params: {
+    accountId: props.accountId,
+    section: props.mode === 'hours' ? 'hours' : 'queues',
+  },
   query:
     props.mode === 'hours'
-      ? { calendar_unit: queue.value?.unit_id, calendar_page: 1 }
-      : {},
+      ? {
+          ...route.query,
+          calendar_unit: queue.value?.unit_id,
+          calendar_page: 1,
+        }
+      : {
+          ...route.query,
+          queues_tab: 'queues',
+          queues_q: queue.value?.name,
+          queues_status: undefined,
+          queues_page: 1,
+        },
 }));
 const deny = () => {
   generation += 1;

@@ -699,8 +699,8 @@
       "figures": [
         11
       ],
-      "status": "parcial",
-      "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
+      "status": "implementado",
+      "verification": "The exact Chrome case switches all four native categories, keeps checked module and additional-category permissions through search/clear, checks 16 category/contrast combinations, and saves those exact selections after switching.",
       "code_reference_ids": [
         0,
         1,
@@ -725,7 +725,36 @@
       ],
       "candidate_test_reference_ids_not_approval": [
         0
-      ]
+      ],
+      "verification_before_current_review_20261209": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
+      "current_literal_review_20261209": {
+        "report": "docs/jrc_contact_center/native_role_literal_acceptance_20261209.json",
+        "validated_unchanged_base_sha": "3c25e85dbfcf5f9647621e4d3efae7dc0ec8ecf6",
+        "current_unchanged_source_sha256": {
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/NativeRoleEditor.vue": "844c24bbab97cd66ab311199d84eca48795560e089ae916c24391a2bbe3fb359",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/NativeRolePermissions.vue": "b443dd3d17653b693817f24fdf90898567001baecdcdbae3ebccc3a32ef8dbd1",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/nativeRoleActions.js": "7d49881e936f0663e51d63e0648ccf0e179460e2b648f424162eb4e0ef68c655",
+          "app/javascript/dashboard/routes/dashboard/settings/customRoles/component/CustomRoleModal.vue": "f1e89e2addfd6e169cfd20f2dadb3259ceea372358e4bb7b06c4a4aaee1684b5",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/NativeRoleEditor.spec.js": "36c9283fd1cc426c13bf81be9ac6f75efb9c70e0fdc732cda492f86ab291fb6f",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/NativeRoleRevision.spec.js": "2f9dff8d21143cf875083cf26f22360510608a6a5bbe8650fdd186055fffcd88",
+          "app/javascript/dashboard/constants/permissions.js": "2b26f889245448a6442c3afcac08b6553a65135f82afa4d460722ac0f8bb00f5"
+        },
+        "Chrome_case_comparison": "Same exact case after the native project Prettier formatting; both raw hashes and normalized hash preserved in report.",
+        "native_run": 48124149943,
+        "native_artifact": 16211290659,
+        "native_artifact_sha256": "965db7c444199855a9dc911d44889db1183e401b9dc13bd2a7846dd16c93fc84",
+        "Chrome_case": "native permission popup reuses the role editor and persists only explicitly selected capabilities",
+        "Chrome_modes": [
+          "desktop-light",
+          "desktop-dark",
+          "mobile-light",
+          "mobile-dark"
+        ],
+        "literal_clause_accepted": true,
+        "whole_figure_accepted": false,
+        "external_homologation": false,
+        "new_runtime_changes_accepted": false
+      }
     },
     {
       "id": "D2-P0245-C03",
@@ -789,8 +818,8 @@
       "figures": [
         11
       ],
-      "status": "parcial",
-      "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
+      "status": "implementado",
+      "verification": "The same native case explicitly opens Revisar alterações, asserts Capacidades a conceder, clicks Confirmar alterações, reads persisted native API state, and verifies synthetic CRM 401 to explicitly granted 200 to restored 401.",
       "code_reference_ids": [
         0,
         1,
@@ -815,7 +844,36 @@
       ],
       "candidate_test_reference_ids_not_approval": [
         0
-      ]
+      ],
+      "verification_before_current_review_20261209": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
+      "current_literal_review_20261209": {
+        "report": "docs/jrc_contact_center/native_role_literal_acceptance_20261209.json",
+        "validated_unchanged_base_sha": "3c25e85dbfcf5f9647621e4d3efae7dc0ec8ecf6",
+        "current_unchanged_source_sha256": {
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/NativeRoleEditor.vue": "844c24bbab97cd66ab311199d84eca48795560e089ae916c24391a2bbe3fb359",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/NativeRolePermissions.vue": "b443dd3d17653b693817f24fdf90898567001baecdcdbae3ebccc3a32ef8dbd1",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/nativeRoleActions.js": "7d49881e936f0663e51d63e0648ccf0e179460e2b648f424162eb4e0ef68c655",
+          "app/javascript/dashboard/routes/dashboard/settings/customRoles/component/CustomRoleModal.vue": "f1e89e2addfd6e169cfd20f2dadb3259ceea372358e4bb7b06c4a4aaee1684b5",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/NativeRoleEditor.spec.js": "36c9283fd1cc426c13bf81be9ac6f75efb9c70e0fdc732cda492f86ab291fb6f",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/NativeRoleRevision.spec.js": "2f9dff8d21143cf875083cf26f22360510608a6a5bbe8650fdd186055fffcd88",
+          "app/javascript/dashboard/constants/permissions.js": "2b26f889245448a6442c3afcac08b6553a65135f82afa4d460722ac0f8bb00f5"
+        },
+        "Chrome_case_comparison": "Same exact case after the native project Prettier formatting; both raw hashes and normalized hash preserved in report.",
+        "native_run": 48124149943,
+        "native_artifact": 16211290659,
+        "native_artifact_sha256": "965db7c444199855a9dc911d44889db1183e401b9dc13bd2a7846dd16c93fc84",
+        "Chrome_case": "native permission popup reuses the role editor and persists only explicitly selected capabilities",
+        "Chrome_modes": [
+          "desktop-light",
+          "desktop-dark",
+          "mobile-light",
+          "mobile-dark"
+        ],
+        "literal_clause_accepted": true,
+        "whole_figure_accepted": false,
+        "external_homologation": false,
+        "new_runtime_changes_accepted": false
+      }
     },
     {
       "id": "D2-P0246-C01",
@@ -1259,7 +1317,7 @@
     }
   ],
   "divergences": [
-    "Direitos CC e suas origens existem; matriz visual completa multi-módulo do Word não equivale ao editor setorial."
+    "Matriz nativa multi-módulo e troca de categorias com salvamento revisado comprovadas nos quatro modos, para as duas cláusulas identificadas. Direitos agregados não se tornam novas concessões granulares; escopos, origem das concessões e a figura inteira mantêm seus aceites próprios."
   ],
   "previous_matrix_is_historical_not_acceptance": true,
   "complete_figure_accepted": false,
@@ -1399,5 +1457,8 @@
     "three_other_modes_pending": true,
     "whole_figure_or_candidate_accepted": false,
     "formal_status_preserved": true
-  }
+  },
+  "historical_divergences_before_20261209_role_review": [
+    "Direitos CC e suas origens existem; matriz visual completa multi-módulo do Word não equivale ao editor setorial."
+  ]
 }

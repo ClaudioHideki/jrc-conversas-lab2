@@ -56,16 +56,17 @@ COMPLETION_NATIVE = {
     'spec/requests/api/v1/accounts/jrc_contact_center/recording_action_timelines_spec.rb': 9,
     'spec/requests/api/v1/accounts/jrc_contact_center/recording_action_timeline_tickets_spec.rb': 1,
     'spec/requests/api/v1/accounts/jrc_contact_center/recording_action_timeline_relationship_spec.rb': 3,
-    'spec/services/jrc_voice_quality/transcription_timing_spec.rb': 20,
-    'spec/services/jrc_voice_quality/openai_client_spec.rb': 13,
-    'spec/services/jrc_voice_quality/processor_spec.rb': 6,
+    'spec/services/jrc_voice_quality/transcription_timing_spec.rb': 21,
+    'spec/services/jrc_voice_quality/openai_client_spec.rb': 18,
+    'spec/services/jrc_voice_quality/processor_spec.rb': 7,
+    'spec/services/jrc_voice_quality/segment_sentiment_spec.rb': 16,
     'spec/services/jrc_contact_center/add_contact_center_recording_share_authority_spec.rb': 8,
     'spec/services/jrc_contact_center/module_policy_recordings_share_spec.rb': 6,
     'spec/requests/api/v1/accounts/jrc_contact_center/recording_internal_shares_spec.rb': 12,
 }
 COMPLETION_VUE = {
     'app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/TeamQueueLinksPanel.spec.js': 15,
-    'app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/TeamQueuePolicies.spec.js': 7,
+    'app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/TeamQueuePolicies.spec.js': 8,
     'app/javascript/dashboard/routes/dashboard/jrcContactCenter/helpers/teamQueueLinksApi.spec.js': 7,
     'app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingActionTimeline.spec.js': 24,
     'app/javascript/dashboard/routes/dashboard/jrcContactCenter/helpers/recordingActionTimelineApi.spec.js': 10,
@@ -120,10 +121,10 @@ def validate_completion_gates(text):
         raise ValueError('Native completion file/count inventory changed')
     require_command(native, ['bundle', 'exec', 'rspec', *COMPLETION_NATIVE,
                              '--format', 'progress', '--format', 'json', '--out', '/tmp/call-center-word-completion-rspec.json'])
-    require_tokens(native, ["== len(report['examples']) == sum(expected.values()) == 92",
+    require_tokens(native, ["== len(report['examples']) == sum(expected.values()) == 115",
                             "== 0 for key in ['failure_count', 'pending_count', 'errors_outside_of_examples_count']",
                             "assert Counter(row['file_path'].removeprefix('./') for row in report['examples']) == expected",
-                            "assert len({row['id'] for row in report['examples']}) == 92",
+                            "assert len({row['id'] for row in report['examples']}) == 115",
                             "assert all(row['status'] == 'passed' for row in report['examples'])"])
 
     vue = workflow_step(text, 'word_completion_vue')
@@ -132,7 +133,7 @@ def validate_completion_gates(text):
     require_command(vue, ['pnpm', 'exec', 'vitest', 'run', *COMPLETION_VUE,
                           '--maxWorkers=1', '--minWorkers=1', '--no-file-parallelism', '--reporter=default', '--reporter=json',
                           '--outputFile=/tmp/call-center-word-completion-vitest.json'])
-    require_tokens(vue, ["report['numTotalTests'] == report['numPassedTests'] == sum(expected.values()) == 100",
+    require_tokens(vue, ["report['numTotalTests'] == report['numPassedTests'] == sum(expected.values()) == 101",
                         "report['numFailedTests'] == report['numPendingTests'] == 0",
                         "len(report['testResults']) == len(expected) == 8",
                         "{Path(row['name']).name: len(row['assertionResults']) for row in report['testResults']} == expected",
@@ -250,8 +251,8 @@ def validate_completion_gates(text):
     native_context = 'spec/requests/api/v1/accounts/jrc_contact_center/recording_native_context_spec.rb'
     query_spec = 'spec/services/jrc_customers/timeline_query_spec.rb'
     if (quality_counts.get(timed_fixture) != 8 or quality_counts.get(native_context) != 9 or
-            quality_counts.get(query_spec) != 4 or sum(quality_counts.values()) != 147):
-        raise ValueError('Quality review must retain all140 prior examples plus3 native audit cases and4 query-source cases')
+            quality_counts.get(query_spec) != 4 or sum(quality_counts.values()) != 156):
+        raise ValueError('Quality review must retain all147 prior examples plus9 source-bound transcript/provider cases')
     for path, count in [(native_context, 9), (query_spec, 4)]:
         if text.count(f"'{path}': {count}") != 2:
             raise ValueError('Both quality inventories must preserve all scoped audit/query cases')
@@ -267,6 +268,15 @@ def validate_completion_gates(text):
         "flow['seek_did_not_start_playback_or_bypass_audit'] is flow['current_segment_highlighted'] is True",
         "len(set(flow['native_transcript_audit_ids'])) == len(flow['native_transcript_audit_ids']) == 2",
         "flow['external_Nico_homologated'] is flow['whole_figure20_accepted'] is False",
+        "flow['graphical_timeline_uses_only_authorized_source_timestamps'] is flow['graphical_point_and_keyboard_seek_verified'] is True",
+        "flow['estimates_explicitly_textual_and_independent_of_quality_and_human_review'] is True",
+        "flow['negative_and_critical_visually_distinguished'] is True",
+        "segment_source['call_id'] == flow['call_id'] and segment_source['audio_sha256'] == flow['audio_sha256']",
+        "segment_source['model'] == 'synthetic-segment-response-model'",
+        "assert len(pause_catalog_completions) == 4 and {row['project'] for row in pause_catalog_completions} == expected_projects",
+        "flow['profile_persisted_reopened_and_cancelled_change_preserved'] is True",
+        "flow['creation']['custom_role_ids'] == flow['afterCancel']['custom_role_ids'] == [int(flow['selected_existing_authorized_profile_id'])]",
+        "flow['creation'] == flow['afterCancel'] and flow['creation']['remunerated'] is True",
     ])
 
     require_tokens(text, [
@@ -281,9 +291,13 @@ def validate_completion_gates(text):
         "flow['explicit_review_before_request'] is flow['single_UI_request_and_delivery'] is True",
     ])
 
-    require_tokens(text, ["assert vue['numPassedTests'] == vue['numTotalTests'] == 2842",
+    require_tokens(text, ["assert summaries['call-center-rspec.json']['example_count'] == 3904",
+                         "assert vue['numPassedTests'] == vue['numTotalTests'] == 2872",
+                          'python3 -B script/jrc_call_center_traceability_test.py',
+                          'python3 -B script/jrc_call_center_traceability.py',
+                          "template_tests = {'IvrFlowEditor.spec.js': 5, 'ivrTemplates.spec.js': 5}",
                           "assert vue['numFailedTests'] == vue['numPendingTests'] == 0",
-                          "assert len(vue['testResults']) == 214 and all(row['status'] == 'passed' for row in vue['testResults'])",
+                          "assert len(vue['testResults']) == 215 and all(row['status'] == 'passed' for row in vue['testResults'])",
                           'app/javascript/dashboard/helper/specs/routeHelpers.spec.js',
                           'app/javascript/dashboard/helper/specs/permissionsHelper.spec.js',
                           "'/helper/specs/routeHelpers.spec.js': 26",
@@ -300,10 +314,14 @@ def validate_completion_gates(text):
     require_tokens(text, ["expected.update({'useRecordingArchive.spec.js': 23})", "len(report['testResults']) == 35"])
     if text.index('      - name: Focused native recordings selection') > text.index('      - name: Incremental Ruby lint'):
         raise ValueError('Run scoped recording Vue checks before the broad Ruby gate')
+    require_tokens(text, ["provenance['source_id'] == original_revision['original']['id']",
+                          "provenance['source_state'] == original_revision['original'].get('status')",
+                          "provenance['source_sha256'] == original_revision['source_sha256']",
+                          "provenance['native_GET_and_read_only_UI_match'] is provenance['human_revision_not_used_as_original_version'] is True"])
     require_tokens(text, ["confidence['value'] == 'baixa' and confidence['sentiment_confidence'] is None",
                           "confidence['source_reported_low_confidence_visible'] is confidence['no_inferred_threshold_or_action'] is True",
                           "confidence['contrast']['ratio'] >= 4.5",
-                          "'RecordingAnalysis.spec.js': 18", "report['numTotalTests'] == report['numPassedTests'] == 563"])
+                          "'RecordingAnalysis.spec.js': 20", "report['numTotalTests'] == report['numPassedTests'] == 581"])
     require_tokens(text, ["0 <= popup['left'] < popup['right'] <= popup['viewport_width'] and popup['horizontal_overflow'] is False",
                           "960 <= popup['width'] <= 1024 and popup['tab_rows'] == 1",
                           "popup['viewport_width'] == 390 and popup['width'] <= 390"])
@@ -351,6 +369,15 @@ def validate_completion_gates(text):
                           "len(team_layouts) == 4",
                           "960 <= geometry['width'] <= 1024 and geometry['tab_rows'] == 1",
                           "row['explicit_cancel_preserved_native_team'] is row['no_automatic_participation_granted'] is True"])
+    require_tokens(text, ["len(team_queue_navigation) == 4",
+                          "row['route_query']['queues_tab'] == 'queues' and row['route_query']['queues_q'] == row['queue_name']",
+                          "row['route_query']['queues_page'] == '1' and 'queues_status' not in row['route_query']",
+                          "row['route_query']['teams_q'] == row['team_return_context_preserved'] and row['team_return_context_preserved']",
+                          "row['native_list_GET_status'] == 200 and row['native_queue_editor_opened'] is True",
+                          "row['unscoped_team_link_rejected_status'] == 422 and row['unscoped_team_link_reason'] == 'ineligible_team_queue'",
+                          "coverage['scope'] == 'BUSINESS_UNIT' and str(coverage['team_id']) == row['team_id']",
+                          "row['queue_membership_count_before'] == row['queue_membership_count_after']",
+                          "row['horizontal_overflow'] is row['external_PABX_homologated'] is False"])
     require_tokens(text, ["layout = row['actionPlanLayout']",
                           "layout['plan_before_history'] is layout['plan_above_history'] is True and layout['native_task_count'] == 1"])
     require_tokens(text, ["len(flow['configuration_screenshots']) == 4 and set(flow['configuration_screenshots']) == expected_configuration_images",

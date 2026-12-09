@@ -67,14 +67,25 @@ export async function verifyNativePauseCatalogEditor(
   await expect(
     dialog.locator('[data-pause-withdrawal-required]')
   ).toBeDisabled();
-  await expect(
-    dialog.locator('[data-pause-withdrawal-policy]')
-  ).toContainText('concluir o pós-atendimento (ACW)');
+  await expect(dialog.locator('[data-pause-withdrawal-policy]')).toContainText(
+    'concluir o pós-atendimento (ACW)'
+  );
   await dialog.getByLabel('Código', { exact: true }).fill('INVALID SPACE');
   await dialog
     .getByLabel('Nome', { exact: true })
     .fill('SYNTHETIC created by real UI');
   await dialog.getByLabel('Categoria', { exact: true }).fill('SYNTHETIC');
+  const profiles = dialog.getByLabel('Perfis autorizados', { exact: true });
+  const roleOption = profiles.getByRole('option', {
+    name: 'SYNTHETIC explicit QA',
+    exact: true,
+  });
+  await expect(roleOption).toHaveCount(1);
+  const selectedRoleId = await roleOption.getAttribute('value');
+  expect(selectedRoleId).toMatch(/^[1-9][0-9]*$/);
+  await profiles.selectOption(selectedRoleId);
+  await expect(dialog.locator('[data-pause-remuneration]')).toHaveValue('');
+  await dialog.locator('[data-pause-remuneration]').selectOption('true');
   await dialog
     .getByLabel('Descrição', { exact: true })
     .fill('SYNTHETIC persisted pause purpose');
@@ -155,7 +166,19 @@ export async function verifyNativePauseCatalogEditor(
   await expect(dialog.getByLabel('Categoria', { exact: true })).toHaveValue(
     'SYNTHETIC'
   );
+  await expect(dialog.locator('[data-pause-remuneration]')).toHaveValue('true');
   const createdState = (await afterCreate.json()).item;
+  expect(
+    createdState.entries.find(row => row.code === 'synthetic_created')
+      .custom_role_ids
+  ).toEqual([Number(selectedRoleId)]);
+  expect(
+    await dialog
+      .getByLabel('Perfis autorizados', { exact: true })
+      .evaluate(select =>
+        Array.from(select.selectedOptions, option => option.value)
+      )
+  ).toEqual([selectedRoleId]);
   const canceledWrites = [];
   const watchCancel = request => {
     if (
@@ -171,6 +194,10 @@ export async function verifyNativePauseCatalogEditor(
   await dialog
     .getByLabel('Descrição', { exact: true })
     .fill('SYNTHETIC canceled purpose');
+  await dialog.locator('[data-pause-remuneration]').selectOption('false');
+  await dialog
+    .getByLabel('Perfis autorizados', { exact: true })
+    .selectOption([]);
   await dialog.getByRole('button', { name: 'Cancelar', exact: true }).click();
   await expect(dialog).toBeHidden();
   const cancelResponse = await page.request.get(endpoint, {
@@ -186,6 +213,8 @@ export async function verifyNativePauseCatalogEditor(
     name: 'SYNTHETIC created by real UI',
     category: 'SYNTHETIC',
     description: 'SYNTHETIC persisted pause purpose',
+    remunerated: true,
+    custom_role_ids: [Number(selectedRoleId)],
   });
   page.off('request', watchCancel);
   expect(canceledWrites).toEqual([]);
@@ -202,6 +231,13 @@ export async function verifyNativePauseCatalogEditor(
   await expect(dialog.getByLabel('Descrição', { exact: true })).toHaveValue(
     canceledEntry.description
   );
+  expect(
+    await dialog
+      .getByLabel('Perfis autorizados', { exact: true })
+      .evaluate(select =>
+        Array.from(select.selectedOptions, option => option.value)
+      )
+  ).toEqual([selectedRoleId]);
   await dialog
     .getByLabel('Descrição', { exact: true })
     .scrollIntoViewIfNeeded();
@@ -218,6 +254,8 @@ export async function verifyNativePauseCatalogEditor(
         account_id: String(target.account_id),
         synthetic: true,
         same_existing_case_and_all_original_assertions_retained: true,
+        selected_existing_authorized_profile_id: selectedRoleId,
+        profile_persisted_reopened_and_cancelled_change_preserved: true,
         creation: createdState.entries.find(
           row => row.code === 'synthetic_created'
         ),
@@ -226,6 +264,10 @@ export async function verifyNativePauseCatalogEditor(
         after_cancel_revision: afterCancel.revision,
         canceledWrites,
         real_native_persistence_and_reopen: true,
+        explicit_remuneration_saved_and_cancellation_preserved: true,
+        legacy_reasons_without_remuneration_preserved: createdState.entries
+          .filter(row => row.code !== 'synthetic_created')
+          .every(row => !Object.hasOwn(row, 'remunerated')),
         mandatory_withdrawal_checked_and_disabled: true,
         active_call_and_ACW_transition_explained: true,
         actual_dark_theme: await page.evaluate(() =>
@@ -332,6 +374,7 @@ export async function verifyNativePauseCatalogEditor(
     minimum_minutes: 15,
     default_minutes: 30,
     maximum_minutes: 60,
+    custom_role_ids: [Number(selectedRoleId)],
   });
   const audit = await page.request.get(
     endpoint.replace(

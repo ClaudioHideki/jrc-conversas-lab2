@@ -1,0 +1,23 @@
+{
+  "project": "Single integrated Control Desk Part 1",
+  "source_base": "3c25e85dbfcf5f9647621e4d3efae7dc0ec8ecf6",
+  "scope": "Implement actual missing graphical point selection using native verified transcription timestamps; preserve the existing transcript and one player.",
+  "literal_requirements": [
+    "D1-P0215-C01",
+    "D2-P0394-C02",
+    "D2-P0399-C01"
+  ],
+  "implementation": [
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingTranscript.vue",
+    "app/javascript/dashboard/i18n/locale/en/jrcContactCenterTranscript.json"
+  ],
+  "tests": [
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingTranscript.spec.js",
+    "tests/playwright/tests/e2e/ui/call-center-timed-transcript-native.mjs"
+  ],
+  "status": "implemented awaiting native Vue and four-mode Chrome acceptance",
+  "whole_figure20_accepted": false,
+  "provider_emotion_or_Nico_homologation": false,
+  "remaining_external": "The native source supplies timed speech but no per-segment emotional estimates. No undocumented field, provider endpoint or classification was invented.",
+  "preserved": "Current account/recording/call/audio hash validation; real authorized playback; no writes or autoplay; original untimed source, current-segment highlight, and native reload/rebinding tests."
+}

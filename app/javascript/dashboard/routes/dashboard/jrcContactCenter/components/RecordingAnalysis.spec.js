@@ -32,6 +32,48 @@ beforeEach(() => {
 });
 
 describe('authorized original analysis in the existing recording popup', () => {
+  it('shows the original analysis identity, exact reported state and source fingerprint independently of human revisions', async () => {
+    const data = body();
+    Object.assign(data.original, {
+      id: 'SYNTHETIC-analysis-71',
+      status: 'SYNTHETIC source state <script>never execute</script>',
+    });
+    data.revision = 7;
+    api.qualityReview.mockResolvedValue({ data });
+    const wrapper = create();
+    await flushPromises();
+    expect(wrapper.get('[data-analysis-source-id]').text()).toBe(
+      data.original.id
+    );
+    expect(wrapper.get('[data-analysis-source-state]').text()).toBe(
+      data.original.status
+    );
+    expect(wrapper.get('[data-analysis-source-version]').text()).toBe(
+      data.source_sha256
+    );
+    expect(wrapper.find('script, button, input, form').exists()).toBe(false);
+    expect(api.qualityReview).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not invent source identity, completion or a valid version for missing or malformed metadata', async () => {
+    const wrappers = [undefined, null, false, [], {}].map(status => {
+      const data = body();
+      data.original.status = status;
+      data.source_sha256 = 'not-a-source-fingerprint';
+      api.qualityReview.mockResolvedValueOnce({ data });
+      return create();
+    });
+    await flushPromises();
+    wrappers.forEach(wrapper => {
+      ['id', 'state', 'version'].forEach(field => {
+        expect(wrapper.get(`[data-analysis-source-${field}]`).text()).toContain(
+          'UNKNOWN'
+        );
+      });
+      wrapper.unmount();
+    });
+  });
+
   it('shows the native low analysis confidence as a caution without changing sentiment, score or enabling actions', async () => {
     const data = body();
     data.original.analysis_confidence = 'baixa';
@@ -214,6 +256,13 @@ describe('authorized original analysis in the existing recording popup', () => {
     expect(wrapper.find('[data-analysis-original-summary]').exists()).toBe(
       false
     );
+    expect(
+      wrapper
+        .find(
+          '[data-analysis-source-id], [data-analysis-source-state], [data-analysis-source-version]'
+        )
+        .exists()
+    ).toBe(false);
     await flushPromises();
     expect(wrapper.get('[role="alert"]').text()).toContain('DENIED');
     expect(api.qualityReview).toHaveBeenLastCalledWith('1', '16');

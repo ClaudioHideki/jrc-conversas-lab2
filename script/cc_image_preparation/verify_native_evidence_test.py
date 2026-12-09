@@ -52,7 +52,7 @@ class EvidencePreparationTest(unittest.TestCase):
             if name in INVENTORY['native_reports']:
                 result = native_report(INVENTORY['prepared_expected_quality_counts'].get(name, 1))
             elif name in INVENTORY['Vue_reports']:
-                result = vue_report(INVENTORY['prepared_expected_Vue_counts'].get(name, 1), 214 if name == 'call-center-vitest.json' else 1)
+                result = vue_report(INVENTORY['prepared_expected_Vue_counts'].get(name, 1), 215 if name == 'call-center-vitest.json' else 1)
             else:
                 self.assertEqual(name, 'call-center-native-e2e/results.json')
                 result = chrome_report()
@@ -82,18 +82,25 @@ class EvidencePreparationTest(unittest.TestCase):
             verify_native(report, 'synthetic')
 
     def test_image_inventory_requires_the_extra_timed_fixture_example(self):
-        self.assertEqual(INVENTORY['prepared_expected_quality_counts']['call-center-quality-review-preflight.json'], 147)
+        self.assertEqual(INVENTORY['prepared_expected_quality_counts']['call-center-quality-review-preflight.json'], 156)
+
+    def test_complete_native_inventory_requires_the_cumulative_pause_and_segment_examples(self):
+        expected = INVENTORY['prepared_expected_quality_counts']['call-center-rspec.json']
+        self.assertEqual(expected, 3904)
+        with self.assertRaises(EvidenceError):
+            verify_native(native_report(3872), 'call-center-rspec.json', expected)
+        self.assertEqual(verify_native(native_report(expected), 'call-center-rspec.json', expected), expected)
 
     def test_old_processing_coverage_is_not_accepted_as_the_new_increment(self):
-        for old, current in [(121, 147), (139, 147), (140, 147), (4, 5)]:
+        for old, current in [(121, 156), (139, 156), (140, 156), (147, 156), (4, 5)]:
             with self.subTest(old=old), self.assertRaises(EvidenceError):
                 verify_native(native_report(old), 'synthetic', current)
 
-    def test_vue_requires_every_case_and_the_same_214_distinct_files(self):
-        valid = vue_report(2842, 214)
-        self.assertEqual(verify_vue(valid, 'call-center-vitest.json', 2842), 2842)
+    def test_vue_requires_every_case_and_the_same_215_distinct_files(self):
+        valid = vue_report(2872, 215)
+        self.assertEqual(verify_vue(valid, 'call-center-vitest.json', 2872), 2872)
         with self.assertRaises(EvidenceError):
-            verify_vue(vue_report(2842, 211), 'call-center-vitest.json', 2842)
+            verify_vue(vue_report(2872, 211), 'call-center-vitest.json', 2872)
         for change in ('pending', 'missing', 'duplicate_file', 'unapproved_file', 'hidden_failure'):
             report = copy.deepcopy(valid)
             if change == 'pending':
@@ -107,7 +114,12 @@ class EvidencePreparationTest(unittest.TestCase):
             else:
                 report['testResults'][0]['status'] = 'failed'
             with self.subTest(change=change), self.assertRaises(EvidenceError):
-                verify_vue(report, 'call-center-vitest.json', 2842)
+                verify_vue(report, 'call-center-vitest.json', 2872)
+
+    def test_old_pre_template_vue_inventory_is_not_accepted_for_this_increment(self):
+        for count, files in [(2842, 214), (2857, 215), (2859, 215), (2860, 215)]:
+            with self.subTest(previous=count), self.assertRaises(EvidenceError):
+                verify_vue(vue_report(count, files), 'call-center-vitest.json', 2872)
 
     def test_chrome_partial_matrix_retries_and_outside_errors_are_never_approval(self):
         self.assertEqual(verify_chrome(chrome_report(), INVENTORY), 308)

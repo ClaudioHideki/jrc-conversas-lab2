@@ -25,6 +25,8 @@ const props = defineProps({
   beforePlayback: { type: Function, default: null },
   seekRequest: { type: Object, default: null },
   volumeLabel: { type: String, default: '' },
+  rewindLabel: { type: String, default: '' },
+  forwardLabel: { type: String, default: '' },
   fallbackDuration: {
     type: Number,
     default: 0,
@@ -33,6 +35,7 @@ const props = defineProps({
 
 const emit = defineEmits(['error', 'positionChange']);
 const PLAYBACK_SPEEDS = [1, 1.5, 2];
+const SKIP_SECONDS = 15;
 
 const audioPlayer = useTemplateRef('audioPlayer');
 const { uid } = getCurrentInstance();
@@ -43,6 +46,8 @@ const currentTime = ref(0);
 const duration = ref(props.fallbackDuration);
 const playbackSpeed = ref(1);
 const volume = ref(1);
+const metadataSource = ref('');
+const canSkip = computed(() => metadataSource.value === props.src);
 let pendingSeek = null;
 
 const reportPosition = seconds => {
@@ -67,6 +72,8 @@ const seekTo = seconds => {
 
 const onLoadedMetadata = () => {
   const loadedDuration = audioPlayer.value?.duration;
+  metadataSource.value =
+    Number.isFinite(loadedDuration) && loadedDuration > 0 ? props.src : '';
   if (Number.isFinite(loadedDuration)) duration.value = loadedDuration;
   if (pendingSeek?.src === props.src) seekTo(pendingSeek.seconds);
   pendingSeek = null;
@@ -75,6 +82,7 @@ const onLoadedMetadata = () => {
 watch(
   () => props.src,
   () => {
+    metadataSource.value = '';
     pendingSeek = null;
     audioPlayer.value?.pause();
     isPlaying.value = false;
@@ -166,6 +174,12 @@ const seek = event => {
   seekTo(Number(event.target.value));
 };
 
+const skip = seconds => {
+  const player = audioPlayer.value;
+  if (!canSkip.value || !Number.isFinite(player?.currentTime)) return;
+  seekTo(Math.min(player.duration, Math.max(0, player.currentTime + seconds)));
+};
+
 const changeVolume = event => {
   const value = Number(event.target.value);
   if (!Number.isFinite(value) || value < 0 || value > 1 || !audioPlayer.value)
@@ -227,6 +241,36 @@ const downloadRecording = () => {
           class="size-4 flex-shrink-0"
         />
       </template>
+    </Button>
+    <Button
+      v-if="rewindLabel"
+      variant="ghost"
+      color="slate"
+      size="xs"
+      :disabled="!canSkip"
+      :aria-label="rewindLabel"
+      :title="rewindLabel"
+      class="!px-1 text-n-slate-12"
+      data-native-recording-rewind
+      @click="skip(-SKIP_SECONDS)"
+    >
+      <Icon icon="i-lucide-rotate-ccw" class="size-4 shrink-0" />
+      <span class="text-xs tabular-nums">{{ SKIP_SECONDS }}</span>
+    </Button>
+    <Button
+      v-if="forwardLabel"
+      variant="ghost"
+      color="slate"
+      size="xs"
+      :disabled="!canSkip"
+      :aria-label="forwardLabel"
+      :title="forwardLabel"
+      class="!px-1 text-n-slate-12"
+      data-native-recording-forward
+      @click="skip(SKIP_SECONDS)"
+    >
+      <Icon icon="i-lucide-rotate-cw" class="size-4 shrink-0" />
+      <span class="text-xs tabular-nums">{{ SKIP_SECONDS }}</span>
     </Button>
     <input
       type="range"

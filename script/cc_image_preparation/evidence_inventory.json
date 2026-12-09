@@ -101,15 +101,16 @@
     "mobile-dark"
   ],
   "prepared_expected_quality_counts": {
-    "call-center-quality-review-preflight.json": 147,
+    "call-center-quality-review-preflight.json": 156,
     "call-center-quality-review-concurrency-rspec.json": 5,
     "call-center-recordings-preflight.json": 88,
     "call-center-recording-task-concurrency-rspec.json": 5,
-    "call-center-quality-summary-preflight.json": 86
+    "call-center-quality-summary-preflight.json": 86,
+    "call-center-rspec.json": 3904
   },
   "prepared_expected_Vue_counts": {
-    "call-center-recordings-preflight-vitest.json": 563,
-    "call-center-vitest.json": 2842,
+    "call-center-recordings-preflight-vitest.json": 581,
+    "call-center-vitest.json": 2872,
     "call-center-navigation-authority-vitest.json": 54
   },
   "mode": "ci_preparation_requires_exact_native_gate",

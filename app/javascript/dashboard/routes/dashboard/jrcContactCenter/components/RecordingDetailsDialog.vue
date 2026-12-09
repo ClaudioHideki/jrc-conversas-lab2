@@ -150,6 +150,8 @@ const labels = computed(() => ({
   QUALITY: t('JRC_CONTACT_CENTER.RECORDINGS.QUALITY'),
   TRANSCRIPT: t('JRC_CONTACT_CENTER.RECORDINGS.TABS.TRANSCRIPT'),
   VOLUME: t('JRC_CONTACT_CENTER.RECORDINGS.TRANSCRIPT.VOLUME'),
+  REWIND: t('JRC_CONTACT_CENTER.RECORDINGS.TRANSCRIPT.REWIND'),
+  FORWARD: t('JRC_CONTACT_CENTER.RECORDINGS.TRANSCRIPT.FORWARD'),
   CONTEXT: t('JRC_CONTACT_CENTER.RECORDINGS.TABS.CONTEXT'),
   QUALITY_HISTORY: t('JRC_CONTACT_CENTER.QUALITY_HISTORY.TITLE'),
   ACTIONS: t('JRC_CONTACT_CENTER.RECORDINGS.ACTIONS.TITLE'),
@@ -473,6 +475,8 @@ onMounted(() => dialog.value.open());
         :fallback-duration="item.talk_duration_seconds || 0"
         :can-download="false"
         :volume-label="text('VOLUME')"
+        :rewind-label="text('REWIND')"
+        :forward-label="text('FORWARD')"
         :before-playback="authorizePlayback"
         :seek-request="seekRequest"
         @position-change="updatePosition"

@@ -74,3 +74,58 @@ export const transcriptTimeLabel = value => {
   const clock = `${String(minutes).padStart(2, '0')}:${String(remainder).padStart(2, '0')}`;
   return hours ? `${String(hours).padStart(2, '0')}:${clock}` : clock;
 };
+
+// Optional extension: old transcripts remain unchanged. The API revalidates
+// the immutable timing fingerprint; the UI also rejects cross-call/audio rows.
+export const validSegmentSentiments = data => {
+  if (data.segment_sentiment_status === undefined)
+    return (
+      data.segment_sentiments === undefined &&
+      data.segment_sentiment_source === undefined
+    );
+  const rows = data.segment_sentiments;
+  if (!Array.isArray(rows)) return false;
+  if (
+    [
+      'not_returned_by_analysis',
+      'invalid_provider_result',
+      'snapshot_size_limit',
+    ].includes(data.segment_sentiment_status)
+  )
+    return rows.length === 0 && data.segment_sentiment_source === undefined;
+  const source = data.segment_sentiment_source;
+  if (
+    data.segment_sentiment_status !== 'provided' ||
+    data.temporal_alignment !== 'native_source_timestamps' ||
+    !source ||
+    source.schema_version !== 1 ||
+    source.origin !== 'analysis_of_transcript_segments' ||
+    source.call_id !== data.call_id ||
+    source.audio_sha256 !== data.audio_sha256 ||
+    !sha256(source.text_sha256) ||
+    !sha256(source.timing_sha256) ||
+    !(
+      source.model === null ||
+      (typeof source.model === 'string' && source.model.trim())
+    ) ||
+    rows.length !== data.segments.length
+  )
+    return false;
+  const ids = new Set(data.segments.map(segment => segment.id));
+  return rows.every(row => {
+    if (
+      !row ||
+      !ids.delete(row.segment_id) ||
+      ![
+        'positivo',
+        'neutro',
+        'negativo',
+        'critico',
+        'nao_identificado',
+      ].includes(row.sentiment) ||
+      !['alta', 'media', 'baixa'].includes(row.confidence)
+    )
+      return false;
+    return true;
+  });
+};

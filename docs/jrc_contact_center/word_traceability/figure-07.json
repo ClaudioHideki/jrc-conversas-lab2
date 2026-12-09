@@ -596,7 +596,22 @@
       "divergences": [
         "Catálogo, pausa diferida e aprovação internos; estados/distribuição real e retorno no PABX exigem homologação."
       ],
-      "candidate_test_reference_ids_not_approval": []
+      "candidate_test_reference_ids_not_approval": [],
+      "native_remuneration_candidate_20261209": {
+        "document": "docs/jrc_contact_center/native_pause_remuneration_candidate_20261209.json",
+        "implementation_present_not_accepted": true,
+        "no_default_or_legal_policy_invented": true,
+        "code_paths": [
+          "app/services/jrc_contact_center/pause_reason_definition.rb",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/PauseCatalogEditor.vue"
+        ],
+        "tests": [
+          "spec/services/jrc_contact_center/pause_catalog_spec.rb",
+          "spec/requests/api/v1/accounts/jrc_contact_center/pause_catalog_spec.rb",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/PauseCatalogEditor.spec.js",
+          "tests/playwright/tests/e2e/ui/call-center-pause-catalog-native.mjs"
+        ]
+      }
     },
     {
       "id": "D1-P0114-C01",
@@ -998,7 +1013,22 @@
       "divergences": [
         "Catálogo, pausa diferida e aprovação internos; estados/distribuição real e retorno no PABX exigem homologação."
       ],
-      "candidate_test_reference_ids_not_approval": []
+      "candidate_test_reference_ids_not_approval": [],
+      "native_remuneration_candidate_20261209": {
+        "document": "docs/jrc_contact_center/native_pause_remuneration_candidate_20261209.json",
+        "implementation_present_not_accepted": true,
+        "no_default_or_legal_policy_invented": true,
+        "code_paths": [
+          "app/services/jrc_contact_center/pause_reason_definition.rb",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/PauseCatalogEditor.vue"
+        ],
+        "tests": [
+          "spec/services/jrc_contact_center/pause_catalog_spec.rb",
+          "spec/requests/api/v1/accounts/jrc_contact_center/pause_catalog_spec.rb",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/PauseCatalogEditor.spec.js",
+          "tests/playwright/tests/e2e/ui/call-center-pause-catalog-native.mjs"
+        ]
+      }
     },
     {
       "id": "D2-P0176-C01",
