@@ -17,13 +17,14 @@ def verify(mode):
         assert summary['failure_count'] == summary['pending_count'] == summary['errors_outside_of_examples_count'] == 0
         assert all(row['status'] == 'passed' for row in data['examples'])
         expected = {
-            'spec/requests/api/v1/accounts/jrc_contact_center/ivr_drafts_spec.rb',
-            'spec/requests/api/v1/accounts/jrc_contact_center/ivr_calendar_routing_spec.rb',
-            'spec/services/jrc_contact_center/ivr_graph_schema_validate_spec.rb',
-            'spec/services/jrc_contact_center/ivr_simulator_spec.rb',
+            'spec/requests/api/v1/accounts/jrc_contact_center/ivr_drafts_spec.rb': 30,
+            'spec/requests/api/v1/accounts/jrc_contact_center/ivr_calendar_routing_spec.rb': 38,
+            'spec/services/jrc_contact_center/ivr_graph_schema_validate_spec.rb': 49,
+            'spec/services/jrc_contact_center/ivr_simulator_spec.rb': 15,
         }
         files = collections.Counter(row['file_path'].removeprefix('./') for row in data['examples'])
-        assert set(files) == expected and all(count > 0 for count in files.values())
+        assert files == expected and summary['example_count'] == 132
+        assert len({row['id'] for row in data['examples']}) == 132
         return {'examples': summary['example_count'], 'files': dict(files), 'failures': 0, 'pending': 0, 'outside_errors': 0}
     if mode == 'concurrency':
         data = report('/tmp/call-center-template-concurrency-rspec.json')
@@ -35,10 +36,14 @@ def verify(mode):
         return {'examples': 5, 'real_concurrency': True, 'failures': 0, 'pending': 0, 'outside_errors': 0}
     if mode == 'vue':
         data = report('/tmp/call-center-template-vitest.json')
-        assert data['numTotalTests'] == data['numPassedTests'] > 0
+        assert data['numTotalTests'] == data['numPassedTests'] == 86
         assert data['numFailedTests'] == data['numPendingTests'] == 0
         expected = {'IvrFlowEditor.spec.js', 'ivrTemplates.spec.js', 'useIvrDraftEditor.spec.js', 'IvrDraftWorkspace.spec.js', 'IvrCalendarFlow.spec.js', 'RecordingDetailsDialog.spec.js', 'ScopedNativeRecordingPlayer.spec.js'}
         assert {Path(suite['name']).name for suite in data['testResults']} == expected
+        counts = {'IvrFlowEditor.spec.js': 5, 'ivrTemplates.spec.js': 5, 'useIvrDraftEditor.spec.js': 13,
+                  'IvrDraftWorkspace.spec.js': 2, 'IvrCalendarFlow.spec.js': 10,
+                  'RecordingDetailsDialog.spec.js': 28, 'ScopedNativeRecordingPlayer.spec.js': 23}
+        assert {Path(suite['name']).name: len(suite['assertionResults']) for suite in data['testResults']} == counts
         assert all(suite['status'] == 'passed' and suite['assertionResults'] and all(
             row['status'] == 'passed' and not row.get('failureMessages') for row in suite['assertionResults']
         ) for suite in data['testResults'])

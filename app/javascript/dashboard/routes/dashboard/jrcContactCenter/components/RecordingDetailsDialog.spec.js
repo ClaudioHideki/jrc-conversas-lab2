@@ -114,8 +114,8 @@ describe('authorized native recording details popup', () => {
     const transcript = wrapper.getComponent({ name: 'RecordingTranscript' });
     const player = wrapper.getComponent({ name: 'CallRecordingPlayer' });
     expect(player.props()).toMatchObject({
-      rewindLabel: 'Voltar 15 segundos',
-      forwardLabel: 'Avançar 15 segundos',
+      rewindLabel: 'JRC_CONTACT_CENTER.RECORDINGS.TRANSCRIPT.REWIND',
+      forwardLabel: 'JRC_CONTACT_CENTER.RECORDINGS.TRANSCRIPT.FORWARD',
       canDownload: false,
     });
     expect(transcript.props()).toMatchObject({ mediaHash, currentTime: 0 });

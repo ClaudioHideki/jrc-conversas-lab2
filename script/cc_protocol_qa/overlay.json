@@ -43,7 +43,7 @@
     },
     "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingDetailsDialog.spec.js": {
       "base_sha256": "b805f088bdf60aace56ae2370dc999bd3bb21537bedf245da89e2c243f0d8240",
-      "candidate_sha256": "abb8e7514372c7bfae78519c583ac3ff80a54a5f7f59f1f59f03899168b8fb7a"
+      "candidate_sha256": "1ddbb49cb5e7cd68d48cf3911a4302fef276f55658bc95fb28037f5caf34bbfb"
     },
     "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/ScopedNativeRecordingPlayer.spec.js": {
       "base_sha256": "e1680d87eebb6ad98da98ec44c1711b9064af575ef52fee9585df9b19e4ae9cc",
@@ -51,7 +51,7 @@
     },
     "tests/playwright/tests/e2e/ui/call-center-recordings-native.mjs": {
       "base_sha256": "3dd9d0986f95aa21942657deee25a79c3156879aad4c26158b2ea34291dab743",
-      "candidate_sha256": "fe3a3002ef48006309d94a1dd4aa1d5a7933cab66865ffa230bb9112b3d1e7a0"
+      "candidate_sha256": "9a84765a1cc3283936fe21e03973dc418886524c5dbbcea85ccb314505369d90"
     }
   }
 }

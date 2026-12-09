@@ -546,6 +546,12 @@ export async function verifyNativeRecordingHistory(parent, info, target) {
     ).toHaveCount(0);
     // Actual decoded fixture is three seconds. The 15-second controls must clamp
     // to its boundaries, emit real seek events and never grant another playback.
+    await expect(
+      selected.getByRole('button', { name: 'Voltar 15 segundos', exact: true })
+    ).toBeVisible();
+    await expect(
+      selected.getByRole('button', { name: 'Avançar 15 segundos', exact: true })
+    ).toBeVisible();
     await selected.locator('[data-native-recording-play]').click();
     await expect
       .poll(() => viewerAudio.evaluate(element => element.paused))
