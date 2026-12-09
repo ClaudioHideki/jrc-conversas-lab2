@@ -46,7 +46,7 @@ jobs:
       BUNDLE_FROZEN: 'true'
       SCHEMA: /tmp/call-center-schema.rb
       TZ: UTC
-      PRODUCT_SHA: 720779dbccd206c38bd875ce1edcc8763a797644
+      PRODUCT_SHA: c25a84fa41d77a70418e8ebba5b49cb641a44ceb
       INFRASTRUCTURE_SHA: ${{ github.sha }}
       EXPECTED_INFRASTRUCTURE_SHA: ${{ inputs.expected_sha }}
       JRC_QA_PRODUCT: ${{ github.workspace }}/product
@@ -64,7 +64,7 @@ jobs:
           path: infrastructure
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: 720779dbccd206c38bd875ce1edcc8763a797644
+          ref: c25a84fa41d77a70418e8ebba5b49cb641a44ceb
           fetch-depth: 0
           persist-credentials: false
           path: product
@@ -86,6 +86,7 @@ jobs:
           set -euo pipefail
           node --check tests/playwright/tests/e2e/ui/call-center-ivr-templates-native.mjs
           node --check tests/playwright/tests/e2e/ui/call-center-timed-transcript-native.mjs
+          node --test tests/playwright/tests/e2e/ui/call-center-native-playback-audit.test.mjs
           node --check tests/playwright/tests/e2e/ui/call-center-pause-catalog-native.mjs
           python3 -B script/jrc_call_center_workflow_check.py .github/workflows/call-center-administration.yml
           python3 -B script/jrc_call_center_workflow_check_test.py
@@ -215,7 +216,7 @@ jobs:
           export GITHUB_SHA="$PRODUCT_SHA"
           export GITHUB_REF_NAME="codex/control-desk-homologacao-20261202"
           export GITHUB_WORKSPACE="$JRC_QA_PRODUCT"
-          pnpm exec prettier --check app/javascript/dashboard/i18n/locale/en/jrcContactCenterTranscript.json app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingTranscript.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingTranscript.vue app/javascript/dashboard/routes/dashboard/jrcContactCenter/composables/recordingTranscriptTiming.js tests/playwright/tests/e2e/ui/call-center-timed-transcript-native.mjs tests/playwright/tests/e2e/ui/call-center-pause-catalog-native.mjs
+          pnpm exec prettier --check app/javascript/dashboard/i18n/locale/en/jrcContactCenterTranscript.json app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingTranscript.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingTranscript.vue app/javascript/dashboard/routes/dashboard/jrcContactCenter/composables/recordingTranscriptTiming.js tests/playwright/tests/e2e/ui/call-center-timed-transcript-native.mjs tests/playwright/tests/e2e/ui/call-center-pause-catalog-native.mjs tests/playwright/tests/e2e/ui/call-center-native-playback-audit.mjs tests/playwright/tests/e2e/ui/call-center-native-playback-audit.test.mjs
           node "$JRC_QA_INFRASTRUCTURE/script/cc_protocol_qa/frontend_lint.mjs"
           node --check tests/playwright/tests/e2e/ui/call-center-ivr-templates-native.mjs
           pnpm exec vitest run app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/PauseCatalogEditor.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingTranscript.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingAnalysis.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingDetailsDialog.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/ScopedNativeRecordingPlayer.spec.js --maxWorkers=1 --minWorkers=1 --no-file-parallelism --reporter=default --reporter=json --outputFile=/tmp/call-center-template-vitest.json

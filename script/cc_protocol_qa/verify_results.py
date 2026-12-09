@@ -1,6 +1,7 @@
 """Strict directed evidence for source-bound segment sentiment; no provider homologation claim."""
 from collections import Counter
 import json
+import re
 import os
 from pathlib import Path
 import sys
@@ -110,6 +111,8 @@ def chrome(data, collection=False):
 
 
 def native_controls(row):
+    assert row['native_audit_status']==200 and row['native_audit_logged'] is True
+    assert isinstance(row['native_audit_request_id'],str) and re.fullmatch(r'[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}',row['native_audit_request_id'])
     assert row['playback_rate']==1.5 and abs(row['volume']-0.4)<0.0001
     assert 0.05<row['played_seconds']<90 and row['paused_after_click'] is True
     return True
