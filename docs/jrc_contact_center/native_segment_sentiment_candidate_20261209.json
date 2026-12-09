@@ -1,22 +1,22 @@
 {
   "scope": "Figure20/18-23 source-bound segment sentiment using the existing account Nico analysis request",
-  "source_checkpoint": "8dcbb361b5da1fdba41b531b7f3ed0548cca144c",
+  "source_checkpoint": "e99d7ceb84b947107046bfc6010da402fcb80ad6",
   "source_files": {
     "app/controllers/api/v1/accounts/jrc_contact_center/quality_reviews_controller.rb": "366c92261eed31ee839d2a1885cc66c9441d1503eb31c6644b46f3f3b0211a82",
     "app/javascript/dashboard/i18n/locale/en/jrcContactCenterTranscript.json": "227927cd33fdaaa84a5a00fa1f607e3a64e7013fddf31db7d06d9a44b7b5a60d",
-    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingTranscript.spec.js": "a749568bd0e3c1e0834f688d9fcb776f12cc720857a95c329e102d2225b9246f",
-    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingTranscript.vue": "1e6e6d39702b61987bd2aaa1a2b5f41b3439dbd48d3feac10ad08a9baf79a1ee",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingTranscript.spec.js": "214d8d5674ded23ffd38f781fb06cfe5960730d41865b324fcf3278513bc14a8",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingTranscript.vue": "64ea8089d6623b10b2c23d0a28af3500bf708e180d78db4e1441120d3db54250",
     "app/javascript/dashboard/routes/dashboard/jrcContactCenter/composables/recordingTranscriptTiming.js": "844609139b0d1d8dec474ffb573501d782e67591d79a32bcd020999faaf838a1",
     "app/services/jrc_voice_quality/openai_client.rb": "3b472b13ec9c3117bc48f064afa1af0bbcb72deb431d2b2c2964f8c15264e17c",
     "app/services/jrc_voice_quality/processor.rb": "52f5d902de562165afe4def8682c9210c4e3a265135133c72f91ff419ebbb5db",
-    "app/services/jrc_voice_quality/segment_sentiment.rb": "f2f6e00d134df7ba43ee437447dd934347d57749c959f85d2a44cad912e0bd6f",
+    "app/services/jrc_voice_quality/segment_sentiment.rb": "b02973f56ef4803d0ad36bfc2200b1a58e3effd994da1bb86060f32b41b424af",
     "app/services/jrc_voice_quality/transcription_timing.rb": "0ac09fc850f275236a2267addceedd236e28481ef16159d790bb1fb0d1e4c3d1",
-    "spec/integration/jrc_contact_center/owned_quality_source.rb": "65e4c5dc8b575215de95267c8c1960fb9673b52af1b71473ab73dbfc806d340f",
-    "spec/requests/api/v1/accounts/jrc_contact_center/recording_transcripts_spec.rb": "2bfae533143f2422a52196c6c2739d9fbc61dd95a0f7d7ba0b00f78c029ec788",
-    "spec/services/jrc_contact_center/synthetic_recorded_call_quality_spec.rb": "3a1c79ef989f0feee80ce690509c3ccae7c238d137fec5c567e05d1c47785120",
+    "spec/integration/jrc_contact_center/owned_quality_source.rb": "4f2532baabc739e08e51f2d4d70b0b819db83724a7c4a72897c33b736c188958",
+    "spec/requests/api/v1/accounts/jrc_contact_center/recording_transcripts_spec.rb": "8a581c6aa34ffa519714626ff24a5b22f2faa3be75a8afeb0075432591bfcb12",
+    "spec/services/jrc_contact_center/synthetic_recorded_call_quality_spec.rb": "9e2489c6078137acb663beadd5e723ae53d8594d03fa7cdff9e389ef47245570",
     "spec/services/jrc_voice_quality/openai_client_spec.rb": "204fa70cb09a0a011489f8a6d16061febc833ef363723be463499ff4a69eac0e",
-    "spec/services/jrc_voice_quality/processor_spec.rb": "ef718a147eb170f348cc7640bd7e643ba325cb10c521f51d35c48b7b1297e7dc",
-    "spec/services/jrc_voice_quality/segment_sentiment_spec.rb": "b8617b6eba1e6f649cf38ed0dce02683ce4c39fec11d89df724116239a08ede9",
+    "spec/services/jrc_voice_quality/processor_spec.rb": "0a4217c72fefa48820663a64b154e63bb54807bd6d284f88b46aee864b4a39fa",
+    "spec/services/jrc_voice_quality/segment_sentiment_spec.rb": "69ebcd8e22c5b0be5dabebee3a6a2e8c5e322ec6f831a33ca77a42db6a4c2ad7",
     "spec/services/jrc_voice_quality/transcription_timing_spec.rb": "9b3fff2363a7f58e5df6c3be5eda33d330b03fee59e61199852069128b71dcb0",
     "tests/playwright/tests/e2e/ui/call-center-timed-transcript-native.mjs": "fc11ad4f77a6de7237afe473e382ebfcdf7ceda8567c341e6adce7ce3a7903f2"
   },
@@ -40,15 +40,18 @@
     "no model-generated timestamps or privileged action"
   ],
   "native_validation": {
-    "status": "in_progress",
-    "run": 48356753327,
-    "job": 148491979920,
-    "infrastructure": "e35815fd4254ff10335e4f42a7fcd416de7724ae",
+    "status": "passed_bounded_not_whole_candidate",
+    "run": 48365136883,
+    "job": 148521975942,
+    "infrastructure": "b33399896cf71ebc9947e9b5dfeda20282ae42bf",
     "exact_overlay_files": 49,
-    "Rails": "All collected examples in15 native files; >100,16 new segment cases; zero failures/pending/outside errors required",
-    "Vue_expected": 110,
+    "Rails": 213,
+    "Vue": 110,
     "Vue_files": 4,
-    "Chrome_expected": 4
+    "Chrome": 4,
+    "failure_count": 0,
+    "pending_count": 0,
+    "outside_errors": 0
   },
   "light_validation": {
     "changed_frontend_files": 3,
@@ -57,9 +60,17 @@
     "evidence_verifier_tests": 3,
     "protected_paths_SHA256_verified": 66
   },
-  "literal_acceptance_granted": false,
+  "literal_acceptance_granted": true,
   "whole_figure_or_product_accepted": false,
   "external_provider_homologation": false,
   "external_pending": "Real provider credentials/model capabilities, actual timed transcription and generated segment analysis must be homologated separately; no real call processed here.",
-  "final_full_workflow_counts_pending_native_collection": true
+  "final_full_workflow_counts_pending_native_collection": true,
+  "first_implementation_checkpoint": "8dcbb361b5da1fdba41b531b7f3ed0548cca144c",
+  "bounded_literal_acceptance_report": "docs/jrc_contact_center/native_segment_sentiment_literal_acceptance_20261209.json",
+  "bounded_literal_ids": [
+    "D1-P0209-C01",
+    "D1-P0213-C01",
+    "D2-P0394-C02",
+    "D2-P0395-C01"
+  ]
 }

@@ -717,5 +717,14 @@ class CompletionWorkflowTest(unittest.TestCase):
             validate_completion_gates(workflow.replace(command, 'bundle exec rspec '))
 
 
+    def test_requires_real_native_play_pause_speed_and_volume_controls(self):
+        for token in [
+            "controls['playback_rate'] == 1.5 and abs(controls['volume'] - 0.4) < 0.0001",
+            "0.05 < controls['played_seconds'] < 90 and controls['paused_after_click'] is True",
+        ]:
+            with self.subTest(token=token), self.assertRaises(ValueError):
+                validate_completion_gates(self.workflow().replace(token, 'True'))
+
+
 if __name__ == '__main__':
     unittest.main()

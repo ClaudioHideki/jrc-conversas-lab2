@@ -2406,6 +2406,9 @@ jobs:
               assert flow['errors'] == flow['provider_writes'] == []
               assert len(flow['administrative_statuses']) == 2 and all(status in [401, 403, 404] for status in flow['administrative_statuses'])
               assert len(flow['contrast']) == 2 and all(row['ratio'] >= 4.5 for row in flow['contrast'])
+              controls = flow['native_audio_controls']
+              assert controls['playback_rate'] == 1.5 and abs(controls['volume'] - 0.4) < 0.0001
+              assert 0.05 < controls['played_seconds'] < 90 and controls['paused_after_click'] is True
               assert len(flow['screenshots']) == 4 and all(Path(path).is_file() for path in flow['screenshots'])
           public_flows = [json.loads(path.read_text()) for path in Path('.codex/call-center-native-e2e').glob('*-ending-public-native.json')]
           assert len(public_flows) == 4 and {flow['project'] for flow in public_flows} == expected_projects

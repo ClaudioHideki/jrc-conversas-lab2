@@ -32,10 +32,10 @@
   "status_resolution": "Conservative existing literal status; never promote by CI totals or discard a source assessment.",
   "counts": {
     "bloqueado": 16,
-    "implementado": 97,
+    "implementado": 101,
     "implementado_sem_aceite": 17,
-    "parcial": 419,
-    "pendente": 5
+    "parcial": 417,
+    "pendente": 3
   },
   "status_conflicts_requiring_review": [],
   "explicit_caption_updates": [
@@ -54,7 +54,7 @@
     "figure-01.json": "0136b9afdbb32f8c2a75b3e922f07771f1bf6db3f65a1add3f04bd236748d94d",
     "figure-02.json": "d6225d97a23e40be93ba9e9cd2f1f53b42d6b12c80f5abdb0dd746b4ed3b3206",
     "figure-03.json": "44c73c067d80d73156a09c941c83ca17fe0ca89d70d3b3564e731495ffa38cae",
-    "figure-04.json": "66f3d006a39eda7b2f3c171d171366528369058745669e761ae7c6879d42acb3",
+    "figure-04.json": "c8b8f9f33d3af145f56d7e4189a52c12df3a790421f2a000116fd731e0747f25",
     "figure-05.json": "e5b22b6bd37daa2c5c33dfe75d186c99b9e20400734b48a61b26c18f28de525d",
     "figure-06.json": "6b132c572bb3ae53b6d974a2834cf06d0dbc44bf1f60aef9f9d7cfc3fd4554e4",
     "figure-07.json": "1339088fe29da9243d4c5c1aea7286d1e932c58b70e6a937187bde577e159e4e",
@@ -63,18 +63,18 @@
     "figure-10.json": "488c668f6f431abc068db426f5b1bc960ae2bebceb24d7568bfcf3d10aadaffa",
     "figure-11.json": "c13654e6933720e07c88851d67d9fba96c04772fb6efecc93a497c79146e1c02",
     "figure-12.json": "2cc9aad511d82b7bd6b57c7d5d536c0c475761f3d3673bfb2198bec4a4fb74c4",
-    "figure-13.json": "8b69209ce5ba0f9848984aed2136598f452c81d86316afc0077e1da767a79e0f",
-    "figure-14.json": "ca95b87513b21a0120874c5c4b15160978a208151791444573c99ba358a10ce8",
-    "figure-15.json": "b9e0cd887588087bc398df3bdf18d093a556a74ed68ab60c49f2f7042db02ab4",
+    "figure-13.json": "54dbd60dbbc1729eb9326e482af13f68cad403129ac15bd7f1a2bfd454d00610",
+    "figure-14.json": "f9d560ac71ffa4a7a3ca8b27c5a855262cfaf6667cbc710ca193950f2d0f474e",
+    "figure-15.json": "64f2a2bfedaf49352807fede460bd9f4f8dea66783647ebd06ec87b2f9b6a926",
     "figure-16.json": "63996bb768728994fad333b1f026d4738d78003e688e90f0a2fa698d28bf87ce",
     "figure-17.json": "2b72ec82365ea23ac65eb3dc97dd5c5db7555cf5a3d4d0c6acd928db330eec53",
-    "figure-18.json": "0e190b3cef7fc525e5c180ec45e0b5dc5978f1b667ac6af6d20b8ed9c206f0ee",
-    "figure-19.json": "b07f692e2b814c0e1dbd87007020e3f05c6697c77099478cea5ce6ae038fbd8b",
-    "figure-20.json": "b62e01e64def57039211487a7c7e187e9fc1309f2fe5f501b5eb5e149b7cb827",
-    "figure-21.json": "f7fe62b73e8c736660afabfa6211d4b10b20618476368ac215c39098944a1852",
-    "figure-22.json": "efb3e5a57e173b4e8f65a443e79059cbd2fb4ccdfb951cd348c4bf28594a9303",
-    "figure-23.json": "f82100c973eaeee7e080a6023a5f87805fbea20e4ce83dc06de360a87cc784ad",
-    "global-requirements.json": "59c4520ff36c0e57eadb2c279d98990c2973fed348dc1ea33af1bc6073b7cdd5"
+    "figure-18.json": "83f33d146d50741a42f11809f83875c84b7d45e12fa97aad423627e69e758bee",
+    "figure-19.json": "f77510f654b90430c49f7b8a7f8d381a1af571e1be4d49ca811c2facf3e22598",
+    "figure-20.json": "e24287f38b121988966061c52715f3d32b0fb682a32a34852db5d9ad41ca8b32",
+    "figure-21.json": "c1aa64520b06a784bdef24ee13609ab64b8853a4cca4871552e4455db5addd55",
+    "figure-22.json": "0029ff1d903e9c977b5b12c2319d6f4a4f7e93efb4c2f3d08073bc6745a1f19c",
+    "figure-23.json": "edea760c8772a4133f92b26a1efaa4ffee59440f7f1839a27a744946b4193a2b",
+    "global-requirements.json": "f979fad000cd9f04477d10c02f9499c5d948b8c63ebae99de9bdb8991a7aad38"
   },
   "figures": [
     {
@@ -11888,47 +11888,78 @@
         22,
         23
       ],
-      "status": "parcial",
+      "status": "implementado",
       "status_conflict_requires_literal_review": false,
       "source_assessments": [
         {
           "file": "figure-18.json",
-          "status": "parcial",
+          "status": "implementado",
           "requirement_id": "D1-P0209-C01",
           "scope_review_field": "current_scope_review_20261209"
         },
         {
           "file": "figure-19.json",
-          "status": "parcial",
+          "status": "implementado",
           "requirement_id": "D1-P0209-C01",
           "scope_review_field": "current_scope_review_20261209"
         },
         {
           "file": "figure-20.json",
-          "status": "parcial",
+          "status": "implementado",
           "requirement_id": "D1-P0209-C01",
           "scope_review_field": "current_scope_review_20261209"
         },
         {
           "file": "figure-21.json",
-          "status": "parcial",
+          "status": "implementado",
           "requirement_id": "D1-P0209-C01",
           "scope_review_field": "current_scope_review_20261209"
         },
         {
           "file": "figure-22.json",
-          "status": "parcial",
+          "status": "implementado",
           "requirement_id": "D1-P0209-C01",
           "scope_review_field": "current_scope_review_20261209"
         },
         {
           "file": "figure-23.json",
-          "status": "parcial",
+          "status": "implementado",
           "requirement_id": "D1-P0209-C01",
           "scope_review_field": "current_scope_review_20261209"
         }
       ],
-      "literal_acceptance_review_refs": [],
+      "literal_acceptance_review_refs": [
+        {
+          "file": "figure-18.json",
+          "requirement_id": "D1-P0209-C01",
+          "field": "current_literal_review_20261209"
+        },
+        {
+          "file": "figure-19.json",
+          "requirement_id": "D1-P0209-C01",
+          "field": "current_literal_review_20261209"
+        },
+        {
+          "file": "figure-20.json",
+          "requirement_id": "D1-P0209-C01",
+          "field": "current_literal_review_20261209"
+        },
+        {
+          "file": "figure-21.json",
+          "requirement_id": "D1-P0209-C01",
+          "field": "current_literal_review_20261209"
+        },
+        {
+          "file": "figure-22.json",
+          "requirement_id": "D1-P0209-C01",
+          "field": "current_literal_review_20261209"
+        },
+        {
+          "file": "figure-23.json",
+          "requirement_id": "D1-P0209-C01",
+          "field": "current_literal_review_20261209"
+        }
+      ],
       "functional_review_refs_not_acceptance": [],
       "candidate_implementation_refs_not_acceptance": [],
       "related_code_paths": [
@@ -12200,47 +12231,78 @@
         22,
         23
       ],
-      "status": "parcial",
+      "status": "implementado",
       "status_conflict_requires_literal_review": false,
       "source_assessments": [
         {
           "file": "figure-18.json",
-          "status": "parcial",
+          "status": "implementado",
           "requirement_id": "D1-P0213-C01",
           "scope_review_field": "current_scope_review_20261209"
         },
         {
           "file": "figure-19.json",
-          "status": "parcial",
+          "status": "implementado",
           "requirement_id": "D1-P0213-C01",
           "scope_review_field": "current_scope_review_20261209"
         },
         {
           "file": "figure-20.json",
-          "status": "parcial",
+          "status": "implementado",
           "requirement_id": "D1-P0213-C01",
           "scope_review_field": "current_scope_review_20261209"
         },
         {
           "file": "figure-21.json",
-          "status": "parcial",
+          "status": "implementado",
           "requirement_id": "D1-P0213-C01",
           "scope_review_field": "current_scope_review_20261209"
         },
         {
           "file": "figure-22.json",
-          "status": "parcial",
+          "status": "implementado",
           "requirement_id": "D1-P0213-C01",
           "scope_review_field": "current_scope_review_20261209"
         },
         {
           "file": "figure-23.json",
-          "status": "parcial",
+          "status": "implementado",
           "requirement_id": "D1-P0213-C01",
           "scope_review_field": "current_scope_review_20261209"
         }
       ],
-      "literal_acceptance_review_refs": [],
+      "literal_acceptance_review_refs": [
+        {
+          "file": "figure-18.json",
+          "requirement_id": "D1-P0213-C01",
+          "field": "current_literal_review_20261209"
+        },
+        {
+          "file": "figure-19.json",
+          "requirement_id": "D1-P0213-C01",
+          "field": "current_literal_review_20261209"
+        },
+        {
+          "file": "figure-20.json",
+          "requirement_id": "D1-P0213-C01",
+          "field": "current_literal_review_20261209"
+        },
+        {
+          "file": "figure-21.json",
+          "requirement_id": "D1-P0213-C01",
+          "field": "current_literal_review_20261209"
+        },
+        {
+          "file": "figure-22.json",
+          "requirement_id": "D1-P0213-C01",
+          "field": "current_literal_review_20261209"
+        },
+        {
+          "file": "figure-23.json",
+          "requirement_id": "D1-P0213-C01",
+          "field": "current_literal_review_20261209"
+        }
+      ],
       "functional_review_refs_not_acceptance": [],
       "candidate_implementation_refs_not_acceptance": [],
       "related_code_paths": [
@@ -33555,16 +33617,22 @@
       "figures": [
         20
       ],
-      "status": "pendente",
+      "status": "implementado",
       "status_conflict_requires_literal_review": false,
       "source_assessments": [
         {
           "file": "figure-20.json",
-          "status": "pendente",
+          "status": "implementado",
           "requirement_id": "D2-P0394-C02"
         }
       ],
-      "literal_acceptance_review_refs": [],
+      "literal_acceptance_review_refs": [
+        {
+          "file": "figure-20.json",
+          "requirement_id": "D2-P0394-C02",
+          "field": "current_literal_review_20261209"
+        }
+      ],
       "functional_review_refs_not_acceptance": [],
       "candidate_implementation_refs_not_acceptance": [
         {
@@ -33745,16 +33813,22 @@
       "figures": [
         20
       ],
-      "status": "pendente",
+      "status": "implementado",
       "status_conflict_requires_literal_review": false,
       "source_assessments": [
         {
           "file": "figure-20.json",
-          "status": "pendente",
+          "status": "implementado",
           "requirement_id": "D2-P0395-C01"
         }
       ],
-      "literal_acceptance_review_refs": [],
+      "literal_acceptance_review_refs": [
+        {
+          "file": "figure-20.json",
+          "requirement_id": "D2-P0395-C01",
+          "field": "current_literal_review_20261209"
+        }
+      ],
       "functional_review_refs_not_acceptance": [],
       "candidate_implementation_refs_not_acceptance": [],
       "related_code_paths": [

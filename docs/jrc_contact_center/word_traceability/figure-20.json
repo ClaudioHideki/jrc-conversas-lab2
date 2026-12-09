@@ -315,7 +315,7 @@
         22,
         23
       ],
-      "status": "parcial",
+      "status": "implementado",
       "verification": "Partes internas localizadas no produto integrado; as avaliações antigas de ausência de toda a família foram conciliadas. A cláusula continua parcial: presença de código e CI anterior não concedem aceite integral da interface, do delta atual ou do fornecedor.",
       "code_reference_ids": [
         0,
@@ -372,6 +372,25 @@
         "source_estimates_not_measured_audio_emotion": true,
         "report": "docs/jrc_contact_center/native_segment_sentiment_candidate_20261209.json",
         "Word_origins_and_existing_status_preserved": true
+      },
+      "literal_status_before_segment_acceptance_20261209": "parcial",
+      "current_literal_review_20261209": {
+        "report": "docs/jrc_contact_center/native_segment_sentiment_literal_acceptance_20261209.json",
+        "source_checkpoint": "e99d7ceb84b947107046bfc6010da402fcb80ad6",
+        "native_run": 48365136883,
+        "native_artifact": 16316916803,
+        "native_artifact_sha256": "d5d4bb3235b124c434a3cb697883114e639c16e7f3a1d427c85d06ef9224db8e",
+        "private_evidence_commit": "1424b5cd3b65a3f61be0985a050bee51e3af92db",
+        "Chrome_modes": [
+          "desktop-dark",
+          "desktop-light",
+          "mobile-dark",
+          "mobile-light"
+        ],
+        "literal_clause_accepted": true,
+        "scope": "Exact transcript/audio/call/timing hashes bind real source intervals to seekable decoded audio; segment sentiment and confidence remain independent of original aggregate quality and human review.",
+        "whole_figure_accepted": false,
+        "external_provider_homologated": false
       }
     },
     {
@@ -538,7 +557,7 @@
         22,
         23
       ],
-      "status": "parcial",
+      "status": "implementado",
       "verification": "Partes internas localizadas no produto integrado; as avaliações antigas de ausência de toda a família foram conciliadas. A cláusula continua parcial: presença de código e CI anterior não concedem aceite integral da interface, do delta atual ou do fornecedor.",
       "code_reference_ids": [
         0,
@@ -594,6 +613,25 @@
         "source_estimates_not_measured_audio_emotion": true,
         "report": "docs/jrc_contact_center/native_segment_sentiment_candidate_20261209.json",
         "Word_origins_and_existing_status_preserved": true
+      },
+      "literal_status_before_segment_acceptance_20261209": "parcial",
+      "current_literal_review_20261209": {
+        "report": "docs/jrc_contact_center/native_segment_sentiment_literal_acceptance_20261209.json",
+        "source_checkpoint": "e99d7ceb84b947107046bfc6010da402fcb80ad6",
+        "native_run": 48365136883,
+        "native_artifact": 16316916803,
+        "native_artifact_sha256": "d5d4bb3235b124c434a3cb697883114e639c16e7f3a1d427c85d06ef9224db8e",
+        "private_evidence_commit": "1424b5cd3b65a3f61be0985a050bee51e3af92db",
+        "Chrome_modes": [
+          "desktop-dark",
+          "desktop-light",
+          "mobile-dark",
+          "mobile-light"
+        ],
+        "literal_clause_accepted": true,
+        "scope": "The UI explicitly calls sentiment a textual estimate, with qualitative confidence; negative amber and critical ruby remain separate in the graph and segment labels.",
+        "whole_figure_accepted": false,
+        "external_provider_homologated": false
       }
     },
     {
@@ -1036,7 +1074,7 @@
       "figures": [
         20
       ],
-      "status": "pendente",
+      "status": "implementado",
       "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
       "code_reference_ids": [
         0,
@@ -1079,6 +1117,25 @@
         "source_estimates_not_measured_audio_emotion": true,
         "report": "docs/jrc_contact_center/native_segment_sentiment_candidate_20261209.json",
         "Word_origins_and_existing_status_preserved": true
+      },
+      "literal_status_before_segment_acceptance_20261209": "pendente",
+      "current_literal_review_20261209": {
+        "report": "docs/jrc_contact_center/native_segment_sentiment_literal_acceptance_20261209.json",
+        "source_checkpoint": "e99d7ceb84b947107046bfc6010da402fcb80ad6",
+        "native_run": 48365136883,
+        "native_artifact": 16316916803,
+        "native_artifact_sha256": "d5d4bb3235b124c434a3cb697883114e639c16e7f3a1d427c85d06ef9224db8e",
+        "private_evidence_commit": "1424b5cd3b65a3f61be0985a050bee51e3af92db",
+        "Chrome_modes": [
+          "desktop-dark",
+          "desktop-light",
+          "mobile-dark",
+          "mobile-light"
+        ],
+        "literal_clause_accepted": true,
+        "scope": "Pointer and keyboard selection seek the exact authorized segment timestamp without autoplay; matching segment text, time and supplied estimate are visible.",
+        "whole_figure_accepted": false,
+        "external_provider_homologated": false
       }
     },
     {
@@ -1308,7 +1365,7 @@
       "figures": [
         20
       ],
-      "status": "pendente",
+      "status": "implementado",
       "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
       "code_reference_ids": [
         0,
@@ -1345,6 +1402,25 @@
         "source_estimates_not_measured_audio_emotion": true,
         "report": "docs/jrc_contact_center/native_segment_sentiment_candidate_20261209.json",
         "Word_origins_and_existing_status_preserved": true
+      },
+      "literal_status_before_segment_acceptance_20261209": "pendente",
+      "current_literal_review_20261209": {
+        "report": "docs/jrc_contact_center/native_segment_sentiment_literal_acceptance_20261209.json",
+        "source_checkpoint": "e99d7ceb84b947107046bfc6010da402fcb80ad6",
+        "native_run": 48365136883,
+        "native_artifact": 16316916803,
+        "native_artifact_sha256": "d5d4bb3235b124c434a3cb697883114e639c16e7f3a1d427c85d06ef9224db8e",
+        "private_evidence_commit": "1424b5cd3b65a3f61be0985a050bee51e3af92db",
+        "Chrome_modes": [
+          "desktop-dark",
+          "desktop-light",
+          "mobile-dark",
+          "mobile-light"
+        ],
+        "literal_clause_accepted": true,
+        "scope": "Visible source start/end, optional supplied speaker, exact text and estimated class share the authorized call/recording and immutable audio/text/timing provenance.",
+        "whole_figure_accepted": false,
+        "external_provider_homologated": false
       }
     },
     {

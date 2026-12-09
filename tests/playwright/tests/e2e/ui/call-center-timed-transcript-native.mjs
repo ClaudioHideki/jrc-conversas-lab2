@@ -185,6 +185,49 @@ export async function verifyNativeTimedTranscript(parent, info, target) {
     expect(await audio.evaluate(node => node.paused)).toBe(true);
     expect(requests).toHaveLength(transcriptReads);
     await capture('timeline-point-position');
+    // Exercise real native controls, not merely their labels or Vue mocks.
+    const player = page.locator('[data-recording-selected]');
+    await player.getByRole('button', { name: '1x', exact: true }).click();
+    const playbackRate = await audio.evaluate(node => node.playbackRate);
+    expect(playbackRate).toBe(1.5);
+    const volumeControl = player.locator('[data-native-recording-volume]');
+    await volumeControl.focus();
+    await volumeControl.press('Home');
+    for (let index = 0; index < 8; index += 1) {
+      await volumeControl.press('ArrowRight');
+    }
+    await expect
+      .poll(() => audio.evaluate(node => node.volume))
+      .toBeCloseTo(0.4, 4);
+    const actualVolume = await audio.evaluate(node => node.volume);
+    await points.first().click();
+    await expect.poll(() => audio.evaluate(node => node.currentTime)).toBe(0);
+    await player.locator('[data-native-recording-play]').click();
+    await expect.poll(() => audio.evaluate(node => node.paused)).toBe(false);
+    await expect
+      .poll(() => audio.evaluate(node => node.currentTime))
+      .toBeGreaterThan(0.05);
+    await player.locator('[data-native-recording-play]').click();
+    await expect.poll(() => audio.evaluate(node => node.paused)).toBe(true);
+    const nativeControls = {
+      playback_rate: playbackRate,
+      volume: actualVolume,
+      played_seconds: await audio.evaluate(node => node.currentTime),
+      paused_after_click: await audio.evaluate(node => node.paused),
+    };
+    expect(nativeControls.played_seconds).toBeGreaterThan(0.05);
+    expect(nativeControls.played_seconds).toBeLessThan(90);
+    await player.getByRole('button', { name: '1.5x', exact: true }).click();
+    await player.getByRole('button', { name: '2x', exact: true }).click();
+    await expect.poll(() => audio.evaluate(node => node.playbackRate)).toBe(1);
+    await volumeControl.focus();
+    await volumeControl.press('End');
+    await expect.poll(() => audio.evaluate(node => node.volume)).toBe(1);
+    await points.last().click();
+    await expect
+      .poll(() => audio.evaluate(node => node.currentTime))
+      .toBeCloseTo(85, 1);
+    expect(await audio.evaluate(node => node.paused)).toBe(true);
     await page.locator('[data-transcript-search]').fill('never changed');
     await expect(segments).toHaveCount(1);
     await expect(segments).toContainText('transcript never changed');
@@ -245,6 +288,7 @@ export async function verifyNativeTimedTranscript(parent, info, target) {
           segment_sentiment_source: source.segment_sentiment_source,
           estimates_explicitly_textual_and_independent_of_quality_and_human_review: true,
           negative_and_critical_visually_distinguished: true,
+          native_audio_controls: nativeControls,
           actual_duration_seconds: position.duration,
           actual_seek_seconds: position.seconds,
           actual_player_progress_seconds: progress,

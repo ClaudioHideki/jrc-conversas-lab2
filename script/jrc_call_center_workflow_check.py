@@ -273,6 +273,8 @@ def validate_completion_gates(text):
         "flow['negative_and_critical_visually_distinguished'] is True",
         "segment_source['call_id'] == flow['call_id'] and segment_source['audio_sha256'] == flow['audio_sha256']",
         "segment_source['model'] == 'synthetic-segment-response-model'",
+        "controls['playback_rate'] == 1.5 and abs(controls['volume'] - 0.4) < 0.0001",
+        "0.05 < controls['played_seconds'] < 90 and controls['paused_after_click'] is True",
         "assert len(pause_catalog_completions) == 4 and {row['project'] for row in pause_catalog_completions} == expected_projects",
         "flow['profile_persisted_reopened_and_cancelled_change_preserved'] is True",
         "flow['creation']['custom_role_ids'] == flow['afterCancel']['custom_role_ids'] == [int(flow['selected_existing_authorized_profile_id'])]",

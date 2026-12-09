@@ -4927,5 +4927,17 @@
     "consolidated_review_field": "functional_review_refs_not_acceptance",
     "purpose": "Avoid rebuilding native actions, chronology and human review. Each reviewed path is compared with exact validated Git source. Whole-clause acceptance remains pending.",
     "QA_blocker": "Ubuntu libheif-dev HTTPS 404 after signed metadata; no new native or Chrome acceptance granted."
+  },
+  "bounded_segment_literal_acceptance_20261209": {
+    "report": "docs/jrc_contact_center/native_segment_sentiment_literal_acceptance_20261209.json",
+    "literal_ids": [
+      "D1-P0209-C01",
+      "D1-P0213-C01",
+      "D2-P0394-C02",
+      "D2-P0395-C01"
+    ],
+    "native_run": 48365136883,
+    "whole_figure_or_product_accepted": false,
+    "all_752_origins_preserved": true
   }
 }

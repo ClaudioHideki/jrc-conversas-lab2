@@ -1,0 +1,84 @@
+{
+  "scope": "Four bounded literal clauses for the shared native recording detail/transcript; no whole-figure or product acceptance",
+  "literal_ids": [
+    "D1-P0209-C01",
+    "D1-P0213-C01",
+    "D2-P0394-C02",
+    "D2-P0395-C01"
+  ],
+  "reviewed_source_checkpoint": "e99d7ceb84b947107046bfc6010da402fcb80ad6",
+  "reviewed_local_successor": "4534528a5a2bf2a79fd73e8333dafd3253a80d57",
+  "immutable_base": "3c25e85dbfcf5f9647621e4d3efae7dc0ec8ecf6",
+  "infrastructure_sha": "b33399896cf71ebc9947e9b5dfeda20282ae42bf",
+  "native_run": 48365136883,
+  "native_job": 148521975942,
+  "native_artifact": 16316916803,
+  "artifact_sha256": "d5d4bb3235b124c434a3cb697883114e639c16e7f3a1d427c85d06ef9224db8e",
+  "private_repository": "ClaudioHideki/jrc-conversas-ci-evidencias",
+  "private_evidence_commit": "1424b5cd3b65a3f61be0985a050bee51e3af92db",
+  "private_continuity_commit": "dcf3ca6c837fcaefeed4caee4aa2604a3ee98421",
+  "retrieved_original_receipts": 91,
+  "retrieved_Git_files": 25,
+  "all_original_hashes_verified": true,
+  "native_tests": {
+    "Rails": 213,
+    "Vue": 110,
+    "Chrome": 4,
+    "failures": 0,
+    "pending": 0,
+    "outside_errors": 0
+  },
+  "source_files_at_exact_QA_checkpoint": {
+    "app/controllers/api/v1/accounts/jrc_contact_center/quality_reviews_controller.rb": "366c92261eed31ee839d2a1885cc66c9441d1503eb31c6644b46f3f3b0211a82",
+    "app/javascript/dashboard/i18n/locale/en/jrcContactCenterTranscript.json": "227927cd33fdaaa84a5a00fa1f607e3a64e7013fddf31db7d06d9a44b7b5a60d",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingTranscript.spec.js": "214d8d5674ded23ffd38f781fb06cfe5960730d41865b324fcf3278513bc14a8",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingTranscript.vue": "64ea8089d6623b10b2c23d0a28af3500bf708e180d78db4e1441120d3db54250",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/composables/recordingTranscriptTiming.js": "844609139b0d1d8dec474ffb573501d782e67591d79a32bcd020999faaf838a1",
+    "app/services/jrc_voice_quality/openai_client.rb": "3b472b13ec9c3117bc48f064afa1af0bbcb72deb431d2b2c2964f8c15264e17c",
+    "app/services/jrc_voice_quality/processor.rb": "52f5d902de562165afe4def8682c9210c4e3a265135133c72f91ff419ebbb5db",
+    "app/services/jrc_voice_quality/segment_sentiment.rb": "b02973f56ef4803d0ad36bfc2200b1a58e3effd994da1bb86060f32b41b424af",
+    "app/services/jrc_voice_quality/transcription_timing.rb": "0ac09fc850f275236a2267addceedd236e28481ef16159d790bb1fb0d1e4c3d1",
+    "spec/integration/jrc_contact_center/owned_quality_source.rb": "4f2532baabc739e08e51f2d4d70b0b819db83724a7c4a72897c33b736c188958",
+    "spec/requests/api/v1/accounts/jrc_contact_center/recording_transcripts_spec.rb": "8a581c6aa34ffa519714626ff24a5b22f2faa3be75a8afeb0075432591bfcb12",
+    "spec/services/jrc_contact_center/synthetic_recorded_call_quality_spec.rb": "9e2489c6078137acb663beadd5e723ae53d8594d03fa7cdff9e389ef47245570",
+    "spec/services/jrc_voice_quality/openai_client_spec.rb": "204fa70cb09a0a011489f8a6d16061febc833ef363723be463499ff4a69eac0e",
+    "spec/services/jrc_voice_quality/processor_spec.rb": "0a4217c72fefa48820663a64b154e63bb54807bd6d284f88b46aee864b4a39fa",
+    "spec/services/jrc_voice_quality/segment_sentiment_spec.rb": "69ebcd8e22c5b0be5dabebee3a6a2e8c5e322ec6f831a33ca77a42db6a4c2ad7",
+    "spec/services/jrc_voice_quality/transcription_timing_spec.rb": "9b3fff2363a7f58e5df6c3be5eda33d330b03fee59e61199852069128b71dcb0",
+    "tests/playwright/tests/e2e/ui/call-center-timed-transcript-native.mjs": "fc11ad4f77a6de7237afe473e382ebfcdf7ceda8567c341e6adce7ce3a7903f2"
+  },
+  "current_unchanged_application_sources": {
+    "app/controllers/api/v1/accounts/jrc_contact_center/quality_reviews_controller.rb": "366c92261eed31ee839d2a1885cc66c9441d1503eb31c6644b46f3f3b0211a82",
+    "app/javascript/dashboard/i18n/locale/en/jrcContactCenterTranscript.json": "227927cd33fdaaa84a5a00fa1f607e3a64e7013fddf31db7d06d9a44b7b5a60d",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingTranscript.spec.js": "214d8d5674ded23ffd38f781fb06cfe5960730d41865b324fcf3278513bc14a8",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingTranscript.vue": "64ea8089d6623b10b2c23d0a28af3500bf708e180d78db4e1441120d3db54250",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/composables/recordingTranscriptTiming.js": "844609139b0d1d8dec474ffb573501d782e67591d79a32bcd020999faaf838a1",
+    "app/services/jrc_voice_quality/openai_client.rb": "3b472b13ec9c3117bc48f064afa1af0bbcb72deb431d2b2c2964f8c15264e17c",
+    "app/services/jrc_voice_quality/processor.rb": "52f5d902de562165afe4def8682c9210c4e3a265135133c72f91ff419ebbb5db",
+    "app/services/jrc_voice_quality/segment_sentiment.rb": "b02973f56ef4803d0ad36bfc2200b1a58e3effd994da1bb86060f32b41b424af",
+    "app/services/jrc_voice_quality/transcription_timing.rb": "0ac09fc850f275236a2267addceedd236e28481ef16159d790bb1fb0d1e4c3d1"
+  },
+  "original_four_mode_graph_PNG_SHA256": {
+    "desktop-light": "0252b207ffddb3878c38b42a13832c4bb5b617476939aa4f4e36785451a04cd3",
+    "desktop-dark": "e9eb22155b671c2d777b9ec986b6078e894e0b469a9c7ddec1c06800d5850161",
+    "mobile-light": "3f63ea4d3d0697ebf0ba0e2428d520c4d69a39be32d2dbbe8527da1f30db63b9",
+    "mobile-dark": "f83672b9e7f78563e7a8e6a88bb5ad546fcc8e7a0af6d05fc391144bbf545248"
+  },
+  "four_original_captures_actually_visually_reviewed": true,
+  "literal_observations": {
+    "D1-P0209-C01": "Exact transcript/audio/call/timing hashes bind real source intervals to seekable decoded audio; segment sentiment and confidence remain independent of original aggregate quality and human review.",
+    "D1-P0213-C01": "The UI explicitly calls sentiment a textual estimate, with qualitative confidence; negative amber and critical ruby remain separate in the graph and segment labels.",
+    "D2-P0394-C02": "Pointer and keyboard selection seek the exact authorized segment timestamp without autoplay; matching segment text, time and supplied estimate are visible.",
+    "D2-P0395-C01": "Visible source start/end, optional supplied speaker, exact text and estimated class share the authorized call/recording and immutable audio/text/timing provenance."
+  },
+  "limits": [
+    "Internal synthetic provider responses and actual local audio, not external Nico homologation.",
+    "No inferred speaker when the transcription source omits it.",
+    "Whole figure20, unrelated actions and the whole Part1 remain unaccepted.",
+    "Additional actual player play/pause/speed/volume and pause-profile UI regression are pending the next directed CI.",
+    "Final exact-SHA full native CI and isolated image are still required."
+  ],
+  "whole_figure_accepted": false,
+  "whole_project_accepted": false,
+  "external_provider_homologated": false
+}
