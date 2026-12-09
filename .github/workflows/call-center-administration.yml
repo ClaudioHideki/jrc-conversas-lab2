@@ -312,6 +312,7 @@ jobs:
 
       - name: Focused native recordings selection, shared player and retained ACW target controls
         run: |
+          node --test tests/playwright/tests/e2e/ui/call-center-native-playback-audit.test.mjs
           node --test --test-reporter=tap tests/playwright/tests/e2e/ui/call-center-text-contrast-dispatch.test.mjs > /tmp/call-center-contrast-dispatch.txt
           cat /tmp/call-center-contrast-dispatch.txt
           python3 -B - <<'PY'

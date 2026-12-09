@@ -1,6 +1,7 @@
 import { expect } from '@playwright/test';
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
+import { isNativePlaybackAudit } from './call-center-native-playback-audit.mjs';
 import {
   observeNativeChild,
   preserveNativeChildFailure,
@@ -34,7 +35,14 @@ export async function verifyNativeTimedTranscript(parent, info, target) {
     );
     if (
       ['http:', 'https:'].includes(url.protocol) &&
-      (!owned || !['GET', 'HEAD'].includes(request.method()))
+      (!owned ||
+        (!['GET', 'HEAD'].includes(request.method()) &&
+          !isNativePlaybackAudit(
+            url,
+            request.method(),
+            account,
+            String(recording.id)
+          )))
     ) {
       prohibited.push(`${request.method()} ${url.origin}${url.pathname}`);
       return route.abort('blockedbyclient');
@@ -202,7 +210,24 @@ export async function verifyNativeTimedTranscript(parent, info, target) {
     const actualVolume = await audio.evaluate(node => node.volume);
     await points.first().click();
     await expect.poll(() => audio.evaluate(node => node.currentTime)).toBe(0);
+    const reproduction = page.waitForResponse(response =>
+      isNativePlaybackAudit(
+        new URL(response.url()),
+        response.request().method(),
+        account,
+        String(recording.id)
+      )
+    );
     await player.locator('[data-native-recording-play]').click();
+    const audited = await reproduction;
+    expect(audited.status()).toBe(200);
+    const audit = await audited.json();
+    expect(audit).toMatchObject({
+      account_id: account,
+      recording_id: recording.id,
+      logged: true,
+    });
+    expect(audit.request_id).toBe(audited.request().postDataJSON().request_id);
     await expect.poll(() => audio.evaluate(node => node.paused)).toBe(false);
     await expect
       .poll(() => audio.evaluate(node => node.currentTime))
@@ -214,6 +239,9 @@ export async function verifyNativeTimedTranscript(parent, info, target) {
       volume: actualVolume,
       played_seconds: await audio.evaluate(node => node.currentTime),
       paused_after_click: await audio.evaluate(node => node.paused),
+      native_audit_request_id: audit.request_id,
+      native_audit_logged: audit.logged,
+      native_audit_status: audited.status(),
     };
     expect(nativeControls.played_seconds).toBeGreaterThan(0.05);
     expect(nativeControls.played_seconds).toBeLessThan(90);

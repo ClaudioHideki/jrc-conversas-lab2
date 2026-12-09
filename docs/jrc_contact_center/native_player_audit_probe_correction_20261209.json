@@ -1,0 +1,13 @@
+{
+  "failed_run": 48397726359,
+  "product": "720779dbccd206c38bd875ce1edcc8763a797644",
+  "artifact_id": 16332308527,
+  "artifact_sha256": "c48b3869f145c90d6a352b25348a624a180fafb144f3ec8a8e7dc85d45690429",
+  "confirmed_cause": "Timed transcript test blocked every POST, including the required native reproduction audit.",
+  "correction": "Only the exact selected account/record native backend audit is permitted; validate real200 receipt and then unchanged actual audio assertions. All other writes/external requests remain blocked.",
+  "prepared_Node_cases_not_results": 9,
+  "timeouts_increased": false,
+  "native_authorization_removed": false,
+  "application_runtime_changed": false,
+  "no_local_write": true
+}
