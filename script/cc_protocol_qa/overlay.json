@@ -31,7 +31,27 @@
     },
     "app/javascript/dashboard/i18n/locale/en/jrcContactCenter.json": {
       "base_sha256": "aa07a835f1cf256036a1c6ed882944ff387fa5192c48312f8746c9830cad0f6c",
-      "candidate_sha256": "12602b08acf37b032be264aafef9b5f2ff02c703502f1902b86a5bbc12ec9223"
+      "candidate_sha256": "d074d8be36800f8640245bda8eca78d749d0d550d41c2a2cd1272bd157016991"
+    },
+    "app/javascript/dashboard/components-next/Calls/CallRecordingPlayer.vue": {
+      "base_sha256": "580907694c80f4040f3795ebf45e0f815ea78ca3b5e03f1c30bc34fbaecc9d1a",
+      "candidate_sha256": "2d63398a62cb025bc6c97d72573204ca2d9c5df6149603936d2ff38c4571391f"
+    },
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingDetailsDialog.vue": {
+      "base_sha256": "137979231416519e68317fd786656c104a5e1d0e53ea3313bbf54b8aa3a85300",
+      "candidate_sha256": "6a06d1393956ce1195866b05a9896cc9808f212a0362f1081c2542ec045d380e"
+    },
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingDetailsDialog.spec.js": {
+      "base_sha256": "b805f088bdf60aace56ae2370dc999bd3bb21537bedf245da89e2c243f0d8240",
+      "candidate_sha256": "abb8e7514372c7bfae78519c583ac3ff80a54a5f7f59f1f59f03899168b8fb7a"
+    },
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/ScopedNativeRecordingPlayer.spec.js": {
+      "base_sha256": "e1680d87eebb6ad98da98ec44c1711b9064af575ef52fee9585df9b19e4ae9cc",
+      "candidate_sha256": "b5accb6614ba87f7273bae020e4dba0851648c261ab1008cff9ff0fed2a11522"
+    },
+    "tests/playwright/tests/e2e/ui/call-center-recordings-native.mjs": {
+      "base_sha256": "3dd9d0986f95aa21942657deee25a79c3156879aad4c26158b2ea34291dab743",
+      "candidate_sha256": "fe3a3002ef48006309d94a1dd4aa1d5a7933cab66865ffa230bb9112b3d1e7a0"
     }
   }
 }

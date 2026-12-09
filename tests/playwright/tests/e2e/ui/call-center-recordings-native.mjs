@@ -544,6 +544,49 @@ export async function verifyNativeRecordingHistory(parent, info, target) {
     await expect(
       selected.locator('[data-native-recording-download]')
     ).toHaveCount(0);
+    // Actual decoded fixture is three seconds. The 15-second controls must clamp
+    // to its boundaries, emit real seek events and never grant another playback.
+    await selected.locator('[data-native-recording-play]').click();
+    await expect
+      .poll(() => viewerAudio.evaluate(element => element.paused))
+      .toBe(true);
+    const relativeSeeks = [];
+    for (const [control, expectedSeconds] of [
+      ['rewind', 0],
+      ['forward', 3],
+    ]) {
+      await viewerAudio.evaluate(element => {
+        delete element.dataset.relativeSeek;
+        element.addEventListener(
+          'seeking',
+          () => {
+            element.dataset.relativeSeek = String(element.currentTime);
+          },
+          { once: true }
+        );
+      });
+      const auditedBefore = auditRequests.length;
+      await selected.locator(`[data-native-recording-${control}]`).click();
+      await expect
+        .poll(() => viewerAudio.getAttribute('data-relative-seek'))
+        .toBe(String(expectedSeconds));
+      expect(await viewerAudio.evaluate(element => element.paused)).toBe(true);
+      expect(auditRequests.length).toBe(auditedBefore);
+      relativeSeeks.push({
+        control,
+        seconds: expectedSeconds,
+        new_playback_requests: 0,
+      });
+    }
+    fs.writeFileSync(
+      `.codex/call-center-native-e2e/${info.project.name}-recording-relative-seek.json`,
+      JSON.stringify({
+        synthetic: true,
+        decoded_duration_seconds: 3,
+        relative_seeks: relativeSeeks,
+        download_allowed: false,
+      })
+    );
     expect(
       (await read(`${root}/${expected.id}/download`, target.scoped)).status()
     ).toBe(401);

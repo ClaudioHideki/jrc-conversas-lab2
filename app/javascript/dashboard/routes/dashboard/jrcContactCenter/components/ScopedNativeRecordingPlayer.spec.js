@@ -42,6 +42,10 @@ afterEach(() => {
 describe('reuse of the native recording player without implicit download authority', () => {
   it('preserves the existing default download control and flow for its current consumers', async () => {
     const wrapper = fixture();
+    expect(wrapper.find('[data-native-recording-rewind]').exists()).toBe(false);
+    expect(wrapper.find('[data-native-recording-forward]').exists()).toBe(
+      false
+    );
     await wrapper.get('[data-native-recording-download]').trigger('click');
     expect(downloadFile).toHaveBeenCalledWith({
       url: 'blob:synthetic-recording',
@@ -168,6 +172,67 @@ describe('reuse of the native recording player without implicit download authori
 });
 
 describe('native player position synchronization', () => {
+  it('moves by fifteen seconds within actual media bounds without starting playback or authorizing a download', async () => {
+    const authorize = vi.fn().mockResolvedValue(false);
+    const wrapper = fixture({
+      beforePlayback: authorize,
+      canDownload: false,
+      rewindLabel: 'Voltar 15 segundos',
+      forwardLabel: 'Avançar 15 segundos',
+    });
+    const audio = wrapper.get('audio');
+    Object.defineProperty(audio.element, 'duration', {
+      value: 60,
+      configurable: true,
+    });
+    await audio.trigger('loadedmetadata');
+    audio.element.currentTime = 20;
+    await wrapper.get('[data-native-recording-forward]').trigger('click');
+    expect(audio.element.currentTime).toBe(35);
+    await wrapper.get('[data-native-recording-rewind]').trigger('click');
+    expect(audio.element.currentTime).toBe(20);
+    audio.element.currentTime = 5;
+    await wrapper.get('[data-native-recording-rewind]').trigger('click');
+    expect(audio.element.currentTime).toBe(0);
+    audio.element.currentTime = 58;
+    await wrapper.get('[data-native-recording-forward]').trigger('click');
+    expect(audio.element.currentTime).toBe(60);
+    expect(
+      wrapper.emitted('positionChange').map(row => row[0].seconds)
+    ).toEqual([35, 20, 0, 60]);
+    expect(HTMLMediaElement.prototype.play).not.toHaveBeenCalled();
+    expect(downloadFile).not.toHaveBeenCalled();
+    expect(authorize).not.toHaveBeenCalled();
+    await wrapper.get('[data-native-recording-play]').trigger('click');
+    await flushPromises();
+    expect(authorize).toHaveBeenCalledOnce();
+    expect(HTMLMediaElement.prototype.play).not.toHaveBeenCalled();
+  });
+
+  it('requires real metadata and forgets skip readiness when the selected media changes', async () => {
+    const wrapper = fixture({
+      fallbackDuration: 90,
+      rewindLabel: 'Voltar 15 segundos',
+      forwardLabel: 'Avançar 15 segundos',
+    });
+    const audio = wrapper.get('audio');
+    const forward = wrapper.get('[data-native-recording-forward]');
+    expect(forward.element.disabled).toBe(true);
+    await forward.trigger('click');
+    expect(audio.element.currentTime).toBe(0);
+    Object.defineProperty(audio.element, 'duration', {
+      value: 60,
+      configurable: true,
+    });
+    await audio.trigger('loadedmetadata');
+    expect(forward.element.disabled).toBe(false);
+    await wrapper.setProps({ src: 'blob:synthetic-other-recording' });
+    expect(forward.element.disabled).toBe(true);
+    await forward.trigger('click');
+    expect(audio.element.currentTime).toBe(0);
+    expect(HTMLMediaElement.prototype.play).not.toHaveBeenCalled();
+  });
+
   it('seeks a loaded recording without starting sound and still authorizes its next playback', async () => {
     const authorize = vi.fn().mockResolvedValue(false);
     const wrapper = fixture({ beforePlayback: authorize, canDownload: false });

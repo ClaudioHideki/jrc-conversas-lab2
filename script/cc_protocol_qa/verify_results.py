@@ -18,7 +18,6 @@ def verify(mode):
         assert all(row['status'] == 'passed' for row in data['examples'])
         expected = {
             'spec/requests/api/v1/accounts/jrc_contact_center/ivr_drafts_spec.rb',
-            'spec/requests/api/v1/accounts/jrc_contact_center/ivr_draft_concurrency_spec.rb',
             'spec/requests/api/v1/accounts/jrc_contact_center/ivr_calendar_routing_spec.rb',
             'spec/services/jrc_contact_center/ivr_graph_schema_validate_spec.rb',
             'spec/services/jrc_contact_center/ivr_simulator_spec.rb',
@@ -26,11 +25,19 @@ def verify(mode):
         files = collections.Counter(row['file_path'].removeprefix('./') for row in data['examples'])
         assert set(files) == expected and all(count > 0 for count in files.values())
         return {'examples': summary['example_count'], 'files': dict(files), 'failures': 0, 'pending': 0, 'outside_errors': 0}
+    if mode == 'concurrency':
+        data = report('/tmp/call-center-template-concurrency-rspec.json')
+        summary = data['summary']
+        assert summary['example_count'] == len(data['examples']) == 5
+        assert summary['failure_count'] == summary['pending_count'] == summary['errors_outside_of_examples_count'] == 0
+        assert all(row['status'] == 'passed' and row['file_path'].removeprefix('./') ==
+                   'spec/requests/api/v1/accounts/jrc_contact_center/ivr_draft_concurrency_spec.rb' for row in data['examples'])
+        return {'examples': 5, 'real_concurrency': True, 'failures': 0, 'pending': 0, 'outside_errors': 0}
     if mode == 'vue':
         data = report('/tmp/call-center-template-vitest.json')
         assert data['numTotalTests'] == data['numPassedTests'] > 0
         assert data['numFailedTests'] == data['numPendingTests'] == 0
-        expected = {'IvrFlowEditor.spec.js', 'ivrTemplates.spec.js', 'useIvrDraftEditor.spec.js', 'IvrDraftWorkspace.spec.js', 'IvrCalendarFlow.spec.js'}
+        expected = {'IvrFlowEditor.spec.js', 'ivrTemplates.spec.js', 'useIvrDraftEditor.spec.js', 'IvrDraftWorkspace.spec.js', 'IvrCalendarFlow.spec.js', 'RecordingDetailsDialog.spec.js', 'ScopedNativeRecordingPlayer.spec.js'}
         assert {Path(suite['name']).name for suite in data['testResults']} == expected
         assert all(suite['status'] == 'passed' and suite['assertionResults'] and all(
             row['status'] == 'passed' and not row.get('failureMessages') for row in suite['assertionResults']
@@ -43,7 +50,7 @@ def verify(mode):
         return {'examples': data['numTotalTests'], 'files': sorted(expected), 'failures': 0, 'pending': 0}
     assert mode == 'chrome'
     data = report('/product/.codex/call-center-native-e2e/results.json')
-    assert data['stats']['expected'] == 12
+    assert data['stats']['expected'] == 16
     assert data['stats']['unexpected'] == data['stats']['skipped'] == data['stats']['flaky'] == 0
     assert not data.get('errors')
     cases = []
@@ -62,17 +69,24 @@ def verify(mode):
         'local IVR real editor persists, simulates, imports and exports immutable revisions',
         'local IVR scoped records and forced URLs obey corporate coverage and fresh eligibility',
         'local IVR pagination, URL filters and stale editor preserve the reviewed draft',
+        'native own-extension recordings require current scoped authority and play actual isolated bytes',
     }
     projects = {'desktop-light', 'desktop-dark', 'mobile-light', 'mobile-dark'}
-    assert len(cases) == len(set(cases)) == 12 and set(cases) == {(title, project) for title in titles for project in projects}
+    assert len(cases) == len(set(cases)) == 16 and set(cases) == {(title, project) for title in titles for project in projects}
     for project in projects:
         path = f'/product/.codex/call-center-native-e2e/{project}-ivr-template-native.json'
         proof = report(path)
         assert proof['synthetic'] and proof['native_persistence_verified'] and proof['missing_authorized_queue_rejected']
         assert proof['provider_applied'] is False and proof['revision'] == 1
+        seek = report(f'/product/.codex/call-center-native-e2e/{project}-recording-relative-seek.json')
+        assert seek['synthetic'] and seek['decoded_duration_seconds'] == 3 and seek['download_allowed'] is False
+        assert seek['relative_seeks'] == [
+            {'control': 'rewind', 'seconds': 0, 'new_playback_requests': 0},
+            {'control': 'forward', 'seconds': 3, 'new_playback_requests': 0},
+        ]
         for suffix in ['ivr-templates', 'ivr-template-persisted']:
             assert (ROOT / f'product/.codex/call-center-native-e2e/{project}-{suffix}.png').stat().st_size > 1000
-    return {'examples': 12, 'identities': sorted(cases), 'external_homologation': False}
+    return {'examples': 16, 'identities': sorted(cases), 'external_homologation': False}
 
 if __name__ == '__main__':
     mode = sys.argv[1]

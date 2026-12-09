@@ -3343,7 +3343,9 @@
         "UNAVAILABLE": "A transcrição não está disponível na fonte atual.",
         "DENIED": "Você não tem acesso à transcrição desta chamada.",
         "RETRY": "Tentar novamente",
-        "VOLUME": "Volume"
+        "VOLUME": "Volume",
+        "REWIND": "Voltar 15 segundos",
+        "FORWARD": "Avançar 15 segundos"
       },
       "CONTEXT": {
         "TITLE": "Contexto do atendimento",
