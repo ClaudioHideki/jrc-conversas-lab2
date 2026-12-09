@@ -31,7 +31,8 @@ const label = computed(() =>
     : agentStateLabels(t)[state.value?.state] || t('VOICE_V4.UNAVAILABLE')
 );
 const updated = item => {
-  if (scoped.value) voiceShellState.value = { ...scoped.value, agent: item };
+  if (scoped.value && item)
+    voiceShellState.value = { ...scoped.value, agent: item };
 };
 </script>
 

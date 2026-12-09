@@ -1,5 +1,7 @@
 import { computed, effectScope, ref, shallowRef, watch } from 'vue';
 import SipCredentialsAPI from 'dashboard/api/sipCredentials';
+import ContactCenterAPI from 'dashboard/api/jrcContactCenter';
+import { voiceShellState } from './voiceShell';
 import { SipClient } from './SipClient';
 import { normalizeSipDialNumber } from './phoneNumber';
 import {
@@ -33,6 +35,8 @@ const callEvents = ref([]);
 const remoteStream = shallowRef(null);
 const extensionEnabled = ref(true);
 const reconnecting = ref(false);
+const initialPresence = shallowRef(null);
+const pageLeaving = ref(false);
 
 const RECONNECT_DELAYS_MS = [1000, 2000, 5000, 10000, 30000];
 const CONNECTION_WATCHDOG_MS = 20000;
@@ -52,6 +56,7 @@ let connectionVersion = 0;
 let networkListenersAttached = false;
 let floatingBridgeScope;
 let removeFloatingCommands;
+let presenceDisconnect;
 
 const extensionStorageKey = accountId =>
   `jrc-softphone-extension:${accountId}:enabled`;
@@ -202,6 +207,22 @@ const configured = computed(
 );
 const registered = computed(() => registration.value === 'Registered');
 const hasCall = computed(() => sessionActive.value);
+const agentPresence = computed(() => {
+  const shell = voiceShellState.value;
+  const accountId = Number(activeAccountId.value);
+  if (Number(shell?.accountId) === accountId && shell?.agent) {
+    return shell.context?.capabilities?.operate ? shell.agent.state : null;
+  }
+  return initialPresence.value?.accountId === accountId
+    ? initialPresence.value.state
+    : null;
+});
+const pausedForPresence = computed(() =>
+  ['paused', 'offline', 'unavailable'].includes(agentPresence.value)
+);
+const sipSuspended = computed(
+  () => pausedForPresence.value || pageLeaving.value
+);
 const statusClass = computed(
   () =>
     ({
@@ -229,6 +250,7 @@ const canReconnect = () =>
     activeAccountId.value &&
       configured.value &&
       extensionEnabled.value &&
+      !sipSuspended.value &&
       !intentionalDisconnect &&
       !disconnectRequested &&
       !reconnectBlocked
@@ -302,25 +324,13 @@ const handleOffline = () => {
   statusTone.value = 'warning';
 };
 
-const attachNetworkListeners = () => {
-  if (networkListenersAttached) return;
-  window.addEventListener('online', handleOnline);
-  window.addEventListener('offline', handleOffline);
-  networkListenersAttached = true;
-};
-
-const detachNetworkListeners = () => {
-  if (!networkListenersAttached) return;
-  window.removeEventListener('online', handleOnline);
-  window.removeEventListener('offline', handleOffline);
-  networkListenersAttached = false;
-};
-
 const connect = async ({ reconnect = false } = {}) => {
   if (reconnect && !canReconnect()) return;
   if (
     !configured.value ||
     !extensionEnabled.value ||
+    sipSuspended.value ||
+    presenceDisconnect ||
     connecting.value ||
     registered.value
   ) {
@@ -374,8 +384,8 @@ const connect = async ({ reconnect = false } = {}) => {
   }
 };
 
-const disconnect = async () => {
-  disconnectRequested = true;
+const disconnect = async ({ manual = true } = {}) => {
+  if (manual) disconnectRequested = true;
   connectionVersion += 1;
   clearIncomingCallNotification();
   clearReconnectTimer();
@@ -388,6 +398,52 @@ const disconnect = async () => {
     intentionalDisconnect = false;
   }
 };
+
+function suspendSip() {
+  if (presenceDisconnect) return;
+  presenceDisconnect = disconnect({ manual: false }).finally(() => {
+    presenceDisconnect = undefined;
+    if (canReconnect()) scheduleReconnect({ immediate: true });
+  });
+}
+
+function handlePageHide() {
+  pageLeaving.value = true;
+  if (activeAccountId.value) suspendSip();
+}
+
+function handlePageShow(event) {
+  if (event.persisted) pageLeaving.value = false;
+}
+
+const attachNetworkListeners = () => {
+  if (networkListenersAttached) return;
+  window.addEventListener('online', handleOnline);
+  window.addEventListener('offline', handleOffline);
+  window.addEventListener('pagehide', handlePageHide);
+  window.addEventListener('pageshow', handlePageShow);
+  networkListenersAttached = true;
+};
+
+const detachNetworkListeners = () => {
+  if (!networkListenersAttached) return;
+  window.removeEventListener('online', handleOnline);
+  window.removeEventListener('offline', handleOffline);
+  window.removeEventListener('pagehide', handlePageHide);
+  window.removeEventListener('pageshow', handlePageShow);
+  networkListenersAttached = false;
+};
+
+watch([sipSuspended, hasCall], ([suspended, liveCall]) => {
+  if (!activeAccountId.value) return;
+  if (suspended) {
+    clearReconnectTimer();
+    reconnecting.value = false;
+    if (!liveCall && (registered.value || connecting.value)) suspendSip();
+  } else if (!presenceDisconnect && canReconnect()) {
+    scheduleReconnect({ immediate: true });
+  }
+});
 const turnOnExtension = async () => {
   if (!activeAccountId.value) return undefined;
   extensionEnabled.value = true;
@@ -409,6 +465,7 @@ const turnOffExtension = async () => {
 };
 
 const call = () => {
+  if (sipSuspended.value) return undefined;
   callEvents.value = [];
   return run(async () => {
     const account = activeAccountId.value;
@@ -428,11 +485,14 @@ const call = () => {
         return false;
       }
     }
-    return client.call(normalizeSipDialNumber(destination.value));
+    if (!sipSuspended.value)
+      return client.call(normalizeSipDialNumber(destination.value));
+    return false;
   });
 };
 const answer = () =>
   run(async () => {
+    if (sipSuspended.value) return false;
     const account = activeAccountId.value;
     const version = initializationVersion;
     if (credential.value?.contact_center_enabled) {
@@ -452,7 +512,7 @@ const answer = () =>
         return false;
       }
     }
-    return client.answer();
+    return sipSuspended.value ? false : client.answer();
   });
 const reject = () => run(() => client.reject());
 const hangup = () => run(() => client.hangup());
@@ -607,6 +667,7 @@ const initialize = accountId => {
   initializationVersion += 1;
   const version = initializationVersion;
   initializationPromise = (async () => {
+    if (presenceDisconnect) await presenceDisconnect;
     if (activeAccountId.value && activeAccountId.value !== accountId) {
       await disconnect();
     }
@@ -619,6 +680,22 @@ const initialize = accountId => {
     try {
       const { data } = await SipCredentialsAPI.getMine();
       if (version !== initializationVersion) return;
+      if (
+        data.contact_center_enabled &&
+        data.configured &&
+        data.enabled !== false
+      ) {
+        const presence = await ContactCenterAPI.agentState(accountId).catch(
+          () => null
+        );
+        if (version !== initializationVersion) return;
+        if (Number(presence?.data?.account_id) === Number(accountId)) {
+          initialPresence.value = {
+            accountId: Number(accountId),
+            state: presence.data.item?.state,
+          };
+        }
+      }
       credential.value = data;
       if (data.configured && data.enabled !== false && extensionEnabled.value) {
         await connect();
@@ -652,10 +729,13 @@ async function shutdown() {
   intentionalDisconnect = true;
   detachNetworkListeners();
   activeAccountId.value = undefined;
+  initialPresence.value = null;
+  pageLeaving.value = false;
   initializationVersion += 1;
   initializationPromise = undefined;
   try {
-    await client.disconnect();
+    if (presenceDisconnect) await presenceDisconnect;
+    else await client.disconnect();
   } finally {
     credential.value = null;
     connecting.value = false;

@@ -137,7 +137,7 @@ RSpec.describe 'Automatic Service Desk survey delivery' do
     expect(survey.reload).to have_attributes(status: 'blocked', failure_code: 'channel_unavailable')
   end
 
-  it 'prefers the linked WhatsApp inbox and falls back before dispatch when the reply window closes' do
+  it 'prefers WhatsApp over the linked email inbox and falls back when the reply window closes' do
     stub_request(:post, 'https://waba.360dialog.io/v1/configs/webhook').to_return(status: 200, body: '{}', headers: { 'Content-Type' => 'application/json' })
     stub_request(:get, 'https://waba.360dialog.io/v1/configs/templates').to_return(status: 200, body: '{"waba_templates":[]}',
                                                                                  headers: { 'Content-Type' => 'application/json' })
@@ -146,7 +146,8 @@ RSpec.describe 'Automatic Service Desk survey delivery' do
     binding = wa_inbox.contact_inboxes.create!(contact: sd_contact, source_id: sd_contact.phone_number.delete_prefix('+'))
     conversation = create(:conversation, account: sd_account, contact: sd_contact, inbox: wa_inbox, contact_inbox: binding)
     create(:message, account: sd_account, conversation: conversation, sender: sd_contact, message_type: :incoming)
-    JrcServiceDesk::LinkConversationService.new(user_context: sd_context).call(ticket_id: ticket.id, conversation_id: conversation.id)
+    email = create(:conversation, account: sd_account, contact: sd_contact, inbox: inbox)
+    JrcServiceDesk::LinkConversationService.new(user_context: sd_context).call(ticket_id: ticket.id, conversation_id: email.id)
     message = dispatch(evaluate(close!(ticket)).survey)
     expect(message.conversation_id).to eq(conversation.id)
 

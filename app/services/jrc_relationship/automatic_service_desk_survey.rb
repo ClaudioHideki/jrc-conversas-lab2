@@ -2,7 +2,7 @@
 # only enroll a committed closure or resolve its exact requester and send route.
 class JrcRelationship::AutomaticServiceDeskSurvey
   SOURCE = 'JrcServiceDesk::Ticket'.freeze
-  CHANNELS = %w[email whatsapp].freeze
+  CHANNELS = %w[whatsapp email].freeze
   attr_reader :ticket, :rule, :event, :account
 
   def initialize(ticket, rule, event)
@@ -72,18 +72,13 @@ class JrcRelationship::AutomaticServiceDeskSurvey
 
   def routes
     channels = @settings['channel'] == 'auto' ? CHANNELS : [@settings['channel']]
-    candidates = channels.filter_map do |channel|
+    channels.filter_map do |channel|
       inbox = account.inboxes.find_by(id: @settings.dig('inboxes', channel))
       next unless inbox && JrcServiceDesk::NotificationEngine.channel(inbox) == channel
       next unless recipient_address(channel)
 
       { 'channel' => channel, 'delivery_inbox_id' => inbox.id, 'whatsapp_template' => eligible_template(inbox, channel) }.compact
     end
-    return candidates unless @settings['channel'] == 'auto'
-
-    preferred = linked_conversations.includes(inbox: :channel).order(last_activity_at: :desc, id: :desc).limit(25)
-                                    .filter_map { |row| JrcServiceDesk::NotificationEngine.channel(row.inbox) }.uniq
-    candidates.sort_by { |route| preferred.index(route['channel']) || CHANNELS.size }
   end
 
   def conversation(route, create: false)

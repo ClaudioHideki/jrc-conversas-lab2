@@ -682,7 +682,7 @@ export class SipClient {
     this.userAgent = null;
     this.registerer = null;
     try {
-      await this.hangup();
+      if (this.session) await this.hangup();
       if (registerer?.state === RegistererState.Registered) {
         await registerer.unregister();
       }

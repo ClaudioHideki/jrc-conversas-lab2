@@ -105,11 +105,13 @@ watch(
         agent,
       };
       const refreshState = async () => {
+        const agentBeforeRequest = voiceShellState.value?.agent;
         try {
           const response = (await ContactCenterAPI.agentState(accountId.value))
             .data;
           if (
             version === generation &&
+            voiceShellState.value?.agent === agentBeforeRequest &&
             Number(response.account_id) === Number(accountId.value)
           )
             voiceShellState.value = {

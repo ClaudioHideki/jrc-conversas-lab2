@@ -10,6 +10,7 @@ const mock = vi.hoisted(() => ({
   logCallTiming: vi.fn(),
   acwEnabled: false,
   acwPending: false,
+  agentState: vi.fn(),
   sendDtmf: vi.fn(),
   clearNotification: vi.fn(),
 }));
@@ -45,6 +46,9 @@ vi.mock('./callNotification', () => ({
   notifyIncomingCall: vi.fn(),
   clearIncomingCallNotification: mock.clearNotification,
 }));
+vi.mock('dashboard/api/jrcContactCenter', () => ({
+  default: { agentState: mock.agentState },
+}));
 
 describe('softphone reconnect coordinator', () => {
   let api;
@@ -54,6 +58,9 @@ describe('softphone reconnect coordinator', () => {
     vi.clearAllMocks();
     mock.acwEnabled = false;
     mock.acwPending = false;
+    mock.agentState.mockResolvedValue({
+      data: { account_id: 1, item: { state: 'available' } },
+    });
     window.localStorage.clear();
     vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true);
     mock.connect.mockImplementation(async () => {
@@ -124,6 +131,46 @@ describe('softphone reconnect coordinator', () => {
     expect(
       window.localStorage.getItem('jrc-softphone-extension:1:enabled')
     ).toBe('false');
+  });
+  it('disconnects for a pause, suppresses retries and reconnects when available', async () => {
+    const { voiceShellState } = await import('./voiceShell');
+    const context = { capabilities: { operate: true } };
+    voiceShellState.value = {
+      accountId: 1,
+      context,
+      agent: { state: 'paused', reason_code: 'coffee' },
+    };
+    await vi.advanceTimersByTimeAsync(0);
+    expect(mock.disconnect).toHaveBeenCalledOnce();
+    window.dispatchEvent(new Event('online'));
+    await vi.advanceTimersByTimeAsync(10000);
+    expect(mock.connect).toHaveBeenCalledTimes(1);
+    voiceShellState.value = {
+      accountId: 1,
+      context,
+      agent: { state: 'available' },
+    };
+    await vi.advanceTimersByTimeAsync(1);
+    expect(mock.connect).toHaveBeenCalledTimes(2);
+  });
+
+  it('disconnects when the page closes and suppresses automatic reconnects', async () => {
+    window.dispatchEvent(new Event('pagehide'));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(mock.disconnect).toHaveBeenCalledOnce();
+    window.dispatchEvent(new Event('online'));
+    await vi.advanceTimersByTimeAsync(10000);
+    expect(mock.connect).toHaveBeenCalledTimes(1);
+  });
+  it('does not register on opening when the saved state is paused', async () => {
+    await api.shutdown();
+    mock.connect.mockClear();
+    mock.acwEnabled = true;
+    mock.agentState.mockResolvedValue({
+      data: { account_id: 1, item: { state: 'paused' } },
+    });
+    await api.initialize(1);
+    expect(mock.connect).not.toHaveBeenCalled();
   });
   it('stops automatic retries for permanent rejection and allows explicit retry', async () => {
     mock.callbacks.onRegister('Unregistered');

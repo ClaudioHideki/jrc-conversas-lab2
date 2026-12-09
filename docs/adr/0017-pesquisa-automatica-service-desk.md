@@ -8,4 +8,6 @@ As pesquisas automáticas geram links assinados sem vencimento, com resposta ún
 
 O consentimento é exigido por padrão. A política por empresa registra a referência de aprovação e o administrador que a configurou. Bloqueios, oposição e preferências de canal prevalecem. O WhatsApp precisa de uma conversa apta a receber a mensagem ou de um template aprovado para a caixa. Uma configuração de template que veio do modelo publicado é revalidada no envio.
 
+No modo Automático, uma rota elegível de WhatsApp tem prioridade mesmo quando o chamado está vinculado a uma conversa de e-mail. O e-mail cadastrado pode ser usado quando a rota de WhatsApp estiver indisponível antes do envio.
+
 A migração copia para a configuração simplificada as regras publicadas e inequívocas que já operam no encerramento, com intervalo e espera zero. Ela preserva os modelos, regras avançadas, registros e validade histórica. Configurações ambíguas exigem seleção administrativa. A migração não enfileira eventos e não aprova políticas transacionais por conta própria.
