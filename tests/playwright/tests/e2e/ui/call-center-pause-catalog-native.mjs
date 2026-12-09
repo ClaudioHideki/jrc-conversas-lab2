@@ -77,12 +77,17 @@ export async function verifyNativePauseCatalogEditor(
   await dialog.getByLabel('Categoria', { exact: true }).fill('SYNTHETIC');
   const profiles = dialog.getByLabel('Perfis autorizados', { exact: true });
   const roleOption = profiles.getByRole('option', {
-    name: 'SYNTHETIC explicit QA',
+    name: 'SYNTHETIC pause operator',
     exact: true,
   });
   await expect(roleOption).toHaveCount(1);
   const selectedRoleId = await roleOption.getAttribute('value');
   expect(selectedRoleId).toMatch(/^[1-9][0-9]*$/);
+  expect(Number.isSafeInteger(target.operator_role_id)).toBe(true);
+  expect(selectedRoleId).toBe(String(target.operator_role_id));
+  await expect(
+    profiles.getByRole('option', { name: 'SYNTHETIC explicit QA', exact: true })
+  ).toHaveCount(0);
   await profiles.selectOption(selectedRoleId);
   await expect(dialog.locator('[data-pause-remuneration]')).toHaveValue('');
   await dialog.locator('[data-pause-remuneration]').selectOption('true');
