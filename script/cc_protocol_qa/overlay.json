@@ -107,7 +107,7 @@
     },
     "tests/playwright/tests/e2e/ui/call-center-pause-catalog-native.mjs": {
       "base_sha256": "81ab8ffcdbb9a6bd4ed189846078ceba91cf6aee9ce29e878fb04e2c470c8cce",
-      "candidate_sha256": "6fac12ae596b6237c1db8ead70188eb45f6299c3060fe14b450cc35fd0d6578f"
+      "candidate_sha256": "2a87247a54d48cc5b79ea59b282df2ca1517ed173bfda4da891460383aa2888c"
     },
     "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingAnalysis.vue": {
       "base_sha256": "0e2864a43d58093a1a0a2547e33b3b064acc45b4e54e07f34f267276907e26f8",
@@ -198,7 +198,7 @@
       "candidate_sha256": "9b3fff2363a7f58e5df6c3be5eda33d330b03fee59e61199852069128b71dcb0"
     }
   },
-  "reviewed_local_checkpoint": "d6e3bd0d7157608773d0fe0cf310a8f95ac53b49",
+  "reviewed_local_checkpoint": "e99d7ceb84b947107046bfc6010da402fcb80ad6",
   "pending_source_files": [
     "app/controllers/api/v1/accounts/jrc_contact_center/quality_reviews_controller.rb",
     "app/javascript/dashboard/i18n/locale/en/jrcContactCenterTranscript.json",
