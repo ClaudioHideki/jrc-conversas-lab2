@@ -44,6 +44,20 @@ export async function verifyNativeIvrTemplate(page, info, target) {
   const item = (await response.json()).item;
   await expect(dialog.locator('[data-ivr-saved]')).toBeVisible();
   await dialog.getByRole('button', { name: 'Fechar', exact: true }).click();
+  // The enclosing CRUD case intentionally retains its original name filter.
+  // Select this new template through the real filter before testing reload.
+  await page.locator('#ivr-search').fill(name);
+  const filtered = page.waitForResponse(
+    response =>
+      isBrowserApiResponse(response, page.url(), endpoint, 'GET') &&
+      new URL(response.url()).searchParams.get('q') === name
+  );
+  await page
+    .getByRole('button', { name: 'Aplicar filtros', exact: true })
+    .click();
+  const listed = await filtered;
+  expect(listed.status()).toBe(200);
+  expect((await listed.json()).items.map(row => row.id)).toEqual([item.id]);
   await page.reload();
   await page
     .locator(`[data-ivr-draft="${item.id}"]`)
@@ -88,6 +102,7 @@ export async function verifyNativeIvrTemplate(page, info, target) {
       synthetic: true,
       native_persistence_verified: true,
       missing_authorized_queue_rejected: true,
+      native_filter_reopened_template_verified: true,
       draft_id: item.id,
       unit_id: String(target.allowed_unit_id),
       revision: stored.revision,

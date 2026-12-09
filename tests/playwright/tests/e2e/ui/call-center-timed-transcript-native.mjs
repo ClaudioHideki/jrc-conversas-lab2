@@ -92,6 +92,13 @@ export async function verifyNativeTimedTranscript(parent, info, target) {
     await expect(segments).toHaveCount(2);
     await expect(segments.first()).toBeDisabled();
     await expect(segments.last()).toBeDisabled();
+    const timeline = page.locator('[data-transcript-timeline]');
+    const points = timeline.locator('[data-transcript-timeline-point]');
+    await expect(points).toHaveCount(2);
+    await expect(points.last()).toHaveAttribute('aria-disabled', 'true');
+    await expect(
+      timeline.locator('[data-transcript-timeline-limit]')
+    ).toContainText('não estima emoções');
     await expect(page.locator('[data-transcript-audio-binding]')).toBeVisible();
     await capture('unbound');
     const mediaResponse = page.waitForResponse(
@@ -137,6 +144,20 @@ export async function verifyNativeTimedTranscript(parent, info, target) {
     );
     expect(contrast.ratio).toBeGreaterThanOrEqual(4.5);
     await capture('bound-position');
+    const transcriptReads = requests.length;
+    await points.first().click();
+    await expect.poll(() => audio.evaluate(node => node.currentTime)).toBe(0);
+    await expect(segments.first()).toHaveAttribute('aria-current', 'true');
+    await points.last().focus();
+    await points.last().press('Enter');
+    await expect
+      .poll(() => audio.evaluate(node => node.currentTime))
+      .toBeCloseTo(85, 1);
+    await expect(points.last()).toHaveAttribute('aria-pressed', 'true');
+    await expect(segments.last()).toHaveAttribute('aria-current', 'true');
+    expect(await audio.evaluate(node => node.paused)).toBe(true);
+    expect(requests).toHaveLength(transcriptReads);
+    await capture('timeline-point-position');
     await page.locator('[data-transcript-search]').fill('never changed');
     await expect(segments).toHaveCount(1);
     await expect(segments).toContainText('transcript never changed');
@@ -200,6 +221,9 @@ export async function verifyNativeTimedTranscript(parent, info, target) {
           source_and_audio_hash_match: true,
           seek_did_not_start_playback_or_bypass_audit: true,
           current_segment_highlighted: true,
+          graphical_timeline_uses_only_authorized_source_timestamps: true,
+          graphical_point_and_keyboard_seek_verified: true,
+          no_per_segment_sentiment_invented: true,
           search_did_not_refetch_source: true,
           reload_withdrew_old_audio_and_requires_rebinding: true,
           native_transcript_audit_ids: receipts.map(row => row.id),

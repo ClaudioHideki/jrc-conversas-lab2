@@ -215,6 +215,73 @@ const timedPayload = () =>
   });
 
 describe('transcript timing from the authorized native source', () => {
+  it('positions real timeline intervals only after the exact audio is bound and keeps sentiment absence explicit', async () => {
+    const data = timedPayload();
+    API.recordingTranscript.mockResolvedValue({ data });
+    const wrapper = create();
+    await flushPromises();
+    const points = wrapper.findAll('[data-transcript-timeline-point]');
+    expect(points).toHaveLength(2);
+    expect(Number(points[1].get('rect').attributes('x'))).toBeCloseTo(325);
+    expect(Number(points[1].get('rect').attributes('width'))).toBeCloseTo(
+      612.5
+    );
+    expect(wrapper.get('[data-transcript-timeline-limit]').text()).toContain(
+      'TIMELINE_LIMIT'
+    );
+    await points[1].trigger('click');
+    await points[1].trigger('keydown', { key: 'Enter' });
+    expect(wrapper.emitted('seek')).toBeUndefined();
+    expect(points[1].attributes('aria-disabled')).toBe('true');
+    await wrapper.setProps({ mediaHash: data.audio_sha256, currentTime: 10 });
+    expect(points[1].attributes('aria-pressed')).toBe('true');
+    await points[1].trigger('keydown', { key: 'Enter' });
+    expect(wrapper.emitted('seek')).toEqual([
+      [
+        {
+          accountId: '1',
+          recordingId: '15',
+          callId: 'SYNTHETIC-call',
+          audioHash: data.audio_sha256,
+          seconds: 5.2,
+        },
+      ],
+    ]);
+    await points[0].trigger('keydown', { key: ' ', code: 'Space' });
+    expect(wrapper.emitted('seek')[1][0].seconds).toBe(0);
+    expect(API.recordingTranscript).toHaveBeenCalledTimes(1);
+    expect(wrapper.find('audio').exists()).toBe(false);
+    await wrapper.setProps({ mediaHash: 'c'.repeat(64) });
+    await points[1].trigger('click');
+    expect(wrapper.emitted('seek')).toHaveLength(2);
+    expect(points[1].attributes('aria-disabled')).toBe('true');
+  });
+
+  it('never manufactures timeline points without timing and removes the old timeline after a denied account change', async () => {
+    API.recordingTranscript.mockResolvedValueOnce({ data: payload() });
+    const wrapper = create();
+    await flushPromises();
+    expect(wrapper.find('[data-transcript-timeline]').exists()).toBe(false);
+    const data = timedPayload();
+    API.recordingTranscript.mockResolvedValueOnce({ data });
+    await wrapper.setProps({ recordingId: '16' });
+    await flushPromises();
+    expect(wrapper.find('[data-transcript-timeline]').exists()).toBe(false);
+    API.recordingTranscript.mockResolvedValueOnce({ data });
+    await wrapper.setProps({ recordingId: '15' });
+    await flushPromises();
+    expect(wrapper.find('[data-transcript-timeline]').exists()).toBe(true);
+    API.recordingTranscript.mockRejectedValueOnce({
+      response: { status: 403 },
+    });
+    await wrapper.setProps({ accountId: '2' });
+    await flushPromises();
+    expect(wrapper.find('[data-transcript-timeline]').exists()).toBe(false);
+    expect(wrapper.text()).not.toContain('Entrega pendente');
+    expect(wrapper.emitted('seek')).toBeUndefined();
+    expect(wrapper.get('[role=alert]').text()).toContain('DENIED');
+  });
+
   it('preserves the full diarized original and positions only the matching recording using the supplied times', async () => {
     const data = timedPayload();
     API.recordingTranscript.mockResolvedValue({ data });

@@ -96,6 +96,55 @@ beforeEach(() => {
 });
 
 describe('native pause catalog editor', () => {
+  it.each([true, false])(
+    'saves only an explicitly declared remuneration choice %s through the native revisioned catalog',
+    async value => {
+      const wrapper = render();
+      await flushPromises();
+      await button(wrapper, 'EDIT').trigger('click');
+      expect(wrapper.get('[data-pause-remuneration]').element.value).toBe('');
+      await wrapper.get('[data-pause-remuneration]').setValue(String(value));
+      await wrapper.get('[data-confirm]').trigger('click');
+      await flushPromises();
+      expect(API.updatePauseCatalog).toHaveBeenCalledWith(
+        '1',
+        {
+          enforced: false,
+          entries: [{ ...definition, remunerated: value }],
+        },
+        { expected_revision: 'a'.repeat(64), activation_confirmed: false }
+      );
+    }
+  );
+
+  it('retains a refused remuneration choice and allows removing it without inventing a legacy policy', async () => {
+    API.updatePauseCatalog.mockRejectedValueOnce({
+      response: { status: 422, data: { invalid_attributes: ['remunerated'] } },
+    });
+    const wrapper = render();
+    await flushPromises();
+    await button(wrapper, 'EDIT').trigger('click');
+    await wrapper.get('[data-pause-remuneration]').setValue('false');
+    await wrapper.get('[data-confirm]').trigger('click');
+    await flushPromises();
+    expect(wrapper.get('[data-pause-remuneration]').element.value).toBe(
+      'false'
+    );
+    expect(
+      wrapper.get('[data-pause-remuneration]').attributes('aria-invalid')
+    ).toBe('true');
+    expect(wrapper.emitted('changed')).toBeUndefined();
+    expect(wrapper.find('[role="dialog"]').exists()).toBe(true);
+    await wrapper.get('[data-pause-remuneration]').setValue('');
+    await wrapper.get('[data-confirm]').trigger('click');
+    await flushPromises();
+    expect(API.updatePauseCatalog.mock.calls[1][1]).toEqual({
+      enforced: false,
+      entries: [definition],
+    });
+    expect(wrapper.find('[role="dialog"]').exists()).toBe(false);
+  });
+
   it('keeps withdrawal mandatory without adding a new catalog policy or changing legacy enforcement', async () => {
     const wrapper = render();
     await flushPromises();

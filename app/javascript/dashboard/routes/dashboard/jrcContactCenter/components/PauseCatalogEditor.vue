@@ -49,6 +49,17 @@ const copy = computed(() => ({
   NAME: t('JRC_CONTACT_CENTER.PAUSE_CATALOG.NAME'),
   CATEGORY: t('JRC_CONTACT_CENTER.PAUSE_CATALOG.CATEGORY'),
   DESCRIPTION: t('JRC_CONTACT_CENTER.PAUSE_CATALOG.DESCRIPTION'),
+  REMUNERATION: t('JRC_CONTACT_CENTER.PAUSE_CATALOG.REMUNERATION'),
+  REMUNERATION_UNSPECIFIED: t(
+    'JRC_CONTACT_CENTER.PAUSE_CATALOG.REMUNERATION_UNSPECIFIED'
+  ),
+  REMUNERATION_PAID: t('JRC_CONTACT_CENTER.PAUSE_CATALOG.REMUNERATION_PAID'),
+  REMUNERATION_UNPAID: t(
+    'JRC_CONTACT_CENTER.PAUSE_CATALOG.REMUNERATION_UNPAID'
+  ),
+  REMUNERATION_POLICY: t(
+    'JRC_CONTACT_CENTER.PAUSE_CATALOG.REMUNERATION_POLICY'
+  ),
   MINIMUM_MINUTES: t('JRC_CONTACT_CENTER.PAUSE_CATALOG.MINIMUM_MINUTES'),
   DEFAULT_MINUTES: t('JRC_CONTACT_CENTER.PAUSE_CATALOG.DEFAULT_MINUTES'),
   MAXIMUM_MINUTES: t('JRC_CONTACT_CENTER.PAUSE_CATALOG.MAXIMUM_MINUTES'),
@@ -121,6 +132,18 @@ const timeAlertEnabled = computed({
   get: () => input.value.time_alert_enabled !== false,
   set: value => {
     input.value.time_alert_enabled = value;
+  },
+});
+// Missing legacy data is not an unpaid policy. Only an explicit choice adds it.
+const remuneration = computed({
+  get: () =>
+    typeof input.value.remunerated === 'boolean'
+      ? String(input.value.remunerated)
+      : '',
+  set: value => {
+    if (value === '') delete input.value.remunerated;
+    else if (['true', 'false'].includes(value))
+      input.value.remunerated = value === 'true';
   },
 });
 const draft = computed(() => {
@@ -466,6 +489,19 @@ onBeforeUnmount(() => {
           <p class="text-sm text-n-slate-11" data-pause-withdrawal-row>
             {{ text('WITHDRAWAL_ROW') }}
           </p>
+          <p
+            v-if="typeof row.remunerated === 'boolean'"
+            class="text-sm text-n-slate-11"
+            data-pause-remuneration-row
+          >
+            {{
+              t('JRC_CONTACT_CENTER.PAUSE_CATALOG.REMUNERATION_ROW', {
+                policy: text(
+                  row.remunerated ? 'REMUNERATION_PAID' : 'REMUNERATION_UNPAID'
+                ),
+              })
+            }}
+          </p>
         </div>
         <button
           class="rounded-lg border border-n-blue-6 px-3 py-2 text-sm text-n-blue-11"
@@ -681,6 +717,31 @@ onBeforeUnmount(() => {
               <span class="block text-xs text-n-slate-11">{{
                 text('TIME_ALERT_POLICY')
               }}</span>
+            </span>
+          </label>
+          <label class="min-w-0 text-sm text-n-slate-12 sm:col-span-2">
+            {{ text('REMUNERATION') }}
+            <select
+              v-model="remuneration"
+              :aria-label="text('REMUNERATION')"
+              :aria-invalid="invalid.includes('remunerated') || undefined"
+              :disabled="saving"
+              data-pause-remuneration
+              class="mt-1 w-full min-w-0 rounded-lg border border-n-weak bg-n-solid-1 p-2"
+            >
+              <option value="">{{ text('REMUNERATION_UNSPECIFIED') }}</option>
+              <option value="true">{{ text('REMUNERATION_PAID') }}</option>
+              <option value="false">{{ text('REMUNERATION_UNPAID') }}</option>
+            </select>
+            <span class="mt-1 block text-xs text-n-slate-11">
+              {{ text('REMUNERATION_POLICY') }}
+            </span>
+            <span
+              v-if="invalid.includes('remunerated')"
+              class="mt-1 block text-xs text-n-ruby-11"
+              data-pause-invalid-field="remunerated"
+            >
+              {{ text('INVALID_FIELD') }}
             </span>
           </label>
           <label class="min-w-0 text-sm text-n-slate-12">

@@ -188,6 +188,72 @@ onBeforeUnmount(() => {
             data-transcript-search
           />
         </label>
+        <section
+          v-if="timed && segments.length"
+          class="my-3 min-w-0 space-y-2 rounded-lg border border-n-weak p-3"
+          data-transcript-timeline
+        >
+          <h4 class="font-medium">
+            {{ t('JRC_CONTACT_CENTER_TRANSCRIPT.TIMELINE') }}
+          </h4>
+          <p class="text-xs text-n-slate-11" data-transcript-timeline-limit>
+            {{ t('JRC_CONTACT_CENTER_TRANSCRIPT.TIMELINE_LIMIT') }}
+          </p>
+          <svg
+            viewBox="0 0 1000 64"
+            role="group"
+            :aria-label="t('JRC_CONTACT_CENTER_TRANSCRIPT.TIMELINE')"
+            class="h-16 w-full overflow-visible rounded-lg bg-n-solid-2"
+          >
+            <line x1="0" x2="1000" y1="32" y2="32" class="stroke-n-slate-7" />
+            <g
+              v-for="segment in segments"
+              :key="segment.id"
+              role="button"
+              :tabindex="synchronized ? 0 : -1"
+              :aria-disabled="!synchronized"
+              :aria-pressed="currentSegment(segment)"
+              :aria-label="
+                t('JRC_CONTACT_CENTER_TRANSCRIPT.TIMELINE_POINT', {
+                  start: transcriptTimeLabel(segment.start),
+                  end: transcriptTimeLabel(segment.end),
+                  text: segment.text,
+                })
+              "
+              class="outline-n-violet-9"
+              :class="synchronized ? 'cursor-pointer' : 'opacity-50'"
+              :data-transcript-timeline-point="segment.id"
+              @click="seek(segment)"
+              @keydown.enter.prevent="seek(segment)"
+              @keydown.space.prevent="seek(segment)"
+            >
+              <title>{{ segment.text }}</title>
+              <rect
+                :x="(1000 * segment.start) / source.duration_seconds"
+                :width="
+                  Math.max(
+                    1,
+                    (1000 * (segment.end - segment.start)) /
+                      source.duration_seconds
+                  )
+                "
+                y="16"
+                height="32"
+                rx="6"
+                class="stroke-n-violet-11"
+                :class="
+                  currentSegment(segment) ? 'fill-n-violet-9' : 'fill-n-slate-7'
+                "
+              />
+            </g>
+          </svg>
+          <div
+            class="flex justify-between text-xs tabular-nums text-n-slate-11"
+          >
+            <span>{{ transcriptTimeLabel(0) }}</span>
+            <span>{{ transcriptTimeLabel(source.duration_seconds) }}</span>
+          </div>
+        </section>
         <div
           class="max-h-72 min-w-0 overflow-y-auto rounded-lg border border-n-weak p-3"
           data-transcript-text

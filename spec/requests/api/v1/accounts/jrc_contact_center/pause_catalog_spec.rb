@@ -33,6 +33,22 @@ RSpec.describe 'Call Center account-local pause catalog API', type: :request do
     expect(trail.sole.user_id).to eq(actor.id)
   end
 
+  it 'persists literal unpaid policy and refuses a changed policy after current authority is revoked' do
+    patch endpoint, headers: headers, params: payload.deep_merge(pause_catalog: { entries: [entry.merge(remunerated: false)] }), as: :json
+    expect(response).to have_http_status(:ok)
+    saved = response.parsed_body.fetch('item')
+    expect(saved.fetch('entries').sole.fetch('remunerated')).to be(false)
+    member = account.account_users.find_by!(user: actor)
+    JrcContactCenter::AccessGrant.find_by!(account: account, account_user: member).update!(eligible: false)
+    patch endpoint, headers: headers,
+                    params: { pause_catalog: { enforced: false, entries: [entry.merge(remunerated: true)] },
+                              expected_revision: saved.fetch('revision') }, as: :json
+    expect(response).to have_http_status(:unauthorized)
+    account.reload
+    expect(catalog.call.fetch('revision')).to eq(saved.fetch('revision'))
+    expect(catalog.call.fetch('entries').sole.fetch('remunerated')).to be(false)
+  end
+
   it 'requires a revision and rejects an old one without creating an audit for the denied write' do
     payload = { pause_catalog: { enforced: false, entries: [entry] } }
     patch endpoint, headers: headers, params: payload, as: :json

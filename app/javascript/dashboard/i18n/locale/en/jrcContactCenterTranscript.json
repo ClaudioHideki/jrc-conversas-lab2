@@ -1,6 +1,9 @@
 {
   "JRC_CONTACT_CENTER_TRANSCRIPT": {
     "TIMED": "Trechos com marcações de tempo fornecidas pela transcrição.",
+    "TIMELINE": "Trechos na gravação",
+    "TIMELINE_LIMIT": "Posições fornecidas pela transcrição. A fonte não informa sentimento por trecho; esta linha não estima emoções. Selecionar um trecho apenas posiciona o áudio autorizado, sem iniciar a reprodução.",
+    "TIMELINE_POINT": "Trecho de {start} a {end}: {text}",
     "LOAD_AUDIO": "Carregue a gravação para selecionar os trechos e acompanhar o áudio.",
     "AUDIO_MISMATCH": "O áudio carregado não corresponde ao usado nesta transcrição. A sincronização está indisponível.",
     "SEEK": "Ir para {time}",

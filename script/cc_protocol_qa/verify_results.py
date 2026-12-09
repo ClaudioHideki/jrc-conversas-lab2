@@ -34,15 +34,26 @@ def verify(mode):
         assert all(row['status'] == 'passed' and row['file_path'].removeprefix('./') ==
                    'spec/requests/api/v1/accounts/jrc_contact_center/ivr_draft_concurrency_spec.rb' for row in data['examples'])
         return {'examples': 5, 'real_concurrency': True, 'failures': 0, 'pending': 0, 'outside_errors': 0}
+    if mode == 'pause':
+        data = report('/tmp/call-center-pause-policy-rspec.json')
+        summary = data['summary']
+        assert summary['example_count'] == len(data['examples']) == 42
+        assert summary['failure_count'] == summary['pending_count'] == summary['errors_outside_of_examples_count'] == 0
+        assert all(row['status'] == 'passed' for row in data['examples'])
+        assert collections.Counter(row['file_path'].removeprefix('./') for row in data['examples']) == {
+            'spec/services/jrc_contact_center/pause_catalog_spec.rb': 28,
+            'spec/requests/api/v1/accounts/jrc_contact_center/pause_catalog_spec.rb': 14,
+        }
+        return {'examples': 42, 'new_policy_examples': 5, 'failures': 0, 'pending': 0, 'outside_errors': 0}
     if mode == 'vue':
         data = report('/tmp/call-center-template-vitest.json')
-        assert data['numTotalTests'] == data['numPassedTests'] == 86
+        assert data['numTotalTests'] == data['numPassedTests'] == 134
         assert data['numFailedTests'] == data['numPendingTests'] == 0
-        expected = {'IvrFlowEditor.spec.js', 'ivrTemplates.spec.js', 'useIvrDraftEditor.spec.js', 'IvrDraftWorkspace.spec.js', 'IvrCalendarFlow.spec.js', 'RecordingDetailsDialog.spec.js', 'ScopedNativeRecordingPlayer.spec.js'}
+        expected = {'IvrFlowEditor.spec.js', 'ivrTemplates.spec.js', 'useIvrDraftEditor.spec.js', 'IvrDraftWorkspace.spec.js', 'IvrCalendarFlow.spec.js', 'RecordingDetailsDialog.spec.js', 'ScopedNativeRecordingPlayer.spec.js', 'RecordingTranscript.spec.js', 'PauseCatalogEditor.spec.js'}
         assert {Path(suite['name']).name for suite in data['testResults']} == expected
         counts = {'IvrFlowEditor.spec.js': 5, 'ivrTemplates.spec.js': 5, 'useIvrDraftEditor.spec.js': 13,
                   'IvrDraftWorkspace.spec.js': 2, 'IvrCalendarFlow.spec.js': 10,
-                  'RecordingDetailsDialog.spec.js': 28, 'ScopedNativeRecordingPlayer.spec.js': 23}
+                  'RecordingDetailsDialog.spec.js': 28, 'ScopedNativeRecordingPlayer.spec.js': 23, 'RecordingTranscript.spec.js': 27, 'PauseCatalogEditor.spec.js': 21}
         assert {Path(suite['name']).name: len(suite['assertionResults']) for suite in data['testResults']} == counts
         assert all(suite['status'] == 'passed' and suite['assertionResults'] and all(
             row['status'] == 'passed' and not row.get('failureMessages') for row in suite['assertionResults']
@@ -61,6 +72,8 @@ def verify(mode):
             'local IVR scoped records and forced URLs obey corporate coverage and fresh eligibility',
             'local IVR pagination, URL filters and stale editor preserve the reviewed draft',
             'native own-extension recordings require current scoped authority and play actual isolated bytes',
+            'native human Nico correction preserves immutable source, reviewed conflicts and independent authority',
+            'local pause catalog editor persists HH:MM, pagination, explicit policy and reviewed conflicts',
         }
         projects = {'desktop-light', 'desktop-dark', 'mobile-light', 'mobile-dark'}
         identities = []
@@ -71,12 +84,12 @@ def verify(mode):
             for child in suite.get('suites', []):
                 collect(child)
         collect(data)
-        assert len(identities) == len(set(identities)) == 16
+        assert len(identities) == len(set(identities)) == 24
         assert set(identities) == {(title, project) for title in expected_titles for project in projects}
-        return {'collected': 16, 'identities': sorted(identities), 'executed': False}
+        return {'collected': 24, 'identities': sorted(identities), 'executed': False}
     assert mode == 'chrome'
     data = report('/product/.codex/call-center-native-e2e/results.json')
-    assert data['stats']['expected'] == 16
+    assert data['stats']['expected'] == 24
     assert data['stats']['unexpected'] == data['stats']['skipped'] == data['stats']['flaky'] == 0
     assert not data.get('errors')
     cases = []
@@ -96,13 +109,16 @@ def verify(mode):
         'local IVR scoped records and forced URLs obey corporate coverage and fresh eligibility',
         'local IVR pagination, URL filters and stale editor preserve the reviewed draft',
         'native own-extension recordings require current scoped authority and play actual isolated bytes',
+            'native human Nico correction preserves immutable source, reviewed conflicts and independent authority',
+            'local pause catalog editor persists HH:MM, pagination, explicit policy and reviewed conflicts',
     }
     projects = {'desktop-light', 'desktop-dark', 'mobile-light', 'mobile-dark'}
-    assert len(cases) == len(set(cases)) == 16 and set(cases) == {(title, project) for title in titles for project in projects}
+    assert len(cases) == len(set(cases)) == 24 and set(cases) == {(title, project) for title in titles for project in projects}
     for project in projects:
         path = f'/product/.codex/call-center-native-e2e/{project}-ivr-template-native.json'
         proof = report(path)
         assert proof['synthetic'] and proof['native_persistence_verified'] and proof['missing_authorized_queue_rejected']
+        assert proof['native_filter_reopened_template_verified']
         assert proof['provider_applied'] is False and proof['revision'] == 1
         seek = report(f'/product/.codex/call-center-native-e2e/{project}-recording-relative-seek.json')
         assert seek['synthetic'] and seek['decoded_duration_seconds'] == 3 and seek['download_allowed'] is False
@@ -110,9 +126,20 @@ def verify(mode):
             {'control': 'rewind', 'seconds': 0, 'new_playback_requests': 0},
             {'control': 'forward', 'seconds': 3, 'new_playback_requests': 0},
         ]
+        timed = report(f'/product/.codex/call-center-native-e2e/{project}-timed-transcript.json')
+        assert timed['synthetic'] and timed['source_and_audio_hash_match']
+        assert timed['actual_duration_seconds'] == 90 and timed['actual_seek_seconds'] == timed['actual_player_progress_seconds'] == 85
+        assert timed['graphical_timeline_uses_only_authorized_source_timestamps'] and timed['graphical_point_and_keyboard_seek_verified']
+        assert timed['no_per_segment_sentiment_invented'] and timed['seek_did_not_start_playback_or_bypass_audit']
+        assert timed['page_errors'] == timed['prohibited_requests'] == [] and timed['external_Nico_homologated'] is False
+        pause = report(f'/product/.codex/call-center-native-e2e/{project}-pause-catalog-literal-completion.json')
+        assert pause['synthetic'] and pause['real_native_persistence_and_reopen']
+        assert pause['creation']['remunerated'] is True and pause['afterCancel']['remunerated'] is True
+        assert pause['explicit_remuneration_saved_and_cancellation_preserved'] and pause['legacy_reasons_without_remuneration_preserved']
+        assert pause['canceledWrites'] == [] and pause['external_PABX_or_legal_policy_homologation'] is False
         for suffix in ['ivr-templates', 'ivr-template-persisted']:
             assert (ROOT / f'product/.codex/call-center-native-e2e/{project}-{suffix}.png').stat().st_size > 1000
-    return {'examples': 16, 'identities': sorted(cases), 'external_homologation': False}
+    return {'examples': 24, 'identities': sorted(cases), 'external_homologation': False}
 
 if __name__ == '__main__':
     mode = sys.argv[1]

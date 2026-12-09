@@ -67,14 +67,16 @@ export async function verifyNativePauseCatalogEditor(
   await expect(
     dialog.locator('[data-pause-withdrawal-required]')
   ).toBeDisabled();
-  await expect(
-    dialog.locator('[data-pause-withdrawal-policy]')
-  ).toContainText('concluir o pós-atendimento (ACW)');
+  await expect(dialog.locator('[data-pause-withdrawal-policy]')).toContainText(
+    'concluir o pós-atendimento (ACW)'
+  );
   await dialog.getByLabel('Código', { exact: true }).fill('INVALID SPACE');
   await dialog
     .getByLabel('Nome', { exact: true })
     .fill('SYNTHETIC created by real UI');
   await dialog.getByLabel('Categoria', { exact: true }).fill('SYNTHETIC');
+  await expect(dialog.locator('[data-pause-remuneration]')).toHaveValue('');
+  await dialog.locator('[data-pause-remuneration]').selectOption('true');
   await dialog
     .getByLabel('Descrição', { exact: true })
     .fill('SYNTHETIC persisted pause purpose');
@@ -155,6 +157,7 @@ export async function verifyNativePauseCatalogEditor(
   await expect(dialog.getByLabel('Categoria', { exact: true })).toHaveValue(
     'SYNTHETIC'
   );
+  await expect(dialog.locator('[data-pause-remuneration]')).toHaveValue('true');
   const createdState = (await afterCreate.json()).item;
   const canceledWrites = [];
   const watchCancel = request => {
@@ -171,6 +174,7 @@ export async function verifyNativePauseCatalogEditor(
   await dialog
     .getByLabel('Descrição', { exact: true })
     .fill('SYNTHETIC canceled purpose');
+  await dialog.locator('[data-pause-remuneration]').selectOption('false');
   await dialog.getByRole('button', { name: 'Cancelar', exact: true }).click();
   await expect(dialog).toBeHidden();
   const cancelResponse = await page.request.get(endpoint, {
@@ -186,6 +190,7 @@ export async function verifyNativePauseCatalogEditor(
     name: 'SYNTHETIC created by real UI',
     category: 'SYNTHETIC',
     description: 'SYNTHETIC persisted pause purpose',
+    remunerated: true,
   });
   page.off('request', watchCancel);
   expect(canceledWrites).toEqual([]);
@@ -226,6 +231,10 @@ export async function verifyNativePauseCatalogEditor(
         after_cancel_revision: afterCancel.revision,
         canceledWrites,
         real_native_persistence_and_reopen: true,
+        explicit_remuneration_saved_and_cancellation_preserved: true,
+        legacy_reasons_without_remuneration_preserved: createdState.entries
+          .filter(row => row.code !== 'synthetic_created')
+          .every(row => !Object.hasOwn(row, 'remunerated')),
         mandatory_withdrawal_checked_and_disabled: true,
         active_call_and_ACW_transition_explained: true,
         actual_dark_theme: await page.evaluate(() =>

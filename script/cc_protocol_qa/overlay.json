@@ -23,7 +23,7 @@
     },
     "tests/playwright/tests/e2e/ui/call-center-ivr-templates-native.mjs": {
       "base_sha256": null,
-      "candidate_sha256": "94dc32df17f047aff71d02f0036eae701670ed6908b820a770d3ba4b3020bbfd"
+      "candidate_sha256": "145ccf8335863bf9e69c4d80b1116b8b3083769acb9af3d06e0ac22fec655d6d"
     },
     "tests/playwright/tests/e2e/ui/call-center-native.spec.ts": {
       "base_sha256": "2ba39329a29e180276c49da67f849654bec5ac5de8b6f0ef853310690ee8f12c",
@@ -31,7 +31,7 @@
     },
     "app/javascript/dashboard/i18n/locale/en/jrcContactCenter.json": {
       "base_sha256": "aa07a835f1cf256036a1c6ed882944ff387fa5192c48312f8746c9830cad0f6c",
-      "candidate_sha256": "d074d8be36800f8640245bda8eca78d749d0d550d41c2a2cd1272bd157016991"
+      "candidate_sha256": "ed72c228b74d2f0affd57a52cf1d41622be81246166793ec5069a7fe9822b527"
     },
     "app/javascript/dashboard/components-next/Calls/CallRecordingPlayer.vue": {
       "base_sha256": "580907694c80f4040f3795ebf45e0f815ea78ca3b5e03f1c30bc34fbaecc9d1a",
@@ -68,6 +68,46 @@
     "script/jrc_ci_ubuntu_sources_test.py": {
       "base_sha256": "919f2316e460032d2f2a42d3ad6f18bc930b46481da23fb6601f58a4587cd240",
       "candidate_sha256": "0c7beac12e91475e8dda886f87f2f7c20d3fa9d121b344f51a0903bc7ebc0fb7"
+    },
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingTranscript.vue": {
+      "base_sha256": "9b583e561b6a043e9d9ba0f9e0556b918dee4683d3a58fcd4d4b22aab5e7bc18",
+      "candidate_sha256": "38562eec54ed5f238f2565fb8712dd7d8c120f4995269523239cbed74ab95898"
+    },
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingTranscript.spec.js": {
+      "base_sha256": "9916730a59960e5f1555816df66405dbf3cd041ff1721908c30c6b5eb118fdc3",
+      "candidate_sha256": "f100de316364da882668a1b96c8e4b2f3bc9445d5d5a843a1fed014798eac9a7"
+    },
+    "app/javascript/dashboard/i18n/locale/en/jrcContactCenterTranscript.json": {
+      "base_sha256": "766e5bb4918a54d27eb4fe6bba3c800204cfe05746e53252b089093f73cc69eb",
+      "candidate_sha256": "689dbb3ddcca4f10f25b9f88d0e6f040ef24415290f227fc9bb9d1662ee3d4a6"
+    },
+    "tests/playwright/tests/e2e/ui/call-center-timed-transcript-native.mjs": {
+      "base_sha256": "34a926f486d8391a06c8c79dcb8033c2e20f073edbe96a1dcff55de99d08a7db",
+      "candidate_sha256": "c0ff3e133217218f86f3031599ba7c2416a85fe6e842cd739f6b3f30a8f81e3c"
+    },
+    "app/services/jrc_contact_center/pause_reason_definition.rb": {
+      "base_sha256": "236c0c321031009237dd75fa60ab98287e4cf8d58dd373baaa6daee51a2449ab",
+      "candidate_sha256": "2bd0979e428e9147eca045d9b738808e38d831b5a1bef21b5d7e40abb39531bf"
+    },
+    "spec/services/jrc_contact_center/pause_catalog_spec.rb": {
+      "base_sha256": "84f93bb87969fe376fd6e0785f1999400631c86f28015acca2c202940c534336",
+      "candidate_sha256": "b44b6d011fe1fed9cadbace3d8bae108b93a978fa1acc91ac864a3a9b42890b5"
+    },
+    "spec/requests/api/v1/accounts/jrc_contact_center/pause_catalog_spec.rb": {
+      "base_sha256": "e7c8401dd35501939b27db69c044408a4ae55f124745cd7618a359524a5e0094",
+      "candidate_sha256": "10d7356bc3cabdb97d53be317f17dbb2bbeb15a248e6ace5884bb59ac23d9cf6"
+    },
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/PauseCatalogEditor.vue": {
+      "base_sha256": "97ad6fb22831c4a253cdf42a511d898806d2bc042c17ce548850543f5c8af74f",
+      "candidate_sha256": "c3301f269943dd3b6361c934a5904a572e0c3fa481d93a0aa6cd98a5ae195ba4"
+    },
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/PauseCatalogEditor.spec.js": {
+      "base_sha256": "54a3c0be4068afc2f59eba96c4c4f9ce25ebb791936b12ecdf4ae980c9d8a3cb",
+      "candidate_sha256": "fdd7447af158058d705045367a385e2e455c09fe9c896ab02453caa7c2cd2c3c"
+    },
+    "tests/playwright/tests/e2e/ui/call-center-pause-catalog-native.mjs": {
+      "base_sha256": "81ab8ffcdbb9a6bd4ed189846078ceba91cf6aee9ce29e878fb04e2c470c8cce",
+      "candidate_sha256": "6fac12ae596b6237c1db8ead70188eb45f6299c3060fe14b450cc35fd0d6578f"
     }
   }
 }
