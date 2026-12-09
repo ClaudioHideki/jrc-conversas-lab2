@@ -419,9 +419,28 @@ def validate_completion_gates(text):
                             '--format', 'progress', '--format', 'json', '--out', '/tmp/call-center-recording-protocol-preflight.json'])
 
 
+def validate_step_order(text):
+    """Step outcomes are available only after their native declaration, within the same job."""
+    declared = set()
+    for number, line in enumerate(text.splitlines(), 1):
+        if line == '    steps:':
+            declared = set()
+        identifier = re.fullmatch(r'        id: ([A-Za-z_][A-Za-z0-9_-]*)', line)
+        if identifier:
+            value = identifier.group(1)
+            if value in declared:
+                raise ValueError(f'duplicate native step ID at line {number}: {value}')
+            declared.add(value)
+        if line.startswith('        if:'):
+            for value in re.findall(r'\bsteps\.([A-Za-z_][A-Za-z0-9_-]*)\.', line):
+                if value not in declared:
+                    raise ValueError(f'undefined or forward step outcome at line {number}: {value}')
+
+
 if __name__ == '__main__':
     path = Path(sys.argv[1])
     blocks = validate_source(path.read_text(encoding='utf-8'), str(path))
     validate_owned_ticket_step(path.read_text(encoding='utf-8'))
     validate_completion_gates(path.read_text(encoding='utf-8'))
+    validate_step_order(path.read_text(encoding='utf-8'))
     print(f'Compiled {len(blocks)} embedded Python blocks; verified exact completion gates and unchanged upgrade baselines; no commands executed')

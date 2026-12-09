@@ -1,0 +1,20 @@
+{
+  "based_on_product_sha": "4932ac46bc591336e524d7e787bc199239ea19b2",
+  "failed_QA": 48388504355,
+  "artifact": 16329145111,
+  "artifact_sha256": "ffaeb1ad6db423fc39a94ae74c34d434a48bcc7fd752e7e5d9b124701b9c07d8",
+  "upstream_fix_verified": true,
+  "old_binary_timeout_reproduced": true,
+  "patched_binary_same_input_passed": true,
+  "shellcheck_SC2086_rejection_preserved": true,
+  "defects": {
+    "forward_step_outcome_references": 7,
+    "Bash_unused_attempt": 1,
+    "Bash_masked_assignment_status": 1
+  },
+  "correction": "Move identical diagnostic upload after all referenced native steps; preserve every condition and artifact path. Split export assignment and log readiness attempt.",
+  "prepared_workflow_regressions": 4,
+  "native_application_delta": false,
+  "new_native_acceptance": false,
+  "Windows_tests_executed": false
+}

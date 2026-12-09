@@ -7,7 +7,7 @@ import textwrap
 from unittest.mock import patch
 from types import SimpleNamespace
 from pathlib import Path
-from jrc_call_center_workflow_check import validate_source, validate_owned_ticket_step, validate_completion_gates, COMPLETION_NATIVE
+from jrc_call_center_workflow_check import validate_source, validate_owned_ticket_step, validate_completion_gates, validate_step_order, COMPLETION_NATIVE
 
 PREFIX = "          python3 -B - <<'PY'\n"
 SUFFIX = "          PY\n"
@@ -724,6 +724,26 @@ class CompletionWorkflowTest(unittest.TestCase):
         ]:
             with self.subTest(token=token), self.assertRaises(ValueError):
                 validate_completion_gates(self.workflow().replace(token, 'True'))
+
+
+    def test_all_native_failure_diagnostics_reference_preceding_declared_steps(self):
+        validate_step_order(self.workflow())
+
+    def test_rejects_the_original_forward_reference_in_failure_diagnostics(self):
+        text = "    steps:\n      - name: diagnostic\n        if: failure() && steps.later.outcome == 'failure'\n      - name: native test\n        id: later\n"
+        with self.assertRaisesRegex(ValueError, 'forward step outcome'):
+            validate_step_order(text)
+
+    def test_rejects_unknown_outcomes_without_silently_dropping_their_checks(self):
+        with self.assertRaisesRegex(ValueError, 'undefined or forward'):
+            validate_step_order("    steps:\n      - name: diagnostic\n        if: failure() && steps.unknown.outcome == 'failure'\n")
+
+    def test_rejects_duplicate_native_ids_and_keeps_job_boundaries_independent(self):
+        text = "    steps:\n      - name: test\n        id: native\n"
+        validate_step_order(text + "    steps:\n      - name: other job\n        id: native\n")
+        with self.assertRaisesRegex(ValueError, 'duplicate native step ID'):
+            validate_step_order(text + "      - name: duplicate\n        id: native\n")
+
 
 
 if __name__ == '__main__':
