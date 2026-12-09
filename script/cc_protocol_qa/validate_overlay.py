@@ -12,7 +12,7 @@ infra = Path(os.environ['JRC_QA_INFRASTRUCTURE']).resolve()
 manifest = json.loads((infra / 'script/cc_protocol_qa/overlay.json').read_text())
 assert manifest['product_sha'] == BASE == os.environ['PRODUCT_SHA']
 assert subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=root, text=True).strip() == BASE
-assert len(manifest['files']) == 36
+assert len(manifest['files']) == 49
 apply = sys.argv[1:] == ['--apply']
 assert sys.argv[1:] in ([], ['--apply'])
 assert not subprocess.check_output(['git', 'diff', '--name-only', '--cached'], cwd=root, text=True).strip()
@@ -20,7 +20,8 @@ if apply:
     assert not subprocess.check_output(['git', 'status', '--porcelain'], cwd=root, text=True).strip()
 for relative, row in manifest['files'].items():
     path = Path(relative)
-    assert not path.is_absolute() and '..' not in path.parts and ((relative.startswith(('app/javascript/', 'tests/playwright/')) or relative in {'app/services/jrc_contact_center/pause_reason_definition.rb', 'spec/services/jrc_contact_center/pause_catalog_spec.rb', 'spec/requests/api/v1/accounts/jrc_contact_center/pause_catalog_spec.rb', 'script/jrc_call_center_e2e_seed.rb'}) or relative in {'script/jrc_ci_ubuntu_sources_test.py', '.github/scripts/jrc_ci_ubuntu_sources.py', '.github/scripts/jrc_ci_apt_setup_test.py', '.github/scripts/jrc_ci_apt_setup.sh'})
+    assert not path.is_absolute() and '..' not in path.parts and relative in manifest['files']
+    assert relative.startswith(('app/javascript/', 'tests/playwright/')) or relative in ['.github/scripts/jrc_ci_apt_setup.sh', '.github/scripts/jrc_ci_apt_setup_test.py', '.github/scripts/jrc_ci_ubuntu_sources.py', 'app/controllers/api/v1/accounts/jrc_contact_center/quality_reviews_controller.rb', 'app/services/jrc_contact_center/pause_reason_definition.rb', 'app/services/jrc_voice_quality/openai_client.rb', 'app/services/jrc_voice_quality/processor.rb', 'app/services/jrc_voice_quality/segment_sentiment.rb', 'app/services/jrc_voice_quality/transcription_timing.rb', 'script/jrc_call_center_e2e_seed.rb', 'script/jrc_ci_ubuntu_sources_test.py', 'spec/integration/jrc_contact_center/owned_quality_source.rb', 'spec/requests/api/v1/accounts/jrc_contact_center/pause_catalog_spec.rb', 'spec/requests/api/v1/accounts/jrc_contact_center/recording_transcripts_spec.rb', 'spec/services/jrc_contact_center/pause_catalog_spec.rb', 'spec/services/jrc_contact_center/synthetic_recorded_call_quality_spec.rb', 'spec/services/jrc_voice_quality/openai_client_spec.rb', 'spec/services/jrc_voice_quality/processor_spec.rb', 'spec/services/jrc_voice_quality/segment_sentiment_spec.rb', 'spec/services/jrc_voice_quality/transcription_timing_spec.rb']
     target = root / path
     source = infra / path
     content = source.read_bytes()

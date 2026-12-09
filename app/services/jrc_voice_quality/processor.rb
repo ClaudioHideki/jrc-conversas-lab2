@@ -64,7 +64,7 @@ class JrcVoiceQuality::Processor
     transcription = transcribe(download)
     transcript = transcription.fetch(:text)
     persist_transcription(transcript, registered_call_id)
-    analysis, mode = analyze(transcript)
+    analysis, mode = analyze(transcript, transcription.fetch(:timing))
     # Only the audio response supplies timing; analysis cannot manufacture it.
     JrcVoiceQuality::TranscriptionTiming.attach_to_analysis!(
       analysis: analysis, timing: transcription.fetch(:timing), call_id: call_id, text: transcript
@@ -99,8 +99,9 @@ class JrcVoiceQuality::Processor
     raise JrcVoiceQuality::RecordingError.new('URL da gravacao invalida.', code: :invalid_recording_url)
   end
 
-  def analyze(transcript)
-    [@openai.analyze!(transcript), 'openai']
+  def analyze(transcript, timing)
+    analysis = timing ? @openai.analyze!(transcript, timing: timing, call_id: call_id) : @openai.analyze!(transcript)
+    [analysis, 'openai']
   rescue JrcVoiceQuality::AnalysisError => e
     Rails.logger.warn("[JRC Voice Quality] Falha na analise OpenAI; usando motor local: #{e.message}")
     [JrcVoiceQuality::LocalAnalyzer.new(transcript).call, 'open_source_local_fallback']

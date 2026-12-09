@@ -84,6 +84,10 @@ class JrcVoiceQuality::TranscriptionTiming
     analysis['texto_transcrito'] = text
     analysis[KEY] = validate!(timing, text: text, call_id: call_id) if timing
     if timing && !fits_snapshot?(analysis, call_id, text)
+      # Optional estimates must not displace a previously readable real timeline.
+      JrcVoiceQuality::SegmentSentiment.discard_for_snapshot_limit!(analysis)
+    end
+    if timing && !fits_snapshot?(analysis, call_id, text)
       analysis.delete(KEY)
       analysis[OMISSION_KEY] = 'snapshot_size_limit'
     end

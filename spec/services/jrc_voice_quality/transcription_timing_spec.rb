@@ -185,4 +185,28 @@ RSpec.describe JrcVoiceQuality::TranscriptionTiming do
       described_class.attach_to_analysis!(analysis: analysis, timing: nil, call_id: call_id, text: oversized_text)
     end.to raise_error(JrcVoiceQuality::AnalysisError) { |error| expect(error.code).to eq(:analysis_source_too_large) }
   end
+
+  it 'preserves real timestamps when optional segment estimates alone would exceed the immutable snapshot budget' do
+    analysis[described_class::KEY] = timing
+    analysis[JrcVoiceQuality::SegmentSentiment::OMISSION_KEY] = 'snapshot_size_limit'
+    reserved = JrcContactCenter::QualityAnalysisSnapshot::FIELDS.index_with { |field| analysis[field] }
+    reserved.merge!('id' => 'x' * 255, 'chamada_id' => 'x' * 255, 'created_at' => 'x' * 255,
+                    'call_id' => call_id, 'payload_completo' => analysis)
+    available = (JrcContactCenter::QualityAnalysisSnapshot::MAX_BYTES - JSON.generate(reserved).bytesize - 10) / 2
+    analysis['resumo_conversa'] += 'a' * available
+    reserved['resumo_conversa'] = analysis['resumo_conversa']
+    analysis.delete(JrcVoiceQuality::SegmentSentiment::OMISSION_KEY)
+    analysis[JrcVoiceQuality::SegmentSentiment::PROVIDER_KEY] = timing.fetch('segments').map do |row|
+      { 'segment_id' => row.fetch('id'), 'sentimento' => 'neutro', 'confianca' => 'baixa' }
+    end
+    JrcVoiceQuality::SegmentSentiment.attach!(analysis: analysis, timing: timing, call_id: call_id, text: text)
+    expect(JSON.generate(reserved).bytesize).to be > JrcContactCenter::QualityAnalysisSnapshot::MAX_BYTES
+
+    described_class.attach_to_analysis!(analysis: analysis, timing: timing, call_id: call_id, text: text)
+
+    expect(analysis.fetch(described_class::KEY)).to eq(timing)
+    expect(analysis).not_to have_key(JrcVoiceQuality::SegmentSentiment::KEY)
+    expect(analysis.fetch(JrcVoiceQuality::SegmentSentiment::OMISSION_KEY)).to eq('snapshot_size_limit')
+    expect { JrcContactCenter::QualityAnalysisSnapshot.new(analysis: snapshot_data, authorized_call_id: call_id) }.not_to raise_error
+  end
 end

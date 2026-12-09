@@ -88,6 +88,18 @@ export async function verifyNativeTimedTranscript(parent, info, target) {
     });
     expect(source.segments.map(row => row.start)).toEqual([0, 85]);
     expect(source.audio_sha256).toMatch(/^[a-f0-9]{64}$/);
+    expect(source.segment_sentiment_status).toBe('provided');
+    expect(source.segment_sentiments).toEqual([
+      { segment_id: '0', sentiment: 'negativo', confidence: 'media' },
+      { segment_id: '1', sentiment: 'critico', confidence: 'baixa' },
+    ]);
+    expect(source.segment_sentiment_source).toMatchObject({
+      schema_version: 1,
+      origin: 'analysis_of_transcript_segments',
+      call_id: recording.call_id,
+      audio_sha256: source.audio_sha256,
+      model: 'synthetic-segment-response-model',
+    });
     const segments = page.locator('[data-transcript-segment]');
     await expect(segments).toHaveCount(2);
     await expect(segments.first()).toBeDisabled();
@@ -98,7 +110,22 @@ export async function verifyNativeTimedTranscript(parent, info, target) {
     await expect(points.last()).toHaveAttribute('aria-disabled', 'true');
     await expect(
       timeline.locator('[data-transcript-timeline-limit]')
-    ).toContainText('não estima emoções');
+    ).toContainText('sentimento estimado do texto');
+    await expect(points.first()).toHaveAttribute(
+      'data-segment-sentiment',
+      'negativo'
+    );
+    await expect(points.last()).toHaveAttribute(
+      'data-segment-sentiment',
+      'critico'
+    );
+    await expect(points.last()).toHaveAttribute(
+      'data-segment-confidence',
+      'baixa'
+    );
+    await expect(segments.last().locator('[data-segment-estimate]')).toHaveText(
+      'Sentimento estimado: crítico · Confiança qualitativa: baixa'
+    );
     await expect(page.locator('[data-transcript-audio-binding]')).toBeVisible();
     await capture('unbound');
     const mediaResponse = page.waitForResponse(
@@ -213,6 +240,10 @@ export async function verifyNativeTimedTranscript(parent, info, target) {
           source_sha256: source.source_sha256,
           audio_sha256: audioSha256,
           source_segments: source.segments,
+          segment_sentiments: source.segment_sentiments,
+          segment_sentiment_source: source.segment_sentiment_source,
+          estimates_explicitly_textual_and_independent_of_quality_and_human_review: true,
+          negative_and_critical_visually_distinguished: true,
           actual_duration_seconds: position.duration,
           actual_seek_seconds: position.seconds,
           actual_player_progress_seconds: progress,

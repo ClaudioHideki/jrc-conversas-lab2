@@ -7,11 +7,12 @@ for p in root.glob('.rubocop*.yml'):
     assert p.read_text()==subprocess.check_output(['git','show',base+':'+p.name],text=True)
 module=runpy.run_path(str(root/'script/jrc_call_center_lint.py'))
 assert (root/'script/jrc_call_center_lint.py').read_text()==subprocess.check_output(['git','show',base+':script/jrc_call_center_lint.py'],text=True)
-paths=['script/jrc_call_center_e2e_seed.rb','app/services/jrc_contact_center/pause_reason_definition.rb','spec/services/jrc_contact_center/pause_catalog_spec.rb','spec/requests/api/v1/accounts/jrc_contact_center/pause_catalog_spec.rb']
+paths=['app/controllers/api/v1/accounts/jrc_contact_center/quality_reviews_controller.rb', 'app/services/jrc_contact_center/pause_reason_definition.rb', 'app/services/jrc_voice_quality/openai_client.rb', 'app/services/jrc_voice_quality/processor.rb', 'app/services/jrc_voice_quality/segment_sentiment.rb', 'app/services/jrc_voice_quality/transcription_timing.rb', 'script/jrc_call_center_e2e_seed.rb', 'spec/integration/jrc_contact_center/owned_quality_source.rb', 'spec/requests/api/v1/accounts/jrc_contact_center/pause_catalog_spec.rb', 'spec/requests/api/v1/accounts/jrc_contact_center/recording_transcripts_spec.rb', 'spec/services/jrc_contact_center/pause_catalog_spec.rb', 'spec/services/jrc_contact_center/synthetic_recorded_call_quality_spec.rb', 'spec/services/jrc_voice_quality/openai_client_spec.rb', 'spec/services/jrc_voice_quality/processor_spec.rb', 'spec/services/jrc_voice_quality/segment_sentiment_spec.rb', 'spec/services/jrc_voice_quality/transcription_timing_spec.rb']
 rows=[]
 for path in paths:
     subprocess.run(['ruby','-c',path],check=True)
-    before=subprocess.check_output(['git','show',base+':'+path],text=True);current=(root/path).read_text()
+    prior=subprocess.run(['git','show',base+':'+path],capture_output=True,text=True);assert prior.returncode in (0,128)
+    before=prior.stdout if prior.returncode==0 else '';current=(root/path).read_text()
     reports=[]
     for source in [before,current]:
         command=subprocess.run(['bundle','exec','rubocop','--stdin',path,'--format','json'],input=source,text=True,capture_output=True)

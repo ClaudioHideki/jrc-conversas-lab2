@@ -24,6 +24,68 @@ RSpec.describe 'Native authorized original recording transcript', :pabx do
 
     before { analysis.fetch(:payload_completo)[JrcVoiceQuality::TranscriptionTiming::KEY] = timing }
 
+    context 'with text-estimated segment sentiment from the same immutable source' do
+      before do
+        payload = analysis.fetch(:payload_completo)
+        payload[JrcVoiceQuality::SegmentSentiment::PROVIDER_KEY] = [
+          { 'segment_id' => 'seg_001', 'sentimento' => 'critico', 'confianca' => 'baixa' }
+        ]
+        JrcVoiceQuality::SegmentSentiment.attach!(analysis: payload, timing: timing,
+                                                 call_id: record.external_unique_id, text: analysis.fetch(:texto_transcrito))
+      end
+
+      it 'returns bound estimates separately from aggregate sentiment with only the authorized metadata audit' do
+        original = analysis.deep_dup
+        get path, headers: headers, as: :json
+        expect(response).to have_http_status(:ok)
+        expect(response.parsed_body).to include('segment_sentiment_status' => 'provided', 'segments' => timing.fetch('segments'))
+        expect(response.parsed_body.fetch('segment_sentiments')).to eq(
+          [{ 'segment_id' => 'seg_001', 'sentiment' => 'critico', 'confidence' => 'baixa' }]
+        )
+        expect(response.parsed_body.fetch('segment_sentiment_source')).to include(
+          'call_id' => record.external_unique_id, 'audio_sha256' => timing.fetch('audio_sha256'), 'model' => nil
+        )
+        expect(analysis).to eq(original).and include(sentimento_cliente: 'positivo')
+        expect(audit_rows.sole.audited_changes.to_json).not_to include('segment_sentiments', 'SYNTHETIC original transcript')
+        expect(JrcContactCenter::QualityReviewRevision.where(account: account)).to be_empty
+      end
+
+      it 'refuses cross-call, stale-timing and malformed stored estimates without leaking the fetched text or writing an audit' do
+        original = analysis.fetch(:payload_completo).fetch(JrcVoiceQuality::SegmentSentiment::KEY).deep_dup
+        [{ 'call_id' => 'SYNTHETIC foreign' }, { 'timing_sha256' => 'c' * 64 }, { 'estimates' => false }].each do |change|
+          analysis.fetch(:payload_completo)[JrcVoiceQuality::SegmentSentiment::KEY] = original.merge(change)
+          get path, headers: headers, as: :json
+          expect(response).to have_http_status(:unprocessable_entity)
+          expect(response.parsed_body).to eq('error' => 'quality_analysis_source_unavailable')
+          expect(response.body).not_to include('SYNTHETIC original transcript', 'segment_sentiments')
+        end
+        expect(audit_rows).to be_empty
+      end
+
+      it 'withdraws already fetched segment estimates when listening authority is revoked during I/O' do
+        allow(provider).to receive(:find_analysis) do
+          role.update!(permissions: recording_rights - ['jrc_contact_center_recordings_listen'])
+          analysis
+        end
+        get path, headers: headers, as: :json
+        expect(response).to have_http_status(:unauthorized)
+        expect(response.body).not_to include('segment_sentiments', 'SYNTHETIC original transcript')
+        expect(audit_rows).to be_empty
+      end
+
+      it 'blocks the segment-bearing source before provider I/O for a foreign account or revoked business-unit coverage' do
+        expect(provider).not_to receive(:find_analysis)
+        foreign = create(:account)
+        get path.sub("accounts/#{account.id}", "accounts/#{foreign.id}"), headers: headers, as: :json
+        expect(response).to have_http_status(:unauthorized)
+        account.jrc_crm_user_business_units.where(user: actor).find_each { |coverage| coverage.update!(active: false) }
+        get path, headers: headers, as: :json
+        expect(response).to have_http_status(:not_found)
+        expect(response.body).not_to include('segment_sentiments', 'SYNTHETIC original transcript')
+        expect(audit_rows).to be_empty
+      end
+    end
+
     it 'returns only the supplied timestamps and matching audio identity without fetching media or modifying the original' do
       original = Marshal.load(Marshal.dump(analysis))
       get path, headers: headers, as: :json

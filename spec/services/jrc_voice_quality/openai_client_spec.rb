@@ -195,4 +195,95 @@ RSpec.describe JrcVoiceQuality::OpenaiClient do
         .to raise_error(JrcVoiceQuality::TranscriptionError) { |error| expect(error.code).to eq(:transcription_failed) }
     end
   end
+
+  describe 'source-bound segment sentiment in the existing analysis request' do
+    let(:text) { 'SYNTHETIC first. SYNTHETIC second.' }
+    let(:call_id) { 'synthetic-segment-analysis-call' }
+    let(:timing) do
+      JrcVoiceQuality::TranscriptionTiming.capture(
+        payload: { 'duration' => 5, 'segments' => [
+          { 'id' => 0, 'start' => 0, 'end' => 2, 'text' => 'SYNTHETIC first.' },
+          { 'id' => 1, 'start' => 2, 'end' => 5, 'text' => 'SYNTHETIC second.' }
+        ] }, text: text, model: 'whisper-1', call_id: call_id, audio_sha256: Digest::SHA256.hexdigest('SYNTHETIC audio')
+      )
+    end
+    let(:analysis) { JrcVoiceQuality::LocalAnalyzer.new(text).call }
+    let(:url) { 'https://api.openai.com/v1/chat/completions' }
+
+    it 'uses one existing request and account provider with a strict per-segment schema and preserves real source IDs' do
+      analysis[JrcVoiceQuality::SegmentSentiment::PROVIDER_KEY] = [
+        { 'segment_id' => '0', 'sentimento' => 'negativo', 'confianca' => 'media' },
+        { 'segment_id' => '1', 'sentimento' => 'critico', 'confianca' => 'baixa' }
+      ]
+      analysis[JrcVoiceQuality::SegmentSentiment::KEY] = { 'model' => 'SYNTHETIC forged model', 'audio_sha256' => 'x' * 64 }
+      stub_request(:post, url).with do |request|
+        body = JSON.parse(request.body)
+        schema = body.fetch('response_format').fetch('json_schema')
+        observed = { model: body.fetch('model'), strict: schema.fetch('strict'),
+                     required: schema.fetch('schema').fetch('required'),
+                     items: schema.fetch('schema').fetch('properties').fetch('sentimento_por_trecho').fetch('items'),
+                     prompt: body.fetch('messages').last.fetch('content') }
+        expect(observed).to include(
+          model: 'account-voice-model', strict: true, required: include('sentimento_por_trecho'),
+          items: include('additionalProperties' => false, 'required' => %w[segment_id sentimento confianca]),
+          prompt: include(text, 'SYNTHETIC first.', 'SYNTHETIC second.')
+        )
+        true
+      end.to_return(status: 200, body: { model: 'synthetic-actual-segment-model', choices: [{ message: { content: analysis.to_json } }] }.to_json)
+
+      result = client.analyze!(text, timing: timing, call_id: call_id)
+
+      expect(result.fetch(JrcVoiceQuality::SegmentSentiment::KEY)).to include(
+        'call_id' => call_id, 'model' => 'synthetic-actual-segment-model', 'audio_sha256' => timing.fetch('audio_sha256')
+      )
+      expect(result.fetch(JrcVoiceQuality::SegmentSentiment::KEY).fetch('estimates').pluck('segment_id')).to eq(%w[0 1])
+      expect(result).not_to have_key(JrcVoiceQuality::SegmentSentiment::PROVIDER_KEY)
+      expect(result.to_json).not_to include('SYNTHETIC forged model')
+      expect(WebMock).to have_requested(:post, url).once
+    end
+
+    it 'keeps the legacy request and removes generated segment claims when no real timing source is available' do
+      analysis[JrcVoiceQuality::SegmentSentiment::PROVIDER_KEY] = [{ 'segment_id' => 'invented' }]
+      analysis[JrcVoiceQuality::SegmentSentiment::KEY] = { 'model' => 'SYNTHETIC forged model' }
+      stub_request(:post, url).with do |request|
+        body = JSON.parse(request.body)
+        schema = body.fetch('response_format').fetch('json_schema').fetch('schema')
+        expect(schema.fetch('properties')).not_to have_key('sentimento_por_trecho')
+        expect(schema.fetch('required')).not_to include('sentimento_por_trecho')
+        expected = "Analise a ligacao abaixo como monitoria de qualidade de call center.\n\nTranscricao:\n#{text}\n"
+        expect(body.fetch('messages').last.fetch('content')).to eq(expected)
+        true
+      end.to_return(status: 200, body: { choices: [{ message: { content: analysis.to_json } }] }.to_json)
+
+      result = client.analyze!(text)
+
+      expect(result).not_to have_key(JrcVoiceQuality::SegmentSentiment::KEY)
+      expect(result).not_to have_key(JrcVoiceQuality::SegmentSentiment::PROVIDER_KEY)
+      expect(result).not_to have_key(JrcVoiceQuality::SegmentSentiment::OMISSION_KEY)
+    end
+
+    it 'preserves valid aggregate analysis while explicitly reporting an invalid segment response' do
+      analysis[JrcVoiceQuality::SegmentSentiment::PROVIDER_KEY] = false
+      stub_request(:post, url).to_return(status: 200, body: { choices: [{ message: { content: analysis.to_json } }] }.to_json)
+
+      result = client.analyze!(text, timing: timing, call_id: call_id)
+
+      expect(result.fetch('texto_transcrito')).to eq(text)
+      expect(result).to have_key('avaliacao_atendente')
+      expect(result).not_to have_key(JrcVoiceQuality::SegmentSentiment::KEY)
+      expect(result.fetch(JrcVoiceQuality::SegmentSentiment::OMISSION_KEY)).to eq('invalid_provider_result')
+    end
+
+    it 'rejects a changed call or invalid timeline before sending the transcript to the provider' do
+      expect { client.analyze!(text, timing: timing, call_id: 'synthetic-foreign-call') }
+        .to raise_error(JrcVoiceQuality::AnalysisError) { |error| expect(error.code).to eq(:transcription_timing_invalid) }
+      expect(WebMock).not_to have_requested(:post, url)
+    end
+
+    it 'reports a non-object analysis as a controlled error instead of a runtime failure' do
+      stub_request(:post, url).to_return(status: 200, body: { choices: [{ message: { content: '[]' } }] }.to_json)
+
+      expect { client.analyze!(text) }.to raise_error(JrcVoiceQuality::AnalysisError) { |error| expect(error.code).to eq(:analysis_failed) }
+    end
+  end
 end

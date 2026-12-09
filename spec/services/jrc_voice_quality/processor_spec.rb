@@ -40,6 +40,7 @@ RSpec.describe JrcVoiceQuality::Processor do
     allow(SafeFetch).to receive(:fetch).and_yield(download)
     allow(openai).to receive(:transcribe_with_timing!).and_return(text: text, timing: timing)
     allow(openai).to receive(:analyze!).with(text).and_return(analysis)
+    allow(openai).to receive(:analyze!).with(text, timing: timing, call_id: call.fetch(:unique_id)).and_return(analysis)
   end
 
   after { audio.close! }
@@ -50,6 +51,7 @@ RSpec.describe JrcVoiceQuality::Processor do
     expect(openai).to have_received(:transcribe_with_timing!).with(
       tempfile: audio, filename: 'synthetic.wav', content_type: 'audio/wav', call_id: 'synthetic-call-1'
     )
+    expect(openai).to have_received(:analyze!).with(text, timing: timing, call_id: 'synthetic-call-1').once
     expect(supabase).to have_received(:save_transcription!).with(
       account_id: 42, chamada_id: 'synthetic-native-call-1', text: text, model: 'whisper-1'
     )
@@ -75,7 +77,7 @@ RSpec.describe JrcVoiceQuality::Processor do
   end
 
   it 'preserves the real transcription timing when analysis uses the existing local fallback' do
-    allow(openai).to receive(:analyze!).with(text)
+    allow(openai).to receive(:analyze!).with(text, timing: timing, call_id: call.fetch(:unique_id))
                                        .and_raise(JrcVoiceQuality::AnalysisError.new('Falha sintética de análise.', code: :analysis_failed))
 
     result = processor.call

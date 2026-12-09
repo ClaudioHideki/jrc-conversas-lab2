@@ -27,6 +27,12 @@ RSpec.describe SyntheticRecordedCallQuality do
     expect(timing.fetch('audio_sha256')).to eq(Digest::SHA256.hexdigest(SyntheticRecordedCallMedia.for_record(timed)))
     expect(timing.fetch('segments').pluck('start')).to eq([0, 85])
     expect(timing.fetch('duration_seconds')).to eq(90)
+    estimates = JrcVoiceQuality::SegmentSentiment.presentation(analysis: source, timing: timing)
+    expect(estimates.fetch(:segment_sentiments)).to eq([
+      { 'segment_id' => '0', 'sentiment' => 'negativo', 'confidence' => 'media' },
+      { 'segment_id' => '1', 'sentiment' => 'critico', 'confidence' => 'baixa' }
+    ])
+    expect(source.fetch('sentimento_cliente')).to eq('positivo')
     expect(JrcVoiceQuality::TranscriptionTiming.from_analysis(described_class.source(legacy))).to be_nil
   end
 
