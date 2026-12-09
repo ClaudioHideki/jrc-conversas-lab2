@@ -3181,6 +3181,7 @@
       "period_basis": "Period basis",
       "cohort": "Enrollment cohort",
       "response_period": "Response date",
+      "closed_by_me": "Tickets I closed",
       "basis_help": "Cohort periods use enrollment time. Delivery metrics are unavailable for response-date periods without a comparable cohort. Without a period, the chart shows up to 90 days.",
       "export": "Export response CSV",
       "unavailable": "The survey report could not be loaded. Review criteria, unit access and retry.",

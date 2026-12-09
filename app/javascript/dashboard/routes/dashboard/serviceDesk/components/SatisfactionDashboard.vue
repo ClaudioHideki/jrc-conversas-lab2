@@ -41,6 +41,7 @@ const filters = reactive({
   record_status: '',
   agent_id: '',
   team_id: '',
+  closed_by_me: '',
 });
 const result = ref(null);
 const busy = ref(false);
@@ -184,6 +185,7 @@ watch(
       record_status: '',
       agent_id: '',
       team_id: '',
+      closed_by_me: '',
     });
     load();
   },
@@ -446,6 +448,16 @@ const date = value =>
             </option>
           </select></label
         >
+        <label class="flex items-center gap-2 self-end pb-2 text-sm">
+          <input
+            v-model="filters.closed_by_me"
+            type="checkbox"
+            true-value="true"
+            false-value=""
+            :disabled="busy"
+          />
+          {{ t('JRC_SERVICE_DESK.SATISFACTION.closed_by_me') }}
+        </label>
         <div class="flex flex-wrap gap-2 sm:col-span-2 xl:col-span-6">
           <button
             type="submit"

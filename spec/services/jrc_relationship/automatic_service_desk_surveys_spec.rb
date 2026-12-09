@@ -182,18 +182,26 @@ RSpec.describe 'Automatic Service Desk survey delivery' do
     Current.reset
   end
 
-  it 'includes actual feedback and totals in the scoped native dashboard as an agent' do
+  it 'reports feedback to the agent who closed the ticket when another agent was assigned' do
     publish!
-    ticket = sd_ticket(assignee_membership: sd_membership)
+    assignee = create(:account_user, account: sd_account, role: :agent)
+    assignee_membership = create(:jrc_sd_membership, unit: sd_unit, account_user: assignee)
+    ticket = sd_ticket(assignee_membership: assignee_membership)
     survey = evaluate(close!(ticket)).survey
     confirm_send(dispatch(survey))
     JrcRelationship::SurveyResponse.new(survey.reload).call(answers: { score: 5 }, comment: 'Synthetic feedback')
     sd_account_user.update!(role: :agent, jrc_relationship_withdrawn_at: Time.current)
-    query = JrcServiceDesk::SurveyReportQuery.new(user_context: sd_context, parameters: { unit_id: sd_unit.id, period_basis: 'cohort' })
+    filters = { unit_id: sd_unit.id, period_basis: 'cohort', closed_by_me: 'true' }
+    query = JrcServiceDesk::SurveyReportQuery.new(user_context: sd_context, parameters: filters)
     expect(query.summary).to include(response_count: 1, csat: 5.0, satisfaction_percent: 100.0)
     expect(query.summary.fetch(:delivery)).to include(eligible_count: 1, sent_count: 1, response_rate: 100.0)
     expect(query.responses.pluck(:comment)).to eq(['Synthetic feedback'])
-    expect(query.breakdowns.fetch(:agents).pluck(:id)).to eq([sd_user.id.to_s])
+    expect(query.breakdowns.fetch(:agents).pluck(:id)).to eq([assignee.user_id.to_s])
+    assignee_context = { account: sd_account, user: assignee.user, account_user: assignee }
+    assigned_query = JrcServiceDesk::SurveyReportQuery.new(user_context: assignee_context, parameters: filters)
+    expect(assigned_query.responses).to be_empty
+    general_query = JrcServiceDesk::SurveyReportQuery.new(user_context: assignee_context, parameters: filters.except(:closed_by_me))
+    expect(general_query.responses.pluck(:id)).to eq([survey.id.to_s])
   end
 
   [7, 30, 90].each do |days|

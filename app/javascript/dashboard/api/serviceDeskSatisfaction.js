@@ -56,7 +56,7 @@ export default {
     ),
   report: (account, params, signal) =>
     axios
-      .get(base(account), { params, signal, timeout: 20000 })
+      .get(base(account), { params, signal, timeout: 60000 })
       .then(response => response.data),
   export: (account, params, signal) =>
     axios

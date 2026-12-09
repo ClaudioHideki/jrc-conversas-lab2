@@ -2,7 +2,7 @@
 
 # Service Desk is a view of the shared survey engine, not a second survey store.
 class JrcServiceDesk::SurveyReportQuery
-  FIELDS = %w[unit_id service_id company_id agent_id team_id type from to period_basis record_status page per_page].freeze
+  FIELDS = %w[unit_id service_id company_id agent_id team_id type from to period_basis record_status closed_by_me page per_page].freeze
   attr_reader :context, :operational, :unit, :scope, :filters, :timezone
 
   def initialize(user_context:, parameters:)
@@ -25,8 +25,9 @@ class JrcServiceDesk::SurveyReportQuery
       @tickets = @tickets.where(company_id: JrcServiceDesk::Input.id(filters['company_id']))
     end
     @base = authorized_surveys
+    @base = closed_by_current_agent(@base) if filters['closed_by_me'] == 'true'
     @report = JrcRelationship::SurveyReport.new(context,
-      filters.except('service_id', 'page', 'per_page').merge('source_type' => 'JrcServiceDesk::Ticket'), authorized_rows: @base)
+      filters.except('service_id', 'closed_by_me', 'page', 'per_page').merge('source_type' => 'JrcServiceDesk::Ticket'), authorized_rows: @base)
     @scope = Time.use_zone(timezone) { @report.scope(action: 'report') }
   end
 
@@ -40,6 +41,17 @@ class JrcServiceDesk::SurveyReportQuery
   rescue Pundit::NotAuthorizedError
     native
   end
+
+  def closed_by_current_agent(rows)
+    events = JrcServiceDesk::TicketEvent.where(
+      account_id: context.account.id, unit_id: unit.id, event_type: 'lifecycle_transitioned',
+      actor_membership_id: context.active_memberships.select(:id)
+    ).where("data ->> 'action' = 'close'")
+    events = events.where('jrc_service_desk_ticket_events.ticket_id = jrc_relationship_surveys.source_id')
+                   .where("jrc_service_desk_ticket_events.id::text = jrc_relationship_surveys.metadata ->> 'closure_event_id'")
+    rows.where(automatic_service_desk: true).where(events.arel.exists)
+  end
+  private :closed_by_current_agent
 
   def summary
     Time.use_zone(timezone) do
