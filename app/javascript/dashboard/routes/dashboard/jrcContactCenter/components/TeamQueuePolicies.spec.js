@@ -7,7 +7,8 @@ import TeamQueuePolicies from './TeamQueuePolicies.vue';
 import CalendarDetailsFields from './CalendarDetailsFields.vue';
 import { newCalendarDefinition } from '../helpers/calendarForm';
 
-const mocks = vi.hoisted(() => ({ user: null }));
+const mocks = vi.hoisted(() => ({ user: null, route: null }));
+vi.mock('vue-router', () => ({ useRoute: () => mocks.route }));
 vi.mock('dashboard/composables/store', () => ({
   useMapGetter: () => mocks.user,
 }));
@@ -46,6 +47,15 @@ const fixture = (mode = 'hours') =>
   });
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.route = {
+    query: {
+      native_navigation: '1',
+      teams_q: 'SYNTHETIC team',
+      queues_tab: 'teams',
+      queues_page: '7',
+      queues_status: 'inactive',
+    },
+  };
   mocks.user = ref({
     id: 8,
     accounts: [{ id: 1, role: 'administrator', permissions: [] }],
@@ -55,7 +65,7 @@ beforeEach(() => {
 });
 
 describe('native team queue policy overview', () => {
-  it('shows the strategy only for explicitly linked queues and reuses the native distribution editor without writes', async () => {
+  it('shows the linked queue strategy and opens native queue management instead of unrelated inbound routing rules', async () => {
     const wrapper = fixture('distribution');
     await flushPromises();
     expect(TeamQueuesAPI.show).toHaveBeenCalledExactlyOnceWith('1', '4');
@@ -67,9 +77,39 @@ describe('native team queue policy overview', () => {
       wrapper.getComponent('[data-team-policy-manage]').props('to')
     ).toEqual({
       name: 'jrc_contact_center_admin_section',
-      params: { accountId: '1', section: 'distribution' },
-      query: {},
+      params: { accountId: '1', section: 'queues' },
+      query: {
+        ...mocks.route.query,
+        queues_tab: 'queues',
+        queues_q: queue().name,
+        queues_status: undefined,
+        queues_page: 1,
+      },
     });
+    expect(API.queueCalendar).not.toHaveBeenCalled();
+    expect(TeamQueuesAPI.update).not.toHaveBeenCalled();
+  });
+
+  it('updates the destination for the selected linked queue without mutating the team return context or granting participation', async () => {
+    TeamQueuesAPI.show.mockResolvedValue({
+      data: { item: { id: '4', queues: [queue(), queue('21')] } },
+    });
+    const originalQuery = { ...mocks.route.query };
+    const wrapper = fixture('distribution');
+    await flushPromises();
+    await wrapper.get('[data-team-policy-queue]').setValue('21');
+    expect(
+      wrapper.getComponent('[data-team-policy-manage]').props('to')
+    ).toMatchObject({
+      params: { accountId: '1', section: 'queues' },
+      query: {
+        teams_q: originalQuery.teams_q,
+        queues_tab: 'queues',
+        queues_q: queue('21').name,
+        queues_page: 1,
+      },
+    });
+    expect(mocks.route.query).toEqual(originalQuery);
     expect(API.queueCalendar).not.toHaveBeenCalled();
     expect(TeamQueuesAPI.update).not.toHaveBeenCalled();
   });
@@ -98,7 +138,7 @@ describe('native team queue policy overview', () => {
     expect(wrapper.get('[data-team-calendar-changed]').exists()).toBe(true);
     expect(
       wrapper.getComponent('[data-team-policy-manage]').props('to').query
-    ).toEqual({ calendar_unit: '10', calendar_page: 1 });
+    ).toEqual({ ...mocks.route.query, calendar_unit: '10', calendar_page: 1 });
     expect(TeamQueuesAPI.update).not.toHaveBeenCalled();
   });
 
@@ -158,6 +198,7 @@ describe('native team queue policy overview', () => {
     expect(wrapper.text()).not.toContain('SYNTHETIC linked queue');
     expect(wrapper.find('[data-team-no-calendar]').exists()).toBe(false);
     expect(wrapper.emitted('denied')).toHaveLength(1);
+    expect(wrapper.find('[data-team-policy-manage]').exists()).toBe(false);
   });
 
   it('keeps the current queue selection when an older calendar response arrives', async () => {

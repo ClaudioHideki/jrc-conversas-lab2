@@ -1,4 +1,4 @@
-name: Control Desk integrated Word URA and transcript QA
+name: Control Desk native linked-team queue navigation QA
 'on':
   workflow_dispatch:
     inputs:
@@ -86,6 +86,7 @@ jobs:
           node --check tests/playwright/tests/e2e/ui/call-center-ivr-templates-native.mjs
           node --check "$JRC_QA_INFRASTRUCTURE/script/cc_protocol_qa/api_probe.mjs"
           node --check "$JRC_QA_INFRASTRUCTURE/script/cc_protocol_qa/frontend_lint.mjs"
+          python3 -B "$JRC_QA_INFRASTRUCTURE/script/cc_protocol_qa/verify_results_test.py"
           curl --proto '=https' --proto-redir '=https' --location --fail --silent --show-error --connect-timeout 10 --max-time 60 --output "$RUNNER_TEMP/actionlint.tgz" https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
           printf '%s  %s\n' 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8 "$RUNNER_TEMP/actionlint.tgz" | sha256sum -c -
           mkdir "$RUNNER_TEMP/filter-actionlint"
@@ -105,8 +106,8 @@ jobs:
                   body.append(following)
               subprocess.run(['bash','-n'],input=textwrap.dedent('\n'.join(body))+'\n',text=True,check=True)
               count+=1
-          assert count==14,count
-          print('All 14 literal Bash scripts pass syntax; no script was executed by the syntax check.')
+          assert count==13,count
+          print('All 13 literal Bash scripts pass syntax; no script was executed by the syntax check.')
           PY
       - name: Native dependencies over verified HTTPS APT
         run: |
@@ -189,24 +190,8 @@ jobs:
           bundle exec rails runner 'require Rails.root.join("script/jrc_call_center_recording_share_schema_probe"); JrcContactCenter::SyntheticRecordingShareSchemaProbe.record("fresh")'
           } > /tmp/call-center-initial-schema.log 2>&1
           cat /tmp/call-center-initial-schema.log
-          bundle exec rspec spec/requests/api/v1/accounts/jrc_contact_center/ivr_drafts_spec.rb spec/requests/api/v1/accounts/jrc_contact_center/ivr_calendar_routing_spec.rb spec/services/jrc_contact_center/ivr_graph_schema_validate_spec.rb spec/services/jrc_contact_center/ivr_simulator_spec.rb --format progress --format json --out /tmp/call-center-template-rspec.json
+          bundle exec rspec spec/models/jrc_contact_center/team_queue_link_spec.rb spec/requests/api/v1/accounts/jrc_contact_center/team_queue_links_spec.rb --format progress --format json --out /tmp/call-center-team-navigation-rspec.json
           python3 -B "$JRC_QA_INFRASTRUCTURE/script/cc_protocol_qa/verify_results.py" rails
-          bundle exec rspec spec/services/jrc_contact_center/pause_catalog_spec.rb spec/requests/api/v1/accounts/jrc_contact_center/pause_catalog_spec.rb --format progress --format json --out /tmp/call-center-pause-policy-rspec.json
-          python3 -B "$JRC_QA_INFRASTRUCTURE/script/cc_protocol_qa/verify_results.py" pause
-      - name: Real IVR concurrency in its required exclusive disposable database
-        env:
-          POSTGRES_DATABASE: corporate_gratuity_disposable
-          SCHEMA: /tmp/call-center-pabx-schema.rb
-        run: |
-          test "$RUNNER_ENVIRONMENT" = github-hosted
-          test "$RAILS_ENV" = test
-          test "$POSTGRES_HOST" = 127.0.0.1
-          test "$POSTGRES_DATABASE" = corporate_gratuity_disposable
-          test "$REDIS_URL" = redis://127.0.0.1:6379/15
-          SCHEMA=db/schema.rb bundle exec rails db:create db:schema:load
-          bundle exec rails db:migrate
-          bundle exec rspec spec/requests/api/v1/accounts/jrc_contact_center/ivr_draft_concurrency_spec.rb --format progress --format json --out /tmp/call-center-template-concurrency-rspec.json
-          python3 -B "$JRC_QA_INFRASTRUCTURE/script/cc_protocol_qa/verify_results.py" concurrency
       - name: Frozen frontend dependencies
         id: frontend_dependencies
         run: |
@@ -219,10 +204,10 @@ jobs:
           export GITHUB_SHA="$PRODUCT_SHA"
           export GITHUB_REF_NAME="codex/control-desk-homologacao-20261202"
           export GITHUB_WORKSPACE="$JRC_QA_PRODUCT"
-          pnpm exec prettier --check app/javascript/dashboard/routes/dashboard/jrcContactCenter/helpers/ivrTemplates.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/helpers/ivrTemplates.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/IvrFlowEditor.vue app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/IvrFlowEditor.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/IvrDraftEditor.vue tests/playwright/tests/e2e/ui/call-center-ivr-templates-native.mjs tests/playwright/tests/e2e/ui/call-center-native.spec.ts app/javascript/dashboard/i18n/locale/en/jrcContactCenter.json app/javascript/dashboard/components-next/Calls/CallRecordingPlayer.vue app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingDetailsDialog.vue app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingDetailsDialog.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/ScopedNativeRecordingPlayer.spec.js tests/playwright/tests/e2e/ui/call-center-recordings-native.mjs app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingTranscript.vue app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingTranscript.spec.js app/javascript/dashboard/i18n/locale/en/jrcContactCenterTranscript.json tests/playwright/tests/e2e/ui/call-center-timed-transcript-native.mjs app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/PauseCatalogEditor.vue app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/PauseCatalogEditor.spec.js tests/playwright/tests/e2e/ui/call-center-pause-catalog-native.mjs app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingAnalysis.vue app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingAnalysis.spec.js tests/playwright/tests/e2e/ui/call-center-quality-review-native.mjs tests/playwright/tests/e2e/ui/call-center-browser-api.mjs tests/playwright/tests/e2e/ui/call-center-browser-api.test.mjs
+          pnpm exec prettier --check app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/TeamQueuePolicies.vue app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/TeamQueuePolicies.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/TeamQueueLinksPanel.spec.js tests/playwright/tests/e2e/ui/call-center-native.spec.ts tests/playwright/tests/e2e/ui/call-center-team-queue-navigation-native.mjs
           node "$JRC_QA_INFRASTRUCTURE/script/cc_protocol_qa/frontend_lint.mjs"
           node --check tests/playwright/tests/e2e/ui/call-center-ivr-templates-native.mjs
-          pnpm exec vitest run app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/IvrFlowEditor.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/helpers/ivrTemplates.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/composables/useIvrDraftEditor.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/IvrDraftWorkspace.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/IvrCalendarFlow.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingDetailsDialog.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/ScopedNativeRecordingPlayer.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingTranscript.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/PauseCatalogEditor.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingAnalysis.spec.js --maxWorkers=1 --minWorkers=1 --no-file-parallelism --reporter=default --reporter=json --outputFile=/tmp/call-center-template-vitest.json
+          pnpm exec vitest run app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/TeamQueuePolicies.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/TeamQueueLinksPanel.spec.js --maxWorkers=1 --minWorkers=1 --no-file-parallelism --reporter=default --reporter=json --outputFile=/tmp/call-center-template-vitest.json
           python3 -B "$JRC_QA_INFRASTRUCTURE/script/cc_protocol_qa/verify_results.py" vue
       - name: Guarded build of real CSS and components for the isolated Chrome test
         env:
@@ -262,14 +247,14 @@ jobs:
           export GITHUB_REF_NAME="codex/control-desk-homologacao-20261202"
           export GITHUB_WORKSPACE="$JRC_QA_PRODUCT"
           node tests/playwright/fixtures/call-center-native/probe.mjs
-      - name: Twenty-four real IVR, player, transcript and pause-policy Chrome cases
+      - name: Four real team to native queue management Chrome cases
         run: |
           export GITHUB_SHA="$PRODUCT_SHA"
           export GITHUB_REF_NAME="codex/control-desk-homologacao-20261202"
           export GITHUB_WORKSPACE="$JRC_QA_PRODUCT"
-          node tests/playwright/node_modules/@playwright/test/cli.js test --config tests/playwright/call-center-native.config.ts tests/playwright/tests/e2e/ui/call-center-native.spec.ts tests/playwright/tests/e2e/ui/call-center-recordings-native.spec.ts --grep 'local IVR (real editor|scoped records|pagination,)|native own-extension recordings|native human Nico correction|local pause catalog editor' --list --reporter=json > /tmp/call-center-template-collection.json
+          node tests/playwright/node_modules/@playwright/test/cli.js test --config tests/playwright/call-center-native.config.ts tests/playwright/tests/e2e/ui/call-center-native.spec.ts tests/playwright/tests/e2e/ui/call-center-recordings-native.spec.ts --grep 'native team popup and member editor persist without granting queue participation' --list --reporter=json > /tmp/call-center-template-collection.json
           python3 -B "$JRC_QA_INFRASTRUCTURE/script/cc_protocol_qa/verify_results.py" collection
-          node tests/playwright/node_modules/@playwright/test/cli.js test --config tests/playwright/call-center-native.config.ts tests/playwright/tests/e2e/ui/call-center-native.spec.ts tests/playwright/tests/e2e/ui/call-center-recordings-native.spec.ts --grep 'local IVR (real editor|scoped records|pagination,)|native own-extension recordings|native human Nico correction|local pause catalog editor' --max-failures=1
+          node tests/playwright/node_modules/@playwright/test/cli.js test --config tests/playwright/call-center-native.config.ts tests/playwright/tests/e2e/ui/call-center-native.spec.ts tests/playwright/tests/e2e/ui/call-center-recordings-native.spec.ts --grep 'native team popup and member editor persist without granting queue participation' --max-failures=1
           python3 -B "$JRC_QA_INFRASTRUCTURE/script/cc_protocol_qa/verify_results.py" chrome
       - name: Recheck exact application and spec overlay
         run: |

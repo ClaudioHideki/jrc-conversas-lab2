@@ -12,7 +12,7 @@ infra = Path(os.environ['JRC_QA_INFRASTRUCTURE']).resolve()
 manifest = json.loads((infra / 'script/cc_protocol_qa/overlay.json').read_text())
 assert manifest['product_sha'] == BASE == os.environ['PRODUCT_SHA']
 assert subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=root, text=True).strip() == BASE
-assert len(manifest['files']) == 32
+assert len(manifest['files']) == 35
 apply = sys.argv[1:] == ['--apply']
 assert sys.argv[1:] in ([], ['--apply'])
 assert not subprocess.check_output(['git', 'diff', '--name-only', '--cached'], cwd=root, text=True).strip()

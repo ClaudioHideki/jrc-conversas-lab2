@@ -1,3 +1,4 @@
+import { verifyTeamQueueManagement } from './call-center-team-queue-navigation-native.mjs';
 import { verifyNativePauseTimeAlert } from './call-center-pause-time-alert-native.mjs';
 import { reviewFolderOrganizationEntry } from './call-center-folder-organization-entry-native.mjs';
 import { reviewDirectAudioCaptureEntry } from './call-center-direct-audio-capture-entry-native.mjs';
@@ -1924,6 +1925,7 @@ test('native team popup and member editor persist without granting queue partici
       whole_figure_accepted: false,
     })
   );
+  await verifyTeamQueueManagement(page, info, session, api, count);
 });
 
 test('queue membership popup distinguishes supervision from participation and persists deactivation', async ({

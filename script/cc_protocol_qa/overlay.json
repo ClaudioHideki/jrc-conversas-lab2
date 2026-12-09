@@ -27,7 +27,7 @@
     },
     "tests/playwright/tests/e2e/ui/call-center-native.spec.ts": {
       "base_sha256": "2ba39329a29e180276c49da67f849654bec5ac5de8b6f0ef853310690ee8f12c",
-      "candidate_sha256": "dc291640ecd9b8a6d9a772183b1c41c309fda30de2abef0f0e8e779afac5132f"
+      "candidate_sha256": "b89dc9ff6f8304f8eb31faffc6d7eb19d7bb9c97487671a26561478ea4045d99"
     },
     "app/javascript/dashboard/i18n/locale/en/jrcContactCenter.json": {
       "base_sha256": "aa07a835f1cf256036a1c6ed882944ff387fa5192c48312f8746c9830cad0f6c",
@@ -128,6 +128,19 @@
     "tests/playwright/tests/e2e/ui/call-center-browser-api.test.mjs": {
       "base_sha256": "ee3c3f9a104c88ef63756e4309c5b408899e43d8abf6c5c80f8194c67a30f903",
       "candidate_sha256": "fceea2f4a5c0a18dcb1a0cc8169aaf615cd04366684a86d60c74f6832aaf4340"
+    },
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/TeamQueuePolicies.vue": {
+      "base_sha256": "4f8cfbabd86d607ff056af227ffe80dcdcb8c09ab15c19c63e2a115503c27805",
+      "candidate_sha256": "3f1c0b30f4c4f5b2e3e59faaa96e6d6ae06a361e13a20253e3523e429771714f"
+    },
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/TeamQueuePolicies.spec.js": {
+      "base_sha256": "ed10f0c51eae7900f669b0943b25b90f20a819204d3b401fac02c4858f067db3",
+      "candidate_sha256": "909611072231fef863491422cd612884d449a99a2e646ad83bb3ce3739f49d6a"
+    },
+    "tests/playwright/tests/e2e/ui/call-center-team-queue-navigation-native.mjs": {
+      "base_sha256": null,
+      "candidate_sha256": "1395c34882d391f0056ad7af4e68cd9abd16b9b7c2b72646c860a6cafa32e4c1"
     }
-  }
+  },
+  "reviewed_local_checkpoint": "adb22082a4f160df2ca39cfffca1c4d10375efb1"
 }
