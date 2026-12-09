@@ -14,27 +14,7 @@ class JrcVoiceQuality::Processor
 
   def call
     validate_call!
-    existing = @supabase.find_analysis(account_id: @account.id, call_id: call_id)
-    return { status: 'analyzed', already_analyzed: true, analysis: existing } if existing
-
-    registered_call = @supabase.upsert_call!(
-     call_metadata.merge(status: 'processando')
-    )
-    @registered_call_id = registered_call['id']
-
-    result = nil
-    SafeFetch.fetch(
-      @call[:recording_url],
-      max_bytes: MAX_AUDIO_BYTES,
-      open_timeout: 5,
-      read_timeout: 60,
-      allowed_content_type_prefixes: AUDIO_CONTENT_TYPE_PREFIXES,
-      allowed_content_types: AUDIO_CONTENT_TYPES
-    ) do |download|
-      result = process_recording(download, registered_call.fetch('id'))
-    end
-
-    result
+    JrcVoiceQuality::CallProcessingLock.new(account_id: @account.id, call_id: call_id).call { process_call }
   rescue SafeFetch::InvalidUrlError
     raise JrcVoiceQuality::RecordingError.new('URL da gravacao invalida.', code: :invalid_recording_url)
   rescue SafeFetch::UnsafeUrlError
@@ -53,6 +33,34 @@ class JrcVoiceQuality::Processor
   end
 
   private
+
+  def process_call
+    existing = @supabase.find_analysis(account_id: @account.id, call_id: call_id)
+    return { status: 'analyzed', already_analyzed: true, analysis: existing } if existing
+
+    registered_call = @supabase.upsert_call!(
+     call_metadata.merge(status: 'processando')
+    )
+    @registered_call_id = registered_call['id']
+
+    download_recording(registered_call.fetch('id'))
+  end
+
+  def download_recording(registered_call_id)
+    result = nil
+    SafeFetch.fetch(
+      @call[:recording_url],
+      max_bytes: MAX_AUDIO_BYTES,
+      open_timeout: 5,
+      read_timeout: 60,
+      allowed_content_type_prefixes: AUDIO_CONTENT_TYPE_PREFIXES,
+      allowed_content_types: AUDIO_CONTENT_TYPES
+    ) do |download|
+      result = process_recording(download, registered_call_id)
+    end
+
+    result
+  end
 
   def transcribe(download)
     @openai.transcribe_with_timing!(

@@ -45,6 +45,25 @@ RSpec.describe JrcVoiceQuality::Processor do
 
   after { audio.close! }
 
+
+  it 'refuses a contended request before provider lookup or writes without marking another in-progress analysis as failed' do
+    guard = instance_double(JrcVoiceQuality::CallProcessingLock)
+    failure = JrcVoiceQuality::RecordingError.new('SYNTHETIC analysis in progress', code: :analysis_in_progress)
+    allow(JrcVoiceQuality::CallProcessingLock).to receive(:new).with(account_id: 42, call_id: call.fetch(:unique_id)).and_return(guard)
+    allow(guard).to receive(:call).and_raise(failure)
+
+    expect { processor.call }.to raise_error do |error|
+      expect(error.class.name).to eq('JrcVoiceQuality::RecordingError')
+      expect(error.code).to eq(:analysis_in_progress)
+    end
+    expect(supabase).not_to have_received(:find_analysis)
+    expect(supabase).not_to have_received(:upsert_call!)
+    expect(supabase).not_to have_received(:update_call_status!)
+    expect(supabase).not_to have_received(:save_analysis!)
+    expect(openai).not_to have_received(:transcribe_with_timing!)
+    expect(openai).not_to have_received(:analyze!)
+  end
+
   it 'persists the original transcript and only timing validated from the same recording and call' do
     result = processor.call
 

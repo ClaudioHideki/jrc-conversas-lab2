@@ -1,0 +1,27 @@
+{
+  "status": "Implemented candidate, native validation not yet executed",
+  "base_product": "4932ac46bc591336e524d7e787bc199239ea19b2",
+  "Word_scope": "Figure10 Nico classification/summary/suggestions and idempotent execution; this is a prerequisite, not the complete destination.",
+  "cause": "Processor previously performed an uncoordinated find-before-POST; a native automatic request could race the existing manual endpoint.",
+  "behavior": [
+    "Same native Processor/provider workflow, with one fail-fast PostgreSQL session lock per account and opaque call.",
+    "No Account row lock is held over provider HTTP; no new endpoint, permission, model or credentials.",
+    "A contended request returns analysis_in_progress before provider reads/writes; controller maps it to409.",
+    "Work errors release the session lock; different calls and accounts remain independent.",
+    "Existing native listening, original actor/source authority, provider configuration and immutable analyses remain required."
+  ],
+  "prepared_tests_not_results": {
+    "native_lock_examples": 6,
+    "processor_integration_example": 1,
+    "actual_PostgreSQL_session_races": 3
+  },
+  "requires": [
+    "Native Ruby lint/syntax and exact collected examples",
+    "Existing Processor and account-scoped provider regressions",
+    "Full ending-request orchestration, durable receipts, current permission revalidation, editor, retry and deactivation barriers"
+  ],
+  "no_automatic_request_enabled": true,
+  "whole_figure_or_product_accepted": false,
+  "external_provider_homologated": false,
+  "no_local_write": true
+}
