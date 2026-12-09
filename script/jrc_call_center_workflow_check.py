@@ -118,6 +118,7 @@ def require_command(block, arguments):
 
 def validate_completion_gates(text):
     native = workflow_step(text, 'word_completion_native')
+    require_tokens(native, ['== 125'])
     if expected_literal(native) != COMPLETION_NATIVE:
         raise ValueError('Native completion file/count inventory changed')
     require_command(native, ['bundle', 'exec', 'rspec', *COMPLETION_NATIVE,

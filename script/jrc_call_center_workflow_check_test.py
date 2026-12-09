@@ -193,7 +193,7 @@ class CompletionWorkflowTest(unittest.TestCase):
             validate_completion_gates(mutated)
 
     def test_refuses_reducing_counts_or_omitting_a_source_file(self):
-        for old, new in [("'spec/services/jrc_voice_quality/processor_spec.rb': 7", "'spec/services/jrc_voice_quality/processor_spec.rb': 5"),
+        for old, new in [("'spec/services/jrc_voice_quality/processor_spec.rb': 11", "'spec/services/jrc_voice_quality/processor_spec.rb': 5"),
                          ('spec/services/jrc_voice_quality/processor_spec.rb spec/services/', 'spec/services/'),
                          ('--no-file-parallelism --reporter=default --reporter=json --outputFile=/tmp/call-center-word-completion-vitest.json',
                           '--passWithNoTests --reporter=default --reporter=json --outputFile=/tmp/call-center-word-completion-vitest.json')]:
@@ -598,7 +598,7 @@ class CompletionWorkflowTest(unittest.TestCase):
         self.assertIn('expect(containment.scroll_width <= containment.client_width).toBe(true);', probe)
         self.assertIn('label.offsetParent === label.parentElement', probe)
 
-    def test_native_completion_executes_the_exact_115_case_gate_and_rejects_the_old_90_total(self):
+    def test_native_completion_executes_the_exact_125_case_gate_and_rejects_the_old_115_and_90_totals(self):
         text = self.workflow()
         lines = text.splitlines()
         sources = [textwrap.dedent('\n'.join(lines[row['line']:row['end'] - 1]))
@@ -607,12 +607,14 @@ class CompletionWorkflowTest(unittest.TestCase):
         code = compile(source, 'native-completion-report-gate', 'exec')
         examples = [{'id': f'{path}[{index}]', 'file_path': './' + path, 'status': 'passed'}
                     for path, count in COMPLETION_NATIVE.items() for index in range(count)]
-        summary = {'example_count': 115, 'failure_count': 0, 'pending_count': 0, 'errors_outside_of_examples_count': 0}
+        self.assertEqual(sum(COMPLETION_NATIVE.values()), 125)
+        summary = {'example_count': 125, 'failure_count': 0, 'pending_count': 0, 'errors_outside_of_examples_count': 0}
         report = {'summary': summary, 'examples': examples}
         with patch.object(Path, 'read_text', return_value=json.dumps(report)):
             exec(code, {})
-            with self.assertRaises(AssertionError):
-                exec(compile(source.replace('== 115', '== 90'), 'original-stale-90-count', 'exec'), {})
+            for obsolete in [115, 90]:
+                with self.subTest(obsolete=obsolete), self.assertRaises(AssertionError):
+                    exec(compile(source.replace('== 125', f'== {obsolete}'), 'original-stale-native-count', 'exec'), {})
         invalid = [
             {'summary': summary, 'examples': examples[:-1]},
             {'summary': summary, 'examples': examples[:-1] + [examples[0]]},
