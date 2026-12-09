@@ -35,6 +35,7 @@ const props = defineProps({
 
 const emit = defineEmits(['error', 'positionChange']);
 const PLAYBACK_SPEEDS = [1, 1.5, 2];
+const SKIP_SECONDS = 15;
 
 const audioPlayer = useTemplateRef('audioPlayer');
 const { uid } = getCurrentInstance();
@@ -251,10 +252,10 @@ const downloadRecording = () => {
       :title="rewindLabel"
       class="!px-1 text-n-slate-12"
       data-native-recording-rewind
-      @click="skip(-15)"
+      @click="skip(-SKIP_SECONDS)"
     >
       <Icon icon="i-lucide-rotate-ccw" class="size-4 shrink-0" />
-      <span class="text-xs tabular-nums">15</span>
+      <span class="text-xs tabular-nums">{{ SKIP_SECONDS }}</span>
     </Button>
     <Button
       v-if="forwardLabel"
@@ -266,10 +267,10 @@ const downloadRecording = () => {
       :title="forwardLabel"
       class="!px-1 text-n-slate-12"
       data-native-recording-forward
-      @click="skip(15)"
+      @click="skip(SKIP_SECONDS)"
     >
       <Icon icon="i-lucide-rotate-cw" class="size-4 shrink-0" />
-      <span class="text-xs tabular-nums">15</span>
+      <span class="text-xs tabular-nums">{{ SKIP_SECONDS }}</span>
     </Button>
     <input
       type="range"

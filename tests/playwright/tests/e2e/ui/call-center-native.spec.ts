@@ -2146,16 +2146,29 @@ test('native permission popup reuses the role editor and persists only explicitl
   await dialog.locator('[data-role-category="additional"]').click();
   await dialog.locator('#jrc_contact_center_configure').check();
   await expect(dialog.locator('#jrc_contact_center_publish')).not.toBeChecked();
-  const permissionSearch = dialog.getByRole('searchbox', { name: 'Pesquisar funcionalidade', exact: true });
+  const permissionSearch = dialog.getByRole('searchbox', {
+    name: 'Pesquisar funcionalidade',
+    exact: true,
+  });
   await dialog.locator('[data-role-category="modules"]').click();
   await permissionSearch.fill('JRC_CONTACT_CENTER_VIEW');
-  await expect(dialog.locator('[data-role-category-panel="modules"] input[type="checkbox"]')).toHaveCount(1);
+  await expect(
+    dialog.locator(
+      '[data-role-category-panel="modules"] input[type="checkbox"]'
+    )
+  ).toHaveCount(1);
   await expect(dialog.locator('#jrc_contact_center_view')).toBeChecked();
   await permissionSearch.press('Enter');
   await expect(dialog.locator('[data-role-review]')).toHaveCount(0);
-  await expect(dialog.getByRole('button', { name: 'Revisar alterações', exact: true })).toBeVisible();
+  await expect(
+    dialog.getByRole('button', { name: 'Revisar alterações', exact: true })
+  ).toBeVisible();
   await permissionSearch.fill('SYNTHETIC no native permission matches');
-  await expect(dialog.locator('[data-role-category-panel="modules"] [data-role-search-empty]')).toBeVisible();
+  await expect(
+    dialog.locator(
+      '[data-role-category-panel="modules"] [data-role-search-empty]'
+    )
+  ).toBeVisible();
   await permissionSearch.fill('');
   await expect(dialog.locator('#jrc_contact_center_view')).toBeChecked();
   await expect(dialog.locator('#jrc_contact_center_configure')).toBeChecked();
@@ -2245,18 +2258,28 @@ test('native permission popup reuses the role editor and persists only explicitl
         };
       });
       await info.attach('native-role-matrix-layout', {
-        body: JSON.stringify({ sha: process.env.GITHUB_SHA, project: info.project.name, geometry }),
+        body: JSON.stringify({
+          sha: process.env.GITHUB_SHA,
+          project: info.project.name,
+          geometry,
+        }),
         contentType: 'application/json',
       });
-      expect(geometry.dialog_width).toBeLessThanOrEqual(geometry.viewport_width + 1);
+      expect(geometry.dialog_width).toBeLessThanOrEqual(
+        geometry.viewport_width + 1
+      );
       expect(geometry.region_width).toBeGreaterThan(200);
       expect(geometry.header_count).toBe(10);
       expect(geometry.horizontal_overflow).toBe('auto');
       expect(geometry.vertical_overflow).toBe('auto');
       expect(Number.isFinite(geometry.max_height)).toBe(true);
-      expect(geometry.region_height).toBeLessThanOrEqual(geometry.max_height + 1);
+      expect(geometry.region_height).toBeLessThanOrEqual(
+        geometry.max_height + 1
+      );
       expect(geometry.region_top).toBeGreaterThanOrEqual(0);
-      expect(geometry.region_bottom).toBeLessThanOrEqual(geometry.viewport_height + 1);
+      expect(geometry.region_bottom).toBeLessThanOrEqual(
+        geometry.viewport_height + 1
+      );
       if (geometry.viewport_width >= 1024) {
         expect(geometry.dialog_width).toBeGreaterThanOrEqual(960);
         expect(geometry.region_width).toBeGreaterThanOrEqual(880);
@@ -2265,9 +2288,13 @@ test('native permission popup reuses the role editor and persists only explicitl
       await matrixRegion.focus();
       await expect(matrixRegion).toBeFocused();
       await matrixRegion.press('ArrowRight');
-      await expect.poll(() => matrixRegion.evaluate(element => element.scrollLeft)).toBeGreaterThan(0);
+      await expect
+        .poll(() => matrixRegion.evaluate(element => element.scrollLeft))
+        .toBeGreaterThan(0);
       await matrixRegion.press('ArrowLeft');
-      await expect.poll(() => matrixRegion.evaluate(element => element.scrollLeft)).toBe(0);
+      await expect
+        .poll(() => matrixRegion.evaluate(element => element.scrollLeft))
+        .toBe(0);
       matrixLayout = {
         ...geometry,
         native_keyboard_horizontal_scroll_verified: true,
@@ -2382,31 +2409,38 @@ test('native permission popup reuses the role editor and persists only explicitl
     data: { custom_role: { permissions: original.permissions } },
   });
   expect(restored.status()).toBe(200);
-  const crmRestored = await page.request.get(crmUrl, { headers: session.viewer });
+  const crmRestored = await page.request.get(crmUrl, {
+    headers: session.viewer,
+  });
   expect(crmRestored.status()).toBe(401);
   fs.writeFileSync(
     `.codex/call-center-native-e2e/${info.project.name}-role-matrix-layout.json`,
-    JSON.stringify({
-      sha: process.env.GITHUB_SHA,
-      project: info.project.name,
-      synthetic: true,
-      actual_dark_theme: await page.evaluate(() => document.documentElement.classList.contains('dark')),
-      geometry: matrixLayout,
-      native_permission_semantics_preserved: true,
-      native_CRM_permission: {
-        before: crmBefore.status(),
-        explicitly_selected: true,
-        after: crmAfter.status(),
-        restored: crmRestored.status(),
+    JSON.stringify(
+      {
+        sha: process.env.GITHUB_SHA,
+        project: info.project.name,
+        synthetic: true,
+        actual_dark_theme: await page.evaluate(() =>
+          document.documentElement.classList.contains('dark')
+        ),
+        geometry: matrixLayout,
+        native_permission_semantics_preserved: true,
+        native_CRM_permission: {
+          before: crmBefore.status(),
+          explicitly_selected: true,
+          after: crmAfter.status(),
+          restored: crmRestored.status(),
+        },
+        native_search_enter_did_not_submit: true,
+        native_search_no_results_and_clear_verified: true,
+        selected_permissions_after_filtered_save: persistedPermissions,
+        original_role_restored_status: restored.status(),
+        screenshot: `.codex/call-center-native-e2e/${info.project.name}-permissions-modules.png`,
       },
-      native_search_enter_did_not_submit: true,
-      native_search_no_results_and_clear_verified: true,
-      selected_permissions_after_filtered_save: persistedPermissions,
-      original_role_restored_status: restored.status(),
-      screenshot: `.codex/call-center-native-e2e/${info.project.name}-permissions-modules.png`,
-    }, null, 2)
+      null,
+      2
+    )
   );
-
 });
 
 test('native role creation validates the form and persists exactly the selected capabilities', async ({

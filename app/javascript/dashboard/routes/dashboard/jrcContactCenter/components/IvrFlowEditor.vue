@@ -1,4 +1,5 @@
 <script setup>
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import IvrReferencePicker from './IvrReferencePicker.vue';
@@ -23,6 +24,11 @@ const props = defineProps({
 });
 const emit = defineEmits(['update:modelValue', 'denied']);
 const { t } = useI18n();
+const templateLabels = computed(() => ({
+  queue: t('JRC_CONTACT_CENTER.LOCAL_IVR.TEMPLATES.queue'),
+  menu: t('JRC_CONTACT_CENTER.LOCAL_IVR.TEMPLATES.menu'),
+  calendar: t('JRC_CONTACT_CENTER.LOCAL_IVR.TEMPLATES.calendar'),
+}));
 const change = operation => {
   const graph = JSON.parse(JSON.stringify(props.modelValue));
   operation(graph);
@@ -82,7 +88,7 @@ const applyTemplate = kind => {
           class="rounded-lg border border-n-blue-6 bg-n-solid-1 px-3 py-2 text-sm text-n-blue-11 disabled:opacity-50"
           @click="applyTemplate(kind)"
         >
-          {{ t(`JRC_CONTACT_CENTER.LOCAL_IVR.TEMPLATES.${kind}`) }}
+          {{ templateLabels[kind] }}
         </button>
       </div>
     </section>

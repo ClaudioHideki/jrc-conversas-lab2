@@ -11,7 +11,7 @@
     },
     "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/IvrFlowEditor.vue": {
       "base_sha256": "f86b396d4814cc6ec99e72137c68848b6c32aa47a1f38d7196488e80a0374361",
-      "candidate_sha256": "74d312915735581fc4f59f3eee7c00618e36c9e2695d2a02e7b7dc733d49d585"
+      "candidate_sha256": "80244cc1484492e04ca671a760fa848608f216885bb4505a47d546ec1387d64c"
     },
     "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/IvrFlowEditor.spec.js": {
       "base_sha256": "a98169d9130acef1cc5f07be780f1b6832b83be2811647979539708eb0feacfd",
@@ -27,7 +27,7 @@
     },
     "tests/playwright/tests/e2e/ui/call-center-native.spec.ts": {
       "base_sha256": "2ba39329a29e180276c49da67f849654bec5ac5de8b6f0ef853310690ee8f12c",
-      "candidate_sha256": "9ec21c8ef7621820600a14353912c586ced5ce2252f6dc5fe12fbde762dfeb02"
+      "candidate_sha256": "dc291640ecd9b8a6d9a772183b1c41c309fda30de2abef0f0e8e779afac5132f"
     },
     "app/javascript/dashboard/i18n/locale/en/jrcContactCenter.json": {
       "base_sha256": "aa07a835f1cf256036a1c6ed882944ff387fa5192c48312f8746c9830cad0f6c",
@@ -35,7 +35,7 @@
     },
     "app/javascript/dashboard/components-next/Calls/CallRecordingPlayer.vue": {
       "base_sha256": "580907694c80f4040f3795ebf45e0f815ea78ca3b5e03f1c30bc34fbaecc9d1a",
-      "candidate_sha256": "2d63398a62cb025bc6c97d72573204ca2d9c5df6149603936d2ff38c4571391f"
+      "candidate_sha256": "fc1adafa3f2890e930ec356e400432f4a34184dbd33ffd3a3ae8ae4b44cdefd6"
     },
     "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingDetailsDialog.vue": {
       "base_sha256": "137979231416519e68317fd786656c104a5e1d0e53ea3313bbf54b8aa3a85300",
