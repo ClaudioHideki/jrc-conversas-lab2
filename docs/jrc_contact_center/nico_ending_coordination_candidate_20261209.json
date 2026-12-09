@@ -8,12 +8,14 @@
     "No Account row lock is held over provider HTTP; no new endpoint, permission, model or credentials.",
     "A contended request returns analysis_in_progress before provider reads/writes; controller maps it to409.",
     "Work errors release the session lock; different calls and accounts remain independent.",
-    "Existing native listening, original actor/source authority, provider configuration and immutable analyses remain required."
+    "Existing native listening, original actor/source authority, provider configuration and immutable analyses remain required.",
+    "Failure status is written before the owner session lock is released.",
+    "A reused Processor clears its own registration identity before each request; contention or lookup failure cannot mark an older successful request as failed."
   ],
   "prepared_tests_not_results": {
     "native_lock_examples": 6,
-    "processor_integration_example": 1,
-    "actual_PostgreSQL_session_races": 3
+    "actual_PostgreSQL_session_races": 3,
+    "processor_integration_examples": 4
   },
   "requires": [
     "Native Ruby lint/syntax and exact collected examples",
@@ -23,5 +25,6 @@
   "no_automatic_request_enabled": true,
   "whole_figure_or_product_accepted": false,
   "external_provider_homologated": false,
-  "no_local_write": true
+  "no_local_write": true,
+  "new_native_cases_not_results": 10
 }
