@@ -46,7 +46,7 @@ jobs:
       BUNDLE_FROZEN: 'true'
       SCHEMA: /tmp/call-center-schema.rb
       TZ: UTC
-      PRODUCT_SHA: 4932ac46bc591336e524d7e787bc199239ea19b2
+      PRODUCT_SHA: f7fb83e063071e62d87486bcab10c293e7e56004
       INFRASTRUCTURE_SHA: ${{ github.sha }}
       EXPECTED_INFRASTRUCTURE_SHA: ${{ inputs.expected_sha }}
       JRC_QA_PRODUCT: ${{ github.workspace }}/product
@@ -64,7 +64,7 @@ jobs:
           path: infrastructure
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: 4932ac46bc591336e524d7e787bc199239ea19b2
+          ref: f7fb83e063071e62d87486bcab10c293e7e56004
           fetch-depth: 0
           persist-credentials: false
           path: product
