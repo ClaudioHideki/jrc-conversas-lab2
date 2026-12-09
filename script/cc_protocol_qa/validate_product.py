@@ -7,8 +7,8 @@ raw=(infra/'script/cc_protocol_qa/overlay.json').read_bytes()
 manifest=json.loads(raw)
 assert manifest['mode']=='direct_immutable_product_checkout_no_overlay_applied'
 assert manifest['product_sha']=='3c25e85dbfcf5f9647621e4d3efae7dc0ec8ecf6'
-assert manifest['candidate_product_sha']==os.environ['PRODUCT_SHA']=='4cb0d788911865b1615477e24995629d599a0acc'
-assert manifest['candidate_product_tree']=='39f9fe116174995e5ed710aa03ad148ea574670e'
+assert manifest['candidate_product_sha']==os.environ['PRODUCT_SHA']=='14704d9ab930e9c356b56bed51d1d61c99a3431b'
+assert manifest['candidate_product_tree']=='15df8ac543fc040cc27af538de6d6833b03f6743'
 assert manifest['candidate_product_branch']=='codex/control-desk-nico-processing-20261209'
 assert subprocess.check_output(['git','rev-parse','HEAD'],cwd=root,text=True).strip()==manifest['candidate_product_sha']
 assert subprocess.check_output(['git','rev-parse','HEAD^{tree}'],cwd=root,text=True).strip()==manifest['candidate_product_tree']

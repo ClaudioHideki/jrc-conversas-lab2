@@ -2,8 +2,8 @@
   "format": 1,
   "mode": "direct_immutable_product_checkout_no_overlay_applied",
   "product_sha": "3c25e85dbfcf5f9647621e4d3efae7dc0ec8ecf6",
-  "candidate_product_sha": "4cb0d788911865b1615477e24995629d599a0acc",
-  "candidate_product_tree": "39f9fe116174995e5ed710aa03ad148ea574670e",
+  "candidate_product_sha": "14704d9ab930e9c356b56bed51d1d61c99a3431b",
+  "candidate_product_tree": "15df8ac543fc040cc27af538de6d6833b03f6743",
   "candidate_product_branch": "codex/control-desk-nico-processing-20261209",
   "files": {
     "app/javascript/dashboard/routes/dashboard/jrcContactCenter/helpers/ivrTemplates.js": {
