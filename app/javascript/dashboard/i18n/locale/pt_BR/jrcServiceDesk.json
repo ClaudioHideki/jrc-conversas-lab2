@@ -3181,6 +3181,7 @@
       "period_basis": "Critério do período",
       "cohort": "Coorte de inscrição",
       "response_period": "Data da resposta",
+      "closed_by_me": "Chamados que encerrei",
       "basis_help": "O período da coorte considera a inscrição da pesquisa. Por data de resposta, os indicadores de envio ficam indisponíveis quando não há uma coorte comparável. Sem período, o gráfico mostra até 90 dias.",
       "export": "Exportar respostas CSV",
       "unavailable": "Não foi possível consultar a pesquisa. Confira os critérios, o acesso à unidade e tente novamente.",
