@@ -26,6 +26,15 @@ RSpec.describe JrcVoiceQuality::Processor do
   end
   let(:processor) { described_class.new(account: account, user: user, credential: credential, call: call) }
 
+  # Shared by initial contention and reuse-after-success; all three conflict
+  # assertions remain active in both contexts, in addition to provider effects.
+  def expect_native_busy_request
+    expect { processor.call }.to raise_error do |error|
+      expect(error.class.name).to eq('JrcVoiceQuality::RecordingError')
+      expect(error.code).to eq(:analysis_in_progress)
+    end
+  end
+
   before do
     audio.binmode
     audio.write('SYNTHETIC processor audio bytes')
@@ -45,17 +54,13 @@ RSpec.describe JrcVoiceQuality::Processor do
 
   after { audio.close! }
 
-
   it 'refuses a contended request before provider lookup or writes without marking another in-progress analysis as failed' do
     guard = instance_double(JrcVoiceQuality::CallProcessingLock)
     failure = JrcVoiceQuality::RecordingError.new('SYNTHETIC analysis in progress', code: :analysis_in_progress)
     allow(JrcVoiceQuality::CallProcessingLock).to receive(:new).with(account_id: 42, call_id: call.fetch(:unique_id)).and_return(guard)
     allow(guard).to receive(:call).and_raise(failure)
 
-    expect { processor.call }.to raise_error do |error|
-      expect(error.class.name).to eq('JrcVoiceQuality::RecordingError')
-      expect(error.code).to eq(:analysis_in_progress)
-    end
+    expect_native_busy_request
     expect(supabase).not_to have_received(:find_analysis)
     expect(supabase).not_to have_received(:upsert_call!)
     expect(supabase).not_to have_received(:update_call_status!)
@@ -94,7 +99,7 @@ RSpec.describe JrcVoiceQuality::Processor do
     allow(JrcVoiceQuality::CallProcessingLock).to receive(:new).and_return(guard)
     allow(guard).to receive(:call).and_raise(failure)
 
-    expect { processor.call }.to raise_error(JrcVoiceQuality::RecordingError)
+    expect_native_busy_request
     expect(supabase).to have_received(:update_call_status!).with(account_id: 42, chamada_id: 'synthetic-native-call-1', status: 'concluido').once
     expect(supabase).not_to have_received(:update_call_status!).with(hash_including(status: 'erro'))
     expect(supabase).to have_received(:upsert_call!).once

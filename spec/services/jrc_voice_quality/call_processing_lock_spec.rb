@@ -8,6 +8,7 @@ RSpec.describe JrcVoiceQuality::CallProcessingLock do
 
   let(:call_id) { "SYNTHETIC-call-analysis-lock-#{SecureRandom.hex(12)}" }
   let(:lock) { described_class.new(account_id: 42, call_id: call_id) }
+  let(:observations) { [] }
 
   around do |example|
     config = ApplicationRecord.connection_db_config.configuration_hash
@@ -17,12 +18,12 @@ RSpec.describe JrcVoiceQuality::CallProcessingLock do
             %w[jrc_sd_bc_portal_concurrency_20261025_test corporate_gratuity_disposable].include?(database)
     raise 'Owned PostgreSQL analysis lock probe required' unless owned && !ApplicationRecord.connection.transaction_open?
 
-    @observations = []
+    observations.clear
     example.run
-    next if example.exception || @observations.empty?
+    next if example.exception || observations.empty?
 
     proof = { synthetic: true, source_sha: ENV.fetch('GITHUB_SHA'), database: database,
-              observed_native_sessions: @observations, external_provider_execution: false }
+              observed_native_sessions: observations, external_provider_execution: false }
     File.write("/tmp/call-center-nico-processing-lock-#{SecureRandom.hex(12)}.json", JSON.pretty_generate(proof))
   end
 
@@ -61,13 +62,13 @@ RSpec.describe JrcVoiceQuality::CallProcessingLock do
           expect(error.code).to eq(:analysis_in_progress)
         end
       end
-      @observations << { owner_backend_pid: owner_pid, contender_backend_pid: main_pid, rejected_duplicates: 2 }
+      observations << { owner_backend_pid: owner_pid, contender_backend_pid: main_pid, rejected_duplicates: 2 }
     ensure
       release << true
       owner.join(10)
     end
     expect(owner).not_to be_alive
-    expect(owner.value).to eq(true)
+    expect(owner.value).to be(true)
     expect(described_class.new(account_id: 42, call_id: call_id).call { :reacquired }).to eq(:reacquired)
   end
 
@@ -88,13 +89,13 @@ RSpec.describe JrcVoiceQuality::CallProcessingLock do
         other_account = scope == 'account' ? 43 : 42
         other_call = scope == 'call' ? "#{call_id}-other" : call_id
         expect(described_class.new(account_id: other_account, call_id: other_call).call { :independent }).to eq(:independent)
-        @observations << { owner_backend_pid: owner_pid, contender_backend_pid: main_pid, independent_scope: scope, completed: true }
+        observations << { owner_backend_pid: owner_pid, contender_backend_pid: main_pid, independent_scope: scope, completed: true }
       ensure
         release << true
         owner.join(10)
       end
       expect(owner).not_to be_alive
-      expect(owner.value).to eq(true)
+      expect(owner.value).to be(true)
     end
   end
 
