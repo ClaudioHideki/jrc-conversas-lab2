@@ -56,7 +56,8 @@ RSpec.describe 'Native authorized original recording transcript', :pabx do
           analysis.fetch(:payload_completo)[JrcVoiceQuality::SegmentSentiment::KEY] = original.merge(change)
           get path, headers: headers, as: :json
           expect(response).to have_http_status(:unprocessable_entity)
-          expect(response.parsed_body).to eq('error' => 'quality_analysis_source_unavailable')
+          expect(response.parsed_body).to eq('contract_version' => 1, 'account_id' => account.id.to_s,
+                                            'error' => 'quality_analysis_source_unavailable')
           expect(response.body).not_to include('SYNTHETIC original transcript', 'segment_sentiments')
         end
         expect(audit_rows).to be_empty
