@@ -47,13 +47,13 @@ def verify(mode):
         return {'examples': 42, 'new_policy_examples': 5, 'failures': 0, 'pending': 0, 'outside_errors': 0}
     if mode == 'vue':
         data = report('/tmp/call-center-template-vitest.json')
-        assert data['numTotalTests'] == data['numPassedTests'] == 134
+        assert data['numTotalTests'] == data['numPassedTests'] == 154
         assert data['numFailedTests'] == data['numPendingTests'] == 0
-        expected = {'IvrFlowEditor.spec.js', 'ivrTemplates.spec.js', 'useIvrDraftEditor.spec.js', 'IvrDraftWorkspace.spec.js', 'IvrCalendarFlow.spec.js', 'RecordingDetailsDialog.spec.js', 'ScopedNativeRecordingPlayer.spec.js', 'RecordingTranscript.spec.js', 'PauseCatalogEditor.spec.js'}
+        expected = {'IvrFlowEditor.spec.js', 'ivrTemplates.spec.js', 'useIvrDraftEditor.spec.js', 'IvrDraftWorkspace.spec.js', 'IvrCalendarFlow.spec.js', 'RecordingDetailsDialog.spec.js', 'ScopedNativeRecordingPlayer.spec.js', 'RecordingTranscript.spec.js', 'PauseCatalogEditor.spec.js', 'RecordingAnalysis.spec.js'}
         assert {Path(suite['name']).name for suite in data['testResults']} == expected
         counts = {'IvrFlowEditor.spec.js': 5, 'ivrTemplates.spec.js': 5, 'useIvrDraftEditor.spec.js': 13,
                   'IvrDraftWorkspace.spec.js': 2, 'IvrCalendarFlow.spec.js': 10,
-                  'RecordingDetailsDialog.spec.js': 28, 'ScopedNativeRecordingPlayer.spec.js': 23, 'RecordingTranscript.spec.js': 27, 'PauseCatalogEditor.spec.js': 21}
+                  'RecordingDetailsDialog.spec.js': 28, 'ScopedNativeRecordingPlayer.spec.js': 23, 'RecordingTranscript.spec.js': 27, 'PauseCatalogEditor.spec.js': 21, 'RecordingAnalysis.spec.js': 20}
         assert {Path(suite['name']).name: len(suite['assertionResults']) for suite in data['testResults']} == counts
         assert all(suite['status'] == 'passed' and suite['assertionResults'] and all(
             row['status'] == 'passed' and not row.get('failureMessages') for row in suite['assertionResults']
@@ -137,6 +137,13 @@ def verify(mode):
         assert pause['creation']['remunerated'] is True and pause['afterCancel']['remunerated'] is True
         assert pause['explicit_remuneration_saved_and_cancellation_preserved'] and pause['legacy_reasons_without_remuneration_preserved']
         assert pause['canceledWrites'] == [] and pause['external_PABX_or_legal_policy_homologation'] is False
+        quality = report(f'/product/.codex/call-center-native-e2e/{project}-quality-review-native.json')
+        provenance = quality['nativeTabReceipt']['original_analysis_provenance']
+        original = quality['native']['actual_native_revisions'][0]
+        assert provenance['source_id'] == original['original']['id']
+        assert provenance['source_state'] == original['original'].get('status')
+        assert provenance['source_sha256'] == original['source_sha256']
+        assert provenance['native_GET_and_read_only_UI_match'] is provenance['human_revision_not_used_as_original_version'] is True
         for suffix in ['ivr-templates', 'ivr-template-persisted']:
             assert (ROOT / f'product/.codex/call-center-native-e2e/{project}-{suffix}.png').stat().st_size > 1000
     return {'examples': 24, 'identities': sorted(cases), 'external_homologation': False}

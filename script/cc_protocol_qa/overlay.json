@@ -23,7 +23,7 @@
     },
     "tests/playwright/tests/e2e/ui/call-center-ivr-templates-native.mjs": {
       "base_sha256": null,
-      "candidate_sha256": "145ccf8335863bf9e69c4d80b1116b8b3083769acb9af3d06e0ac22fec655d6d"
+      "candidate_sha256": "f303e7b66b5ec606ad6438f078ca3ba5773c868f1e975263c0ffd89cf3a3e89a"
     },
     "tests/playwright/tests/e2e/ui/call-center-native.spec.ts": {
       "base_sha256": "2ba39329a29e180276c49da67f849654bec5ac5de8b6f0ef853310690ee8f12c",
@@ -31,7 +31,7 @@
     },
     "app/javascript/dashboard/i18n/locale/en/jrcContactCenter.json": {
       "base_sha256": "aa07a835f1cf256036a1c6ed882944ff387fa5192c48312f8746c9830cad0f6c",
-      "candidate_sha256": "ed72c228b74d2f0affd57a52cf1d41622be81246166793ec5069a7fe9822b527"
+      "candidate_sha256": "41558b22c2aaf7d75f4ec1c7938a438e0b7d09c1fb46bc4e02d962b3886f0410"
     },
     "app/javascript/dashboard/components-next/Calls/CallRecordingPlayer.vue": {
       "base_sha256": "580907694c80f4040f3795ebf45e0f815ea78ca3b5e03f1c30bc34fbaecc9d1a",
@@ -108,6 +108,26 @@
     "tests/playwright/tests/e2e/ui/call-center-pause-catalog-native.mjs": {
       "base_sha256": "81ab8ffcdbb9a6bd4ed189846078ceba91cf6aee9ce29e878fb04e2c470c8cce",
       "candidate_sha256": "6fac12ae596b6237c1db8ead70188eb45f6299c3060fe14b450cc35fd0d6578f"
+    },
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingAnalysis.vue": {
+      "base_sha256": "0e2864a43d58093a1a0a2547e33b3b064acc45b4e54e07f34f267276907e26f8",
+      "candidate_sha256": "feaa6b2cac62c61f0579578ca76c0ed75f26ad3b878f28f059c3d6760da67ae7"
+    },
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingAnalysis.spec.js": {
+      "base_sha256": "5fd4ec82c0030cc79b4af2a60b1e81aebef84aa4bc2793207c8327c1068ce21d",
+      "candidate_sha256": "95d9f62ce946342710a18b6f91b97d7652a281aa9d6a19ee0066aa449d896678"
+    },
+    "tests/playwright/tests/e2e/ui/call-center-quality-review-native.mjs": {
+      "base_sha256": "8162e10ab16abd307b3856d90320e91c4fa2f4f8a4fdabdb5bb2d0a7fb58cddf",
+      "candidate_sha256": "8e2ecfffd1819855c822f4481158e0f637e4bf4344ec27bc651569e195952aef"
+    },
+    "tests/playwright/tests/e2e/ui/call-center-browser-api.mjs": {
+      "base_sha256": "6c22ca0f7fb1e40d3f10e5722a48cf71c44d1f4fdcf99a04da898758d2d19155",
+      "candidate_sha256": "45978691da8d3b0934528e72922dad8ae27ad01b99822db9997170346e8d375d"
+    },
+    "tests/playwright/tests/e2e/ui/call-center-browser-api.test.mjs": {
+      "base_sha256": "ee3c3f9a104c88ef63756e4309c5b408899e43d8abf6c5c80f8194c67a30f903",
+      "candidate_sha256": "fceea2f4a5c0a18dcb1a0cc8169aaf615cd04366684a86d60c74f6832aaf4340"
     }
   }
 }

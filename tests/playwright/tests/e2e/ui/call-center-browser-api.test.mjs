@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   bindBrowserApiResponse,
+  isBrowserApiPathResponse,
   isBrowserApiResponse,
 } from './call-center-browser-api.mjs';
 
@@ -158,3 +159,100 @@ test('bound observers retain exact account, method and preview origin checks', (
     false
   );
 });
+
+// Additional filtered-list regressions; all eleven existing cases remain above.
+{
+  const browser = 'http://127.0.0.1:5386/app/accounts/142/contact-center/ura';
+  const endpoint =
+    'http://127.0.0.1:5387/api/v1/accounts/142/jrc_contact_center/ivr_drafts';
+  const response = (url, method = 'GET') => ({
+    url: () => url,
+    request: () => ({ method: () => method }),
+  });
+
+  test('filtered native GET matches the owned browser path and the exact decoded name', () => {
+    const name = 'SYNTHETIC template desktop-light';
+    const url = new URL(new URL(endpoint).pathname, browser);
+    url.searchParams.set('q', name);
+    url.searchParams.set('page', '1');
+    url.searchParams.set('per_page', '20');
+    const actual = response(url.href);
+    // Reproduces the failed predicate: an exact URL without q cannot match this response.
+    assert.equal(isBrowserApiResponse(actual, browser, endpoint, 'GET'), false);
+    assert.equal(
+      isBrowserApiPathResponse(actual, browser, endpoint, 'GET'),
+      true
+    );
+    assert.equal(new URL(actual.url()).searchParams.get('q'), name);
+  });
+
+  for (const [label, url, method] of [
+    [
+      'another account',
+      'http://127.0.0.1:5386/api/v1/accounts/143/jrc_contact_center/ivr_drafts',
+      'GET',
+    ],
+    ['Rails request context instead of browser', endpoint, 'GET'],
+    [
+      'foreign origin',
+      'https://example.invalid/api/v1/accounts/142/jrc_contact_center/ivr_drafts',
+      'GET',
+    ],
+    [
+      'record detail instead of list',
+      'http://127.0.0.1:5386/api/v1/accounts/142/jrc_contact_center/ivr_drafts/45',
+      'GET',
+    ],
+    [
+      'write instead of list',
+      'http://127.0.0.1:5386/api/v1/accounts/142/jrc_contact_center/ivr_drafts',
+      'POST',
+    ],
+  ]) {
+    test(`path matching rejects ${label}`, () => {
+      assert.equal(
+        isBrowserApiPathResponse(
+          response(url, method),
+          browser,
+          endpoint,
+          'GET'
+        ),
+        false
+      );
+    });
+  }
+
+  test('the existing exact matcher continues to require the whole query and method', () => {
+    const expected = new URL(endpoint);
+    expected.searchParams.set('q', 'reviewed');
+    const actual = new URL(expected.pathname + expected.search, browser);
+    assert.equal(
+      isBrowserApiResponse(
+        response(actual.href),
+        browser,
+        expected.href,
+        'GET'
+      ),
+      true
+    );
+    actual.searchParams.set('q', 'different');
+    assert.equal(
+      isBrowserApiResponse(
+        response(actual.href),
+        browser,
+        expected.href,
+        'GET'
+      ),
+      false
+    );
+    assert.equal(
+      isBrowserApiResponse(
+        response(new URL(new URL(endpoint).pathname, browser).href, 'POST'),
+        browser,
+        endpoint,
+        'GET'
+      ),
+      false
+    );
+  });
+}

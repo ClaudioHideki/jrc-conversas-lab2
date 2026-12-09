@@ -1,6 +1,9 @@
 import { expect } from '@playwright/test';
 import fs from 'node:fs';
-import { isBrowserApiResponse } from './call-center-browser-api.mjs';
+import {
+  isBrowserApiPathResponse,
+  isBrowserApiResponse,
+} from './call-center-browser-api.mjs';
 
 // Extends the existing real IVR CRUD scenario; no extra synthetic API or provider command.
 export async function verifyNativeIvrTemplate(page, info, target) {
@@ -49,7 +52,7 @@ export async function verifyNativeIvrTemplate(page, info, target) {
   await page.locator('#ivr-search').fill(name);
   const filtered = page.waitForResponse(
     response =>
-      isBrowserApiResponse(response, page.url(), endpoint, 'GET') &&
+      isBrowserApiPathResponse(response, page.url(), endpoint, 'GET') &&
       new URL(response.url()).searchParams.get('q') === name
   );
   await page

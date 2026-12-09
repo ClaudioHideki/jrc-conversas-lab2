@@ -31,7 +31,7 @@ const eslint = new ESLint({ cwd: root, fix: false });
 const files = Object.keys(manifest.files).filter((file) =>
   /\.(js|vue)$/.test(file),
 );
-assert.equal(files.length, 13);
+assert.equal(files.length, 15);
 const findings = (messages) => {
   const counts = new Map();
   for (const { ruleId, message, severity } of messages) {
