@@ -114,6 +114,7 @@ jobs:
           export GITHUB_REF_NAME="codex/control-desk-homologacao-20261202"
           export GITHUB_WORKSPACE="$JRC_QA_PRODUCT"
           bash -n .github/scripts/jrc_ci_apt_setup.sh
+          python3 -B .github/scripts/jrc_ci_apt_setup_test.py
           bash .github/scripts/jrc_ci_apt_setup.sh libpq-dev libvips libvips-dev fonts-dejavu-core postgresql-client poppler-utils ffmpeg libclamav12
           command -v pdftotext
           pdftotext -v

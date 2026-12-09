@@ -52,6 +52,22 @@
     "tests/playwright/tests/e2e/ui/call-center-recordings-native.mjs": {
       "base_sha256": "3dd9d0986f95aa21942657deee25a79c3156879aad4c26158b2ea34291dab743",
       "candidate_sha256": "9a84765a1cc3283936fe21e03973dc418886524c5dbbcea85ccb314505369d90"
+    },
+    ".github/scripts/jrc_ci_apt_setup.sh": {
+      "base_sha256": "317018183ad82bce330a4694455e00628a814bbf1069bcdc6346aed97f6e2719",
+      "candidate_sha256": "192de42c1a69d439292e7aff73069db67bce30329bbae51488b41ab2b780e69b"
+    },
+    ".github/scripts/jrc_ci_ubuntu_sources.py": {
+      "base_sha256": "ea64aaa2e284720518c0340ceacae4b327a41804bf4814ff1e6d705a10e16e92",
+      "candidate_sha256": "468100b21eeb853c12b182af3d78d030dd1d0f2224717afce271b68846b599b8"
+    },
+    ".github/scripts/jrc_ci_apt_setup_test.py": {
+      "base_sha256": "885b8b662e20670ca9c4d501a3ec272e44251aa653ff27875f9b9d655adf97cf",
+      "candidate_sha256": "2805a87e98de2261337f5f3c68d1b80a346571929dde53b147dadc52550d7f24"
+    },
+    "script/jrc_ci_ubuntu_sources_test.py": {
+      "base_sha256": "919f2316e460032d2f2a42d3ad6f18bc930b46481da23fb6601f58a4587cd240",
+      "candidate_sha256": "0c7beac12e91475e8dda886f87f2f7c20d3fa9d121b344f51a0903bc7ebc0fb7"
     }
   }
 }

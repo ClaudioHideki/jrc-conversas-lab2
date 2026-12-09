@@ -203,8 +203,44 @@ class UbuntuSourcesTest(unittest.TestCase):
                 sources.main()
             prepare.assert_not_called()
 
+    def test_only_an_exact_https_package_404_is_recoverable(self):
+        text = (f"E: Failed to fetch {MIRROR}/pool/universe/libh/libheif/libheif-dev_1_amd64.deb  404  Not Found [IP: 91.189.91.82 443]\n"
+                "E: Unable to fetch some archives, maybe run apt-get update or try with --fix-missing?\n")
+        self.assertTrue(sources.transient_package_miss(text, MIRROR))
+        self.assertFalse(sources.transient_package_miss(text.replace("404", "403"), MIRROR))
+        self.assertFalse(sources.transient_package_miss(text.replace("404", "503"), MIRROR))
+
+    def test_security_failures_are_never_treated_as_a_missing_package(self):
+        missing = f"E: Failed to fetch {MIRROR}/pool/main/p/package.deb 404 Not Found\n"
+        for error in ["GPG error", "NO_PUBKEY", "repository is not signed", "Hash Sum mismatch", "unauthenticated",
+                      "certificate verification failed", "EXPKEYSIG", "BADSIG", "weak digest", "invalid signature"]:
+            self.assertFalse(sources.transient_package_miss(missing + error, MIRROR), error)
+
+    def test_unreviewed_origins_paths_and_credentials_cannot_trigger_recovery(self):
+        for uri in [MIRROR.replace("https:", "http:") + "/pool/a.deb", "https://archive.ubuntu.com.evil.invalid/ubuntu/pool/a.deb",
+                    MIRROR + "/dists/noble/InRelease", "https://user:secret@archive.ubuntu.com/ubuntu/pool/a.deb",
+                    MIRROR + "/pool/a.deb?secret=private", MIRROR + "/pool/a.deb#private"]:
+            self.assertFalse(sources.transient_package_miss(f"E: Failed to fetch {uri} 404 Not Found", MIRROR))
+        self.assertFalse(sources.transient_package_miss("", "https://example.invalid/ubuntu"))
+
+    def test_mixed_or_unknown_apt_errors_fail_closed(self):
+        missing = f"E: Failed to fetch {MIRROR}/pool/main/p/package.deb 404 Not Found\n"
+        for error in ["E: Unable to correct problems, you have held broken packages.", "E: Repository error", "E: Hash Sum mismatch"]:
+            self.assertFalse(sources.transient_package_miss(missing + error, MIRROR))
+        self.assertFalse(sources.transient_package_miss("E: Unable to fetch some archives, maybe run apt-get update or try with --fix-missing?", MIRROR))
+        self.assertFalse(sources.transient_package_miss("", MIRROR))
+
+    def test_recovery_is_finite_and_does_not_use_missing_or_unauthenticated_bypasses(self):
+        text = (ROOT / ".github/scripts/jrc_ci_apt_setup.sh").read_text(encoding="utf-8")
+        self.assertIn("for attempt in 1 2; do", text)
+        self.assertIn('--transient-package-miss "$mirror" "$install_log"', text)
+        self.assertIn('install_status=("${PIPESTATUS[@]}")', text)
+        self.assertNotIn("--fix-missing", text)
+        self.assertNotIn("--allow-unauthenticated", text)
+        self.assertNotIn("while true", text)
+
 
 if __name__ == "__main__":
     suite = unittest.defaultTestLoader.loadTestsFromTestCase(UbuntuSourcesTest)
     result = unittest.TextTestRunner(verbosity=2).run(suite)
-    raise SystemExit(0 if result.wasSuccessful() and result.testsRun == 24 and not result.skipped else 1)
+    raise SystemExit(0 if result.wasSuccessful() and result.testsRun == 29 and not result.skipped else 1)
