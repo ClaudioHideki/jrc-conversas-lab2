@@ -81,6 +81,7 @@ jobs:
           test "$(git -C "$JRC_QA_INFRASTRUCTURE" rev-parse HEAD)" = "$GITHUB_SHA"
           python3 -B "$JRC_QA_INFRASTRUCTURE/script/cc_protocol_qa/validate_product.py"
       - name: Validate workflow and Bash without product execution
+        timeout-minutes: 12
         run: |
           set -euo pipefail
           node --check tests/playwright/tests/e2e/ui/call-center-ivr-templates-native.mjs
@@ -98,7 +99,7 @@ jobs:
           printf '%s  %s\n' 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8 "$RUNNER_TEMP/actionlint.tgz" | sha256sum -c -
           mkdir "$RUNNER_TEMP/filter-actionlint"
           tar -xzf "$RUNNER_TEMP/actionlint.tgz" -C "$RUNNER_TEMP/filter-actionlint" actionlint
-          "$RUNNER_TEMP/filter-actionlint/actionlint" "$JRC_QA_INFRASTRUCTURE/.github/workflows/teste-runner.yml" .github/workflows/call-center-administration.yml
+          python3 -B "$JRC_QA_INFRASTRUCTURE/script/cc_protocol_qa/actionlint_large_stdin.py" --old-binary "$RUNNER_TEMP/filter-actionlint/actionlint" --workflow "$JRC_QA_INFRASTRUCTURE/.github/workflows/teste-runner.yml" --workflow "$JRC_QA_PRODUCT/.github/workflows/call-center-administration.yml"
           python3 -B - <<'PY'
           import os,re,subprocess,textwrap
           from pathlib import Path

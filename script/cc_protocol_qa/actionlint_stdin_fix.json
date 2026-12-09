@@ -1,0 +1,21 @@
+{
+  "cause": "Official actionlint 1.7.12 writes full 93766-byte run block before child start, exceeds Linux pipe buffer.",
+  "upstream_issue": "https://github.com/rhysd/actionlint/issues/712",
+  "merged_fix": "https://github.com/rhysd/actionlint/pull/651",
+  "fix_source": "fd33e9f582a01a02885c93ae3775e1190cf63653",
+  "base_tool_source": "914e7df21a07ef503a81201c76d2b11c789d3fca",
+  "production_tool_delta": [
+    "process.go exact merged upstream file"
+  ],
+  "new_regressions": [
+    "4 input sizes x 2 output modes x 5 concurrent cat children",
+    "old binary must time out",
+    "fixed binary must pass same >256KiB input",
+    "SC2086 must still fail",
+    "both unchanged product and infrastructure workflows must pass"
+  ],
+  "mandatory_checks_unchanged": true,
+  "product_sha": "4932ac46bc591336e524d7e787bc199239ea19b2",
+  "previous_incomplete_run": 48378451139,
+  "no_local_writes": true
+}
