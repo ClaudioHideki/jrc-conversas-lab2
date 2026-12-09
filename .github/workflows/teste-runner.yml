@@ -263,7 +263,9 @@ jobs:
           export GITHUB_SHA="$PRODUCT_SHA"
           export GITHUB_REF_NAME="codex/control-desk-homologacao-20261202"
           export GITHUB_WORKSPACE="$JRC_QA_PRODUCT"
-          node tests/playwright/node_modules/@playwright/test/cli.js test --config tests/playwright/call-center-native.config.ts tests/playwright/tests/e2e/ui/call-center-native.spec.ts tests/playwright/tests/e2e/ui/call-center-recordings-native.spec.ts --grep '^local IVR (real editor|scoped records|pagination,)|^native own-extension recordings' --max-failures=1
+          node tests/playwright/node_modules/@playwright/test/cli.js test --config tests/playwright/call-center-native.config.ts tests/playwright/tests/e2e/ui/call-center-native.spec.ts tests/playwright/tests/e2e/ui/call-center-recordings-native.spec.ts --grep 'local IVR (real editor|scoped records|pagination,)|native own-extension recordings' --list --reporter=json > /tmp/call-center-template-collection.json
+          python3 -B "$JRC_QA_INFRASTRUCTURE/script/cc_protocol_qa/verify_results.py" collection
+          node tests/playwright/node_modules/@playwright/test/cli.js test --config tests/playwright/call-center-native.config.ts tests/playwright/tests/e2e/ui/call-center-native.spec.ts tests/playwright/tests/e2e/ui/call-center-recordings-native.spec.ts --grep 'local IVR (real editor|scoped records|pagination,)|native own-extension recordings' --max-failures=1
           python3 -B "$JRC_QA_INFRASTRUCTURE/script/cc_protocol_qa/verify_results.py" chrome
       - name: Recheck exact application and spec overlay
         run: |

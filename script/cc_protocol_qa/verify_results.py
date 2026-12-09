@@ -53,6 +53,27 @@ def verify(mode):
         assert any('does not apply a model while the native editor is locked' in title for title in titles)
         assert sum('creates an editable ' in title for title in titles) == 3
         return {'examples': data['numTotalTests'], 'files': sorted(expected), 'failures': 0, 'pending': 0}
+    if mode == 'collection':
+        data = report('/tmp/call-center-template-collection.json')
+        assert not data.get('errors')
+        expected_titles = {
+            'local IVR real editor persists, simulates, imports and exports immutable revisions',
+            'local IVR scoped records and forced URLs obey corporate coverage and fresh eligibility',
+            'local IVR pagination, URL filters and stale editor preserve the reviewed draft',
+            'native own-extension recordings require current scoped authority and play actual isolated bytes',
+        }
+        projects = {'desktop-light', 'desktop-dark', 'mobile-light', 'mobile-dark'}
+        identities = []
+        def collect(suite):
+            for spec in suite.get('specs', []):
+                for test in spec['tests']:
+                    identities.append((spec['title'], test['projectName']))
+            for child in suite.get('suites', []):
+                collect(child)
+        collect(data)
+        assert len(identities) == len(set(identities)) == 16
+        assert set(identities) == {(title, project) for title in expected_titles for project in projects}
+        return {'collected': 16, 'identities': sorted(identities), 'executed': False}
     assert mode == 'chrome'
     data = report('/product/.codex/call-center-native-e2e/results.json')
     assert data['stats']['expected'] == 16
