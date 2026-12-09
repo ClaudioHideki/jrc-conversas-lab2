@@ -171,11 +171,11 @@
     },
     "spec/integration/jrc_contact_center/owned_quality_source.rb": {
       "base_sha256": "851e1fcc3eab81495865c3d9ad12986a560abef46bed5a06b444717a1a275b97",
-      "candidate_sha256": "ae4307422a70e68ca1ed2522f2efeadf5f703a9345bc973d111b816e1ee78109"
+      "candidate_sha256": "4f2532baabc739e08e51f2d4d70b0b819db83724a7c4a72897c33b736c188958"
     },
     "spec/requests/api/v1/accounts/jrc_contact_center/recording_transcripts_spec.rb": {
       "base_sha256": "b9dc01740823d26f943064e1573ccaf83207c79117eb36680fdb2f60fe64405f",
-      "candidate_sha256": "13308ccc2b61fac9df5b370257e46f46eb04d360b3e7e9211111785de436dab5"
+      "candidate_sha256": "e7868b2817ca81e96f52771dc93942eecaee5a92d8512ffeac60322da1287b1e"
     },
     "spec/services/jrc_contact_center/synthetic_recorded_call_quality_spec.rb": {
       "base_sha256": "4b1ca8a99919a20eba9555f3ed565eb841dc8e4bf071e2373e81e4bd062aa2df",
@@ -198,7 +198,7 @@
       "candidate_sha256": "9b3fff2363a7f58e5df6c3be5eda33d330b03fee59e61199852069128b71dcb0"
     }
   },
-  "reviewed_local_checkpoint": "55c231370c3ce4867d6527f0455d3e79f25b3de6",
+  "reviewed_local_checkpoint": "bab74670bfbcef98e507536e5795a1ac94dcad1e",
   "pending_source_files": [
     "app/controllers/api/v1/accounts/jrc_contact_center/quality_reviews_controller.rb",
     "app/javascript/dashboard/i18n/locale/en/jrcContactCenterTranscript.json",

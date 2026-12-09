@@ -79,7 +79,7 @@ module SyntheticRecordedCallQuality
     ]
     JrcVoiceQuality::AnalysisProvenance.attach!(analysis: analysis, response: { 'model' => 'synthetic-segment-response-model' })
     JrcVoiceQuality::SegmentSentiment.attach!(analysis: analysis, timing: timing, call_id: result.fetch('call_id'),
-                                            text: result.fetch('texto_transcrito'))
+                                              text: result.fetch('texto_transcrito'))
     result
   end
 
