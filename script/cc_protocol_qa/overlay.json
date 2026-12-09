@@ -91,7 +91,7 @@
     },
     "spec/services/jrc_contact_center/pause_catalog_spec.rb": {
       "base_sha256": "84f93bb87969fe376fd6e0785f1999400631c86f28015acca2c202940c534336",
-      "candidate_sha256": "b44b6d011fe1fed9cadbace3d8bae108b93a978fa1acc91ac864a3a9b42890b5"
+      "candidate_sha256": "7692ae72e9614a67f256d82c7296922b4ed2591ae7d41461b597d67282337b66"
     },
     "spec/requests/api/v1/accounts/jrc_contact_center/pause_catalog_spec.rb": {
       "base_sha256": "e7c8401dd35501939b27db69c044408a4ae55f124745cd7618a359524a5e0094",

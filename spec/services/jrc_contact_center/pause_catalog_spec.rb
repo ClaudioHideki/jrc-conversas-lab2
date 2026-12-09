@@ -57,7 +57,7 @@ RSpec.describe JrcContactCenter::PauseCatalog do
     expect(event.reload.attributes).to eq(original)
     expect(event.metadata.fetch('pause_definition').fetch('remunerated')).to be(true)
     snapshot = JrcContactCenter::PauseDefinitionSnapshot.call(event: event, member: member,
-                                                             memberships: JrcContactCenter::QueueMembership.where(account: account))
+                                                              memberships: JrcContactCenter::QueueMembership.where(account: account))
     expect(snapshot.fetch('remunerated')).to be(true)
     expect(event.metadata.fetch('provider_confirmed')).to be(false)
   end

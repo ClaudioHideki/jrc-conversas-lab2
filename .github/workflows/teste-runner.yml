@@ -164,6 +164,7 @@ jobs:
           export GITHUB_SHA="$PRODUCT_SHA"
           export GITHUB_REF_NAME="codex/control-desk-homologacao-20261202"
           export GITHUB_WORKSPACE="$JRC_QA_PRODUCT"
+          python3 -B "$JRC_QA_INFRASTRUCTURE/script/cc_protocol_qa/native_lint.py"
           {
             test "$RAILS_ENV" = test
             test "$POSTGRES_HOST" = 127.0.0.1
@@ -190,7 +191,6 @@ jobs:
           cat /tmp/call-center-initial-schema.log
           bundle exec rspec spec/requests/api/v1/accounts/jrc_contact_center/ivr_drafts_spec.rb spec/requests/api/v1/accounts/jrc_contact_center/ivr_calendar_routing_spec.rb spec/services/jrc_contact_center/ivr_graph_schema_validate_spec.rb spec/services/jrc_contact_center/ivr_simulator_spec.rb --format progress --format json --out /tmp/call-center-template-rspec.json
           python3 -B "$JRC_QA_INFRASTRUCTURE/script/cc_protocol_qa/verify_results.py" rails
-          python3 -B "$JRC_QA_INFRASTRUCTURE/script/cc_protocol_qa/native_lint.py"
           bundle exec rspec spec/services/jrc_contact_center/pause_catalog_spec.rb spec/requests/api/v1/accounts/jrc_contact_center/pause_catalog_spec.rb --format progress --format json --out /tmp/call-center-pause-policy-rspec.json
           python3 -B "$JRC_QA_INFRASTRUCTURE/script/cc_protocol_qa/verify_results.py" pause
       - name: Real IVR concurrency in its required exclusive disposable database
