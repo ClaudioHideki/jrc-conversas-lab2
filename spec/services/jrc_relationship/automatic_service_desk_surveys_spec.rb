@@ -190,11 +190,17 @@ RSpec.describe 'Automatic Service Desk survey delivery' do
     survey = evaluate(close!(ticket)).survey
     confirm_send(dispatch(survey))
     JrcRelationship::SurveyResponse.new(survey.reload).call(answers: { score: 5 }, comment: 'Synthetic feedback')
+    decision = JrcRelationship::SurveyDispatchDecision.find_by!(survey: survey)
+    decision.dup.tap do |duplicate|
+      duplicate.assign_attributes(closure_event_id: nil, evaluation_key: "duplicate:#{survey.id}")
+      duplicate.save!
+    end
     sd_account_user.update!(role: :agent, jrc_relationship_withdrawn_at: Time.current)
     filters = { unit_id: sd_unit.id, period_basis: 'cohort', closed_by_me: 'true' }
     query = JrcServiceDesk::SurveyReportQuery.new(user_context: sd_context, parameters: filters)
-    expect(query.summary).to include(response_count: 1, csat: 5.0, satisfaction_percent: 100.0)
-    expect(query.summary.fetch(:delivery)).to include(eligible_count: 1, sent_count: 1, response_rate: 100.0)
+    summary = query.summary
+    expect(summary).to include(response_count: 1, csat: 5.0, satisfaction_percent: 100.0)
+    expect(summary.fetch(:delivery)).to include(eligible_count: 1, sent_count: 1, response_rate: 100.0, untracked_count: 0)
     expect(query.responses.pluck(:comment)).to eq(['Synthetic feedback'])
     expect(query.breakdowns.fetch(:agents).pluck(:id)).to eq([assignee.user_id.to_s])
     assignee_context = { account: sd_account, user: assignee.user, account_user: assignee }
