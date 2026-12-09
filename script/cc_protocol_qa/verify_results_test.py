@@ -44,5 +44,25 @@ class EvidenceTests(unittest.TestCase):
             with self.subTest(key=key,value=value),self.assertRaises(AssertionError): subject.native_controls(bad)
         with self.assertRaises(KeyError): subject.native_controls({})
 
+    def test_requires_three_real_distinct_postgresql_session_observations(self):
+        rows=[]
+        for data in [{'rejected_duplicates':2},{'independent_scope':'account','completed':True},
+                     {'independent_scope':'call','completed':True}]:
+            rows.append({'synthetic':True,'external_provider_execution':False,'source_sha':'pinned',
+                         'database':'jrc_sd_bc_portal_concurrency_20261025_test',
+                         'observed_native_sessions':[{'owner_backend_pid':101,'contender_backend_pid':102,**data}]})
+        self.assertEqual(subject.nico_sessions(rows,'pinned')['actual_PostgreSQL_probes'],3)
+        for kind in ['missing','same-session','wrong-source','duplicate-scope','provider-executed']:
+            bad=deepcopy(rows)
+            if kind=='missing':bad.pop()
+            elif kind=='same-session':bad[0]['observed_native_sessions'][0]['contender_backend_pid']=101
+            elif kind=='wrong-source':bad[0]['source_sha']='unapproved'
+            elif kind=='duplicate-scope':bad[2]['observed_native_sessions'][0]['independent_scope']='account'
+            else:bad[0]['external_provider_execution']=True
+            with self.subTest(case=kind),self.assertRaises(AssertionError):
+                subject.nico_sessions(bad,'pinned')
+
+
+
 if __name__ == '__main__':
     unittest.main()
