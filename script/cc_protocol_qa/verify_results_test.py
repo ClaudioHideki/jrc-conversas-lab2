@@ -11,10 +11,10 @@ def rails():
     return {'summary': {'example_count': 14, 'failure_count': 0, 'pending_count': 0, 'errors_outside_of_examples_count': 0}, 'examples': rows}
 
 def vue():
-    return {'numTotalTests': 17, 'numPassedTests': 17, 'numFailedTests': 0, 'numPendingTests': 0,
+    return {'numTotalTests': 23, 'numPassedTests': 23, 'numFailedTests': 0, 'numPendingTests': 0,
             'testResults': [{'name': '/synthetic/' + file, 'status': 'passed', 'assertionResults': [
                 {'status': 'passed', 'failureMessages': []} for _ in range(count)
-            ]} for file, count in [('TeamQueuePolicies.spec.js', 8), ('TeamQueueLinksPanel.spec.js', 9)]]}
+            ]} for file, count in [('TeamQueuePolicies.spec.js', 8), ('TeamQueueLinksPanel.spec.js', 15)]]}
 
 def collection():
     return {'errors': [], 'suites': [{'specs': [{'title': verifier.TITLE, 'tests': [
@@ -49,11 +49,12 @@ class DirectedEvidenceTest(unittest.TestCase):
         with self.assertRaises(AssertionError): self.check('rails', data)
 
     def test_exact_vue_inventory(self):
-        self.assertEqual(self.check('vue', vue())['examples'], 17)
+        self.assertEqual(self.check('vue', vue())['examples'], 23)
 
     def test_rejects_previous_vue_inventory(self):
-        data = vue(); data['numPassedTests'] = data['numTotalTests'] = 16
-        with self.assertRaises(AssertionError): self.check('vue', data)
+        for count in [17, 22]:
+            data = vue(); data['numPassedTests'] = data['numTotalTests'] = count
+            with self.subTest(count=count), self.assertRaises(AssertionError): self.check('vue', data)
 
     def test_rejects_hidden_vue_failure(self):
         data = vue(); data['testResults'][0]['assertionResults'][0]['failureMessages'] = ['synthetic regression']

@@ -31,15 +31,15 @@ def verify(mode):
         return {'examples': 14, 'native_PostgreSQL': True, 'failures': 0, 'pending': 0, 'outside_errors': 0}
     if mode == 'vue':
         data = read('/tmp/call-center-template-vitest.json')
-        assert data['numTotalTests'] == data['numPassedTests'] == 17
+        assert data['numTotalTests'] == data['numPassedTests'] == 23
         assert data['numFailedTests'] == data['numPendingTests'] == 0
-        expected = {'TeamQueuePolicies.spec.js': 8, 'TeamQueueLinksPanel.spec.js': 9}
+        expected = {'TeamQueuePolicies.spec.js': 8, 'TeamQueueLinksPanel.spec.js': 15}
         assert len(data['testResults']) == 2
         assert {Path(row['name']).name: len(row['assertionResults']) for row in data['testResults']} == expected
         assert all(row['status'] == 'passed' and not row.get('failureMessage') and all(
             case['status'] == 'passed' and not case.get('failureMessages') for case in row['assertionResults']
         ) for row in data['testResults'])
-        return {'examples': 17, 'files': expected, 'failures': 0, 'pending': 0}
+        return {'examples': 23, 'files': expected, 'failures': 0, 'pending': 0}
     if mode in {'collection', 'chrome'}:
         path = '/tmp/call-center-template-collection.json' if mode == 'collection' else '/.codex/call-center-native-e2e/results.json'
         if mode == 'chrome':
