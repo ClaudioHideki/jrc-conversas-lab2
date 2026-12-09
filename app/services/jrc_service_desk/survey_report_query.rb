@@ -32,14 +32,20 @@ class JrcServiceDesk::SurveyReportQuery
   end
 
   def authorized_surveys
-    rows = JrcRelationship::Survey.where(account: context.account, source_type: 'JrcServiceDesk::Ticket', source_id: @tickets.select(:id))
-    native = rows.where(automatic_service_desk: true)
+    rows = JrcRelationship::Survey.where(account: context.account, source_type: 'JrcServiceDesk::Ticket')
+    # Check the ticket policy by primary key for each survey. OFFSET 0 keeps
+    # PostgreSQL from planning a scan of the wider ticket scope for every metric.
+    accessible_ticket = @tickets.where('jrc_service_desk_tickets.id = jrc_relationship_surveys.source_id')
+                                .select(1).offset(0)
+    rows = rows.where(accessible_ticket.arel.exists)
     relationship = JrcRelationship::Context.new(operational.account_user)
     advanced = JrcRelationship::SurveyModelAccess.visible_scope(relationship, relationship.records(JrcRelationship::Survey, survey_action: 'report'),
                                                                 action: 'report', share: 'share_reports')
-    native.or(rows.where(automatic_service_desk: false, id: advanced.select(:id)))
+    native_or_shared = JrcRelationship::Survey.where(automatic_service_desk: true)
+                                              .or(JrcRelationship::Survey.where(automatic_service_desk: false, id: advanced.select(:id)))
+    rows.merge(native_or_shared)
   rescue Pundit::NotAuthorizedError
-    native
+    rows.where(automatic_service_desk: true)
   end
 
   def closed_by_current_agent(rows)
