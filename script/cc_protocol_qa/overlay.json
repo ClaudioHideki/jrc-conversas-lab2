@@ -31,7 +31,7 @@
     },
     "app/javascript/dashboard/i18n/locale/en/jrcContactCenter.json": {
       "base_sha256": "aa07a835f1cf256036a1c6ed882944ff387fa5192c48312f8746c9830cad0f6c",
-      "candidate_sha256": "41558b22c2aaf7d75f4ec1c7938a438e0b7d09c1fb46bc4e02d962b3886f0410"
+      "candidate_sha256": "ff044ec7cbbab64f3e1669c6bce99d59135e5a473c394a4c9d47199a125744ce"
     },
     "app/javascript/dashboard/components-next/Calls/CallRecordingPlayer.vue": {
       "base_sha256": "580907694c80f4040f3795ebf45e0f815ea78ca3b5e03f1c30bc34fbaecc9d1a",

@@ -3475,7 +3475,7 @@
       "MODEL": "Modelo da análise original",
       "SOURCE_ID": "Identificação da análise na origem",
       "SOURCE_STATE": "Estado informado pela origem",
-      "SOURCE_VERSION": "Versão verificada da fonte (SHA-256)",
+      "SOURCE_VERSION": "Versão da fonte (SHA-256)",
       "NEW_CLASS": "Nova classificação (revisão humana) — obrigatória",
       "POSITIVE": "Positivo",
       "NEUTRAL": "Neutro",
