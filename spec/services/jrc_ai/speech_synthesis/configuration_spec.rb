@@ -34,7 +34,7 @@ RSpec.describe JrcAi::SpeechSynthesis::Configuration do
   end
 
   it 'does not switch to a different provider when the selected compatible chat provider lacks the speech adapter' do
-    provider.update!(provider_type: 'custom')
+    provider.update!(provider_type: 'custom', base_url: 'https://api.openai.com')
     JrcAi::Provider.create!(account: account, name: 'SYNTHETIC alternate', provider_type: 'openai',
                             api_key: 'synthetic-alternate-key', default_model: 'synthetic-chat', settings: settings)
     expect { described_class.new(account: account).call }
