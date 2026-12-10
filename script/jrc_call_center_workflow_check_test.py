@@ -126,6 +126,13 @@ class CompletionWorkflowTest(unittest.TestCase):
                     with self.assertRaises(ValueError):
                         validate_completion_gates(self.workflow().replace(old, replacement))
 
+    def test_preserves_the_exact_historical_typed_destination_migration_reference(self):
+        path = 'db/migrate/20261125060000_create_contact_center_typed_destinations.rb'
+        self.assertIn(path, self.workflow())
+        for replacement in [path.replace('20261125', '20261131'), path.replace('20261125', '20261132'), '']:
+            with self.subTest(replacement=replacement), self.assertRaises(ValueError):
+                validate_completion_gates(self.workflow().replace(path, replacement))
+
     def test_refuses_weakening_an_exact_count_to_a_lower_bound(self):
         for guard in ["== len(report['examples']) == sum(expected.values()) == 132",
                       "report['numTotalTests'] == report['numPassedTests'] == sum(expected.values()) == 101",

@@ -117,6 +117,8 @@ def require_command(block, arguments):
 
 
 def validate_completion_gates(text):
+    require_tokens(workflow_step(text, 'typed_destination_lint'),
+                   ['db/migrate/20261125060000_create_contact_center_typed_destinations.rb'])
     native = workflow_step(text, 'word_completion_native')
     require_tokens(native, ['== 132'])
     if expected_literal(native) != COMPLETION_NATIVE:
