@@ -65,6 +65,8 @@ RSpec.describe JrcContactCenter::AudioSynthesisClient do
     current = proc do
       calls += 1
       raise Pundit::NotAuthorizedError if calls == 2
+
+      true
     end
     expect { consume(current) }.to raise_error(Pundit::NotAuthorizedError)
     expect(calls).to eq(2)
@@ -128,7 +130,7 @@ RSpec.describe JrcContactCenter::AudioSynthesisClient do
   end
 
   it 'requires an explicit authority callback and an owned consumer' do
-    expect { client.with_audio(parameters: parameters, authorize: nil) { raise 'Missing authority must not invoke the consumer' } }.to raise_error(ArgumentError)
+    expect { client.with_audio(parameters: parameters, authorize: nil) { raise 'Unauthorized consumer executed' } }.to raise_error(ArgumentError)
     expect { client.with_audio(parameters: parameters, authorize: authorize) }.to raise_error(ArgumentError)
     expect(a_request(:post, endpoint)).not_to have_been_made
   end
