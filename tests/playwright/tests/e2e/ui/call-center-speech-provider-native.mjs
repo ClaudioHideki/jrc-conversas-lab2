@@ -282,32 +282,47 @@ export async function verifyNativeSpeechProviderConfiguration(
     await restrictedPage.route('**/*', route => {
       const request = route.request();
       const url = new URL(request.url());
-      const local = ['http://127.0.0.1:5386', 'http://127.0.0.1:5387'].includes(url.origin);
-      if (['http:', 'https:'].includes(url.protocol) &&
-          (!local || !['GET', 'HEAD'].includes(request.method()))) {
+      const local = ['http://127.0.0.1:5386', 'http://127.0.0.1:5387'].includes(
+        url.origin
+      );
+      if (
+        ['http:', 'https:'].includes(url.protocol) &&
+        (!local || !['GET', 'HEAD'].includes(request.method()))
+      ) {
         prohibited.push(`${request.method()} ${url.origin}${url.pathname}`);
         return route.abort('blockedbyclient');
       }
       return route.continue();
     });
-    await restrictedPage.addInitScript(({ auth, isDark }) => {
-      Reflect.set(window, '__SYNTHETIC_AUTH__', auth);
-      document.addEventListener('DOMContentLoaded', () =>
-        document.documentElement.classList.toggle('dark', isDark)
-      );
-    }, { auth: target.scoped, isDark: dark });
+    await restrictedPage.addInitScript(
+      ({ auth, isDark }) => {
+        Reflect.set(window, '__SYNTHETIC_AUTH__', auth);
+        document.addEventListener('DOMContentLoaded', () =>
+          document.documentElement.classList.toggle('dark', isDark)
+        );
+      },
+      { auth: target.scoped, isDark: dark }
+    );
     await restrictedPage.goto(
       `/app/accounts/${account}/inteligencia/provedores?native_navigation=1`
     );
-    await expect(restrictedPage.getByText(
-      'Negado pela verificação nativa de rota no ambiente sintético.', { exact: true }
-    )).toBeVisible();
-    await expect(restrictedPage.getByRole('button', {
-      name: 'Configurar síntese de voz', exact: true
-    })).toHaveCount(0);
-    const restrictedScreenshot =
-      `.codex/call-center-native-e2e/${info.project.name}-speech-provider-restricted.png`;
-    await restrictedPage.screenshot({ path: restrictedScreenshot, fullPage: false });
+    await expect(
+      restrictedPage.getByText(
+        'Negado pela verificação nativa de rota no ambiente sintético.',
+        { exact: true }
+      )
+    ).toBeVisible();
+    await expect(
+      restrictedPage.getByRole('button', {
+        name: 'Configurar síntese de voz',
+        exact: true,
+      })
+    ).toHaveCount(0);
+    const restrictedScreenshot = `.codex/call-center-native-e2e/${info.project.name}-speech-provider-restricted.png`;
+    await restrictedPage.screenshot({
+      path: restrictedScreenshot,
+      fullPage: false,
+    });
     screenshots.push(restrictedScreenshot);
     expect((await read()).speech_capabilities.revision).toBe(
       final.speech_capabilities.revision
@@ -349,9 +364,11 @@ export async function verifyNativeSpeechProviderConfiguration(
       ) + '\n'
     );
   } catch (failure) {
-    await preserveNativeChildFailure(info, 'speech-provider', [page, restrictedPage].filter(Boolean)).catch(
-      () => null
-    );
+    await preserveNativeChildFailure(
+      info,
+      'speech-provider',
+      [page, restrictedPage].filter(Boolean)
+    ).catch(() => null);
     throw failure;
   } finally {
     if (restrictedPage) await restrictedPage.close();
