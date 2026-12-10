@@ -31,8 +31,8 @@ def rails(data, collected):
     counts = Counter(row['file_path'].removeprefix('./') for row in data['examples'])
     required = {'spec/services/jrc_voice_quality/analysis_metric_reader_spec.rb': 22, 'spec/services/jrc_voice_quality/analysis_provenance_spec.rb': 13, 'spec/services/jrc_voice_quality/call_processing_reader_spec.rb': 8, 'spec/services/jrc_voice_quality/openai_client_spec.rb': 18, 'spec/services/jrc_voice_quality/processor_spec.rb': 18, 'spec/services/jrc_voice_quality/segment_sentiment_spec.rb': 16, 'spec/services/jrc_voice_quality/supabase_client_request_spec.rb': 3, 'spec/services/jrc_voice_quality/supabase_client_scope_spec.rb': 13, 'spec/services/jrc_ai/speech_synthesis/configuration_spec.rb': 15, 'spec/services/jrc_ai/speech_synthesis/request_spec.rb': 18, 'spec/services/jrc_contact_center/audio_synthesis_client_spec.rb': 15, 'spec/services/jrc_voice_quality/transcription_timing_spec.rb': 21, 'spec/requests/api/v1/accounts/jrc_contact_center/recording_transcripts_spec.rb': 18, 'spec/requests/api/v1/accounts/jrc_contact_center/quality_reviews_spec.rb': 22, 'spec/services/jrc_contact_center/quality_review_source_spec.rb': 12, 'spec/services/jrc_contact_center/quality_analysis_snapshot_spec.rb': 30, 'spec/services/jrc_contact_center/quality_review_write_spec.rb': 8, 'spec/services/jrc_contact_center/synthetic_recorded_call_quality_spec.rb': 8, 'spec/services/jrc_voice_quality/call_processing_lock_spec.rb': 6, 'spec/services/jrc_contact_center/pause_catalog_spec.rb': 28, 'spec/requests/api/v1/accounts/jrc_contact_center/pause_catalog_spec.rb': 14}
     required.update({'spec/services/jrc_contact_center/nico_recording_source_spec.rb': 15, 'spec/services/jrc_contact_center/nico_recording_processor_spec.rb': 9})
-    required.update({'spec/requests/api/v1/accounts/jrc_ai/speech_configurations_spec.rb': 14})
-    assert dict(counts) == required and summary['example_count'] == 364
+    required.update({'spec/requests/api/v1/accounts/jrc_ai/speech_configurations_spec.rb': 21, 'spec/requests/api/v1/accounts/jrc_ai/speech_configuration_concurrency_spec.rb': 2})
+    assert dict(counts) == required and summary['example_count'] == 373
     descriptions = '\n'.join(row['full_description'] for row in data['examples'])
     for required in ['withdraws already fetched segment estimates', 'blocks the segment-bearing source',
                      'preserves real timestamps when optional segment estimates', 'uses one existing request and account provider',
@@ -166,7 +166,29 @@ def nico_sessions(rows, product):
     return {'actual_PostgreSQL_probes':3,'same_call_duplicates_rejected':2,
             'independent_scopes':['account','call'],'provider_homologated':False}
 
+
+def provider_sessions(rows, product):
+    assert len(rows)==2
+    actions={}
+    for row in rows:
+        assert row['source_sha']==product and row['synthetic'] is True
+        assert row['external_provider_execution'] is False
+        assert row['database']=='jrc_sd_bc_portal_concurrency_20261025_test'
+        assert row['action'] not in actions
+        actions[row['action']]=row['http_status']
+        assert len(row['observed_native_sessions'])==1
+        observation=row['observed_native_sessions'][0]
+        for key in ['owner_backend_pid','contender_backend_pid']:
+            assert type(observation[key]) is int and observation[key]>0
+        assert observation['owner_backend_pid']!=observation['contender_backend_pid']
+        assert observation['actual_account_mutex_wait'] is True
+    assert actions=={'generic':200,'revocation':401}
+    return {'actual_PostgreSQL_provider_probes':2,'generic_edit_preserved_reviewed_voice':True,
+            'revoked_permission_rejected_after_real_mutex_wait':True,'external_provider_execution':False}
+
 def verify(mode):
+    if mode == 'provider_sessions':
+        return provider_sessions([read(p) for p in Path('/tmp').glob('call-center-speech-provider-race-*.json')], os.environ['PRODUCT_SHA'])
     if mode == 'nico_lock':
         return nico_sessions([read(p) for p in Path('/tmp').glob('call-center-nico-processing-lock-*.json')], os.environ['PRODUCT_SHA'])
     if mode == 'rails':

@@ -2,8 +2,8 @@
   "format": 1,
   "mode": "direct_immutable_product_checkout_no_overlay_applied",
   "product_sha": "3c25e85dbfcf5f9647621e4d3efae7dc0ec8ecf6",
-  "candidate_product_sha": "157d917948066bee175b07c19c08ba3d30fe4278",
-  "candidate_product_tree": "ae6fb35beb11460e6aa51a9d25f4a0dbbb52dc94",
+  "candidate_product_sha": "ad6b0d2d7223a0ec021fc331e8de06ffce7a8db4",
+  "candidate_product_tree": "1e91ff91bfc6e61f9d87a91e7c5951fcb8d07ca5",
   "candidate_product_branch": "codex/control-desk-speech-settings-20261210",
   "files": {
     "app/javascript/dashboard/routes/dashboard/jrcContactCenter/helpers/ivrTemplates.js": {
@@ -280,11 +280,11 @@
     },
     "app/services/jrc_ai/speech_synthesis/provider_settings.rb": {
       "base_sha256": null,
-      "candidate_sha256": "9df1157b21d9791d3ffd39c5623e13c0747a79eb02d3eee087b694dfd3618544"
+      "candidate_sha256": "d2cdde172e033329b9d232f27476ebf0c283150c14f35eb0209d149584958ef8"
     },
     "app/controllers/api/v1/accounts/jrc_ai/providers_controller.rb": {
       "base_sha256": "596ba541dda08c30f480e1eb479a2b2e47ae534afed39df0a352073ab1129a4a",
-      "candidate_sha256": "36af0004fbd29eb09de7b814d12259408b0a53da15b3071fd8365918d738a1c1"
+      "candidate_sha256": "ff92ea2fd9005d658827437da297723997b47f3b4a347364487533df65381209"
     },
     "config/routes.rb": {
       "base_sha256": "8b35cc1f41912efadcbdaab0abcda8c4e2c11672a261f8ed4b22a7b677602a8c",
@@ -292,7 +292,7 @@
     },
     "spec/requests/api/v1/accounts/jrc_ai/speech_configurations_spec.rb": {
       "base_sha256": null,
-      "candidate_sha256": "0eb3efd075f91de114a8684e7c15fcfcd556b84c632f49b2b6b09a4e08dc9586"
+      "candidate_sha256": "863e4cea3509ad73540aa11eb71b27d6c93f8e5e6f9b15fdfcca79ebf694a78c"
     },
     "app/javascript/dashboard/api/jrcAi.js": {
       "base_sha256": "f51b9de480965f7be520d8443973380d50ec7863f92053d7e0f7df79c67d823d",
@@ -336,7 +336,7 @@
     },
     "tests/playwright/tests/e2e/ui/call-center-speech-provider-native.mjs": {
       "base_sha256": null,
-      "candidate_sha256": "f3fd49a2e50f5dff8ef369f30bb3150c4be5765c63de51024eb3476c4d8122f5"
+      "candidate_sha256": "1473ce67ae76b2ed41caf08011dd385c605a6f3b5c3ef255ebd845a7b0372ff2"
     },
     "tests/playwright/fixtures/call-center-native/main.js": {
       "base_sha256": "fa3a4578e0a0f2f21077e0e6acaf0db404e874f8227002cc59f8718192dd4690",
@@ -348,15 +348,15 @@
     },
     ".github/workflows/call-center-administration.yml": {
       "base_sha256": "ba5042bcdd287299b7d710f3a364d559eb61bafc07460d3f7546f7c395396734",
-      "candidate_sha256": "745a81e62d9dadcfd6609a59abd74566c9a8752981314dd00dc95764539282dc"
+      "candidate_sha256": "23b5a204a7b330a8333f90ca4efe5baab739a732c2af8e1128bb1c4f4953a344"
     },
     "script/jrc_call_center_workflow_check.py": {
       "base_sha256": "6dd5a35998f2c928589510da95102198575c5d18feb19dce993b4e55fb4a0e31",
-      "candidate_sha256": "a231f6a287e319919a93d2a95e489346dd9f21e8abb78c7f528a7f6a928fc4d3"
+      "candidate_sha256": "152db242f0aed83ef03b63ec4dedea13c9c3b06cfeea342b8238b07dfece0780"
     },
     "script/jrc_call_center_workflow_check_test.py": {
       "base_sha256": "12c695e3c9b4ad1579631587ec6eccb49e94da2842e42b5ec4d205b07aefc951",
-      "candidate_sha256": "0180f86aa6f4d8847e14c5ee7d777a3ced70fd042807eadce7e86256846ea4a7"
+      "candidate_sha256": "74fbad2da0ca46dd8f145587acbe422a72e72b53c402de7ed307c5782cbd31d4"
     },
     "script/cc_image_preparation/evidence_inventory.json": {
       "base_sha256": "1ad082adcba8efbf3d9fbe2b52feffcc36e280e61363699a0be59b1cc1f69240",
@@ -369,7 +369,15 @@
     "script/cc_image_preparation/verify_native_evidence_test.py": {
       "base_sha256": "fea527006b52014663ee6988e087ea519c6b89690033fdb96a4c09f0fc39b52f",
       "candidate_sha256": "4119f49272e6753155a670ecca3dfce6f716ffb96cb044e07ebf29f3139fc485"
+    },
+    "spec/requests/api/v1/accounts/jrc_ai/speech_configuration_concurrency_spec.rb": {
+      "base_sha256": null,
+      "candidate_sha256": "cb92e4dc213b7510411ebbb10d1ac20cb7fcf0eff526a6fdf30343c255dcdd2b"
+    },
+    "docs/jrc_contact_center/speech_provider_configuration_chrome_verified_20261210.json": {
+      "base_sha256": null,
+      "candidate_sha256": "2716b178567b1634ed699e9dc3450eb8dab0bbfa7e6b070c7ffcfccde9eb34a4"
     }
   },
-  "validation_scope": "364 native Rails,158 Vue,3 real PostgreSQL probes and12 directed Chrome cases including restrictive administrator denial; full312 and Docker remain unaccepted"
+  "validation_scope": "373 directed native Rails examples, including21 speech configuration cases and2 independently observed PostgreSQL provider races;158 directed Vue and12 native Chrome cases. Full product gates remain240 native completion,3943 CC Rails and312 Chrome; no Docker or external provider homologation."
 }

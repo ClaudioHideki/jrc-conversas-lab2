@@ -1,4 +1,4 @@
-name: Control Desk native account speech configuration Chrome QA
+name: Control Desk reviewed speech settings and native provider races QA
 'on':
   workflow_dispatch:
     inputs:
@@ -46,7 +46,7 @@ jobs:
       BUNDLE_FROZEN: 'true'
       SCHEMA: /tmp/call-center-schema.rb
       TZ: UTC
-      PRODUCT_SHA: 157d917948066bee175b07c19c08ba3d30fe4278
+      PRODUCT_SHA: ad6b0d2d7223a0ec021fc331e8de06ffce7a8db4
       INFRASTRUCTURE_SHA: ${{ github.sha }}
       EXPECTED_INFRASTRUCTURE_SHA: ${{ inputs.expected_sha }}
       JRC_QA_PRODUCT: ${{ github.workspace }}/product
@@ -64,7 +64,7 @@ jobs:
           path: infrastructure
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: 157d917948066bee175b07c19c08ba3d30fe4278
+          ref: ad6b0d2d7223a0ec021fc331e8de06ffce7a8db4
           fetch-depth: 0
           persist-credentials: false
           path: product
@@ -219,10 +219,11 @@ jobs:
           bundle exec rails runner 'require Rails.root.join("script/jrc_call_center_recording_share_schema_probe"); JrcContactCenter::SyntheticRecordingShareSchemaProbe.record("fresh")'
           } > /tmp/call-center-initial-schema.log 2>&1
           cat /tmp/call-center-initial-schema.log
-          bundle exec rspec spec/requests/api/v1/accounts/jrc_ai/speech_configurations_spec.rb spec/services/jrc_contact_center/nico_recording_source_spec.rb spec/services/jrc_contact_center/nico_recording_processor_spec.rb spec/services/jrc_ai/speech_synthesis/configuration_spec.rb spec/services/jrc_ai/speech_synthesis/request_spec.rb spec/services/jrc_contact_center/audio_synthesis_client_spec.rb spec/services/jrc_contact_center/pause_catalog_spec.rb spec/requests/api/v1/accounts/jrc_contact_center/pause_catalog_spec.rb spec/services/jrc_voice_quality spec/requests/api/v1/accounts/jrc_contact_center/recording_transcripts_spec.rb spec/requests/api/v1/accounts/jrc_contact_center/quality_reviews_spec.rb spec/services/jrc_contact_center/quality_review_source_spec.rb spec/services/jrc_contact_center/quality_analysis_snapshot_spec.rb spec/services/jrc_contact_center/quality_review_write_spec.rb spec/services/jrc_contact_center/synthetic_recorded_call_quality_spec.rb --dry-run --format json --out /tmp/call-center-segment-rspec-collection.json
-          bundle exec rspec spec/requests/api/v1/accounts/jrc_ai/speech_configurations_spec.rb spec/services/jrc_contact_center/nico_recording_source_spec.rb spec/services/jrc_contact_center/nico_recording_processor_spec.rb spec/services/jrc_ai/speech_synthesis/configuration_spec.rb spec/services/jrc_ai/speech_synthesis/request_spec.rb spec/services/jrc_contact_center/audio_synthesis_client_spec.rb spec/services/jrc_contact_center/pause_catalog_spec.rb spec/requests/api/v1/accounts/jrc_contact_center/pause_catalog_spec.rb spec/services/jrc_voice_quality spec/requests/api/v1/accounts/jrc_contact_center/recording_transcripts_spec.rb spec/requests/api/v1/accounts/jrc_contact_center/quality_reviews_spec.rb spec/services/jrc_contact_center/quality_review_source_spec.rb spec/services/jrc_contact_center/quality_analysis_snapshot_spec.rb spec/services/jrc_contact_center/quality_review_write_spec.rb spec/services/jrc_contact_center/synthetic_recorded_call_quality_spec.rb --format progress --format json --out /tmp/call-center-segment-rspec.json
+          bundle exec rspec spec/requests/api/v1/accounts/jrc_ai/speech_configurations_spec.rb spec/requests/api/v1/accounts/jrc_ai/speech_configuration_concurrency_spec.rb spec/services/jrc_contact_center/nico_recording_source_spec.rb spec/services/jrc_contact_center/nico_recording_processor_spec.rb spec/services/jrc_ai/speech_synthesis/configuration_spec.rb spec/services/jrc_ai/speech_synthesis/request_spec.rb spec/services/jrc_contact_center/audio_synthesis_client_spec.rb spec/services/jrc_contact_center/pause_catalog_spec.rb spec/requests/api/v1/accounts/jrc_contact_center/pause_catalog_spec.rb spec/services/jrc_voice_quality spec/requests/api/v1/accounts/jrc_contact_center/recording_transcripts_spec.rb spec/requests/api/v1/accounts/jrc_contact_center/quality_reviews_spec.rb spec/services/jrc_contact_center/quality_review_source_spec.rb spec/services/jrc_contact_center/quality_analysis_snapshot_spec.rb spec/services/jrc_contact_center/quality_review_write_spec.rb spec/services/jrc_contact_center/synthetic_recorded_call_quality_spec.rb --dry-run --format json --out /tmp/call-center-segment-rspec-collection.json
+          bundle exec rspec spec/requests/api/v1/accounts/jrc_ai/speech_configurations_spec.rb spec/requests/api/v1/accounts/jrc_ai/speech_configuration_concurrency_spec.rb spec/services/jrc_contact_center/nico_recording_source_spec.rb spec/services/jrc_contact_center/nico_recording_processor_spec.rb spec/services/jrc_ai/speech_synthesis/configuration_spec.rb spec/services/jrc_ai/speech_synthesis/request_spec.rb spec/services/jrc_contact_center/audio_synthesis_client_spec.rb spec/services/jrc_contact_center/pause_catalog_spec.rb spec/requests/api/v1/accounts/jrc_contact_center/pause_catalog_spec.rb spec/services/jrc_voice_quality spec/requests/api/v1/accounts/jrc_contact_center/recording_transcripts_spec.rb spec/requests/api/v1/accounts/jrc_contact_center/quality_reviews_spec.rb spec/services/jrc_contact_center/quality_review_source_spec.rb spec/services/jrc_contact_center/quality_analysis_snapshot_spec.rb spec/services/jrc_contact_center/quality_review_write_spec.rb spec/services/jrc_contact_center/synthetic_recorded_call_quality_spec.rb --format progress --format json --out /tmp/call-center-segment-rspec.json
           python3 -B "$JRC_QA_INFRASTRUCTURE/script/cc_protocol_qa/verify_results.py" rails
           python3 -B "$JRC_QA_INFRASTRUCTURE/script/cc_protocol_qa/verify_results.py" nico_lock
+          python3 -B "$JRC_QA_INFRASTRUCTURE/script/cc_protocol_qa/verify_results.py" provider_sessions
       - name: Guarded build of real CSS and components for the isolated Chrome test
         env:
           JRC_VITE_BUILD_HEAP_MIB: '6144'
@@ -276,7 +277,7 @@ jobs:
           python3 -B - <<'PY_SCOPE'
           import json,os
           from pathlib import Path
-          Path('/tmp/call-center-backend-scope.json').write_text(json.dumps({'product':os.environ['PRODUCT_SHA'],'infrastructure':os.environ['INFRASTRUCTURE_SHA'],'scope':'Native account speech settings, current authority, reviewed revision and scoped Nico input; Vue and12 directed Chrome cases; no Docker','Chrome_executed':True,'Docker_built':False,'full_final_native_308_plus_new_Chrome_required':True})+'\n')
+          Path('/tmp/call-center-backend-scope.json').write_text(json.dumps({'product':os.environ['PRODUCT_SHA'],'infrastructure':os.environ['INFRASTRUCTURE_SHA'],'scope':'Native account speech settings, reviewed generic provider mutations, authority revocation and scoped Nico input; Vue and12 directed Chrome cases; no Docker','Chrome_executed':True,'Docker_built':False,'full_final_native_308_plus_new_Chrome_required':True})+'\n')
           PY_SCOPE
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
