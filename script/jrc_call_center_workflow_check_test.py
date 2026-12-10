@@ -610,7 +610,7 @@ class CompletionWorkflowTest(unittest.TestCase):
         self.assertIn('expect(containment.scroll_width <= containment.client_width).toBe(true);', probe)
         self.assertIn('label.offsetParent === label.parentElement', probe)
 
-    def test_native_completion_executes_the_exact_230_case_gate_and_rejects_the_old_115_and_90_totals(self):
+    def test_native_completion_executes_the_exact_231_case_gate_and_rejects_the_old_230_115_and_90_totals(self):
         text = self.workflow()
         lines = text.splitlines()
         sources = [textwrap.dedent('\n'.join(lines[row['line']:row['end'] - 1]))
@@ -619,7 +619,7 @@ class CompletionWorkflowTest(unittest.TestCase):
         code = compile(source, 'native-completion-report-gate', 'exec')
         examples = [{'id': f'{path}[{index}]', 'file_path': './' + path, 'status': 'passed'}
                     for path, count in COMPLETION_NATIVE.items() for index in range(count)]
-        self.assertEqual(sum(COMPLETION_NATIVE.values()), 230)
+        self.assertEqual(sum(COMPLETION_NATIVE.values()), 231)
         summary = {'example_count': 230, 'failure_count': 0, 'pending_count': 0, 'errors_outside_of_examples_count': 0}
         report = {'summary': summary, 'examples': examples}
         with patch.object(Path, 'read_text', return_value=json.dumps(report)):
