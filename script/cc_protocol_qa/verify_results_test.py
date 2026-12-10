@@ -22,13 +22,29 @@ class EvidenceTests(unittest.TestCase):
             with self.subTest(count=count), self.assertRaises(AssertionError):
                 subject.rails(data, {'examples': []})
 
-    def test_vue_requires_all_131_examples_and_native_file_identities(self):
+    def test_vue_requires_all_158_examples_and_native_file_identities(self):
         counts = {'RecordingTranscript.spec.js': 39, 'RecordingAnalysis.spec.js': 20,
-                  'RecordingDetailsDialog.spec.js': 28, 'ScopedNativeRecordingPlayer.spec.js': 23, 'PauseCatalogEditor.spec.js': 21}
-        data = {'numTotalTests': 131, 'numPassedTests': 131, 'numFailedTests': 0, 'numPendingTests': 0,
+                  'RecordingDetailsDialog.spec.js': 28, 'ScopedNativeRecordingPlayer.spec.js': 23, 'PauseCatalogEditor.spec.js': 21,
+                  'ProviderSpeechConfiguration.spec.js': 13, 'JrcAiSettingsPage.spec.js': 10, 'jrcAiSpeechIdentity.spec.js': 4}
+        data = {'numTotalTests': 158, 'numPassedTests': 158, 'numFailedTests': 0, 'numPendingTests': 0,
                 'testResults': [{'name': name, 'status': 'passed', 'assertionResults': [{'status': 'passed'}] * count}
                                 for name, count in counts.items()]}
-        self.assertEqual(subject.vue(data)['examples'], 131)
+        self.assertEqual(subject.vue(data)['examples'], 158)
+        old = deepcopy(data)
+        old['testResults'] = old['testResults'][:5]
+        old['numTotalTests'] = old['numPassedTests'] = 131
+        with self.assertRaises(AssertionError): subject.vue(old)
+        for count in [0, 131, 157, 159]:
+            bad = deepcopy(data)
+            bad['numTotalTests'] = bad['numPassedTests'] = count
+            with self.subTest(stale_or_wrong_count=count), self.assertRaises(AssertionError): subject.vue(bad)
+        for kind in ['duplicate', 'missing', 'wrong-new-file', 'failed-new-case']:
+            bad = deepcopy(data)
+            if kind == 'duplicate': bad['testResults'][-1] = deepcopy(bad['testResults'][-2])
+            elif kind == 'missing': bad['testResults'].pop()
+            elif kind == 'wrong-new-file': bad['testResults'][-1]['name'] = 'unrelated.spec.js'
+            else: bad['testResults'][-1]['assertionResults'][0] = {'status': 'failed'}
+            with self.subTest(case=kind), self.assertRaises(AssertionError): subject.vue(bad)
         for field in ['numFailedTests', 'numPendingTests']:
             bad = deepcopy(data); bad[field] = 1
             with self.subTest(field=field), self.assertRaises(AssertionError): subject.vue(bad)
