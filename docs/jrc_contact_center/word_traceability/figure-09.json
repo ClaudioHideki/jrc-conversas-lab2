@@ -975,11 +975,11 @@
         "whole_requirement_accepted": false
       },
       "current_native_voice_adapter_candidate_20261210": {
-        "source_sha": "2cd42bc4e2bd5eae3142ddfff29f4d42d2da5e48",
+        "source_sha": "44b9ce11bbb8ffb3ba6bc7488b8e24dc08aa4f4f",
         "report": "docs/jrc_contact_center/native_nico_recording_adapter_candidate_20261210.json",
         "native_recording_scope_and_existing_engine_reused": true,
         "native_test_result": "pending",
-        "native_cases_expected": 23,
+        "native_cases_expected": 24,
         "per_ending_option_dispatch_outcome_retry_and_UI_complete": false,
         "external_PABX_Nico_homologated": false,
         "acceptance_granted": false
@@ -1613,11 +1613,11 @@
         "remaining": "Confronto final com UI/Word e casos específicos da cláusula; fornecedores e ações sensíveis continuam sujeitos a seus contratos, consentimentos e permissões atuais."
       },
       "current_native_voice_adapter_candidate_20261210": {
-        "source_sha": "2cd42bc4e2bd5eae3142ddfff29f4d42d2da5e48",
+        "source_sha": "44b9ce11bbb8ffb3ba6bc7488b8e24dc08aa4f4f",
         "report": "docs/jrc_contact_center/native_nico_recording_adapter_candidate_20261210.json",
         "native_recording_scope_and_existing_engine_reused": true,
         "native_test_result": "pending",
-        "native_cases_expected": 23,
+        "native_cases_expected": 24,
         "per_ending_option_dispatch_outcome_retry_and_UI_complete": false,
         "external_PABX_Nico_homologated": false,
         "acceptance_granted": false
