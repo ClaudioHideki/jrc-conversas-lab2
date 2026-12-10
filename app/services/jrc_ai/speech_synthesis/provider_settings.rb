@@ -57,6 +57,7 @@ class JrcAi::SpeechSynthesis::ProviderSettings
     if input.fetch('enabled') && !self.class.capabilities(provider)[:configuration_available]
       raise JrcAi::SpeechSynthesis::Error, :speech_adapter_unavailable
     end
+
     model = input.fetch('model')
     valid_model = JrcAi::SpeechSynthesis::Configuration::MODELS.key?(model)
     valid_model ||= !input.fetch('enabled') && model.nil?
