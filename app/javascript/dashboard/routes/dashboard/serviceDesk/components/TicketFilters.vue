@@ -172,28 +172,37 @@ const removeSaved = () => {
 
 <template>
   <form
-    class="mb-4 grid gap-3 rounded-xl border border-n-weak bg-n-solid-1 p-3"
+    class="grid rounded-xl border border-n-weak bg-n-solid-1"
+    :class="[
+      overview ? 'mb-3 gap-2 p-2' : 'mb-4 gap-3 p-3',
+      overview && !expanded && '2xl:grid-cols-[minmax(0,1fr)_auto]',
+    ]"
     @submit.prevent="apply"
   >
     <ScopeBar
       v-if="overview"
       compact
+      class="2xl:col-span-full [&_select]:!h-8"
       v-model:operator-id="draft.operator_company_id"
       :unit-id="draft.unit_id"
       @update:unit-id="updateUnit"
     />
     <div
       v-if="overview"
-      class="grid items-end gap-2 md:grid-cols-2 2xl:grid-cols-[1.4fr_1.2fr_1fr_1fr]"
+      class="grid min-w-0 items-start gap-2 md:grid-cols-2 xl:grid-cols-[1.45fr_1.35fr_1fr_1fr] [&_.sd-label]:!gap-1 [&_.sd-lookup]:!gap-1 [&_.sd-lookup>p]:leading-tight [&_select]:!h-8 [&_select]:!py-1"
     >
-      <div class="grid grid-cols-2 gap-2">
+      <div
+        class="grid min-w-0 grid-cols-2 gap-2 [&_label]:!mb-0 [&_label]:!text-xs [&_label]:!leading-4"
+      >
         <Input
+          size="sm"
           v-model="draft.created_from"
           type="date"
           :label="t('JRC_SERVICE_DESK.REDESIGN_LIST.created_from')"
           :max="draft.created_to || undefined"
         />
         <Input
+          size="sm"
           v-model="draft.created_to"
           type="date"
           :label="t('JRC_SERVICE_DESK.REDESIGN_LIST.created_to')"
@@ -205,6 +214,7 @@ const removeSaved = () => {
           {{ dashboardLabel('customer') }}
         </p>
         <CompanyPicker
+          class="[&_input]:!mt-0 [&_input]:!h-8 [&_input]:!py-1 [&_input+button]:!h-8 [&_input+button]:!py-1"
           :model-value="draft.customer_company_id || null"
           @update:model-value="
             draft.customer_company_id = $event ? String($event) : ''
@@ -227,7 +237,10 @@ const removeSaved = () => {
         compact
       />
     </div>
-    <div class="flex flex-wrap items-end gap-2">
+    <div
+      class="flex flex-wrap items-end gap-2"
+      :class="overview && !expanded && '2xl:self-start 2xl:pt-5'"
+    >
       <div v-if="!overview || expanded" class="min-w-0 flex-1 basis-56">
         <Input
           v-model="draft.q"
@@ -283,7 +296,7 @@ const removeSaved = () => {
     </div>
     <div
       v-if="draft.phase || draft.assignment"
-      class="flex flex-wrap gap-2 text-xs"
+      class="col-span-full flex flex-wrap gap-2 text-xs"
     >
       <span
         v-if="draft.phase"
@@ -422,7 +435,10 @@ const removeSaved = () => {
         {{ t('JRC_SERVICE_DESK.REDESIGN_LIST.local_filters') }}
       </p>
     </div>
-    <div v-if="savingFilter" class="flex flex-wrap items-end gap-2">
+    <div
+      v-if="savingFilter"
+      class="col-span-full flex flex-wrap items-end gap-2"
+    >
       <div class="min-w-0 flex-1">
         <Input
           v-model="filterName"
@@ -445,7 +461,11 @@ const removeSaved = () => {
         @click="savingFilter = false"
       />
     </div>
-    <p v-if="notice" role="status" class="m-0 text-xs text-n-slate-11">
+    <p
+      v-if="notice"
+      role="status"
+      class="col-span-full m-0 text-xs text-n-slate-11"
+    >
       {{ t(`JRC_SERVICE_DESK.REDESIGN_LIST.${notice}`) }}
     </p>
   </form>
