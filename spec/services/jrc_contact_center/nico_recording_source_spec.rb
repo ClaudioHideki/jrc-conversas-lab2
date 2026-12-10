@@ -21,10 +21,14 @@ RSpec.describe JrcContactCenter::NicoRecordingSource, :pabx do
   end
 
   it 'uses the actual native call, last attendant and immutable external identifiers without inventing a source URL' do
-    expect(source.metadata).to include(account_id: account.id, user_id: actor.id, call_id: record.external_unique_id,
-                                        agente: actor.name, ramal: record.extension)
-    expect(source.provenance).to include('recording_id' => record.id.to_s, 'call_session_id' => source_call.id.to_s,
-                                          'provider' => Pabx::Settings::PROVIDER, 'unit_id' => unit.id.to_s)
+    expect(source.metadata).to include(
+      account_id: account.id, user_id: actor.id, call_id: record.external_unique_id,
+      agente: actor.name, ramal: record.extension
+    )
+    expect(source.provenance).to include(
+      'recording_id' => record.id.to_s, 'call_session_id' => source_call.id.to_s,
+      'provider' => Pabx::Settings::PROVIDER, 'unit_id' => unit.id.to_s
+    )
     expect(source.provenance.to_json).not_to include(record.recording_reference, 'synthetic-password')
   end
 
@@ -52,14 +56,14 @@ RSpec.describe JrcContactCenter::NicoRecordingSource, :pabx do
   end
 
   it 'requires the independent recordings listen permission before provider I/O' do
-    role.update!(permissions: ['jrc_contact_center_view', 'jrc_contact_center_recordings_view'])
+    role.update!(permissions: %w[jrc_contact_center_view jrc_contact_center_recordings_view])
     expect { consume }.to raise_error(Pundit::NotAuthorizedError)
     expect(pabx).not_to have_received(:recording)
   end
 
   it 'does not infer listen permission from administrator role after a restrictive custom profile is applied' do
     member.update!(role: :administrator)
-    role.update!(permissions: ['jrc_contact_center_view', 'jrc_contact_center_recordings_view'])
+    role.update!(permissions: %w[jrc_contact_center_view jrc_contact_center_recordings_view])
     expect { consume }.to raise_error(Pundit::NotAuthorizedError)
     expect(pabx).not_to have_received(:recording)
   end
@@ -67,7 +71,7 @@ RSpec.describe JrcContactCenter::NicoRecordingSource, :pabx do
   it 'rejects revoked listen authority after provider I/O before yielding private bytes' do
     source
     allow(pabx).to receive(:recording) do
-      role.update!(permissions: ['jrc_contact_center_view', 'jrc_contact_center_recordings_view'])
+      role.update!(permissions: %w[jrc_contact_center_view jrc_contact_center_recordings_view])
       { body: audio, content_type: 'audio/wav' }
     end
     expect { consume }.to raise_error(Pundit::NotAuthorizedError)
@@ -77,7 +81,7 @@ RSpec.describe JrcContactCenter::NicoRecordingSource, :pabx do
   it 'rejects a changed native recording reference instead of analysing bytes from the old source' do
     source
     allow(pabx).to receive(:recording) do
-      record.update!(recording_reference: '/var/spool/asterisk/monitor/8/synthetic-changed.wav', synced_at: Time.current + 1.second)
+      record.update!(recording_reference: '/var/spool/asterisk/monitor/8/synthetic-changed.wav', synced_at: 1.second.from_now)
       { body: audio, content_type: 'audio/wav' }
     end
     expect { consume }.to raise_error(JrcContactCenter::OperationError, 'quality_analysis_source_changed')
@@ -86,7 +90,7 @@ RSpec.describe JrcContactCenter::NicoRecordingSource, :pabx do
   it 'rejects corporate coverage revoked while the native provider read is in progress' do
     source
     allow(pabx).to receive(:recording) do
-      account.jrc_crm_user_business_units.where(user: actor).update_all(active: false)
+      account.jrc_crm_user_business_units.where(user: actor).find_each { |grant| grant.update!(active: false) }
       { body: audio, content_type: 'audio/wav' }
     end
     expect { consume }.to raise_error(ActiveRecord::RecordNotFound)

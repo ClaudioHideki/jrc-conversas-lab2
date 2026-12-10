@@ -51,18 +51,16 @@ class JrcContactCenter::NicoRecordingSource
     @binding.deep_dup.merge('observed_audio_sha256' => @audio_sha256, 'audio_read_for_execution' => @audio_sha256.present?)
   end
 
-  def with_audio
-    raise ArgumentError, 'An owned recording consumer is required' unless block_given?
-    if Account.connection.transaction_open?
-      raise JrcContactCenter::OperationError, 'native_recording_requires_independent_transaction'
-    end
+  def with_audio(&consumer)
+    raise ArgumentError, 'An owned recording consumer is required' unless consumer
+    raise JrcContactCenter::OperationError, 'native_recording_requires_independent_transaction' if Account.connection.transaction_open?
 
     authorize!
     result = Pabx::Provider.new(@account.telephony_integration).recording(@record)
     authorize!
     body = audio_body!(result)
     audit_source_read!
-    output = with_download(body) { |download| yield download }
+    output = with_download(body, &consumer)
     authorize!
     output
   rescue Pabx::Error

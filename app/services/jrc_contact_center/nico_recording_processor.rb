@@ -9,9 +9,7 @@ class JrcContactCenter::NicoRecordingProcessor < JrcVoiceQuality::Processor
   end
 
   def call
-    if Account.connection.transaction_open?
-      raise JrcContactCenter::OperationError, 'native_recording_requires_independent_transaction'
-    end
+    raise JrcContactCenter::OperationError, 'native_recording_requires_independent_transaction' if Account.connection.transaction_open?
 
     @source.prepare_attempt!
     result = super

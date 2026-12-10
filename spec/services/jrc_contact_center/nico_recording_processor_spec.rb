@@ -7,14 +7,18 @@ RSpec.describe JrcContactCenter::NicoRecordingProcessor, :pabx do
 
   let(:processor) { described_class.new(account: account, member: member, recording_id: record.id) }
   let(:supabase) do
-    instance_double(JrcVoiceQuality::SupabaseClient, configured?: true, find_analysis: nil,
-                                                    upsert_call!: { 'id' => 'synthetic-native-nico-registration' },
-                                                    update_call_status!: nil, save_transcription!: nil, save_analysis!: nil)
+    instance_double(
+      JrcVoiceQuality::SupabaseClient, configured?: true, find_analysis: nil,
+      upsert_call!: { 'id' => 'synthetic-native-nico-registration' },
+      update_call_status!: nil, save_transcription!: nil, save_analysis!: nil
+    )
   end
   let(:openai) do
-    instance_double(JrcVoiceQuality::OpenaiClient, configured?: true, transcription_model: 'synthetic-transcription-model',
-                                                  transcribe_with_timing!: { text: 'SYNTHETIC exact native transcript', timing: nil },
-                                                  analyze!: { 'resumo_conversa' => 'SYNTHETIC native summary', 'nota_final' => 0 })
+    instance_double(
+      JrcVoiceQuality::OpenaiClient, configured?: true, transcription_model: 'synthetic-transcription-model',
+      transcribe_with_timing!: { text: 'SYNTHETIC exact native transcript', timing: nil },
+      analyze!: { 'resumo_conversa' => 'SYNTHETIC native summary', 'nota_final' => 0 }
+    )
   end
   let(:audio) do
     pcm = "\0".b * 1_600
@@ -34,8 +38,10 @@ RSpec.describe JrcContactCenter::NicoRecordingProcessor, :pabx do
     result = processor.call
     expect(result).to include(status: 'analyzed', already_analyzed: false, mode: 'openai', call_id: record.external_unique_id)
     expect(supabase).to have_received(:upsert_call!).with(hash_including(account_id: account.id, call_id: record.external_unique_id))
-    expect(supabase).to have_received(:save_transcription!).with(account_id: account.id, chamada_id: 'synthetic-native-nico-registration',
-                                                               text: 'SYNTHETIC exact native transcript', model: 'synthetic-transcription-model')
+    expect(supabase).to have_received(:save_transcription!).with(
+      account_id: account.id, chamada_id: 'synthetic-native-nico-registration',
+      text: 'SYNTHETIC exact native transcript', model: 'synthetic-transcription-model'
+    )
     expect(supabase).to have_received(:save_analysis!).once
     expect(SafeFetch).not_to have_received(:fetch)
     expect(processor.provenance).to include('recording_id' => record.id.to_s, 'observed_audio_sha256' => Digest::SHA256.hexdigest(audio))
@@ -73,7 +79,7 @@ RSpec.describe JrcContactCenter::NicoRecordingProcessor, :pabx do
 
   it 'rejects authority revoked during the initial analysis lookup before any new provider read' do
     allow(supabase).to receive(:find_analysis) do
-      role.update!(permissions: ['jrc_contact_center_view', 'jrc_contact_center_recordings_view'])
+      role.update!(permissions: %w[jrc_contact_center_view jrc_contact_center_recordings_view])
       nil
     end
     expect { processor.call }.to raise_error(Pundit::NotAuthorizedError)
@@ -83,7 +89,7 @@ RSpec.describe JrcContactCenter::NicoRecordingProcessor, :pabx do
 
   it 'rejects authority revoked during transcription before persisting its private result or requesting analysis' do
     allow(openai).to receive(:transcribe_with_timing!) do
-      role.update!(permissions: ['jrc_contact_center_view', 'jrc_contact_center_recordings_view'])
+      role.update!(permissions: %w[jrc_contact_center_view jrc_contact_center_recordings_view])
       { text: 'SYNTHETIC withheld private transcript', timing: nil }
     end
     expect { processor.call }.to raise_error(Pundit::NotAuthorizedError)
@@ -96,7 +102,7 @@ RSpec.describe JrcContactCenter::NicoRecordingProcessor, :pabx do
 
   it 'rejects authority revoked during analysis without persisting a result or completing the attempt' do
     allow(openai).to receive(:analyze!) do
-      role.update!(permissions: ['jrc_contact_center_view', 'jrc_contact_center_recordings_view'])
+      role.update!(permissions: %w[jrc_contact_center_view jrc_contact_center_recordings_view])
       { 'resumo_conversa' => 'SYNTHETIC withheld private summary' }
     end
     expect { processor.call }.to raise_error(Pundit::NotAuthorizedError)
@@ -109,7 +115,7 @@ RSpec.describe JrcContactCenter::NicoRecordingProcessor, :pabx do
 
   it 'does not disclose a cached analysis after current authority is revoked by the remote lookup' do
     allow(supabase).to receive(:find_analysis) do
-      role.update!(permissions: ['jrc_contact_center_view', 'jrc_contact_center_recordings_view'])
+      role.update!(permissions: %w[jrc_contact_center_view jrc_contact_center_recordings_view])
       analysis
     end
     expect { processor.call }.to raise_error(Pundit::NotAuthorizedError)
