@@ -1,5 +1,18 @@
 {
   "JRC_SERVICE_DESK": {
+    "MANAGEMENT_OVERVIEW": {
+      "subtitle": "Visão gerencial da operação.",
+      "filter": "Filtrar",
+      "customer": "Cliente",
+      "opened_series": "Abertos",
+      "resolved_series": "Resolvidos",
+      "top_customers": "Clientes com mais chamados",
+      "attention": "Atenção necessária",
+      "breached_deadlines": "Prazos de SLA vencidos",
+      "unassigned_active": "Ativos sem responsável",
+      "sla_compliance": "SLA cumprido",
+      "sla_compliance_hint": "Percentual dos prazos de SLA concluídos dentro da meta."
+    },
     "ASSET_CATALOG": {
       "asset_form_sections": "Seções do cadastro do ativo",
       "asset_form_general": "Dados gerais",

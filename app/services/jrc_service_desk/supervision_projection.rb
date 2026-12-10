@@ -1,9 +1,10 @@
 # frozen_string_literal: true
 
 class JrcServiceDesk::SupervisionProjection
-  def initialize(context:, relation:)
+  def initialize(context:, relation:, period: {})
     @context = JrcServiceDesk::OperationalContext.new(context)
     @relation = relation
+    @period = period
   end
 
   def call
@@ -13,7 +14,7 @@ class JrcServiceDesk::SupervisionProjection
     @relation = @context.supervision_access.scope(@relation, permission: 'dashboard_view')
 
     { sla: sla, sla_coverage: coverage, by_agent: agent_loads, capacity: capacities, tasks: tasks, approvals: approvals,
-      evolution: evolution, top_categories: top_categories, timezone: 'UTC',
+      evolution: evolution, top_categories: top_categories, top_customers: top_customers, timezone: 'UTC',
       availability: { csat: 'shared_survey_report', calendar_required: calendar_required? } }
   end
 
@@ -75,12 +76,14 @@ class JrcServiceDesk::SupervisionProjection
 
   def agent_loads
     loads = active(@relation).group(:assignee_membership_id).count
+    finished = @relation.joins(:status).where(jrc_service_desk_ticket_statuses: { phase: %w[resolved closed] })
+                        .group(:assignee_membership_id).count
     members = JrcServiceDesk::UnitMembership.where(account_id: @context.account.id, id: loads.keys.compact)
                                            .includes(account_user: :user).index_by(&:id)
     loads.map do |membership_id, count|
       member = members[membership_id]
       { id: membership_id&.to_s, account_user_id: member&.account_user_id&.to_s, unit_id: member&.unit_id&.to_s,
-        name: member&.account_user&.user&.name, count: count }
+        name: member&.account_user&.user&.name, count: count, finished: finished.fetch(membership_id, 0) }
     end
   end
 
@@ -101,9 +104,32 @@ class JrcServiceDesk::SupervisionProjection
   end
 
   def evolution
-    counts = @relation.where('jrc_service_desk_tickets.created_at >= ?', 90.days.ago)
+    since = 89.days.ago.utc.beginning_of_day
+    from = @period['created_from']
+    to = @period['created_to']
+    since = [since, Time.iso8601("#{from}T00:00:00Z")].max if from
+    tomorrow = Time.current.utc.beginning_of_day + 1.day
+    upper = to ? [tomorrow, Time.iso8601("#{to}T00:00:00Z") + 1.day].min : tomorrow
+    return [] if upper <= since
+
+    opened = @relation.where(created_at: since...upper)
                       .group(Arel.sql("(jrc_service_desk_tickets.created_at AT TIME ZONE 'UTC')::date")).count
-    counts.sort_by { |date, _| date }.map { |date, count| { date: date.iso8601, count: count } }
+    resolved = resolution_counts(since...upper) if @context.capability?(:history_view)
+    days = (opened.keys | (resolved || {}).keys).sort
+    return [] if days.empty?
+
+    (days.first..days.last).map do |day|
+      row = { date: day.iso8601, count: opened.fetch(day, 0) }
+      row[:resolved] = resolved.fetch(day, 0) if resolved
+      row
+    end
+  end
+
+  def resolution_counts(period)
+    relation = @context.supervision_access.scope(@relation, permission: 'history_view')
+    JrcServiceDesk::LifecycleTransition.where(account_id: @context.account.id, ticket_id: relation.select(:id), action: 'resolve',
+                                             occurred_at: period)
+                                       .group(Arel.sql("(occurred_at AT TIME ZONE 'UTC')::date")).distinct.count(:ticket_id)
   end
 
   def top_categories
@@ -111,6 +137,15 @@ class JrcServiceDesk::SupervisionProjection
     counts.sort_by { |(id, _name), count| [-count, id || 0] }.first(10).map do |(id, name), count|
       { id: id&.to_s, name: name, count: count }
     end
+  end
+
+  def top_customers
+    return nil unless @context.capability?(:customers_view) && JrcCustomers::DirectoryPolicy.new(@context.to_h, :directory).access?
+
+    visible = JrcServiceDesk::TicketPolicy::Scope.new(@context.to_h, JrcServiceDesk::Ticket).resolve_for('customers_view')
+    @relation.where(id: visible.select(:id)).joins(:master_company).where(companies: { account_id: @context.account.id })
+             .group('companies.id', 'companies.name').order(Arel.sql('COUNT(*) DESC, companies.id ASC')).limit(5).count
+             .map { |(id, name), count| { id: id.to_s, name: name, count: count } }
   end
 
   def capacities

@@ -29,9 +29,10 @@ const { t } = useI18n();
   <component
     :is="interactive ? 'button' : 'section'"
     :type="interactive ? 'button' : undefined"
-    class="relative isolate flex flex-col gap-3 overflow-hidden rounded-2xl border border-white/70 bg-gradient-to-br p-4 text-start shadow-md shadow-blue-900/10 transition hover:shadow-lg focus-visible:ring-2 focus-visible:ring-n-blue-9 dark:border-n-weak"
+    class="relative isolate flex flex-col gap-3 overflow-hidden border border-white/70 bg-gradient-to-br text-start shadow-md shadow-blue-900/10 transition hover:shadow-lg focus-visible:ring-2 focus-visible:ring-n-blue-9 dark:border-n-weak"
     :class="[
       tones[tone].gradient,
+      compact ? 'rounded-xl p-3 !gap-2' : 'rounded-2xl p-4',
       interactive ? 'cursor-pointer hover:border-n-blue-8' : '',
     ]"
     :title="
@@ -59,8 +60,11 @@ const { t } = useI18n();
       </span>
     </div>
     <strong
-      class="text-3xl leading-none font-bold tabular-nums"
-      :class="value === null ? 'text-n-slate-11' : tones[tone].text"
+      class="leading-none font-bold tabular-nums"
+      :class="[
+        compact ? 'text-2xl' : 'text-3xl',
+        value === null ? 'text-n-slate-11' : tones[tone].text,
+      ]"
     >
       {{
         value === null

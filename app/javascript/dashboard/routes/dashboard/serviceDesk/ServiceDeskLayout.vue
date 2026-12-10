@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { RouterView, useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import ModuleTabs from 'dashboard/components-next/navigation/ModuleTabs.vue';
+import { moduleTabClasses } from 'dashboard/components-next/navigation/moduleTabClasses';
 import Button from 'dashboard/components-next/button/Button.vue';
 import { provideServiceDesk } from './composables/useServiceDesk';
 import { SERVICE_DESK_ROUTES, serviceDeskRouteName } from './routeDefinitions';
@@ -53,6 +54,13 @@ const groupLabels = computed(() => ({
   management: t('JRC_SERVICE_DESK.GROUPS.management'),
 }));
 const activeScreen = computed(() => route.meta.serviceDeskScreen || 'overview');
+const managementOverview = computed(
+  () => activeScreen.value === 'overview' && state.status === 'ready'
+);
+const overviewTabClasses = (_tone, active) =>
+  active
+    ? '!rounded-none !border-x-0 !border-t-0 !border-b-2 !border-n-blue-9 !text-n-blue-11'
+    : '!border-transparent !font-medium !text-n-slate-11 hover:!bg-n-blue-2';
 const activeNavigationKey = computed(() =>
   activeScreen.value === 'tickets' && showOverview.value
     ? 'overview'
@@ -148,7 +156,12 @@ const blocked = computed(() =>
     <template v-if="enabled">
       <main
         :key="`${accountId}:${userId}`"
-        class="flex-1 min-h-0 min-w-0 overflow-auto bg-gradient-to-br from-blue-100/80 via-sky-50/70 to-indigo-100/70 p-4 dark:from-n-solid-1 dark:via-n-solid-2 dark:to-n-solid-1 xl:p-5"
+        class="min-h-0 min-w-0 flex-1 overflow-auto p-4 xl:p-5"
+        :class="
+          managementOverview
+            ? 'bg-n-solid-1'
+            : 'bg-gradient-to-br from-blue-100/80 via-sky-50/70 to-indigo-100/70 dark:from-n-solid-1 dark:via-n-solid-2 dark:to-n-solid-1'
+        "
       >
         <Button
           v-if="blocked && route.query.customer_segment_id"
@@ -159,16 +172,44 @@ const blocked = computed(() =>
           @click="clearCustomerSegment"
         />
         <Breadcrumb
-          v-if="state.status === 'ready'"
+          v-if="state.status === 'ready' && !managementOverview"
           :items="breadcrumbs"
           @click="item => item.route && router.push(item.route)"
         />
+        <header
+          v-if="managementOverview"
+          class="mb-3 flex flex-wrap items-center justify-between gap-3"
+        >
+          <div>
+            <h2 class="m-0 text-xl font-bold text-n-slate-12">
+              {{ t('JRC_SERVICE_DESK.MODULE') }}
+            </h2>
+            <p class="m-0 text-sm text-n-slate-11">
+              {{ t('JRC_SERVICE_DESK.MANAGEMENT_OVERVIEW.subtitle') }}
+            </p>
+          </div>
+          <Button
+            v-if="
+              state.context?.units.some(
+                unit => unit.permissions.create_ticket === true
+              )
+            "
+            :label="t('JRC_SERVICE_DESK.COMMON.open_structure')"
+            icon="i-lucide-plus"
+            size="sm"
+            @click="router.push(to('new'))"
+          />
+        </header>
         <ModuleTabs
           v-if="
             state.status === 'ready' &&
             !['detail', 'edit', 'new'].includes(activeScreen)
           "
           class="mb-4"
+          :compact="managementOverview"
+          :tab-classes="
+            managementOverview ? overviewTabClasses : moduleTabClasses
+          "
           :label="t('JRC_SERVICE_DESK.REDESIGN_LIST.navigation')"
           :items="navigationItems"
           :groups="navigationGroups"

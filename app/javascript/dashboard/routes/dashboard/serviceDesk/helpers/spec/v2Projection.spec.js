@@ -76,6 +76,23 @@ describe('Service Desk V2 operational projections', () => {
     ];
     expect(() => decodeSupervision(value, context)).toThrow();
   });
+  it('keeps the management overview series and client ranking as optional counts', () => {
+    const value = supervision();
+    value.evolution = [{ date: '2026-12-10', count: 4, resolved: 2 }];
+    value.by_agent = [{ id: '9', name: 'Agent', count: 4, finished: 2 }];
+    value.top_customers = [{ id: '3', name: 'Client', count: 2 }];
+
+    const result = decodeSupervision(value, context);
+    expect(result.evolution).toEqual(value.evolution);
+    expect(result.by_agent).toEqual(value.by_agent);
+    expect(result.top_customers).toEqual(value.top_customers);
+    expect(
+      decodeSupervision(supervision(), context).top_customers
+    ).toBeUndefined();
+
+    value.top_customers[0].count = -1;
+    expect(() => decodeSupervision(value, context)).toThrow();
+  });
   it('preserves false as an explicit required boolean answer and rejects missing or unknown answers', () => {
     const fields = catalogueFields([
       { key: 'restored', label: 'Restored?', type: 'boolean', required: true },

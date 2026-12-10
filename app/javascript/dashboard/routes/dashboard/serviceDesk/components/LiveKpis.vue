@@ -6,7 +6,6 @@ import KpiCard from './KpiCard.vue';
 import { metricTones, metricIcons } from '../helpers/visualTheme';
 import State from './ServiceDeskState.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
-import { finiteDuration } from '../helpers/dashboardPresentation';
 const props = defineProps({
   query: { type: Object, default: () => ({}) },
   referenceLayout: Boolean,
@@ -16,7 +15,8 @@ const props = defineProps({
   dashboardSource: { type: Object, default: null },
 });
 const emit = defineEmits(['status-filter', 'metric-filter', 'retry']);
-const { t } = useI18n();
+const { t, locale } = useI18n();
+const label = key => t(`JRC_SERVICE_DESK.MANAGEMENT_OVERVIEW.${key}`);
 const session = useServiceDesk();
 const key = `kpis:${getCurrentInstance().uid}`;
 const result = computed(
@@ -26,7 +26,7 @@ const result = computed(
 );
 const metrics = computed(() => {
   let names = ['total', 'active', 'open', 'waiting', 'resolved'];
-  if (props.referenceLayout) names = ['active', 'open', 'waiting', 'resolved'];
+  if (props.referenceLayout) names = ['active', 'open', 'resolved'];
   if (props.compact) names = ['total', 'active', 'waiting', 'resolved'];
   return names.map(name => {
     let value = null;
@@ -43,19 +43,19 @@ const metrics = computed(() => {
     return { name, value };
   });
 });
-const resolutionSeconds = computed(() =>
-  finiteDuration(props.supervision?.sla?.resolution_average_seconds)
-);
-const resolutionLabel = computed(() => {
-  if (resolutionSeconds.value === null) return '';
-  const minutes = Math.round(resolutionSeconds.value / 60);
-  return minutes < 60
-    ? t('JRC_SERVICE_DESK.REDESIGN_LIST.minutes', { count: minutes })
-    : t('JRC_SERVICE_DESK.REDESIGN_LIST.hours_minutes', {
-        hours: Math.floor(minutes / 60),
-        minutes: minutes % 60,
-      });
+const slaCompliance = computed(() => {
+  const sla = props.supervision?.sla;
+  const total = (sla?.completed_met ?? 0) + (sla?.completed_breached ?? 0);
+  if (!total) return null;
+  return Math.round((100 * sla.completed_met) / total);
 });
+const slaComplianceLabel = computed(() =>
+  slaCompliance.value === null
+    ? ''
+    : new Intl.NumberFormat(locale.value.replace('_', '-'), {
+        style: 'percent',
+      }).format(slaCompliance.value / 100)
+);
 const load = ({ background = false } = {}) => {
   if (props.dashboardSource !== null) return undefined;
   if (
@@ -98,34 +98,42 @@ onBeforeUnmount(() => session.operations?.cancel(key));
       <KpiCard
         v-for="metric in metrics"
         :key="metric.name"
-        :compact="compact"
+        :compact="compact || referenceLayout"
         :label="t(`JRC_SERVICE_DESK.OPS.KPI.${metric.name}`)"
         :value="metric.value"
-        :tone="metricTones[metric.name]"
+        :tone="
+          referenceLayout && metric.name === 'active'
+            ? 'blue'
+            : metricTones[metric.name]
+        "
         :icon="metricIcons[metric.name]"
         :interactive="result.status === 'ready'"
         @activate="emit('metric-filter', metric.name)"
       />
       <KpiCard
         v-if="referenceLayout"
-        :label="t('JRC_SERVICE_DESK.REFINEMENT.overview.resolution')"
-        :value="resolutionSeconds"
-        :display-value="resolutionLabel"
-        tone="iris"
-        icon="i-lucide-timer"
-        :hint="
-          t(
-            resolutionSeconds === null
-              ? 'JRC_SERVICE_DESK.REFINEMENT.overview.unmeasured'
-              : 'JRC_SERVICE_DESK.REFINEMENT.overview.measured_resolution'
-          )
-        "
+        compact
+        :label="label('breached_deadlines')"
+        :value="supervision?.sla?.running_breached ?? null"
+        tone="ruby"
+        icon="i-lucide-triangle-alert"
+      />
+      <KpiCard
+        v-if="referenceLayout"
+        compact
+        :label="label('sla_compliance')"
+        :value="slaCompliance"
+        :display-value="slaComplianceLabel"
+        tone="amber"
+        icon="i-lucide-target"
+        :hint="label('sla_compliance_hint')"
       />
       <KpiCard
         v-if="referenceLayout"
         :label="t('JRC_SERVICE_DESK.REFINEMENT.overview.csat')"
+        compact
         :value="null"
-        tone="teal"
+        tone="iris"
         icon="i-lucide-smile"
         :hint="t('JRC_SERVICE_DESK.REFINEMENT.overview.csat_unavailable')"
       />
@@ -138,7 +146,7 @@ onBeforeUnmount(() => session.operations?.cancel(key));
       @retry="dashboardSource !== null ? emit('retry') : load()"
     />
     <p
-      v-if="result.status === 'ready' && !compact"
+      v-if="result.status === 'ready' && !compact && !referenceLayout"
       class="text-xs text-n-slate-11"
     >
       {{ t('JRC_SERVICE_DESK.OPS.kpi_rule') }}

@@ -121,6 +121,9 @@ RSpec.describe 'Integrated Service Desk assignment, clocks and indicators', type
     get "#{base}/dashboard", headers: headers
     expect(response.parsed_body.fetch('dashboard').slice('total', 'active', 'phases')).to eq(
       'total' => 1, 'active' => 0, 'phases' => { 'open' => 0, 'waiting' => 0, 'resolved' => 0, 'closed' => 1, 'cancelled' => 0 })
+    expect(response.parsed_body.dig('dashboard', 'supervision', 'evolution')).to include(
+      { 'date' => '2026-10-23', 'count' => 1, 'resolved' => 1 }
+    )
     expect(ticket.ticket_events.where(event_type: 'ticket_transferred').count).to eq(1)
   end
 

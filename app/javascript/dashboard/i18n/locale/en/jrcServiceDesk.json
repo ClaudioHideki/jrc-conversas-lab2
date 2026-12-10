@@ -1,5 +1,18 @@
 {
   "JRC_SERVICE_DESK": {
+    "MANAGEMENT_OVERVIEW": {
+      "subtitle": "Service Desk operations at a glance",
+      "filter": "Filter",
+      "customer": "Customer",
+      "opened_series": "Opened",
+      "resolved_series": "Resolved",
+      "top_customers": "Customers with the most tickets",
+      "attention": "Needs attention",
+      "breached_deadlines": "Overdue SLA deadlines",
+      "unassigned_active": "Active without an assignee",
+      "sla_compliance": "SLA met",
+      "sla_compliance_hint": "Share of completed SLA deadlines met."
+    },
     "ASSET_CATALOG": {
       "asset_form_sections": "Asset form sections",
       "asset_form_general": "General information",

@@ -14,7 +14,8 @@ class JrcServiceDesk::DashboardService
     groups = relation.joins(:status).group('jrc_service_desk_ticket_statuses.id',
                                                  'jrc_service_desk_ticket_statuses.name',
                                                  'jrc_service_desk_ticket_statuses.phase').count
-    supervision = JrcServiceDesk::SupervisionProjection.new(context: @user_context, relation: relation).call
+    period = query.parameters.values.slice('created_from', 'created_to')
+    supervision = JrcServiceDesk::SupervisionProjection.new(context: @user_context, relation: relation, period: period).call
     unavailable = %w[csat]
     unavailable += %w[sla_breached time_series] unless supervision
     unavailable << 'sla_breached' if supervision && !supervision[:sla]

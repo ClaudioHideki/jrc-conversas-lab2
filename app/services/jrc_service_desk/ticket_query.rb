@@ -40,6 +40,7 @@ class JrcServiceDesk::TicketQuery
       units = units.where(id: parameters['unit_id'])
     end
     @relation = relation.where(unit_id: units.select(:id))
+    apply_customer_company!
     apply_customer_segment!
     if parameters['team_id']
       team = Team.where(account_id: context.account.id).find(parameters['team_id'])
@@ -83,6 +84,18 @@ class JrcServiceDesk::TicketQuery
     number = JrcServiceDesk::TicketSearch.identifier(q)
     match = match.or(relation.where(id: number)) if number
     @relation = match
+  end
+
+  def apply_customer_company!
+    return unless parameters['customer_company_id']
+    raise Pundit::NotAuthorizedError unless context.capability?(:customers_view)
+
+    raise Pundit::NotAuthorizedError unless JrcCustomers::DirectoryPolicy.new(context.to_h, :directory).access?
+
+    company_id = parameters['customer_company_id']
+    JrcCustomers::Company.where(account_id: context.account.id).find(company_id)
+    visible = JrcServiceDesk::TicketPolicy::Scope.new(context.to_h, JrcServiceDesk::Ticket).resolve_for('customers_view')
+    @relation = relation.where(id: visible.select(:id), company_id: company_id)
   end
 
   def apply_customer_segment!

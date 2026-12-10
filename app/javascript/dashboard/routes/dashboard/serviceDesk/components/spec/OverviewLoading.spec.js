@@ -146,7 +146,7 @@ const render = (component = OverviewView, props = {}) => {
         },
         OverviewOperations: {
           props: ['data', 'section'],
-          template: '<div data-testid="supervision">{{ section }}</div>',
+          template: '<div data-testid="supervision" />',
         },
         OverviewSignals: { template: '<div />' },
         TicketTable: {
@@ -230,7 +230,7 @@ describe('Overview request sharing and independent loading', () => {
     expect(wrapper.get('[data-testid="recent-tickets"]').text()).toContain(
       'Recent Account 1'
     );
-    expect(wrapper.findAll('[data-testid="supervision"]')).toHaveLength(2);
+    expect(wrapper.findAll('[data-testid="supervision"]')).toHaveLength(1);
   });
 
   it('shows recent tickets while the shared dashboard is still loading without a second KPI request', async () => {
@@ -305,7 +305,7 @@ describe('Overview request sharing and independent loading', () => {
     expect(failure).toBeDefined();
     await failure.get('button').trigger('click');
     await flushPromises();
-    expect(wrapper.findAll('[data-testid="supervision"]')).toHaveLength(2);
+    expect(wrapper.findAll('[data-testid="supervision"]')).toHaveLength(1);
     expect(mocks.dashboard).toHaveBeenCalledTimes(2);
     expect(mocks.list).toHaveBeenCalledTimes(1);
     expect(mocks.report).not.toHaveBeenCalled();
