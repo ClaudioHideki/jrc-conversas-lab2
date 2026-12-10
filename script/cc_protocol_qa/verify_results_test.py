@@ -37,7 +37,7 @@ class EvidenceTests(unittest.TestCase):
                 ('restricted_administrator_denied_status',200),('agent_denied_status',200),('native_patch_statuses',[200,200,200]),('page_errors',['error']),
                 ('prohibited_requests',['external']),('actual_provider_generation_executed',True),
                 ('external_homologation',True),('whole_synthesis_wizard_or_figure_accepted',True),
-                ('screenshots',['duplicate.png']*3)]:
+                ('screenshots',['duplicate.png']*4)]:
                 bad=deepcopy(good);bad[key]=value
                 with self.subTest(key=key,value=value),self.assertRaises(AssertionError):
                     subject.speech_configuration(bad,'pinned')

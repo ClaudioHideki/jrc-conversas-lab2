@@ -7,8 +7,8 @@ raw=(infra/'script/cc_protocol_qa/overlay.json').read_bytes()
 manifest=json.loads(raw)
 assert manifest['mode']=='direct_immutable_product_checkout_no_overlay_applied'
 assert manifest['product_sha']=='3c25e85dbfcf5f9647621e4d3efae7dc0ec8ecf6'
-assert manifest['candidate_product_sha']==os.environ['PRODUCT_SHA']=='af29119a5742ce797efa5519f055910c7e679d12'
-assert manifest['candidate_product_tree']=='2738ca4a808b6e2340beabda2cd5ebca8db28763'
+assert manifest['candidate_product_sha']==os.environ['PRODUCT_SHA']=='157d917948066bee175b07c19c08ba3d30fe4278'
+assert manifest['candidate_product_tree']=='ae6fb35beb11460e6aa51a9d25f4a0dbbb52dc94'
 assert manifest['candidate_product_branch']=='codex/control-desk-speech-settings-20261210'
 assert subprocess.check_output(['git','rev-parse','HEAD'],cwd=root,text=True).strip()==manifest['candidate_product_sha']
 assert subprocess.check_output(['git','rev-parse','HEAD^{tree}'],cwd=root,text=True).strip()==manifest['candidate_product_tree']
