@@ -89,7 +89,7 @@ class JrcVoiceQuality::SupabaseClient
     )
 
     row = Array(rows).first
-    verify_call_row!(row, account_id, call_id) if row
+    verify_row!(row, account_id, call_id: call_id) if row
 
     row ? summary_payload(row) : nil
   end
@@ -102,7 +102,7 @@ class JrcVoiceQuality::SupabaseClient
     query = { select: 'id,account_id,call_id', account_id: "eq.#{account_id}", call_id: "eq.#{call_id}", limit: 1 }
     existing = request(:get, '/chamadas_pabx', query: query).first
     if existing
-      verify_call_row!(existing, account_id, call_id)
+      verify_row!(existing, account_id, call_id: call_id)
       return existing
     end
 
@@ -110,7 +110,7 @@ class JrcVoiceQuality::SupabaseClient
     row = Array(response).first
     raise JrcVoiceQuality::PersistenceError.new('Chamada nao persistida.', code: :supabase_error) unless row
 
-    verify_call_row!(row, account_id, call_id)
+    verify_row!(row, account_id, call_id: call_id)
     row
   end
 
@@ -212,12 +212,13 @@ class JrcVoiceQuality::SupabaseClient
     value.to_i
   end
 
-  def verify_row!(row, account_id)
+  def verify_row!(row, account_id, **identity)
     valid = row.is_a?(Hash) && row['account_id'].to_s == scope_id!(account_id).to_s
+    valid &&= identity.all? { |field, identifier| row[field.to_s].to_s == identifier.to_s }
     raise JrcVoiceQuality::PersistenceError.new('Escopo de qualidade nao confirmado.', code: :scope_unverified) unless valid
   end
 
-  def verify_call_row!(row, account_id, call_id)
+  def verify_row!(row, account_id, call_id: call_id)
     verify_row!(row, account_id)
     return if row['call_id'].to_s == call_id.to_s
 
@@ -234,11 +235,7 @@ class JrcVoiceQuality::SupabaseClient
   def verify_call!(account_id, chamada_id)
     query = { select: 'id,account_id', id: "eq.#{resource_id!(chamada_id)}", account_id: "eq.#{scope_id!(account_id)}", limit: 1 }
     rows = request(:get, '/chamadas_pabx', query: query)
-    row = Array(rows).first
-    verify_row!(row, account_id)
-    return if row['id'].to_s == chamada_id.to_s
-
-    raise JrcVoiceQuality::PersistenceError.new('Registro de chamada fora da consulta.', code: :scope_unverified)
+    verify_row!(Array(rows).first, account_id, id: chamada_id)
   end
 
   def supabase_url
