@@ -136,7 +136,7 @@ class CompletionWorkflowTest(unittest.TestCase):
     def test_refuses_weakening_an_exact_count_to_a_lower_bound(self):
         for guard in ["== len(report['examples']) == sum(expected.values()) == 230",
                       "report['numTotalTests'] == report['numPassedTests'] == sum(expected.values()) == 101",
-                      "vue['numPassedTests'] == vue['numTotalTests'] == 2895", "len(vue['testResults']) == 217",
+                      "vue['numPassedTests'] == vue['numTotalTests'] == 2899", "len(vue['testResults']) == 218",
                       "summaries['call-center-rspec.json']['example_count'] == 3943",
                       "len(reports_vue[0]['assertionResults']) == 15", "len(native_reports) == 4",
                       "row['denied_without_reports_status'] == 401"]:

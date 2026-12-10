@@ -107,8 +107,8 @@ const load = async () => {
   error.value = '';
   try {
     const [providersResponse, usageResponse] = await Promise.all([
-      jrcAiAPI.providers(),
-      jrcAiAPI.usage(),
+      jrcAiAPI.providers(owner),
+      jrcAiAPI.usage(owner),
     ]);
     if (
       sequence !== loadSequence ||

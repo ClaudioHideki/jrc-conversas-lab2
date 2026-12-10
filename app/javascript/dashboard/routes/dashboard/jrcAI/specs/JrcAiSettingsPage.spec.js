@@ -199,6 +199,8 @@ describe('AI provider actions', () => {
     });
     await flushPromises();
     expect(wrapper.text()).toContain('SYNTHETIC current account');
+    expect(api.providers).toHaveBeenCalledWith('2');
+    expect(api.usage).toHaveBeenCalledWith('2');
     expect(wrapper.text()).not.toContain('SYNTHETIC withdrawn account');
   });
 });

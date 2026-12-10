@@ -14,7 +14,12 @@ class JrcAiAPI extends ApiClient {
     return axios.get(`${this.url}/agents`, { params: { period } });
   }
 
-  providers() {
+  providers(accountId) {
+    if (accountId !== undefined) {
+      return axios.get(
+        `/api/v1/accounts/${encodeURIComponent(accountId)}/jrc_ai/providers`
+      );
+    }
     return axios.get(`${this.url}/providers`);
   }
 
@@ -52,7 +57,12 @@ class JrcAiAPI extends ApiClient {
     );
   }
 
-  usage() {
+  usage(accountId) {
+    if (accountId !== undefined) {
+      return axios.get(
+        `/api/v1/accounts/${encodeURIComponent(accountId)}/jrc_ai/usage`
+      );
+    }
     return axios.get(`${this.url}/usage`);
   }
 }

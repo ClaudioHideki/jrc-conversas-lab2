@@ -2,7 +2,7 @@
   "scope": "Explicit voice capability configuration in the existing account AI settings; no generation call or whole wizard acceptance",
   "base": "b0cf34dc50d983a08dff324403342fb4ea675477",
   "native_request_cases_prepared": 13,
-  "Vue_cases_prepared": 23,
+  "Vue_cases_prepared": 27,
   "security": [
     "Current native AI administrator, same account provider",
     "Current revision checked inside account and provider locks",
@@ -22,6 +22,7 @@
     "new_popup": 13,
     "parent": 10,
     "preexisting_parent_cases": 7,
-    "new_parent_cases": 3
+    "new_parent_cases": 3,
+    "explicit_account_API": 4
   }
 }

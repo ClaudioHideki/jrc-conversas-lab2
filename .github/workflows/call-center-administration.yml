@@ -2057,7 +2057,7 @@ jobs:
           python3 -B script/jrc_call_center_ending_activation_url_check.py
       - name: Vue administrative workflows and affected telephony integration
         run: |
-          pnpm exec vitest run app/javascript/dashboard/routes/dashboard/jrcAI/specs/JrcAiSettingsPage.spec.js app/javascript/dashboard/routes/dashboard/jrcAI/ProviderSpeechConfiguration.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter app/javascript/dashboard/routes/dashboard/approvals app/javascript/dashboard/routes/dashboard/jrcCustomers/components/ContactDetailsDialog.spec.js app/javascript/dashboard/routes/dashboard/jrcCustomers/components/MasterContactDetails.spec.js app/javascript/dashboard/routes/dashboard/jrcCustomers/components/Contact360Panel.spec.js \
+          pnpm exec vitest run app/javascript/dashboard/api/specs/jrcAiSpeechIdentity.spec.js app/javascript/dashboard/routes/dashboard/jrcAI/specs/JrcAiSettingsPage.spec.js app/javascript/dashboard/routes/dashboard/jrcAI/ProviderSpeechConfiguration.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter app/javascript/dashboard/routes/dashboard/approvals app/javascript/dashboard/routes/dashboard/jrcCustomers/components/ContactDetailsDialog.spec.js app/javascript/dashboard/routes/dashboard/jrcCustomers/components/MasterContactDetails.spec.js app/javascript/dashboard/routes/dashboard/jrcCustomers/components/Contact360Panel.spec.js \
             app/javascript/dashboard/routes/dashboard/webphone app/javascript/dashboard/routes/dashboard/settings/customRoles \
             app/javascript/dashboard/components/widgets/BackButton.spec.js \
             app/javascript/dashboard/helper/specs/routeHelpers.spec.js app/javascript/dashboard/helper/specs/permissionsHelper.spec.js \
@@ -2693,9 +2693,9 @@ jobs:
           assert len(history_navigation) == 1 and len(history_navigation[0]['assertionResults']) == 9
           assert all(row['status'] == 'passed' for row in history_navigation[0]['assertionResults'])
           vue = json.loads(Path('/tmp/call-center-vitest.json').read_text())
-          assert vue['numPassedTests'] == vue['numTotalTests'] == 2895
+          assert vue['numPassedTests'] == vue['numTotalTests'] == 2899
           assert vue['numFailedTests'] == vue['numPendingTests'] == 0
-          assert len(vue['testResults']) == 217 and all(row['status'] == 'passed' for row in vue['testResults'])
+          assert len(vue['testResults']) == 218 and all(row['status'] == 'passed' for row in vue['testResults'])
           template_tests = {'IvrFlowEditor.spec.js': 5, 'ivrTemplates.spec.js': 5}
           for name, template_count in template_tests.items():
               template_files = [row for row in vue['testResults'] if Path(row['name']).name == name]
