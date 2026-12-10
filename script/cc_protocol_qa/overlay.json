@@ -2,8 +2,8 @@
   "format": 1,
   "mode": "direct_immutable_product_checkout_no_overlay_applied",
   "product_sha": "3c25e85dbfcf5f9647621e4d3efae7dc0ec8ecf6",
-  "candidate_product_sha": "e742b702a36ca38c065b373cfb9c9e713813cd59",
-  "candidate_product_tree": "e439b3d421786369f6d796ed42f23cb884939a20",
+  "candidate_product_sha": "c63b99868271da8adc1cba5d8064155c3f4151ac",
+  "candidate_product_tree": "2898a10088d24691e89dc74b8adfa2a5d0e92a1f",
   "candidate_product_branch": "codex/control-desk-speech-settings-20261210",
   "files": {
     "app/javascript/dashboard/routes/dashboard/jrcContactCenter/helpers/ivrTemplates.js": {
@@ -296,7 +296,7 @@
     },
     "app/javascript/dashboard/api/jrcAi.js": {
       "base_sha256": "f51b9de480965f7be520d8443973380d50ec7863f92053d7e0f7df79c67d823d",
-      "candidate_sha256": "a9935b83caa76a94a51ac2ca21d725c3da0ff033172d61007a7028f86d6cc3f1"
+      "candidate_sha256": "8fb7b223c35bd26273f6df6d298967e518c9c59c8331f366c460ef36d3f45b7f"
     },
     "app/javascript/dashboard/routes/dashboard/jrcAI/JrcAiSettingsPage.vue": {
       "base_sha256": "569721286ad1e43168b45aeef0fef0c40c6c039257a3572691fa12cfd721c7cb",
@@ -316,7 +316,7 @@
     },
     "app/javascript/dashboard/api/specs/jrcAiSpeechIdentity.spec.js": {
       "base_sha256": null,
-      "candidate_sha256": "69efd97860c855606b5853cedeb0b48c271849727a4d31f7118819df65431d5a"
+      "candidate_sha256": "157da0bfaae907f30e969404c873fe0fddcfba932f006da70076c37f2eb90ac3"
     },
     "app/javascript/dashboard/i18n/locale/en/index.js": {
       "base_sha256": "a8479b32fc1dd8d353c6e8b852488195ad1760e9dc20e15a04fd5f30b90143b6",

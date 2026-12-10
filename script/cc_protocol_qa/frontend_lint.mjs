@@ -42,6 +42,7 @@ const findings = (messages) => {
   return counts;
 };
 const rows = [];
+const failures = [];
 for (const relative of files) {
   const filePath = path.join(root, relative);
   const content = fs.readFileSync(filePath);
@@ -55,36 +56,44 @@ for (const relative of files) {
     assert.equal(digest(previous), manifest.files[relative].base_sha256);
     [baseline] = await eslint.lintText(previous.toString(), { filePath });
   }
-  assert.equal(
-    candidate.errorCount,
-    0,
-    JSON.stringify({
-      relative,
-      errors: candidate.messages.filter((row) => row.severity === 2).map(({ ruleId, message, line }) => ({ ruleId, message, line })),
-    }),
-  );
-  const before = findings(
-    baseline.messages.filter((row) => row.severity === 1),
-  );
-  const warnings = findings(
-    candidate.messages.filter((row) => row.severity === 1),
-  );
-  for (const [key, count] of warnings)
-    assert.ok(
-      count <= (before.get(key) || 0),
-      `${relative}: new warning ${key}`,
+  let verified = true;
+  try {
+    assert.equal(
+      candidate.errorCount,
+      0,
+      JSON.stringify({
+        relative,
+        errors: candidate.messages.filter((row) => row.severity === 2).map(({ ruleId, message, line }) => ({ ruleId, message, line })),
+      }),
     );
+    const before = findings(
+      baseline.messages.filter((row) => row.severity === 1),
+    );
+    const warnings = findings(
+      candidate.messages.filter((row) => row.severity === 1),
+    );
+    for (const [key, count] of warnings)
+      assert.ok(
+        count <= (before.get(key) || 0),
+        `${relative}: new warning ${key}`,
+      );
+  } catch (error) {
+    verified = false;
+    failures.push({ relative, message: error.message });
+  }
   rows.push({
     path: relative,
     errors: candidate.errorCount,
     inherited_warnings: candidate.warningCount,
-    new_warnings: 0,
+    new_warnings: verified ? 0 : null,
+    checks_verified: verified,
   });
 }
 fs.writeFileSync(
   "/tmp/call-center-template-eslint.json",
-  JSON.stringify({ base, rules_unchanged: true, files: rows }, null, 2) + "\n",
+  JSON.stringify({ base, rules_unchanged: true, files: rows, failures }, null, 2) + "\n",
 );
+assert.equal(failures.length, 0, JSON.stringify(failures));
 console.log(
   JSON.stringify({
     checked: rows.length,
