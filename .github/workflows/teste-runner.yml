@@ -47,7 +47,7 @@ jobs:
           test "$GITHUB_SHA" = "$EXPECTED_INFRASTRUCTURE_SHA"
           test "$(git -C "$GITHUB_WORKSPACE/infrastructure" rev-parse HEAD)" = "$GITHUB_SHA"
           test "$(git rev-parse HEAD)" = "$PRODUCT_SHA"
-          test "$(git rev-parse HEAD^{tree})" = 7cfae3eae14cabc2fe141b7466ec7f1f0b850ea2
+          test "$(git rev-parse 'HEAD^{tree}')" = 7cfae3eae14cabc2fe141b7466ec7f1f0b850ea2
           test -z "$(git status --porcelain)"
           sha256sum spec/requests/api/v1/accounts/jrc_ai/speech_configurations_spec.rb > /tmp/control-desk-speech-ruby-source.txt
           curl --proto '=https' --proto-redir '=https' --location --fail --silent --show-error --connect-timeout 10 --max-time 60 --output "$RUNNER_TEMP/actionlint.tgz" https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
