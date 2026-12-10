@@ -2,9 +2,9 @@
   "format": 1,
   "mode": "direct_immutable_product_checkout_no_overlay_applied",
   "product_sha": "3c25e85dbfcf5f9647621e4d3efae7dc0ec8ecf6",
-  "candidate_product_sha": "8d803cb778cbae16c91ba5821d3b02e7757d20c2",
-  "candidate_product_tree": "93d853a8a3517d23d19f733602c2fe8152da8378",
-  "candidate_product_branch": "codex/control-desk-nico-download-failure-20261210",
+  "candidate_product_sha": "2adeeefd0695efcb9803671a7db466b43e643fbc",
+  "candidate_product_tree": "034d366d6c0a5d0c94349cffe20db9028f4b2159",
+  "candidate_product_branch": "codex/control-desk-nico-native-execution-20261210",
   "files": {
     "app/javascript/dashboard/routes/dashboard/jrcContactCenter/helpers/ivrTemplates.js": {
       "base_sha256": null,
@@ -164,7 +164,7 @@
     },
     "app/services/jrc_voice_quality/processor.rb": {
       "base_sha256": "f2fa297ba8f96d49dc5fad9659c785df8dbd08985c2e0f733138c1053e87bf5a",
-      "candidate_sha256": "e0cae9658626ee6b086eef38b91ce5832055f002f68d9d752e98b5a9e01577ad"
+      "candidate_sha256": "84b71478cb7743ce5040c1b3d66ae0134d0ebde5d58e7a8487fd522eaa41aa15"
     },
     "app/services/jrc_voice_quality/segment_sentiment.rb": {
       "base_sha256": null,
@@ -192,7 +192,7 @@
     },
     "spec/services/jrc_voice_quality/processor_spec.rb": {
       "base_sha256": "5f8ee9333f8d6f1b326fa7303e4c06f1a8359d7da008b9025378fd3dd10221b3",
-      "candidate_sha256": "ac88e5f05e34c6171dfc2a10a582c2c7faea365b948d3177496c8505cf556871"
+      "candidate_sha256": "6fdfdb1d31233fbf6353f7a47b14a090f2ec0c285eef88d1828d039e45912691"
     },
     "spec/services/jrc_voice_quality/segment_sentiment_spec.rb": {
       "base_sha256": null,
@@ -222,5 +222,6 @@
       "base_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "candidate_sha256": "6c3d61d351bc43b29c8200b62474a38e3ddcd8076a9b1dc34d78a0e3cfef4021"
     }
-  }
+  },
+  "validation_scope": "directed_backend_retry_state_only_not_a_full_candidate_release"
 }
