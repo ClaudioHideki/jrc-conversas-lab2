@@ -31,8 +31,8 @@ def rails(data, collected):
     counts = Counter(row['file_path'].removeprefix('./') for row in data['examples'])
     required = {'spec/services/jrc_voice_quality/analysis_metric_reader_spec.rb': 22, 'spec/services/jrc_voice_quality/analysis_provenance_spec.rb': 13, 'spec/services/jrc_voice_quality/call_processing_reader_spec.rb': 8, 'spec/services/jrc_voice_quality/openai_client_spec.rb': 18, 'spec/services/jrc_voice_quality/processor_spec.rb': 18, 'spec/services/jrc_voice_quality/segment_sentiment_spec.rb': 16, 'spec/services/jrc_voice_quality/supabase_client_request_spec.rb': 3, 'spec/services/jrc_voice_quality/supabase_client_scope_spec.rb': 13, 'spec/services/jrc_ai/speech_synthesis/configuration_spec.rb': 15, 'spec/services/jrc_ai/speech_synthesis/request_spec.rb': 18, 'spec/services/jrc_contact_center/audio_synthesis_client_spec.rb': 15, 'spec/services/jrc_voice_quality/transcription_timing_spec.rb': 21, 'spec/requests/api/v1/accounts/jrc_contact_center/recording_transcripts_spec.rb': 18, 'spec/requests/api/v1/accounts/jrc_contact_center/quality_reviews_spec.rb': 22, 'spec/services/jrc_contact_center/quality_review_source_spec.rb': 12, 'spec/services/jrc_contact_center/quality_analysis_snapshot_spec.rb': 30, 'spec/services/jrc_contact_center/quality_review_write_spec.rb': 8, 'spec/services/jrc_contact_center/synthetic_recorded_call_quality_spec.rb': 8, 'spec/services/jrc_voice_quality/call_processing_lock_spec.rb': 6, 'spec/services/jrc_contact_center/pause_catalog_spec.rb': 28, 'spec/requests/api/v1/accounts/jrc_contact_center/pause_catalog_spec.rb': 14}
     required.update({'spec/services/jrc_contact_center/nico_recording_source_spec.rb': 15, 'spec/services/jrc_contact_center/nico_recording_processor_spec.rb': 9})
-    required.update({'spec/requests/api/v1/accounts/jrc_ai/speech_configurations_spec.rb': 13})
-    assert dict(counts) == required and summary['example_count'] == 363
+    required.update({'spec/requests/api/v1/accounts/jrc_ai/speech_configurations_spec.rb': 14})
+    assert dict(counts) == required and summary['example_count'] == 364
     descriptions = '\n'.join(row['full_description'] for row in data['examples'])
     for required in ['withdraws already fetched segment estimates', 'blocks the segment-bearing source',
                      'preserves real timestamps when optional segment estimates', 'uses one existing request and account provider',
@@ -125,12 +125,13 @@ def speech_configuration(row, source):
         assert isinstance(row[key],str) and re.fullmatch(r'[1-9][0-9]*',row[key])
     for key in ['current_account_and_native_administrator','explicit_model_and_review','persisted_and_reloaded',
                 'concurrent_revision_refused','conflict_preserved_selection','reload_requires_new_review',
-                'chat_settings_and_default_preserved','no_credential_configured']:
+                'chat_settings_and_default_preserved','no_credential_configured','native_restricted_profile_route_denied']:
         assert row[key] is True,key
+    assert row['restricted_administrator_denied_status']==401
     assert row['agent_denied_status']==401 and row['native_patch_statuses']==[200,409,200]
     assert row['page_errors']==row['prohibited_requests']==[]
     assert row['actual_provider_generation_executed'] is row['external_homologation'] is row['whole_synthesis_wizard_or_figure_accepted'] is False
-    assert len(row['screenshots'])==len(set(row['screenshots']))==3
+    assert len(row['screenshots'])==len(set(row['screenshots']))==4
     assert all(Path(path).is_file() for path in row['screenshots'])
     return True
 

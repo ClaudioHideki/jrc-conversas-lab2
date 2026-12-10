@@ -23,17 +23,18 @@ class EvidenceTests(unittest.TestCase):
               'account_id':'123','provider_id':'456','agent_denied_status':401,'native_patch_statuses':[200,409,200],
               'page_errors':[],'prohibited_requests':[],'actual_provider_generation_executed':False,
               'external_homologation':False,'whole_synthesis_wizard_or_figure_accepted':False,
-              'screenshots':['reviewed.png','conflict.png','persisted.png']}
+              'restricted_administrator_denied_status':401,'native_restricted_profile_route_denied':True,
+              'screenshots':['reviewed.png','conflict.png','persisted.png','restricted.png']}
         flags=['current_account_and_native_administrator','explicit_model_and_review','persisted_and_reloaded',
                'concurrent_revision_refused','conflict_preserved_selection','reload_requires_new_review',
-               'chat_settings_and_default_preserved','no_credential_configured']
+               'chat_settings_and_default_preserved','no_credential_configured','native_restricted_profile_route_denied']
         good.update({key:True for key in flags})
         with patch.object(subject,'Path') as path:
             path.return_value.is_file.return_value=True
             self.assertTrue(subject.speech_configuration(good,'pinned'))
             for key,value in [(key,False) for key in flags]+[
                 ('product_sha','wrong'),('actual_dark_theme',False),('account_id','other'),('provider_id','0'),
-                ('agent_denied_status',200),('native_patch_statuses',[200,200,200]),('page_errors',['error']),
+                ('restricted_administrator_denied_status',200),('agent_denied_status',200),('native_patch_statuses',[200,200,200]),('page_errors',['error']),
                 ('prohibited_requests',['external']),('actual_provider_generation_executed',True),
                 ('external_homologation',True),('whole_synthesis_wizard_or_figure_accepted',True),
                 ('screenshots',['duplicate.png']*3)]:
