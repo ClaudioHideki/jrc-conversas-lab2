@@ -7,16 +7,24 @@ class JrcServiceDesk::OperationalResourceService < JrcServiceDesk::BaseService
     'asset' => { 'active' => %w[inactive retired], 'inactive' => %w[active retired] }
   }.freeze
 
-  def create(unit_id:, attributes:, idempotency_key:, asset_import_batch: nil, import_origin: nil)
+  def create(unit_id:, attributes:, idempotency_key:)
     values = JrcServiceDesk::OperationalResourceInput.call(attributes, creating: true)
-    values['details'] = values.fetch('details', {}).merge('import_origin' => import_origin) if asset_import_batch && import_origin
-    key = JrcServiceDesk::Input.request_key(idempotency_key)
-    fingerprint = JrcServiceDesk::CanonicalJson.digest(JrcServiceDesk::RecordedChanges.call(values))
     with_unit(unit_id) do |unit|
-      existing_resource(unit, key, fingerprint) || create_resource(unit, values, key, fingerprint, asset_import_batch: asset_import_batch)
+      create_idempotently(unit, values, idempotency_key)
     end
   end
 
+  def create_import_batch(batch:, rows:)
+    with_unit(batch.unit_id) do |unit|
+      raise Pundit::NotAuthorizedError unless context.administrator? && batch.account_id == unit.account_id
+
+      rows.each do |row|
+        values = JrcServiceDesk::OperationalResourceInput.call(row.fetch(:values), creating: true)
+        values['details'] = values.fetch('details', {}).merge('import_origin' => row.fetch(:provenance))
+        create_idempotently(unit, values, row.fetch(:key), asset_import_batch: batch)
+      end
+    end
+  end
   def update(unit_id:, resource_id:, attributes:, expected_lock_version:)
     values = JrcServiceDesk::OperationalResourceInput.call(attributes, creating: false)
     with_resource(unit_id, resource_id, :update?) do |row, unit|
@@ -84,6 +92,12 @@ class JrcServiceDesk::OperationalResourceService < JrcServiceDesk::BaseService
   end
 
   private
+
+  def create_idempotently(unit, values, idempotency_key, asset_import_batch: nil)
+    key = JrcServiceDesk::Input.request_key(idempotency_key)
+    fingerprint = JrcServiceDesk::CanonicalJson.digest(JrcServiceDesk::RecordedChanges.call(values))
+    existing_resource(unit, key, fingerprint) || create_resource(unit, values, key, fingerprint, asset_import_batch: asset_import_batch)
+  end
 
   def existing_resource(unit, key, fingerprint)
     row = JrcServiceDesk::OperationalResource.find_by(account: context.account, unit: unit,

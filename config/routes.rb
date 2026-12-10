@@ -234,6 +234,7 @@ Rails.application.routes.draw do
             post 'resources/categories', to: 'asset_categories#create'
             patch 'resources/categories/:category_id', to: 'asset_categories#update'
             post 'resources/import/preview', to: 'asset_imports#preview'
+            post 'resources/import/jrc', to: 'asset_imports#import_jrc'
             post 'resources/import/confirm', to: 'asset_imports#confirm'
             post 'resources/import/review', to: 'asset_imports#review'
             get 'resources/import/batches', to: 'asset_imports#batches'

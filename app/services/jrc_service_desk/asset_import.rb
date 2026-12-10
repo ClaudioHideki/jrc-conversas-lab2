@@ -8,6 +8,35 @@ class JrcServiceDesk::AssetImport < JrcServiceDesk::BaseService
   DETAILS = (NATIVE - %w[name description code physical_quantity operational_status]).freeze
   MAPPING = %w[sheet category_id columns new_fields].freeze
 
+  JRC_SHEETS = {
+    'aparelhos celular' => ['Celulares', 'C'], 'notebooks' => ['Notebooks', 'M'],
+    'estoque notebook' => ['Notebooks', 'H'], 'cpu' => ['Computadores e CPUs', 'F'],
+    'monitores ipad' => [nil, 'G'], 'estoque' => [nil, 'H'], 'headset' => ['Headsets', 'E'],
+    'carregador de celular' => ['Carregadores de celular', 'C'], 'notebook monitor cel inativo' => [nil, 'D']
+  }.freeze
+  JRC_COLUMNS = {
+    'imei' => 'serial', 'imei serial' => 'serial', 'sn' => 'serial', 'numero de serie' => 'serial',
+    'patrimonio' => 'asset_tag', 'fabricante' => 'manufacturer', 'quantidade' => 'physical_quantity',
+    'observacao' => 'description', 'observacoes' => 'description', 'obs' => 'description', 'anotacao' => 'description',
+    'setor de localizacao' => 'location', 'glpi' => 'custom:glpi_reference', 'setor' => 'custom:department',
+    'valor' => 'custom:unit_value', 'valores' => 'custom:unit_value', 'processador' => 'custom:processor',
+    'memoria' => 'custom:memory', 'armazenamento' => 'custom:storage', 'fornecedor' => 'custom:supplier'
+  }.freeze
+
+  def import_jrc(unit_id:, upload:)
+    authorized_unit(unit_id)
+    book = JrcServiceDesk::AssetWorkbook.new(upload)
+    raise ArgumentError, 'Select the JRC inventory workbook' unless book.jrc_inventory?
+
+    digest = Digest::SHA256.file(upload.tempfile.path).hexdigest
+    with_unit(unit_id) do |unit|
+      raise Pundit::NotAuthorizedError unless context.administrator?
+
+      mappings, skipped = jrc_mappings(unit, book)
+      import(unit, book, mappings, digest, skipped: skipped, jrc: true)
+    end
+  end
+
   def preview(unit_id:, upload:)
     unit = authorized_unit(unit_id)
     book = JrcServiceDesk::AssetWorkbook.new(upload)
@@ -77,8 +106,39 @@ class JrcServiceDesk::AssetImport < JrcServiceDesk::BaseService
     access.unit_scope.find(JrcServiceDesk::Input.id(id))
   end
 
-  def import(unit, book, mappings, digest)
-    rows, skipped, categories = prepare(unit, book, mappings, digest)
+  def jrc_mappings(unit, book)
+    categories = unit.asset_categories.where(account_id: unit.account_id, active: true).index_by(&:name)
+    skipped = []
+    mappings = book.inventory_groups.filter_map do |name, sheet|
+      source = JrcServiceDesk::AssetWorkbook.normalize(sheet.fetch(:source))
+      default_category, default_column = JRC_SHEETS.fetch(source, [])
+      category = categories[sheet[:category] || default_category]
+      name_column = sheet[:name_column] || default_column
+      headers = sheet.fetch(:headers)
+      unless category && headers.key?(name_column)
+        skipped.concat(sheet.fetch(:rows).map { |row| { sheet: name, row: row.fetch(:number), reason: 'unclassified' } })
+        next
+      end
+
+      fields = category.field_definitions.select { |field| field['active'] != false && field['importable'] }.pluck('key')
+      used = Set.new(['name'])
+      columns = headers.to_h do |column, header|
+        next [column, 'name'] if column == name_column
+
+        target = JRC_COLUMNS[JrcServiceDesk::AssetWorkbook.normalize(header)]
+        target = nil if target&.start_with?('custom:') && !fields.include?(target.delete_prefix('custom:'))
+        [column, target && used.add?(target) ? target : nil]
+      end
+      { 'sheet' => name, 'category_id' => category.id, 'columns' => columns }
+    end
+    [mappings, skipped]
+  end
+
+  def import(unit, book, mappings, digest, skipped: [], jrc: false)
+    rows, rejected, categories = prepare(unit, book, mappings, digest, jrc: jrc)
+    skipped += rejected
+    return { unit_id: unit.id.to_s, imported: 0, skipped: skipped } if jrc && rows.empty?
+
     command = JrcServiceDesk::OperationalResourceService.new(user_context: context.to_h)
     batch = JrcServiceDesk::AssetImportBatch.create!(account: context.account, unit: unit, digest: digest, filename: book.filename.truncate(255))
     categories.each_value do |category|
@@ -89,10 +149,7 @@ class JrcServiceDesk::AssetImport < JrcServiceDesk::BaseService
       Audited::Audit.create!(auditable: category, associated: unit, user: context.user, action: 'update',
                              audited_changes: { 'field_definitions' => [before, category.field_definitions] }, request_uuid: SecureRandom.uuid)
     end
-    rows.each do |row|
-      command.create(unit_id: unit.id, idempotency_key: row.fetch(:key), attributes: row.fetch(:values),
-                     asset_import_batch: batch, import_origin: row.fetch(:provenance))
-    end
+    command.create_import_batch(batch: batch, rows: rows)
     groups = book.inventory_groups
     templates = mappings.to_h do |mapping|
       name = mapping.fetch('sheet')
@@ -114,7 +171,7 @@ class JrcServiceDesk::AssetImport < JrcServiceDesk::BaseService
     Digest::SHA256.hexdigest(JSON.generate([name, sheet.fetch(:headers).sort]))
   end
 
-  def prepare(unit, book, mappings, digest)
+  def prepare(unit, book, mappings, digest, jrc: false)
     resources = JrcServiceDesk::OperationalResource.where(account_id: unit.account_id, unit: unit, resource_kind: 'asset')
     rows = []
     skipped = []
@@ -134,10 +191,11 @@ class JrcServiceDesk::AssetImport < JrcServiceDesk::BaseService
       raise ArgumentError, 'Invalid or ambiguous mapping' unless destinations.include?('name') && destinations.uniq == destinations &&
                                                                (destinations - NATIVE - fields.keys.map { |key| "custom:#{key}" }).empty?
 
+      status = jrc_status(sheet.fetch(:source)) if jrc
       sheet.fetch(:rows).each do |row|
         origin = "#{digest}:#{config['sheet']}:#{row.fetch(:number)}:#{category.id}"
         request_key = Digest::SHA256.hexdigest(origin)
-        values, problem, identities = candidate(row, columns, fields, category, request_key, resources, seen)
+        values, problem, identities = candidate(row, columns, fields, category, request_key, resources, seen, status: status)
         if problem
           skipped << { sheet: config['sheet'], row: row.fetch(:number), reason: problem }
           next
@@ -151,9 +209,18 @@ class JrcServiceDesk::AssetImport < JrcServiceDesk::BaseService
     [rows, skipped, categories]
   end
 
-  def candidate(row, columns, fields, category, request_key, resources, seen)
+  def jrc_status(source)
+    normalized = JrcServiceDesk::AssetWorkbook.normalize(source)
+    return 'stock' if normalized.start_with?('estoque')
+    return 'inactive' if normalized == 'notebook monitor cel inativo'
+
+    nil
+  end
+  def candidate(row, columns, fields, category, request_key, resources, seen, status: nil)
     values = equipment(row, columns, fields, category)
     return [nil, 'incomplete'] unless values
+
+    values['operational_status'] ||= status if status
 
     JrcServiceDesk::OperationalResourceInput.call(values, creating: true)
     JrcServiceDesk::AssetFields.new(category.field_definitions).merge({}, values['custom_values'], creating: true)

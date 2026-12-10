@@ -198,6 +198,40 @@ RSpec.describe 'Service Desk asset catalog', type: :request do
     end
   end
 
+  it 'imports the JRC workbook directly, accepting the download suffix and routing mixed assets' do
+    mobile = JrcServiceDesk::AssetCategory.create!(account: sd_account, unit: sd_unit, name: 'Celulares')
+    monitor = JrcServiceDesk::AssetCategory.create!(account: sd_account, unit: sd_unit, name: 'Monitores')
+    workbook = Axlsx::Package.new
+    workbook.workbook.add_worksheet(name: 'APARELHOS CELULAR') do |sheet|
+      sheet.add_row %w[GLPI Status Aparelho Valor Cor IMEI Senha]
+      sheet.add_row [nil, nil, 'Celular LAB', nil, nil, '00001', 'synthetic-secret'], types: Array.new(7, :string)
+    end
+    workbook.workbook.add_worksheet(name: 'MONITORES_iPAD') do |sheet|
+      sheet.add_row [nil, nil, nil, nil, nil, nil, 'Modelo']
+      sheet.add_row [nil, nil, nil, nil, nil, nil, 'Monitor LAB']
+      sheet.add_row [nil, nil, nil, nil, nil, nil, 'Modelo sem identificação']
+    end
+
+    Tempfile.create(%w[jrc .xlsx]) do |file|
+      workbook.serialize(file.path)
+      upload = -> do
+        Rack::Test::UploadedFile.new(file.path, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                                    original_filename: 'CONTROLE  DOS EQUIPAMENTOS JRC_ATUALIZADO (1).xlsx')
+      end
+      post "#{path}/import/jrc", params: { unit_id: sd_unit.id, file: upload.call }, headers: headers
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body.fetch('imported')).to eq(2)
+      expect(response.parsed_body.fetch('skipped')).to contain_exactly(include('reason' => 'unclassified'))
+      expect(mobile.operational_resources.sole.details.fetch('serial')).to eq('00001')
+      expect(monitor.operational_resources.sole.name).to eq('Monitor LAB')
+      expect(mobile.operational_resources.sole.details.to_s).not_to include('synthetic-secret')
+
+      post "#{path}/import/jrc", params: { unit_id: sd_unit.id, file: upload.call }, headers: headers
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body.fetch('imported')).to eq(0)
+    end
+  end
+
   it 'tracks quantity changes and makes a repeated movement idempotent' do
     category = JrcServiceDesk::AssetCategory.create!(account: sd_account, unit: sd_unit, name: 'Acessórios', tracking: 'quantity')
     post path, params: { unit_id: sd_unit.id,

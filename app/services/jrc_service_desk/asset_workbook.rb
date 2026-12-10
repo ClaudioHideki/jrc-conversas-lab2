@@ -83,7 +83,7 @@ class JrcServiceDesk::AssetWorkbook
     @sheets = {}
     @excluded = []
     @filename = File.basename(upload.original_filename.to_s)
-    @initial_inventory = self.class.normalize(File.basename(@filename, File.extname(@filename))) == 'controle dos equipamentos jrc atualizado'
+    @initial_inventory = self.class.jrc_inventory_filename?(@filename)
     @row_count = 0
     case File.extname(@filename).downcase
     when '.xlsx' then read_xlsx(upload.tempfile.path)
@@ -92,6 +92,16 @@ class JrcServiceDesk::AssetWorkbook
     end
   rescue Zip::Error, Nokogiri::XML::SyntaxError, CSV::MalformedCSVError, EncodingError
     raise ArgumentError, 'Invalid spreadsheet contents'
+  end
+
+  def jrc_inventory?
+    @initial_inventory && File.extname(filename).casecmp?('.xlsx')
+  end
+
+  def self.jrc_inventory_filename?(filename)
+    File.basename(filename, File.extname(filename)).sub(/\s*\(\d+\)\z/, '').then do |name|
+      normalize(name) == 'controle dos equipamentos jrc atualizado'
+    end
   end
 
   def self.normalize(value)

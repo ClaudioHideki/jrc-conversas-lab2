@@ -90,6 +90,11 @@ const customAliases = {
   'gmail backup': 'backup_email',
 };
 const file = ref(null);
+const isJrcFile = computed(() =>
+  /^controle[\s_]+dos[\s_]+equipamentos[\s_]+jrc[\s_]+atualizado(?:\s*\(\d+\))?\.xlsx$/i.test(
+    file.value?.name || ''
+  )
+);
 const result = ref(null);
 const sheets = ref([]);
 const busy = ref(false);
@@ -215,6 +220,28 @@ const preview = async () => {
     busy.value = false;
   }
 };
+const importJrc = async () => {
+  if (!file.value || busy.value) return;
+  error.value = false;
+  busy.value = true;
+  try {
+    const data = await API.importAssets(
+      props.accountId,
+      props.unitId,
+      file.value,
+      { operation: 'jrc' },
+      controller.signal
+    );
+    if (data.account_id !== props.accountId || data.unit_id !== props.unitId)
+      throw new Error('Invalid import unit');
+    outcome.value = data;
+    emit('imported');
+  } catch {
+    error.value = true;
+  } finally {
+    busy.value = false;
+  }
+};
 const runMapping = async operation => {
   if (!mayConfirm.value || busy.value) return;
   if (operation === 'confirm' && check.value?.signature !== signature.value)
@@ -315,7 +342,10 @@ const reverse = async () => {
       <h3 class="font-semibold">{{ label('import') }}</h3>
       <Button variant="ghost" :label="label('cancel')" @click="emit('close')" />
     </div>
-    <form class="flex flex-wrap items-center gap-3" @submit.prevent="preview">
+    <form
+      class="flex flex-wrap items-center gap-3"
+      @submit.prevent="isJrcFile ? importJrc() : preview()"
+    >
       <input
         type="file"
         accept=".xlsx,.csv"
@@ -325,9 +355,15 @@ const reverse = async () => {
         @change="
           file = $event.target.files[0];
           result = null;
+          outcome = null;
+          error = false;
         "
       />
-      <Button type="submit" :is-loading="busy" :label="label('preview')" />
+      <Button
+        type="submit"
+        :is-loading="busy"
+        :label="label(isJrcFile ? 'import_jrc' : 'preview')"
+      />
     </form>
     <p v-if="error" role="alert" class="text-sm text-n-ruby-11">
       {{ label('import_error') }}
