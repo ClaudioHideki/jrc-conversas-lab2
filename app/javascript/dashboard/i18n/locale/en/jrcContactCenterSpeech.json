@@ -1,0 +1,20 @@
+{
+  "JRC_CONTACT_CENTER_SPEECH": {
+    "TITLE": "Account provider speech synthesis",
+    "CONFIGURE": "Configure speech synthesis",
+    "SCOPE": "Institutional generation uses the selected account provider. This setting selects no alternative provider and does not change the chat model.",
+    "UNAVAILABLE": "This connector has no supported speech adapter in this version. No alternative provider will be selected automatically.",
+    "ENABLED": "Enable speech synthesis for this connection",
+    "MODEL": "Speech synthesis model",
+    "SELECT_MODEL": "Explicitly select a supported model",
+    "SUPPORTED_UNTIL": "This adapter is supported through {date}. Generation will be blocked after that date.",
+    "REVIEW": "I reviewed the provider, model and activation. Saving will not request audio generation.",
+    "NO_EXTERNAL_TEST": "Internally implemented capability. Real authentication, availability and consumption require external acceptance, which this screen does not perform.",
+    "CONFLICT": "The provider changed. Reload and review the current configuration before saving.",
+    "SAVE_FAILED": "Could not save. Your selections are preserved. Check your authorization and try again.",
+    "RELOAD_FAILED": "Could not reload. Your selections are preserved.",
+    "RELOAD": "Reload and review",
+    "CANCEL": "Cancel",
+    "SAVE": "Save configuration"
+  }
+}

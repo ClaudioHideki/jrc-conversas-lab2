@@ -4,7 +4,7 @@ module Api
       module JrcAi
         class ProvidersController < BaseController
           before_action :ensure_ai_administrator!
-          before_action :set_provider, only: [:show, :update, :destroy, :validate_configuration, :make_default]
+          before_action :set_provider, only: %i[show update destroy validate_configuration make_default speech_configuration]
 
           def index
             render json: Current.account.jrc_ai_providers.preferred_first.map { |provider| serialize(provider) }
@@ -64,6 +64,22 @@ module Api
             render json: serialize(@provider)
           end
 
+          def speech_configuration
+            response.headers['Cache-Control'] = 'no-store'
+            input = params.require(:speech).permit(:enabled, :model).to_h
+            unexpected = params.require(:speech).keys - %w[enabled model]
+            raise ::JrcAi::SpeechSynthesis::Error, :speech_configuration_invalid if unexpected.any?
+
+            command = ::JrcAi::SpeechSynthesis::ProviderSettings.new(
+              account: Current.account, member: Current.account_user, provider_id: @provider.id
+            )
+            @provider = command.call(input: input, expected_revision: params[:expected_revision])
+            render json: serialize(@provider)
+          rescue ::JrcAi::SpeechSynthesis::Error => e
+            status = e.code == :speech_configuration_changed ? :conflict : :unprocessable_entity
+            render json: { error: e.code }, status: status
+          end
+
           private
 
           def set_provider
@@ -106,6 +122,7 @@ module Api
               last_validated_at: provider.last_validated_at,
               last_error: provider.last_error,
               settings: provider.settings,
+              speech_capabilities: ::JrcAi::SpeechSynthesis::ProviderSettings.capabilities(provider),
               created_at: provider.created_at,
               updated_at: provider.updated_at
             }

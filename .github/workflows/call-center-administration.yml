@@ -567,7 +567,7 @@ jobs:
       - name: Native team queues recording timeline sharing and timed transcript pipeline
         id: word_completion_native
         run: |
-          bundle exec rspec spec/models/jrc_contact_center/team_queue_link_spec.rb spec/requests/api/v1/accounts/jrc_contact_center/team_queue_links_spec.rb spec/requests/api/v1/accounts/jrc_contact_center/recording_action_timelines_spec.rb spec/requests/api/v1/accounts/jrc_contact_center/recording_action_timeline_tickets_spec.rb spec/requests/api/v1/accounts/jrc_contact_center/recording_action_timeline_relationship_spec.rb spec/services/jrc_voice_quality/transcription_timing_spec.rb spec/services/jrc_voice_quality/openai_client_spec.rb spec/services/jrc_voice_quality/processor_spec.rb spec/services/jrc_voice_quality/supabase_client_scope_spec.rb spec/services/jrc_contact_center/nico_recording_source_spec.rb spec/services/jrc_contact_center/nico_recording_processor_spec.rb spec/services/jrc_ai/speech_synthesis/configuration_spec.rb spec/services/jrc_ai/speech_synthesis/request_spec.rb spec/services/jrc_contact_center/audio_synthesis_client_spec.rb spec/services/jrc_voice_quality/call_processing_lock_spec.rb spec/services/jrc_voice_quality/segment_sentiment_spec.rb spec/services/jrc_contact_center/add_contact_center_recording_share_authority_spec.rb spec/services/jrc_contact_center/module_policy_recordings_share_spec.rb spec/requests/api/v1/accounts/jrc_contact_center/recording_internal_shares_spec.rb --format progress --format json --out /tmp/call-center-word-completion-rspec.json
+          bundle exec rspec spec/requests/api/v1/accounts/jrc_ai/speech_configurations_spec.rb spec/models/jrc_contact_center/team_queue_link_spec.rb spec/requests/api/v1/accounts/jrc_contact_center/team_queue_links_spec.rb spec/requests/api/v1/accounts/jrc_contact_center/recording_action_timelines_spec.rb spec/requests/api/v1/accounts/jrc_contact_center/recording_action_timeline_tickets_spec.rb spec/requests/api/v1/accounts/jrc_contact_center/recording_action_timeline_relationship_spec.rb spec/services/jrc_voice_quality/transcription_timing_spec.rb spec/services/jrc_voice_quality/openai_client_spec.rb spec/services/jrc_voice_quality/processor_spec.rb spec/services/jrc_voice_quality/supabase_client_scope_spec.rb spec/services/jrc_contact_center/nico_recording_source_spec.rb spec/services/jrc_contact_center/nico_recording_processor_spec.rb spec/services/jrc_ai/speech_synthesis/configuration_spec.rb spec/services/jrc_ai/speech_synthesis/request_spec.rb spec/services/jrc_contact_center/audio_synthesis_client_spec.rb spec/services/jrc_voice_quality/call_processing_lock_spec.rb spec/services/jrc_voice_quality/segment_sentiment_spec.rb spec/services/jrc_contact_center/add_contact_center_recording_share_authority_spec.rb spec/services/jrc_contact_center/module_policy_recordings_share_spec.rb spec/requests/api/v1/accounts/jrc_contact_center/recording_internal_shares_spec.rb --format progress --format json --out /tmp/call-center-word-completion-rspec.json
           python3 -B - <<'PY_COMPLETION'
           from collections import Counter
           import json
@@ -585,6 +585,7 @@ jobs:
               'spec/services/jrc_voice_quality/supabase_client_scope_spec.rb': 13,
               'spec/services/jrc_contact_center/nico_recording_source_spec.rb': 15,
               'spec/services/jrc_contact_center/nico_recording_processor_spec.rb': 9,
+              'spec/requests/api/v1/accounts/jrc_ai/speech_configurations_spec.rb': 13,
               'spec/services/jrc_ai/speech_synthesis/configuration_spec.rb': 15,
               'spec/services/jrc_ai/speech_synthesis/request_spec.rb': 18,
               'spec/services/jrc_contact_center/audio_synthesis_client_spec.rb': 15,
@@ -594,10 +595,10 @@ jobs:
               'spec/services/jrc_contact_center/module_policy_recordings_share_spec.rb': 6,
               'spec/requests/api/v1/accounts/jrc_contact_center/recording_internal_shares_spec.rb': 12,
           }
-          assert report['summary']['example_count'] == len(report['examples']) == sum(expected.values()) == 217
+          assert report['summary']['example_count'] == len(report['examples']) == sum(expected.values()) == 230
           assert all(report['summary'][key] == 0 for key in ['failure_count', 'pending_count', 'errors_outside_of_examples_count'])
           assert Counter(row['file_path'].removeprefix('./') for row in report['examples']) == expected
-          assert len({row['id'] for row in report['examples']}) == 217
+          assert len({row['id'] for row in report['examples']}) == 230
           assert all(row['status'] == 'passed' for row in report['examples'])
           PY_COMPLETION
       - name: Native local recording policy authorization revision privacy and audit
@@ -2056,7 +2057,7 @@ jobs:
           python3 -B script/jrc_call_center_ending_activation_url_check.py
       - name: Vue administrative workflows and affected telephony integration
         run: |
-          pnpm exec vitest run app/javascript/dashboard/routes/dashboard/jrcContactCenter app/javascript/dashboard/routes/dashboard/approvals app/javascript/dashboard/routes/dashboard/jrcCustomers/components/ContactDetailsDialog.spec.js app/javascript/dashboard/routes/dashboard/jrcCustomers/components/MasterContactDetails.spec.js app/javascript/dashboard/routes/dashboard/jrcCustomers/components/Contact360Panel.spec.js \
+          pnpm exec vitest run app/javascript/dashboard/routes/dashboard/jrcAI/ProviderSpeechConfiguration.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter app/javascript/dashboard/routes/dashboard/approvals app/javascript/dashboard/routes/dashboard/jrcCustomers/components/ContactDetailsDialog.spec.js app/javascript/dashboard/routes/dashboard/jrcCustomers/components/MasterContactDetails.spec.js app/javascript/dashboard/routes/dashboard/jrcCustomers/components/Contact360Panel.spec.js \
             app/javascript/dashboard/routes/dashboard/webphone app/javascript/dashboard/routes/dashboard/settings/customRoles \
             app/javascript/dashboard/components/widgets/BackButton.spec.js \
             app/javascript/dashboard/helper/specs/routeHelpers.spec.js app/javascript/dashboard/helper/specs/permissionsHelper.spec.js \
@@ -2692,9 +2693,9 @@ jobs:
           assert len(history_navigation) == 1 and len(history_navigation[0]['assertionResults']) == 9
           assert all(row['status'] == 'passed' for row in history_navigation[0]['assertionResults'])
           vue = json.loads(Path('/tmp/call-center-vitest.json').read_text())
-          assert vue['numPassedTests'] == vue['numTotalTests'] == 2872
+          assert vue['numPassedTests'] == vue['numTotalTests'] == 2885
           assert vue['numFailedTests'] == vue['numPendingTests'] == 0
-          assert len(vue['testResults']) == 215 and all(row['status'] == 'passed' for row in vue['testResults'])
+          assert len(vue['testResults']) == 216 and all(row['status'] == 'passed' for row in vue['testResults'])
           template_tests = {'IvrFlowEditor.spec.js': 5, 'ivrTemplates.spec.js': 5}
           for name, template_count in template_tests.items():
               template_files = [row for row in vue['testResults'] if Path(row['name']).name == name]

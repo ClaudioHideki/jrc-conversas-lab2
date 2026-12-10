@@ -1,0 +1,20 @@
+{
+  "JRC_CONTACT_CENTER_SPEECH": {
+    "TITLE": "Síntese de voz pelo provedor da conta",
+    "CONFIGURE": "Configurar síntese de voz",
+    "SCOPE": "A geração institucional usa o provedor selecionado na conta. Esta configuração não escolhe outro provedor nem altera o modelo de conversação.",
+    "UNAVAILABLE": "Este conector não oferece síntese de voz suportada nesta versão. Nenhum outro fornecedor será selecionado automaticamente.",
+    "ENABLED": "Habilitar síntese de voz para esta conexão",
+    "MODEL": "Modelo de síntese",
+    "SELECT_MODEL": "Selecione explicitamente um modelo suportado",
+    "SUPPORTED_UNTIL": "Suporte deste adaptador até {date}. Após essa data, a geração ficará bloqueada.",
+    "REVIEW": "Conferi o provedor, o modelo e a habilitação. Salvar não fará uma chamada de geração.",
+    "NO_EXTERNAL_TEST": "Capacidade implementada internamente. Autenticação, disponibilidade e consumo reais exigem homologação externa; esta tela não a executa.",
+    "CONFLICT": "O provedor foi alterado. Recarregue e revise a configuração atual antes de salvar.",
+    "SAVE_FAILED": "Não foi possível salvar. Suas escolhas foram preservadas. Confira sua autorização e tente novamente.",
+    "RELOAD_FAILED": "Não foi possível recarregar. Suas escolhas continuam preservadas.",
+    "RELOAD": "Recarregar e revisar",
+    "CANCEL": "Cancelar",
+    "SAVE": "Salvar configuração"
+  }
+}

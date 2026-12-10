@@ -38,6 +38,20 @@ class JrcAiAPI extends ApiClient {
     return axios.post(`${this.url}/providers/${id}/make_default`);
   }
 
+  provider(id, accountId) {
+    return axios.get(
+      `/api/v1/accounts/${encodeURIComponent(accountId)}/jrc_ai/providers/${encodeURIComponent(id)}`,
+      { headers: { 'Cache-Control': 'no-cache' } }
+    );
+  }
+
+  configureSpeech(id, payload, accountId) {
+    return axios.patch(
+      `/api/v1/accounts/${encodeURIComponent(accountId)}/jrc_ai/providers/${encodeURIComponent(id)}/speech_configuration`,
+      payload
+    );
+  }
+
   usage() {
     return axios.get(`${this.url}/usage`);
   }

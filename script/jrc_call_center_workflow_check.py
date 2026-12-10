@@ -62,6 +62,7 @@ COMPLETION_NATIVE = {
     'spec/services/jrc_voice_quality/supabase_client_scope_spec.rb': 13,
     'spec/services/jrc_contact_center/nico_recording_source_spec.rb': 15,
     'spec/services/jrc_contact_center/nico_recording_processor_spec.rb': 9,
+    'spec/requests/api/v1/accounts/jrc_ai/speech_configurations_spec.rb': 13,
     'spec/services/jrc_ai/speech_synthesis/configuration_spec.rb': 15,
     'spec/services/jrc_ai/speech_synthesis/request_spec.rb': 18,
     'spec/services/jrc_contact_center/audio_synthesis_client_spec.rb': 15,
@@ -126,15 +127,15 @@ def validate_completion_gates(text):
     require_tokens(workflow_step(text, 'typed_destination_lint'),
                    ['db/migrate/20261125060000_create_contact_center_typed_destinations.rb'])
     native = workflow_step(text, 'word_completion_native')
-    require_tokens(native, ['== 217'])
+    require_tokens(native, ['== 230'])
     if expected_literal(native) != COMPLETION_NATIVE:
         raise ValueError('Native completion file/count inventory changed')
     require_command(native, ['bundle', 'exec', 'rspec', *COMPLETION_NATIVE,
                              '--format', 'progress', '--format', 'json', '--out', '/tmp/call-center-word-completion-rspec.json'])
-    require_tokens(native, ["== len(report['examples']) == sum(expected.values()) == 217",
+    require_tokens(native, ["== len(report['examples']) == sum(expected.values()) == 230",
                             "== 0 for key in ['failure_count', 'pending_count', 'errors_outside_of_examples_count']",
                             "assert Counter(row['file_path'].removeprefix('./') for row in report['examples']) == expected",
-                            "assert len({row['id'] for row in report['examples']}) == 217",
+                            "assert len({row['id'] for row in report['examples']}) == 230",
                             "assert all(row['status'] == 'passed' for row in report['examples'])"])
 
     vue = workflow_step(text, 'word_completion_vue')
@@ -304,12 +305,12 @@ def validate_completion_gates(text):
     ])
 
     require_tokens(text, ["assert summaries['call-center-rspec.json']['example_count'] == 3943",
-                         "assert vue['numPassedTests'] == vue['numTotalTests'] == 2872",
+                         "assert vue['numPassedTests'] == vue['numTotalTests'] == 2885",
                           'python3 -B script/jrc_call_center_traceability_test.py',
                           'python3 -B script/jrc_call_center_traceability.py',
                           "template_tests = {'IvrFlowEditor.spec.js': 5, 'ivrTemplates.spec.js': 5}",
                           "assert vue['numFailedTests'] == vue['numPendingTests'] == 0",
-                          "assert len(vue['testResults']) == 215 and all(row['status'] == 'passed' for row in vue['testResults'])",
+                          "assert len(vue['testResults']) == 216 and all(row['status'] == 'passed' for row in vue['testResults'])",
                           'app/javascript/dashboard/helper/specs/routeHelpers.spec.js',
                           'app/javascript/dashboard/helper/specs/permissionsHelper.spec.js',
                           "'/helper/specs/routeHelpers.spec.js': 26",

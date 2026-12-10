@@ -1,0 +1,21 @@
+{
+  "scope": "Explicit voice capability configuration in the existing account AI settings; no generation call or whole wizard acceptance",
+  "base": "b0cf34dc50d983a08dff324403342fb4ea675477",
+  "native_request_cases_prepared": 13,
+  "Vue_cases_prepared": 13,
+  "security": [
+    "Current native AI administrator, same account provider",
+    "Current revision checked inside account and provider locks",
+    "Only institutional_speech setting replaced; other provider configuration preserved",
+    "No key in capability descriptor or audit",
+    "No implicit model, no fallback provider, no external call at save",
+    "Conflict requires reload and review; stale account responses ignored"
+  ],
+  "pending": [
+    "Native validation and style",
+    "Real Chrome desktop/mobile/light/dark",
+    "Durable generation draft/outcome, preview/save and immutable synthesis origin",
+    "External provider authentication/cost/availability homologation"
+  ],
+  "accepted": false
+}

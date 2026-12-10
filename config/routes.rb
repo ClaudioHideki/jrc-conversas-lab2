@@ -998,6 +998,7 @@ Rails.application.routes.draw do
             resources :providers do
               post :validate_configuration, on: :member
               post :make_default, on: :member
+              patch :speech_configuration, on: :member
             end
             get :usage, to: 'usage#index'
           end
