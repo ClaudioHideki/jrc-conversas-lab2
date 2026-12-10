@@ -74,11 +74,11 @@ const unassigned = computed(
   () => props.data.by_agent.find(row => !row.id)?.count ?? 0
 );
 const accents = [
-  'accent-blue-600',
-  'accent-emerald-600',
-  'accent-violet-600',
-  'accent-amber-500',
-  'accent-slate-500',
+  'text-n-blue-9',
+  'text-n-teal-9',
+  'text-n-iris-9',
+  'text-n-amber-9',
+  'text-n-slate-9',
 ];
 const showAgent = row =>
   emit('navigate', {
@@ -98,7 +98,7 @@ const showAgent = row =>
   <div class="grid gap-3">
     <div class="grid gap-3 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
       <Panel
-        :title="labels.supervisor.evolution"
+        :title="label('evolution')"
         icon="i-lucide-chart-no-axes-combined"
         compact
       >
@@ -114,8 +114,9 @@ const showAgent = row =>
           <svg
             class="h-36 w-full text-n-slate-9 sm:h-44"
             viewBox="0 0 500 148"
+            preserveAspectRatio="none"
             role="img"
-            :aria-label="labels.supervisor.evolution"
+            :aria-label="label('evolution')"
           >
             <line
               v-for="y in [24, 51, 78, 105, 132]"
@@ -183,7 +184,7 @@ const showAgent = row =>
             </circle>
           </svg>
           <div
-            class="flex justify-between gap-2 text-xs tabular-nums text-n-slate-11"
+            class="flex justify-between gap-2 px-[4.8%] text-xs tabular-nums text-n-slate-11"
           >
             <span v-for="day in dateAxis" :key="day.date">{{
               date(day.date)
@@ -239,7 +240,7 @@ const showAgent = row =>
               row.name || t('JRC_SERVICE_DESK.REDESIGN_LIST.uncategorized')
             }}</span>
             <progress
-              class="h-2.5 w-full"
+              class="h-2.5 w-full appearance-none overflow-hidden rounded-full bg-n-slate-3 [&::-moz-progress-bar]:bg-current [&::-webkit-progress-bar]:bg-n-slate-3 [&::-webkit-progress-value]:rounded-full [&::-webkit-progress-value]:bg-current"
               :class="accents[index]"
               :max="categoryMax"
               :value="row.count"
@@ -320,7 +321,7 @@ const showAgent = row =>
           >
             <span class="break-words">{{ row.name }}</span>
             <progress
-              class="h-2.5 w-full"
+              class="h-2.5 w-full appearance-none overflow-hidden rounded-full bg-n-slate-3 [&::-moz-progress-bar]:bg-current [&::-webkit-progress-bar]:bg-n-slate-3 [&::-webkit-progress-value]:rounded-full [&::-webkit-progress-value]:bg-current"
               :class="accents[index]"
               :max="customerMax"
               :value="row.count"

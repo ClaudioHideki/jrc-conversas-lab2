@@ -1,6 +1,7 @@
 {
   "JRC_SERVICE_DESK": {
     "MANAGEMENT_OVERVIEW": {
+      "evolution": "Evolução dos chamados",
       "subtitle": "Visão gerencial da operação.",
       "filter": "Filtrar",
       "customer": "Cliente",

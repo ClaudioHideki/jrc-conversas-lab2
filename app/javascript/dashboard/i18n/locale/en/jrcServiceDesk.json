@@ -1,6 +1,7 @@
 {
   "JRC_SERVICE_DESK": {
     "MANAGEMENT_OVERVIEW": {
+      "evolution": "Ticket trends",
       "subtitle": "Service Desk operations at a glance",
       "filter": "Filter",
       "customer": "Customer",
