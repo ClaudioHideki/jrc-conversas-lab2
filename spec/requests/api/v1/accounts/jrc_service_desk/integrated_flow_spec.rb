@@ -285,7 +285,7 @@ RSpec.describe 'Integrated Service Desk assignment, clocks and indicators', type
         parameters: { created_from: '2026-10-23', created_to: '2026-10-23', per_page: 1 })
       expect(data[:total]).to eq(1)
       expect(data.dig(:supervision, :timezone)).to eq('UTC')
-      expect(data.dig(:supervision, :evolution)).to eq([{ date: '2026-10-23', count: 1 }])
+      expect(data.dig(:supervision, :evolution)).to eq([{ date: '2026-10-23', count: 1, resolved: 0 }])
       expect(data.dig(:supervision, :top_categories)).to eq([{ id: category.id.to_s, name: category.name, count: 1 }])
     end
   end

@@ -107,9 +107,9 @@ class JrcServiceDesk::SupervisionProjection
     since = 89.days.ago.utc.beginning_of_day
     from = @period['created_from']
     to = @period['created_to']
-    since = [since, Time.iso8601("#{from}T00:00:00Z")].max if from
+    since = [since, Date.iso8601(from).in_time_zone].max if from
     tomorrow = Time.current.utc.beginning_of_day + 1.day
-    upper = to ? [tomorrow, Time.iso8601("#{to}T00:00:00Z") + 1.day].min : tomorrow
+    upper = to ? [tomorrow, Date.iso8601(to).next_day.in_time_zone].min : tomorrow
     return [] if upper <= since
 
     opened = @relation.where(created_at: since...upper)
