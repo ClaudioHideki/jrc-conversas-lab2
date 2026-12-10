@@ -165,6 +165,7 @@ export async function verifyNativeSpeechProviderConfiguration(
     await dialog.locator('[data-speech-model]').selectOption('gpt-4o-mini-tts');
     await expect(dialog.locator('[data-speech-save]')).toBeDisabled();
     await dialog.locator('[data-speech-reviewed]').check();
+    await expect(dialog.locator('[data-speech-save]')).toBeEnabled();
     await capture('reviewed');
     expect((await save(dialog)).status()).toBe(200);
     await expect(dialog).toBeHidden();

@@ -20,6 +20,19 @@ class JrcAi::SpeechSynthesis::ProviderSettings
       revision: revision(provider), external_capability_homologated: false }
   end
 
+  # General provider edits never enable, replace or remove the separately reviewed voice namespace.
+  def self.general_settings(provider, input)
+    previous = provider ? provider.settings : {}
+    key = 'institutional_speech'
+    raise JrcAi::SpeechSynthesis::Error, :speech_configuration_invalid unless input.is_a?(Hash) && previous.is_a?(Hash)
+
+    if input.key?(key) && (!previous.key?(key) || input[key] != previous[key])
+      raise JrcAi::SpeechSynthesis::Error, :speech_configuration_requires_review
+    end
+
+    previous.key?(key) ? input.merge(key => previous[key]) : input
+  end
+
   def initialize(account:, member:, provider_id:)
     @account = account
     @member_id = member&.id
