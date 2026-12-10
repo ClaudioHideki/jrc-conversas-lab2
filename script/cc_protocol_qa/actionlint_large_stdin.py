@@ -62,7 +62,7 @@ def main():
     args = parser.parse_args()
     assert os.environ["RUNNER_ENVIRONMENT"] == "github-hosted"
     assert os.environ["GITHUB_REPOSITORY"] == "ClaudioHideki/jrc-conversas-lab2"
-    assert os.environ["PRODUCT_SHA"] == "b0638b4f13f794c0ad75d104b7647ab9b32c8c63"
+    assert os.environ["PRODUCT_SHA"] == "e742b702a36ca38c065b373cfb9c9e713813cd59"
     assert shutil.which("go") and shutil.which("shellcheck")
     root = Path(os.environ["RUNNER_TEMP"]) / "actionlint-stdin-fix"
     assert not root.exists()
