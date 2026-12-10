@@ -46,7 +46,7 @@ jobs:
       BUNDLE_FROZEN: 'true'
       SCHEMA: /tmp/cc-synthesis-schema.rb
       TZ: UTC
-      PRODUCT_SHA: 978863d52c9a598d87a88da4d8afca641dacefff
+      PRODUCT_SHA: 113c3be0d567147405c04181cbbcc50089a5146f
       INFRASTRUCTURE_SHA: ${{ github.sha }}
       INFRASTRUCTURE_BRANCH: ${{ github.ref_name }}
       EXPECTED_INFRASTRUCTURE_SHA: ${{ inputs.expected_sha }}
@@ -65,7 +65,7 @@ jobs:
           path: infrastructure
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: 978863d52c9a598d87a88da4d8afca641dacefff
+          ref: 113c3be0d567147405c04181cbbcc50089a5146f
           fetch-depth: 0
           persist-credentials: false
           path: product
@@ -121,6 +121,9 @@ jobs:
           export GITHUB_WORKSPACE="$JRC_QA_PRODUCT"
           bash -n .github/scripts/jrc_cc_native_audio_tools.sh
           bash .github/scripts/jrc_cc_native_audio_tools.sh
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: product/.nvmrc
       - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973
         id: ruby_runtime
         with:

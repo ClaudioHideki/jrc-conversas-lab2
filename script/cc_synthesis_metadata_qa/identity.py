@@ -11,8 +11,8 @@ assert os.environ['GITHUB_REPOSITORY_ID']=='1402004925'
 assert os.environ['INFRASTRUCTURE_BRANCH']==manifest['infrastructure_branch']
 assert os.environ['INFRASTRUCTURE_SHA']==os.environ['EXPECTED_INFRASTRUCTURE_SHA']
 assert subprocess.check_output(['git','rev-parse','HEAD'],cwd=infra,text=True).strip()==os.environ['INFRASTRUCTURE_SHA']
-assert git('rev-parse','HEAD')==os.environ['PRODUCT_SHA']==manifest['product_sha']=='978863d52c9a598d87a88da4d8afca641dacefff'
-assert git('rev-parse','HEAD^{tree}')==manifest['product_tree']=='ddc780b4f8c090c0eaf57f006e3f8b31cec3c501'
+assert git('rev-parse','HEAD')==os.environ['PRODUCT_SHA']==manifest['product_sha']=='113c3be0d567147405c04181cbbcc50089a5146f'
+assert git('rev-parse','HEAD^{tree}')==manifest['product_tree']=='6a002fe4709c61c529ff9ec541bbebba861b118f'
 assert manifest['base_product_sha']=='cb8e2ba5f690248980bc084a101f74a7f67184da'
 changed=set(git('diff','--name-only',manifest['base_product_sha'],'HEAD').splitlines())
 assert changed==set(manifest['changed_paths']) and len(changed)==12

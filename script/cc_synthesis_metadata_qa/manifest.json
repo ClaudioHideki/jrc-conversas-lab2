@@ -1,7 +1,7 @@
 {
   "mode": "direct_immutable_product_checkout_no_overlay_applied",
-  "product_sha": "978863d52c9a598d87a88da4d8afca641dacefff",
-  "product_tree": "ddc780b4f8c090c0eaf57f006e3f8b31cec3c501",
+  "product_sha": "113c3be0d567147405c04181cbbcc50089a5146f",
+  "product_tree": "6a002fe4709c61c529ff9ec541bbebba861b118f",
   "base_product_sha": "cb8e2ba5f690248980bc084a101f74a7f67184da",
   "product_branch": "codex/control-desk-speech-settings-20261210",
   "infrastructure_branch": "codex/control-desk-synthesis-metadata-ci-20261210",
@@ -396,10 +396,10 @@
       "candidate_sha256": "b179a2453c56a3dd578b01b726ea1f4e2b025dedf412a3ae0defc97681cad0fc"
     },
     "spec/requests/api/v1/accounts/jrc_contact_center/audio_synthesis_configuration_spec.rb": {
-      "candidate_sha256": "ddb44ad9c33e557b23a7a6ecfc8e91505901c6838241763df8a2625878077833"
+      "candidate_sha256": "e79b79f8cb03e9450732e1f6185b4b5246b0d74cab7d1939bdbcea4a64b08e72"
     },
     "docs/adr/20261210-control-desk-account-speech-capabilities.md": {
-      "candidate_sha256": "23f07d9c2f0dd307cca967a253bf481e7fce113dbb772d2ffd5c592c459824ac"
+      "candidate_sha256": "1ef1fcdcdb7a412b01e6bc43f6271781b4b9babdaad695a0c97c6eba12a5f77a"
     },
     "docs/adr/README.md": {
       "candidate_sha256": "d0e158c9e3930fc4fc646fbde518dac448be3425391194c3b5d81ca9b73d3965"
@@ -430,5 +430,7 @@
   "previous_scoped_success_run": 48636195821,
   "whole_product_accepted": false,
   "external_homologated": false,
-  "frontend_and_migrations_unchanged": true
+  "frontend_and_migrations_unchanged": true,
+  "failed_test_contract_run_preserved": 48652515629,
+  "native_parameter_error_contract_preserved": true
 }
