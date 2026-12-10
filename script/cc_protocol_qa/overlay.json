@@ -2,8 +2,8 @@
   "format": 1,
   "mode": "direct_immutable_product_checkout_no_overlay_applied",
   "product_sha": "3c25e85dbfcf5f9647621e4d3efae7dc0ec8ecf6",
-  "candidate_product_sha": "64a2c1ee7dcde51922212e0d4d63c20d7f4ce154",
-  "candidate_product_tree": "c7a894b4dec3693dac2eafd1500441067b2e1f2d",
+  "candidate_product_sha": "5e549346f103dc7203525098f9d0df7964965699",
+  "candidate_product_tree": "4b89d60b567e7ef188f308f9b506d9cc23083228",
   "candidate_product_branch": "codex/control-desk-native-nico-source-20261210",
   "files": {
     "app/javascript/dashboard/routes/dashboard/jrcContactCenter/helpers/ivrTemplates.js": {
@@ -260,19 +260,19 @@
     },
     "app/services/jrc_contact_center/nico_recording_source.rb": {
       "base_sha256": null,
-      "candidate_sha256": "98d836b8a671793cbd8912ac726e096cf8e7d71406952ade837940a532acf1f1"
+      "candidate_sha256": "3c9165aad1a1ea460d537100e4e07c608677074c535eec53073c84371e56d1e3"
     },
     "app/services/jrc_contact_center/nico_recording_processor.rb": {
       "base_sha256": null,
-      "candidate_sha256": "2c57804f0a4ec182992e310d39187dc3b4bc7116591cb4babc3dda44ce3d139c"
+      "candidate_sha256": "b5fff767ee3884804c525692a841ba38ab5cf62cde64bf4f9095dde6eb670f81"
     },
     "spec/services/jrc_contact_center/nico_recording_source_spec.rb": {
       "base_sha256": null,
-      "candidate_sha256": "5133e02dfe66a86db85a309880526714b62f26f883f9543fd31ad2d1d251cc55"
+      "candidate_sha256": "ec3d7fd404d3af02907f45e535afd493340022d31e15e2027fc6863d4392fd21"
     },
     "spec/services/jrc_contact_center/nico_recording_processor_spec.rb": {
       "base_sha256": null,
-      "candidate_sha256": "74c9ba45e715ee5fd8da770b422a6a99eaa584f689c38a5987571a293029ccec"
+      "candidate_sha256": "4ce86f9686d974ca51260525f3db0343f7d990b2fcf42d20715b48109322f592"
     },
     "spec/support/contact_center_native_voice_analysis.rb": {
       "base_sha256": null,
