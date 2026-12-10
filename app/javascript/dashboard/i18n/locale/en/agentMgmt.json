@@ -83,7 +83,8 @@
           "ERROR": "Availability is required"
         },
         "SUBMIT": "Edit Agent",
-        "AUTO_ASSIGNMENT": {
+        "BACKOFFICE_OPERATIONAL_ACCESS": "Full operational access to Backoffice",
+      "AUTO_ASSIGNMENT": {
           "LABEL": "Allow automatic assignment",
           "HELP": "Applies only to this account. Authorized manual assignment, memberships and existing conversations are preserved."
         }

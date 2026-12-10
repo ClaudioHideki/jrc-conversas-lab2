@@ -83,7 +83,8 @@
           "ERROR": "A disponibilidade é necessária"
         },
         "SUBMIT": "Editar agente",
-        "AUTO_ASSIGNMENT": {
+        "BACKOFFICE_OPERATIONAL_ACCESS": "Acesso operacional completo ao Backoffice",
+      "AUTO_ASSIGNMENT": {
           "LABEL": "Permitir atribuição automática",
           "HELP": "Vale somente para esta conta. Atribuição manual autorizada, vínculos e conversas existentes são preservados."
         }

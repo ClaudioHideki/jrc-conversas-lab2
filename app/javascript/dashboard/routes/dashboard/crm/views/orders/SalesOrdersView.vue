@@ -6,10 +6,19 @@ import ApprovalGateBadge from 'dashboard/routes/dashboard/approvals/ApprovalGate
 import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useStore } from 'vuex';
-import { salesOrdersAPI } from 'dashboard/api/crm/commercialCycle';
+import {
+  salesOrdersAPI,
+  backofficeOrdersAPI,
+} from 'dashboard/api/crm/commercialCycle';
 import { useAlert } from 'dashboard/composables';
 import { crmControlClasses } from '../../crmControlClasses';
 
+const props = defineProps({
+  backoffice: { type: Boolean, default: false },
+});
+const orderAPI = computed(() =>
+  props.backoffice ? backofficeOrdersAPI : salesOrdersAPI
+);
 const route = useRoute();
 const router = useRouter();
 const store = useStore();
@@ -316,7 +325,7 @@ const open = async row => {
   detailLoading.value = true;
   router.replace({ query: { ...route.query, orderId: row.id } });
   try {
-    const { data } = await salesOrdersAPI.show(row.id);
+    const { data } = await orderAPI.value.show(row.id);
     if (
       token === detailGeneration &&
       route.params.accountId === accountId &&
@@ -341,7 +350,7 @@ const load = async () => {
   rows.value = [];
   loading.value = true;
   try {
-    const response = await salesOrdersAPI.list(segmentParams());
+    const response = await orderAPI.value.list(segmentParams());
     if (token !== listGeneration || !currentIdentity(authority)) return;
     rows.value = response.data || [];
     const q = route.query.orderId;
@@ -437,7 +446,7 @@ const downloadPdf = async (row, event) => {
   event?.stopPropagation();
   const authority = identity.value;
   try {
-    const { data } = await salesOrdersAPI.pdf(row.id);
+    const { data } = await orderAPI.value.pdf(row.id);
     if (!currentIdentity(authority)) return;
     const url = URL.createObjectURL(data);
     const a = document.createElement('a');
@@ -580,6 +589,7 @@ onBeforeUnmount(() => {
           Atualizar</button
         ><button
           class="rounded-xl bg-blue-600 px-5 py-2.5 font-semibold text-white shadow-lg shadow-blue-100"
+          v-if="!backoffice"
           @click="newOrder"
         >
           + Novo pedido
@@ -1116,6 +1126,7 @@ onBeforeUnmount(() => {
           <div class="mt-3 grid gap-2">
             <button
               class="rounded-xl border px-3 py-2 text-left text-sm hover:bg-n-slate-2"
+              v-if="!backoffice"
               @click="newOrder"
             >
               ＋ Novo pedido</button
@@ -1310,7 +1321,7 @@ onBeforeUnmount(() => {
             <div class="flex items-center justify-between">
               <h4 class="font-semibold">Itens</h4>
               <button
-                v-if="!editingItems"
+                v-if="!backoffice && !editingItems"
                 class="rounded-lg border px-3 py-1.5 text-sm"
                 @click="startItemEdit"
               >

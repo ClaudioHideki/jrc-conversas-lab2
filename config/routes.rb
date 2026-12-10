@@ -891,6 +891,9 @@ Rails.application.routes.draw do
               get :capabilities, on: :collection
               get :options, on: :collection
             end
+            resources :backoffice_orders, only: [:index, :show] do
+              get :pdf, on: :member
+            end
             resources :backoffice_requests, only: [:index, :show, :create, :update] do
               get 'requirements', to: 'backoffice_requirements#index'
               get 'requirements/history', to: 'backoffice_requirements#history'

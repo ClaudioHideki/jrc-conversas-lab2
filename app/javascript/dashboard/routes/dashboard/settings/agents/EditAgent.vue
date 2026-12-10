@@ -38,6 +38,10 @@ const props = defineProps({
     type: Number,
     default: null,
   },
+  backofficeOperationalAccess: {
+    type: Boolean,
+    default: false,
+  },
   autoAssignmentEnabled: {
     type: Boolean,
     default: true,
@@ -53,6 +57,7 @@ const { t } = useI18n();
 
 const agentName = ref(props.name);
 const agentAvailability = ref(props.availability);
+const backofficeOperationalAccess = ref(props.backofficeOperationalAccess);
 const autoAssignmentEnabled = ref(props.autoAssignmentEnabled);
 const selectedRoleId = ref(props.customRoleId || props.type);
 const agentCredentials = ref({ email: props.email });
@@ -134,6 +139,7 @@ const editAgent = async () => {
       id: props.id,
       name: agentName.value,
       availability: agentAvailability.value,
+      backoffice_operational_access: backofficeOperationalAccess.value,
       auto_assignment_enabled: autoAssignmentEnabled.value,
     };
 
@@ -221,6 +227,13 @@ const resetPassword = async () => {
         <p class="text-sm text-n-slate-11">
           {{ $t('AGENT_MGMT.EDIT.FORM.AUTO_ASSIGNMENT.HELP') }}
         </p>
+      </div>
+
+      <div class="w-full py-3">
+        <label class="flex items-center gap-2">
+          <input v-model="backofficeOperationalAccess" type="checkbox" />
+          {{ $t('AGENT_MGMT.EDIT.FORM.BACKOFFICE_OPERATIONAL_ACCESS') }}
+        </label>
       </div>
 
       <div class="flex flex-row justify-start w-full gap-2 px-0 py-2">

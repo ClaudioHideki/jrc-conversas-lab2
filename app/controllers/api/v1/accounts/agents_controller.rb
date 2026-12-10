@@ -58,11 +58,11 @@ class Api::V1::Accounts::AgentsController < Api::V1::Accounts::BaseController
   end
 
   def account_user_attributes
-    [:role, :availability, :auto_offline, :crm_enabled, :auto_assignment_enabled]
+    [:role, :availability, :auto_offline, :crm_enabled, :auto_assignment_enabled, :backoffice_operational_access]
   end
 
   def allowed_agent_params
-    [:name, :email, :role, :availability, :auto_offline, :crm_enabled, :auto_assignment_enabled]
+    [:name, :email, :role, :availability, :auto_offline, :crm_enabled, :auto_assignment_enabled, :backoffice_operational_access]
   end
 
   def agent_params

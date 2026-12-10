@@ -5,7 +5,7 @@ module Api::V1::Accounts::Crm
     around_action :lock_operational_change, only: %i[update advance document_status add_issue resolve_issue confirm_provisioning reopen]
 
     def index
-      scope = customer_segment_scope(visible_to_current_user(crm_scope.jrc_crm_backoffice_requests), module_key: 'backoffice')
+      scope = customer_segment_scope(backoffice_access.requests, module_key: 'backoffice')
               .includes(:sales_order, :contract, :contact, :owner, :requested_by, :business_unit, documents_attachments: :blob)
               .order(created_at: :desc)
       scope = scope.where(request_kind: params[:kind]) if params[:kind].present?
@@ -19,12 +19,12 @@ module Api::V1::Accounts::Crm
     end
 
     def workspace
-      scope = customer_segment_scope(visible_to_current_user(crm_scope.jrc_crm_backoffice_requests), module_key: 'backoffice')
+      scope = customer_segment_scope(backoffice_access.requests, module_key: 'backoffice')
       render json: JrcCrm::BackofficeWorkspace.new(scope: scope, user: Current.user, params: params, account: crm_scope).call
     end
 
     def summary
-      scope = customer_segment_scope(visible_to_current_user(crm_scope.jrc_crm_backoffice_requests), module_key: 'backoffice')
+      scope = customer_segment_scope(backoffice_access.requests, module_key: 'backoffice')
       active = scope.where(status: JrcCrm::BackofficeRequest::ACTIVE_STATUSES)
       render json: {
         total: scope.count, pending: active.where(stage: %w[request analysis]).count,
@@ -55,7 +55,7 @@ module Api::V1::Accounts::Crm
       attributes = request_params.to_h
       attributes['stage'] = 'analysis'
       attributes['status'] = 'pending'
-      order = visible_to_current_user(crm_scope.jrc_crm_sales_orders).find(attributes.delete('sales_order_id'))
+      order = backoffice_access.orders.find(attributes.delete('sales_order_id'))
       if params[:company_id].present?
         company = intake_company!
         if order.contact&.company_id != company.id
@@ -262,7 +262,7 @@ module Api::V1::Accounts::Crm
     end
 
     def intake_orders(company, kind)
-      orders = visible_to_current_user(crm_scope.jrc_crm_sales_orders)
+      orders = backoffice_access.orders
                .where(contact_id: crm_scope.contacts.where(company_id: company.id).select(:id))
       return orders unless kind == 'fulfillment'
 
@@ -284,8 +284,12 @@ module Api::V1::Accounts::Crm
       end
     end
 
+    def backoffice_access
+      @backoffice_access ||= JrcBackoffice::ContractAccess.new(account: crm_scope, actor: Current.user)
+    end
+
     def set_request
-      @request = visible_to_current_user(crm_scope.jrc_crm_backoffice_requests).find(params[:id])
+      @request = backoffice_access.requests.find(params[:id])
     end
 
     def request_params
@@ -341,7 +345,8 @@ module Api::V1::Accounts::Crm
       deal = order.deal
       deal_visible = deal && visible_to_current_user(crm_scope.jrc_crm_deals).exists?(id: deal.id)
       {
-        order_accessible: visible_to_current_user(crm_scope.jrc_crm_sales_orders).exists?(id: order.id),
+        order_accessible: backoffice_access.orders.exists?(id: order.id),
+        backoffice_order_access: Current.account_user.backoffice_operational_access?,
         origin: order.order_origin,
         owner: { id: order.owner.id, name: order.owner.name },
         deal: deal && (deal_visible ? { id: deal.id, title: deal.title, status: deal.status, won_at: deal.won_at,

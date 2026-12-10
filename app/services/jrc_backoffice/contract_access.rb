@@ -13,9 +13,20 @@ class JrcBackoffice::ContractAccess
   end
 
   def requests
+    operational_scope(account.jrc_crm_backoffice_requests)
+  end
+
+  def orders
+    operational_scope(account.jrc_crm_sales_orders)
+  end
+
+  def full_access?
     member = membership!
-    rows = account.jrc_crm_backoffice_requests
-    rows = rows.where(owner_id: actor.id) unless member.administrator?
+    member.administrator? || member.backoffice_operational_access?
+  end
+
+  def operational_scope(rows)
+    rows = rows.where(owner_id: actor.id) unless full_access?
     JrcCrm::OrganizationalVisibility.new(account: account, user: actor, relation: rows).call
   end
 
