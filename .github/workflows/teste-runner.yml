@@ -17,7 +17,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: 59e7f77d2b6ccd20a7986d6a8012c5d61e17a69e
+          ref: 06aefb2b95d8ad6b5cc26ce1f55f11d848de90a1
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
@@ -32,10 +32,10 @@ jobs:
           set -euo pipefail
           test "$GITHUB_SHA" = "$EXPECTED_INFRA"
           test "$RUNNER_ENVIRONMENT" = github-hosted
-          test "$(git rev-parse HEAD)" = 59e7f77d2b6ccd20a7986d6a8012c5d61e17a69e
+          test "$(git rev-parse HEAD)" = 06aefb2b95d8ad6b5cc26ce1f55f11d848de90a1
           pnpm install --frozen-lockfile
           pnpm exec prettier --version
-          test "$(git rev-parse HEAD^{tree})" = 069bc1fdd4a1d1687f54dac18ce6872e37a054bd
+          test "$(git rev-parse HEAD^{tree})" = 496ddb8c66e896cddc81f5a4dd552382765c1a63
           test "$GITHUB_REPOSITORY" = ClaudioHideki/jrc-conversas-lab2
           test "$GITHUB_REF_NAME" = codex/control-desk-speech-format-20261210
           test "$GITHUB_RUN_ATTEMPT" = 1
@@ -44,12 +44,9 @@ jobs:
           import crypto from 'node:crypto';
           import prettier from 'prettier';
           const paths = [
-            'app/javascript/dashboard/api/jrcAi.js',
-            'app/javascript/dashboard/routes/dashboard/jrcAI/JrcAiSettingsPage.vue',
-            'app/javascript/dashboard/routes/dashboard/jrcAI/ProviderSpeechConfiguration.vue',
-            'app/javascript/dashboard/routes/dashboard/jrcAI/ProviderSpeechConfiguration.spec.js',
-            'app/javascript/dashboard/i18n/locale/pt_BR/jrcContactCenterSpeech.json',
-            'app/javascript/dashboard/i18n/locale/en/jrcContactCenterSpeech.json'
+            'app/javascript/dashboard/routes/dashboard/jrcAI/specs/JrcAiSettingsPage.spec.js',
+            'app/javascript/dashboard/i18n/locale/pt_BR/index.js',
+            'app/javascript/dashboard/i18n/locale/en/index.js'
           ];
           const sha = value => crypto.createHash('sha256').update(value).digest('hex');
           const rows = [];
@@ -60,7 +57,7 @@ jobs:
             rows.push({ path, source_sha256: sha(source), formatted_sha256: sha(formatted), formatted });
           }
           fs.writeFileSync('/tmp/control-desk-speech-formatted.json', JSON.stringify({
-            product: '59e7f77d2b6ccd20a7986d6a8012c5d61e17a69e', tree: '069bc1fdd4a1d1687f54dac18ce6872e37a054bd', infrastructure: process.env.GITHUB_SHA,
+            product: '06aefb2b95d8ad6b5cc26ce1f55f11d848de90a1', tree: '496ddb8c66e896cddc81f5a4dd552382765c1a63', infrastructure: process.env.GITHUB_SHA,
             preparation_only: true, tests_executed: false, files: rows
           }));
           console.log(JSON.stringify(rows.map(({path, source_sha256, formatted_sha256}) => ({path, source_sha256, formatted_sha256}))));
