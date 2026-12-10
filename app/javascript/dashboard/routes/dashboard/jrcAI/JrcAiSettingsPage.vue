@@ -3,11 +3,11 @@
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
-import ProviderSpeechConfiguration from './ProviderSpeechConfiguration.vue';
 import { useMapGetter } from 'dashboard/composables/store';
 import { useAlert } from 'dashboard/composables';
 import jrcAiAPI from 'dashboard/api/jrcAi';
 import NicoCapacitySummary from 'dashboard/components-next/jrcCopilot/NicoCapacitySummary.vue';
+import ProviderSpeechConfiguration from './ProviderSpeechConfiguration.vue';
 
 const props = defineProps({
   initialTab: { type: String, default: 'providers' },

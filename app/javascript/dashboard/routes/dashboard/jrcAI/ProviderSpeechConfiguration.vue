@@ -22,6 +22,11 @@ const model = ref(props.provider.settings?.institutional_speech?.model || '');
 const reviewed = ref(false);
 const busy = ref(false);
 const error = ref('');
+const errorMessages = computed(() => ({
+  CONFLICT: t('JRC_CONTACT_CENTER_SPEECH.CONFLICT'),
+  SAVE_FAILED: t('JRC_CONTACT_CENTER_SPEECH.SAVE_FAILED'),
+  RELOAD_FAILED: t('JRC_CONTACT_CENTER_SPEECH.RELOAD_FAILED'),
+}));
 const conflict = ref(false);
 const capabilities = computed(() => current.value.speech_capabilities || {});
 const valid = computed(() => {
@@ -123,7 +128,7 @@ onMounted(() => dialog.value.open());
         role="alert"
         class="rounded-lg bg-n-ruby-2 p-3 text-n-ruby-11"
       >
-        {{ t('JRC_CONTACT_CENTER_SPEECH.' + error) }}
+        {{ errorMessages[error] || '' }}
       </p>
       <fieldset :disabled="busy || conflict" class="min-w-0 space-y-3">
         <label class="flex items-start gap-2">
