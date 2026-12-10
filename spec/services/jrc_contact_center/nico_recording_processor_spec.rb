@@ -41,6 +41,16 @@ RSpec.describe JrcContactCenter::NicoRecordingProcessor, :pabx do
     expect(processor.provenance).to include('recording_id' => record.id.to_s, 'observed_audio_sha256' => Digest::SHA256.hexdigest(audio))
   end
 
+  it 'refuses all provider I/O inside an enclosing transaction before reading or registering a remote analysis' do
+    processor
+    ApplicationRecord.transaction do
+      expect { processor.call }.to raise_error(JrcContactCenter::OperationError, 'native_recording_requires_independent_transaction')
+    end
+    expect(supabase).not_to have_received(:find_analysis)
+    expect(supabase).not_to have_received(:upsert_call!)
+    expect(pabx).not_to have_received(:recording)
+  end
+
   it 'preserves both processing and completion state transitions under the existing engine' do
     processor.call
     expect(supabase).to have_received(:update_call_status!).with(

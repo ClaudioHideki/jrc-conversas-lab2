@@ -584,7 +584,7 @@ jobs:
               'spec/services/jrc_voice_quality/processor_spec.rb': 18,
               'spec/services/jrc_voice_quality/supabase_client_scope_spec.rb': 13,
               'spec/services/jrc_contact_center/nico_recording_source_spec.rb': 15,
-              'spec/services/jrc_contact_center/nico_recording_processor_spec.rb': 8,
+              'spec/services/jrc_contact_center/nico_recording_processor_spec.rb': 9,
               'spec/services/jrc_ai/speech_synthesis/configuration_spec.rb': 15,
               'spec/services/jrc_ai/speech_synthesis/request_spec.rb': 18,
               'spec/services/jrc_contact_center/audio_synthesis_client_spec.rb': 15,
@@ -594,10 +594,10 @@ jobs:
               'spec/services/jrc_contact_center/module_policy_recordings_share_spec.rb': 6,
               'spec/requests/api/v1/accounts/jrc_contact_center/recording_internal_shares_spec.rb': 12,
           }
-          assert report['summary']['example_count'] == len(report['examples']) == sum(expected.values()) == 216
+          assert report['summary']['example_count'] == len(report['examples']) == sum(expected.values()) == 217
           assert all(report['summary'][key] == 0 for key in ['failure_count', 'pending_count', 'errors_outside_of_examples_count'])
           assert Counter(row['file_path'].removeprefix('./') for row in report['examples']) == expected
-          assert len({row['id'] for row in report['examples']}) == 216
+          assert len({row['id'] for row in report['examples']}) == 217
           assert all(row['status'] == 'passed' for row in report['examples'])
           PY_COMPLETION
       - name: Native local recording policy authorization revision privacy and audit
@@ -2282,7 +2282,7 @@ jobs:
               assert summary['example_count'] > 0
               assert summary['failure_count'] == summary['pending_count'] == summary['errors_outside_of_examples_count'] == 0
               summaries[name] = summary
-          assert summaries['call-center-rspec.json']['example_count'] == 3942
+          assert summaries['call-center-rspec.json']['example_count'] == 3943
           pause_schema = [json.loads(Path('/tmp', f'call-center-pause-approval-schema-{stage}.json').read_text()) for stage in ['fresh', 'reload']]
           assert pause_schema[0]['components'] == pause_schema[1]['components']
           assert all(item['product_sha'] == os.environ['GITHUB_SHA'] and set(item['stored'].values()) == {item['calculated']} for item in pause_schema)
@@ -2694,7 +2694,7 @@ jobs:
           vue = json.loads(Path('/tmp/call-center-vitest.json').read_text())
           assert vue['numPassedTests'] == vue['numTotalTests'] == 2872
           assert vue['numFailedTests'] == vue['numPendingTests'] == 0
-          assert len(vue['testResults']) == 216 and all(row['status'] == 'passed' for row in vue['testResults'])
+          assert len(vue['testResults']) == 215 and all(row['status'] == 'passed' for row in vue['testResults'])
           template_tests = {'IvrFlowEditor.spec.js': 5, 'ivrTemplates.spec.js': 5}
           for name, template_count in template_tests.items():
               template_files = [row for row in vue['testResults'] if Path(row['name']).name == name]

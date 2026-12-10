@@ -22,13 +22,14 @@
     "no_privileged_AI_recommendation_execution": true,
     "existing_cached_analysis_readonly": true,
     "audio_evidence_absence_honest_for_cache_reuse": true,
-    "no_provider_IO_inside_enclosing_account_transaction": true
+    "no_provider_IO_inside_enclosing_account_transaction": true,
+    "no_Supabase_or_PABX_IO_inside_caller_transaction": true
   },
   "prepared_native_examples": {
     "spec/services/jrc_contact_center/nico_recording_source_spec.rb": 15,
-    "spec/services/jrc_contact_center/nico_recording_processor_spec.rb": 8
+    "spec/services/jrc_contact_center/nico_recording_processor_spec.rb": 9
   },
-  "validation": "pending_23_native_cases",
+  "validation": "pending_24_native_cases",
   "not_delivered_yet": [
     "Nico option in immutable ending rules",
     "Durable dispatch/outcome and unknown-operation handling",
