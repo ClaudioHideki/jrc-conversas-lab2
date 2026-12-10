@@ -2,8 +2,8 @@
   "format": 1,
   "mode": "direct_immutable_product_checkout_no_overlay_applied",
   "product_sha": "3c25e85dbfcf5f9647621e4d3efae7dc0ec8ecf6",
-  "candidate_product_sha": "166ec8d8af1ae75c4b1b5d962f58f0055bec876c",
-  "candidate_product_tree": "786a4875842094af5c6d6aab26952c068b0b0cc9",
+  "candidate_product_sha": "a4537530a07ac674afcb9e2dc2b8269dca75f8c2",
+  "candidate_product_tree": "bdfc3b96c2527bcd3a865012633353aaa6a7c0fc",
   "candidate_product_branch": "codex/control-desk-account-speech-20261210",
   "files": {
     "app/javascript/dashboard/routes/dashboard/jrcContactCenter/helpers/ivrTemplates.js": {
@@ -230,25 +230,21 @@
       "base_sha256": "73c03fd90ebb577fdf449e7a76474c4b63c4b90d25c2c51fc99f4fe064997335",
       "candidate_sha256": "26112877ae72b94990ef60ff05bcec9bc6376fd04fcd1ad794654f916c37e602"
     },
-    "app/services/jrc_ai/speech_synthesis.rb": {
-      "base_sha256": null,
-      "candidate_sha256": "047498e8873d5b9012ac7146ce0b9833eff739fb4693a68cca0c81f13ac06f46"
-    },
     "app/services/jrc_ai/speech_synthesis/configuration.rb": {
       "base_sha256": null,
-      "candidate_sha256": "f57c4ae74e076a8e1a12ffbd4b8e0f64f233ef22315797b1b0b5eceef25b2747"
+      "candidate_sha256": "3447f8b6995f2c9421a563dab0985f0788c8726aa7c496ee6698380dd180fbc7"
     },
     "app/services/jrc_ai/speech_synthesis/request.rb": {
       "base_sha256": null,
-      "candidate_sha256": "087765bb4a791f012270bb074adf283ee1d602b6344abe71ed58fd97beb6308b"
+      "candidate_sha256": "b1b9daeb44ec34b81546f5b7cdb6d1aa0cf50d76ae52284ffa0cbfc5ce4232c6"
     },
     "app/services/jrc_contact_center/audio_synthesis_client.rb": {
       "base_sha256": null,
-      "candidate_sha256": "a161708ca5439700dbac531a3c320e45f2da69728564c4cd223b1f5b6960b6b9"
+      "candidate_sha256": "bdd3655f14ebcea1ba8caf7c52f90d32e598bbc2ed78a83fcb8ebaee30bcc40a"
     },
     "spec/services/jrc_ai/speech_synthesis/configuration_spec.rb": {
       "base_sha256": null,
-      "candidate_sha256": "9a75ae9cefc06ba800add7b102c2b09babfba30f96d5a1a09005b22d832ac46f"
+      "candidate_sha256": "b1b92dd2869b19d5e4c5359e16fe376a512f82295b136c0c4fd4a3a6e575a48f"
     },
     "spec/services/jrc_ai/speech_synthesis/request_spec.rb": {
       "base_sha256": null,
@@ -256,7 +252,11 @@
     },
     "spec/services/jrc_contact_center/audio_synthesis_client_spec.rb": {
       "base_sha256": null,
-      "candidate_sha256": "2a8ec69ae46cf481442a73a2d33d1073e2adeaace574d4b970028996da09522e"
+      "candidate_sha256": "5ecb3d3ef24905868543bfd42c3e48c1a113c949d104fb6a3fcd31c2676d27c0"
+    },
+    "app/services/jrc_ai/speech_synthesis/error.rb": {
+      "base_sha256": null,
+      "candidate_sha256": "6fbbdf0bf0f9431c8c3d3314c88bf55f57bec5db8aafcbd23ce12c13bb0dd4dd"
     }
   },
   "validation_scope": "directed_backend_retry_state_only_not_a_full_candidate_release"
