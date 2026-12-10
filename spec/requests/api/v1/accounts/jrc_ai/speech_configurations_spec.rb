@@ -167,8 +167,12 @@ RSpec.describe 'Account provider institutional speech configuration', type: :req
                   [:post, "#{root}/#{provider.id}/validate_configuration"], [:post, "#{root}/#{provider.id}/make_default"],
                   [:delete, "#{root}/#{provider.id}"]]
     operations.each do |verb, path|
-      public_send(verb, path, headers: token, params: changes, as: :json)
-      expect(response).to have_http_status(:unauthorized)
+      # Rails JSON GET mutates shared headers with an HTTP-method override; only writes receive a body.
+      options = { headers: token }
+      options.merge!(params: changes, as: :json) if %i[post patch].include?(verb)
+      public_send(verb, path, **options)
+      expect(request.request_method).to eq(verb.to_s.upcase)
+      expect(response).to have_http_status(:unauthorized), "#{verb.to_s.upcase} #{path}: #{response.status}"
     end
     expect(provider.reload.attributes.slice(*original.keys)).to eq(original)
     expect(account.jrc_ai_providers.count).to eq(1)
