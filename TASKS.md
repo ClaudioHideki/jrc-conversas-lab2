@@ -1606,3 +1606,10 @@ QA48542857409:265 Rails,131 Vue,8 Chrome e3 probes PostgreSQL verificados indepe
 - A revisão identificou respostas Supabase da mesma conta, mas de outra chamada, aceitas no registro ou na conferência do pai. A correção exige também call_id/id exatos antes de devolver o registro ou gravar transcrição, análise e status. Seis regressões novas;13 exemplos de escopo e18 do Processor. Nenhum endpoint, permissão, timeout, migration ou SQL alterado.
 - Gate nativo de conclusão ampliado de132 para145 exemplos, com inventário obrigatório por arquivo e regressão estática contra a remoção dessa cobertura. Não é aprovação antecipada da figura10 nem homologação externa.
 - A referência histórica20261125060000 permanece intacta; seu caminho está protegido por teste. Próxima QA direcionada é exclusivamente backend, com278 Rails/131 Vue/3 probes PostgreSQL esperados; os308+novos Chrome eDocker final permanecem obrigatórios.
+
+### 2026-12-10 — Contrato de síntese vinculado ao provedor da conta
+
+- Candidata separada implementa configuração opt-in explícita no provedor nativo selecionado, validação de texto/voz/velocidade/entonação suportados e cliente de áudio limitado por bytes/tempo. Sem fallback, modelo implícito, redirecionamento ou repetição automática de requisição incerta. Autoridade e configuração são revalidadas antes/depois do HTTP.
+- O adaptador Speech legado documentado tem retirada em06/01/2027 e falha fechado nessa data. Modelos Realtime não são enviados a esse endpoint. Nenhum provedor foi ativado nem recebeu chamada real.
+- Quarenta e oito exemplos preparados; validação nativa pendente. Esse incremento não entrega ainda o assistente, recibo durável, prévia autorizada ou salvamento/versionamento Nico. As cláusulas continuam sem aceite; não são disfarçadas como homologação externa concluída.
+- A falha do teste novo de retry era a mistura de receive ordenado e have_received no mesmo método. Expectativas ordenadas agora preservam processando → download → concluido, com conclusão exatamente uma vez.

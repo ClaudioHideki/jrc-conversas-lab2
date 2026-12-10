@@ -567,7 +567,7 @@ jobs:
       - name: Native team queues recording timeline sharing and timed transcript pipeline
         id: word_completion_native
         run: |
-          bundle exec rspec spec/models/jrc_contact_center/team_queue_link_spec.rb spec/requests/api/v1/accounts/jrc_contact_center/team_queue_links_spec.rb spec/requests/api/v1/accounts/jrc_contact_center/recording_action_timelines_spec.rb spec/requests/api/v1/accounts/jrc_contact_center/recording_action_timeline_tickets_spec.rb spec/requests/api/v1/accounts/jrc_contact_center/recording_action_timeline_relationship_spec.rb spec/services/jrc_voice_quality/transcription_timing_spec.rb spec/services/jrc_voice_quality/openai_client_spec.rb spec/services/jrc_voice_quality/processor_spec.rb spec/services/jrc_voice_quality/supabase_client_scope_spec.rb spec/services/jrc_voice_quality/call_processing_lock_spec.rb spec/services/jrc_voice_quality/segment_sentiment_spec.rb spec/services/jrc_contact_center/add_contact_center_recording_share_authority_spec.rb spec/services/jrc_contact_center/module_policy_recordings_share_spec.rb spec/requests/api/v1/accounts/jrc_contact_center/recording_internal_shares_spec.rb --format progress --format json --out /tmp/call-center-word-completion-rspec.json
+          bundle exec rspec spec/models/jrc_contact_center/team_queue_link_spec.rb spec/requests/api/v1/accounts/jrc_contact_center/team_queue_links_spec.rb spec/requests/api/v1/accounts/jrc_contact_center/recording_action_timelines_spec.rb spec/requests/api/v1/accounts/jrc_contact_center/recording_action_timeline_tickets_spec.rb spec/requests/api/v1/accounts/jrc_contact_center/recording_action_timeline_relationship_spec.rb spec/services/jrc_voice_quality/transcription_timing_spec.rb spec/services/jrc_voice_quality/openai_client_spec.rb spec/services/jrc_voice_quality/processor_spec.rb spec/services/jrc_voice_quality/supabase_client_scope_spec.rb spec/services/jrc_ai/speech_synthesis/configuration_spec.rb spec/services/jrc_ai/speech_synthesis/request_spec.rb spec/services/jrc_contact_center/audio_synthesis_client_spec.rb spec/services/jrc_voice_quality/call_processing_lock_spec.rb spec/services/jrc_voice_quality/segment_sentiment_spec.rb spec/services/jrc_contact_center/add_contact_center_recording_share_authority_spec.rb spec/services/jrc_contact_center/module_policy_recordings_share_spec.rb spec/requests/api/v1/accounts/jrc_contact_center/recording_internal_shares_spec.rb --format progress --format json --out /tmp/call-center-word-completion-rspec.json
           python3 -B - <<'PY_COMPLETION'
           from collections import Counter
           import json
@@ -583,16 +583,19 @@ jobs:
               'spec/services/jrc_voice_quality/openai_client_spec.rb': 18,
               'spec/services/jrc_voice_quality/processor_spec.rb': 18,
               'spec/services/jrc_voice_quality/supabase_client_scope_spec.rb': 13,
+              'spec/services/jrc_ai/speech_synthesis/configuration_spec.rb': 15,
+              'spec/services/jrc_ai/speech_synthesis/request_spec.rb': 18,
+              'spec/services/jrc_contact_center/audio_synthesis_client_spec.rb': 15,
               'spec/services/jrc_voice_quality/call_processing_lock_spec.rb': 6,
               'spec/services/jrc_voice_quality/segment_sentiment_spec.rb': 16,
               'spec/services/jrc_contact_center/add_contact_center_recording_share_authority_spec.rb': 8,
               'spec/services/jrc_contact_center/module_policy_recordings_share_spec.rb': 6,
               'spec/requests/api/v1/accounts/jrc_contact_center/recording_internal_shares_spec.rb': 12,
           }
-          assert report['summary']['example_count'] == len(report['examples']) == sum(expected.values()) == 145
+          assert report['summary']['example_count'] == len(report['examples']) == sum(expected.values()) == 193
           assert all(report['summary'][key] == 0 for key in ['failure_count', 'pending_count', 'errors_outside_of_examples_count'])
           assert Counter(row['file_path'].removeprefix('./') for row in report['examples']) == expected
-          assert len({row['id'] for row in report['examples']}) == 145
+          assert len({row['id'] for row in report['examples']}) == 193
           assert all(row['status'] == 'passed' for row in report['examples'])
           PY_COMPLETION
       - name: Native local recording policy authorization revision privacy and audit
@@ -2277,7 +2280,7 @@ jobs:
               assert summary['example_count'] > 0
               assert summary['failure_count'] == summary['pending_count'] == summary['errors_outside_of_examples_count'] == 0
               summaries[name] = summary
-          assert summaries['call-center-rspec.json']['example_count'] == 3904
+          assert summaries['call-center-rspec.json']['example_count'] == 3919
           pause_schema = [json.loads(Path('/tmp', f'call-center-pause-approval-schema-{stage}.json').read_text()) for stage in ['fresh', 'reload']]
           assert pause_schema[0]['components'] == pause_schema[1]['components']
           assert all(item['product_sha'] == os.environ['GITHUB_SHA'] and set(item['stored'].values()) == {item['calculated']} for item in pause_schema)
