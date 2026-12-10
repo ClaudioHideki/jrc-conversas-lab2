@@ -1159,14 +1159,16 @@
         "whole_requirement_accepted": false
       },
       "current_native_voice_adapter_candidate_20261210": {
-        "source_sha": "44b9ce11bbb8ffb3ba6bc7488b8e24dc08aa4f4f",
+        "source_sha": "b0cf34dc50d983a08dff324403342fb4ea675477",
         "report": "docs/jrc_contact_center/native_nico_recording_adapter_candidate_20261210.json",
         "native_recording_scope_and_existing_engine_reused": true,
-        "native_test_result": "pending",
+        "native_test_result": "passed",
         "native_cases_expected": 24,
         "per_ending_option_dispatch_outcome_retry_and_UI_complete": false,
         "external_PABX_Nico_homologated": false,
-        "acceptance_granted": false
+        "acceptance_granted": false,
+        "verified_report": "docs/jrc_contact_center/native_nico_recording_adapter_verified_20261210.json",
+        "validation_run": 48581101936
       }
     },
     {
@@ -1679,14 +1681,16 @@
         "remaining": "Confronto final com UI/Word e casos específicos da cláusula; fornecedores e ações sensíveis continuam sujeitos a seus contratos, consentimentos e permissões atuais."
       },
       "current_native_voice_adapter_candidate_20261210": {
-        "source_sha": "44b9ce11bbb8ffb3ba6bc7488b8e24dc08aa4f4f",
+        "source_sha": "b0cf34dc50d983a08dff324403342fb4ea675477",
         "report": "docs/jrc_contact_center/native_nico_recording_adapter_candidate_20261210.json",
         "native_recording_scope_and_existing_engine_reused": true,
-        "native_test_result": "pending",
+        "native_test_result": "passed",
         "native_cases_expected": 24,
         "per_ending_option_dispatch_outcome_retry_and_UI_complete": false,
         "external_PABX_Nico_homologated": false,
-        "acceptance_granted": false
+        "acceptance_granted": false,
+        "verified_report": "docs/jrc_contact_center/native_nico_recording_adapter_verified_20261210.json",
+        "validation_run": 48581101936
       }
     },
     {
@@ -1828,14 +1832,16 @@
         "whole_requirement_accepted": false
       },
       "current_native_voice_adapter_candidate_20261210": {
-        "source_sha": "44b9ce11bbb8ffb3ba6bc7488b8e24dc08aa4f4f",
+        "source_sha": "b0cf34dc50d983a08dff324403342fb4ea675477",
         "report": "docs/jrc_contact_center/native_nico_recording_adapter_candidate_20261210.json",
         "native_recording_scope_and_existing_engine_reused": true,
-        "native_test_result": "pending",
+        "native_test_result": "passed",
         "native_cases_expected": 24,
         "per_ending_option_dispatch_outcome_retry_and_UI_complete": false,
         "external_PABX_Nico_homologated": false,
-        "acceptance_granted": false
+        "acceptance_granted": false,
+        "verified_report": "docs/jrc_contact_center/native_nico_recording_adapter_verified_20261210.json",
+        "validation_run": 48581101936
       }
     },
     {
@@ -3064,14 +3070,16 @@
       "candidate_test_reference_ids_not_approval": [],
       "guard_acceptance_note": "Guardas nativas validadas em4be94754; isto não aceita efeitos, recibos nem o executor completo.",
       "current_native_voice_adapter_candidate_20261210": {
-        "source_sha": "44b9ce11bbb8ffb3ba6bc7488b8e24dc08aa4f4f",
+        "source_sha": "b0cf34dc50d983a08dff324403342fb4ea675477",
         "report": "docs/jrc_contact_center/native_nico_recording_adapter_candidate_20261210.json",
         "native_recording_scope_and_existing_engine_reused": true,
-        "native_test_result": "pending",
+        "native_test_result": "passed",
         "native_cases_expected": 24,
         "per_ending_option_dispatch_outcome_retry_and_UI_complete": false,
         "external_PABX_Nico_homologated": false,
-        "acceptance_granted": false
+        "acceptance_granted": false,
+        "verified_report": "docs/jrc_contact_center/native_nico_recording_adapter_verified_20261210.json",
+        "validation_run": 48581101936
       }
     },
     {

@@ -302,6 +302,20 @@
           "external_provider_homologation": false,
           "wizard_or_whole_clause_accepted": false
         }
+      },
+      "speech_provider_configuration_candidate_20261210": {
+        "source_sha": "a11e8c0f32bcb2072036bb28239d20d56195b23b",
+        "report": "docs/jrc_contact_center/speech_provider_settings_candidate_20261210.json",
+        "native_cases_expected": 13,
+        "Vue_cases_expected": 27,
+        "result": "pending",
+        "uses_existing_account_provider_and_administrator_permission": true,
+        "implicit_model_or_other_provider_selected": false,
+        "charged_generation_on_save": false,
+        "operational_synthesis_wizard_complete": false,
+        "Chrome_accepted": false,
+        "external_homologated": false,
+        "acceptance_granted": false
       }
     },
     {
@@ -1312,6 +1326,20 @@
           "external_provider_homologation": false,
           "wizard_or_whole_clause_accepted": false
         }
+      },
+      "speech_provider_configuration_candidate_20261210": {
+        "source_sha": "a11e8c0f32bcb2072036bb28239d20d56195b23b",
+        "report": "docs/jrc_contact_center/speech_provider_settings_candidate_20261210.json",
+        "native_cases_expected": 13,
+        "Vue_cases_expected": 27,
+        "result": "pending",
+        "uses_existing_account_provider_and_administrator_permission": true,
+        "implicit_model_or_other_provider_selected": false,
+        "charged_generation_on_save": false,
+        "operational_synthesis_wizard_complete": false,
+        "Chrome_accepted": false,
+        "external_homologated": false,
+        "acceptance_granted": false
       }
     },
     {
