@@ -32,8 +32,7 @@ salesOrdersAPI.downloadAttachment = (id, attachmentId) =>
   });
 
 export const backofficeOrdersAPI = make('backoffice_orders');
-backofficeOrdersAPI.show = id =>
-  axios.get(`${backofficeOrdersAPI.url}/${id}`);
+backofficeOrdersAPI.show = id => axios.get(`${backofficeOrdersAPI.url}/${id}`);
 backofficeOrdersAPI.pdf = id =>
   axios.get(`${backofficeOrdersAPI.url}/${id}/pdf`, { responseType: 'blob' });
 
