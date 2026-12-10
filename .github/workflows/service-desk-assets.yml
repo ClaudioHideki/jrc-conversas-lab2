@@ -72,5 +72,5 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: >-
           pnpm exec vitest run NativeResourcesPanel.spec.js TicketAssetLinks.spec.js
-          OverviewLoading.spec.js overviewDashboard.spec.js v2Projection.spec.js
+          OverviewLoading.spec.js OverviewOperations.spec.js overviewDashboard.spec.js v2Projection.spec.js
           navigationPresentation.spec.js QuickWorkflows.spec.js

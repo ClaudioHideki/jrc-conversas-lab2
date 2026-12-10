@@ -7,16 +7,15 @@ let wrapper;
 afterEach(() => wrapper?.unmount());
 const data = {
   sla: {
-    first_response_average_seconds: null,
-    resolution_average_seconds: 7200,
     running_breached: 2,
   },
   evolution: [
-    { date: '2026-10-01', count: 3 },
-    { date: '2026-10-10', count: 4 },
-    { date: '2026-10-11', count: 2 },
+    { date: '2026-10-01', count: 3, resolved: 0 },
+    { date: '2026-10-10', count: 4, resolved: 1 },
+    { date: '2026-10-11', count: 2, resolved: 2 },
   ],
   top_categories: [{ id: '12', name: 'Telefonia', count: 3 }],
+  top_customers: [{ id: '22', name: 'Empresa de teste', count: 2 }],
   by_agent: [
     {
       id: '900',
@@ -24,10 +23,9 @@ const data = {
       unit_id: '10',
       name: 'Operador',
       count: 4,
+      finished: 2,
     },
   ],
-  tasks: { open: 2, overdue: 1 },
-  approvals: null,
 };
 const render = (props = {}) => {
   wrapper = mount(Overview, {
@@ -42,46 +40,59 @@ const render = (props = {}) => {
       ],
       stubs: {
         Panel: {
-          template: '<section><slot name="actions" /><slot /></section>',
+          props: ['title'],
+          template:
+            '<section><h2>{{ title }}</h2><slot name="actions" /><slot /></section>',
         },
-        Button: { props: ['label'], template: '<button>{{ label }}</button>' },
       },
     },
   });
 };
 describe('Overview uses measured backend data', () => {
-  it('separates the chart row from the summary sidebar without duplicating measured panels', () => {
-    render({ section: 'summary' });
-    expect(wrapper.find('svg').exists()).toBe(false);
-    expect(wrapper.text()).toContain('2 h 0 min');
-    expect(wrapper.text()).not.toContain('Telefonia');
-  });
-  it('draws category shares from the same displayed scoped counts', () => {
-    render({ section: 'charts' });
-    expect(wrapper.text()).toContain('Telefonia');
-    expect(wrapper.text()).not.toContain('2 h 0 min');
-    const arcs = wrapper.findAll('circle[pathLength="100"]');
-    expect(arcs).toHaveLength(1);
-    expect(arcs[0].attributes('stroke-dasharray')).toBe('100 0');
-  });
-  it('uses AccountUser and unit for assignee drilldown rather than membership identity', async () => {
+  it('renders one dashboard grid with a two-series trend and the three operational panels', () => {
     render();
-    await wrapper
-      .findAll('button')
-      .find(button => button.text().includes('Operador'))
-      .trigger('click');
+    const titles = wrapper.findAll('h2').map(heading => heading.text());
+    expect(titles).toEqual([
+      'Evolução dos chamados',
+      'Principais categorias',
+      'Chamados por responsável',
+      'Clientes com mais chamados',
+      'Atenção necessária',
+    ]);
+    expect(wrapper.findAll('svg')).toHaveLength(1);
+    expect(wrapper.findAll('polyline')).toHaveLength(2);
+    expect(
+      wrapper
+        .get('tbody tr')
+        .findAll('td')
+        .map(cell => cell.text())
+    ).toEqual(['4', '2']);
+  });
+
+  it('uses the received counts to plot the category and customer bars', () => {
+    render();
+    const bars = wrapper.findAll('progress').map(bar => bar.attributes());
+    expect(bars).toMatchObject([
+      { 'aria-label': 'Telefonia', value: '3', max: '3' },
+      { 'aria-label': 'Empresa de teste', value: '2', max: '2' },
+    ]);
+  });
+
+  it('uses AccountUser and unit for assignee drilldown rather than membership identity', async () => {
+    render({ canViewTickets: true });
+    await wrapper.get('tbody button').trigger('click');
     expect(wrapper.emitted('navigate')[0][0]).toMatchObject({
       name: 'tickets',
       query: { assignee_id: '70', unit_id: '10', phase: 'active' },
     });
   });
-  it('retains date gaps in the plotted timeline and never invents missing SLA', () => {
-    render();
+
+  it('retains date gaps and displays a dash when SLA measurements are missing', () => {
+    render({ data: { ...data, sla: null } });
     const circles = wrapper.findAll('circle');
     expect(Number(circles[1].attributes('cx'))).toBeGreaterThan(400);
-    expect(wrapper.text()).toContain(
-      messages.JRC_SERVICE_DESK.REDESIGN_LIST.not_measured
-    );
-    expect(wrapper.text()).toContain('2 h 0 min');
+    const attention = wrapper.findAll('section').at(-1);
+    expect(attention.get('strong').text()).toBe('—');
+    expect(attention.find('button').exists()).toBe(false);
   });
 });
