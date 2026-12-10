@@ -8,7 +8,7 @@ class Api::V1::Accounts::Crm::BackofficeOrdersController < Api::V1::Accounts::Cr
   end
 
   def order_scope
-    JrcBackoffice::ContractAccess.new(account: crm_scope, actor: Current.user).orders
+    JrcBackoffice::ContractAccess.new(account: crm_scope, actor: Current.user).orders(shared: true)
   end
 
   def allowed_order_statuses(_order)

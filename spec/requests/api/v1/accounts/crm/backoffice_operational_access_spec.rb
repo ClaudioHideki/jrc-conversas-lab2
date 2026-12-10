@@ -2,7 +2,7 @@
 
 require 'rails_helper'
 
-RSpec.describe 'Backoffice operational access for agents', type: :request do
+RSpec.describe 'Shared Backoffice visibility for agents', type: :request do
   let(:account) { create(:account) }
   let(:admin) { create(:user, account: account, role: :administrator) }
   let(:agent) { create(:user, account: account, role: :agent) }
@@ -34,7 +34,7 @@ RSpec.describe 'Backoffice operational access for agents', type: :request do
     get "#{url}/#{operation.id}", headers: headers
     expect(response).to have_http_status(:not_found)
 
-    member.update!(backoffice_operational_access: true)
+    member.update!(backoffice_shared_visibility: true)
     subsequent = account.jrc_crm_backoffice_requests.create!(owner: admin, requested_by: admin, sales_order: order,
       business_unit: unit, title: 'Criada depois da autorização', request_kind: 'change', stage: 'analysis')
     get "#{url}/workspace", params: { view: 'overview' }, headers: headers
@@ -51,30 +51,32 @@ RSpec.describe 'Backoffice operational access for agents', type: :request do
     get "#{crm}/sales_orders/#{order.id}", headers: headers
     expect(response).to have_http_status(:not_found)
 
-    member.update!(backoffice_operational_access: false)
+    member.update!(backoffice_shared_visibility: false)
     get "#{url}/#{operation.id}", headers: headers
     expect(response).to have_http_status(:not_found)
     expect(operation.reload.owner).to eq(admin)
     expect(member.reload).to be_agent
   end
 
-  it 'allows authorized operational edits but rejects a commercial approval' do
-    member.update!(backoffice_operational_access: true)
+  it 'shows shared details and rejects mutations on requests owned by another agent' do
+    member.update!(backoffice_shared_visibility: true)
     path = "#{url}/#{operation.id}"
-    patch path, params: { backoffice_request: { title: 'Editada por agente', owner_id: agent.id } }, headers: headers, as: :json
+    get path, headers: headers
     expect(response).to have_http_status(:ok)
-    expect(operation.reload).to have_attributes(owner_id: agent.id, title: 'Editada por agente')
-    expect(account.jrc_crm_audit_events.where(resource_id: operation.id, actor_id: agent.id, event_type: 'backoffice_updated')).to exist
+    expect(response.parsed_body).to include('shared_read_only' => true)
 
-    operation.update!(owner: admin)
-    post "#{path}/decide_order", params: { decision: 'approved' }, headers: headers, as: :json
-    expect(response).to have_http_status(:unauthorized)
-    expect(operation.reload.owner).to eq(admin)
+    patch path, params: { backoffice_request: { title: 'Negado', owner_id: agent.id } }, headers: headers, as: :json
+    expect(response).to have_http_status(:not_found)
+    %w[advance documents document_status issues resolve_issue confirm_provisioning reopen decide_order].each do |action|
+      post "#{path}/#{action}", headers: headers, as: :json
+      expect(response).to have_http_status(:not_found), action
+    end
+    expect(operation.reload).to have_attributes(owner_id: admin.id, title: 'Solicitação de teste', stage: 'analysis')
     expect(order.reload.status).to eq('approved')
   end
 
   it 'cannot use a grant in one account to open requests from a different account' do
-    member.update!(backoffice_operational_access: true)
+    member.update!(backoffice_shared_visibility: true)
     foreign = create(:account)
     foreign.enable_features!('jrc_crm')
     create(:account_user, account: foreign, user: agent, role: :agent)
@@ -89,58 +91,16 @@ RSpec.describe 'Backoffice operational access for agents', type: :request do
     expect(response).to have_http_status(:not_found)
   end
 
-  it 'advances and confirms an eligible legacy operation without transferring responsibility' do
-    member.update!(backoffice_operational_access: true)
-    operation.update!(workflow_version: 1, stage: 'request')
-    path = "#{url}/#{operation.id}"
-    post "#{path}/advance", headers: headers, as: :json
-    expect(response).to have_http_status(:ok)
-    expect(operation.reload.stage).to eq('analysis')
-
-    operation.update!(stage: 'provisioning')
-    post "#{path}/confirm_provisioning", params: { mode: 'external' }, headers: headers, as: :json
-    expect(response).to have_http_status(:unprocessable_entity)
-    post "#{path}/confirm_provisioning", params: { mode: 'manual' }, headers: headers, as: :json
-    expect(response).to have_http_status(:ok)
-    expect(operation.reload.metadata).to include('provisioning_confirmed_by_id' => agent.id)
-    expect(operation.owner).to eq(admin)
-  end
-
-  it 'registers and resolves issues and reviews documents without taking ownership' do
-    member.update!(backoffice_operational_access: true)
-    path = "#{url}/#{operation.id}"
-    post "#{path}/issues", params: { description: 'Pendência operacional', blocking: false }, headers: headers, as: :json
-    expect(response).to have_http_status(:ok)
-    issue = operation.reload.metadata.fetch('issues').sole
-    expect(issue).to include('created_by_id' => agent.id, 'responsible_id' => admin.id)
-    post "#{path}/resolve_issue", params: { issue_id: issue.fetch('id'), reason: 'Conferido' }, headers: headers, as: :json
-    expect(response).to have_http_status(:ok)
-    expect(operation.reload.metadata.fetch('issues').sole).to include('status' => 'resolved', 'resolved_by_id' => agent.id)
-
-    Tempfile.create(%w[document .txt]) do |file|
-      file.write('Documento sintético')
-      file.flush
-      upload = Rack::Test::UploadedFile.new(file.path, 'text/plain')
-      post "#{path}/documents", params: { files: [upload] }, headers: headers
-      expect(response).to have_http_status(:created)
-    end
-    attachment = operation.reload.documents.attachments.sole
-    post "#{path}/document_status", params: { attachment_id: attachment.id, status: 'validating' }, headers: headers, as: :json
-    expect(response).to have_http_status(:ok)
-    expect(operation.reload.metadata.fetch('document_statuses').fetch(attachment.id.to_s)).to eq('validating')
-    expect(operation.owner).to eq(admin)
-  end
-
   it 'lets administrators configure the individual membership without promoting the agent' do
     path = "/api/v1/accounts/#{account.id}/agents/#{agent.id}"
-    patch path, params: { backoffice_operational_access: true }, headers: headers, as: :json
+    patch path, params: { backoffice_shared_visibility: true }, headers: headers, as: :json
     expect(response).to have_http_status(:unauthorized)
-    expect(member.reload).not_to be_backoffice_operational_access
+    expect(member.reload).not_to be_backoffice_shared_visibility
 
-    patch path, params: { backoffice_operational_access: true }, headers: admin.create_new_auth_token, as: :json
+    patch path, params: { backoffice_shared_visibility: true }, headers: admin.create_new_auth_token, as: :json
     expect(response).to have_http_status(:ok)
-    expect(response.parsed_body).to include('backoffice_operational_access' => true, 'role' => 'agent')
-    expect(member.reload).to be_backoffice_operational_access
-    expect(Audited::Audit.where(auditable: member, associated: account, user: admin, comment: 'backoffice_operational_access')).to exist
+    expect(response.parsed_body).to include('backoffice_shared_visibility' => true, 'role' => 'agent')
+    expect(member.reload).to be_backoffice_shared_visibility
+    expect(Audited::Audit.where(auditable: member, associated: account, user: admin, comment: 'backoffice_shared_visibility')).to exist
   end
 end

@@ -289,7 +289,7 @@ module Api::V1::Accounts::Crm
     end
 
     def set_request
-      @request = backoffice_access.requests.find(params[:id])
+      @request = action_name == 'show' ? backoffice_access.requests.find(params[:id]) : backoffice_access.request(params[:id])
     end
 
     def request_params
@@ -326,8 +326,12 @@ module Api::V1::Accounts::Crm
         data[:company] = company && { id: company.id, name: company.name }
         data[:queue] = request.operations_queue && { id: request.operations_queue.id, name: request.operations_queue.name }
         data[:sla] = JrcOperations::SlaClock.new(request).snapshot
-        data[:stage_blockers] = request.stage_blockers +
-          JrcBackoffice::Requirements.blocking_messages(request: request, actor: Current.user)
+        data[:shared_read_only] = !crm_admin? && request.owner_id != Current.user.id
+        data[:stage_blockers] = if data[:shared_read_only]
+                                 []
+                               else
+                                 request.stage_blockers + JrcBackoffice::Requirements.blocking_messages(request: request, actor: Current.user)
+                               end
         data[:workflow_stages] = request.order_approval? ? ['approval'] : request.workflow_stages.select { |stage| request.stage_applicable?(stage) || stage == request.stage }
         data[:commercial] = commercial_context(order)
         data[:commercial][:contract_accessible] = request.contract && visible_to_current_user(crm_scope.jrc_crm_contracts).exists?(id: request.contract.id)
@@ -345,8 +349,8 @@ module Api::V1::Accounts::Crm
       deal = order.deal
       deal_visible = deal && visible_to_current_user(crm_scope.jrc_crm_deals).exists?(id: deal.id)
       {
-        order_accessible: backoffice_access.orders.exists?(id: order.id),
-        backoffice_order_access: Current.account_user.backoffice_operational_access?,
+        order_accessible: backoffice_access.orders(shared: true).exists?(id: order.id),
+        backoffice_order_access: Current.account_user.backoffice_shared_visibility?,
         origin: order.order_origin,
         owner: { id: order.owner.id, name: order.owner.name },
         deal: deal && (deal_visible ? { id: deal.id, title: deal.title, status: deal.status, won_at: deal.won_at,

@@ -38,7 +38,7 @@ const props = defineProps({
     type: Number,
     default: null,
   },
-  backofficeOperationalAccess: {
+  backofficeSharedVisibility: {
     type: Boolean,
     default: false,
   },
@@ -57,7 +57,7 @@ const { t } = useI18n();
 
 const agentName = ref(props.name);
 const agentAvailability = ref(props.availability);
-const backofficeOperationalAccess = ref(props.backofficeOperationalAccess);
+const backofficeSharedVisibility = ref(props.backofficeSharedVisibility);
 const autoAssignmentEnabled = ref(props.autoAssignmentEnabled);
 const selectedRoleId = ref(props.customRoleId || props.type);
 const agentCredentials = ref({ email: props.email });
@@ -139,7 +139,7 @@ const editAgent = async () => {
       id: props.id,
       name: agentName.value,
       availability: agentAvailability.value,
-      backoffice_operational_access: backofficeOperationalAccess.value,
+      backoffice_shared_visibility: backofficeSharedVisibility.value,
       auto_assignment_enabled: autoAssignmentEnabled.value,
     };
 
@@ -231,8 +231,8 @@ const resetPassword = async () => {
 
       <div class="w-full py-3">
         <label class="flex items-center gap-2">
-          <input v-model="backofficeOperationalAccess" type="checkbox" />
-          {{ $t('AGENT_MGMT.EDIT.FORM.BACKOFFICE_OPERATIONAL_ACCESS') }}
+          <input v-model="backofficeSharedVisibility" type="checkbox" />
+          {{ $t('AGENT_MGMT.EDIT.FORM.BACKOFFICE_SHARED_VISIBILITY') }}
         </label>
       </div>
 

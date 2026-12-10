@@ -15,5 +15,5 @@ json.role resource.role
 json.thumbnail resource.avatar_url
 json.custom_role_id resource.current_account_user&.custom_role_id if ChatwootApp.enterprise?
 
-json.backoffice_operational_access resource.current_account_user&.backoffice_operational_access? if Current.account_user&.administrator?
+json.backoffice_shared_visibility resource.current_account_user&.backoffice_shared_visibility? if Current.account_user&.administrator?
 json.crm_enabled resource.current_account_user&.administrator? || resource.current_account_user&.crm_enabled?

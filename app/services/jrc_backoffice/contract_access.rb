@@ -9,25 +9,15 @@ class JrcBackoffice::ContractAccess
   end
 
   def request(id)
-    requests.find(id)
+    operational_scope(account.jrc_crm_backoffice_requests).find(id)
   end
 
   def requests
-    operational_scope(account.jrc_crm_backoffice_requests)
+    operational_scope(account.jrc_crm_backoffice_requests, shared: true)
   end
 
-  def orders
-    operational_scope(account.jrc_crm_sales_orders)
-  end
-
-  def full_access?
-    member = membership!
-    member.administrator? || member.backoffice_operational_access?
-  end
-
-  def operational_scope(rows)
-    rows = rows.where(owner_id: actor.id) unless full_access?
-    JrcCrm::OrganizationalVisibility.new(account: account, user: actor, relation: rows).call
+  def orders(shared: false)
+    operational_scope(account.jrc_crm_sales_orders, shared: shared)
   end
 
   def membership!
@@ -64,6 +54,14 @@ class JrcBackoffice::ContractAccess
   end
 
   private
+
+  def operational_scope(rows, shared: false)
+    member = membership!
+    unless member.administrator? || (shared && member.backoffice_shared_visibility?)
+      rows = rows.where(owner_id: actor.id)
+    end
+    JrcCrm::OrganizationalVisibility.new(account: account, user: actor, relation: rows).call
+  end
 
   def authorized_member?(member)
     member && actor.active_for_authentication? && member.permissions.include?('jrc_crm')

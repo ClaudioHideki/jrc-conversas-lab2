@@ -233,7 +233,10 @@ onBeforeUnmount(() => {
             </p>
           </div>
           <div class="flex flex-wrap gap-2">
-            <BackofficeCompletionReport :record="record" />
+            <BackofficeCompletionReport
+              v-if="!record.shared_read_only"
+              :record="record"
+            />
             <span
               class="rounded-lg border px-3 py-2 text-sm font-semibold"
               :class="moduleTabClasses(stageTones[record.stage])"
@@ -256,7 +259,15 @@ onBeforeUnmount(() => {
           </div>
         </div>
       </header>
-      <div class="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_280px]">
+      <BackofficeRequestSummary
+        v-if="record.shared_read_only"
+        :record="record"
+        read-only
+      />
+      <div
+        v-else
+        class="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_280px]"
+      >
         <section
           class="overflow-hidden rounded-2xl border border-n-weak bg-n-solid-2 shadow-sm"
         >
