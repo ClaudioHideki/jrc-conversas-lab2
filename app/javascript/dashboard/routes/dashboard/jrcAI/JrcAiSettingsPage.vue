@@ -110,11 +110,21 @@ const load = async () => {
       jrcAiAPI.providers(),
       jrcAiAPI.usage(),
     ]);
-    if (sequence !== loadSequence || owner !== accountId.value || !isAdministrator.value) return;
+    if (
+      sequence !== loadSequence ||
+      owner !== accountId.value ||
+      !isAdministrator.value
+    )
+      return;
     providers.value = providersResponse.data;
     usage.value = usageResponse.data;
   } catch (requestError) {
-    if (sequence !== loadSequence || owner !== accountId.value || !isAdministrator.value) return;
+    if (
+      sequence !== loadSequence ||
+      owner !== accountId.value ||
+      !isAdministrator.value
+    )
+      return;
     error.value =
       requestError?.response?.data?.error ||
       'Nao foi possivel carregar as configuracoes de IA.';
@@ -253,7 +263,13 @@ watch([accountId, isAdministrator], () => {
   showForm.value = false;
   form.value = emptyForm();
   providers.value = [];
-  usage.value = { totals: {}, by_agent: [], by_model: [], by_user: [], recent: [] };
+  usage.value = {
+    totals: {},
+    by_agent: [],
+    by_model: [],
+    by_user: [],
+    recent: [],
+  };
   loading.value = false;
   if (isAdministrator.value) load();
 });
