@@ -74,7 +74,17 @@ const build = unitId =>
         }),
       ],
       provide: { [routeLocationKey]: reactive({ params: { accountId: '1' } }) },
-      stubs: { Button, Pagination: true, Lookup: true, State: true },
+      stubs: {
+        Button,
+        Pagination: true,
+        Lookup: true,
+        State: true,
+        ServiceDeskDialog: {
+          props: ['open', 'title'],
+          template:
+            '<section v-if="open" role="dialog" :aria-label="title"><slot /></section>',
+        },
+      },
     },
   });
 describe('Native resource UI uses persisted authorized readback', () => {
@@ -103,6 +113,79 @@ describe('Native resource UI uses persisted authorized readback', () => {
     expect(wrapper.find('form').exists()).toBe(false);
     wrapper.unmount();
   });
+  it('filters the paginated table by headline and by column while keeping the headline counts', async () => {
+    const inventory = {
+      physical_units: 3,
+      by_status: { stock: 2 },
+      total_value: '15',
+    };
+    const response = {
+      ...payload([asset()]),
+      inventory_summary: inventory,
+      inventory_facets_summary: {
+        total: 3,
+        by_state: { active: 2, retired: 1 },
+      },
+    };
+    mocks.list.mockResolvedValue(response);
+    const wrapper = build('2');
+    await flushPromises();
+    await wrapper
+      .findAll('button')
+      .find(button => button.text().includes('ASSET_CATALOG.stock'))
+      .trigger('click');
+    await flushPromises();
+    expect(mocks.list).toHaveBeenLastCalledWith(
+      '1',
+      expect.objectContaining({
+        resource_kind: 'asset',
+        page: 1,
+        inventory_facets: 'true',
+        operational_status: 'stock',
+      }),
+      expect.any(AbortSignal)
+    );
+    const serial = wrapper.get('thead input[aria-label$=".serial"]');
+    await serial.setValue('000009');
+    await serial.trigger('keydown.enter');
+    await flushPromises();
+    expect(mocks.list).toHaveBeenLastCalledWith(
+      '1',
+      expect.objectContaining({
+        page: 1,
+        operational_status: 'stock',
+        serial: '000009',
+      }),
+      expect.any(AbortSignal)
+    );
+    expect(wrapper.text()).toContain('Router LAB');
+    wrapper.unmount();
+  });
+
+  it('opens asset details and editing as separate dialogs', async () => {
+    mocks.list.mockResolvedValue(payload([asset()]));
+    const wrapper = build('2');
+    await flushPromises();
+    expect(wrapper.find('[role="dialog"]').exists()).toBe(false);
+
+    await wrapper.get('tbody button').trigger('click');
+    const detail = wrapper.get('[role="dialog"]');
+    expect(detail.attributes('aria-label')).toBe('Router LAB');
+    await detail
+      .findAll('button')
+      .find(button => button.text().endsWith('.edit'))
+      .trigger('click');
+
+    expect(wrapper.findAll('[role="dialog"]')).toHaveLength(1);
+    expect(
+      wrapper.get('[role="dialog"] input[name="asset-name"]').element.value
+    ).toBe('Router LAB');
+    expect(wrapper.get('[role="dialog"]').attributes('aria-label')).toContain(
+      '.edit'
+    );
+    wrapper.unmount();
+  });
+
   it('verifies a saved asset using GET before closing the edit form', async () => {
     const wrapper = build('2');
     await flushPromises();

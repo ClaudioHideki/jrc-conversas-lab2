@@ -2,17 +2,24 @@
 
 class Api::V1::Accounts::JrcServiceDesk::ResourcesController < Api::V1::Accounts::JrcServiceDesk::OperationsController
   FILTERS = %w[unit_id ticket_id resource_kind state query asset_category_id operational_status custom_filters
-               owner_account_user_id company_id manufacturer model location purchase_from purchase_to].freeze
+               owner_account_user_id company_id manufacturer model location purchase_from purchase_to
+               name code asset_tag serial priority inventory_slice].freeze
 
   def index
     authorize ::JrcServiceDesk::OperationalResource, :index?
-    values = ::JrcServiceDesk::Input.attributes(query_values, FILTERS + %w[page per_page])
+    values = ::JrcServiceDesk::Input.attributes(query_values, FILTERS + %w[page per_page inventory_facets])
     rows = filtered_resources(values)
     paging = ::JrcServiceDesk::QueryParameters.new(values.slice('page', 'per_page'))
     items = rows.order(updated_at: :desc, id: :desc).offset(paging.offset).limit(paging.per_page)
+    facets = if values['resource_kind'] == 'asset' && values['inventory_facets'] == 'true'
+               filtered_resources(values.except('state', 'operational_status', 'inventory_slice'))
+             else
+               rows
+             end
     payload = { items: items.map { |row| resource_payload(row) }, summary: resource_summary(rows),
                 meta: { page: paging.page, per_page: paging.per_page, total: rows.count } }
-    payload[:inventory_summary] = inventory_summary(rows) if values['resource_kind'] == 'asset'
+    payload[:inventory_summary] = inventory_summary(facets) if values['resource_kind'] == 'asset'
+    payload[:inventory_facets_summary] = resource_summary(facets) if values['resource_kind'] == 'asset' && values['inventory_facets'] == 'true'
     render json: base_payload.merge(payload)
   end
 
@@ -204,10 +211,14 @@ class Api::V1::Accounts::JrcServiceDesk::ResourcesController < Api::V1::Accounts
       authorize ticket, :show?
       rows = rows.where(id: ticket.operational_resource_links.active.select(:operational_resource_id))
     end
-    %w[resource_kind state].each { |key| rows = rows.where(key => values[key]) if values[key] }
+    %w[resource_kind state priority].each { |key| rows = rows.where(key => values[key]) if values[key] }
     category = selected_category(values)
     rows = rows.where(asset_category_id: category.id) if category
-    rows = rows.where(resource_kind: 'asset', operational_status: values['operational_status']) if values['operational_status']
+    if values['operational_status']
+      rows = rows.where(resource_kind: 'asset', operational_status: values['operational_status'])
+      rows = rows.where.not(state: 'retired') unless values['state'] == 'retired'
+    end
+    rows = filter_inventory_slice(rows, values['inventory_slice']) if values['inventory_slice']
     if values['owner_account_user_id']
       owner = ::JrcServiceDesk::Input.id(values['owner_account_user_id'])
       memberships = ::JrcServiceDesk::UnitMembership.where(account_id: Current.account.id, account_user_id: owner)
@@ -220,12 +231,15 @@ class Api::V1::Accounts::JrcServiceDesk::ResourcesController < Api::V1::Accounts
 
       rows = rows.where(company_id: ::JrcServiceDesk::Input.id(values['company_id']))
     end
-    %w[manufacturer model location].each do |key|
+    %w[name code].each do |key|
+      next unless values[key]
+
+      rows = rows.where(rows.klass.arel_table[key].matches(column_pattern(values[key])))
+    end
+    %w[asset_tag serial manufacturer model location].each do |key|
       value = values[key]
       next unless value
-      raise ArgumentError unless value.is_a?(String) && value.size <= 200
-
-      rows = rows.where('details ->> ? ILIKE ?', key, "%#{ActiveRecord::Base.sanitize_sql_like(value)}%")
+      rows = rows.where('details ->> ? ILIKE ?', key, column_pattern(value))
     end
     rows = rows.where("details->>'purchase_date' >= ?", Date.iso8601(values['purchase_from']).iso8601) if values['purchase_from']
     rows = rows.where("details->>'purchase_date' <= ?", Date.iso8601(values['purchase_to']).iso8601) if values['purchase_to']
@@ -235,6 +249,21 @@ class Api::V1::Accounts::JrcServiceDesk::ResourcesController < Api::V1::Accounts
       filters.each { |key, value| rows = rows.where('custom_values ->> ? = ?', key, value.to_s) }
     end
     search_resources(rows, values['query'], category ? fields.select { |field| field['searchable'] }.pluck('key') : nil)
+  end
+
+  def column_pattern(value)
+    raise ArgumentError unless value.is_a?(String) && value.size <= 200
+
+    "%#{ActiveRecord::Base.sanitize_sql_like(value)}%"
+  end
+
+  def filter_inventory_slice(rows, slice)
+    assets = rows.where(resource_kind: 'asset')
+    case slice
+    when 'physical_total' then assets.where(physical_quantity: 1..)
+    when 'asset_value' then assets.where.not(state: 'retired').where('physical_quantity > 0').where("jsonb_typeof(custom_values -> 'unit_value') = 'number'")
+    else raise ArgumentError, 'Invalid inventory slice'
+    end
   end
 
   def search_resources(rows, query, custom_keys)

@@ -3,6 +3,8 @@
     "ASSET_CATALOG": {
       "import_jrc": "Import JRC inventory",
       "unclassified": "No recognized category or identification column",
+      "column_filter": "Filter",
+      "all_values": "All",
       "review_mapping": "Review mapping",
       "ready_rows": "{count} ready records · {units} physical items",
       "invalid": "Invalid value or incompatible quantity",

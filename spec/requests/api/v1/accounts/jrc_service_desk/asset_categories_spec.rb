@@ -232,6 +232,33 @@ RSpec.describe 'Service Desk asset catalog', type: :request do
     end
   end
 
+  it 'filters rows by inventory indicators and column values while preserving facet totals' do
+    category = JrcServiceDesk::AssetCategory.create!(account: sd_account, unit: sd_unit, name: 'Periféricos', tracking: 'both')
+    [
+      { name: 'Mouse estoque', operational_status: 'stock', physical_quantity: 3, details: { serial: 'ABC-123' } },
+      { name: 'Mouse em uso', operational_status: 'in_use', details: { serial: 'DEF-456' } },
+      { name: 'Mouse estoque reserva', operational_status: 'stock', details: { serial: 'GHI-789' } }
+    ].each_with_index do |attributes, index|
+      resource = attributes.merge(resource_kind: 'asset', priority: 'normal', asset_category_id: category.id)
+      post path, params: { unit_id: sd_unit.id, resource: resource }, headers: headers.merge('Idempotency-Key' => "facet-#{index}"), as: :json
+      expect(response).to have_http_status(:created)
+    end
+
+    params = { unit_id: sd_unit.id, resource_kind: 'asset', asset_category_id: category.id, inventory_facets: 'true' }
+    get path, params: params.merge(operational_status: 'stock'), headers: headers
+    expect(response).to have_http_status(:ok)
+    expect(response.parsed_body.fetch('items').pluck('name')).to match_array(['Mouse estoque', 'Mouse estoque reserva'])
+    expect(response.parsed_body.dig('meta', 'total')).to eq(2)
+    expect(response.parsed_body.dig('summary', 'total')).to eq(2)
+    expect(response.parsed_body.dig('inventory_facets_summary', 'total')).to eq(3)
+    expect(response.parsed_body.dig('inventory_summary', 'by_status')).to include('stock' => 4, 'in_use' => 1)
+
+    get path, params: params.merge(operational_status: 'stock', serial: 'ABC-1', priority: 'normal'), headers: headers
+    expect(response).to have_http_status(:ok)
+    expect(response.parsed_body.fetch('items').pluck('name')).to eq(['Mouse estoque'])
+    expect(response.parsed_body.dig('inventory_facets_summary', 'total')).to eq(1)
+  end
+
   it 'tracks quantity changes and makes a repeated movement idempotent' do
     category = JrcServiceDesk::AssetCategory.create!(account: sd_account, unit: sd_unit, name: 'Acessórios', tracking: 'quantity')
     post path, params: { unit_id: sd_unit.id,

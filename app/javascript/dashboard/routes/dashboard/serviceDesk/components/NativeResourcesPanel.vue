@@ -1,7 +1,6 @@
 <script setup>
 import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import KpiCard from './KpiCard.vue';
 import API from 'dashboard/api/serviceDeskResources';
 import Button from 'dashboard/components-next/button/Button.vue';
 import AssetCategoryEditor from './AssetCategoryEditor.vue';
@@ -13,6 +12,7 @@ import CompanyPicker from 'dashboard/routes/dashboard/jrcCustomers/components/Co
 import { useCustomerMaster } from 'dashboard/routes/dashboard/jrcCustomers/useCustomerMaster';
 import Lookup from './LookupSelect.vue';
 import State from './ServiceDeskState.vue';
+import ServiceDeskDialog from './ServiceDeskDialog.vue';
 import { useServiceDesk } from '../composables/useServiceDesk';
 import {
   decodeResource,
@@ -53,12 +53,19 @@ const busy = ref(false);
 const feedback = ref('');
 const selectedAsset = ref(null);
 const inventorySummary = ref(null);
+const facetSummary = ref(null);
+const inventorySlice = ref('');
 const categories = ref([]);
 const canManageCategories = ref(false);
 const categoryFilter = ref('');
 const operationalFilter = ref('');
 const customFilters = ref({});
 const emptyInventoryFilters = {
+  name: '',
+  code: '',
+  asset_tag: '',
+  serial: '',
+  priority: '',
   manufacturer: '',
   model: '',
   location: '',
@@ -157,6 +164,7 @@ const toggleColumn = (field, visible) => {
     localStorage.setItem(columnKey.value, JSON.stringify(columnPrefs.value));
 };
 const inventoryFilters = () => ({
+  ...(inventorySlice.value ? { inventory_slice: inventorySlice.value } : {}),
   ...Object.fromEntries(
     Object.entries(stockFilters).filter(([, value]) => value)
   ),
@@ -188,6 +196,7 @@ const assetSections = [
 ];
 const assetFields = assetSections.flatMap(section => section.fields);
 const assetTableFields = ['asset_tag', 'serial', 'manufacturer', 'location'];
+const tableFilterFields = ['name', 'code', ...assetTableFields];
 const changeFields = ['change_type', 'risk', 'rollback_plan', 'resolution'];
 const assetDates = ['purchase_date', 'warranty_until'];
 const inventoryFields = details =>
@@ -253,13 +262,15 @@ const read = async () => {
   controller?.abort();
   controller = new AbortController();
   result.value = null;
-  inventorySummary.value = null;
   selectedAsset.value = null;
   if (!allowed.value) {
+    inventorySummary.value = null;
+    facetSummary.value = null;
     status.value = props.unitId ? 'denied' : 'idle';
     return;
   }
   const context = session.state.context;
+  const selectedInventory = inventoryFilters();
   const selectedFilters = { query: query.value, state: stateFilter.value };
   status.value = 'loading';
   try {
@@ -272,7 +283,9 @@ const read = async () => {
         per_page: 20,
         ...(query.value ? { query: query.value } : {}),
         ...(stateFilter.value ? { state: stateFilter.value } : {}),
-        ...(props.kind === 'asset' ? inventoryFilters() : {}),
+        ...(props.kind === 'asset'
+          ? { ...selectedInventory, inventory_facets: 'true' }
+          : {}),
       },
       controller.signal
     );
@@ -285,9 +298,11 @@ const read = async () => {
       page.value
     );
     inventorySummary.value = payload.inventory_summary || null;
+    facetSummary.value =
+      payload.inventory_facets_summary || result.value.summary;
     appliedFilters.value = {
       ...selectedFilters,
-      inventory: JSON.stringify(inventoryFilters()),
+      inventory: JSON.stringify(selectedInventory),
     };
     status.value = result.value.items.length ? 'ready' : 'empty';
   } catch (error) {
@@ -319,11 +334,14 @@ const readCategories = async () => {
       feedback.value = 'error';
   }
 };
+const applyFilters = () => {
+  if (page.value === 1) read();
+  else page.value = 1;
+};
 const chooseCategory = id => {
   categoryFilter.value = id;
   customFilters.value = {};
-  if (page.value === 1) read();
-  else page.value = 1;
+  applyFilters();
 };
 const openCategory = (row = null, startField = false) => {
   categoryEditor.value = { row, startField };
@@ -365,6 +383,10 @@ watch(
     canManageCategories.value = false;
     categoryFilter.value = '';
     operationalFilter.value = '';
+    stateFilter.value = '';
+    inventorySlice.value = '';
+    facetSummary.value = null;
+    inventorySummary.value = null;
     Object.assign(stockFilters, emptyInventoryFilters);
     customFilters.value = {};
     categoryEditor.value = null;
@@ -384,7 +406,12 @@ const localDateTime = value => {
   const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
   return local.toISOString().slice(0, 16);
 };
+const closeAsset = () => {
+  selectedAsset.value = null;
+  stockMovement.value = null;
+};
 const begin = row => {
+  if (props.kind === 'asset') closeAsset();
   editing.value = row || null;
   formOpen.value = true;
   feedback.value = '';
@@ -667,7 +694,7 @@ const saveStock = async () => {
   }
 };
 const assetCards = computed(() => [
-  { key: 'total', tone: 'blue', value: result.value?.summary?.total ?? null },
+  { key: 'total', tone: 'blue', value: facetSummary.value?.total ?? null },
   ...[
     ['active', 'teal'],
     ['inactive', 'amber'],
@@ -675,9 +702,7 @@ const assetCards = computed(() => [
   ].map(([key, tone]) => ({
     key,
     tone,
-    value: result.value?.summary
-      ? result.value.summary.by_state[key] || 0
-      : null,
+    value: facetSummary.value ? facetSummary.value.by_state[key] || 0 : null,
   })),
 ]);
 const inventoryCards = computed(() => {
@@ -700,6 +725,30 @@ const inventoryCards = computed(() => {
     },
   ];
 });
+const indicatorCards = computed(() => [
+  ...assetCards.value.map(card => ({
+    ...card,
+    label: t(`JRC_SERVICE_DESK.REPORT_EXPERIENCE.asset_${card.key}`),
+    state: card.key === 'total' ? '' : card.key,
+  })),
+  ...inventoryCards.value.map(card => ({
+    ...card,
+    label: catalogLabel(card.key),
+    operational: assetStatuses.includes(card.key) ? card.key : '',
+    slice: ['physical_total', 'asset_value'].includes(card.key) ? card.key : '',
+  })),
+]);
+const isIndicatorActive = card =>
+  stateFilter.value === (card.state || '') &&
+  operationalFilter.value === (card.operational || '') &&
+  inventorySlice.value === (card.slice || '');
+const selectIndicator = card => {
+  const reset = isIndicatorActive(card);
+  stateFilter.value = reset ? '' : card.state || '';
+  operationalFilter.value = reset ? '' : card.operational || '';
+  inventorySlice.value = reset ? '' : card.slice || '';
+  applyFilters();
+};
 defineExpose({ canExport, exportCsv });
 </script>
 
@@ -709,6 +758,24 @@ defineExpose({ canExport, exportCsv });
       {{ t('JRC_SERVICE_DESK.R3.select_unit') }}
     </p>
     <template v-else>
+      <div
+        v-if="kind === 'asset' && allowed"
+        class="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-6"
+      >
+        <button
+          v-for="card in indicatorCards"
+          :key="card.key"
+          type="button"
+          :aria-pressed="isIndicatorActive(card)"
+          class="grid min-w-0 content-between gap-1 rounded-lg border border-n-weak bg-n-solid-1 px-3 py-2 text-start aria-pressed:border-n-blue-8 aria-pressed:bg-n-blue-2"
+          @click="selectIndicator(card)"
+        >
+          <span class="text-xs text-n-slate-11">{{ card.label }}</span>
+          <strong class="break-words text-base tabular-nums text-n-blue-11">{{
+            card.displayValue ?? card.value ?? '—'
+          }}</strong>
+        </button>
+      </div>
       <section
         v-if="kind === 'asset' && allowed"
         class="grid gap-4 rounded-xl border border-n-weak bg-n-solid-1 p-4"
@@ -825,33 +892,6 @@ defineExpose({ canExport, exportCsv });
           read();
         "
       />
-      <div
-        v-if="kind === 'asset'"
-        class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
-      >
-        <KpiCard
-          v-for="card in assetCards"
-          :key="card.key"
-          :value="card.value"
-          :tone="card.tone"
-          :label="t(`JRC_SERVICE_DESK.REPORT_EXPERIENCE.asset_${card.key}`)"
-          compact
-        />
-      </div>
-      <div
-        v-if="kind === 'asset' && inventoryCards.length"
-        class="grid grid-cols-2 gap-2 md:grid-cols-4 xl:grid-cols-7"
-      >
-        <KpiCard
-          v-for="card in inventoryCards"
-          :key="card.key"
-          :value="card.value"
-          :display-value="card.displayValue"
-          :label="catalogLabel(card.key)"
-          tone="blue"
-          compact
-        />
-      </div>
       <form
         class="flex flex-wrap items-center gap-3 rounded-2xl border border-blue-200 bg-blue-50/70 p-4 dark:border-n-weak dark:bg-n-solid-2"
         @submit.prevent="
@@ -981,237 +1021,264 @@ defineExpose({ canExport, exportCsv });
           @click="begin(null)"
         />
       </form>
-      <form
+      <component
+        :is="kind === 'asset' ? ServiceDeskDialog : 'div'"
         v-if="formOpen"
-        class="grid gap-4 rounded-2xl border border-blue-200 bg-n-solid-1 p-5 md:grid-cols-2"
-        @submit.prevent="save"
+        v-bind="
+          kind === 'asset'
+            ? {
+                open: true,
+                busy,
+                title: editing
+                  ? t('JRC_SERVICE_DESK.COMMON.edit') + ' · ' + editing.name
+                  : t('JRC_SERVICE_DESK.REPORT_EXPERIENCE.new_asset'),
+              }
+            : {}
+        "
+        @close="formOpen = false"
       >
-        <template v-if="kind === 'asset'">
-          <label class="grid gap-1 text-sm">
-            {{ catalogLabel('category') }}
-            <select
-              v-model="fields.asset_category_id"
-              :aria-label="catalogLabel('category')"
-              :required="!editing && categories.some(item => item.active)"
-              :disabled="
-                Boolean(
-                  editing?.asset_category_id &&
-                    Object.keys(editing.custom_values).length
-                )
-              "
-              @change="fields.custom_values = {}"
-            >
-              <option value="">{{ catalogLabel('none') }}</option>
-              <option
-                v-for="row in categories.filter(
-                  item => item.active || item.id === fields.asset_category_id
-                )"
-                :key="row.id"
-                :value="row.id"
+        <form
+          class="grid gap-4 rounded-2xl border border-blue-200 bg-n-solid-1 p-5 md:grid-cols-2"
+          @submit.prevent="save"
+        >
+          <template v-if="kind === 'asset'">
+            <label class="grid gap-1 text-sm">
+              {{ catalogLabel('category') }}
+              <select
+                v-model="fields.asset_category_id"
+                :aria-label="catalogLabel('category')"
+                :required="!editing && categories.some(item => item.active)"
+                :disabled="
+                  Boolean(
+                    editing?.asset_category_id &&
+                      Object.keys(editing.custom_values).length
+                  )
+                "
+                @change="fields.custom_values = {}"
               >
-                {{ row.name }}
-              </option>
-            </select>
-          </label>
-          <label class="grid gap-1 text-sm">
-            {{ catalogLabel('operational_status') }}
-            <select v-model="fields.operational_status">
-              <option v-if="!statusTargets" value="">
-                {{ catalogLabel('none') }}
-              </option>
-              <option v-for="value in formStatuses" :key="value" :value="value">
-                {{ catalogLabel(value) }}
-              </option>
-            </select>
-          </label>
+                <option value="">{{ catalogLabel('none') }}</option>
+                <option
+                  v-for="row in categories.filter(
+                    item => item.active || item.id === fields.asset_category_id
+                  )"
+                  :key="row.id"
+                  :value="row.id"
+                >
+                  {{ row.name }}
+                </option>
+              </select>
+            </label>
+            <label class="grid gap-1 text-sm">
+              {{ catalogLabel('operational_status') }}
+              <select v-model="fields.operational_status">
+                <option v-if="!statusTargets" value="">
+                  {{ catalogLabel('none') }}
+                </option>
+                <option
+                  v-for="value in formStatuses"
+                  :key="value"
+                  :value="value"
+                >
+                  {{ catalogLabel(value) }}
+                </option>
+              </select>
+            </label>
+            <label
+              v-if="formCategory?.tracking !== 'individual' && !editing"
+              class="grid gap-1 text-sm"
+            >
+              {{ catalogLabel('quantity') }}
+              <input
+                v-model.number="fields.physical_quantity"
+                type="number"
+                min="1"
+                max="1000000"
+                required
+              />
+            </label>
+            <AssetFieldInput
+              v-for="field in customInputs(formCategory)"
+              :key="field.key"
+              :field="field"
+              :model-value="
+                fields.custom_values[field.key] ??
+                (editing ? undefined : field.default)
+              "
+              :enforce-required="
+                !editing || Object.hasOwn(fields.custom_values, field.key)
+              "
+              @update:model-value="fields.custom_values[field.key] = $event"
+            />
+            <Button
+              v-if="formCategory && canManageCategories"
+              type="button"
+              variant="outline"
+              :label="catalogLabel('add_field')"
+              icon="i-lucide-plus"
+              @click="openCategory(formCategory, true)"
+            />
+          </template>
           <label
-            v-if="formCategory?.tracking !== 'individual' && !editing"
-            class="grid gap-1 text-sm"
-          >
-            {{ catalogLabel('quantity') }}
-            <input
-              v-model.number="fields.physical_quantity"
-              type="number"
-              min="1"
-              max="1000000"
+            >{{ t('JRC_SERVICE_DESK.FIELDS.title')
+            }}<input
+              v-model="fields.name"
+              name="asset-name"
               required
-            />
-          </label>
-          <AssetFieldInput
-            v-for="field in customInputs(formCategory)"
-            :key="field.key"
-            :field="field"
-            :model-value="
-              fields.custom_values[field.key] ??
-              (editing ? undefined : field.default)
-            "
-            :enforce-required="
-              !editing || Object.hasOwn(fields.custom_values, field.key)
-            "
-            @update:model-value="fields.custom_values[field.key] = $event"
-          />
-          <Button
-            v-if="formCategory && canManageCategories"
-            type="button"
-            variant="outline"
-            :label="catalogLabel('add_field')"
-            icon="i-lucide-plus"
-            @click="openCategory(formCategory, true)"
-          />
-        </template>
-        <label
-          >{{ t('JRC_SERVICE_DESK.FIELDS.title')
-          }}<input
-            v-model="fields.name"
-            name="asset-name"
-            required
-            maxlength="255"
-            class="block w-full rounded-lg border border-n-weak bg-n-solid-1 p-2"
-        /></label>
-        <label v-if="!editing"
-          >{{ t('JRC_SERVICE_DESK.R3.code')
-          }}<input
-            v-model="fields.code"
-            maxlength="80"
-            class="block w-full rounded-lg border border-n-weak bg-n-solid-1 p-2"
-        /></label>
-        <label
-          >{{ t('JRC_SERVICE_DESK.FIELDS.description')
-          }}<textarea
-            v-model="fields.description"
-            maxlength="20000"
-            class="block w-full rounded-lg border border-n-weak bg-n-solid-1 p-2"
-          />
-        </label>
-        <div v-if="mayChooseCompany" class="grid gap-1">
-          <span class="text-sm">{{
-            t('JRC_SERVICE_DESK.FIELDS.company_id')
-          }}</span
-          ><CompanyPicker
-            :key="`${unitId}:${session.state.context?.user_id}`"
-            :model-value="fields.company_id || null"
-            :disabled="busy"
-            @update:model-value="
-              fields.company_id = $event ? String($event) : ''
-            "
-          />
-        </div>
-        <Lookup
-          v-model="fields.owner_account_user_id"
-          resource="assignees"
-          :unit-id="unitId"
-          :label="t('JRC_SERVICE_DESK.R3.owner')"
-          :disabled="busy"
-        />
-        <label
-          >{{ t('JRC_SERVICE_DESK.R3.ticket_links')
-          }}<input
-            v-model="fields.ticket_ids"
-            class="block w-full rounded-lg border border-n-weak bg-n-solid-1 p-2"
-        /></label>
-        <label
-          >{{ t('JRC_SERVICE_DESK.FIELDS.priority')
-          }}<select
-            v-model="fields.priority"
-            class="block w-full rounded-lg border border-n-weak bg-n-solid-1 p-2"
-          >
-            <option
-              v-for="value in ['low', 'normal', 'high', 'critical']"
-              :key="value"
-              :value="value"
-            >
-              {{ t(`JRC_SERVICE_DESK.R3.priority.${value}`) }}
-            </option>
-          </select></label
-        >
-        <label v-if="editing"
-          >{{ t('JRC_SERVICE_DESK.FIELDS.status')
-          }}<select
-            v-model="fields.state"
-            class="block w-full rounded-lg border border-n-weak bg-n-solid-1 p-2"
-          >
-            <option
-              v-for="value in [
-                editing.state,
-                ...(resourceTransitions[editing.state] || []),
-              ]"
-              :key="value"
-              :value="value"
-            >
-              {{ t(`JRC_SERVICE_DESK.R3.states.${value}`) }}
-            </option>
-          </select></label
-        >
-        <template v-if="kind === 'change'">
-          <label
-            >{{ t('JRC_SERVICE_DESK.R3.approval_reference')
+              maxlength="255"
+              class="block w-full rounded-lg border border-n-weak bg-n-solid-1 p-2"
+          /></label>
+          <label v-if="!editing"
+            >{{ t('JRC_SERVICE_DESK.R3.code')
             }}<input
-              v-model="fields.approval_id"
-              inputmode="numeric"
+              v-model="fields.code"
+              maxlength="80"
               class="block w-full rounded-lg border border-n-weak bg-n-solid-1 p-2"
           /></label>
           <label
-            >{{ t('JRC_SERVICE_DESK.R3.planned_start')
-            }}<input
-              v-model="fields.planned_start_at"
-              type="datetime-local"
-              class="block w-full rounded-lg border border-n-weak bg-n-solid-1 p-2"
-          /></label>
-          <label
-            >{{ t('JRC_SERVICE_DESK.R3.planned_end')
-            }}<input
-              v-model="fields.planned_end_at"
-              type="datetime-local"
-              class="block w-full rounded-lg border border-n-weak bg-n-solid-1 p-2"
-          /></label>
-          <label
-            v-for="field in changeFields"
-            :key="field"
-            class="grid gap-1 text-sm"
-            >{{ t(`JRC_SERVICE_DESK.R3.details.${field}`)
+            >{{ t('JRC_SERVICE_DESK.FIELDS.description')
             }}<textarea
-              v-model="fields[field]"
-              maxlength="4000"
+              v-model="fields.description"
+              maxlength="20000"
               class="block w-full rounded-lg border border-n-weak bg-n-solid-1 p-2"
             />
           </label>
-        </template>
-        <fieldset
-          v-for="group in kind === 'asset' ? assetSections : []"
-          :key="group.title"
-          class="grid gap-3 rounded-lg border border-n-weak p-4 sm:grid-cols-2 md:col-span-2 xl:grid-cols-3"
-        >
-          <legend class="px-1 text-sm font-semibold">
-            {{ t(`JRC_SERVICE_DESK.R3.inventory.${group.title}`) }}
-          </legend>
+          <div v-if="mayChooseCompany" class="grid gap-1">
+            <span class="text-sm">{{
+              t('JRC_SERVICE_DESK.FIELDS.company_id')
+            }}</span
+            ><CompanyPicker
+              :key="`${unitId}:${session.state.context?.user_id}`"
+              :model-value="fields.company_id || null"
+              :disabled="busy"
+              @update:model-value="
+                fields.company_id = $event ? String($event) : ''
+              "
+            />
+          </div>
+          <Lookup
+            v-model="fields.owner_account_user_id"
+            resource="assignees"
+            :unit-id="unitId"
+            :label="t('JRC_SERVICE_DESK.R3.owner')"
+            :disabled="busy"
+          />
           <label
-            v-for="field in group.fields"
-            :key="field"
-            class="grid gap-1 text-sm"
-            >{{ t(`JRC_SERVICE_DESK.R3.details.${field}`)
+            >{{ t('JRC_SERVICE_DESK.R3.ticket_links')
             }}<input
-              v-model="fields.inventory[field]"
-              :type="assetDates.includes(field) ? 'date' : 'text'"
-              :maxlength="assetDates.includes(field) ? undefined : 4000"
+              v-model="fields.ticket_ids"
               class="block w-full rounded-lg border border-n-weak bg-n-solid-1 p-2"
           /></label>
-        </fieldset>
-        <div class="flex gap-2">
-          <Button
-            type="submit"
-            :disabled="busy"
-            :label="t('JRC_SERVICE_DESK.COMMON.save')"
-          /><Button
-            type="button"
-            variant="outline"
-            :disabled="busy"
-            :label="t('JRC_SERVICE_DESK.COMMON.cancel')"
-            @click="formOpen = false"
-          />
-        </div>
-      </form>
+          <label
+            >{{ t('JRC_SERVICE_DESK.FIELDS.priority')
+            }}<select
+              v-model="fields.priority"
+              class="block w-full rounded-lg border border-n-weak bg-n-solid-1 p-2"
+            >
+              <option
+                v-for="value in ['low', 'normal', 'high', 'critical']"
+                :key="value"
+                :value="value"
+              >
+                {{ t(`JRC_SERVICE_DESK.R3.priority.${value}`) }}
+              </option>
+            </select></label
+          >
+          <label v-if="editing"
+            >{{ t('JRC_SERVICE_DESK.FIELDS.status')
+            }}<select
+              v-model="fields.state"
+              class="block w-full rounded-lg border border-n-weak bg-n-solid-1 p-2"
+            >
+              <option
+                v-for="value in [
+                  editing.state,
+                  ...(resourceTransitions[editing.state] || []),
+                ]"
+                :key="value"
+                :value="value"
+              >
+                {{ t(`JRC_SERVICE_DESK.R3.states.${value}`) }}
+              </option>
+            </select></label
+          >
+          <template v-if="kind === 'change'">
+            <label
+              >{{ t('JRC_SERVICE_DESK.R3.approval_reference')
+              }}<input
+                v-model="fields.approval_id"
+                inputmode="numeric"
+                class="block w-full rounded-lg border border-n-weak bg-n-solid-1 p-2"
+            /></label>
+            <label
+              >{{ t('JRC_SERVICE_DESK.R3.planned_start')
+              }}<input
+                v-model="fields.planned_start_at"
+                type="datetime-local"
+                class="block w-full rounded-lg border border-n-weak bg-n-solid-1 p-2"
+            /></label>
+            <label
+              >{{ t('JRC_SERVICE_DESK.R3.planned_end')
+              }}<input
+                v-model="fields.planned_end_at"
+                type="datetime-local"
+                class="block w-full rounded-lg border border-n-weak bg-n-solid-1 p-2"
+            /></label>
+            <label
+              v-for="field in changeFields"
+              :key="field"
+              class="grid gap-1 text-sm"
+              >{{ t(`JRC_SERVICE_DESK.R3.details.${field}`)
+              }}<textarea
+                v-model="fields[field]"
+                maxlength="4000"
+                class="block w-full rounded-lg border border-n-weak bg-n-solid-1 p-2"
+              />
+            </label>
+          </template>
+          <fieldset
+            v-for="group in kind === 'asset' ? assetSections : []"
+            :key="group.title"
+            class="grid gap-3 rounded-lg border border-n-weak p-4 sm:grid-cols-2 md:col-span-2 xl:grid-cols-3"
+          >
+            <legend class="px-1 text-sm font-semibold">
+              {{ t(`JRC_SERVICE_DESK.R3.inventory.${group.title}`) }}
+            </legend>
+            <label
+              v-for="field in group.fields"
+              :key="field"
+              class="grid gap-1 text-sm"
+              >{{ t(`JRC_SERVICE_DESK.R3.details.${field}`)
+              }}<input
+                v-model="fields.inventory[field]"
+                :type="assetDates.includes(field) ? 'date' : 'text'"
+                :maxlength="assetDates.includes(field) ? undefined : 4000"
+                class="block w-full rounded-lg border border-n-weak bg-n-solid-1 p-2"
+            /></label>
+          </fieldset>
+          <div class="flex gap-2">
+            <Button
+              type="submit"
+              :disabled="busy"
+              :label="t('JRC_SERVICE_DESK.COMMON.save')"
+            /><Button
+              type="button"
+              variant="outline"
+              :disabled="busy"
+              :label="t('JRC_SERVICE_DESK.COMMON.cancel')"
+              @click="formOpen = false"
+            />
+          </div>
+        </form>
+        <p
+          v-if="kind === 'asset' && feedback"
+          role="status"
+          class="mt-3 text-sm"
+        >
+          {{ labels.feedback[feedback] || labels.feedback.error }}
+        </p>
+      </component>
       <div
-        v-if="kind === 'asset' && result?.items.length"
+        v-if="kind === 'asset' && result"
         class="overflow-x-auto rounded-2xl border border-blue-200 bg-n-solid-1 shadow-sm dark:border-n-weak"
       >
         <table class="w-full min-w-[800px] text-sm">
@@ -1237,6 +1304,89 @@ defineExpose({ canExport, exportCsv });
               </th>
               <th v-for="field in listedFields" :key="field.key">
                 {{ field.name }}
+              </th>
+            </tr>
+            <tr class="border-t border-n-weak bg-n-solid-1">
+              <th
+                v-for="(field, index) in tableFilterFields"
+                :key="field"
+                class="px-2 py-2"
+              >
+                <input
+                  v-model.trim="stockFilters[field]"
+                  :aria-label="
+                    t(
+                      `JRC_SERVICE_DESK.REPORT_EXPERIENCE.asset_columns.${index ? field : 'title'}`
+                    )
+                  "
+                  :placeholder="catalogLabel('column_filter')"
+                  class="w-full min-w-20 rounded border border-n-weak bg-n-solid-1 px-2 py-1 text-xs font-normal"
+                  maxlength="200"
+                  @keydown.enter.prevent="applyFilters"
+                />
+              </th>
+              <th class="px-2 py-2">
+                <select
+                  v-model="stateFilter"
+                  :aria-label="t('JRC_SERVICE_DESK.FIELDS.status')"
+                  class="w-full rounded border border-n-weak bg-n-solid-1 px-1 py-1 text-xs font-normal"
+                  @change="applyFilters"
+                >
+                  <option value="">{{ catalogLabel('all_values') }}</option>
+                  <option
+                    v-for="value in resourceStates.asset"
+                    :key="value"
+                    :value="value"
+                  >
+                    {{ t(`JRC_SERVICE_DESK.R3.states.${value}`) }}
+                  </option>
+                </select>
+              </th>
+              <th class="px-2 py-2">
+                <select
+                  v-model="stockFilters.priority"
+                  :aria-label="t('JRC_SERVICE_DESK.FIELDS.priority')"
+                  class="w-full rounded border border-n-weak bg-n-solid-1 px-1 py-1 text-xs font-normal"
+                  @change="applyFilters"
+                >
+                  <option value="">{{ catalogLabel('all_values') }}</option>
+                  <option
+                    v-for="value in ['low', 'normal', 'high', 'critical']"
+                    :key="value"
+                    :value="value"
+                  >
+                    {{ t(`JRC_SERVICE_DESK.R3.priority.${value}`) }}
+                  </option>
+                </select>
+              </th>
+              <th class="px-2 py-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  :label="catalogLabel('column_filter')"
+                  @click="applyFilters"
+                />
+              </th>
+              <th
+                v-for="field in listedFields"
+                :key="field.key"
+                class="px-2 py-2"
+              >
+                <input
+                  v-if="field.filterable"
+                  :value="customFilters[field.key] || ''"
+                  :aria-label="field.name"
+                  :placeholder="catalogLabel('column_filter')"
+                  class="w-full rounded border border-n-weak bg-n-solid-1 px-2 py-1 text-xs font-normal"
+                  maxlength="400"
+                  @input="
+                    $event.target.value
+                      ? (customFilters[field.key] = $event.target.value)
+                      : delete customFilters[field.key]
+                  "
+                  @keydown.enter.prevent="applyFilters"
+                />
               </th>
             </tr>
           </thead>
@@ -1326,218 +1476,218 @@ defineExpose({ canExport, exportCsv });
           </tbody>
         </table>
       </div>
-      <article
+      <component
+        :is="kind === 'asset' ? ServiceDeskDialog : 'div'"
         v-for="row in (result?.items || []).filter(
           item => kind !== 'asset' || selectedAsset === item.id
         )"
         :key="row.id"
-        class="grid gap-2 rounded-lg border border-n-weak bg-n-solid-1 p-4"
+        v-bind="kind === 'asset' ? { open: true, title: row.name, busy } : {}"
+        @close="closeAsset"
       >
-        <div class="flex items-center justify-between gap-3">
-          <h3 class="font-semibold">{{ row.name }}</h3>
-          <Button
-            v-if="kind === 'asset'"
-            size="sm"
-            variant="ghost"
-            icon="i-lucide-x"
-            :label="t('JRC_SERVICE_DESK.COMMON.close')"
-            @click="selectedAsset = null"
-          />
-        </div>
-        <p class="text-sm">
-          {{ t(`JRC_SERVICE_DESK.R3.states.${row.state}`) }}
-        </p>
-        <p class="text-sm whitespace-pre-wrap">{{ row.description }}</p>
-        <AssetFilesPanel
-          v-if="kind === 'asset' && row.asset_category_id"
-          :account-id="session.state.context.account_id"
-          :asset="row"
-          :fields="assetFileFields(row)"
-        />
-        <dl class="grid gap-2 sm:grid-cols-2 text-sm">
-          <div v-if="kind === 'asset'">
-            <dt>{{ catalogLabel('quantity') }}</dt>
-            <dd>{{ row.physical_quantity }}</dd>
-          </div>
-          <div v-if="kind === 'asset' && row.operational_status">
-            <dt>{{ catalogLabel('operational_status') }}</dt>
-            <dd>{{ catalogLabel(row.operational_status) }}</dd>
-          </div>
-          <div
-            v-for="field in customInputs(
-              categories.find(item => item.id === row.asset_category_id)
-            )"
-            :key="field.key"
-          >
-            <dt>{{ field.name }}</dt>
-            <dd class="whitespace-pre-wrap break-words">
-              {{ row.custom_values[field.key] ?? '—' }}
-            </dd>
-          </div>
-          <div>
-            <dt class="text-xs text-n-slate-11">
-              {{ t('JRC_SERVICE_DESK.FIELDS.code') }}
-            </dt>
-            <dd class="break-words">{{ row.code }}</dd>
-          </div>
-          <div>
-            <dt class="text-xs text-n-slate-11">
-              {{ t('JRC_SERVICE_DESK.FIELDS.priority') }}
-            </dt>
-            <dd>{{ t(`JRC_SERVICE_DESK.R3.priority.${row.priority}`) }}</dd>
-          </div>
-          <div v-if="row.planned_start_at">
-            <dt class="text-xs text-n-slate-11">
-              {{ t('JRC_SERVICE_DESK.R3.planned_start') }}
-            </dt>
-            <dd>{{ row.planned_start_at }}</dd>
-          </div>
-          <div v-if="row.planned_end_at">
-            <dt class="text-xs text-n-slate-11">
-              {{ t('JRC_SERVICE_DESK.R3.planned_end') }}
-            </dt>
-            <dd>{{ row.planned_end_at }}</dd>
-          </div>
-          <div
-            v-for="key in (kind === 'asset'
-              ? assetFields
-              : changeFields
-            ).filter(field => row.details[field])"
-            :key="key"
-          >
-            <dt class="text-xs text-n-slate-11">
-              {{ t(`JRC_SERVICE_DESK.R3.details.${key}`) }}
-            </dt>
-            <dd class="whitespace-pre-wrap break-words">
-              {{ row.details[key] }}
-            </dd>
-          </div>
-        </dl>
-        <p v-if="kind === 'change'" class="text-xs text-n-slate-11">
-          {{ t('JRC_SERVICE_DESK.EXPERIENCE.change_execution_notice') }}
-        </p>
-        <div
-          v-if="kind === 'asset' && row.ticket_ids.length"
-          class="flex flex-wrap items-center gap-2 text-sm"
+        <article
+          class="grid gap-2 rounded-lg border border-n-weak bg-n-solid-1 p-4"
         >
-          <span>{{ catalogLabel('linked_tickets') }}</span>
-          <RouterLink
-            v-for="id in row.ticket_ids"
-            :key="id"
-            class="text-n-blue-11 underline"
-            :to="{
-              name: serviceDeskRouteName('detail'),
-              params: { accountId: row.account_id, ticketId: id },
-            }"
-          >
-            #{{ id }}
-          </RouterLink>
-        </div>
-        <div class="flex gap-2">
-          <Button
-            v-if="
-              kind === 'asset' &&
-              row.permissions.update &&
-              row.state !== 'retired' &&
-              ['quantity', 'both'].includes(
-                categories.find(
-                  category => category.id === row.asset_category_id
-                )?.tracking
-              )
-            "
-            size="sm"
-            variant="outline"
-            :label="catalogLabel('stock_movement')"
-            @click="openStock(row)"
-          />
-          <Button
-            v-if="
-              row.permissions.update &&
-              !['completed', 'cancelled', 'retired'].includes(row.state)
-            "
-            size="sm"
-            :disabled="busy"
-            :label="t('JRC_SERVICE_DESK.COMMON.edit')"
-            @click="begin(row)"
-          /><Button
-            v-if="
-              row.permissions.destroy &&
-              !['completed', 'cancelled', 'retired'].includes(row.state)
-            "
-            size="sm"
-            variant="outline"
-            :disabled="busy"
-            :label="t('JRC_SERVICE_DESK.R3.archive_resource')"
-            @click="archive(row)"
-          />
-        </div>
-        <form
-          v-if="stockMovement?.row.id === row.id"
-          class="flex flex-wrap items-end gap-2"
-          @submit.prevent="saveStock"
-        >
-          <select
-            v-model="stockMovement.direction"
-            :aria-label="catalogLabel('stock_movement')"
-          >
-            <option value="entry">{{ catalogLabel('stock_entry') }}</option>
-            <option value="exit">{{ catalogLabel('stock_exit') }}</option>
-          </select>
-          <label class="grid gap-1"
-            >{{ catalogLabel('quantity')
-            }}<input
-              v-model.number="stockMovement.quantity"
-              type="number"
-              min="1"
-              :max="
-                stockMovement.direction === 'exit'
-                  ? row.physical_quantity
-                  : 1000000
-              "
-              required
-          /></label>
-          <label class="grid gap-1"
-            >{{ catalogLabel('reason')
-            }}<input
-              v-model.trim="stockMovement.reason"
-              :aria-label="catalogLabel('reason')"
-              required
-              maxlength="400"
-          /></label>
-          <Button
-            type="submit"
-            :is-loading="busy"
-            :label="catalogLabel('save')"
-          />
-          <Button
-            variant="ghost"
-            :label="catalogLabel('cancel')"
-            @click="stockMovement = null"
-          />
-        </form>
-        <details>
-          <summary class="text-sm">
-            {{ t('JRC_SERVICE_DESK.R3.resource_history') }}
-          </summary>
-          <p v-for="(entry, index) in row.history" :key="index" class="text-xs">
-            {{ entry.occurred_at }}
-            {{
-              entry.action === 'stock_moved'
-                ? catalogLabel('stock_movement')
-                : t(`JRC_SERVICE_DESK.R3.history.${entry.action}`)
-            }}
-            <span v-if="entry.action === 'stock_moved'">
-              {{
-                catalogLabel('stock_history', {
-                  before: entry.attributes?.before,
-                  after: entry.attributes?.after,
-                  reason: entry.attributes?.reason,
-                })
-              }}
-            </span>
+          <h3 v-if="kind !== 'asset'" class="font-semibold">{{ row.name }}</h3>
+          <p class="text-sm">
+            {{ t(`JRC_SERVICE_DESK.R3.states.${row.state}`) }}
           </p>
-        </details>
-      </article>
+          <p class="text-sm whitespace-pre-wrap">{{ row.description }}</p>
+          <AssetFilesPanel
+            v-if="kind === 'asset' && row.asset_category_id"
+            :account-id="session.state.context.account_id"
+            :asset="row"
+            :fields="assetFileFields(row)"
+          />
+          <dl class="grid gap-2 sm:grid-cols-2 text-sm">
+            <div v-if="kind === 'asset'">
+              <dt>{{ catalogLabel('quantity') }}</dt>
+              <dd>{{ row.physical_quantity }}</dd>
+            </div>
+            <div v-if="kind === 'asset' && row.operational_status">
+              <dt>{{ catalogLabel('operational_status') }}</dt>
+              <dd>{{ catalogLabel(row.operational_status) }}</dd>
+            </div>
+            <div
+              v-for="field in customInputs(
+                categories.find(item => item.id === row.asset_category_id)
+              )"
+              :key="field.key"
+            >
+              <dt>{{ field.name }}</dt>
+              <dd class="whitespace-pre-wrap break-words">
+                {{ row.custom_values[field.key] ?? '—' }}
+              </dd>
+            </div>
+            <div>
+              <dt class="text-xs text-n-slate-11">
+                {{ t('JRC_SERVICE_DESK.FIELDS.code') }}
+              </dt>
+              <dd class="break-words">{{ row.code }}</dd>
+            </div>
+            <div>
+              <dt class="text-xs text-n-slate-11">
+                {{ t('JRC_SERVICE_DESK.FIELDS.priority') }}
+              </dt>
+              <dd>{{ t(`JRC_SERVICE_DESK.R3.priority.${row.priority}`) }}</dd>
+            </div>
+            <div v-if="row.planned_start_at">
+              <dt class="text-xs text-n-slate-11">
+                {{ t('JRC_SERVICE_DESK.R3.planned_start') }}
+              </dt>
+              <dd>{{ row.planned_start_at }}</dd>
+            </div>
+            <div v-if="row.planned_end_at">
+              <dt class="text-xs text-n-slate-11">
+                {{ t('JRC_SERVICE_DESK.R3.planned_end') }}
+              </dt>
+              <dd>{{ row.planned_end_at }}</dd>
+            </div>
+            <div
+              v-for="key in (kind === 'asset'
+                ? assetFields
+                : changeFields
+              ).filter(field => row.details[field])"
+              :key="key"
+            >
+              <dt class="text-xs text-n-slate-11">
+                {{ t(`JRC_SERVICE_DESK.R3.details.${key}`) }}
+              </dt>
+              <dd class="whitespace-pre-wrap break-words">
+                {{ row.details[key] }}
+              </dd>
+            </div>
+          </dl>
+          <p v-if="kind === 'change'" class="text-xs text-n-slate-11">
+            {{ t('JRC_SERVICE_DESK.EXPERIENCE.change_execution_notice') }}
+          </p>
+          <div
+            v-if="kind === 'asset' && row.ticket_ids.length"
+            class="flex flex-wrap items-center gap-2 text-sm"
+          >
+            <span>{{ catalogLabel('linked_tickets') }}</span>
+            <RouterLink
+              v-for="id in row.ticket_ids"
+              :key="id"
+              class="text-n-blue-11 underline"
+              :to="{
+                name: serviceDeskRouteName('detail'),
+                params: { accountId: row.account_id, ticketId: id },
+              }"
+            >
+              #{{ id }}
+            </RouterLink>
+          </div>
+          <div class="flex gap-2">
+            <Button
+              v-if="
+                kind === 'asset' &&
+                row.permissions.update &&
+                row.state !== 'retired' &&
+                ['quantity', 'both'].includes(
+                  categories.find(
+                    category => category.id === row.asset_category_id
+                  )?.tracking
+                )
+              "
+              size="sm"
+              variant="outline"
+              :label="catalogLabel('stock_movement')"
+              @click="openStock(row)"
+            />
+            <Button
+              v-if="
+                row.permissions.update &&
+                !['completed', 'cancelled', 'retired'].includes(row.state)
+              "
+              size="sm"
+              :disabled="busy"
+              :label="t('JRC_SERVICE_DESK.COMMON.edit')"
+              @click="begin(row)"
+            /><Button
+              v-if="
+                row.permissions.destroy &&
+                !['completed', 'cancelled', 'retired'].includes(row.state)
+              "
+              size="sm"
+              variant="outline"
+              :disabled="busy"
+              :label="t('JRC_SERVICE_DESK.R3.archive_resource')"
+              @click="archive(row)"
+            />
+          </div>
+          <form
+            v-if="stockMovement?.row.id === row.id"
+            class="flex flex-wrap items-end gap-2"
+            @submit.prevent="saveStock"
+          >
+            <select
+              v-model="stockMovement.direction"
+              :aria-label="catalogLabel('stock_movement')"
+            >
+              <option value="entry">{{ catalogLabel('stock_entry') }}</option>
+              <option value="exit">{{ catalogLabel('stock_exit') }}</option>
+            </select>
+            <label class="grid gap-1"
+              >{{ catalogLabel('quantity')
+              }}<input
+                v-model.number="stockMovement.quantity"
+                type="number"
+                min="1"
+                :max="
+                  stockMovement.direction === 'exit'
+                    ? row.physical_quantity
+                    : 1000000
+                "
+                required
+            /></label>
+            <label class="grid gap-1"
+              >{{ catalogLabel('reason')
+              }}<input
+                v-model.trim="stockMovement.reason"
+                :aria-label="catalogLabel('reason')"
+                required
+                maxlength="400"
+            /></label>
+            <Button
+              type="submit"
+              :is-loading="busy"
+              :label="catalogLabel('save')"
+            />
+            <Button
+              variant="ghost"
+              :label="catalogLabel('cancel')"
+              @click="stockMovement = null"
+            />
+          </form>
+          <details>
+            <summary class="text-sm">
+              {{ t('JRC_SERVICE_DESK.R3.resource_history') }}
+            </summary>
+            <p
+              v-for="(entry, index) in row.history"
+              :key="index"
+              class="text-xs"
+            >
+              {{ entry.occurred_at }}
+              {{
+                entry.action === 'stock_moved'
+                  ? catalogLabel('stock_movement')
+                  : t(`JRC_SERVICE_DESK.R3.history.${entry.action}`)
+              }}
+              <span v-if="entry.action === 'stock_moved'">
+                {{
+                  catalogLabel('stock_history', {
+                    before: entry.attributes?.before,
+                    after: entry.attributes?.after,
+                    reason: entry.attributes?.reason,
+                  })
+                }}
+              </span>
+            </p>
+          </details>
+        </article>
+      </component>
       <State v-if="status !== 'ready'" :status="status" retry @retry="read" />
       <Pagination
         v-if="result?.meta.total"

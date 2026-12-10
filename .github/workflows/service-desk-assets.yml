@@ -2,7 +2,7 @@ name: Service Desk - ativos e patrimônio
 
 on:
   push:
-    branches: [codex/ativos-patrimonio-20261209]
+    branches: [codex/ativos-patrimonio-20261209, codex/ativos-indicadores-20261210]
 
 permissions:
   contents: read
