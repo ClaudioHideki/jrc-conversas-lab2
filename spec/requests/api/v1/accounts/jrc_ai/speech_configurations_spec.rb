@@ -8,9 +8,11 @@ RSpec.describe 'Account provider institutional speech configuration', type: :req
   let(:member) { account.account_users.find_by!(user: actor) }
   let(:headers) { actor.create_new_auth_token }
   let(:provider) do
-    account.jrc_ai_providers.create!(name: 'SYNTHETIC own provider', provider_type: 'openai',
-                                      default_model: 'SYNTHETIC chat only', api_key: 'synthetic-not-an-external-key',
-                                      settings: { 'preserved' => { 'enabled' => true } })
+    account.jrc_ai_providers.create!(
+      name: 'SYNTHETIC own provider', provider_type: 'openai',
+      default_model: 'SYNTHETIC chat only', api_key: 'synthetic-not-an-external-key',
+      settings: { 'preserved' => { 'enabled' => true } }
+    )
   end
   let(:endpoint) { "/api/v1/accounts/#{account.id}/jrc_ai/providers/#{provider.id}/speech_configuration" }
   let(:revision) { JrcAi::SpeechSynthesis::ProviderSettings.revision(provider) }
@@ -123,8 +125,9 @@ RSpec.describe 'Account provider institutional speech configuration', type: :req
   end
 
   it 'refuses a provider belonging to another account without disclosing its capabilities' do
-    foreign = create(:account).jrc_ai_providers.create!(name: 'SYNTHETIC foreign provider', provider_type: 'openai',
-                                                       default_model: 'SYNTHETIC foreign chat')
+    foreign = create(:account).jrc_ai_providers.create!(
+      name: 'SYNTHETIC foreign provider', provider_type: 'openai', default_model: 'SYNTHETIC foreign chat'
+    )
     patch "/api/v1/accounts/#{account.id}/jrc_ai/providers/#{foreign.id}/speech_configuration",
           headers: headers, params: payload, as: :json
     expect(response).to have_http_status(:not_found)
