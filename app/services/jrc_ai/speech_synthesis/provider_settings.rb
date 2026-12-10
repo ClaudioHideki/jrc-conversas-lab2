@@ -26,9 +26,8 @@ class JrcAi::SpeechSynthesis::ProviderSettings
     key = 'institutional_speech'
     raise JrcAi::SpeechSynthesis::Error, :speech_configuration_invalid unless input.is_a?(Hash) && previous.is_a?(Hash)
 
-    if input.key?(key) && previous.slice(key) != input.slice(key)
-      raise JrcAi::SpeechSynthesis::Error, :speech_configuration_requires_review
-    end
+    changed = input.key?(key) && previous.slice(key) != input.slice(key)
+    raise JrcAi::SpeechSynthesis::Error, :speech_configuration_requires_review if changed
 
     previous.key?(key) ? input.merge(key => previous[key]) : input
   end
