@@ -620,7 +620,7 @@ class CompletionWorkflowTest(unittest.TestCase):
         examples = [{'id': f'{path}[{index}]', 'file_path': './' + path, 'status': 'passed'}
                     for path, count in COMPLETION_NATIVE.items() for index in range(count)]
         self.assertEqual(sum(COMPLETION_NATIVE.values()), 231)
-        summary = {'example_count': 230, 'failure_count': 0, 'pending_count': 0, 'errors_outside_of_examples_count': 0}
+        summary = {'example_count': 231, 'failure_count': 0, 'pending_count': 0, 'errors_outside_of_examples_count': 0}
         report = {'summary': summary, 'examples': examples}
         with patch.object(Path, 'read_text', return_value=json.dumps(report)):
             exec(code, {})
@@ -628,6 +628,7 @@ class CompletionWorkflowTest(unittest.TestCase):
                 with self.subTest(obsolete=obsolete), self.assertRaises(AssertionError):
                     exec(compile(source.replace('== 231', f'== {obsolete}'), 'original-stale-native-count', 'exec'), {})
         invalid = [
+            {'summary': {**summary, 'example_count': 230}, 'examples': examples},
             {'summary': summary, 'examples': examples[:-1]},
             {'summary': summary, 'examples': examples[:-1] + [examples[0]]},
             {'summary': summary, 'examples': [{**examples[0], 'file_path': './spec/unreviewed_spec.rb'}, *examples[1:]]},
@@ -643,7 +644,7 @@ class CompletionWorkflowTest(unittest.TestCase):
         for guard in ["== len(report['examples']) == sum(expected.values()) == 231",
                       "assert len({row['id'] for row in report['examples']}) == 231"]:
             with self.subTest(guard=guard), self.assertRaises(ValueError):
-                validate_completion_gates(text.replace(guard, guard.replace('230', '90')))
+                validate_completion_gates(text.replace(guard, guard.replace('231', '90')))
 
     def test_requires_current_native_human_review_scope_without_replacing_original_sentiment_or_screenshots(self):
         for token in ["reviewed_list['actual_GET_status'] == 200 and reviewed_list['recording_id'] == row['recording_id']",
