@@ -2,8 +2,8 @@
   "format": 1,
   "mode": "direct_immutable_product_checkout_no_overlay_applied",
   "product_sha": "3c25e85dbfcf5f9647621e4d3efae7dc0ec8ecf6",
-  "candidate_product_sha": "01c3aa9de28ee9181fe5059408a487bebaed58a3",
-  "candidate_product_tree": "d64887ec7f69f6249d3b28b931bfb211a0343f2f",
+  "candidate_product_sha": "cb8e2ba5f690248980bc084a101f74a7f67184da",
+  "candidate_product_tree": "7cfae3eae14cabc2fe141b7466ec7f1f0b850ea2",
   "candidate_product_branch": "codex/control-desk-speech-settings-20261210",
   "files": {
     "app/javascript/dashboard/routes/dashboard/jrcContactCenter/helpers/ivrTemplates.js": {
@@ -292,7 +292,7 @@
     },
     "spec/requests/api/v1/accounts/jrc_ai/speech_configurations_spec.rb": {
       "base_sha256": null,
-      "candidate_sha256": "c0e6c8f918d499fd8c645c4d2b6a609606d345d30175d7d3b9a6956010af394f"
+      "candidate_sha256": "56e0dfccf45ec5c73c003e91c64968fea59007bb4dc621be19e77d088517ba23"
     },
     "app/javascript/dashboard/api/jrcAi.js": {
       "base_sha256": "f51b9de480965f7be520d8443973380d50ec7863f92053d7e0f7df79c67d823d",
