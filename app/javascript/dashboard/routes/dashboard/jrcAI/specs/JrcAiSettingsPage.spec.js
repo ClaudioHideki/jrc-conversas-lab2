@@ -1,12 +1,17 @@
 import { config, mount, flushPromises } from '@vue/test-utils';
 import { createI18n } from 'vue-i18n';
 import ptBR from 'dashboard/i18n/locale/pt_BR';
-import { ref } from 'vue';
+import { reactive, ref } from 'vue';
 import JrcAiSettingsPage from '../JrcAiSettingsPage.vue';
 import api from 'dashboard/api/jrcAi';
 import { useAlert } from 'dashboard/composables';
 
 let role;
+let route;
+vi.mock('vue-router', async importOriginal => ({
+  ...(await importOriginal()),
+  useRoute: () => route,
+}));
 vi.mock('dashboard/composables/store', () => ({ useMapGetter: () => role }));
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
 vi.mock('dashboard/api/jrcAi', () => ({
@@ -22,7 +27,9 @@ describe('AI provider actions', () => {
   let wrapper;
   const originalPlugins = config.global.plugins;
   beforeEach(() => {
+    vi.clearAllMocks();
     role = ref('administrator');
+    route = reactive({ params: { accountId: '1' } });
     api.providers.mockResolvedValue({
       data: [{ id: 7, name: 'Local test', status: 'configured' }],
     });
@@ -135,4 +142,44 @@ describe('AI provider actions', () => {
     await form.get('button[aria-label="Close"]').trigger('click');
     expect(wrapper.find('form').exists()).toBe(false);
   });
+
+  it('opens speech settings in the existing provider page with the current account and provider', async () => {
+    wrapper = mount(JrcAiSettingsPage, {
+      global: { stubs: { ProviderSpeechConfiguration: true } },
+    });
+    await flushPromises();
+    await wrapper.get('[data-configure-speech]').trigger('click');
+    const popup = wrapper.findComponent({ name: 'ProviderSpeechConfiguration' });
+    expect(popup.exists()).toBe(true);
+    expect(popup.props('accountId')).toBe('1');
+    expect(popup.props('provider').id).toBe(7);
+    expect(api.makeDefault).not.toHaveBeenCalled();
+  });
+
+  it('withdraws the popup and account provider data when the current role loses administrative access', async () => {
+    wrapper = mount(JrcAiSettingsPage, {
+      global: { stubs: { ProviderSpeechConfiguration: true } },
+    });
+    await flushPromises();
+    await wrapper.get('[data-configure-speech]').trigger('click');
+    role.value = 'agent';
+    await flushPromises();
+    expect(wrapper.findComponent({ name: 'ProviderSpeechConfiguration' }).exists()).toBe(false);
+    expect(wrapper.text()).not.toContain('Local test');
+    expect(wrapper.find('[data-configure-speech]').exists()).toBe(false);
+  });
+
+  it('ignores a late provider list response belonging to the account that was left', async () => {
+    let previousResponse;
+    api.providers.mockImplementationOnce(() => new Promise(resolve => { previousResponse = resolve; }));
+    api.providers.mockResolvedValueOnce({ data: [{ id: 8, name: 'SYNTHETIC current account', status: 'configured' }] });
+    wrapper = mount(JrcAiSettingsPage);
+    route.params.accountId = '2';
+    await flushPromises();
+    previousResponse({ data: [{ id: 7, name: 'SYNTHETIC withdrawn account', status: 'configured' }] });
+    await flushPromises();
+    expect(wrapper.text()).toContain('SYNTHETIC current account');
+    expect(wrapper.text()).not.toContain('SYNTHETIC withdrawn account');
+  });
+
 });

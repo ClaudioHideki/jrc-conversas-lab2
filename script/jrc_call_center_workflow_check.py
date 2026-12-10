@@ -305,12 +305,12 @@ def validate_completion_gates(text):
     ])
 
     require_tokens(text, ["assert summaries['call-center-rspec.json']['example_count'] == 3943",
-                         "assert vue['numPassedTests'] == vue['numTotalTests'] == 2885",
+                         "assert vue['numPassedTests'] == vue['numTotalTests'] == 2895",
                           'python3 -B script/jrc_call_center_traceability_test.py',
                           'python3 -B script/jrc_call_center_traceability.py',
                           "template_tests = {'IvrFlowEditor.spec.js': 5, 'ivrTemplates.spec.js': 5}",
                           "assert vue['numFailedTests'] == vue['numPendingTests'] == 0",
-                          "assert len(vue['testResults']) == 216 and all(row['status'] == 'passed' for row in vue['testResults'])",
+                          "assert len(vue['testResults']) == 217 and all(row['status'] == 'passed' for row in vue['testResults'])",
                           'app/javascript/dashboard/helper/specs/routeHelpers.spec.js',
                           'app/javascript/dashboard/helper/specs/permissionsHelper.spec.js',
                           "'/helper/specs/routeHelpers.spec.js': 26",

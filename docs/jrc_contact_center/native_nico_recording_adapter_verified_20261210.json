@@ -1,0 +1,30 @@
+{
+  "source_sha": "b0cf34dc50d983a08dff324403342fb4ea675477",
+  "infrastructure": "ec92f01ec59227a56b3c33b491c1dd65ab01c40d",
+  "run": 48581101936,
+  "job": 149274831466,
+  "verified": {
+    "Rails": 350,
+    "Vue": 131,
+    "actual_PostgreSQL_probes": 3,
+    "native_recording_adapter_cases": 24,
+    "failures": 0,
+    "pending": 0,
+    "outside_errors": 0,
+    "native_lint_files": 33,
+    "new_offenses": 0,
+    "independently_fetched_source_hashes": 68
+  },
+  "artifact_id": 16422432190,
+  "artifact_SHA256": "97d764ed66bbf4a1a3e5b4608d974f7d7479d88053d33f9cd36294cda98263ef",
+  "private_evidence_commit": "2ed775d18784ee06c78f6ea56e0fcc0fcba449cb",
+  "retrieved_and_hash_verified": true,
+  "scope": "Native authorization/PostgreSQL with replaced PABX/AI/Supabase transport; internal input adapter only",
+  "external_homologation": false,
+  "whole_figure_acceptance": false,
+  "remaining": [
+    "Versioned per-ending option and durable attempt/outcome/executor",
+    "Actual external provider homologation",
+    "Final consolidated native/Chrome/Docker"
+  ]
+}

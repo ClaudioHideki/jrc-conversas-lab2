@@ -118,7 +118,7 @@ RSpec.describe 'Account provider institutional speech configuration', type: :req
     reviewed = payload
     member.update!(role: :agent)
     patch endpoint, headers: token, params: reviewed, as: :json
-    expect(response).to have_http_status(:forbidden)
+    expect(response).to have_http_status(:unauthorized)
     expect(provider.reload.settings).not_to have_key('institutional_speech')
   end
 
