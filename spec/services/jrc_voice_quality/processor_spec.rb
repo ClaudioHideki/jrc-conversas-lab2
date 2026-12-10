@@ -118,20 +118,28 @@ RSpec.describe JrcVoiceQuality::Processor do
 
   describe 'failed recording downloads' do
     let(:guard) { instance_double(JrcVoiceQuality::CallProcessingLock) }
-    let(:owned) { [] }
+    let(:owned) { { lock: false, failure_states: [] } }
+
+    def expect_no_failed_download_effects
+      expect(supabase).not_to have_received(:update_call_status!).with(hash_including(status: 'concluido'))
+      expect(supabase).not_to have_received(:save_transcription!)
+      expect(supabase).not_to have_received(:save_analysis!)
+      expect(openai).not_to have_received(:transcribe_with_timing!)
+      expect(openai).not_to have_received(:analyze!)
+    end
 
     before do
       allow(JrcVoiceQuality::CallProcessingLock).to receive(:new).and_return(guard)
       allow(guard).to receive(:call) do |&work|
-        owned << true
+        owned[:lock] = true
         begin
           work.call
         ensure
-          owned.clear
+          owned[:lock] = false
         end
       end
       allow(supabase).to receive(:update_call_status!) do |**values|
-        expect(owned).to eq([true]) if values[:status] == 'erro'
+        owned[:failure_states] << owned[:lock] if values[:status] == 'erro'
       end
     end
 
@@ -150,13 +158,9 @@ RSpec.describe JrcVoiceQuality::Processor do
           expect(error.class.name).to eq('JrcVoiceQuality::RecordingError')
           expect(error.code).to eq(expected_code)
         end
-        expect(owned).to be_empty
+        expect(owned).to eq(lock: false, failure_states: [true])
         expect(supabase).to have_received(:update_call_status!).with(account_id: 42, chamada_id: 'synthetic-native-call-1', status: 'erro').once
-        expect(supabase).not_to have_received(:update_call_status!).with(hash_including(status: 'concluido'))
-        expect(supabase).not_to have_received(:save_transcription!)
-        expect(supabase).not_to have_received(:save_analysis!)
-        expect(openai).not_to have_received(:transcribe_with_timing!)
-        expect(openai).not_to have_received(:analyze!)
+        expect_no_failed_download_effects
       end
     end
   end
