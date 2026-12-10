@@ -1,0 +1,39 @@
+{
+  "base": "af26e54fc76eea6d04b9bed241f74f67f3b6df27",
+  "scope": "Internal native recording input and existing voice-quality processor adapter, prerequisite to the per-ending Nico executor",
+  "reused": [
+    "JrcContactCenter::RecordedCalls",
+    "JrcContactCenter::QualityReviewSource",
+    "Pabx::Provider#recording",
+    "JrcVoiceQuality::Processor",
+    "JrcVoiceQuality::CallProcessingLock"
+  ],
+  "security": {
+    "account_unit_and_personal_extension_scopes": true,
+    "active_native_user_and_current_listen_permission": true,
+    "explicit_ending_guard_runs_inside_native_record_scope": true,
+    "ended_call_required": true,
+    "provider_IO_outside_account_mutex": true,
+    "current_source_and_connection_checked_after_IO": true,
+    "revalidate_before_transcription_and_persistence": true,
+    "last_native_attendant_not_requesting_admin_label": true,
+    "no_fabricated_recording_URL": true,
+    "no_new_provider_endpoint": true,
+    "no_privileged_AI_recommendation_execution": true,
+    "existing_cached_analysis_readonly": true,
+    "audio_evidence_absence_honest_for_cache_reuse": true
+  },
+  "prepared_native_examples": {
+    "spec/services/jrc_contact_center/nico_recording_source_spec.rb": 14,
+    "spec/services/jrc_contact_center/nico_recording_processor_spec.rb": 8
+  },
+  "validation": "pending",
+  "not_delivered_yet": [
+    "Nico option in immutable ending rules",
+    "Durable dispatch/outcome and unknown-operation handling",
+    "Trigger/arming/deactivation/retry orchestration",
+    "Operational history and browser acceptance"
+  ],
+  "no_whole_requirement_acceptance": true,
+  "external_PABX_Nico_homologated": false
+}

@@ -1613,3 +1613,9 @@ QA48542857409:265 Rails,131 Vue,8 Chrome e3 probes PostgreSQL verificados indepe
 - O adaptador Speech legado documentado tem retirada em06/01/2027 e falha fechado nessa data. Modelos Realtime não são enviados a esse endpoint. Nenhum provedor foi ativado nem recebeu chamada real.
 - Quarenta e oito exemplos preparados; validação nativa pendente. Esse incremento não entrega ainda o assistente, recibo durável, prévia autorizada ou salvamento/versionamento Nico. As cláusulas continuam sem aceite; não são disfarçadas como homologação externa concluída.
 - A falha do teste novo de retry era a mistura de receive ordenado e have_received no mesmo método. Expectativas ordenadas agora preservam processando → download → concluido, com conclusão exatamente uma vez.
+
+### 2026-12-10 — Entrada nativa de gravações para o executor Nico
+
+- Candidata isolada reutiliza a relação de gravações autorizada, o leitor nativo de PABX e o motor existente de transcrição/análise. Não converte identificadores por telefone, não cria URL fictícia, não inventa endpoint e não muda o fluxo legado.
+- O adaptador exige chamada encerrada, revalida origem/conexão/conta/unidade/ator e permite aplicar a autoridade do encerramento dentro da leitura nativa. O engine permanece compartilhado, incluindo lock por chamada, limites, resultados originais e leitura sem regeneração do legado.
+- Vinte e dois cenários preparados em banco nativo, com transporte binário eIA substituídos explicitamente. Validação ainda pendente. Faltam a opção versionada por motivo, a intenção/resultado duráveis e a orquestração do executor; nenhuma dessas lacunas é chamada de homologação externa concluída.
