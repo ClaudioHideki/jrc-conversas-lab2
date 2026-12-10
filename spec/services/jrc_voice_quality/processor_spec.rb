@@ -116,7 +116,6 @@ RSpec.describe JrcVoiceQuality::Processor do
     expect(supabase).not_to have_received(:update_call_status!).with(hash_including(status: 'erro'))
   end
 
-
   describe 'failed recording downloads' do
     let(:guard) { instance_double(JrcVoiceQuality::CallProcessingLock) }
     let(:owned) { [] }
