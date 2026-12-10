@@ -31,6 +31,17 @@ describe('explicit account identity for native AI speech settings', () => {
       '/api/v1/accounts/2/jrc_ai/providers/9007199254740993',
       { headers: { 'Cache-Control': 'no-cache' } }
     );
+    get.mockClear();
+    ['../1', '0', '9007199254740993'].forEach(accountId => {
+      expect(() => API.provider('21', accountId)).toThrow(
+        'Invalid account context'
+      );
+      expect(() => API.configureSpeech('21', {}, accountId)).toThrow(
+        'Invalid account context'
+      );
+    });
+    expect(get).not.toHaveBeenCalled();
+    expect(patch).not.toHaveBeenCalled();
   });
 
   it('writes the explicit reviewed payload to the captured account only', async () => {
