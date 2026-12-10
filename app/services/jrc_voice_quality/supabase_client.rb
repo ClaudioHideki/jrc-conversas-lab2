@@ -218,13 +218,6 @@ class JrcVoiceQuality::SupabaseClient
     raise JrcVoiceQuality::PersistenceError.new('Escopo de qualidade nao confirmado.', code: :scope_unverified) unless valid
   end
 
-  def verify_row!(row, account_id, call_id: call_id)
-    verify_row!(row, account_id)
-    return if row['call_id'].to_s == call_id.to_s
-
-    raise JrcVoiceQuality::PersistenceError.new('Chamada fora da consulta.', code: :scope_unverified)
-  end
-
   def verify_analysis_row!(row, account_id, call_ids)
     verify_row!(row, account_id)
     return if call_ids.map(&:to_s).include?(row['call_id'].to_s)
