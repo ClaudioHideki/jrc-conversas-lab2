@@ -60,8 +60,9 @@ RSpec.describe 'Account provider institutional speech configuration', type: :req
     patch endpoint, headers: headers, params: payload, as: :json
     expect(response).to have_http_status(:ok)
     provider.reload
+    current = payload.merge(expected_revision: JrcAi::SpeechSynthesis::ProviderSettings.revision(provider))
     expect do
-      patch endpoint, headers: headers, params: payload, as: :json
+      patch endpoint, headers: headers, params: current, as: :json
     end.not_to change { Audited.audit_class.where(auditable: provider).count }
     expect(response).to have_http_status(:ok)
   end

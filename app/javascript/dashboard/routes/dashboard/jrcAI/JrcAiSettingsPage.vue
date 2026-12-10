@@ -101,7 +101,8 @@ const currentProviderType = computed(() =>
 
 const load = async () => {
   if (!isAdministrator.value) return;
-  const sequence = ++loadSequence;
+  loadSequence += 1;
+  const sequence = loadSequence;
   const owner = accountId.value;
   loading.value = true;
   error.value = '';
