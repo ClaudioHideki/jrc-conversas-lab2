@@ -1,243 +1,74 @@
-name: Control Desk native recording Nico adapter backend QA
+name: Control Desk speech configuration formatter preparation only
 'on':
   workflow_dispatch:
     inputs:
       expected_sha:
         type: string
         required: true
-        description: Exact infrastructure SHA; separate immutable product checkout, no overlay
 permissions:
   contents: read
 concurrency:
-  group: control-desk-protocol-qa-${{ github.ref }}
+  group: control-desk-speech-format-preparation
   cancel-in-progress: false
 jobs:
-  targeted:
+  format:
     runs-on: ubuntu-24.04
-    timeout-minutes: 75
-    services:
-      postgres:
-        image: pgvector/pgvector:pg16@sha256:7b822b0aac60967beb1ea5e576b8602c94c300a157d187f385ae3e0da199b90a
-        env:
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: disposable-test-only
-        ports:
-          - '5432:5432'
-        options: '--health-cmd "pg_isready -U postgres -d postgres" --health-interval 5s --health-timeout 5s --health-retries 12'
-      redis:
-        image: redis:7.4.0-alpine@sha256:c35af3bbcef51a62c8bae5a9a563c6f1b60d7ebaea4cb5a3ccbcc157580ae098
-        ports:
-          - '6379:6379'
-    env:
-      RAILS_ENV: test
-      POSTGRES_HOST: 127.0.0.1
-      POSTGRES_PORT: '5432'
-      POSTGRES_USERNAME: postgres
-      POSTGRES_PASSWORD: disposable-test-only
-      POSTGRES_DATABASE: jrc_sd_bc_portal_concurrency_20261025_test
-      JRC_SD_CONCURRENCY: '1'
-      DB_POOL_SIZE: '10'
-      REDIS_URL: redis://127.0.0.1:6379/15
-      FRONTEND_URL: http://127.0.0.1:5386
-      SECRET_KEY_BASE: isolated-call-center-test-only-not-an-installation-secret
-      ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY: '11111111111111111111111111111111'
-      ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY: '22222222222222222222222222222222'
-      ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT: '33333333333333333333333333333333'
-      BUNDLE_FROZEN: 'true'
-      SCHEMA: /tmp/call-center-schema.rb
-      TZ: UTC
-      PRODUCT_SHA: b0cf34dc50d983a08dff324403342fb4ea675477
-      INFRASTRUCTURE_SHA: ${{ github.sha }}
-      EXPECTED_INFRASTRUCTURE_SHA: ${{ inputs.expected_sha }}
-      JRC_QA_PRODUCT: ${{ github.workspace }}/product
-      JRC_QA_INFRASTRUCTURE: ${{ github.workspace }}/infrastructure
-    defaults:
-      run:
-        shell: bash
-        working-directory: product
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: ${{ github.sha }}
-          fetch-depth: 0
+          ref: 59e7f77d2b6ccd20a7986d6a8012c5d61e17a69e
           persist-credentials: false
-          path: infrastructure
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          ref: b0cf34dc50d983a08dff324403342fb4ea675477
-          fetch-depth: 0
-          persist-credentials: false
-          path: product
-      - name: Prove immutable product tree and isolated infrastructure
-        run: |
-          set -euo pipefail
-          test "$RUNNER_ENVIRONMENT" = github-hosted
-          test "$GITHUB_REPOSITORY" = ClaudioHideki/jrc-conversas-lab2
-          test "$GITHUB_REPOSITORY_ID" = 1402004925
-          test "$GITHUB_REF_NAME" = codex/control-desk-protocol-qa-20261208
-          test "$GITHUB_EVENT_NAME" = workflow_dispatch
-          test "$GITHUB_RUN_ATTEMPT" = 1
-          test "$GITHUB_SHA" = "$EXPECTED_INFRASTRUCTURE_SHA"
-          test "$(git -C "$JRC_QA_INFRASTRUCTURE" rev-parse HEAD)" = "$GITHUB_SHA"
-          python3 -B "$JRC_QA_INFRASTRUCTURE/script/cc_protocol_qa/validate_product.py"
-      - name: Validate workflow and Bash without product execution
-        timeout-minutes: 12
-        run: |
-          set -euo pipefail
-          node --check tests/playwright/tests/e2e/ui/call-center-ivr-templates-native.mjs
-          node --check tests/playwright/tests/e2e/ui/call-center-timed-transcript-native.mjs
-          node --test tests/playwright/tests/e2e/ui/call-center-native-playback-audit.test.mjs
-          node --check tests/playwright/tests/e2e/ui/call-center-pause-catalog-native.mjs
-          python3 -B script/jrc_call_center_workflow_check.py .github/workflows/call-center-administration.yml
-          python3 -B script/jrc_call_center_workflow_check_test.py
-          python3 -B script/cc_image_preparation/verify_native_evidence_test.py
-          python3 -B script/jrc_call_center_traceability_test.py
-          python3 -B script/jrc_call_center_traceability.py
-          node --check "$JRC_QA_INFRASTRUCTURE/script/cc_protocol_qa/api_probe.mjs"
-          node --check "$JRC_QA_INFRASTRUCTURE/script/cc_protocol_qa/frontend_lint.mjs"
-          python3 -B "$JRC_QA_INFRASTRUCTURE/script/cc_protocol_qa/verify_results_test.py"
-          python3 -B "$JRC_QA_INFRASTRUCTURE/script/cc_protocol_qa/runtime_identity_test.py"
-          curl --proto '=https' --proto-redir '=https' --location --fail --silent --show-error --connect-timeout 10 --max-time 60 --output "$RUNNER_TEMP/actionlint.tgz" https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
-          printf '%s  %s\n' 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8 "$RUNNER_TEMP/actionlint.tgz" | sha256sum -c -
-          mkdir "$RUNNER_TEMP/filter-actionlint"
-          tar -xzf "$RUNNER_TEMP/actionlint.tgz" -C "$RUNNER_TEMP/filter-actionlint" actionlint
-          python3 -B "$JRC_QA_INFRASTRUCTURE/script/cc_protocol_qa/actionlint_large_stdin.py" --old-binary "$RUNNER_TEMP/filter-actionlint/actionlint" --workflow "$JRC_QA_INFRASTRUCTURE/.github/workflows/teste-runner.yml" --workflow "$JRC_QA_PRODUCT/.github/workflows/call-center-administration.yml"
-          python3 -B - <<'PY'
-          import os,re,subprocess,textwrap
-          from pathlib import Path
-          lines=(Path(os.environ['JRC_QA_INFRASTRUCTURE'])/'.github/workflows/teste-runner.yml').read_text().splitlines()
-          count=0
-          for index,line in enumerate(lines):
-              match=re.fullmatch(r'( +)run: \|[+-]?',line)
-              if not match: continue
-              indent=len(match[1]); body=[]
-              for following in lines[index+1:]:
-                  if following.strip() and len(following)-len(following.lstrip())<=indent: break
-                  body.append(following)
-              subprocess.run(['bash','-n'],input=textwrap.dedent('\n'.join(body))+'\n',text=True,check=True)
-              count+=1
-          assert count==9,count
-          print('All 9 literal Bash scripts pass syntax; no script was executed by the syntax check.')
-          PY
-      - name: Native dependencies over verified HTTPS APT
-        run: |
-          export GITHUB_SHA="$PRODUCT_SHA"
-          export GITHUB_REF_NAME="codex/control-desk-homologacao-20261202"
-          export GITHUB_WORKSPACE="$JRC_QA_PRODUCT"
-          bash -n .github/scripts/jrc_ci_apt_setup.sh
-          python3 -B .github/scripts/jrc_ci_apt_setup_test.py
-          bash .github/scripts/jrc_ci_apt_setup.sh libpq-dev libvips libvips-dev fonts-dejavu-core postgresql-client poppler-utils ffmpeg libclamav12
-          command -v pdftotext
-          pdftotext -v
-      - name: Own synthetic ClamAV engine and real bounded media tools
-        run: |
-          export GITHUB_SHA="$PRODUCT_SHA"
-          export GITHUB_REF_NAME="codex/control-desk-homologacao-20261202"
-          export GITHUB_WORKSPACE="$JRC_QA_PRODUCT"
-          bash -n .github/scripts/jrc_cc_native_audio_tools.sh
-          bash .github/scripts/jrc_cc_native_audio_tools.sh
-      - uses: ruby/setup-ruby@v1
-        id: ruby_runtime
-        with:
-          ruby-version: 3.4.12
-          bundler: 2.5.16
-          bundler-cache: true
-          working-directory: product
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
-          node-version-file: product/.nvmrc
+          node-version-file: .nvmrc
       - uses: pnpm/action-setup@v4
         with:
           run_install: false
-          package_json_file: product/package.json
-      - name: Frozen frontend dependencies
-        id: frontend_dependencies
+      - name: Produce actual formatter output without changing product
+        env:
+          EXPECTED_INFRA: ${{ inputs.expected_sha }}
         run: |
-          export GITHUB_SHA="$PRODUCT_SHA"
-          export GITHUB_REF_NAME="codex/control-desk-homologacao-20261202"
-          export GITHUB_WORKSPACE="$JRC_QA_PRODUCT"
+          set -euo pipefail
+          test "$GITHUB_SHA" = "$EXPECTED_INFRA"
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          test "$(git rev-parse HEAD)" = 59e7f77d2b6ccd20a7986d6a8012c5d61e17a69e
           pnpm install --frozen-lockfile
-      - name: Directed Vue lint and all affected editor suites
-        run: |
-          export GITHUB_SHA="$PRODUCT_SHA"
-          export GITHUB_REF_NAME="codex/control-desk-homologacao-20261202"
-          export GITHUB_WORKSPACE="$JRC_QA_PRODUCT"
-          pnpm exec prettier --check app/javascript/dashboard/i18n/locale/en/jrcContactCenterTranscript.json app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingTranscript.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingTranscript.vue app/javascript/dashboard/routes/dashboard/jrcContactCenter/composables/recordingTranscriptTiming.js tests/playwright/tests/e2e/ui/call-center-timed-transcript-native.mjs tests/playwright/tests/e2e/ui/call-center-pause-catalog-native.mjs tests/playwright/tests/e2e/ui/call-center-native-playback-audit.mjs tests/playwright/tests/e2e/ui/call-center-native-playback-audit.test.mjs
-          node "$JRC_QA_INFRASTRUCTURE/script/cc_protocol_qa/frontend_lint.mjs"
-          node --check tests/playwright/tests/e2e/ui/call-center-ivr-templates-native.mjs
-          pnpm exec vitest run app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/PauseCatalogEditor.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingTranscript.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingAnalysis.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingDetailsDialog.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/ScopedNativeRecordingPlayer.spec.js --maxWorkers=1 --minWorkers=1 --no-file-parallelism --reporter=default --reporter=json --outputFile=/tmp/call-center-template-vitest.json
-          python3 -B "$JRC_QA_INFRASTRUCTURE/script/cc_protocol_qa/verify_results.py" vue
-      - name: Preserve migration identities and unchanged historical source
-        run: |
-          export GITHUB_SHA="$PRODUCT_SHA"
-          export GITHUB_REF_NAME="codex/control-desk-homologacao-20261202"
-          export GITHUB_WORKSPACE="$JRC_QA_PRODUCT"
-          node --test script/validate_ag_migration_identity.test.mjs script/validate_migration_timestamps.test.mjs script/validate_ag_historical_migrations.test.mjs
-          node script/validate_ag_migration_identity.mjs
-          node --test script/validate_cc_access_migration.test.mjs script/validate_cc_ending_scope_migration.test.mjs script/validate_cc_ending_version_migration.test.mjs
-          node --test --test-concurrency=1 tests/playwright/tests/e2e/ui/call-center-browser-api.test.mjs tests/playwright/tests/e2e/ui/call-center-text-contrast.test.mjs
-          node --test script/validate_cc_ending_origin_migration.test.mjs script/validate_cc_ending_origin_admission.test.mjs
-          node --test script/validate_cc_ending_readiness_migration.test.mjs script/validate_cc_ending_readiness_admission.test.mjs
-          node --test script/validate_cc_ending_execution_migration.test.mjs script/validate_cc_ending_execution_admission.test.mjs
-          node --test script/validate_cc_ending_attempt_migration.test.mjs script/validate_cc_ending_attempt_admission.test.mjs
-          node --test script/validate_cc_nico_intent_admission.test.mjs
-          node --test script/validate_cc_typed_destination_admission.test.mjs
-          node --test script/validate_cc_quality_review_admission.test.mjs
-          node --test script/validate_cc_recording_task_admission.test.mjs
-          node --test script/validate_cc_completion_admission.test.mjs
-          node script/validate_cc_access_migration.mjs
-      - name: Disposable application schema and pending migrations
-        id: native_schema
-        run: |
-          export GITHUB_SHA="$PRODUCT_SHA"
-          export GITHUB_REF_NAME="codex/control-desk-homologacao-20261202"
-          export GITHUB_WORKSPACE="$JRC_QA_PRODUCT"
-          python3 -B "$JRC_QA_INFRASTRUCTURE/script/cc_protocol_qa/native_lint.py"
-          {
-            test "$RAILS_ENV" = test
-            test "$POSTGRES_HOST" = 127.0.0.1
-            test "$POSTGRES_DATABASE" = jrc_sd_bc_portal_concurrency_20261025_test
-            SCHEMA=db/schema.rb bundle exec rails db:create db:schema:load
-            bundle exec rails db:migrate
-            bundle exec rails runner 'require Rails.root.join("script/jrc_call_center_acw_form_schema_probe"); JrcContactCenter::SyntheticAcwFormSchemaProbe.record("fresh")'
-            bundle exec rails runner 'require Rails.root.join("script/jrc_call_center_audio_schema_probe"); JrcContactCenter::SyntheticAudioSchemaProbe.record("fresh")'
-            bundle exec rails runner 'require Rails.root.join("script/jrc_call_center_pause_approval_schema_probe"); JrcContactCenter::SyntheticPauseApprovalSchemaProbe.record("fresh")'
-            bundle exec rails runner 'require Rails.root.join("script/jrc_call_center_ending_confirmation_schema_probe"); JrcContactCenter::SyntheticEndingConfirmationSchemaProbe.record("fresh")'
-            bundle exec rails runner 'require Rails.root.join("script/jrc_call_center_ending_scope_schema_probe"); JrcContactCenter::SyntheticEndingScopeSchemaProbe.record("fresh")'
-            bundle exec rails runner 'require Rails.root.join("script/jrc_call_center_ending_version_schema_probe"); JrcContactCenter::SyntheticEndingVersionSchemaProbe.record("fresh")'
-          bundle exec rails runner 'require Rails.root.join("script/jrc_call_center_ending_origin_schema_probe"); JrcContactCenter::SyntheticEndingOriginSchemaProbe.record("fresh")'
-          bundle exec rails runner 'require Rails.root.join("script/jrc_call_center_ending_readiness_schema_probe"); JrcContactCenter::SyntheticEndingReadinessSchemaProbe.record("fresh")'
-          bundle exec rails runner 'require Rails.root.join("script/jrc_call_center_ending_execution_schema_probe"); JrcContactCenter::SyntheticEndingExecutionSchemaProbe.record("fresh")'
-          bundle exec rails runner 'require Rails.root.join("script/jrc_call_center_ending_attempt_schema_probe"); JrcContactCenter::SyntheticEndingAttemptSchemaProbe.record("fresh")'
-          bundle exec rspec spec/models/jrc_nico/helpdesk/dispatch_intent_spec.rb --format progress --format json --out /tmp/call-center-nico-intent-fresh-rspec.json
-          bundle exec rails runner 'require Rails.root.join("script/jrc_call_center_typed_destination_schema_probe"); JrcContactCenter::SyntheticTypedDestinationSchemaProbe.record("fresh")'
-          bundle exec rails runner 'require Rails.root.join("script/jrc_call_center_ending_notification_schema_probe"); JrcContactCenter::SyntheticEndingNotificationSchemaProbe.record("fresh")'
-          bundle exec rails runner 'require Rails.root.join("script/jrc_call_center_quality_schema_probe"); JrcContactCenter::SyntheticQualitySchemaProbe.record("fresh")'
-          bundle exec rails runner 'require Rails.root.join("script/jrc_call_center_team_queue_schema_probe"); JrcContactCenter::SyntheticTeamQueueSchemaProbe.record("fresh")'
-          bundle exec rails runner 'require Rails.root.join("script/jrc_call_center_recording_share_schema_probe"); JrcContactCenter::SyntheticRecordingShareSchemaProbe.record("fresh")'
-          } > /tmp/call-center-initial-schema.log 2>&1
-          cat /tmp/call-center-initial-schema.log
-          bundle exec rspec spec/services/jrc_contact_center/nico_recording_source_spec.rb spec/services/jrc_contact_center/nico_recording_processor_spec.rb spec/services/jrc_ai/speech_synthesis/configuration_spec.rb spec/services/jrc_ai/speech_synthesis/request_spec.rb spec/services/jrc_contact_center/audio_synthesis_client_spec.rb spec/services/jrc_contact_center/pause_catalog_spec.rb spec/requests/api/v1/accounts/jrc_contact_center/pause_catalog_spec.rb spec/services/jrc_voice_quality spec/requests/api/v1/accounts/jrc_contact_center/recording_transcripts_spec.rb spec/requests/api/v1/accounts/jrc_contact_center/quality_reviews_spec.rb spec/services/jrc_contact_center/quality_review_source_spec.rb spec/services/jrc_contact_center/quality_analysis_snapshot_spec.rb spec/services/jrc_contact_center/quality_review_write_spec.rb spec/services/jrc_contact_center/synthetic_recorded_call_quality_spec.rb --dry-run --format json --out /tmp/call-center-segment-rspec-collection.json
-          bundle exec rspec spec/services/jrc_contact_center/nico_recording_source_spec.rb spec/services/jrc_contact_center/nico_recording_processor_spec.rb spec/services/jrc_ai/speech_synthesis/configuration_spec.rb spec/services/jrc_ai/speech_synthesis/request_spec.rb spec/services/jrc_contact_center/audio_synthesis_client_spec.rb spec/services/jrc_contact_center/pause_catalog_spec.rb spec/requests/api/v1/accounts/jrc_contact_center/pause_catalog_spec.rb spec/services/jrc_voice_quality spec/requests/api/v1/accounts/jrc_contact_center/recording_transcripts_spec.rb spec/requests/api/v1/accounts/jrc_contact_center/quality_reviews_spec.rb spec/services/jrc_contact_center/quality_review_source_spec.rb spec/services/jrc_contact_center/quality_analysis_snapshot_spec.rb spec/services/jrc_contact_center/quality_review_write_spec.rb spec/services/jrc_contact_center/synthetic_recorded_call_quality_spec.rb --format progress --format json --out /tmp/call-center-segment-rspec.json
-          python3 -B "$JRC_QA_INFRASTRUCTURE/script/cc_protocol_qa/verify_results.py" rails
-          python3 -B "$JRC_QA_INFRASTRUCTURE/script/cc_protocol_qa/verify_results.py" nico_lock
-      - name: Recheck immutable product tree and clean application
-        run: |
-          python3 -B "$JRC_QA_INFRASTRUCTURE/script/cc_protocol_qa/validate_product.py"
-          python3 -B - <<'PY_SCOPE'
-          import json,os
-          from pathlib import Path
-          Path('/tmp/call-center-backend-scope.json').write_text(json.dumps({'product':os.environ['PRODUCT_SHA'],'infrastructure':os.environ['INFRASTRUCTURE_SHA'],'scope':'Native scoped recording Nico adapter, exact call binding and explicit Account speech backend only','Chrome_executed':False,'Docker_built':False,'full_final_native_308_plus_new_Chrome_required':True})+'\n')
-          PY_SCOPE
+          pnpm exec prettier --version
+          test "$(git rev-parse HEAD^{tree})" = 069bc1fdd4a1d1687f54dac18ce6872e37a054bd
+          test "$GITHUB_REPOSITORY" = ClaudioHideki/jrc-conversas-lab2
+          test "$GITHUB_REF_NAME" = codex/control-desk-speech-format-20261210
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          pnpm exec node --input-type=module <<'JS_FORMAT'
+          import fs from 'node:fs';
+          import crypto from 'node:crypto';
+          import prettier from 'prettier';
+          const paths = [
+            'app/javascript/dashboard/api/jrcAi.js',
+            'app/javascript/dashboard/routes/dashboard/jrcAI/JrcAiSettingsPage.vue',
+            'app/javascript/dashboard/routes/dashboard/jrcAI/ProviderSpeechConfiguration.vue',
+            'app/javascript/dashboard/routes/dashboard/jrcAI/ProviderSpeechConfiguration.spec.js',
+            'app/javascript/dashboard/i18n/locale/pt_BR/jrcContactCenterSpeech.json',
+            'app/javascript/dashboard/i18n/locale/en/jrcContactCenterSpeech.json'
+          ];
+          const sha = value => crypto.createHash('sha256').update(value).digest('hex');
+          const rows = [];
+          for (const path of paths) {
+            const source = fs.readFileSync(path, 'utf8');
+            const config = await prettier.resolveConfig(path);
+            const formatted = await prettier.format(source, { ...config, filepath: path });
+            rows.push({ path, source_sha256: sha(source), formatted_sha256: sha(formatted), formatted });
+          }
+          fs.writeFileSync('/tmp/control-desk-speech-formatted.json', JSON.stringify({
+            product: '59e7f77d2b6ccd20a7986d6a8012c5d61e17a69e', tree: '069bc1fdd4a1d1687f54dac18ce6872e37a054bd', infrastructure: process.env.GITHUB_SHA,
+            preparation_only: true, tests_executed: false, files: rows
+          }));
+          console.log(JSON.stringify(rows.map(({path, source_sha256, formatted_sha256}) => ({path, source_sha256, formatted_sha256}))));
+          JS_FORMAT
+          test -z "$(git status --porcelain)"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        if: always()
         with:
-          name: control-desk-protocol-qa-${{ github.sha }}
-          path: |-
-            /tmp/call-center-*.json
-            /tmp/call-center-*.txt
-            /tmp/call-center-*.log
-            product/.codex/call-center-native-e2e
+          name: control-desk-speech-formatter-${{ github.sha }}
+          path: /tmp/control-desk-speech-formatted.json
           if-no-files-found: error
           retention-days: 7
-
