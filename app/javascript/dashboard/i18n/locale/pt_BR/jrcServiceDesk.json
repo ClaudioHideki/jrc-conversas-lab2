@@ -1,6 +1,9 @@
 {
   "JRC_SERVICE_DESK": {
     "ASSET_CATALOG": {
+      "asset_form_sections": "Seções do cadastro do ativo",
+      "asset_form_general": "Dados gerais",
+      "asset_form_technical": "Dados técnicos",
       "reconcile_status": "Preencher situações vazias",
       "statuses_updated": "{count} situações de equipamentos preenchidas",
       "no_safe_status_match": "Sem correspondência segura ou situação reconhecida",
@@ -1925,6 +1928,8 @@
         "csat_unavailable": "Sem agregação CSAT vinculada a este painel.",
         "risk": "SLA em risco",
         "team": "Disponibilidade da equipe",
+        "search_team": "Buscar por nome",
+        "team_status": "Disponibilidade",
         "activity": "Atividade recente",
         "activity_notice": "Últimas atualizações dos chamados desta consulta; não substitui o histórico de auditoria.",
         "breached_clocks": "Relógios em andamento com prazo vencido. Um chamado pode ter mais de um relógio.",

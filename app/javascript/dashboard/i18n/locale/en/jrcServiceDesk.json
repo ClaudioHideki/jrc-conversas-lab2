@@ -1,6 +1,9 @@
 {
   "JRC_SERVICE_DESK": {
     "ASSET_CATALOG": {
+      "asset_form_sections": "Asset form sections",
+      "asset_form_general": "General information",
+      "asset_form_technical": "Technical details",
       "reconcile_status": "Fill missing statuses",
       "statuses_updated": "{count} equipment statuses filled",
       "no_safe_status_match": "No safe match or recognized status",
@@ -1925,6 +1928,8 @@
         "csat_unavailable": "No linked CSAT aggregation for this dashboard.",
         "risk": "SLA at risk",
         "team": "Team availability",
+        "search_team": "Search by name",
+        "team_status": "Availability",
         "activity": "Recent activity",
         "activity_notice": "Recent ticket updates in this query; not a replacement for the audit history.",
         "breached_clocks": "Running clocks past their deadline. A ticket may have more than one clock.",

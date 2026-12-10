@@ -173,6 +173,7 @@ defineExpose({ canExport, exportCsv });
       <div class="min-w-0">
         <details
           v-if="session.state.context?.capabilities?.reports?.index"
+          open
           class="mb-4 rounded-xl border border-n-weak bg-n-solid-1 p-4"
         >
           <summary class="cursor-pointer font-semibold text-n-blue-11">
@@ -199,6 +200,7 @@ defineExpose({ canExport, exportCsv });
         >
           <template #actions>
             <Button
+              v-if="session.state.context?.capabilities?.tickets?.index"
               size="xs"
               variant="ghost"
               :label="t('JRC_SERVICE_DESK.OVERVIEW.recent_link')"

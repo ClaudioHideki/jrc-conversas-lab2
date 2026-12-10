@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import API from 'dashboard/api/serviceDeskResources';
 import Button from 'dashboard/components-next/button/Button.vue';
@@ -49,6 +49,8 @@ const stateFilter = ref('');
 const page = ref(1);
 const editing = ref(null);
 const formOpen = ref(false);
+const assetFormTab = ref('general');
+const assetFormTabs = ['general', 'technical'];
 const busy = ref(false);
 const feedback = ref('');
 const selectedAsset = ref(null);
@@ -466,6 +468,7 @@ const closeAsset = () => {
 const begin = row => {
   if (props.kind === 'asset') closeAsset();
   editing.value = row || null;
+  assetFormTab.value = 'general';
   formOpen.value = true;
   feedback.value = '';
   Object.assign(fields, {
@@ -614,6 +617,20 @@ const save = async () => {
   } finally {
     busy.value = false;
   }
+};
+const submitResourceForm = async event => {
+  if (props.kind === 'asset') {
+    const input = event.currentTarget.querySelector(':invalid');
+    if (input) {
+      assetFormTab.value = input.closest(
+        '[data-asset-section]'
+      ).dataset.assetSection;
+      await nextTick();
+      input.reportValidity();
+      return;
+    }
+  }
+  await save();
 };
 const archive = async row => {
   if (!allowed.value || busy.value) return;
@@ -1164,63 +1181,212 @@ defineExpose({ canExport, exportCsv });
       >
         <form
           class="grid gap-4 rounded-2xl border border-blue-200 bg-n-solid-1 p-5 md:grid-cols-2"
-          @submit.prevent="save"
+          :novalidate="kind === 'asset'"
+          @submit.prevent="submitResourceForm"
         >
-          <template v-if="kind === 'asset'">
-            <label class="grid gap-1 text-sm">
-              {{ catalogLabel('category') }}
-              <select
-                v-model="fields.asset_category_id"
-                :aria-label="catalogLabel('category')"
-                :required="!editing && categories.some(item => item.active)"
-                :disabled="
-                  Boolean(
-                    editing?.asset_category_id &&
-                      Object.keys(editing.custom_values).length
-                  )
-                "
-                @change="fields.custom_values = {}"
-              >
-                <option value="">{{ catalogLabel('none') }}</option>
-                <option
-                  v-for="row in categories.filter(
-                    item => item.active || item.id === fields.asset_category_id
-                  )"
-                  :key="row.id"
-                  :value="row.id"
+          <div
+            v-if="kind === 'asset'"
+            class="flex flex-wrap gap-2 border-b border-n-weak pb-3 md:col-span-2"
+            role="group"
+            :aria-label="catalogLabel('asset_form_sections')"
+          >
+            <button
+              v-for="tab in assetFormTabs"
+              :key="tab"
+              type="button"
+              class="rounded-lg px-3 py-2 text-sm font-medium text-n-slate-11 hover:bg-n-alpha-2 aria-pressed:bg-n-blue-3 aria-pressed:text-n-blue-11"
+              :aria-pressed="assetFormTab === tab"
+              @click="assetFormTab = tab"
+            >
+              {{ catalogLabel('asset_form_' + tab) }}
+            </button>
+          </div>
+          <div
+            v-show="kind !== 'asset' || assetFormTab === 'general'"
+            data-asset-section="general"
+            class="grid items-start gap-4 md:col-span-2 md:grid-cols-2"
+          >
+            <template v-if="kind === 'asset'">
+              <label class="grid gap-1 text-sm">
+                {{ catalogLabel('category') }}
+                <select
+                  v-model="fields.asset_category_id"
+                  :aria-label="catalogLabel('category')"
+                  :required="!editing && categories.some(item => item.active)"
+                  :disabled="
+                    Boolean(
+                      editing?.asset_category_id &&
+                        Object.keys(editing.custom_values).length
+                    )
+                  "
+                  @change="fields.custom_values = {}"
                 >
-                  {{ row.name }}
-                </option>
-              </select>
+                  <option value="">{{ catalogLabel('none') }}</option>
+                  <option
+                    v-for="row in categories.filter(
+                      item =>
+                        item.active || item.id === fields.asset_category_id
+                    )"
+                    :key="row.id"
+                    :value="row.id"
+                  >
+                    {{ row.name }}
+                  </option>
+                </select>
+              </label>
+              <label class="grid gap-1 text-sm">
+                {{ catalogLabel('operational_status') }}
+                <select v-model="fields.operational_status">
+                  <option v-if="!statusTargets" value="">
+                    {{ catalogLabel('none') }}
+                  </option>
+                  <option
+                    v-for="value in formStatuses"
+                    :key="value"
+                    :value="value"
+                  >
+                    {{ catalogLabel(value) }}
+                  </option>
+                </select>
+              </label>
+              <label
+                v-if="formCategory?.tracking !== 'individual' && !editing"
+                class="grid gap-1 text-sm"
+              >
+                {{ catalogLabel('quantity') }}
+                <input
+                  v-model.number="fields.physical_quantity"
+                  type="number"
+                  min="1"
+                  max="1000000"
+                  required
+                />
+              </label>
+            </template>
+            <label
+              >{{ t('JRC_SERVICE_DESK.FIELDS.title')
+              }}<input
+                v-model="fields.name"
+                name="asset-name"
+                required
+                maxlength="255"
+                class="block w-full rounded-lg border border-n-weak bg-n-solid-1 p-2"
+            /></label>
+            <label v-if="!editing"
+              >{{ t('JRC_SERVICE_DESK.R3.code')
+              }}<input
+                v-model="fields.code"
+                maxlength="80"
+                class="block w-full rounded-lg border border-n-weak bg-n-solid-1 p-2"
+            /></label>
+            <label
+              >{{ t('JRC_SERVICE_DESK.FIELDS.description')
+              }}<textarea
+                v-model="fields.description"
+                maxlength="20000"
+                class="block w-full rounded-lg border border-n-weak bg-n-solid-1 p-2"
+              />
             </label>
-            <label class="grid gap-1 text-sm">
-              {{ catalogLabel('operational_status') }}
-              <select v-model="fields.operational_status">
-                <option v-if="!statusTargets" value="">
-                  {{ catalogLabel('none') }}
-                </option>
+            <div v-if="mayChooseCompany" class="grid gap-1">
+              <span class="text-sm">{{
+                t('JRC_SERVICE_DESK.FIELDS.company_id')
+              }}</span
+              ><CompanyPicker
+                :key="`${unitId}:${session.state.context?.user_id}`"
+                :model-value="fields.company_id || null"
+                :disabled="busy"
+                @update:model-value="
+                  fields.company_id = $event ? String($event) : ''
+                "
+              />
+            </div>
+            <Lookup
+              v-model="fields.owner_account_user_id"
+              resource="assignees"
+              :unit-id="unitId"
+              :label="t('JRC_SERVICE_DESK.R3.owner')"
+              :disabled="busy"
+            />
+            <label
+              >{{ t('JRC_SERVICE_DESK.R3.ticket_links')
+              }}<input
+                v-model="fields.ticket_ids"
+                class="block w-full rounded-lg border border-n-weak bg-n-solid-1 p-2"
+            /></label>
+            <label
+              >{{ t('JRC_SERVICE_DESK.FIELDS.priority')
+              }}<select
+                v-model="fields.priority"
+                class="block w-full rounded-lg border border-n-weak bg-n-solid-1 p-2"
+              >
                 <option
-                  v-for="value in formStatuses"
+                  v-for="value in ['low', 'normal', 'high', 'critical']"
                   :key="value"
                   :value="value"
                 >
-                  {{ catalogLabel(value) }}
+                  {{ t(`JRC_SERVICE_DESK.R3.priority.${value}`) }}
                 </option>
-              </select>
-            </label>
-            <label
-              v-if="formCategory?.tracking !== 'individual' && !editing"
-              class="grid gap-1 text-sm"
+              </select></label
             >
-              {{ catalogLabel('quantity') }}
-              <input
-                v-model.number="fields.physical_quantity"
-                type="number"
-                min="1"
-                max="1000000"
-                required
-              />
-            </label>
+            <label v-if="editing"
+              >{{ t('JRC_SERVICE_DESK.FIELDS.status')
+              }}<select
+                v-model="fields.state"
+                class="block w-full rounded-lg border border-n-weak bg-n-solid-1 p-2"
+              >
+                <option
+                  v-for="value in [
+                    editing.state,
+                    ...(resourceTransitions[editing.state] || []),
+                  ]"
+                  :key="value"
+                  :value="value"
+                >
+                  {{ t(`JRC_SERVICE_DESK.R3.states.${value}`) }}
+                </option>
+              </select></label
+            >
+            <template v-if="kind === 'change'">
+              <label
+                >{{ t('JRC_SERVICE_DESK.R3.approval_reference')
+                }}<input
+                  v-model="fields.approval_id"
+                  inputmode="numeric"
+                  class="block w-full rounded-lg border border-n-weak bg-n-solid-1 p-2"
+              /></label>
+              <label
+                >{{ t('JRC_SERVICE_DESK.R3.planned_start')
+                }}<input
+                  v-model="fields.planned_start_at"
+                  type="datetime-local"
+                  class="block w-full rounded-lg border border-n-weak bg-n-solid-1 p-2"
+              /></label>
+              <label
+                >{{ t('JRC_SERVICE_DESK.R3.planned_end')
+                }}<input
+                  v-model="fields.planned_end_at"
+                  type="datetime-local"
+                  class="block w-full rounded-lg border border-n-weak bg-n-solid-1 p-2"
+              /></label>
+              <label
+                v-for="field in changeFields"
+                :key="field"
+                class="grid gap-1 text-sm"
+                >{{ t(`JRC_SERVICE_DESK.R3.details.${field}`)
+                }}<textarea
+                  v-model="fields[field]"
+                  maxlength="4000"
+                  class="block w-full rounded-lg border border-n-weak bg-n-solid-1 p-2"
+                />
+              </label>
+            </template>
+          </div>
+          <div
+            v-if="kind === 'asset'"
+            v-show="assetFormTab === 'technical'"
+            data-asset-section="technical"
+            class="grid items-start gap-4 md:col-span-2 md:grid-cols-2"
+          >
             <AssetFieldInput
               v-for="field in editableAssetFields(formCategory)"
               :key="field.key"
@@ -1242,144 +1408,27 @@ defineExpose({ canExport, exportCsv });
               icon="i-lucide-plus"
               @click="openCategory(formCategory, true)"
             />
-          </template>
-          <label
-            >{{ t('JRC_SERVICE_DESK.FIELDS.title')
-            }}<input
-              v-model="fields.name"
-              name="asset-name"
-              required
-              maxlength="255"
-              class="block w-full rounded-lg border border-n-weak bg-n-solid-1 p-2"
-          /></label>
-          <label v-if="!editing"
-            >{{ t('JRC_SERVICE_DESK.R3.code')
-            }}<input
-              v-model="fields.code"
-              maxlength="80"
-              class="block w-full rounded-lg border border-n-weak bg-n-solid-1 p-2"
-          /></label>
-          <label
-            >{{ t('JRC_SERVICE_DESK.FIELDS.description')
-            }}<textarea
-              v-model="fields.description"
-              maxlength="20000"
-              class="block w-full rounded-lg border border-n-weak bg-n-solid-1 p-2"
-            />
-          </label>
-          <div v-if="mayChooseCompany" class="grid gap-1">
-            <span class="text-sm">{{
-              t('JRC_SERVICE_DESK.FIELDS.company_id')
-            }}</span
-            ><CompanyPicker
-              :key="`${unitId}:${session.state.context?.user_id}`"
-              :model-value="fields.company_id || null"
-              :disabled="busy"
-              @update:model-value="
-                fields.company_id = $event ? String($event) : ''
-              "
-            />
+            <fieldset
+              v-for="group in assetSections"
+              :key="group.title"
+              class="grid gap-3 rounded-lg border border-n-weak p-4 sm:grid-cols-2 md:col-span-2 xl:grid-cols-3"
+            >
+              <legend class="px-1 text-sm font-semibold">
+                {{ t(`JRC_SERVICE_DESK.R3.inventory.${group.title}`) }}
+              </legend>
+              <label
+                v-for="field in group.fields"
+                :key="field"
+                class="grid gap-1 text-sm"
+                >{{ t(`JRC_SERVICE_DESK.R3.details.${field}`)
+                }}<input
+                  v-model="fields.inventory[field]"
+                  :type="assetDates.includes(field) ? 'date' : 'text'"
+                  :maxlength="assetDates.includes(field) ? undefined : 4000"
+                  class="block w-full rounded-lg border border-n-weak bg-n-solid-1 p-2"
+              /></label>
+            </fieldset>
           </div>
-          <Lookup
-            v-model="fields.owner_account_user_id"
-            resource="assignees"
-            :unit-id="unitId"
-            :label="t('JRC_SERVICE_DESK.R3.owner')"
-            :disabled="busy"
-          />
-          <label
-            >{{ t('JRC_SERVICE_DESK.R3.ticket_links')
-            }}<input
-              v-model="fields.ticket_ids"
-              class="block w-full rounded-lg border border-n-weak bg-n-solid-1 p-2"
-          /></label>
-          <label
-            >{{ t('JRC_SERVICE_DESK.FIELDS.priority')
-            }}<select
-              v-model="fields.priority"
-              class="block w-full rounded-lg border border-n-weak bg-n-solid-1 p-2"
-            >
-              <option
-                v-for="value in ['low', 'normal', 'high', 'critical']"
-                :key="value"
-                :value="value"
-              >
-                {{ t(`JRC_SERVICE_DESK.R3.priority.${value}`) }}
-              </option>
-            </select></label
-          >
-          <label v-if="editing"
-            >{{ t('JRC_SERVICE_DESK.FIELDS.status')
-            }}<select
-              v-model="fields.state"
-              class="block w-full rounded-lg border border-n-weak bg-n-solid-1 p-2"
-            >
-              <option
-                v-for="value in [
-                  editing.state,
-                  ...(resourceTransitions[editing.state] || []),
-                ]"
-                :key="value"
-                :value="value"
-              >
-                {{ t(`JRC_SERVICE_DESK.R3.states.${value}`) }}
-              </option>
-            </select></label
-          >
-          <template v-if="kind === 'change'">
-            <label
-              >{{ t('JRC_SERVICE_DESK.R3.approval_reference')
-              }}<input
-                v-model="fields.approval_id"
-                inputmode="numeric"
-                class="block w-full rounded-lg border border-n-weak bg-n-solid-1 p-2"
-            /></label>
-            <label
-              >{{ t('JRC_SERVICE_DESK.R3.planned_start')
-              }}<input
-                v-model="fields.planned_start_at"
-                type="datetime-local"
-                class="block w-full rounded-lg border border-n-weak bg-n-solid-1 p-2"
-            /></label>
-            <label
-              >{{ t('JRC_SERVICE_DESK.R3.planned_end')
-              }}<input
-                v-model="fields.planned_end_at"
-                type="datetime-local"
-                class="block w-full rounded-lg border border-n-weak bg-n-solid-1 p-2"
-            /></label>
-            <label
-              v-for="field in changeFields"
-              :key="field"
-              class="grid gap-1 text-sm"
-              >{{ t(`JRC_SERVICE_DESK.R3.details.${field}`)
-              }}<textarea
-                v-model="fields[field]"
-                maxlength="4000"
-                class="block w-full rounded-lg border border-n-weak bg-n-solid-1 p-2"
-              />
-            </label>
-          </template>
-          <fieldset
-            v-for="group in kind === 'asset' ? assetSections : []"
-            :key="group.title"
-            class="grid gap-3 rounded-lg border border-n-weak p-4 sm:grid-cols-2 md:col-span-2 xl:grid-cols-3"
-          >
-            <legend class="px-1 text-sm font-semibold">
-              {{ t(`JRC_SERVICE_DESK.R3.inventory.${group.title}`) }}
-            </legend>
-            <label
-              v-for="field in group.fields"
-              :key="field"
-              class="grid gap-1 text-sm"
-              >{{ t(`JRC_SERVICE_DESK.R3.details.${field}`)
-              }}<input
-                v-model="fields.inventory[field]"
-                :type="assetDates.includes(field) ? 'date' : 'text'"
-                :maxlength="assetDates.includes(field) ? undefined : 4000"
-                class="block w-full rounded-lg border border-n-weak bg-n-solid-1 p-2"
-            /></label>
-          </fieldset>
           <div class="flex gap-2">
             <Button
               type="submit"

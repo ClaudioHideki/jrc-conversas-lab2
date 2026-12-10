@@ -31,10 +31,17 @@ const primaryKeys = [
   'assignees',
   'reports',
 ];
+const showOverview = computed(() =>
+  screenAccessible(
+    state.context,
+    SERVICE_DESK_ROUTES.find(item => item.key === 'overview')
+  )
+);
 const primaryEntries = computed(() =>
   primaryKeys
     .map(key => SERVICE_DESK_ROUTES.find(item => item.key === key))
     .filter(item => screenAccessible(state.context, item))
+    .filter(item => item.key !== 'tickets' || !showOverview.value)
     .map(item => ({
       ...item,
       label: screenLabels.value[item.key],
@@ -46,6 +53,11 @@ const groupLabels = computed(() => ({
   management: t('JRC_SERVICE_DESK.GROUPS.management'),
 }));
 const activeScreen = computed(() => route.meta.serviceDeskScreen || 'overview');
+const activeNavigationKey = computed(() =>
+  activeScreen.value === 'tickets' && showOverview.value
+    ? 'overview'
+    : activeScreen.value
+);
 const entries = group =>
   SERVICE_DESK_ROUTES.filter(
     item =>
@@ -160,7 +172,7 @@ const blocked = computed(() =>
           :label="t('JRC_SERVICE_DESK.REDESIGN_LIST.navigation')"
           :items="navigationItems"
           :groups="navigationGroups"
-          :active-key="activeScreen"
+          :active-key="activeNavigationKey"
         />
         <div
           v-if="state.status !== 'ready' && !blocked"
