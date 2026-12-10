@@ -1,0 +1,11 @@
+{
+  "base": "282150df43efe6f756ee992f3e04ab4ce998853a",
+  "root_cause": "Supabase upsert_call! returns an existing account/call registration without changing its prior error state. A retry could perform real processing while the native reader still reported the previous error.",
+  "minimal_change": "Set processando only for the registered account/call under the existing per-call coordination lock, before the download attempt. Existing completed analyses still return without writes or regeneration.",
+  "new_example": 1,
+  "processor_examples_expected": 18,
+  "native_completion_expected": 132,
+  "validation": "pending",
+  "external_homologation": false,
+  "permissions_migrations_and_provider_endpoints_changed": false
+}

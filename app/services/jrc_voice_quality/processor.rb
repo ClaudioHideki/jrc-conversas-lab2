@@ -40,6 +40,7 @@ class JrcVoiceQuality::Processor
       call_metadata.merge(status: 'processando')
     )
     @registered_call_id = registered_call['id']
+    @supabase.update_call_status!(account_id: @account.id, chamada_id: @registered_call_id, status: 'processando')
 
     download_recording(registered_call.fetch('id'))
   rescue JrcVoiceQuality::Error, SafeFetch::Error
