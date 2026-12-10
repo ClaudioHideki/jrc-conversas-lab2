@@ -122,7 +122,7 @@ RSpec.describe 'Native institutional speech capabilities use current audio-libra
   it 'requires an explicit valid unit and rejects malformed selectors before returning capabilities' do
     get endpoint, headers: headers
     expect(response).to have_http_status(:unprocessable_entity)
-    expect(response.parsed_body).to eq('error' => a_string_starting_with('param is missing or the value is empty: unit_id'))
+    expect(response.parsed_body).to eq('error' => 'param is missing or the value is empty: unit_id')
     get endpoint, headers: headers, params: { unit_id: 'not-an-identifier' }
     expect(response).to have_http_status(:unprocessable_entity)
     expect(response.parsed_body).to eq('contract_version' => 1, 'account_id' => account.id.to_s, 'error' => 'invalid_institutional_audio')
