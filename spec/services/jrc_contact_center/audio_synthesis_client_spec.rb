@@ -11,9 +11,9 @@ RSpec.describe JrcContactCenter::AudioSynthesisClient do
   end
   let(:endpoint) { 'https://api.openai.com/v1/audio/speech' }
   let(:audio) do
-    pcm = "\0".b * 1600
+    pcm = "\0".b * 1_600
     'RIFF'.b + [36 + pcm.bytesize].pack('V') + 'WAVEfmt '.b +
-      [16, 1, 1, 8000, 16000, 2, 16].pack('VvvVVvv') + 'data'.b + [pcm.bytesize].pack('V') + pcm
+      [16, 1, 1, 8_000, 16_000, 2, 16].pack('VvvVVvv') + 'data'.b + [pcm.bytesize].pack('V') + pcm
   end
   let(:headers) { { 'Content-Type' => 'audio/wav', 'X-Request-Id' => 'req_synthetic_speech' } }
   let(:authorize) { proc { true } }
@@ -25,11 +25,9 @@ RSpec.describe JrcContactCenter::AudioSynthesisClient do
   before do
     travel_to(Time.zone.local(2026, 12, 10, 12))
     provider
-    stub_request(:post, endpoint).with(headers: { 'Authorization' => 'Bearer synthetic-own-account-key' })
-                                .to_return(status: 200, body: audio, headers: headers)
+    native_request = stub_request(:post, endpoint).with(headers: { 'Authorization' => 'Bearer synthetic-own-account-key' })
+    native_request.to_return(status: 200, body: audio, headers: headers)
   end
-
-  after { travel_back }
 
   def consume(callback = authorize)
     client.with_audio(parameters: parameters, authorize: callback) do |upload, proof|
@@ -130,7 +128,7 @@ RSpec.describe JrcContactCenter::AudioSynthesisClient do
   end
 
   it 'requires an explicit authority callback and an owned consumer' do
-    expect { client.with_audio(parameters: parameters, authorize: nil) {} }.to raise_error(ArgumentError)
+    expect { client.with_audio(parameters: parameters, authorize: nil) { raise 'Missing authority must not invoke the consumer' } }.to raise_error(ArgumentError)
     expect { client.with_audio(parameters: parameters, authorize: authorize) }.to raise_error(ArgumentError)
     expect(a_request(:post, endpoint)).not_to have_been_made
   end

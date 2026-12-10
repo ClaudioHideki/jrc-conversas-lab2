@@ -64,7 +64,7 @@ class JrcContactCenter::AudioSynthesisClient
   end
 
   def connection(configuration)
-    Faraday.new(url: configuration.provider.request_base_url + '/') do |http|
+    Faraday.new(url: "#{configuration.provider.request_base_url}/") do |http|
       http.headers['Authorization'] = "Bearer #{configuration.provider.api_key}"
       http.headers['Content-Type'] = 'application/json'
       http.headers['Accept'] = 'audio/wav'

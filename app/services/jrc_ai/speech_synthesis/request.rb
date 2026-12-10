@@ -7,11 +7,7 @@ class JrcAi::SpeechSynthesis::Request
   end
 
   def call(value)
-    invalid! unless value.is_a?(Hash) && value.keys.all?(String)
-    invalid! unless (value.keys - %w[text voice speed instructions]).empty?
-    invalid! unless text?(value['text']) && @configuration.voices.include?(value['voice'])
-    invalid! unless speed?(value['speed'])
-    validate_instructions!(value['instructions'])
+    validate_input!(value)
 
     result = { model: @configuration.model, input: value.fetch('text'), voice: value.fetch('voice'),
                speed: value.fetch('speed'), response_format: 'wav' }
@@ -20,6 +16,14 @@ class JrcAi::SpeechSynthesis::Request
   end
 
   private
+
+  def validate_input!(value)
+    invalid! unless value.is_a?(Hash) && value.keys.all?(String)
+    invalid! unless (value.keys - %w[text voice speed instructions]).empty?
+    invalid! unless text?(value['text']) && @configuration.voices.include?(value['voice'])
+    invalid! unless speed?(value['speed'])
+    validate_instructions!(value['instructions'])
+  end
 
   def text?(value)
     value.is_a?(String) && value.valid_encoding? && value.strip.present? && value.exclude?("\u0000") && value.length <= 4096

@@ -17,8 +17,6 @@ RSpec.describe JrcAi::SpeechSynthesis::Configuration do
     provider
   end
 
-  after { travel_back }
-
   it 'uses only the explicitly enabled speech model of the selected native Account provider' do
     result = described_class.new(account: account).call
     expect(result.provider.id).to eq(provider.id)

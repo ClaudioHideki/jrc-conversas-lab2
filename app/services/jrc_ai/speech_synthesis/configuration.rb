@@ -44,8 +44,9 @@ class JrcAi::SpeechSynthesis::Configuration
 
   def fingerprint
     # Internal comparison only. Neither the key nor this digest is a browser capability or audit payload.
-    Digest::SHA256.hexdigest(JSON.generate([@account.id, provider.id, provider.request_base_url, model,
-                                          Digest::SHA256.hexdigest(provider.api_key)]))
+    credential_digest = Digest::SHA256.hexdigest(provider.api_key)
+    binding = [@account.id, provider.id, provider.request_base_url, model, credential_digest]
+    Digest::SHA256.hexdigest(JSON.generate(binding))
   end
 
   private
