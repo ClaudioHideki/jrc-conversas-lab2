@@ -42,7 +42,8 @@ class JrcAi::SpeechSynthesis::ProviderSettings
 
   def authorize!
     @member = @account.account_users.find_by!(id: @member_id, user_id: @user_id)
-    allowed = @account.active? && @member.administrator? && @member.user.reload.active_for_authentication?
+    allowed = @account.active? && @member.administrator? && @member.permissions.include?('administrator') &&
+              @member.user.reload.active_for_authentication?
     raise Pundit::NotAuthorizedError unless allowed
   end
 

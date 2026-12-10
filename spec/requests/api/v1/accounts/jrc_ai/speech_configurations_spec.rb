@@ -134,6 +134,21 @@ RSpec.describe 'Account provider institutional speech configuration', type: :req
     expect(provider.reload.settings).not_to have_key('institutional_speech')
   end
 
+  it 'revalidates native permissions when an administrator receives a restrictive custom role' do
+    token = headers
+    reviewed = payload
+    account.enable_features!('custom_roles')
+    role = CustomRole.create!(account: account, name: 'SYNTHETIC restricted voice administrator',
+                              permissions: ['jrc_contact_center_view'])
+    member.update!(custom_role: role)
+    expect(member.reload.permissions).not_to include('administrator')
+
+    patch endpoint, headers: token, params: reviewed, as: :json
+    expect(response).to have_http_status(:unauthorized)
+    expect(provider.reload.settings).not_to have_key('institutional_speech')
+    expect(Audited.audit_class.where(auditable: provider, comment: JrcAi::SpeechSynthesis::ProviderSettings::COMMENT)).not_to exist
+  end
+
   it 'refuses a provider belonging to another account without disclosing its capabilities' do
     foreign = create(:account).jrc_ai_providers.create!(
       name: 'SYNTHETIC foreign provider', provider_type: 'openai', default_model: 'SYNTHETIC foreign chat'

@@ -31,6 +31,7 @@ export async function verifyNativeSpeechProviderConfiguration(
   const prohibited = [];
   const screenshots = [];
   const patchStatuses = [];
+  let restrictedPage;
   let providerId;
   let endpoint;
   page.on('pageerror', failure => errors.push(failure.message));
@@ -97,6 +98,17 @@ export async function verifyNativeSpeechProviderConfiguration(
   };
   try {
     expect(target.operator).toBeTruthy();
+    const nativeProfile = await page.request.get(
+      'http://127.0.0.1:5387/api/v1/profile',
+      { headers: target.administrator }
+    );
+    expect(nativeProfile.status()).toBe(200);
+    const nativeMember = (await nativeProfile.json()).accounts.find(
+      row => String(row.id) === account
+    );
+    expect(nativeMember.role).toBe('administrator');
+    expect(nativeMember.custom_role_id ?? null).toBeNull();
+    expect(nativeMember.permissions).toContain('administrator');
     const ownedAccount = await page.request.get(
       `http://127.0.0.1:5387/api/v1/accounts/${account}`,
       { headers: target.administrator }
@@ -245,6 +257,61 @@ export async function verifyNativeSpeechProviderConfiguration(
     expect((await read()).speech_capabilities.revision).toBe(
       final.speech_capabilities.revision
     );
+    const scopedProfile = await page.request.get(
+      'http://127.0.0.1:5387/api/v1/profile',
+      { headers: target.scoped }
+    );
+    expect(scopedProfile.status()).toBe(200);
+    const scopedMember = (await scopedProfile.json()).accounts.find(
+      row => String(row.id) === account
+    );
+    expect(scopedMember.role).toBe('administrator');
+    expect(Number(scopedMember.custom_role_id)).toBeGreaterThan(0);
+    expect(scopedMember.permissions).not.toContain('administrator');
+    const restricted = await page.request.patch(endpoint, {
+      headers: target.scoped,
+      data: {
+        speech: { enabled: false, model: null },
+        expected_revision: final.speech_capabilities.revision,
+      },
+    });
+    expect(restricted.status()).toBe(401);
+    restrictedPage = await parent.context().newPage();
+    observeNativeChild(restrictedPage);
+    restrictedPage.on('pageerror', failure => errors.push(failure.message));
+    await restrictedPage.route('**/*', route => {
+      const request = route.request();
+      const url = new URL(request.url());
+      const local = ['http://127.0.0.1:5386', 'http://127.0.0.1:5387'].includes(url.origin);
+      if (['http:', 'https:'].includes(url.protocol) &&
+          (!local || !['GET', 'HEAD'].includes(request.method()))) {
+        prohibited.push(`${request.method()} ${url.origin}${url.pathname}`);
+        return route.abort('blockedbyclient');
+      }
+      return route.continue();
+    });
+    await restrictedPage.addInitScript(({ auth, isDark }) => {
+      Reflect.set(window, '__SYNTHETIC_AUTH__', auth);
+      document.addEventListener('DOMContentLoaded', () =>
+        document.documentElement.classList.toggle('dark', isDark)
+      );
+    }, { auth: target.scoped, isDark: dark });
+    await restrictedPage.goto(
+      `/app/accounts/${account}/inteligencia/provedores?native_navigation=1`
+    );
+    await expect(restrictedPage.getByText(
+      'Negado pela verificação nativa de rota no ambiente sintético.', { exact: true }
+    )).toBeVisible();
+    await expect(restrictedPage.getByRole('button', {
+      name: 'Configurar síntese de voz', exact: true
+    })).toHaveCount(0);
+    const restrictedScreenshot =
+      `.codex/call-center-native-e2e/${info.project.name}-speech-provider-restricted.png`;
+    await restrictedPage.screenshot({ path: restrictedScreenshot, fullPage: false });
+    screenshots.push(restrictedScreenshot);
+    expect((await read()).speech_capabilities.revision).toBe(
+      final.speech_capabilities.revision
+    );
     expect(patchStatuses).toEqual([200, 409, 200]);
     expect(errors).toEqual([]);
     expect(prohibited).toEqual([]);
@@ -265,6 +332,8 @@ export async function verifyNativeSpeechProviderConfiguration(
           conflict_preserved_selection: true,
           reload_requires_new_review: true,
           agent_denied_status: denied.status(),
+          restricted_administrator_denied_status: restricted.status(),
+          native_restricted_profile_route_denied: true,
           chat_settings_and_default_preserved: true,
           no_credential_configured: true,
           native_patch_statuses: patchStatuses,
@@ -280,11 +349,12 @@ export async function verifyNativeSpeechProviderConfiguration(
       ) + '\n'
     );
   } catch (failure) {
-    await preserveNativeChildFailure(info, 'speech-provider', [page]).catch(
+    await preserveNativeChildFailure(info, 'speech-provider', [page, restrictedPage].filter(Boolean)).catch(
       () => null
     );
     throw failure;
   } finally {
+    if (restrictedPage) await restrictedPage.close();
     await page.close();
   }
 }

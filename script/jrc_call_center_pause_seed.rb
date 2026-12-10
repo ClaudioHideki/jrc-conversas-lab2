@@ -54,7 +54,7 @@ class JrcContactCenter::SyntheticPauseSeed
     company = @account.master_companies.create!(name: 'SYNTHETIC pause issuer', relationship_type: 'internal')
     units = create_units(company)
     admin = create_member(
-      'administrator', JrcContactCenter::ModulePolicy::PERMISSIONS, :administrator, custom: !@project.end_with?('-team_deletion')
+      'administrator', JrcContactCenter::ModulePolicy::PERMISSIONS, :administrator, custom: !@project.end_with?('-team_deletion', '-speech_settings')
     )
     scoped = create_member('scoped', JrcContactCenter::ModulePolicy::PERMISSIONS, :administrator)
     operator = create_member('operator', %w[jrc_contact_center_view jrc_contact_center_operate], :agent)

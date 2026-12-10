@@ -1,0 +1,30 @@
+{
+  "source_before_fix": "4ca581b8188c5f3faf22344c0d3ba707bd592a0e",
+  "failed_run": 48605125143,
+  "job": 149361815253,
+  "artifact_id": 16435590530,
+  "artifact_SHA256": "053e2642f66d662aec3ab5a621987f394a23cc3990c159922fa1a6a8ed830e11",
+  "original_screenshot_visually_inspected_without_disk_download": true,
+  "cause": "The synthetic administrator had a custom role with only Control Desk permissions. The unchanged native route guard correctly denied the account AI configuration page.",
+  "changes": [
+    "Use an ordinary native administrator only for the exclusive synthetic speech_settings account",
+    "Preserve the restricted administrator and agent profiles and all old scenario data",
+    "Require current AccountUser.permissions to contain the native administrator permission in the new voice configuration writer",
+    "Add an actual restrictive-role revocation API regression and real Chrome denial/persistence assertions"
+  ],
+  "product_permissions_granted": false,
+  "native_route_guard_changed": false,
+  "tests_expected": {
+    "directed_Rails": 364,
+    "new_request_file": 14,
+    "Vue": 158,
+    "directed_Chrome": 12,
+    "full_native_completion": 231,
+    "full_broad_Rails": 3943,
+    "full_Vue": 2899,
+    "full_Chrome": 312
+  },
+  "result": "pending",
+  "whole_clause_accepted": false,
+  "external_provider_called": false
+}

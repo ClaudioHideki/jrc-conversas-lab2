@@ -585,7 +585,7 @@ jobs:
               'spec/services/jrc_voice_quality/supabase_client_scope_spec.rb': 13,
               'spec/services/jrc_contact_center/nico_recording_source_spec.rb': 15,
               'spec/services/jrc_contact_center/nico_recording_processor_spec.rb': 9,
-              'spec/requests/api/v1/accounts/jrc_ai/speech_configurations_spec.rb': 13,
+              'spec/requests/api/v1/accounts/jrc_ai/speech_configurations_spec.rb': 14,
               'spec/services/jrc_ai/speech_synthesis/configuration_spec.rb': 15,
               'spec/services/jrc_ai/speech_synthesis/request_spec.rb': 18,
               'spec/services/jrc_contact_center/audio_synthesis_client_spec.rb': 15,
@@ -595,10 +595,10 @@ jobs:
               'spec/services/jrc_contact_center/module_policy_recordings_share_spec.rb': 6,
               'spec/requests/api/v1/accounts/jrc_contact_center/recording_internal_shares_spec.rb': 12,
           }
-          assert report['summary']['example_count'] == len(report['examples']) == sum(expected.values()) == 230
+          assert report['summary']['example_count'] == len(report['examples']) == sum(expected.values()) == 231
           assert all(report['summary'][key] == 0 for key in ['failure_count', 'pending_count', 'errors_outside_of_examples_count'])
           assert Counter(row['file_path'].removeprefix('./') for row in report['examples']) == expected
-          assert len({row['id'] for row in report['examples']}) == 230
+          assert len({row['id'] for row in report['examples']}) == 231
           assert all(row['status'] == 'passed' for row in report['examples'])
           PY_COMPLETION
       - name: Native local recording policy authorization revision privacy and audit
