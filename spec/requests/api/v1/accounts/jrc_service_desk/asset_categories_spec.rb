@@ -204,7 +204,7 @@ RSpec.describe 'Service Desk asset catalog', type: :request do
     workbook = Axlsx::Package.new
     workbook.workbook.add_worksheet(name: 'APARELHOS CELULAR') do |sheet|
       sheet.add_row %w[GLPI Status Aparelho Valor Cor IMEI Senha]
-      sheet.add_row [nil, nil, 'Celular LAB', nil, nil, '00001', 'synthetic-secret'], types: Array.new(7, :string)
+      sheet.add_row [nil, 'EM USO', 'Celular LAB', nil, nil, '00001', 'synthetic-secret'], types: Array.new(7, :string)
     end
     workbook.workbook.add_worksheet(name: 'MONITORES_iPAD') do |sheet|
       sheet.add_row [nil, nil, nil, nil, nil, nil, 'Modelo']
@@ -229,6 +229,31 @@ RSpec.describe 'Service Desk asset catalog', type: :request do
       post "#{path}/import/jrc", params: { unit_id: sd_unit.id, file: upload.call }, headers: headers
       expect(response).to have_http_status(:ok)
       expect(response.parsed_body.fetch('imported')).to eq(0)
+
+      mobile_asset = mobile.operational_resources.sole
+      expect(mobile_asset.operational_status).to eq('in_use')
+      mobile_asset.update!(operational_status: nil)
+      monitor.operational_resources.sole.update!(operational_status: 'maintenance')
+
+      expect do
+        post "#{path}/import/jrc", params: { unit_id: sd_unit.id, file: upload.call, reconcile: 'true' }, headers: headers
+      end.not_to change(JrcServiceDesk::OperationalResource, :count)
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body).to include('imported' => 0, 'updated' => 1)
+      expect(mobile_asset.reload.operational_status).to eq('in_use')
+      expect(mobile_asset.history.last.fetch('action')).to eq('updated')
+      expect(monitor.operational_resources.sole.operational_status).to eq('maintenance')
+
+      mobile_asset.update!(operational_status: 'maintenance')
+      workbook.workbook.worksheets.first.add_row [nil, 'EM USO', 'Sem cadastro', nil, nil, '00002']
+      workbook.serialize(file.path)
+      expect do
+        post "#{path}/import/jrc", params: { unit_id: sd_unit.id, file: upload.call, reconcile: 'true' }, headers: headers
+      end.not_to change(JrcServiceDesk::OperationalResource, :count)
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body.fetch('updated')).to eq(0)
+      expect(response.parsed_body.fetch('skipped')).to include(include('reason' => 'no_safe_status_match'))
+      expect(mobile_asset.reload.operational_status).to eq('maintenance')
     end
   end
 

@@ -1,6 +1,11 @@
 {
   "JRC_SERVICE_DESK": {
     "ASSET_CATALOG": {
+      "reconcile_status": "Preencher situações vazias",
+      "statuses_updated": "{count} situações de equipamentos preenchidas",
+      "no_safe_status_match": "Sem correspondência segura ou situação reconhecida",
+      "status_not_changed": "Equipamento já classificado ou arquivado",
+      "conflicting_status": "Situações conflitantes para o mesmo equipamento",
       "import_jrc": "Importar inventário JRC",
       "unclassified": "Sem categoria ou coluna de identificação reconhecida",
       "clear_filters": "Limpar filtros",
@@ -92,6 +97,8 @@
       "purchase_to": "Aquisição até",
       "quantity": "Quantidade",
       "physical_total": "Equipamentos físicos",
+      "operationally_inactive": "Inativos operacionais",
+      "without_status": "Sem situação",
       "asset_value": "Valor patrimonial registrado",
       "export_excel": "Exportar Excel",
       "download_template": "Baixar modelo da categoria",

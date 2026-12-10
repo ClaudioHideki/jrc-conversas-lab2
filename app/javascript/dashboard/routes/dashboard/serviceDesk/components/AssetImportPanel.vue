@@ -220,7 +220,7 @@ const preview = async () => {
     busy.value = false;
   }
 };
-const importJrc = async () => {
+const importJrc = async (reconcile = false) => {
   if (!file.value || busy.value) return;
   error.value = false;
   busy.value = true;
@@ -229,7 +229,7 @@ const importJrc = async () => {
       props.accountId,
       props.unitId,
       file.value,
-      { operation: 'jrc' },
+      { operation: 'jrc', reconcile },
       controller.signal
     );
     if (data.account_id !== props.accountId || data.unit_id !== props.unitId)
@@ -363,6 +363,14 @@ const reverse = async () => {
         type="submit"
         :is-loading="busy"
         :label="label(isJrcFile ? 'import_jrc' : 'preview')"
+      />
+      <Button
+        v-if="isJrcFile"
+        type="button"
+        variant="outline"
+        :disabled="busy"
+        :label="label('reconcile_status')"
+        @click="importJrc(true)"
       />
     </form>
     <p v-if="error" role="alert" class="text-sm text-n-ruby-11">
@@ -502,7 +510,10 @@ const reverse = async () => {
       </div>
     </template>
     <div v-if="outcome" role="status">
-      <p>{{ label('imported', { count: outcome.imported }) }}</p>
+      <p v-if="outcome.updated !== undefined">
+        {{ label('statuses_updated', { count: outcome.updated }) }}
+      </p>
+      <p v-else>{{ label('imported', { count: outcome.imported }) }}</p>
       <p
         v-for="record in outcome.skipped"
         :key="`${record.sheet}:${record.row}`"

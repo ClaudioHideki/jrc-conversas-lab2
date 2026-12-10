@@ -787,6 +787,17 @@ const inventoryCards = computed(() => {
       value: summary.by_status[key] || 0,
     })),
     {
+      key: 'operationally_inactive',
+      tone: 'amber',
+      value: summary.by_status.inactive || 0,
+      operational: 'inactive',
+    },
+    {
+      key: 'without_status',
+      tone: 'amber',
+      value: summary.without_status ?? 0,
+    },
+    {
       key: 'asset_value',
       tone: 'teal',
       value: 0,
@@ -803,8 +814,13 @@ const indicatorCards = computed(() => [
   ...inventoryCards.value.map(card => ({
     ...card,
     label: catalogLabel(card.key),
-    operational: assetStatuses.includes(card.key) ? card.key : '',
-    slice: ['physical_total', 'asset_value'].includes(card.key) ? card.key : '',
+    operational:
+      card.operational || (assetStatuses.includes(card.key) ? card.key : ''),
+    slice: ['physical_total', 'asset_value', 'without_status'].includes(
+      card.key
+    )
+      ? card.key
+      : '',
   })),
 ]);
 const isIndicatorActive = card =>

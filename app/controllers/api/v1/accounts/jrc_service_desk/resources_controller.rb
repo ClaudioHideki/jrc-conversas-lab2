@@ -194,6 +194,7 @@ class Api::V1::Accounts::JrcServiceDesk::ResourcesController < Api::V1::Accounts
     active = rows.where.not(state: 'retired')
     {
       physical_units: rows.sum(:physical_quantity),
+      without_status: active.where(operational_status: nil).sum(:physical_quantity),
       by_status: active.where.not(operational_status: nil).group(:operational_status).sum(:physical_quantity),
       total_value: active.where("jsonb_typeof(custom_values -> 'unit_value') = 'number'")
                          .sum(Arel.sql("(custom_values ->> 'unit_value')::numeric * physical_quantity")).to_s
@@ -261,6 +262,7 @@ class Api::V1::Accounts::JrcServiceDesk::ResourcesController < Api::V1::Accounts
     assets = rows.where(resource_kind: 'asset')
     case slice
     when 'physical_total' then assets.where(physical_quantity: 1..)
+    when 'without_status' then assets.where.not(state: 'retired').where(operational_status: nil)
     when 'asset_value' then assets.where.not(state: 'retired').where('physical_quantity > 0').where("jsonb_typeof(custom_values -> 'unit_value') = 'number'")
     else raise ArgumentError, 'Invalid inventory slice'
     end

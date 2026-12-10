@@ -1,6 +1,11 @@
 {
   "JRC_SERVICE_DESK": {
     "ASSET_CATALOG": {
+      "reconcile_status": "Fill missing statuses",
+      "statuses_updated": "{count} equipment statuses filled",
+      "no_safe_status_match": "No safe match or recognized status",
+      "status_not_changed": "Equipment already classified or archived",
+      "conflicting_status": "Conflicting statuses for the same equipment",
       "import_jrc": "Import JRC inventory",
       "unclassified": "No recognized category or identification column",
       "clear_filters": "Clear filters",
@@ -92,6 +97,8 @@
       "purchase_to": "Purchased through",
       "quantity": "Quantity",
       "physical_total": "Physical items",
+      "operationally_inactive": "Operationally inactive",
+      "without_status": "No operational status",
       "asset_value": "Recorded asset value",
       "export_excel": "Export Excel",
       "download_template": "Download category template",

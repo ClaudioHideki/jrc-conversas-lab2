@@ -16,6 +16,7 @@ class JrcServiceDesk::AssetImport < JrcServiceDesk::BaseService
   }.freeze
   JRC_COLUMNS = {
     'imei' => 'serial', 'imei serial' => 'serial', 'sn' => 'serial', 'numero de serie' => 'serial',
+    'status' => 'operational_status', 'codigo' => 'code', 'numero de patrimonio' => 'asset_tag',
     'patrimonio' => 'asset_tag', 'fabricante' => 'manufacturer', 'quantidade' => 'physical_quantity',
     'observacao' => 'description', 'observacoes' => 'description', 'obs' => 'description', 'anotacao' => 'description',
     'setor de localizacao' => 'location', 'glpi' => 'custom:glpi_reference', 'setor' => 'custom:department',
@@ -23,7 +24,14 @@ class JrcServiceDesk::AssetImport < JrcServiceDesk::BaseService
     'memoria' => 'custom:memory', 'armazenamento' => 'custom:storage', 'fornecedor' => 'custom:supplier'
   }.freeze
 
-  def import_jrc(unit_id:, upload:)
+  JRC_STATUSES = {
+    'em uso' => 'in_use', 'disponivel' => 'available', 'estoque' => 'stock', 'em estoque' => 'stock',
+    'reservado' => 'reserved', 'manutencao' => 'maintenance', 'em manutencao' => 'maintenance',
+    'defeito' => 'defective', 'com defeito' => 'defective', 'nao localizado' => 'missing', 'roubado' => 'stolen',
+    'inativo' => 'inactive', 'inutilizavel' => 'unusable', 'descartado' => 'disposed'
+  }.freeze
+
+  def import_jrc(unit_id:, upload:, reconcile: false)
     authorized_unit(unit_id)
     book = JrcServiceDesk::AssetWorkbook.new(upload)
     raise ArgumentError, 'Select the JRC inventory workbook' unless book.jrc_inventory?
@@ -33,7 +41,11 @@ class JrcServiceDesk::AssetImport < JrcServiceDesk::BaseService
       raise Pundit::NotAuthorizedError unless context.administrator?
 
       mappings, skipped = jrc_mappings(unit, book)
-      import(unit, book, mappings, digest, skipped: skipped, jrc: true)
+      if reconcile
+        reconcile_jrc(unit, book, mappings, digest, skipped)
+      else
+        import(unit, book, mappings, digest, skipped: skipped, jrc: true)
+      end
     end
   end
 
@@ -160,6 +172,63 @@ class JrcServiceDesk::AssetImport < JrcServiceDesk::BaseService
     { unit_id: unit.id.to_s, batch_id: batch.id.to_s, imported: rows.size, skipped: skipped }
   end
 
+  def reconcile_jrc(unit, book, mappings, digest, skipped)
+    rows, rejected, = prepare(unit, book, mappings, digest, jrc: true, reconcile: true)
+    skipped += rejected
+    resources = JrcServiceDesk::OperationalResource.where(account_id: unit.account_id, unit: unit, resource_kind: 'asset')
+    proposals = rows.group_by do |row|
+      status = row.fetch(:values)['operational_status']
+      next unless status
+
+      matching_asset(resources, row)
+    end
+    command = JrcServiceDesk::OperationalResourceService.new(user_context: context.to_h)
+    updated = 0
+    proposals.each do |asset, matches|
+      statuses = matches.map { |row| row.fetch(:values).fetch('operational_status') }.uniq if asset
+      reason = if asset.nil?
+                 'no_safe_status_match'
+               elsif asset.operational_status.present? || asset.state == 'retired'
+                 'status_not_changed'
+               elsif statuses.size != 1
+                 'conflicting_status'
+               end
+      if reason
+        matches.each do |row|
+          skipped << row.fetch(:provenance).slice('sheet', 'row').merge('reason' => reason)
+        end
+        next
+      end
+
+      command.update(unit_id: unit.id, resource_id: asset.id, expected_lock_version: asset.lock_version,
+                     attributes: { 'operational_status' => statuses.first })
+      updated += 1
+    end
+    { unit_id: unit.id.to_s, imported: 0, updated: updated, skipped: skipped }
+  end
+
+  def matching_asset(resources, row)
+    values = row.fetch(:values)
+    identities = values.slice('code').merge(values.fetch('details').slice('asset_tag', 'serial'))
+    matches = resources.where("details -> 'import_origin' ->> 'key' = ?", row.fetch(:key))
+    identities.each do |field, value|
+      matched = if field == 'code'
+                  resources.where('lower(code) = lower(?)', value)
+                else
+                  resources.where('lower(details ->> ?) = lower(?)', field, value)
+                end
+      matches = matches.or(matched)
+    end
+    found = matches.limit(2).to_a
+    return unless found.one?
+
+    asset = found.first
+    return unless asset.asset_category_id == values.fetch('asset_category_id')
+
+    stored = asset.details.slice('asset_tag', 'serial').merge('code' => asset.code)
+    asset if identities.all? { |field, value| stored[field].blank? || stored[field].casecmp?(value) }
+  end
+
   def recent_templates(unit)
     JrcServiceDesk::AssetImportBatch.where(account_id: unit.account_id, unit: unit, reversed_at: nil)
                                        .order(id: :desc).limit(30).pluck(:result).reverse_each.each_with_object({}) do |result, templates|
@@ -171,7 +240,7 @@ class JrcServiceDesk::AssetImport < JrcServiceDesk::BaseService
     Digest::SHA256.hexdigest(JSON.generate([name, sheet.fetch(:headers).sort]))
   end
 
-  def prepare(unit, book, mappings, digest, jrc: false)
+  def prepare(unit, book, mappings, digest, jrc: false, reconcile: false)
     resources = JrcServiceDesk::OperationalResource.where(account_id: unit.account_id, unit: unit, resource_kind: 'asset')
     rows = []
     skipped = []
@@ -195,7 +264,11 @@ class JrcServiceDesk::AssetImport < JrcServiceDesk::BaseService
       sheet.fetch(:rows).each do |row|
         origin = "#{digest}:#{config['sheet']}:#{row.fetch(:number)}:#{category.id}"
         request_key = Digest::SHA256.hexdigest(origin)
-        values, problem, identities = candidate(row, columns, fields, category, request_key, resources, seen, status: status)
+        values, problem, identities = candidate(row, columns, fields, category, jrc: jrc, status: reconcile ? nil : status)
+        if !problem && !reconcile
+          identities.unshift(['source', request_key])
+          problem = 'duplicate' if identities.any? { |identity| seen.include?(identity) } || duplicate?(resources, values, request_key)
+        end
         if problem
           skipped << { sheet: config['sheet'], row: row.fetch(:number), reason: problem }
           next
@@ -216,11 +289,16 @@ class JrcServiceDesk::AssetImport < JrcServiceDesk::BaseService
 
     nil
   end
-  def candidate(row, columns, fields, category, request_key, resources, seen, status: nil)
+
+  def candidate(row, columns, fields, category, jrc:, status:)
     values = equipment(row, columns, fields, category)
     return [nil, 'incomplete'] unless values
 
-    values['operational_status'] ||= status if status
+    if jrc
+      explicit = values['operational_status']
+      values['operational_status'] = explicit ? JRC_STATUSES[JrcServiceDesk::AssetWorkbook.normalize(explicit)] : status
+      values.delete('operational_status') unless values['operational_status']
+    end
 
     JrcServiceDesk::OperationalResourceInput.call(values, creating: true)
     JrcServiceDesk::AssetFields.new(category.field_definitions).merge({}, values['custom_values'], creating: true)
@@ -231,10 +309,9 @@ class JrcServiceDesk::AssetImport < JrcServiceDesk::BaseService
       return [nil, 'invalid']
     end
 
-    identities = [['source', request_key]] + values.slice('code').merge(values.fetch('details').slice('asset_tag', 'serial')).map do |field, value|
+    identities = values.slice('code').merge(values.fetch('details').slice('asset_tag', 'serial')).map do |field, value|
       [field, value.downcase]
     end
-    return [nil, 'duplicate'] if identities.any? { |identity| seen.include?(identity) } || duplicate?(resources, values, request_key)
 
     [values, nil, identities]
   rescue ArgumentError, KeyError

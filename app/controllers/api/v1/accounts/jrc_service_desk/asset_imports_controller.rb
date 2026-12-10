@@ -9,8 +9,9 @@ class Api::V1::Accounts::JrcServiceDesk::AssetImportsController < Api::V1::Accou
 
   def import_jrc
     authorize ::JrcServiceDesk::OperationalResource, :index?
-    values = body_values(%w[unit_id file])
-    render json: base_payload.merge(command.import_jrc(unit_id: values.fetch('unit_id'), upload: values.fetch('file')))
+    values = body_values(%w[unit_id file reconcile])
+    result = command.import_jrc(unit_id: values.fetch('unit_id'), upload: values.fetch('file'), reconcile: values['reconcile'] == 'true')
+    render json: base_payload.merge(result)
   end
 
   def confirm

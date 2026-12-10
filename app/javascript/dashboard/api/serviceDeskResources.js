@@ -50,6 +50,7 @@ export default {
     const data = new FormData();
     data.append('unit_id', id(unit));
     data.append('file', file);
+    if (mapping?.reconcile) data.append('reconcile', 'true');
     if (mapping && mapping.operation !== 'jrc') {
       data.append('digest', mapping.digest);
       data.append('mappings', JSON.stringify(mapping.sheets));
