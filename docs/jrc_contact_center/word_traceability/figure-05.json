@@ -291,7 +291,17 @@
         "native_test_result": "pending",
         "wizard_durable_receipt_preview_and_version_save_complete": false,
         "external_provider_homologation": false,
-        "acceptance_granted": false
+        "acceptance_granted": false,
+        "native_adapter_validation": {
+          "tested_product_sha": "af26e54fc76eea6d04b9bed241f74f67f3b6df27",
+          "run": 48569994367,
+          "speech_cases_passed": 48,
+          "all_native_cases_passed": 326,
+          "report": "docs/jrc_contact_center/account_speech_native_verified_20261210.json",
+          "provider_transport_substituted": true,
+          "external_provider_homologation": false,
+          "wizard_or_whole_clause_accepted": false
+        }
       }
     },
     {
@@ -670,7 +680,17 @@
         "native_test_result": "pending",
         "wizard_durable_receipt_preview_and_version_save_complete": false,
         "external_provider_homologation": false,
-        "acceptance_granted": false
+        "acceptance_granted": false,
+        "native_adapter_validation": {
+          "tested_product_sha": "af26e54fc76eea6d04b9bed241f74f67f3b6df27",
+          "run": 48569994367,
+          "speech_cases_passed": 48,
+          "all_native_cases_passed": 326,
+          "report": "docs/jrc_contact_center/account_speech_native_verified_20261210.json",
+          "provider_transport_substituted": true,
+          "external_provider_homologation": false,
+          "wizard_or_whole_clause_accepted": false
+        }
       }
     },
     {
@@ -729,7 +749,17 @@
         "native_test_result": "pending",
         "wizard_durable_receipt_preview_and_version_save_complete": false,
         "external_provider_homologation": false,
-        "acceptance_granted": false
+        "acceptance_granted": false,
+        "native_adapter_validation": {
+          "tested_product_sha": "af26e54fc76eea6d04b9bed241f74f67f3b6df27",
+          "run": 48569994367,
+          "speech_cases_passed": 48,
+          "all_native_cases_passed": 326,
+          "report": "docs/jrc_contact_center/account_speech_native_verified_20261210.json",
+          "provider_transport_substituted": true,
+          "external_provider_homologation": false,
+          "wizard_or_whole_clause_accepted": false
+        }
       }
     },
     {
@@ -788,7 +818,17 @@
         "native_test_result": "pending",
         "wizard_durable_receipt_preview_and_version_save_complete": false,
         "external_provider_homologation": false,
-        "acceptance_granted": false
+        "acceptance_granted": false,
+        "native_adapter_validation": {
+          "tested_product_sha": "af26e54fc76eea6d04b9bed241f74f67f3b6df27",
+          "run": 48569994367,
+          "speech_cases_passed": 48,
+          "all_native_cases_passed": 326,
+          "report": "docs/jrc_contact_center/account_speech_native_verified_20261210.json",
+          "provider_transport_substituted": true,
+          "external_provider_homologation": false,
+          "wizard_or_whole_clause_accepted": false
+        }
       }
     },
     {
@@ -847,7 +887,17 @@
         "native_test_result": "pending",
         "wizard_durable_receipt_preview_and_version_save_complete": false,
         "external_provider_homologation": false,
-        "acceptance_granted": false
+        "acceptance_granted": false,
+        "native_adapter_validation": {
+          "tested_product_sha": "af26e54fc76eea6d04b9bed241f74f67f3b6df27",
+          "run": 48569994367,
+          "speech_cases_passed": 48,
+          "all_native_cases_passed": 326,
+          "report": "docs/jrc_contact_center/account_speech_native_verified_20261210.json",
+          "provider_transport_substituted": true,
+          "external_provider_homologation": false,
+          "wizard_or_whole_clause_accepted": false
+        }
       }
     },
     {
@@ -906,7 +956,17 @@
         "native_test_result": "pending",
         "wizard_durable_receipt_preview_and_version_save_complete": false,
         "external_provider_homologation": false,
-        "acceptance_granted": false
+        "acceptance_granted": false,
+        "native_adapter_validation": {
+          "tested_product_sha": "af26e54fc76eea6d04b9bed241f74f67f3b6df27",
+          "run": 48569994367,
+          "speech_cases_passed": 48,
+          "all_native_cases_passed": 326,
+          "report": "docs/jrc_contact_center/account_speech_native_verified_20261210.json",
+          "provider_transport_substituted": true,
+          "external_provider_homologation": false,
+          "wizard_or_whole_clause_accepted": false
+        }
       }
     },
     {
@@ -965,7 +1025,17 @@
         "native_test_result": "pending",
         "wizard_durable_receipt_preview_and_version_save_complete": false,
         "external_provider_homologation": false,
-        "acceptance_granted": false
+        "acceptance_granted": false,
+        "native_adapter_validation": {
+          "tested_product_sha": "af26e54fc76eea6d04b9bed241f74f67f3b6df27",
+          "run": 48569994367,
+          "speech_cases_passed": 48,
+          "all_native_cases_passed": 326,
+          "report": "docs/jrc_contact_center/account_speech_native_verified_20261210.json",
+          "provider_transport_substituted": true,
+          "external_provider_homologation": false,
+          "wizard_or_whole_clause_accepted": false
+        }
       }
     },
     {
@@ -1024,7 +1094,17 @@
         "native_test_result": "pending",
         "wizard_durable_receipt_preview_and_version_save_complete": false,
         "external_provider_homologation": false,
-        "acceptance_granted": false
+        "acceptance_granted": false,
+        "native_adapter_validation": {
+          "tested_product_sha": "af26e54fc76eea6d04b9bed241f74f67f3b6df27",
+          "run": 48569994367,
+          "speech_cases_passed": 48,
+          "all_native_cases_passed": 326,
+          "report": "docs/jrc_contact_center/account_speech_native_verified_20261210.json",
+          "provider_transport_substituted": true,
+          "external_provider_homologation": false,
+          "wizard_or_whole_clause_accepted": false
+        }
       }
     },
     {
@@ -1083,7 +1163,17 @@
         "native_test_result": "pending",
         "wizard_durable_receipt_preview_and_version_save_complete": false,
         "external_provider_homologation": false,
-        "acceptance_granted": false
+        "acceptance_granted": false,
+        "native_adapter_validation": {
+          "tested_product_sha": "af26e54fc76eea6d04b9bed241f74f67f3b6df27",
+          "run": 48569994367,
+          "speech_cases_passed": 48,
+          "all_native_cases_passed": 326,
+          "report": "docs/jrc_contact_center/account_speech_native_verified_20261210.json",
+          "provider_transport_substituted": true,
+          "external_provider_homologation": false,
+          "wizard_or_whole_clause_accepted": false
+        }
       }
     },
     {
@@ -1142,7 +1232,17 @@
         "native_test_result": "pending",
         "wizard_durable_receipt_preview_and_version_save_complete": false,
         "external_provider_homologation": false,
-        "acceptance_granted": false
+        "acceptance_granted": false,
+        "native_adapter_validation": {
+          "tested_product_sha": "af26e54fc76eea6d04b9bed241f74f67f3b6df27",
+          "run": 48569994367,
+          "speech_cases_passed": 48,
+          "all_native_cases_passed": 326,
+          "report": "docs/jrc_contact_center/account_speech_native_verified_20261210.json",
+          "provider_transport_substituted": true,
+          "external_provider_homologation": false,
+          "wizard_or_whole_clause_accepted": false
+        }
       }
     },
     {
@@ -1201,7 +1301,17 @@
         "native_test_result": "pending",
         "wizard_durable_receipt_preview_and_version_save_complete": false,
         "external_provider_homologation": false,
-        "acceptance_granted": false
+        "acceptance_granted": false,
+        "native_adapter_validation": {
+          "tested_product_sha": "af26e54fc76eea6d04b9bed241f74f67f3b6df27",
+          "run": 48569994367,
+          "speech_cases_passed": 48,
+          "all_native_cases_passed": 326,
+          "report": "docs/jrc_contact_center/account_speech_native_verified_20261210.json",
+          "provider_transport_substituted": true,
+          "external_provider_homologation": false,
+          "wizard_or_whole_clause_accepted": false
+        }
       }
     },
     {
@@ -1260,7 +1370,17 @@
         "native_test_result": "pending",
         "wizard_durable_receipt_preview_and_version_save_complete": false,
         "external_provider_homologation": false,
-        "acceptance_granted": false
+        "acceptance_granted": false,
+        "native_adapter_validation": {
+          "tested_product_sha": "af26e54fc76eea6d04b9bed241f74f67f3b6df27",
+          "run": 48569994367,
+          "speech_cases_passed": 48,
+          "all_native_cases_passed": 326,
+          "report": "docs/jrc_contact_center/account_speech_native_verified_20261210.json",
+          "provider_transport_substituted": true,
+          "external_provider_homologation": false,
+          "wizard_or_whole_clause_accepted": false
+        }
       }
     },
     {
@@ -1319,7 +1439,17 @@
         "native_test_result": "pending",
         "wizard_durable_receipt_preview_and_version_save_complete": false,
         "external_provider_homologation": false,
-        "acceptance_granted": false
+        "acceptance_granted": false,
+        "native_adapter_validation": {
+          "tested_product_sha": "af26e54fc76eea6d04b9bed241f74f67f3b6df27",
+          "run": 48569994367,
+          "speech_cases_passed": 48,
+          "all_native_cases_passed": 326,
+          "report": "docs/jrc_contact_center/account_speech_native_verified_20261210.json",
+          "provider_transport_substituted": true,
+          "external_provider_homologation": false,
+          "wizard_or_whole_clause_accepted": false
+        }
       }
     },
     {
@@ -1378,7 +1508,17 @@
         "native_test_result": "pending",
         "wizard_durable_receipt_preview_and_version_save_complete": false,
         "external_provider_homologation": false,
-        "acceptance_granted": false
+        "acceptance_granted": false,
+        "native_adapter_validation": {
+          "tested_product_sha": "af26e54fc76eea6d04b9bed241f74f67f3b6df27",
+          "run": 48569994367,
+          "speech_cases_passed": 48,
+          "all_native_cases_passed": 326,
+          "report": "docs/jrc_contact_center/account_speech_native_verified_20261210.json",
+          "provider_transport_substituted": true,
+          "external_provider_homologation": false,
+          "wizard_or_whole_clause_accepted": false
+        }
       }
     },
     {
@@ -1437,7 +1577,17 @@
         "native_test_result": "pending",
         "wizard_durable_receipt_preview_and_version_save_complete": false,
         "external_provider_homologation": false,
-        "acceptance_granted": false
+        "acceptance_granted": false,
+        "native_adapter_validation": {
+          "tested_product_sha": "af26e54fc76eea6d04b9bed241f74f67f3b6df27",
+          "run": 48569994367,
+          "speech_cases_passed": 48,
+          "all_native_cases_passed": 326,
+          "report": "docs/jrc_contact_center/account_speech_native_verified_20261210.json",
+          "provider_transport_substituted": true,
+          "external_provider_homologation": false,
+          "wizard_or_whole_clause_accepted": false
+        }
       }
     },
     {
@@ -1496,7 +1646,17 @@
         "native_test_result": "pending",
         "wizard_durable_receipt_preview_and_version_save_complete": false,
         "external_provider_homologation": false,
-        "acceptance_granted": false
+        "acceptance_granted": false,
+        "native_adapter_validation": {
+          "tested_product_sha": "af26e54fc76eea6d04b9bed241f74f67f3b6df27",
+          "run": 48569994367,
+          "speech_cases_passed": 48,
+          "all_native_cases_passed": 326,
+          "report": "docs/jrc_contact_center/account_speech_native_verified_20261210.json",
+          "provider_transport_substituted": true,
+          "external_provider_homologation": false,
+          "wizard_or_whole_clause_accepted": false
+        }
       }
     },
     {
@@ -1555,7 +1715,17 @@
         "native_test_result": "pending",
         "wizard_durable_receipt_preview_and_version_save_complete": false,
         "external_provider_homologation": false,
-        "acceptance_granted": false
+        "acceptance_granted": false,
+        "native_adapter_validation": {
+          "tested_product_sha": "af26e54fc76eea6d04b9bed241f74f67f3b6df27",
+          "run": 48569994367,
+          "speech_cases_passed": 48,
+          "all_native_cases_passed": 326,
+          "report": "docs/jrc_contact_center/account_speech_native_verified_20261210.json",
+          "provider_transport_substituted": true,
+          "external_provider_homologation": false,
+          "wizard_or_whole_clause_accepted": false
+        }
       }
     }
   ],
