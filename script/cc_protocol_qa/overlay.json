@@ -2,9 +2,9 @@
   "format": 1,
   "mode": "direct_immutable_product_checkout_no_overlay_applied",
   "product_sha": "3c25e85dbfcf5f9647621e4d3efae7dc0ec8ecf6",
-  "candidate_product_sha": "af26e54fc76eea6d04b9bed241f74f67f3b6df27",
-  "candidate_product_tree": "eb35f3f8e45c1491e6fc660d1b7d16b3a13a10e6",
-  "candidate_product_branch": "codex/control-desk-account-speech-20261210",
+  "candidate_product_sha": "64a2c1ee7dcde51922212e0d4d63c20d7f4ce154",
+  "candidate_product_tree": "c7a894b4dec3693dac2eafd1500441067b2e1f2d",
+  "candidate_product_branch": "codex/control-desk-native-nico-source-20261210",
   "files": {
     "app/javascript/dashboard/routes/dashboard/jrcContactCenter/helpers/ivrTemplates.js": {
       "base_sha256": null,
@@ -257,6 +257,26 @@
     "app/services/jrc_ai/speech_synthesis/error.rb": {
       "base_sha256": null,
       "candidate_sha256": "6fbbdf0bf0f9431c8c3d3314c88bf55f57bec5db8aafcbd23ce12c13bb0dd4dd"
+    },
+    "app/services/jrc_contact_center/nico_recording_source.rb": {
+      "base_sha256": null,
+      "candidate_sha256": "98d836b8a671793cbd8912ac726e096cf8e7d71406952ade837940a532acf1f1"
+    },
+    "app/services/jrc_contact_center/nico_recording_processor.rb": {
+      "base_sha256": null,
+      "candidate_sha256": "2c57804f0a4ec182992e310d39187dc3b4bc7116591cb4babc3dda44ce3d139c"
+    },
+    "spec/services/jrc_contact_center/nico_recording_source_spec.rb": {
+      "base_sha256": null,
+      "candidate_sha256": "5133e02dfe66a86db85a309880526714b62f26f883f9543fd31ad2d1d251cc55"
+    },
+    "spec/services/jrc_contact_center/nico_recording_processor_spec.rb": {
+      "base_sha256": null,
+      "candidate_sha256": "74c9ba45e715ee5fd8da770b422a6a99eaa584f689c38a5987571a293029ccec"
+    },
+    "spec/support/contact_center_native_voice_analysis.rb": {
+      "base_sha256": null,
+      "candidate_sha256": "d394f44938066c1eeda0bf8ec2f4f23b910dc4302d3ba57bcbdd028b0b1e29f1"
     }
   },
   "validation_scope": "directed_backend_retry_state_only_not_a_full_candidate_release"
