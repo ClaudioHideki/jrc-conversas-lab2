@@ -46,7 +46,7 @@ jobs:
       BUNDLE_FROZEN: 'true'
       SCHEMA: /tmp/call-center-schema.rb
       TZ: UTC
-      PRODUCT_SHA: c25a84fa41d77a70418e8ebba5b49cb641a44ceb
+      PRODUCT_SHA: 7d717c8e9395fda4290346774c0f9f78fe1edd9f
       INFRASTRUCTURE_SHA: ${{ github.sha }}
       EXPECTED_INFRASTRUCTURE_SHA: ${{ inputs.expected_sha }}
       JRC_QA_PRODUCT: ${{ github.workspace }}/product
@@ -64,7 +64,7 @@ jobs:
           path: infrastructure
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: c25a84fa41d77a70418e8ebba5b49cb641a44ceb
+          ref: 7d717c8e9395fda4290346774c0f9f78fe1edd9f
           fetch-depth: 0
           persist-credentials: false
           path: product
@@ -150,6 +150,23 @@ jobs:
         with:
           run_install: false
           package_json_file: product/package.json
+      - name: Frozen frontend dependencies
+        id: frontend_dependencies
+        run: |
+          export GITHUB_SHA="$PRODUCT_SHA"
+          export GITHUB_REF_NAME="codex/control-desk-homologacao-20261202"
+          export GITHUB_WORKSPACE="$JRC_QA_PRODUCT"
+          pnpm install --frozen-lockfile
+      - name: Directed Vue lint and all affected editor suites
+        run: |
+          export GITHUB_SHA="$PRODUCT_SHA"
+          export GITHUB_REF_NAME="codex/control-desk-homologacao-20261202"
+          export GITHUB_WORKSPACE="$JRC_QA_PRODUCT"
+          pnpm exec prettier --check app/javascript/dashboard/i18n/locale/en/jrcContactCenterTranscript.json app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingTranscript.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingTranscript.vue app/javascript/dashboard/routes/dashboard/jrcContactCenter/composables/recordingTranscriptTiming.js tests/playwright/tests/e2e/ui/call-center-timed-transcript-native.mjs tests/playwright/tests/e2e/ui/call-center-pause-catalog-native.mjs tests/playwright/tests/e2e/ui/call-center-native-playback-audit.mjs tests/playwright/tests/e2e/ui/call-center-native-playback-audit.test.mjs
+          node "$JRC_QA_INFRASTRUCTURE/script/cc_protocol_qa/frontend_lint.mjs"
+          node --check tests/playwright/tests/e2e/ui/call-center-ivr-templates-native.mjs
+          pnpm exec vitest run app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/PauseCatalogEditor.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingTranscript.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingAnalysis.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingDetailsDialog.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/ScopedNativeRecordingPlayer.spec.js --maxWorkers=1 --minWorkers=1 --no-file-parallelism --reporter=default --reporter=json --outputFile=/tmp/call-center-template-vitest.json
+          python3 -B "$JRC_QA_INFRASTRUCTURE/script/cc_protocol_qa/verify_results.py" vue
       - name: Preserve migration identities and unchanged historical source
         run: |
           export GITHUB_SHA="$PRODUCT_SHA"
@@ -204,23 +221,6 @@ jobs:
           bundle exec rspec spec/services/jrc_contact_center/pause_catalog_spec.rb spec/requests/api/v1/accounts/jrc_contact_center/pause_catalog_spec.rb spec/services/jrc_voice_quality spec/requests/api/v1/accounts/jrc_contact_center/recording_transcripts_spec.rb spec/requests/api/v1/accounts/jrc_contact_center/quality_reviews_spec.rb spec/services/jrc_contact_center/quality_review_source_spec.rb spec/services/jrc_contact_center/quality_analysis_snapshot_spec.rb spec/services/jrc_contact_center/quality_review_write_spec.rb spec/services/jrc_contact_center/synthetic_recorded_call_quality_spec.rb --format progress --format json --out /tmp/call-center-segment-rspec.json
           python3 -B "$JRC_QA_INFRASTRUCTURE/script/cc_protocol_qa/verify_results.py" rails
           python3 -B "$JRC_QA_INFRASTRUCTURE/script/cc_protocol_qa/verify_results.py" nico_lock
-      - name: Frozen frontend dependencies
-        id: frontend_dependencies
-        run: |
-          export GITHUB_SHA="$PRODUCT_SHA"
-          export GITHUB_REF_NAME="codex/control-desk-homologacao-20261202"
-          export GITHUB_WORKSPACE="$JRC_QA_PRODUCT"
-          pnpm install --frozen-lockfile
-      - name: Directed Vue lint and all affected editor suites
-        run: |
-          export GITHUB_SHA="$PRODUCT_SHA"
-          export GITHUB_REF_NAME="codex/control-desk-homologacao-20261202"
-          export GITHUB_WORKSPACE="$JRC_QA_PRODUCT"
-          pnpm exec prettier --check app/javascript/dashboard/i18n/locale/en/jrcContactCenterTranscript.json app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingTranscript.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingTranscript.vue app/javascript/dashboard/routes/dashboard/jrcContactCenter/composables/recordingTranscriptTiming.js tests/playwright/tests/e2e/ui/call-center-timed-transcript-native.mjs tests/playwright/tests/e2e/ui/call-center-pause-catalog-native.mjs tests/playwright/tests/e2e/ui/call-center-native-playback-audit.mjs tests/playwright/tests/e2e/ui/call-center-native-playback-audit.test.mjs
-          node "$JRC_QA_INFRASTRUCTURE/script/cc_protocol_qa/frontend_lint.mjs"
-          node --check tests/playwright/tests/e2e/ui/call-center-ivr-templates-native.mjs
-          pnpm exec vitest run app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/PauseCatalogEditor.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingTranscript.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingAnalysis.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingDetailsDialog.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/ScopedNativeRecordingPlayer.spec.js --maxWorkers=1 --minWorkers=1 --no-file-parallelism --reporter=default --reporter=json --outputFile=/tmp/call-center-template-vitest.json
-          python3 -B "$JRC_QA_INFRASTRUCTURE/script/cc_protocol_qa/verify_results.py" vue
       - name: Guarded build of real CSS and components for the isolated Chrome test
         env:
           JRC_VITE_BUILD_HEAP_MIB: '6144'

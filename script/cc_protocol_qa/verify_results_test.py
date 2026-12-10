@@ -37,10 +37,10 @@ class EvidenceTests(unittest.TestCase):
 
 
     def test_native_controls_reject_missing_fake_or_unpaused_measurements(self):
-        good={'playback_rate':1.5,'volume':0.4,'played_seconds':0.2,'paused_after_click':True,
+        good={'skip_seconds':15,'skipped_positions':[15,0,0,90],'skip_preserved_paused_state':True,'playback_rate':1.5,'volume':0.4,'played_seconds':0.2,'paused_after_click':True,
               'native_audit_status':200,'native_audit_logged':True,'native_audit_request_id':'019c0000-0000-4000-8000-000000000001'}
         self.assertTrue(subject.native_controls(good))
-        for key,value in [('playback_rate',1),('volume',1),('played_seconds',0),('played_seconds',90),('paused_after_click',False),('native_audit_status',403),('native_audit_logged',False),('native_audit_request_id','invalid')]:
+        for key,value in [('skip_seconds',1),('skipped_positions',[15,0,0,100]),('skip_preserved_paused_state',False),('playback_rate',1),('volume',1),('played_seconds',0),('played_seconds',90),('paused_after_click',False),('native_audit_status',403),('native_audit_logged',False),('native_audit_request_id','invalid')]:
             bad=deepcopy(good);bad[key]=value
             with self.subTest(key=key,value=value),self.assertRaises(AssertionError): subject.native_controls(bad)
         with self.assertRaises(KeyError): subject.native_controls({})

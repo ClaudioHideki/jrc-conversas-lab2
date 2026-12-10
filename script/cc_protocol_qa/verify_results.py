@@ -111,6 +111,8 @@ def chrome(data, collection=False):
 
 
 def native_controls(row):
+    assert row['skip_seconds']==15 and row['skipped_positions']==[15,0,0,90]
+    assert row['skip_preserved_paused_state'] is True
     assert row['native_audit_status']==200 and row['native_audit_logged'] is True
     assert isinstance(row['native_audit_request_id'],str) and re.fullmatch(r'[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}',row['native_audit_request_id'])
     assert row['playback_rate']==1.5 and abs(row['volume']-0.4)<0.0001

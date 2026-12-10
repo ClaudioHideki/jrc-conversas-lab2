@@ -2,8 +2,8 @@
   "format": 1,
   "mode": "direct_immutable_product_checkout_no_overlay_applied",
   "product_sha": "3c25e85dbfcf5f9647621e4d3efae7dc0ec8ecf6",
-  "candidate_product_sha": "c25a84fa41d77a70418e8ebba5b49cb641a44ceb",
-  "candidate_product_tree": "c2cdf182b6d32c553aa569d99e578c1f48743012",
+  "candidate_product_sha": "7d717c8e9395fda4290346774c0f9f78fe1edd9f",
+  "candidate_product_tree": "c1b81adcfa001b2c45ad228c99fcc5639a3e6d42",
   "candidate_product_branch": "codex/control-desk-nico-processing-20261209",
   "files": {
     "app/javascript/dashboard/routes/dashboard/jrcContactCenter/helpers/ivrTemplates.js": {
@@ -88,7 +88,7 @@
     },
     "tests/playwright/tests/e2e/ui/call-center-timed-transcript-native.mjs": {
       "base_sha256": "34a926f486d8391a06c8c79dcb8033c2e20f073edbe96a1dcff55de99d08a7db",
-      "candidate_sha256": "5e5e8db7fce3af7c5688b58a941a1fcb45860f2baaa2e674e2095d9476f7c41f"
+      "candidate_sha256": "da15c9e87f9d59a3b3d10c0a01e27e4654bb74002951cf6d6c54487846989f54"
     },
     "app/services/jrc_contact_center/pause_reason_definition.rb": {
       "base_sha256": "236c0c321031009237dd75fa60ab98287e4cf8d58dd373baaa6daee51a2449ab",
@@ -216,11 +216,11 @@
     },
     "tests/playwright/tests/e2e/ui/call-center-native-playback-audit.mjs": {
       "base_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "candidate_sha256": "04e7a9aaa23951bc0633613b23307f147979e25b93b196ae8843b987e7f67dca"
+      "candidate_sha256": "4d4410396964feb8e13189c214f667ea4d2c293638c4c1734ac00a2be576d76e"
     },
     "tests/playwright/tests/e2e/ui/call-center-native-playback-audit.test.mjs": {
       "base_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "candidate_sha256": "8c9acae2d12d940eb4a782f3f4e19e71b0624b3adcb22191f9413aeae2779e12"
+      "candidate_sha256": "6116b1bb365537c832c2fa70629b695d089bb7ccb51bea53643e612d75ae0cab"
     }
   }
 }
