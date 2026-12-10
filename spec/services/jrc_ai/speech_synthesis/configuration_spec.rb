@@ -1,7 +1,7 @@
 require 'rails_helper'
 
 RSpec.describe JrcAi::SpeechSynthesis::Configuration do
-  let(:account) { Fabricate(:account) }
+  let(:account) { create(:account) }
   let(:settings) { { 'institutional_speech' => { 'enabled' => true, 'adapter' => 'openai_speech_v1', 'model' => 'gpt-4o-mini-tts' } } }
   let(:provider) do
     JrcAi::Provider.create!(account: account, name: 'SYNTHETIC selected account AI', provider_type: 'openai',
@@ -49,7 +49,7 @@ RSpec.describe JrcAi::SpeechSynthesis::Configuration do
 
   it 'refuses a foreign Account provider even if a resolver returns it' do
     foreign = provider.dup
-    foreign.account = Fabricate(:account)
+    foreign.account = create(:account)
     allow(JrcAi::AccountProvider).to receive(:resolve).with(account).and_return(foreign)
     expect { described_class.new(account: account).call }
       .to raise_error(JrcAi::SpeechSynthesis::Error) { |error| expect(error.code).to eq(:speech_scope_unverified) }

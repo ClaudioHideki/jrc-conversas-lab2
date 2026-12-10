@@ -1,7 +1,7 @@
 require 'rails_helper'
 
 RSpec.describe JrcContactCenter::AudioSynthesisClient do
-  let(:account) { Fabricate(:account) }
+  let(:account) { create(:account) }
   let(:client) { described_class.new(account: account) }
   let(:parameters) { { 'text' => 'SYNTHETIC Mensagem institucional.', 'voice' => 'alloy', 'speed' => 1.0 } }
   let(:settings) { { 'institutional_speech' => { 'enabled' => true, 'adapter' => 'openai_speech_v1', 'model' => 'gpt-4o-mini-tts' } } }
