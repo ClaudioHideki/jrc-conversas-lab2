@@ -42,7 +42,6 @@ class AccountUser < ApplicationRecord
   after_destroy :notify_deletion, :remove_user_from_account
   after_save :update_presence_in_redis, if: :saved_change_to_availability?
   after_update_commit :resume_human_distribution, if: -> { saved_change_to_availability? || saved_change_to_auto_assignment_enabled? }
-  after_update :audit_backoffice_shared_visibility, if: :saved_change_to_backoffice_shared_visibility?
   after_update :audit_auto_assignment_change, if: :saved_change_to_auto_assignment_enabled?
   after_commit :invalidate_filtered_unread_count_visibility, on: [:create, :destroy]
   after_update_commit :invalidate_filtered_unread_count_visibility_update, if: :filtered_unread_count_visibility_changed?
@@ -82,12 +81,6 @@ class AccountUser < ApplicationRecord
     return unless online? && auto_assignment_enabled? && JrcHumanAssignment::Policy.enabled?(account)
 
     JrcHumanAssignment::DispatchJob.perform_later(account_id)
-  end
-
-  def audit_backoffice_shared_visibility
-    Audited::Audit.create!(auditable: self, associated: account, user: Current.user, action: 'update',
-                           audited_changes: { 'backoffice_shared_visibility' => saved_change_to_backoffice_shared_visibility },
-                           comment: 'backoffice_shared_visibility')
   end
 
   def audit_auto_assignment_change

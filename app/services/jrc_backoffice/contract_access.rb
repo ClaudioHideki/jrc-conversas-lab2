@@ -57,7 +57,7 @@ class JrcBackoffice::ContractAccess
 
   def operational_scope(rows, shared: false)
     member = membership!
-    unless member.administrator? || (shared && member.backoffice_shared_visibility?)
+    unless member.administrator? || shared
       rows = rows.where(owner_id: actor.id)
     end
     JrcCrm::OrganizationalVisibility.new(account: account, user: actor, relation: rows).call

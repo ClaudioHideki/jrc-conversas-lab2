@@ -83,8 +83,7 @@
           "ERROR": "Availability is required"
         },
         "SUBMIT": "Edit Agent",
-        "BACKOFFICE_SHARED_VISIBILITY": "View shared Backoffice requests and orders",
-      "AUTO_ASSIGNMENT": {
+        "AUTO_ASSIGNMENT": {
           "LABEL": "Allow automatic assignment",
           "HELP": "Applies only to this account. Authorized manual assignment, memberships and existing conversations are preserved."
         }

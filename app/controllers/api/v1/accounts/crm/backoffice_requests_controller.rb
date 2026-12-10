@@ -350,7 +350,6 @@ module Api::V1::Accounts::Crm
       deal_visible = deal && visible_to_current_user(crm_scope.jrc_crm_deals).exists?(id: deal.id)
       {
         order_accessible: backoffice_access.orders(shared: true).exists?(id: order.id),
-        backoffice_order_access: Current.account_user.backoffice_shared_visibility?,
         origin: order.order_origin,
         owner: { id: order.owner.id, name: order.owner.name },
         deal: deal && (deal_visible ? { id: deal.id, title: deal.title, status: deal.status, won_at: deal.won_at,

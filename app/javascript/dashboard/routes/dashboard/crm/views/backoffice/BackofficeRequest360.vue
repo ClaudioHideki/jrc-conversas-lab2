@@ -371,12 +371,8 @@ onBeforeUnmount(() => {
                     <RouterLink
                       v-if="record.commercial.order_accessible"
                       :to="{
-                        name: record.commercial.backoffice_order_access
-                          ? 'crm_backoffice'
-                          : 'crm_orders',
-                        params: record.commercial.backoffice_order_access
-                          ? { section: 'orders' }
-                          : {},
+                        name: 'crm_backoffice',
+                        params: { section: 'orders' },
                         query: { orderId: record.order.id },
                       }"
                       class="text-sm font-semibold underline"

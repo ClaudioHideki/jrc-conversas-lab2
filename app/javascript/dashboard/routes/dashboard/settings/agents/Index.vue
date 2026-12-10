@@ -286,9 +286,6 @@ const confirmDeletion = () => {
           currentAgent.availability || currentAgent.availability_status
         "
         :custom-role-id="currentAgent.custom_role_id"
-        :backoffice-shared-visibility="
-          currentAgent.backoffice_shared_visibility === true
-        "
         :auto-assignment-enabled="
           currentAgent.auto_assignment_enabled !== false
         "

@@ -31,10 +31,6 @@ RSpec.describe 'Shared Backoffice visibility for agents', type: :request do
     outside_order = account.jrc_crm_sales_orders.create!(owner: admin, business_unit: other_unit, status: 'approved')
     outside = account.jrc_crm_backoffice_requests.create!(owner: admin, requested_by: admin, sales_order: outside_order,
       business_unit: other_unit, title: 'Fora da cobertura', request_kind: 'change', stage: 'analysis')
-    get "#{url}/#{operation.id}", headers: headers
-    expect(response).to have_http_status(:not_found)
-
-    member.update!(backoffice_shared_visibility: true)
     subsequent = account.jrc_crm_backoffice_requests.create!(owner: admin, requested_by: admin, sales_order: order,
       business_unit: unit, title: 'Criada depois da autorização', request_kind: 'change', stage: 'analysis')
     get "#{url}/workspace", params: { view: 'overview' }, headers: headers
@@ -51,7 +47,7 @@ RSpec.describe 'Shared Backoffice visibility for agents', type: :request do
     get "#{crm}/sales_orders/#{order.id}", headers: headers
     expect(response).to have_http_status(:not_found)
 
-    member.update!(backoffice_shared_visibility: false)
+    account.jrc_crm_user_business_units.find_by!(user: agent, business_unit: unit).update!(active: false)
     get "#{url}/#{operation.id}", headers: headers
     expect(response).to have_http_status(:not_found)
     expect(operation.reload.owner).to eq(admin)
@@ -59,7 +55,6 @@ RSpec.describe 'Shared Backoffice visibility for agents', type: :request do
   end
 
   it 'shows shared details and rejects mutations on requests owned by another agent' do
-    member.update!(backoffice_shared_visibility: true)
     path = "#{url}/#{operation.id}"
     get path, headers: headers
     expect(response).to have_http_status(:ok)
@@ -75,11 +70,9 @@ RSpec.describe 'Shared Backoffice visibility for agents', type: :request do
     expect(order.reload.status).to eq('approved')
   end
 
-  it 'cannot use a grant in one account to open requests from a different account' do
-    member.update!(backoffice_shared_visibility: true)
+  it 'does not expose requests belonging to a different account' do
     foreign = create(:account)
     foreign.enable_features!('jrc_crm')
-    create(:account_user, account: foreign, user: agent, role: :agent)
     foreign_owner = create(:user, account: foreign, role: :administrator)
     foreign_order = foreign.jrc_crm_sales_orders.create!(owner: foreign_owner, status: 'approved')
     foreign_request = foreign.jrc_crm_backoffice_requests.create!(owner: foreign_owner, requested_by: foreign_owner,
@@ -87,20 +80,5 @@ RSpec.describe 'Shared Backoffice visibility for agents', type: :request do
 
     get "#{url}/#{foreign_request.id}", headers: headers
     expect(response).to have_http_status(:not_found)
-    get "/api/v1/accounts/#{foreign.id}/crm/backoffice_requests/#{foreign_request.id}", headers: headers
-    expect(response).to have_http_status(:not_found)
-  end
-
-  it 'lets administrators configure the individual membership without promoting the agent' do
-    path = "/api/v1/accounts/#{account.id}/agents/#{agent.id}"
-    patch path, params: { backoffice_shared_visibility: true }, headers: headers, as: :json
-    expect(response).to have_http_status(:unauthorized)
-    expect(member.reload).not_to be_backoffice_shared_visibility
-
-    patch path, params: { backoffice_shared_visibility: true }, headers: admin.create_new_auth_token, as: :json
-    expect(response).to have_http_status(:ok)
-    expect(response.parsed_body).to include('backoffice_shared_visibility' => true, 'role' => 'agent')
-    expect(member.reload).to be_backoffice_shared_visibility
-    expect(Audited::Audit.where(auditable: member, associated: account, user: admin, comment: 'backoffice_shared_visibility')).to exist
   end
 end
