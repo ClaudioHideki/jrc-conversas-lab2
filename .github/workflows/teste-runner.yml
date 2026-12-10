@@ -1,68 +1,108 @@
-name: Control Desk speech configuration formatter preparation only
+name: Control Desk isolated native request lint preflight
 'on':
   workflow_dispatch:
     inputs:
       expected_sha:
         type: string
         required: true
+        description: Exact infrastructure commit for the unchanged product test preflight
 permissions:
   contents: read
 concurrency:
-  group: control-desk-speech-format-preparation
+  group: control-desk-speech-format-${{ github.ref }}
   cancel-in-progress: false
 jobs:
-  format:
+  lint:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
+    env:
+      PRODUCT_SHA: cb8e2ba5f690248980bc084a101f74a7f67184da
+      EXPECTED_INFRASTRUCTURE_SHA: ${{ inputs.expected_sha }}
+      BUNDLE_FROZEN: 'true'
+    defaults:
+      run:
+        shell: bash
+        working-directory: product
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: cab32fb74b65590fccd10bf7c29eceede3962943
+          ref: ${{ github.sha }}
+          fetch-depth: 1
           persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+          path: infrastructure
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          node-version-file: .nvmrc
-      - uses: pnpm/action-setup@v4
-        with:
-          run_install: false
-      - name: Produce actual formatter output without changing product
-        env:
-          EXPECTED_INFRA: ${{ inputs.expected_sha }}
+          ref: cb8e2ba5f690248980bc084a101f74a7f67184da
+          fetch-depth: 1
+          persist-credentials: false
+          path: product
+      - name: Verify exact identities and the two literal Bash scripts with actionlint
         run: |
           set -euo pipefail
-          test "$GITHUB_SHA" = "$EXPECTED_INFRA"
           test "$RUNNER_ENVIRONMENT" = github-hosted
-          test "$(git rev-parse HEAD)" = cab32fb74b65590fccd10bf7c29eceede3962943
-          pnpm install --frozen-lockfile
-          pnpm exec prettier --version
-          test "$(git rev-parse HEAD^{tree})" = ed03cf8c6ff0fea203e041aaaa20f752fe94be97
           test "$GITHUB_REPOSITORY" = ClaudioHideki/jrc-conversas-lab2
           test "$GITHUB_REF_NAME" = codex/control-desk-speech-format-20261210
+          test "$GITHUB_EVENT_NAME" = workflow_dispatch
           test "$GITHUB_RUN_ATTEMPT" = 1
-          pnpm exec node --input-type=module <<'JS_FORMAT'
-          import fs from 'node:fs';
-          import crypto from 'node:crypto';
-          import prettier from 'prettier';
-          const paths = ['tests/playwright/tests/e2e/ui/call-center-speech-provider-native.mjs'
-          ];
-          const sha = value => crypto.createHash('sha256').update(value).digest('hex');
-          const rows = [];
-          for (const path of paths) {
-            const source = fs.readFileSync(path, 'utf8');
-            const config = await prettier.resolveConfig(path);
-            const formatted = await prettier.format(source, { ...config, filepath: path });
-            rows.push({ path, source_sha256: sha(source), formatted_sha256: sha(formatted), formatted });
-          }
-          fs.writeFileSync('/tmp/control-desk-speech-formatted.json', JSON.stringify({
-            product: 'cab32fb74b65590fccd10bf7c29eceede3962943', tree: 'ed03cf8c6ff0fea203e041aaaa20f752fe94be97', infrastructure: process.env.GITHUB_SHA,
-            preparation_only: true, tests_executed: false, files: rows
-          }));
-          console.log(JSON.stringify(rows.map(({path, source_sha256, formatted_sha256}) => ({path, source_sha256, formatted_sha256}))));
-          JS_FORMAT
+          test "$GITHUB_SHA" = "$EXPECTED_INFRASTRUCTURE_SHA"
+          test "$(git -C "$GITHUB_WORKSPACE/infrastructure" rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD)" = "$PRODUCT_SHA"
+          test "$(git rev-parse HEAD^{tree})" = 7cfae3eae14cabc2fe141b7466ec7f1f0b850ea2
+          test -z "$(git status --porcelain)"
+          sha256sum spec/requests/api/v1/accounts/jrc_ai/speech_configurations_spec.rb > /tmp/control-desk-speech-ruby-source.txt
+          curl --proto '=https' --proto-redir '=https' --location --fail --silent --show-error --connect-timeout 10 --max-time 60 --output "$RUNNER_TEMP/actionlint.tgz" https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
+          printf '%s  %s\n' 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8 "$RUNNER_TEMP/actionlint.tgz" | sha256sum -c -
+          mkdir "$RUNNER_TEMP/speech-actionlint"
+          tar -xzf "$RUNNER_TEMP/actionlint.tgz" -C "$RUNNER_TEMP/speech-actionlint" actionlint
+          "$RUNNER_TEMP/speech-actionlint/actionlint" "$GITHUB_WORKSPACE/infrastructure/.github/workflows/teste-runner.yml"
+          python3 -B - <<'PY'
+          import os,re,subprocess,textwrap
+          from pathlib import Path
+          lines=(Path(os.environ['GITHUB_WORKSPACE'])/'infrastructure/.github/workflows/teste-runner.yml').read_text().splitlines()
+          count=0
+          for index,line in enumerate(lines):
+              match=re.fullmatch(r'( +)run: \|[+-]?',line)
+              if not match:continue
+              indent=len(match[1]);body=[]
+              for following in lines[index+1:]:
+                  if following.strip() and len(following)-len(following.lstrip())<=indent:break
+                  body.append(following)
+              subprocess.run(['bash','-n'],input=textwrap.dedent('\n'.join(body))+'\n',text=True,check=True)
+              count+=1
+          assert count==2,count
+          print('Both literal Bash scripts pass syntax.')
+          PY
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973
+        with:
+          ruby-version: 3.4.12
+          bundler: 2.5.16
+          bundler-cache: true
+          working-directory: product
+      - name: Native syntax and all actual RuboCop rules for the changed request spec
+        run: |
+          set -euo pipefail
+          ruby -c spec/requests/api/v1/accounts/jrc_ai/speech_configurations_spec.rb
+          bundle exec rubocop spec/requests/api/v1/accounts/jrc_ai/speech_configurations_spec.rb --format json --out /tmp/control-desk-speech-ruby-lint.json
+          python3 -B - <<'PY'
+          import json,os
+          from pathlib import Path
+          path='spec/requests/api/v1/accounts/jrc_ai/speech_configurations_spec.rb'
+          report=json.loads(Path('/tmp/control-desk-speech-ruby-lint.json').read_text())
+          assert report['summary']['inspected_file_count']==len(report['files'])==1
+          assert report['summary']['offense_count']==0
+          assert report['files'][0]['path']==path and report['files'][0]['offenses']==[]
+          result={'product_sha':os.environ['PRODUCT_SHA'],'infrastructure_sha':os.environ['GITHUB_SHA'],
+                  'scope':'native syntax, full Ruby lint, actionlint and both Bash scripts only',
+                  'files':1,'offenses':0,'RSpec_executed':False,'Chrome_executed':False,'Docker_built':False,
+                  'whole_product_accepted':False}
+          Path('/tmp/control-desk-speech-ruby-verified.json').write_text(json.dumps(result,indent=2)+'\n')
+          print(json.dumps(result))
+          PY
           test -z "$(git status --porcelain)"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
         with:
-          name: control-desk-speech-formatter-${{ github.sha }}
-          path: /tmp/control-desk-speech-formatted.json
+          name: control-desk-speech-ruby-preflight-${{ github.sha }}
+          path: /tmp/control-desk-speech-ruby-*
           if-no-files-found: error
           retention-days: 7
