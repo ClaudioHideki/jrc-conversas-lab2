@@ -4,6 +4,7 @@ defineProps({
   title: { type: String, default: '' },
   icon: { type: String, default: '' },
   flat: Boolean,
+  compact: Boolean,
 });
 </script>
 
@@ -20,7 +21,8 @@ defineProps({
       :class="
         flat
           ? 'mb-3 flex min-h-7 items-center justify-between gap-2'
-          : 'sd-panel-heading !bg-gradient-to-r !from-blue-100/80 !via-sky-50 !to-blue-50 !px-4 !py-3 dark:!from-n-solid-2 dark:!via-n-solid-2 dark:!to-n-solid-2'
+          : 'sd-panel-heading !bg-gradient-to-r !from-blue-100/80 !via-sky-50 !to-blue-50 dark:!from-n-solid-2 dark:!via-n-solid-2 dark:!to-n-solid-2 ' +
+            (compact ? '!px-3 !py-1.5' : '!px-4 !py-3')
       "
     >
       <div class="flex items-center gap-2 min-w-0">
@@ -38,7 +40,9 @@ defineProps({
       </div>
       <slot name="actions"><slot name="action" /></slot>
     </header>
-    <div :class="flat ? 'min-w-0' : 'sd-panel-body !p-4'">
+    <div
+      :class="flat ? 'min-w-0' : ['sd-panel-body', compact ? '!p-2.5' : '!p-4']"
+    >
       <slot />
     </div>
   </section>

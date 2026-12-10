@@ -758,6 +758,14 @@ const assetCards = computed(() => [
     value: facetSummary.value ? facetSummary.value.by_state[key] || 0 : null,
   })),
 ]);
+const indicatorToneClasses = {
+  blue: 'border-sky-200 bg-sky-100 text-sky-900 dark:border-sky-800 dark:bg-sky-950 dark:text-sky-200',
+  teal: 'border-emerald-200 bg-emerald-100 text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-200',
+  amber:
+    'border-amber-200 bg-amber-100 text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200',
+  iris: 'border-violet-200 bg-violet-100 text-violet-900 dark:border-violet-800 dark:bg-violet-950 dark:text-violet-200',
+  rose: 'border-rose-200 bg-rose-100 text-rose-900 dark:border-rose-800 dark:bg-rose-950 dark:text-rose-200',
+};
 const inventoryCards = computed(() => {
   const summary = inventorySummary.value;
   if (!summary) return [];
@@ -766,13 +774,21 @@ const inventoryCards = computed(() => {
     currency: 'BRL',
   });
   return [
-    { key: 'physical_total', value: summary.physical_units },
-    ...['in_use', 'available', 'stock', 'maintenance', 'missing'].map(key => ({
+    { key: 'physical_total', tone: 'blue', value: summary.physical_units },
+    ...[
+      ['in_use', 'blue'],
+      ['available', 'teal'],
+      ['stock', 'iris'],
+      ['maintenance', 'amber'],
+      ['missing', 'rose'],
+    ].map(([key, tone]) => ({
       key,
+      tone,
       value: summary.by_status[key] || 0,
     })),
     {
       key: 'asset_value',
+      tone: 'teal',
       value: 0,
       displayValue: amount.format(Number(summary.total_value)),
     },
@@ -820,11 +836,12 @@ defineExpose({ canExport, exportCsv });
           :key="card.key"
           type="button"
           :aria-pressed="isIndicatorActive(card)"
-          class="grid min-w-0 content-between gap-1 rounded-lg border border-n-weak bg-n-solid-1 px-3 py-2 text-start aria-pressed:border-n-blue-8 aria-pressed:bg-n-blue-2"
+          class="grid min-w-0 content-between gap-1 rounded-lg border px-3 py-2 text-start hover:brightness-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 aria-pressed:ring-2 aria-pressed:ring-inset aria-pressed:ring-current"
+          :class="indicatorToneClasses[card.tone]"
           @click="selectIndicator(card)"
         >
-          <span class="text-xs text-n-slate-11">{{ card.label }}</span>
-          <strong class="break-words text-base tabular-nums text-n-blue-11">{{
+          <span class="text-xs">{{ card.label }}</span>
+          <strong class="break-words text-base tabular-nums">{{
             card.displayValue ?? card.value ?? '—'
           }}</strong>
         </button>

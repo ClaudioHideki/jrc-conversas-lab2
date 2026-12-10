@@ -14,18 +14,24 @@ defineExpose({ canExport, exportCsv: () => resources.value?.exportCsv() });
 </script>
 
 <template>
-  <section class="grid gap-5">
+  <section class="grid" :class="screen === 'assets' ? 'gap-3' : 'gap-5'">
     <header class="flex items-center gap-3">
       <span
         aria-hidden="true"
-        class="grid size-12 shrink-0 place-items-center rounded-xl bg-blue-100 text-blue-700"
-        ><span class="i-lucide-box size-7"
+        class="grid shrink-0 place-items-center rounded-xl bg-blue-100 text-blue-700"
+        :class="screen === 'assets' ? 'size-8' : 'size-12'"
+        ><span
+          class="i-lucide-box"
+          :class="screen === 'assets' ? 'size-5' : 'size-7'"
       /></span>
       <div>
-        <h2 class="m-0 text-2xl font-bold">
+        <h2
+          class="m-0 font-bold"
+          :class="screen === 'assets' ? 'text-lg' : 'text-2xl'"
+        >
           {{ t(`JRC_SERVICE_DESK.SCREENS.${screen}`) }}
         </h2>
-        <p v-if="screen === 'assets'" class="mb-0 mt-1 text-sm text-n-slate-11">
+        <p v-if="screen === 'assets'" class="m-0 text-xs text-n-slate-11">
           {{ t('JRC_SERVICE_DESK.REPORT_EXPERIENCE.assets_help') }}
         </p>
       </div>
@@ -33,8 +39,13 @@ defineExpose({ canExport, exportCsv: () => resources.value?.exportCsv() });
     <Panel
       :title="t('JRC_SERVICE_DESK.REPORT_EXPERIENCE.filters')"
       icon="i-lucide-list-filter"
+      :compact="screen === 'assets'"
     >
-      <ScopeBar v-model:unit-id="unitId" v-model:operator-id="operatorId" />
+      <ScopeBar
+        v-model:unit-id="unitId"
+        v-model:operator-id="operatorId"
+        :compact="screen === 'assets'"
+      />
     </Panel>
     <NativeResourcesPanel
       ref="resources"

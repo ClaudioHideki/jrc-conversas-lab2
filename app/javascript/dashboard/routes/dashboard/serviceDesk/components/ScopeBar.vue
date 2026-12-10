@@ -3,7 +3,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import Select from 'dashboard/components-next/select/Select.vue';
 import { useServiceDesk } from '../composables/useServiceDesk';
-const props = defineProps({ unitId: { type: String, default: '' }, operatorId: { type: String, default: '' }, required: { type: Boolean, default: false }, disabled: { type: Boolean, default: false } });
+const props = defineProps({ unitId: { type: String, default: '' }, operatorId: { type: String, default: '' }, required: { type: Boolean, default: false }, disabled: { type: Boolean, default: false }, compact: Boolean });
 const emit = defineEmits(['update:unitId', 'update:operatorId']);
 const { t } = useI18n();
 const { state } = useServiceDesk();
@@ -23,7 +23,10 @@ const updateUnit = value => {
 };
 </script>
 <template>
-  <div class="sd-scope-bar">
+  <div
+    class="sd-scope-bar"
+    :class="compact && '!gap-2 [&_label]:!gap-1 [&_select]:!py-1 [&_select]:!text-xs'"
+  >
     <label class="sd-label">
       <span>
         {{ t('JRC_SERVICE_DESK.SCOPE.operator') }}
@@ -46,7 +49,7 @@ const updateUnit = value => {
         @update:model-value="updateUnit"
       />
     </label>
-    <p class="m-0 text-xs text-n-slate-11 self-end pb-2">
+    <p class="m-0 text-xs text-n-slate-11 self-end" :class="compact ? 'pb-1' : 'pb-2'">
       {{ t(state.status === 'ready' ? 'JRC_SERVICE_DESK.SCOPE.hint' : 'JRC_SERVICE_DESK.SCOPE.unknown') }}
     </p>
   </div>
