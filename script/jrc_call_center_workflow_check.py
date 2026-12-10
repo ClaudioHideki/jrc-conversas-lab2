@@ -58,7 +58,7 @@ COMPLETION_NATIVE = {
     'spec/requests/api/v1/accounts/jrc_contact_center/recording_action_timeline_relationship_spec.rb': 3,
     'spec/services/jrc_voice_quality/transcription_timing_spec.rb': 21,
     'spec/services/jrc_voice_quality/openai_client_spec.rb': 18,
-    'spec/services/jrc_voice_quality/processor_spec.rb': 11,
+    'spec/services/jrc_voice_quality/processor_spec.rb': 17,
     'spec/services/jrc_voice_quality/call_processing_lock_spec.rb': 6,
     'spec/services/jrc_voice_quality/segment_sentiment_spec.rb': 16,
     'spec/services/jrc_contact_center/add_contact_center_recording_share_authority_spec.rb': 8,
@@ -118,15 +118,15 @@ def require_command(block, arguments):
 
 def validate_completion_gates(text):
     native = workflow_step(text, 'word_completion_native')
-    require_tokens(native, ['== 125'])
+    require_tokens(native, ['== 131'])
     if expected_literal(native) != COMPLETION_NATIVE:
         raise ValueError('Native completion file/count inventory changed')
     require_command(native, ['bundle', 'exec', 'rspec', *COMPLETION_NATIVE,
                              '--format', 'progress', '--format', 'json', '--out', '/tmp/call-center-word-completion-rspec.json'])
-    require_tokens(native, ["== len(report['examples']) == sum(expected.values()) == 125",
+    require_tokens(native, ["== len(report['examples']) == sum(expected.values()) == 131",
                             "== 0 for key in ['failure_count', 'pending_count', 'errors_outside_of_examples_count']",
                             "assert Counter(row['file_path'].removeprefix('./') for row in report['examples']) == expected",
-                            "assert len({row['id'] for row in report['examples']}) == 125",
+                            "assert len({row['id'] for row in report['examples']}) == 131",
                             "assert all(row['status'] == 'passed' for row in report['examples'])"])
 
     vue = workflow_step(text, 'word_completion_vue')

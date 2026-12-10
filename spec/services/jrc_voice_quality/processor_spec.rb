@@ -116,6 +116,52 @@ RSpec.describe JrcVoiceQuality::Processor do
     expect(supabase).not_to have_received(:update_call_status!).with(hash_including(status: 'erro'))
   end
 
+
+  describe 'failed recording downloads' do
+    let(:guard) { instance_double(JrcVoiceQuality::CallProcessingLock) }
+    let(:owned) { [] }
+
+    before do
+      allow(JrcVoiceQuality::CallProcessingLock).to receive(:new).and_return(guard)
+      allow(guard).to receive(:call) do |&work|
+        owned << true
+        begin
+          work.call
+        ensure
+          owned.clear
+        end
+      end
+      allow(supabase).to receive(:update_call_status!) do |**values|
+        expect(owned).to eq([true]) if values[:status] == 'erro'
+      end
+    end
+
+    {
+      SafeFetch::InvalidUrlError => :invalid_recording_url,
+      SafeFetch::UnsafeUrlError => :unsafe_recording_url,
+      SafeFetch::HttpError => :recording_unavailable,
+      SafeFetch::FileTooLargeError => :recording_too_large,
+      SafeFetch::UnsupportedContentTypeError => :unsupported_audio,
+      SafeFetch::FetchError => :recording_timeout
+    }.each do |failure_class, expected_code|
+      it "records its own failure under the lock and preserves the public code for #{failure_class.name}" do
+        allow(SafeFetch).to receive(:fetch).and_raise(failure_class.new('SYNTHETIC download failure'))
+
+        expect { processor.call }.to raise_error do |error|
+          expect(error.class.name).to eq('JrcVoiceQuality::RecordingError')
+          expect(error.code).to eq(expected_code)
+        end
+        expect(owned).to be_empty
+        expect(supabase).to have_received(:update_call_status!).with(account_id: 42, chamada_id: 'synthetic-native-call-1', status: 'erro').once
+        expect(supabase).not_to have_received(:update_call_status!).with(hash_including(status: 'concluido'))
+        expect(supabase).not_to have_received(:save_transcription!)
+        expect(supabase).not_to have_received(:save_analysis!)
+        expect(openai).not_to have_received(:transcribe_with_timing!)
+        expect(openai).not_to have_received(:analyze!)
+      end
+    end
+  end
+
   it 'persists the original transcript and only timing validated from the same recording and call' do
     result = processor.call
 

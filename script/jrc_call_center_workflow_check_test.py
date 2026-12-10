@@ -127,7 +127,7 @@ class CompletionWorkflowTest(unittest.TestCase):
                         validate_completion_gates(self.workflow().replace(old, replacement))
 
     def test_refuses_weakening_an_exact_count_to_a_lower_bound(self):
-        for guard in ["== len(report['examples']) == sum(expected.values()) == 125",
+        for guard in ["== len(report['examples']) == sum(expected.values()) == 131",
                       "report['numTotalTests'] == report['numPassedTests'] == sum(expected.values()) == 101",
                       "vue['numPassedTests'] == vue['numTotalTests'] == 2872", "len(vue['testResults']) == 215",
                       "summaries['call-center-rspec.json']['example_count'] == 3904",
@@ -193,7 +193,7 @@ class CompletionWorkflowTest(unittest.TestCase):
             validate_completion_gates(mutated)
 
     def test_refuses_reducing_counts_or_omitting_a_source_file(self):
-        for old, new in [("'spec/services/jrc_voice_quality/processor_spec.rb': 11", "'spec/services/jrc_voice_quality/processor_spec.rb': 5"),
+        for old, new in [("'spec/services/jrc_voice_quality/processor_spec.rb': 17", "'spec/services/jrc_voice_quality/processor_spec.rb': 5"),
                          ('spec/services/jrc_voice_quality/processor_spec.rb spec/services/', 'spec/services/'),
                          ('--no-file-parallelism --reporter=default --reporter=json --outputFile=/tmp/call-center-word-completion-vitest.json',
                           '--passWithNoTests --reporter=default --reporter=json --outputFile=/tmp/call-center-word-completion-vitest.json')]:
@@ -598,7 +598,7 @@ class CompletionWorkflowTest(unittest.TestCase):
         self.assertIn('expect(containment.scroll_width <= containment.client_width).toBe(true);', probe)
         self.assertIn('label.offsetParent === label.parentElement', probe)
 
-    def test_native_completion_executes_the_exact_125_case_gate_and_rejects_the_old_115_and_90_totals(self):
+    def test_native_completion_executes_the_exact_131_case_gate_and_rejects_the_old_115_and_90_totals(self):
         text = self.workflow()
         lines = text.splitlines()
         sources = [textwrap.dedent('\n'.join(lines[row['line']:row['end'] - 1]))
@@ -607,14 +607,14 @@ class CompletionWorkflowTest(unittest.TestCase):
         code = compile(source, 'native-completion-report-gate', 'exec')
         examples = [{'id': f'{path}[{index}]', 'file_path': './' + path, 'status': 'passed'}
                     for path, count in COMPLETION_NATIVE.items() for index in range(count)]
-        self.assertEqual(sum(COMPLETION_NATIVE.values()), 125)
-        summary = {'example_count': 125, 'failure_count': 0, 'pending_count': 0, 'errors_outside_of_examples_count': 0}
+        self.assertEqual(sum(COMPLETION_NATIVE.values()), 131)
+        summary = {'example_count': 131, 'failure_count': 0, 'pending_count': 0, 'errors_outside_of_examples_count': 0}
         report = {'summary': summary, 'examples': examples}
         with patch.object(Path, 'read_text', return_value=json.dumps(report)):
             exec(code, {})
-            for obsolete in [115, 90]:
+            for obsolete in [125, 115, 90]:
                 with self.subTest(obsolete=obsolete), self.assertRaises(AssertionError):
-                    exec(compile(source.replace('== 125', f'== {obsolete}'), 'original-stale-native-count', 'exec'), {})
+                    exec(compile(source.replace('== 131', f'== {obsolete}'), 'original-stale-native-count', 'exec'), {})
         invalid = [
             {'summary': summary, 'examples': examples[:-1]},
             {'summary': summary, 'examples': examples[:-1] + [examples[0]]},
@@ -628,10 +628,10 @@ class CompletionWorkflowTest(unittest.TestCase):
             with self.subTest(summary=value['summary']), patch.object(Path, 'read_text', return_value=json.dumps(value)):
                 with self.assertRaises(AssertionError):
                     exec(code, {})
-        for guard in ["== len(report['examples']) == sum(expected.values()) == 125",
-                      "assert len({row['id'] for row in report['examples']}) == 125"]:
+        for guard in ["== len(report['examples']) == sum(expected.values()) == 131",
+                      "assert len({row['id'] for row in report['examples']}) == 131"]:
             with self.subTest(guard=guard), self.assertRaises(ValueError):
-                validate_completion_gates(text.replace(guard, guard.replace('125', '90')))
+                validate_completion_gates(text.replace(guard, guard.replace('131', '90')))
 
     def test_requires_current_native_human_review_scope_without_replacing_original_sentiment_or_screenshots(self):
         for token in ["reviewed_list['actual_GET_status'] == 200 and reviewed_list['recording_id'] == row['recording_id']",
@@ -751,7 +751,7 @@ class CompletionWorkflowTest(unittest.TestCase):
     def test_requires_the_real_native_nico_session_lock_suite_and_expanded_processor_cases(self):
         for old, new in [("'spec/services/jrc_voice_quality/call_processing_lock_spec.rb': 6",
                           "'spec/services/jrc_voice_quality/call_processing_lock_spec.rb': 0"),
-                         ("'spec/services/jrc_voice_quality/processor_spec.rb': 11",
+                         ("'spec/services/jrc_voice_quality/processor_spec.rb': 17",
                           "'spec/services/jrc_voice_quality/processor_spec.rb': 7")]:
             with self.subTest(case=old), self.assertRaises(ValueError):
                 validate_completion_gates(self.workflow().replace(old, new))

@@ -42,7 +42,7 @@ class JrcVoiceQuality::Processor
     @registered_call_id = registered_call['id']
 
     download_recording(registered_call.fetch('id'))
-  rescue JrcVoiceQuality::Error
+  rescue JrcVoiceQuality::Error, SafeFetch::Error
     # Preserve failure state under the same owner lock; a new request cannot
     # begin and then be overwritten by this attempt's delayed error status.
     update_error_status
