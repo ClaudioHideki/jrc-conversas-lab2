@@ -2,6 +2,8 @@ require 'rails_helper'
 
 # Real native account/unit/extension scopes; only binary provider I/O is replaced.
 RSpec.describe JrcContactCenter::NicoRecordingSource, :pabx do
+  self.use_transactional_tests = false
+  include_context 'with owned native voice analysis IO'
   include_context 'with native authorized quality review source'
 
   let(:source) { described_class.new(account: account, member: member, recording_id: record.id) }
@@ -38,6 +40,14 @@ RSpec.describe JrcContactCenter::NicoRecordingSource, :pabx do
 
   it 'rejects a missing owned consumer before provider I/O' do
     expect { source.with_audio }.to raise_error(ArgumentError)
+    expect(pabx).not_to have_received(:recording)
+  end
+
+  it 'refuses provider I/O inside an enclosing native transaction without weakening its authority checks' do
+    source
+    ApplicationRecord.transaction do
+      expect { consume }.to raise_error(JrcContactCenter::OperationError, 'native_recording_requires_independent_transaction')
+    end
     expect(pabx).not_to have_received(:recording)
   end
 

@@ -53,6 +53,9 @@ class JrcContactCenter::NicoRecordingSource
 
   def with_audio
     raise ArgumentError, 'An owned recording consumer is required' unless block_given?
+    if Account.connection.transaction_open?
+      raise JrcContactCenter::OperationError, 'native_recording_requires_independent_transaction'
+    end
 
     authorize!
     result = Pabx::Provider.new(@account.telephony_integration).recording(@record)

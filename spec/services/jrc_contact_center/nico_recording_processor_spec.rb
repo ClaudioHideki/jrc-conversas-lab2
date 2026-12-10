@@ -1,6 +1,8 @@
 require 'rails_helper'
 
 RSpec.describe JrcContactCenter::NicoRecordingProcessor, :pabx do
+  self.use_transactional_tests = false
+  include_context 'with owned native voice analysis IO'
   include_context 'with native authorized quality review source'
 
   let(:processor) { described_class.new(account: account, member: member, recording_id: record.id) }
