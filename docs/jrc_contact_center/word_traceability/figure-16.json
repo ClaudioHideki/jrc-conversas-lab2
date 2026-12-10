@@ -874,6 +874,16 @@
           "Nico speech synthesis capabilities and authorized environment"
         ],
         "note": "Partial classification resolves blanket figure-5 blocked status; it grants no acceptance of deletion, TTS or published PABX state."
+      },
+      "current_speech_adapter_candidate_20261210": {
+        "source_sha": "0367112b1ee95fb53584772d971d86ca0fdcbb05",
+        "report": "docs/jrc_contact_center/account_speech_adapter_candidate_20261210.json",
+        "configuration_client_and_input_prepared": true,
+        "native_tests_expected": 48,
+        "native_test_result": "pending",
+        "wizard_durable_receipt_preview_and_version_save_complete": false,
+        "external_provider_homologation": false,
+        "acceptance_granted": false
       }
     },
     {

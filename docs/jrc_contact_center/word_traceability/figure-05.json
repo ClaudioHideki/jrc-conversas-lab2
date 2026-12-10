@@ -1,7 +1,7 @@
 {
   "figure": 5,
   "title": "Gerar mensagem com Nico",
-  "status": "bloqueado",
+  "status": "parcial",
   "expected_functionality": "Popup Gerar Mensagem com Nico",
   "image": {
     "sha256": "9248fe942c7170023e642eb3c41be800e1e46343a8a3c92ca7cc3173ddbe80a3",
@@ -282,6 +282,16 @@
           "Nico speech synthesis capabilities and authorized environment"
         ],
         "note": "Partial classification resolves blanket figure-5 blocked status; it grants no acceptance of deletion, TTS or published PABX state."
+      },
+      "current_speech_adapter_candidate_20261210": {
+        "source_sha": "0367112b1ee95fb53584772d971d86ca0fdcbb05",
+        "report": "docs/jrc_contact_center/account_speech_adapter_candidate_20261210.json",
+        "configuration_client_and_input_prepared": true,
+        "native_tests_expected": 48,
+        "native_test_result": "pending",
+        "wizard_durable_receipt_preview_and_version_save_complete": false,
+        "external_provider_homologation": false,
+        "acceptance_granted": false
       }
     },
     {
@@ -651,6 +661,16 @@
         ],
         "literal_requirement_accepted": false,
         "whole_figure_accepted": false
+      },
+      "current_speech_adapter_candidate_20261210": {
+        "source_sha": "0367112b1ee95fb53584772d971d86ca0fdcbb05",
+        "report": "docs/jrc_contact_center/account_speech_adapter_candidate_20261210.json",
+        "configuration_client_and_input_prepared": true,
+        "native_tests_expected": 48,
+        "native_test_result": "pending",
+        "wizard_durable_receipt_preview_and_version_save_complete": false,
+        "external_provider_homologation": false,
+        "acceptance_granted": false
       }
     },
     {
@@ -700,6 +720,16 @@
         ],
         "literal_requirement_accepted": false,
         "whole_figure_accepted": false
+      },
+      "current_speech_adapter_candidate_20261210": {
+        "source_sha": "0367112b1ee95fb53584772d971d86ca0fdcbb05",
+        "report": "docs/jrc_contact_center/account_speech_adapter_candidate_20261210.json",
+        "configuration_client_and_input_prepared": true,
+        "native_tests_expected": 48,
+        "native_test_result": "pending",
+        "wizard_durable_receipt_preview_and_version_save_complete": false,
+        "external_provider_homologation": false,
+        "acceptance_granted": false
       }
     },
     {
@@ -749,6 +779,16 @@
         ],
         "literal_requirement_accepted": false,
         "whole_figure_accepted": false
+      },
+      "current_speech_adapter_candidate_20261210": {
+        "source_sha": "0367112b1ee95fb53584772d971d86ca0fdcbb05",
+        "report": "docs/jrc_contact_center/account_speech_adapter_candidate_20261210.json",
+        "configuration_client_and_input_prepared": true,
+        "native_tests_expected": 48,
+        "native_test_result": "pending",
+        "wizard_durable_receipt_preview_and_version_save_complete": false,
+        "external_provider_homologation": false,
+        "acceptance_granted": false
       }
     },
     {
@@ -798,6 +838,16 @@
         ],
         "literal_requirement_accepted": false,
         "whole_figure_accepted": false
+      },
+      "current_speech_adapter_candidate_20261210": {
+        "source_sha": "0367112b1ee95fb53584772d971d86ca0fdcbb05",
+        "report": "docs/jrc_contact_center/account_speech_adapter_candidate_20261210.json",
+        "configuration_client_and_input_prepared": true,
+        "native_tests_expected": 48,
+        "native_test_result": "pending",
+        "wizard_durable_receipt_preview_and_version_save_complete": false,
+        "external_provider_homologation": false,
+        "acceptance_granted": false
       }
     },
     {
@@ -847,6 +897,16 @@
         ],
         "literal_requirement_accepted": false,
         "whole_figure_accepted": false
+      },
+      "current_speech_adapter_candidate_20261210": {
+        "source_sha": "0367112b1ee95fb53584772d971d86ca0fdcbb05",
+        "report": "docs/jrc_contact_center/account_speech_adapter_candidate_20261210.json",
+        "configuration_client_and_input_prepared": true,
+        "native_tests_expected": 48,
+        "native_test_result": "pending",
+        "wizard_durable_receipt_preview_and_version_save_complete": false,
+        "external_provider_homologation": false,
+        "acceptance_granted": false
       }
     },
     {
@@ -896,6 +956,16 @@
         ],
         "literal_requirement_accepted": false,
         "whole_figure_accepted": false
+      },
+      "current_speech_adapter_candidate_20261210": {
+        "source_sha": "0367112b1ee95fb53584772d971d86ca0fdcbb05",
+        "report": "docs/jrc_contact_center/account_speech_adapter_candidate_20261210.json",
+        "configuration_client_and_input_prepared": true,
+        "native_tests_expected": 48,
+        "native_test_result": "pending",
+        "wizard_durable_receipt_preview_and_version_save_complete": false,
+        "external_provider_homologation": false,
+        "acceptance_granted": false
       }
     },
     {
@@ -945,6 +1015,16 @@
         ],
         "literal_requirement_accepted": false,
         "whole_figure_accepted": false
+      },
+      "current_speech_adapter_candidate_20261210": {
+        "source_sha": "0367112b1ee95fb53584772d971d86ca0fdcbb05",
+        "report": "docs/jrc_contact_center/account_speech_adapter_candidate_20261210.json",
+        "configuration_client_and_input_prepared": true,
+        "native_tests_expected": 48,
+        "native_test_result": "pending",
+        "wizard_durable_receipt_preview_and_version_save_complete": false,
+        "external_provider_homologation": false,
+        "acceptance_granted": false
       }
     },
     {
@@ -994,6 +1074,16 @@
         ],
         "literal_requirement_accepted": false,
         "whole_figure_accepted": false
+      },
+      "current_speech_adapter_candidate_20261210": {
+        "source_sha": "0367112b1ee95fb53584772d971d86ca0fdcbb05",
+        "report": "docs/jrc_contact_center/account_speech_adapter_candidate_20261210.json",
+        "configuration_client_and_input_prepared": true,
+        "native_tests_expected": 48,
+        "native_test_result": "pending",
+        "wizard_durable_receipt_preview_and_version_save_complete": false,
+        "external_provider_homologation": false,
+        "acceptance_granted": false
       }
     },
     {
@@ -1043,6 +1133,16 @@
         ],
         "literal_requirement_accepted": false,
         "whole_figure_accepted": false
+      },
+      "current_speech_adapter_candidate_20261210": {
+        "source_sha": "0367112b1ee95fb53584772d971d86ca0fdcbb05",
+        "report": "docs/jrc_contact_center/account_speech_adapter_candidate_20261210.json",
+        "configuration_client_and_input_prepared": true,
+        "native_tests_expected": 48,
+        "native_test_result": "pending",
+        "wizard_durable_receipt_preview_and_version_save_complete": false,
+        "external_provider_homologation": false,
+        "acceptance_granted": false
       }
     },
     {
@@ -1092,6 +1192,16 @@
         ],
         "literal_requirement_accepted": false,
         "whole_figure_accepted": false
+      },
+      "current_speech_adapter_candidate_20261210": {
+        "source_sha": "0367112b1ee95fb53584772d971d86ca0fdcbb05",
+        "report": "docs/jrc_contact_center/account_speech_adapter_candidate_20261210.json",
+        "configuration_client_and_input_prepared": true,
+        "native_tests_expected": 48,
+        "native_test_result": "pending",
+        "wizard_durable_receipt_preview_and_version_save_complete": false,
+        "external_provider_homologation": false,
+        "acceptance_granted": false
       }
     },
     {
@@ -1141,6 +1251,16 @@
         ],
         "literal_requirement_accepted": false,
         "whole_figure_accepted": false
+      },
+      "current_speech_adapter_candidate_20261210": {
+        "source_sha": "0367112b1ee95fb53584772d971d86ca0fdcbb05",
+        "report": "docs/jrc_contact_center/account_speech_adapter_candidate_20261210.json",
+        "configuration_client_and_input_prepared": true,
+        "native_tests_expected": 48,
+        "native_test_result": "pending",
+        "wizard_durable_receipt_preview_and_version_save_complete": false,
+        "external_provider_homologation": false,
+        "acceptance_granted": false
       }
     },
     {
@@ -1190,6 +1310,16 @@
         ],
         "literal_requirement_accepted": false,
         "whole_figure_accepted": false
+      },
+      "current_speech_adapter_candidate_20261210": {
+        "source_sha": "0367112b1ee95fb53584772d971d86ca0fdcbb05",
+        "report": "docs/jrc_contact_center/account_speech_adapter_candidate_20261210.json",
+        "configuration_client_and_input_prepared": true,
+        "native_tests_expected": 48,
+        "native_test_result": "pending",
+        "wizard_durable_receipt_preview_and_version_save_complete": false,
+        "external_provider_homologation": false,
+        "acceptance_granted": false
       }
     },
     {
@@ -1239,6 +1369,16 @@
         ],
         "literal_requirement_accepted": false,
         "whole_figure_accepted": false
+      },
+      "current_speech_adapter_candidate_20261210": {
+        "source_sha": "0367112b1ee95fb53584772d971d86ca0fdcbb05",
+        "report": "docs/jrc_contact_center/account_speech_adapter_candidate_20261210.json",
+        "configuration_client_and_input_prepared": true,
+        "native_tests_expected": 48,
+        "native_test_result": "pending",
+        "wizard_durable_receipt_preview_and_version_save_complete": false,
+        "external_provider_homologation": false,
+        "acceptance_granted": false
       }
     },
     {
@@ -1288,6 +1428,16 @@
         ],
         "literal_requirement_accepted": false,
         "whole_figure_accepted": false
+      },
+      "current_speech_adapter_candidate_20261210": {
+        "source_sha": "0367112b1ee95fb53584772d971d86ca0fdcbb05",
+        "report": "docs/jrc_contact_center/account_speech_adapter_candidate_20261210.json",
+        "configuration_client_and_input_prepared": true,
+        "native_tests_expected": 48,
+        "native_test_result": "pending",
+        "wizard_durable_receipt_preview_and_version_save_complete": false,
+        "external_provider_homologation": false,
+        "acceptance_granted": false
       }
     },
     {
@@ -1337,6 +1487,16 @@
         ],
         "literal_requirement_accepted": false,
         "whole_figure_accepted": false
+      },
+      "current_speech_adapter_candidate_20261210": {
+        "source_sha": "0367112b1ee95fb53584772d971d86ca0fdcbb05",
+        "report": "docs/jrc_contact_center/account_speech_adapter_candidate_20261210.json",
+        "configuration_client_and_input_prepared": true,
+        "native_tests_expected": 48,
+        "native_test_result": "pending",
+        "wizard_durable_receipt_preview_and_version_save_complete": false,
+        "external_provider_homologation": false,
+        "acceptance_granted": false
       }
     },
     {
@@ -1386,6 +1546,16 @@
         ],
         "literal_requirement_accepted": false,
         "whole_figure_accepted": false
+      },
+      "current_speech_adapter_candidate_20261210": {
+        "source_sha": "0367112b1ee95fb53584772d971d86ca0fdcbb05",
+        "report": "docs/jrc_contact_center/account_speech_adapter_candidate_20261210.json",
+        "configuration_client_and_input_prepared": true,
+        "native_tests_expected": 48,
+        "native_test_result": "pending",
+        "wizard_durable_receipt_preview_and_version_save_complete": false,
+        "external_provider_homologation": false,
+        "acceptance_granted": false
       }
     }
   ],
@@ -1399,5 +1569,6 @@
     "report": "docs/jrc_contact_center/native_audio_runtime_dependency_candidate_20261203.json",
     "native_and_browser_or_runtime_acceptance_pending": true,
     "formal_requirement_statuses_unchanged": true
-  }
+  },
+  "current_internal_gap_20261210": "Same-account provider adapter and typed synthesis client are prepared; durable generation receipt, native wizard/preview/version save and external provider access still require implementation/validation. Legacy Speech retirement is guarded, not hidden."
 }
