@@ -22,6 +22,9 @@ for (const [name, url, method] of [
   ['credentials in URL', path.replace('http://', 'http://user@'), 'POST'],
 ]) {
   test('rejects ' + name, () => {
-    assert.equal(isNativePlaybackAudit(new URL(url), method, '42', '73'), false);
+    assert.equal(
+      isNativePlaybackAudit(new URL(url), method, '42', '73'),
+      false
+    );
   });
 }
