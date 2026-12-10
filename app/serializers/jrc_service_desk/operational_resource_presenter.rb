@@ -9,7 +9,7 @@ class JrcServiceDesk::OperationalResourcePresenter
     policy = JrcServiceDesk::OperationalResourcePolicy.new(@context.to_h, row)
     raise Pundit::NotAuthorizedError unless policy.show?
 
-    identity(row).merge(ownership(row)).merge(planning(row)).merge(
+    identity(row).merge(ownership(row)).merge(planning(row)).merge(inventory(row)).merge(
       details: row.details, history: history(row), lock_version: row.lock_version,
       ticket_ids: visible_ticket_ids(row.resource_ticket_links.active.select(:ticket_id)),
       permissions: { show: true, update: policy.update?, destroy: policy.destroy? }
@@ -17,6 +17,13 @@ class JrcServiceDesk::OperationalResourcePresenter
   end
 
   private
+
+  def inventory(row)
+    return {} unless row.resource_kind == 'asset'
+
+    { asset_category_id: row.asset_category_id&.to_s, custom_values: row.custom_values,
+      operational_status: row.operational_status, physical_quantity: row.physical_quantity }
+  end
 
   def identity(row)
     { id: row.id.to_s, account_id: row.account_id.to_s, unit_id: row.unit_id.to_s, name: row.name,

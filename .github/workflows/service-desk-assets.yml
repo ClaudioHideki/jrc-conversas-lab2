@@ -1,0 +1,66 @@
+name: Service Desk - ativos e patrimônio
+
+on:
+  push:
+    branches: [codex/ativos-patrimonio-20261209]
+
+permissions:
+  contents: read
+
+jobs:
+  assets-rails:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16@sha256:7b822b0aac60967beb1ea5e576b8602c94c300a157d187f385ae3e0da199b90a
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: disposable-test-only
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 10s --health-timeout 5s --health-retries 6
+    env:
+      RAILS_ENV: test
+      POSTGRES_HOST: 127.0.0.1
+      POSTGRES_PORT: '5432'
+      POSTGRES_USERNAME: postgres
+      POSTGRES_PASSWORD: disposable-test-only
+      POSTGRES_DATABASE: jrc_assets_test
+      REDIS_URL: redis://127.0.0.1:6380/15
+      SECRET_KEY_BASE: service-desk-assets-test-only
+      BUNDLE_FROZEN: 'true'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update && sudo apt-get install -y libpq-dev libvips libvips-dev redis-server
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.4.12'
+          bundler: 2.5.16
+          bundler-cache: true
+      - name: Prepare the disposable database
+        run: |
+          redis-server --bind 127.0.0.1 --port 6380 --daemonize yes --save '' --appendonly no
+          bundle exec rails db:create db:schema:load
+      - name: Test asset categories, imports and exports
+        run: >-
+          bundle exec rspec
+          spec/requests/api/v1/accounts/jrc_service_desk/asset_categories_spec.rb
+          spec/requests/api/v1/accounts/jrc_service_desk/r3_native_resources_spec.rb
+          spec/requests/api/v1/accounts/jrc_service_desk/resource_report_export_spec.rb
+
+  assets-vue:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec vitest run NativeResourcesPanel.spec.js TicketAssetLinks.spec.js

@@ -10,6 +10,84 @@ const base = account =>
 const options = signal => ({ signal, timeout: 30000 });
 
 export default {
+  assetFiles: (account, resource, signal) =>
+    axios
+      .get(`${base(account)}/${id(resource)}/asset_files`, options(signal))
+      .then(response => response.data),
+  addAssetFile: (account, resource, field, file, signal) => {
+    const body = new FormData();
+    body.append('field', field);
+    body.append('file', file);
+    return axios.post(
+      `${base(account)}/${id(resource)}/asset_files`,
+      body,
+      options(signal)
+    );
+  },
+  downloadAssetFile: (account, resource, file, signal) =>
+    axios
+      .get(`${base(account)}/${id(resource)}/asset_files/${id(file)}`, {
+        ...options(signal),
+        responseType: 'blob',
+      })
+      .then(response => response.data),
+  importBatches: (account, unit, signal) =>
+    axios
+      .get(`${base(account)}/import/batches`, {
+        ...options(signal),
+        params: { unit_id: id(unit) },
+      })
+      .then(result => result.data),
+  reverseImport: (account, unit, batch, signal) =>
+    axios
+      .post(
+        `${base(account)}/import/batches/${id(batch)}/reverse`,
+        { unit_id: id(unit) },
+        options(signal)
+      )
+      .then(result => result.data),
+  importAssets: (account, unit, file, mapping, signal) => {
+    const data = new FormData();
+    data.append('unit_id', id(unit));
+    data.append('file', file);
+    if (mapping) {
+      data.append('digest', mapping.digest);
+      data.append('mappings', JSON.stringify(mapping.sheets));
+    }
+    return axios
+      .post(
+        `${base(account)}/import/${mapping?.operation || 'preview'}`,
+        data,
+        {
+          ...options(signal),
+          timeout: 60000,
+        }
+      )
+      .then(result => result.data);
+  },
+  categories: (account, unit, signal) =>
+    axios
+      .get(`${base(account)}/categories`, {
+        ...options(signal),
+        params: { unit_id: id(unit) },
+      })
+      .then(result => result.data),
+  saveCategory: (account, unit, row, category, signal) => {
+    const url = `${base(account)}/categories`;
+    const data = { unit_id: id(unit), category };
+    return (
+      row
+        ? axios.patch(
+            `${url}/${id(row.id)}`,
+            {
+              ...data,
+              expected_lock_version: row.lock_version,
+            },
+            options(signal)
+          )
+        : axios.post(url, data, options(signal))
+    ).then(result => result.data);
+  },
   export: (account, query, signal) =>
     axios
       .get(`${base(account)}/export`, {
@@ -18,7 +96,11 @@ export default {
         responseType: 'blob',
       })
       .then(result => {
-        if (!String(result.headers['content-type']).startsWith('text/csv'))
+        const type =
+          query.file_format === 'xlsx'
+            ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+            : 'text/csv';
+        if (!String(result.headers['content-type']).startsWith(type))
           throw new TypeError('Invalid export response');
         return result.data;
       }),
@@ -32,6 +114,18 @@ export default {
           expected_lock_version: row.lock_version,
         },
         options(signal)
+      )
+      .then(result => result.data),
+  moveStock: (account, unit, row, movement, key, signal) =>
+    axios
+      .post(
+        `${base(account)}/${id(row.id)}/stock_movements`,
+        {
+          unit_id: id(unit),
+          expected_lock_version: row.lock_version,
+          movement,
+        },
+        { ...options(signal), headers: { 'Idempotency-Key': key } }
       )
       .then(result => result.data),
   unlinkTicket: (account, unit, row, ticket, signal) =>

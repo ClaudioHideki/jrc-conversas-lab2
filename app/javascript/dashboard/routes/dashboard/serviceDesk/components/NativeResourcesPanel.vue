@@ -4,6 +4,10 @@ import { useI18n } from 'vue-i18n';
 import KpiCard from './KpiCard.vue';
 import API from 'dashboard/api/serviceDeskResources';
 import Button from 'dashboard/components-next/button/Button.vue';
+import AssetCategoryEditor from './AssetCategoryEditor.vue';
+import AssetFieldInput from './AssetFieldInput.vue';
+import AssetFilesPanel from './AssetFilesPanel.vue';
+import AssetImportPanel from './AssetImportPanel.vue';
 import Pagination from 'dashboard/components-next/pagination/PaginationFooter.vue';
 import CompanyPicker from 'dashboard/routes/dashboard/jrcCustomers/components/CompanyPicker.vue';
 import { useCustomerMaster } from 'dashboard/routes/dashboard/jrcCustomers/useCustomerMaster';
@@ -19,6 +23,7 @@ import {
 import { newRequestKey } from '../helpers/drafts';
 import { errorStatus } from '../helpers/session';
 import { v2Labels } from '../helpers/v2Labels';
+import { serviceDeskRouteName } from '../routeDefinitions';
 
 const props = defineProps({
   unitId: { type: String, required: true },
@@ -47,6 +52,122 @@ const formOpen = ref(false);
 const busy = ref(false);
 const feedback = ref('');
 const selectedAsset = ref(null);
+const inventorySummary = ref(null);
+const categories = ref([]);
+const canManageCategories = ref(false);
+const categoryFilter = ref('');
+const operationalFilter = ref('');
+const customFilters = ref({});
+const emptyInventoryFilters = {
+  manufacturer: '',
+  model: '',
+  location: '',
+  purchase_from: '',
+  purchase_to: '',
+  owner_account_user_id: '',
+  company_id: '',
+};
+const stockFilters = reactive({ ...emptyInventoryFilters });
+const categoryEditor = ref(null);
+const importOpen = ref(false);
+const stockMovement = ref(null);
+const catalogLabel = (key, values) =>
+  t(`JRC_SERVICE_DESK.ASSET_CATALOG.${key}`, values);
+const categoryIcons = {
+  box: 'i-lucide-box',
+  smartphone: 'i-lucide-smartphone',
+  laptop: 'i-lucide-laptop',
+  server: 'i-lucide-server',
+  monitor: 'i-lucide-monitor',
+  tablet: 'i-lucide-tablet',
+  headphones: 'i-lucide-headphones',
+  keyboard: 'i-lucide-keyboard',
+  mouse: 'i-lucide-mouse',
+  webcam: 'i-lucide-webcam',
+  plug: 'i-lucide-plug',
+  printer: 'i-lucide-printer',
+  router: 'i-lucide-router',
+  camera: 'i-lucide-camera',
+};
+const categoryColors = {
+  blue: 'text-n-blue-11',
+  green: 'text-n-teal-11',
+  amber: 'text-n-amber-11',
+  violet: 'text-n-iris-11',
+  slate: 'text-n-slate-11',
+};
+const assetStatuses = [
+  'in_use',
+  'available',
+  'stock',
+  'reserved',
+  'maintenance',
+  'defective',
+  'missing',
+  'stolen',
+  'inactive',
+  'unusable',
+  'disposed',
+];
+const currentCategory = computed(() =>
+  categories.value.find(row => row.id === categoryFilter.value)
+);
+const customInputs = category =>
+  (category?.field_definitions || []).filter(
+    field => field.active !== false && field.type !== 'attachment'
+  );
+const assetFileFields = row =>
+  (
+    categories.value.find(category => category.id === row.asset_category_id)
+      ?.field_definitions || []
+  ).filter(field => field.active !== false && field.type === 'attachment');
+const filterFields = computed(() =>
+  customInputs(currentCategory.value).filter(field => field.filterable)
+);
+const columnPrefs = ref(null);
+const columnKey = computed(() => {
+  const activeContext = session.state.context;
+  return activeContext?.user_id && categoryFilter.value
+    ? `jrc-assets-columns:${activeContext.account_id}:${activeContext.user_id}:${props.unitId}:${categoryFilter.value}`
+    : '';
+});
+watch(
+  columnKey,
+  key => {
+    try {
+      const stored = key ? JSON.parse(localStorage.getItem(key)) : null;
+      columnPrefs.value = Array.isArray(stored) ? stored : null;
+    } catch {
+      columnPrefs.value = null;
+    }
+  },
+  { immediate: true }
+);
+const listedFields = computed(() =>
+  customInputs(currentCategory.value).filter(field =>
+    columnPrefs.value ? columnPrefs.value.includes(field.key) : field.listed
+  )
+);
+const toggleColumn = (field, visible) => {
+  const values = new Set(listedFields.value.map(item => item.key));
+  if (visible) values.add(field.key);
+  else values.delete(field.key);
+  columnPrefs.value = [...values];
+  if (columnKey.value)
+    localStorage.setItem(columnKey.value, JSON.stringify(columnPrefs.value));
+};
+const inventoryFilters = () => ({
+  ...Object.fromEntries(
+    Object.entries(stockFilters).filter(([, value]) => value)
+  ),
+  ...(categoryFilter.value ? { asset_category_id: categoryFilter.value } : {}),
+  ...(operationalFilter.value
+    ? { operational_status: operationalFilter.value }
+    : {}),
+  ...(Object.keys(customFilters.value).length
+    ? { custom_filters: customFilters.value }
+    : {}),
+});
 const assetSections = [
   {
     title: 'identification',
@@ -72,6 +193,10 @@ const assetDates = ['purchase_date', 'warranty_until'];
 const inventoryFields = details =>
   Object.fromEntries(assetFields.map(field => [field, details?.[field] ?? '']));
 const fields = reactive({
+  asset_category_id: '',
+  operational_status: '',
+  physical_quantity: 1,
+  custom_values: {},
   name: '',
   code: '',
   description: '',
@@ -89,6 +214,28 @@ const fields = reactive({
   rollback_plan: '',
   resolution: '',
 });
+const formCategory = computed(() =>
+  categories.value.find(row => row.id === fields.asset_category_id)
+);
+const statusTargets = computed(() => {
+  const row = editing.value;
+  const category = categories.value.find(
+    item => item.id === row?.asset_category_id
+  );
+  return row?.operational_status
+    ? category?.status_transitions?.[row.operational_status]
+    : undefined;
+});
+const formStatuses = computed(() =>
+  statusTargets.value
+    ? [
+        editing.value.operational_status,
+        ...statusTargets.value.filter(
+          target => target !== editing.value.operational_status
+        ),
+      ]
+    : assetStatuses
+);
 let epoch = 0;
 let controller;
 const keys = new Map();
@@ -106,6 +253,7 @@ const read = async () => {
   controller?.abort();
   controller = new AbortController();
   result.value = null;
+  inventorySummary.value = null;
   selectedAsset.value = null;
   if (!allowed.value) {
     status.value = props.unitId ? 'denied' : 'idle';
@@ -124,6 +272,7 @@ const read = async () => {
         per_page: 20,
         ...(query.value ? { query: query.value } : {}),
         ...(stateFilter.value ? { state: stateFilter.value } : {}),
+        ...(props.kind === 'asset' ? inventoryFilters() : {}),
       },
       controller.signal
     );
@@ -135,10 +284,71 @@ const read = async () => {
       props.kind,
       page.value
     );
-    appliedFilters.value = selectedFilters;
+    inventorySummary.value = payload.inventory_summary || null;
+    appliedFilters.value = {
+      ...selectedFilters,
+      inventory: JSON.stringify(inventoryFilters()),
+    };
     status.value = result.value.items.length ? 'ready' : 'empty';
   } catch (error) {
     if (turn === epoch) status.value = errorStatus(error);
+  }
+};
+const readCategories = async () => {
+  if (!allowed.value || props.kind !== 'asset') return;
+  const { account_id: account } = session.state.context;
+  const unit = props.unitId;
+  try {
+    const data = await API.categories(account, unit);
+    if (
+      props.unitId !== unit ||
+      session.state.context?.account_id !== account ||
+      !allowed.value
+    )
+      return;
+    if (
+      data.account_id !== account ||
+      data.unit_id !== unit ||
+      !Array.isArray(data.items)
+    )
+      throw new Error('Invalid categories');
+    categories.value = data.items;
+    canManageCategories.value = data.can_manage === true;
+  } catch {
+    if (props.unitId === unit && session.state.context?.account_id === account)
+      feedback.value = 'error';
+  }
+};
+const chooseCategory = id => {
+  categoryFilter.value = id;
+  customFilters.value = {};
+  if (page.value === 1) read();
+  else page.value = 1;
+};
+const openCategory = (row = null, startField = false) => {
+  categoryEditor.value = { row, startField };
+};
+const saveCategory = async draft => {
+  const editor = categoryEditor.value;
+  const context = session.state.context;
+  const unit = props.unitId;
+  if (busy.value || !allowed.value || !canManageCategories.value) return;
+  busy.value = true;
+  try {
+    await API.saveCategory(context.account_id, unit, editor.row, draft);
+    if (
+      categoryEditor.value !== editor ||
+      context !== session.state.context ||
+      unit !== props.unitId
+    )
+      return;
+    categoryEditor.value = null;
+    await readCategories();
+  } catch {
+    if (context === session.state.context && unit === props.unitId)
+      feedback.value = 'error';
+  } finally {
+    busy.value = false;
   }
 };
 watch(
@@ -151,9 +361,19 @@ watch(
   () => {
     formOpen.value = false;
     editing.value = null;
+    categories.value = [];
+    canManageCategories.value = false;
+    categoryFilter.value = '';
+    operationalFilter.value = '';
+    Object.assign(stockFilters, emptyInventoryFilters);
+    customFilters.value = {};
+    categoryEditor.value = null;
+    importOpen.value = false;
+    stockMovement.value = null;
     page.value = 1;
     keys.clear();
     read();
+    readCategories();
   },
   { immediate: true }
 );
@@ -169,6 +389,10 @@ const begin = row => {
   formOpen.value = true;
   feedback.value = '';
   Object.assign(fields, {
+    asset_category_id: row ? row.asset_category_id : categoryFilter.value,
+    operational_status: row?.operational_status || '',
+    physical_quantity: row?.physical_quantity ?? 1,
+    custom_values: { ...row?.custom_values },
     name: row?.name || '',
     code: row?.code || '',
     description: row?.description || '',
@@ -227,6 +451,21 @@ const save = async () => {
             planned_end_at: fields.planned_end_at
               ? new Date(fields.planned_end_at).toISOString()
               : null,
+          }
+        : {}),
+      ...(props.kind === 'asset'
+        ? {
+            asset_category_id: fields.asset_category_id || null,
+            operational_status: fields.operational_status || null,
+            physical_quantity:
+              formCategory.value?.tracking === 'individual'
+                ? 1
+                : fields.physical_quantity,
+            custom_values: Object.fromEntries(
+              customInputs(formCategory.value)
+                .filter(field => Object.hasOwn(fields.custom_values, field.key))
+                .map(field => [field.key, fields.custom_values[field.key]])
+            ),
           }
         : {}),
       ...(!editing.value
@@ -340,9 +579,10 @@ const canExport = computed(
     allowed.value &&
     ['ready', 'empty'].includes(status.value) &&
     appliedFilters.value?.query === query.value &&
-    appliedFilters.value?.state === stateFilter.value
+    appliedFilters.value?.state === stateFilter.value &&
+    appliedFilters.value?.inventory === JSON.stringify(inventoryFilters())
 );
-const exportCsv = async () => {
+const exportResource = async (format, template = false) => {
   if (!canExport.value || busy.value) return;
   const context = session.state.context;
   const turn = epoch;
@@ -355,6 +595,9 @@ const exportCsv = async () => {
         resource_kind: props.kind,
         ...(query.value ? { query: query.value } : {}),
         ...(stateFilter.value ? { state: stateFilter.value } : {}),
+        ...(props.kind === 'asset' ? inventoryFilters() : {}),
+        ...(format === 'xlsx' ? { file_format: format } : {}),
+        ...(template ? { template: 'true' } : {}),
       },
       controller.signal
     );
@@ -363,13 +606,64 @@ const exportCsv = async () => {
     const href = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = href;
-    link.download = `${props.kind}.csv`;
+    link.download = template
+      ? 'modelo-equipamentos.xlsx'
+      : `${props.kind}.${format}`;
     link.click();
     window.setTimeout(() => URL.revokeObjectURL(href), 1000);
   } catch {
     if (turn === epoch) feedback.value = 'error';
   } finally {
     if (turn === epoch) busy.value = false;
+  }
+};
+const exportCsv = () => exportResource('csv');
+const openStock = row => {
+  stockMovement.value = { row, direction: 'entry', quantity: 1, reason: '' };
+};
+const saveStock = async () => {
+  if (!stockMovement.value || busy.value || !allowed.value) return;
+  const { row, direction, quantity, reason } = stockMovement.value;
+  const context = session.state.context;
+  const unit = props.unitId;
+  const signature = JSON.stringify([
+    row.id,
+    row.lock_version,
+    direction,
+    quantity,
+    reason,
+  ]);
+  if (!keys.has(signature)) keys.set(signature, newRequestKey());
+  busy.value = true;
+  try {
+    const resultData = await API.moveStock(
+      context.account_id,
+      unit,
+      row,
+      { direction, quantity, reason },
+      keys.get(signature),
+      controller.signal
+    );
+    if (
+      context !== session.state.context ||
+      unit !== props.unitId ||
+      !allowed.value
+    )
+      return;
+    if (
+      resultData.applied !== true ||
+      resultData.account_id !== context.account_id
+    )
+      throw new Error('Invalid stock acknowledgement');
+    stockMovement.value = null;
+    await readCategories();
+    await read();
+    selectedAsset.value = row.id;
+  } catch {
+    if (context === session.state.context && unit === props.unitId)
+      feedback.value = 'error';
+  } finally {
+    busy.value = false;
   }
 };
 const assetCards = computed(() => [
@@ -386,6 +680,26 @@ const assetCards = computed(() => [
       : null,
   })),
 ]);
+const inventoryCards = computed(() => {
+  const summary = inventorySummary.value;
+  if (!summary) return [];
+  const amount = new Intl.NumberFormat('pt-BR', {
+    style: 'currency',
+    currency: 'BRL',
+  });
+  return [
+    { key: 'physical_total', value: summary.physical_units },
+    ...['in_use', 'available', 'stock', 'maintenance', 'missing'].map(key => ({
+      key,
+      value: summary.by_status[key] || 0,
+    })),
+    {
+      key: 'asset_value',
+      value: 0,
+      displayValue: amount.format(Number(summary.total_value)),
+    },
+  ];
+});
 defineExpose({ canExport, exportCsv });
 </script>
 
@@ -395,6 +709,122 @@ defineExpose({ canExport, exportCsv });
       {{ t('JRC_SERVICE_DESK.R3.select_unit') }}
     </p>
     <template v-else>
+      <section
+        v-if="kind === 'asset' && allowed"
+        class="grid gap-4 rounded-xl border border-n-weak bg-n-solid-1 p-4"
+      >
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <h3 class="font-semibold">{{ catalogLabel('categories') }}</h3>
+          <Button
+            v-if="canManageCategories"
+            icon="i-lucide-plus"
+            variant="outline"
+            :label="catalogLabel('new_category')"
+            @click="openCategory()"
+          />
+          <Button
+            v-if="canManageCategories"
+            type="button"
+            icon="i-lucide-upload"
+            variant="outline"
+            :label="catalogLabel('import')"
+            @click="importOpen = !importOpen"
+          />
+        </div>
+        <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+          <button
+            type="button"
+            :aria-pressed="!categoryFilter"
+            class="rounded-lg border border-n-weak p-3 text-start aria-pressed:border-n-blue-8 aria-pressed:bg-n-blue-2"
+            @click="chooseCategory('')"
+          >
+            {{ catalogLabel('all') }}
+          </button>
+          <button
+            v-for="row in categories.filter(
+              item => item.active || canManageCategories
+            )"
+            :key="row.id"
+            type="button"
+            :aria-pressed="categoryFilter === row.id"
+            class="grid gap-1 rounded-lg border border-n-weak p-3 text-start aria-pressed:border-n-blue-8 aria-pressed:bg-n-blue-2"
+            @click="chooseCategory(row.id)"
+          >
+            <span
+              :class="[
+                categoryIcons[row.icon] || categoryIcons.box,
+                categoryColors[row.color] || categoryColors.blue,
+              ]"
+              class="size-5"
+              aria-hidden="true"
+            />
+            <span class="font-medium">{{ row.name }}</span>
+            <span v-if="row.parent_id" class="text-xs text-n-slate-11">{{
+              categories.find(parent => parent.id === row.parent_id)?.name
+            }}</span>
+            <span class="text-xs text-n-slate-11">{{
+              catalogLabel('category_count', {
+                count: row.count,
+                used: row.in_use,
+                stock: row.stock,
+              })
+            }}</span>
+          </button>
+        </div>
+        <div
+          v-if="currentCategory && canManageCategories"
+          class="flex flex-wrap gap-2"
+        >
+          <Button
+            variant="outline"
+            :label="catalogLabel('add_field')"
+            icon="i-lucide-plus"
+            @click="openCategory(currentCategory, true)"
+          />
+          <Button
+            variant="ghost"
+            :label="catalogLabel('edit_category')"
+            @click="openCategory(currentCategory)"
+          />
+        </div>
+        <details v-if="currentCategory && customInputs(currentCategory).length">
+          <summary>{{ catalogLabel('columns') }}</summary>
+          <div class="mt-2 flex flex-wrap gap-3">
+            <label
+              v-for="field in customInputs(currentCategory)"
+              :key="field.key"
+              class="flex items-center gap-2 text-sm"
+            >
+              <input
+                type="checkbox"
+                :checked="listedFields.includes(field)"
+                @change="toggleColumn(field, $event.target.checked)"
+              />
+              {{ field.name }}
+            </label>
+          </div>
+        </details>
+        <AssetCategoryEditor
+          v-if="categoryEditor"
+          :category="categoryEditor.row"
+          :categories="categories"
+          :start-field="categoryEditor.startField"
+          :busy="busy"
+          @save="saveCategory"
+          @cancel="categoryEditor = null"
+        />
+      </section>
+      <AssetImportPanel
+        v-if="kind === 'asset' && importOpen && canManageCategories"
+        :account-id="session.state.context.account_id"
+        :unit-id="unitId"
+        :categories="categories"
+        @close="importOpen = false"
+        @imported="
+          readCategories();
+          read();
+        "
+      />
       <div
         v-if="kind === 'asset'"
         class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
@@ -405,6 +835,20 @@ defineExpose({ canExport, exportCsv });
           :value="card.value"
           :tone="card.tone"
           :label="t(`JRC_SERVICE_DESK.REPORT_EXPERIENCE.asset_${card.key}`)"
+          compact
+        />
+      </div>
+      <div
+        v-if="kind === 'asset' && inventoryCards.length"
+        class="grid grid-cols-2 gap-2 md:grid-cols-4 xl:grid-cols-7"
+      >
+        <KpiCard
+          v-for="card in inventoryCards"
+          :key="card.key"
+          :value="card.value"
+          :display-value="card.displayValue"
+          :label="catalogLabel(card.key)"
+          tone="blue"
           compact
         />
       </div>
@@ -438,6 +882,66 @@ defineExpose({ canExport, exportCsv });
             {{ t(`JRC_SERVICE_DESK.R3.states.${value}`) }}
           </option>
         </select>
+        <select
+          v-if="kind === 'asset'"
+          v-model="operationalFilter"
+          :aria-label="catalogLabel('operational_status')"
+          class="rounded-xl border border-n-weak bg-n-solid-1 p-2.5"
+        >
+          <option value="">{{ catalogLabel('all_operational') }}</option>
+          <option v-for="value in assetStatuses" :key="value" :value="value">
+            {{ catalogLabel(value) }}
+          </option>
+        </select>
+        <label
+          v-for="field in filterFields"
+          :key="field.key"
+          class="grid gap-1 text-sm"
+        >
+          {{ field.name }}
+          <input
+            :value="customFilters[field.key] || ''"
+            maxlength="400"
+            @input="
+              $event.target.value
+                ? (customFilters[field.key] = $event.target.value)
+                : delete customFilters[field.key]
+            "
+          />
+        </label>
+        <details v-if="kind === 'asset'" class="basis-full">
+          <summary>{{ catalogLabel('more_filters') }}</summary>
+          <div class="mt-2 grid gap-2 sm:grid-cols-3">
+            <label
+              v-for="key in ['manufacturer', 'model', 'location']"
+              :key="key"
+              class="grid gap-1 text-sm"
+            >
+              {{ t(`JRC_SERVICE_DESK.R3.details.${key}`) }}
+              <input v-model="stockFilters[key]" maxlength="200" />
+            </label>
+            <label
+              v-for="key in ['purchase_from', 'purchase_to']"
+              :key="key"
+              class="grid gap-1 text-sm"
+            >
+              {{ catalogLabel(key) }}
+              <input v-model="stockFilters[key]" type="date" />
+            </label>
+            <Lookup
+              v-model="stockFilters.owner_account_user_id"
+              resource="assignees"
+              value-key="account_user_id"
+              :unit-id="unitId"
+              :label="catalogLabel('owner')"
+            />
+            <CompanyPicker
+              v-if="mayChooseCompany"
+              v-model="stockFilters.company_id"
+              :account-id="session.state.context.account_id"
+            />
+          </div>
+        </details>
         <Button type="submit" :label="t('JRC_SERVICE_DESK.COMMON.search')" />
         <Button
           type="button"
@@ -446,6 +950,23 @@ defineExpose({ canExport, exportCsv });
           :disabled="!canExport || busy"
           :label="t('JRC_SERVICE_DESK.COMPLETION.export')"
           @click="exportCsv"
+        />
+        <Button
+          v-if="kind === 'asset'"
+          type="button"
+          variant="outline"
+          icon="i-lucide-download"
+          :disabled="!canExport || busy"
+          :label="catalogLabel('export_excel')"
+          @click="exportResource('xlsx')"
+        />
+        <Button
+          v-if="kind === 'asset' && currentCategory"
+          type="button"
+          variant="outline"
+          :disabled="!canExport || busy"
+          :label="catalogLabel('download_template')"
+          @click="exportResource('xlsx', true)"
         />
         <Button
           v-if="allowed"
@@ -465,10 +986,84 @@ defineExpose({ canExport, exportCsv });
         class="grid gap-4 rounded-2xl border border-blue-200 bg-n-solid-1 p-5 md:grid-cols-2"
         @submit.prevent="save"
       >
+        <template v-if="kind === 'asset'">
+          <label class="grid gap-1 text-sm">
+            {{ catalogLabel('category') }}
+            <select
+              v-model="fields.asset_category_id"
+              :aria-label="catalogLabel('category')"
+              :required="!editing && categories.some(item => item.active)"
+              :disabled="
+                Boolean(
+                  editing?.asset_category_id &&
+                    Object.keys(editing.custom_values).length
+                )
+              "
+              @change="fields.custom_values = {}"
+            >
+              <option value="">{{ catalogLabel('none') }}</option>
+              <option
+                v-for="row in categories.filter(
+                  item => item.active || item.id === fields.asset_category_id
+                )"
+                :key="row.id"
+                :value="row.id"
+              >
+                {{ row.name }}
+              </option>
+            </select>
+          </label>
+          <label class="grid gap-1 text-sm">
+            {{ catalogLabel('operational_status') }}
+            <select v-model="fields.operational_status">
+              <option v-if="!statusTargets" value="">
+                {{ catalogLabel('none') }}
+              </option>
+              <option v-for="value in formStatuses" :key="value" :value="value">
+                {{ catalogLabel(value) }}
+              </option>
+            </select>
+          </label>
+          <label
+            v-if="formCategory?.tracking !== 'individual' && !editing"
+            class="grid gap-1 text-sm"
+          >
+            {{ catalogLabel('quantity') }}
+            <input
+              v-model.number="fields.physical_quantity"
+              type="number"
+              min="1"
+              max="1000000"
+              required
+            />
+          </label>
+          <AssetFieldInput
+            v-for="field in customInputs(formCategory)"
+            :key="field.key"
+            :field="field"
+            :model-value="
+              fields.custom_values[field.key] ??
+              (editing ? undefined : field.default)
+            "
+            :enforce-required="
+              !editing || Object.hasOwn(fields.custom_values, field.key)
+            "
+            @update:model-value="fields.custom_values[field.key] = $event"
+          />
+          <Button
+            v-if="formCategory && canManageCategories"
+            type="button"
+            variant="outline"
+            :label="catalogLabel('add_field')"
+            icon="i-lucide-plus"
+            @click="openCategory(formCategory, true)"
+          />
+        </template>
         <label
           >{{ t('JRC_SERVICE_DESK.FIELDS.title')
           }}<input
             v-model="fields.name"
+            name="asset-name"
             required
             maxlength="255"
             class="block w-full rounded-lg border border-n-weak bg-n-solid-1 p-2"
@@ -640,6 +1235,9 @@ defineExpose({ canExport, exportCsv });
                   t(`JRC_SERVICE_DESK.REPORT_EXPERIENCE.asset_columns.${field}`)
                 }}
               </th>
+              <th v-for="field in listedFields" :key="field.key">
+                {{ field.name }}
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -674,6 +1272,13 @@ defineExpose({ canExport, exportCsv });
                 {{
                   row.details[field] || t('JRC_SERVICE_DESK.COMMON.no_value')
                 }}
+              </td>
+              <td
+                v-for="field in listedFields"
+                :key="field.key"
+                class="px-3 py-2"
+              >
+                {{ row.custom_values[field.key] ?? '—' }}
               </td>
               <td class="px-4 py-4">
                 <span
@@ -743,7 +1348,32 @@ defineExpose({ canExport, exportCsv });
           {{ t(`JRC_SERVICE_DESK.R3.states.${row.state}`) }}
         </p>
         <p class="text-sm whitespace-pre-wrap">{{ row.description }}</p>
+        <AssetFilesPanel
+          v-if="kind === 'asset' && row.asset_category_id"
+          :account-id="session.state.context.account_id"
+          :asset="row"
+          :fields="assetFileFields(row)"
+        />
         <dl class="grid gap-2 sm:grid-cols-2 text-sm">
+          <div v-if="kind === 'asset'">
+            <dt>{{ catalogLabel('quantity') }}</dt>
+            <dd>{{ row.physical_quantity }}</dd>
+          </div>
+          <div v-if="kind === 'asset' && row.operational_status">
+            <dt>{{ catalogLabel('operational_status') }}</dt>
+            <dd>{{ catalogLabel(row.operational_status) }}</dd>
+          </div>
+          <div
+            v-for="field in customInputs(
+              categories.find(item => item.id === row.asset_category_id)
+            )"
+            :key="field.key"
+          >
+            <dt>{{ field.name }}</dt>
+            <dd class="whitespace-pre-wrap break-words">
+              {{ row.custom_values[field.key] ?? '—' }}
+            </dd>
+          </div>
           <div>
             <dt class="text-xs text-n-slate-11">
               {{ t('JRC_SERVICE_DESK.FIELDS.code') }}
@@ -786,7 +1416,40 @@ defineExpose({ canExport, exportCsv });
         <p v-if="kind === 'change'" class="text-xs text-n-slate-11">
           {{ t('JRC_SERVICE_DESK.EXPERIENCE.change_execution_notice') }}
         </p>
+        <div
+          v-if="kind === 'asset' && row.ticket_ids.length"
+          class="flex flex-wrap items-center gap-2 text-sm"
+        >
+          <span>{{ catalogLabel('linked_tickets') }}</span>
+          <RouterLink
+            v-for="id in row.ticket_ids"
+            :key="id"
+            class="text-n-blue-11 underline"
+            :to="{
+              name: serviceDeskRouteName('detail'),
+              params: { accountId: row.account_id, ticketId: id },
+            }"
+          >
+            #{{ id }}
+          </RouterLink>
+        </div>
         <div class="flex gap-2">
+          <Button
+            v-if="
+              kind === 'asset' &&
+              row.permissions.update &&
+              row.state !== 'retired' &&
+              ['quantity', 'both'].includes(
+                categories.find(
+                  category => category.id === row.asset_category_id
+                )?.tracking
+              )
+            "
+            size="sm"
+            variant="outline"
+            :label="catalogLabel('stock_movement')"
+            @click="openStock(row)"
+          />
           <Button
             v-if="
               row.permissions.update &&
@@ -808,13 +1471,70 @@ defineExpose({ canExport, exportCsv });
             @click="archive(row)"
           />
         </div>
+        <form
+          v-if="stockMovement?.row.id === row.id"
+          class="flex flex-wrap items-end gap-2"
+          @submit.prevent="saveStock"
+        >
+          <select
+            v-model="stockMovement.direction"
+            :aria-label="catalogLabel('stock_movement')"
+          >
+            <option value="entry">{{ catalogLabel('stock_entry') }}</option>
+            <option value="exit">{{ catalogLabel('stock_exit') }}</option>
+          </select>
+          <label class="grid gap-1"
+            >{{ catalogLabel('quantity')
+            }}<input
+              v-model.number="stockMovement.quantity"
+              type="number"
+              min="1"
+              :max="
+                stockMovement.direction === 'exit'
+                  ? row.physical_quantity
+                  : 1000000
+              "
+              required
+          /></label>
+          <label class="grid gap-1"
+            >{{ catalogLabel('reason')
+            }}<input
+              v-model.trim="stockMovement.reason"
+              :aria-label="catalogLabel('reason')"
+              required
+              maxlength="400"
+          /></label>
+          <Button
+            type="submit"
+            :is-loading="busy"
+            :label="catalogLabel('save')"
+          />
+          <Button
+            variant="ghost"
+            :label="catalogLabel('cancel')"
+            @click="stockMovement = null"
+          />
+        </form>
         <details>
           <summary class="text-sm">
             {{ t('JRC_SERVICE_DESK.R3.resource_history') }}
           </summary>
           <p v-for="(entry, index) in row.history" :key="index" class="text-xs">
             {{ entry.occurred_at }}
-            {{ t(`JRC_SERVICE_DESK.R3.history.${entry.action}`) }}
+            {{
+              entry.action === 'stock_moved'
+                ? catalogLabel('stock_movement')
+                : t(`JRC_SERVICE_DESK.R3.history.${entry.action}`)
+            }}
+            <span v-if="entry.action === 'stock_moved'">
+              {{
+                catalogLabel('stock_history', {
+                  before: entry.attributes?.before,
+                  after: entry.attributes?.after,
+                  reason: entry.attributes?.reason,
+                })
+              }}
+            </span>
           </p>
         </details>
       </article>

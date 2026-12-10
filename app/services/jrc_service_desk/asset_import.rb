@@ -1,0 +1,252 @@
+# frozen_string_literal: true
+
+require 'set'
+
+class JrcServiceDesk::AssetImport < JrcServiceDesk::BaseService
+  NATIVE = %w[name description code physical_quantity operational_status asset_tag serial manufacturer model location
+              operating_system hostname ip_address mac_address purchase_date warranty_until].freeze
+  DETAILS = (NATIVE - %w[name description code physical_quantity operational_status]).freeze
+  MAPPING = %w[sheet category_id columns new_fields].freeze
+
+  def preview(unit_id:, upload:)
+    unit = authorized_unit(unit_id)
+    book = JrcServiceDesk::AssetWorkbook.new(upload)
+    templates = recent_templates(unit)
+    { unit_id: unit.id.to_s, digest: Digest::SHA256.file(upload.tempfile.path).hexdigest, excluded: book.excluded,
+      sheets: book.inventory_groups.map do |name, sheet|
+        { name: name, columns: sheet.fetch(:headers), rows: sheet.fetch(:rows).size,
+          suggested_category: sheet[:category], name_column: sheet[:name_column], saved_mapping: templates[template_key(name, sheet)] }
+      end }
+  end
+
+  def confirm(unit_id:, upload:, digest:, mappings:)
+    authorized_unit(unit_id)
+    raise ArgumentError, 'Spreadsheet changed since preview' unless Digest::SHA256.file(upload.tempfile.path).hexdigest == digest
+    raise ArgumentError, 'Select the worksheets to import' unless mappings.is_a?(Array) && mappings.size.between?(1, 30)
+
+    book = JrcServiceDesk::AssetWorkbook.new(upload)
+    with_unit(unit_id) do |unit|
+      raise Pundit::NotAuthorizedError unless context.administrator?
+
+      import(unit, book, mappings, digest)
+    end
+  end
+
+  def review(unit_id:, upload:, digest:, mappings:)
+    unit = authorized_unit(unit_id)
+    raise ArgumentError, 'Spreadsheet changed since preview' unless Digest::SHA256.file(upload.tempfile.path).hexdigest == digest
+    raise ArgumentError, 'Select the worksheets to import' unless mappings.is_a?(Array) && mappings.size.between?(1, 30)
+
+    book = JrcServiceDesk::AssetWorkbook.new(upload)
+    rows, skipped, = prepare(unit, book, mappings, digest)
+    { unit_id: unit.id.to_s, ready: rows.size, units: rows.sum { |row| row.fetch(:values).fetch('physical_quantity') }, skipped: skipped }
+  end
+
+  def batches(unit_id:)
+    unit = authorized_unit(unit_id)
+    rows = JrcServiceDesk::AssetImportBatch.where(account_id: unit.account_id, unit: unit).order(id: :desc).limit(30)
+    { unit_id: unit.id.to_s, items: rows.map { |batch| batch_payload(batch) } }
+  end
+
+  def reverse(unit_id:, batch_id:)
+    authorized_unit(unit_id)
+    with_unit(unit_id) do |unit|
+      raise Pundit::NotAuthorizedError unless context.administrator?
+
+      batch = JrcServiceDesk::AssetImportBatch.where(account: context.account, unit: unit).lock.find(JrcServiceDesk::Input.id(batch_id))
+      next batch_payload(batch) if batch.reversed_at?
+
+      assets = batch.operational_resources.where(account: context.account, unit: unit).order(:id).lock.to_a
+      if assets.empty? || assets.any? { |asset| asset.lock_version != 0 || asset.resource_ticket_links.exists? || asset.asset_files.attached? }
+        raise ArgumentError, 'Import has later changes or no equipment to reverse'
+      end
+      command = JrcServiceDesk::OperationalResourceService.new(user_context: context.to_h)
+      assets.each { |asset| command.archive(unit_id: unit.id, resource_id: asset.id, expected_lock_version: 0) }
+      batch.update!(reversed_at: Time.current)
+      audit_batch(batch, 'reversed')
+      batch_payload(batch)
+    end
+  end
+
+  private
+
+  def authorized_unit(id)
+    access = fresh_context!
+    raise Pundit::NotAuthorizedError unless access.administrator? && access.capability?(:incidents_manage)
+
+    access.unit_scope.find(JrcServiceDesk::Input.id(id))
+  end
+
+  def import(unit, book, mappings, digest)
+    rows, skipped, categories = prepare(unit, book, mappings, digest)
+    command = JrcServiceDesk::OperationalResourceService.new(user_context: context.to_h)
+    batch = JrcServiceDesk::AssetImportBatch.create!(account: context.account, unit: unit, digest: digest, filename: book.filename.truncate(255))
+    categories.each_value do |category|
+      next unless category.field_definitions_changed?
+
+      before = category.field_definitions_in_database
+      category.save!
+      Audited::Audit.create!(auditable: category, associated: unit, user: context.user, action: 'update',
+                             audited_changes: { 'field_definitions' => [before, category.field_definitions] }, request_uuid: SecureRandom.uuid)
+    end
+    rows.each do |row|
+      command.create(unit_id: unit.id, idempotency_key: row.fetch(:key), attributes: row.fetch(:values),
+                     asset_import_batch: batch, import_origin: row.fetch(:provenance))
+    end
+    groups = book.inventory_groups
+    templates = mappings.to_h do |mapping|
+      name = mapping.fetch('sheet')
+      [template_key(name, groups.fetch(name)), mapping.slice('category_id', 'columns')]
+    end
+    batch.update!(result: { 'imported' => rows.size, 'skipped' => skipped.size, 'templates' => templates })
+    audit_batch(batch, 'confirmed')
+    { unit_id: unit.id.to_s, batch_id: batch.id.to_s, imported: rows.size, skipped: skipped }
+  end
+
+  def recent_templates(unit)
+    JrcServiceDesk::AssetImportBatch.where(account_id: unit.account_id, unit: unit, reversed_at: nil)
+                                       .order(id: :desc).limit(30).pluck(:result).reverse_each.each_with_object({}) do |result, templates|
+      templates.merge!(result.fetch('templates', {}))
+    end
+  end
+
+  def template_key(name, sheet)
+    Digest::SHA256.hexdigest(JSON.generate([name, sheet.fetch(:headers).sort]))
+  end
+
+  def prepare(unit, book, mappings, digest)
+    resources = JrcServiceDesk::OperationalResource.where(account_id: unit.account_id, unit: unit, resource_kind: 'asset')
+    rows = []
+    skipped = []
+    categories = {}
+    seen = Set.new
+    groups = book.inventory_groups
+    mappings.each do |mapping|
+      config = JrcServiceDesk::Input.attributes(mapping, MAPPING)
+      sheet = groups.fetch(config.fetch('sheet'))
+      id = JrcServiceDesk::Input.id(config.fetch('category_id'))
+      category = categories[id] ||= unit.asset_categories.where(account_id: unit.account_id, active: true).find(id)
+      extend_category(category, config.fetch('new_fields', []))
+      fields = category.field_definitions.reject { |field| field['active'] == false || !field['importable'] }.index_by { |field| field.fetch('key') }
+      columns = JrcServiceDesk::Input.attributes(config.fetch('columns'), sheet.fetch(:headers).keys)
+      destinations = columns.values.reject(&:blank?)
+      raise ArgumentError, 'Every column must be mapped or explicitly ignored' unless columns.keys.sort == sheet.fetch(:headers).keys.sort
+      raise ArgumentError, 'Invalid or ambiguous mapping' unless destinations.include?('name') && destinations.uniq == destinations &&
+                                                               (destinations - NATIVE - fields.keys.map { |key| "custom:#{key}" }).empty?
+
+      sheet.fetch(:rows).each do |row|
+        origin = "#{digest}:#{config['sheet']}:#{row.fetch(:number)}:#{category.id}"
+        request_key = Digest::SHA256.hexdigest(origin)
+        values, problem, identities = candidate(row, columns, fields, category, request_key, resources, seen)
+        if problem
+          skipped << { sheet: config['sheet'], row: row.fetch(:number), reason: problem }
+          next
+        end
+        seen.merge(identities)
+        provenance = { 'key' => request_key, 'sheet' => sheet.fetch(:source), 'row' => row.fetch(:number),
+                       'mapping' => columns.reject { |_column, destination| destination.blank? } }
+        rows << { key: request_key, values: values, provenance: provenance }
+      end
+    end
+    [rows, skipped, categories]
+  end
+
+  def candidate(row, columns, fields, category, request_key, resources, seen)
+    values = equipment(row, columns, fields, category)
+    return [nil, 'incomplete'] unless values
+
+    JrcServiceDesk::OperationalResourceInput.call(values, creating: true)
+    JrcServiceDesk::AssetFields.new(category.field_definitions).merge({}, values['custom_values'], creating: true)
+    if !values.fetch('physical_quantity').between?(1, 1_000_000) || (category.tracking == 'individual' && values['physical_quantity'] != 1)
+      return [nil, 'invalid']
+    end
+    if values['operational_status'].present? && !JrcServiceDesk::OperationalResource::ASSET_STATUSES.include?(values['operational_status'])
+      return [nil, 'invalid']
+    end
+
+    identities = [['source', request_key]] + values.slice('code').merge(values.fetch('details').slice('asset_tag', 'serial')).map do |field, value|
+      [field, value.downcase]
+    end
+    return [nil, 'duplicate'] if identities.any? { |identity| seen.include?(identity) } || duplicate?(resources, values, request_key)
+
+    [values, nil, identities]
+  rescue ArgumentError, KeyError
+    [nil, 'invalid']
+  end
+
+  def batch_payload(batch)
+    { id: batch.id.to_s, filename: batch.filename, created_at: batch.created_at.iso8601,
+      reversed_at: batch.reversed_at&.iso8601, imported: batch.result.fetch('imported', 0), skipped: batch.result.fetch('skipped', 0) }
+  end
+
+  def audit_batch(batch, operation)
+    Audited::Audit.create!(auditable: batch, associated: batch.unit, user: context.user, action: 'update',
+                           audited_changes: {}, comment: "asset_import_#{operation}", request_uuid: SecureRandom.uuid)
+  end
+
+  def extend_category(category, definitions)
+    raise ArgumentError unless definitions.is_a?(Array) && definitions.size <= 100
+    return if definitions.empty?
+
+    previous = category.field_definitions
+    current = previous.index_by { |field| field.fetch('key') }
+    added = definitions.reject do |field|
+      persisted = current[field.fetch('key')]
+      raise ArgumentError, 'The field changed since the import preview' if persisted && persisted != field
+
+      persisted
+    end
+    return if added.empty?
+
+    category.field_definitions = previous + added
+    JrcServiceDesk::AssetFields.new(category.field_definitions).validate!
+  end
+
+  def equipment(row, columns, fields, category)
+    source = row.fetch(:values)
+    values = columns.each_with_object({}) do |(column, destination), result|
+      result[destination] = source[column].to_s.strip if destination.present? && source[column].present?
+    end
+    return if values['name'].blank?
+
+    custom = values.filter_map do |key, value|
+      next unless key.start_with?('custom:')
+
+      key = key.delete_prefix('custom:')
+      [key, typed(fields.fetch(key).fetch('type'), value)]
+    end.to_h
+    values.slice('name', 'code', 'description', 'operational_status').merge(
+      'priority' => 'normal', 'resource_kind' => 'asset', 'asset_category_id' => category.id, 'custom_values' => custom,
+      'physical_quantity' => Integer(values.fetch('physical_quantity', '1'), 10),
+      'details' => values.slice(*DETAILS)
+    )
+  end
+
+  def duplicate?(resources, values, source)
+    return true if resources.where("details -> 'import_origin' ->> 'key' = ?", source).exists?
+    return true if values['code'].present? && resources.exists?(code: values['code'])
+
+    %w[asset_tag serial].any? do |field|
+      value = values.fetch('details')[field]
+      value.present? && resources.where('lower(details ->> ?) = lower(?)', field, value).exists?
+    end
+  end
+
+  def typed(type, value)
+    case type
+    when 'integer' then Integer(value, 10)
+    when 'decimal', 'money'
+      normalized = value.delete_prefix('R$').strip
+      normalized = normalized.delete('.').tr(',', '.') if normalized.match?(/\A-?\d{1,3}(?:\.\d{3})+,\d+\z/)
+      Float(normalized.tr(',', '.'))
+    when 'boolean'
+      { 'sim' => true, 'true' => true, 'nao' => false, 'false' => false }.fetch(JrcServiceDesk::AssetWorkbook.normalize(value))
+    when 'date'
+      return (Date.new(1899, 12, 30) + Integer(value, 10)).iso8601 if value.match?(/\A\d{1,6}\z/)
+
+      value.include?('/') ? Date.strptime(value, '%d/%m/%Y').iso8601 : Date.iso8601(value).iso8601
+    when 'multi_select' then value.split('|').map(&:strip)
+    else value
+    end
+  end
+end

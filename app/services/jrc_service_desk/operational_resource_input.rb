@@ -2,7 +2,7 @@
 
 class JrcServiceDesk::OperationalResourceInput
   FIELDS = %w[name code resource_kind description state priority owner_account_user_id company_id approval_id
-              planned_start_at planned_end_at details ticket_ids].freeze
+              planned_start_at planned_end_at details ticket_ids asset_category_id custom_values operational_status physical_quantity].freeze
   INVENTORY_DETAILS = %w[asset_tag asset_type model operating_system hostname ip_address mac_address purchase_date warranty_until].freeze
   DETAILS = %w[serial manufacturer location change_type risk rollback_plan resolution].concat(INVENTORY_DETAILS).freeze
   TEXT_LIMITS = { 'name' => 255, 'code' => 80, 'description' => 20_000 }.freeze

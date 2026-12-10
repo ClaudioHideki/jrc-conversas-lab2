@@ -47,7 +47,7 @@ class JrcServiceDesk::ProtectedBlobAccess
     @protected_records ||= @blob.attachments.includes(:record).filter_map do |attachment|
       record = attachment.record
       next record if record.is_a?(JrcServiceDesk::TicketNote)
-      next record if record.is_a?(JrcServiceDesk::IncidentEntry)
+      next record if record.is_a?(JrcServiceDesk::IncidentEntry) || record.is_a?(JrcServiceDesk::OperationalResource)
       next unless record.is_a?(::Attachment) || call_record?(record)
       next unless JrcServiceDesk::TicketConversation.exists?(account_id: record.account_id, conversation_id: conversation_id(record))
 
@@ -65,7 +65,7 @@ class JrcServiceDesk::ProtectedBlobAccess
 
   def operator_allowed?(record)
     # Case files retain their own authorized/scanned Case download endpoint.
-    return false if record.is_a?(JrcServiceDesk::IncidentEntry)
+    return false if record.is_a?(JrcServiceDesk::IncidentEntry) || record.is_a?(JrcServiceDesk::OperationalResource)
 
     account = record.account
     member = account.account_users.find_by(user_id: @user.id)
@@ -99,7 +99,7 @@ class JrcServiceDesk::ProtectedBlobAccess
   end
 
   def portal_allowed?(record, scope)
-    return false if record.is_a?(JrcServiceDesk::IncidentEntry) || call_record?(record)
+    return false if record.is_a?(JrcServiceDesk::IncidentEntry) || record.is_a?(JrcServiceDesk::OperationalResource) || call_record?(record)
 
     tickets_for(record).any? do |ticket|
       next false unless scope.tickets.exists?(id: ticket.id)

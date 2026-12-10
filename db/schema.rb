@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_09_180000) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_09_220000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -5888,6 +5888,38 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_09_180000) do
     t.check_constraint "kind::text = ANY (ARRAY['queue_residence'::character varying, 'first_response'::character varying, 'update'::character varying, 'resolution'::character varying]::text[])", name: "jrc_sd_ola_kind"
   end
 
+  create_table "jrc_service_desk_asset_import_batches", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "unit_id", null: false
+    t.string "filename", limit: 255, null: false
+    t.string "digest", limit: 64, null: false
+    t.jsonb "result", default: {}, null: false
+    t.datetime "reversed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "unit_id", "id"], name: "jrc_sd_asset_import_batch_scope"
+  end
+
+  create_table "jrc_service_desk_asset_categories", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "unit_id", null: false
+    t.bigint "parent_id"
+    t.string "name", limit: 100, null: false
+    t.text "description"
+    t.string "icon", default: "box", null: false
+    t.string "color", default: "blue", null: false
+    t.string "tracking", default: "individual", null: false
+    t.integer "position", default: 0, null: false
+    t.boolean "active", default: true, null: false
+    t.jsonb "field_definitions", default: [], null: false
+    t.integer "lock_version", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.jsonb "status_transitions", default: {}, null: false
+    t.index ["account_id", "unit_id", "name"], name: "jrc_sd_asset_category_name", unique: true
+    t.index ["parent_id"], name: "index_jrc_service_desk_asset_categories_on_parent_id"
+  end
+
   create_table "jrc_service_desk_operational_resources", force: :cascade do |t|
     t.bigint "account_id", null: false
     t.bigint "unit_id", null: false
@@ -5911,6 +5943,14 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_09_180000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["account_id", "unit_id", "created_by_membership_id", "idempotency_key"], name: "jrc_sd_r3_resource_request", unique: true
+    t.bigint "asset_category_id"
+    t.jsonb "custom_values", default: {}, null: false
+    t.string "operational_status"
+    t.integer "physical_quantity", default: 1, null: false
+    t.index ["asset_category_id"], name: "jrc_sd_resource_asset_category"
+    t.bigint "asset_import_batch_id"
+    t.index ["asset_import_batch_id"], name: "jrc_sd_resource_import_batch"
+    t.check_constraint "physical_quantity >= 0", name: "jrc_sd_asset_quantity_nonnegative"
     t.index ["account_id", "unit_id", "id"], name: "jrc_sd_r3_resource_scope", unique: true
     t.index ["account_id", "unit_id", "resource_kind", "code"], name: "jrc_sd_r3_resource_code", unique: true, where: "(code IS NOT NULL)"
     t.check_constraint "(resource_kind::text = ANY (ARRAY['change'::character varying, 'asset'::character varying]::text[])) AND (priority::text = ANY (ARRAY['low'::character varying, 'normal'::character varying, 'high'::character varying, 'critical'::character varying]::text[]))", name: "jrc_sd_r3_resource_values"
@@ -7858,6 +7898,13 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_09_180000) do
   add_foreign_key "jrc_service_desk_ola_clocks", "jrc_service_desk_queues", column: ["account_id", "unit_id", "queue_id"], primary_key: ["account_id", "unit_id", "id"], name: "jrc_sd_ola_queue_fk"
   add_foreign_key "jrc_service_desk_ola_clocks", "jrc_service_desk_sla_snapshots", column: ["account_id", "unit_id", "ticket_id", "sla_snapshot_id"], primary_key: ["account_id", "unit_id", "ticket_id", "id"], name: "jrc_sd_ola_snapshot_fk"
   add_foreign_key "jrc_service_desk_ola_clocks", "jrc_service_desk_tickets", column: ["account_id", "unit_id", "ticket_id"], primary_key: ["account_id", "unit_id", "id"], name: "ola_clocks_ticket_fk"
+  add_foreign_key "jrc_service_desk_asset_categories", "accounts"
+  add_foreign_key "jrc_service_desk_asset_categories", "jrc_service_desk_asset_categories", column: "parent_id"
+  add_foreign_key "jrc_service_desk_asset_categories", "jrc_service_desk_units", column: "unit_id"
+  add_foreign_key "jrc_service_desk_asset_import_batches", "accounts"
+  add_foreign_key "jrc_service_desk_asset_import_batches", "jrc_service_desk_units", column: "unit_id"
+  add_foreign_key "jrc_service_desk_operational_resources", "jrc_service_desk_asset_categories", column: "asset_category_id"
+  add_foreign_key "jrc_service_desk_operational_resources", "jrc_service_desk_asset_import_batches", column: "asset_import_batch_id"
   add_foreign_key "jrc_service_desk_operational_resources", "companies", column: ["account_id", "company_id"], primary_key: ["account_id", "id"], name: "jrc_sd_r3_resource_company_fk"
   add_foreign_key "jrc_service_desk_operational_resources", "jrc_service_desk_ticket_approvals", column: ["account_id", "unit_id", "approval_id"], primary_key: ["account_id", "unit_id", "id"], name: "jrc_sd_r3_resource_approval_fk"
   add_foreign_key "jrc_service_desk_operational_resources", "jrc_service_desk_unit_memberships", column: ["account_id", "unit_id", "created_by_membership_id"], primary_key: ["account_id", "unit_id", "id"], name: "jrc_sd_r3_resource_created_by_membership_id_fk"

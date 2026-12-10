@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
   create: vi.fn(),
   update: vi.fn(),
   archive: vi.fn(),
+  categories: vi.fn(),
 }));
 vi.mock('dashboard/api/serviceDeskResources', () => ({ default: mocks }));
 vi.mock('../../composables/useServiceDesk', () => ({
@@ -83,6 +84,11 @@ describe('Native resource UI uses persisted authorized readback', () => {
       state: reactive({ status: 'ready', context: context() }),
     };
     mocks.list.mockResolvedValue(payload([]));
+    mocks.categories.mockResolvedValue({
+      account_id: '1',
+      unit_id: '2',
+      items: [],
+    });
     mocks.read.mockResolvedValue({ resource: asset() });
     mocks.create.mockResolvedValue({
       applied: true,
@@ -104,7 +110,7 @@ describe('Native resource UI uses persisted authorized readback', () => {
       .findAll('button')
       .find(button => button.text().includes('new_asset'))
       .trigger('click');
-    await wrapper.find('input[required]').setValue('Router LAB');
+    await wrapper.get('input[name="asset-name"]').setValue('Router LAB');
     await wrapper.findAll('form')[1].trigger('submit');
     await flushPromises();
     expect(mocks.create).toHaveBeenCalledWith(
