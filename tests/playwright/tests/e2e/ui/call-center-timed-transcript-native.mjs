@@ -210,6 +210,26 @@ export async function verifyNativeTimedTranscript(parent, info, target) {
     const actualVolume = await audio.evaluate(node => node.volume);
     await points.first().click();
     await expect.poll(() => audio.evaluate(node => node.currentTime)).toBe(0);
+    const skippedSeconds = [];
+    for (const [control, expectedSeconds] of [
+      ['[data-native-recording-forward]', 15],
+      ['[data-native-recording-rewind]', 0],
+      ['[data-native-recording-rewind]', 0],
+    ]) {
+      await player.locator(control).click();
+      await expect
+        .poll(() => audio.evaluate(node => node.currentTime))
+        .toBe(expectedSeconds);
+      expect(await audio.evaluate(node => node.paused)).toBe(true);
+      skippedSeconds.push(await audio.evaluate(node => node.currentTime));
+    }
+    await points.last().click();
+    await player.locator('[data-native-recording-forward]').click();
+    await expect.poll(() => audio.evaluate(node => node.currentTime)).toBe(90);
+    expect(await audio.evaluate(node => node.paused)).toBe(true);
+    skippedSeconds.push(await audio.evaluate(node => node.currentTime));
+    await points.first().click();
+    await expect.poll(() => audio.evaluate(node => node.currentTime)).toBe(0);
     const reproduction = page.waitForResponse(response =>
       isNativePlaybackAudit(
         new URL(response.url()),
@@ -235,6 +255,9 @@ export async function verifyNativeTimedTranscript(parent, info, target) {
     await player.locator('[data-native-recording-play]').click();
     await expect.poll(() => audio.evaluate(node => node.paused)).toBe(true);
     const nativeControls = {
+      skip_seconds: 15,
+      skipped_positions: skippedSeconds,
+      skip_preserved_paused_state: true,
       playback_rate: playbackRate,
       volume: actualVolume,
       played_seconds: await audio.evaluate(node => node.currentTime),
