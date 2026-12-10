@@ -14,19 +14,24 @@
       "path": "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/PauseCatalogEditor.vue",
       "git_blob_at_validated_base": "57d65f0077ff287174b57cd5e0673a59d731974c",
       "state": "presente_na_base_validada",
-      "current_sha256": "1758cac2c62729a1ad29c689472ad6a319f39b7d471ef4ac12ab7936ace35b76"
+      "current_sha256": "c3301f269943dd3b6361c934a5904a572e0c3fa481d93a0aa6cd98a5ae195ba4",
+      "historical_sha256_before_20261210": "1758cac2c62729a1ad29c689472ad6a319f39b7d471ef4ac12ab7936ace35b76",
+      "current_source_checkpoint": "3285c529db6a196ad8d43f14fa9a21a20ffc0120"
     },
     {
       "path": "app/services/jrc_contact_center/pause_catalog.rb",
       "git_blob_at_validated_base": "aa7d83b3785f82ebebe2d28f986053f313942dea",
       "state": "presente_na_base_validada",
-      "current_sha256": "16f018b6b95abfd9406e10f932c2e3baac2ebdf95544d2905dce652ad13cc21a"
+      "current_sha256": "16f018b6b95abfd9406e10f932c2e3baac2ebdf95544d2905dce652ad13cc21a",
+      "current_source_checkpoint": "3285c529db6a196ad8d43f14fa9a21a20ffc0120"
     },
     {
       "path": "app/services/jrc_contact_center/pause_reason_definition.rb",
       "git_blob_at_validated_base": "d9d560b5ccc7cbfa66ce27a3f3b2744e7efcd12e",
       "state": "presente_na_base_validada",
-      "current_sha256": "555641460e01bf46b8a4a567add54f8d115abb595f65f8ecf6ec0d56973fd512"
+      "current_sha256": "2bd0979e428e9147eca045d9b738808e38d831b5a1bef21b5d7e40abb39531bf",
+      "historical_sha256_before_20261210": "555641460e01bf46b8a4a567add54f8d115abb595f65f8ecf6ec0d56973fd512",
+      "current_source_checkpoint": "3285c529db6a196ad8d43f14fa9a21a20ffc0120"
     },
     {
       "path": "app/services/jrc_contact_center/pause_definition_snapshot.rb",
@@ -46,7 +51,9 @@
         "JrcContactCenter::PauseCatalog requires explicit activation and keeps configuration and audit unchanged when it is absent"
       ],
       "evidence_sha": "8f362263c9b6c337c0bb2052b3c7fe75b9f4012a",
-      "level": "Rails em PostgreSQL sintético; fornecedores podem ser substituídos nos testes"
+      "level": "Rails em PostgreSQL sintético; fornecedores podem ser substituídos nos testes",
+      "current_sha256": "7692ae72e9614a67f256d82c7296922b4ed2591ae7d41461b597d67282337b66",
+      "current_source_checkpoint": "3285c529db6a196ad8d43f14fa9a21a20ffc0120"
     },
     {
       "path": "spec/services/jrc_contact_center/pause_reason_definition_approval_compatibility_spec.rb",
@@ -68,7 +75,9 @@
         "Call Center account-local pause catalog API requires a revision and rejects an old one without creating an audit for the denied write"
       ],
       "evidence_sha": "8f362263c9b6c337c0bb2052b3c7fe75b9f4012a",
-      "level": "Rails em PostgreSQL sintético; fornecedores podem ser substituídos nos testes"
+      "level": "Rails em PostgreSQL sintético; fornecedores podem ser substituídos nos testes",
+      "current_sha256": "10d7356bc3cabdb97d53be317f17dbb2bbeb15a248e6ace5884bb59ac23d9cf6",
+      "current_source_checkpoint": "3285c529db6a196ad8d43f14fa9a21a20ffc0120"
     },
     {
       "path": "spec/requests/api/v1/accounts/jrc_contact_center/pause_catalog_visibility_spec.rb",
@@ -80,6 +89,20 @@
       ],
       "evidence_sha": "8f362263c9b6c337c0bb2052b3c7fe75b9f4012a",
       "level": "Rails em PostgreSQL sintético; fornecedores podem ser substituídos nos testes"
+    },
+    {
+      "path": "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/PauseCatalogEditor.spec.js",
+      "current_sha256": "fdd7447af158058d705045367a385e2e455c09fe9c896ab02453caa7c2cd2c3c",
+      "evidence_sha": "3285c529db6a196ad8d43f14fa9a21a20ffc0120",
+      "level": "Literal bounded native acceptance, not whole-figure approval",
+      "current_source_checkpoint": "3285c529db6a196ad8d43f14fa9a21a20ffc0120"
+    },
+    {
+      "path": "tests/playwright/tests/e2e/ui/call-center-pause-catalog-native.mjs",
+      "current_sha256": "e9d6e1696f512deb298da19049ea2a17187369cd499f5c3064206784dda86215",
+      "evidence_sha": "3285c529db6a196ad8d43f14fa9a21a20ffc0120",
+      "level": "Literal bounded native acceptance, not whole-figure approval",
+      "current_source_checkpoint": "3285c529db6a196ad8d43f14fa9a21a20ffc0120"
     }
   ],
   "tests_vue_related_not_browser_proof": [],
@@ -147,7 +170,7 @@
         7,
         8
       ],
-      "status": "parcial",
+      "status": "implementado",
       "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
       "code_reference_ids": [
         0,
@@ -159,13 +182,29 @@
         0,
         1,
         2,
-        3
+        3,
+        4,
+        5
       ],
       "reference_granularity": "Família funcional revisada; não afirmar cobertura exata de cada controle sem cenário observável.",
       "divergences": [
         "HH:MM, limites e formulário existem; conformidade completa de todos os controles exige aceite observável, além da CI."
       ],
-      "candidate_test_reference_ids_not_approval": []
+      "candidate_test_reference_ids_not_approval": [],
+      "current_literal_review_20261209": {
+        "reviewed_on": "2026-12-10",
+        "report": "docs/jrc_contact_center/native_player_pause_literal_acceptance_20261210.json",
+        "validated_application_checkpoint": "3285c529db6a196ad8d43f14fa9a21a20ffc0120",
+        "current_unchanged_source_checkpoint": "8d803cb778cbae16c91ba5821d3b02e7757d20c2",
+        "native_run": 48542857409,
+        "native_artifact": 16408160454,
+        "native_artifact_sha256": "3de3b1430275898772842607779acca294303c1e27106963e0947aa4ab702cbe",
+        "private_evidence_commit": "41d27eff8bbb718d10facdeddfa3cc5376e9b76d",
+        "literal_clause_accepted": true,
+        "whole_figure_accepted": false,
+        "whole_candidate_accepted": false,
+        "external_homologation": false
+      }
     },
     {
       "id": "D1-P0113-C01",
@@ -635,7 +674,7 @@
       "figures": [
         8
       ],
-      "status": "parcial",
+      "status": "implementado",
       "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
       "code_reference_ids": [
         0,
@@ -647,13 +686,29 @@
         0,
         1,
         2,
-        3
+        3,
+        4,
+        5
       ],
       "reference_granularity": "Família funcional revisada; não afirmar cobertura exata de cada controle sem cenário observável.",
       "divergences": [
         "HH:MM, limites e formulário existem; conformidade completa de todos os controles exige aceite observável, além da CI."
       ],
-      "candidate_test_reference_ids_not_approval": []
+      "candidate_test_reference_ids_not_approval": [],
+      "current_literal_review_20261209": {
+        "reviewed_on": "2026-12-10",
+        "report": "docs/jrc_contact_center/native_player_pause_literal_acceptance_20261210.json",
+        "validated_application_checkpoint": "3285c529db6a196ad8d43f14fa9a21a20ffc0120",
+        "current_unchanged_source_checkpoint": "8d803cb778cbae16c91ba5821d3b02e7757d20c2",
+        "native_run": 48542857409,
+        "native_artifact": 16408160454,
+        "native_artifact_sha256": "3de3b1430275898772842607779acca294303c1e27106963e0947aa4ab702cbe",
+        "private_evidence_commit": "41d27eff8bbb718d10facdeddfa3cc5376e9b76d",
+        "literal_clause_accepted": true,
+        "whole_figure_accepted": false,
+        "whole_candidate_accepted": false,
+        "external_homologation": false
+      }
     },
     {
       "id": "D2-P0188-C05",

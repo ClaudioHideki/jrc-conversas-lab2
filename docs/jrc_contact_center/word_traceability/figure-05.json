@@ -617,7 +617,7 @@
       "figures": [
         5
       ],
-      "status": "bloqueado",
+      "status": "parcial",
       "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
       "code_reference_ids": [
         0,
@@ -635,7 +635,23 @@
       "divergences": [
         "Upload/gravação são reutilizáveis; síntese Nico, vozes, limites e operação externa não comprovados."
       ],
-      "candidate_test_reference_ids_not_approval": []
+      "candidate_test_reference_ids_not_approval": [],
+      "historical_status_before_account_provider_decision_20261210": "bloqueado",
+      "current_scope_review_20261209": {
+        "reviewed_on": "2026-12-10",
+        "decision": "Use the same account AI provider only when its real speech synthesis capability is supported.",
+        "business_provider_choice_resolved": true,
+        "internal_implementation_remaining": true,
+        "work_classification": "reuse_native_audio_flow_with_missing_Nico_integration",
+        "internal_gap": "No native TTS connector or generation wizard. Reuse existing account resolver, scoped folders, immutable versions, upload/inspection and preview; add real synthesis provenance, never mislabel generated audio as user upload.",
+        "external_homologation": false,
+        "external_homologation_remaining": [
+          "Actual configured same-account provider capability and enabled model",
+          "Real generated audio and accepted telephony codec"
+        ],
+        "literal_requirement_accepted": false,
+        "whole_figure_accepted": false
+      }
     },
     {
       "id": "D2-P0143-C01",
@@ -650,7 +666,7 @@
       "figures": [
         5
       ],
-      "status": "bloqueado",
+      "status": "parcial",
       "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
       "code_reference_ids": [
         0,
@@ -668,7 +684,23 @@
       "divergences": [
         "Upload/gravação são reutilizáveis; síntese Nico, vozes, limites e operação externa não comprovados."
       ],
-      "candidate_test_reference_ids_not_approval": []
+      "candidate_test_reference_ids_not_approval": [],
+      "historical_status_before_account_provider_decision_20261210": "bloqueado",
+      "current_scope_review_20261209": {
+        "reviewed_on": "2026-12-10",
+        "decision": "Use the same account AI provider only when its real speech synthesis capability is supported.",
+        "business_provider_choice_resolved": true,
+        "internal_implementation_remaining": true,
+        "work_classification": "reuse_native_audio_flow_with_missing_Nico_integration",
+        "internal_gap": "No native TTS connector or generation wizard. Reuse existing account resolver, scoped folders, immutable versions, upload/inspection and preview; add real synthesis provenance, never mislabel generated audio as user upload.",
+        "external_homologation": false,
+        "external_homologation_remaining": [
+          "Actual configured same-account provider capability and enabled model",
+          "Real generated audio and accepted telephony codec"
+        ],
+        "literal_requirement_accepted": false,
+        "whole_figure_accepted": false
+      }
     },
     {
       "id": "D2-P0143-C02",
@@ -683,7 +715,7 @@
       "figures": [
         5
       ],
-      "status": "bloqueado",
+      "status": "parcial",
       "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
       "code_reference_ids": [
         0,
@@ -701,7 +733,23 @@
       "divergences": [
         "Upload/gravação são reutilizáveis; síntese Nico, vozes, limites e operação externa não comprovados."
       ],
-      "candidate_test_reference_ids_not_approval": []
+      "candidate_test_reference_ids_not_approval": [],
+      "historical_status_before_account_provider_decision_20261210": "bloqueado",
+      "current_scope_review_20261209": {
+        "reviewed_on": "2026-12-10",
+        "decision": "Use the same account AI provider only when its real speech synthesis capability is supported.",
+        "business_provider_choice_resolved": true,
+        "internal_implementation_remaining": true,
+        "work_classification": "reuse_native_audio_flow_with_missing_Nico_integration",
+        "internal_gap": "No native TTS connector or generation wizard. Reuse existing account resolver, scoped folders, immutable versions, upload/inspection and preview; add real synthesis provenance, never mislabel generated audio as user upload.",
+        "external_homologation": false,
+        "external_homologation_remaining": [
+          "Actual configured same-account provider capability and enabled model",
+          "Real generated audio and accepted telephony codec"
+        ],
+        "literal_requirement_accepted": false,
+        "whole_figure_accepted": false
+      }
     },
     {
       "id": "D2-P0143-C03",
@@ -716,7 +764,7 @@
       "figures": [
         5
       ],
-      "status": "bloqueado",
+      "status": "pendente",
       "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
       "code_reference_ids": [
         0,
@@ -734,7 +782,23 @@
       "divergences": [
         "Upload/gravação são reutilizáveis; síntese Nico, vozes, limites e operação externa não comprovados."
       ],
-      "candidate_test_reference_ids_not_approval": []
+      "candidate_test_reference_ids_not_approval": [],
+      "historical_status_before_account_provider_decision_20261210": "bloqueado",
+      "current_scope_review_20261209": {
+        "reviewed_on": "2026-12-10",
+        "decision": "Use the same account AI provider only when its real speech synthesis capability is supported.",
+        "business_provider_choice_resolved": true,
+        "internal_implementation_remaining": true,
+        "work_classification": "not_implemented",
+        "internal_gap": "No native TTS connector or generation wizard. Reuse existing account resolver, scoped folders, immutable versions, upload/inspection and preview; add real synthesis provenance, never mislabel generated audio as user upload.",
+        "external_homologation": false,
+        "external_homologation_remaining": [
+          "Actual configured same-account provider capability and enabled model",
+          "Real generated audio and accepted telephony codec"
+        ],
+        "literal_requirement_accepted": false,
+        "whole_figure_accepted": false
+      }
     },
     {
       "id": "D2-P0143-C04",
@@ -749,7 +813,7 @@
       "figures": [
         5
       ],
-      "status": "bloqueado",
+      "status": "pendente",
       "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
       "code_reference_ids": [
         0,
@@ -767,7 +831,23 @@
       "divergences": [
         "Upload/gravação são reutilizáveis; síntese Nico, vozes, limites e operação externa não comprovados."
       ],
-      "candidate_test_reference_ids_not_approval": []
+      "candidate_test_reference_ids_not_approval": [],
+      "historical_status_before_account_provider_decision_20261210": "bloqueado",
+      "current_scope_review_20261209": {
+        "reviewed_on": "2026-12-10",
+        "decision": "Use the same account AI provider only when its real speech synthesis capability is supported.",
+        "business_provider_choice_resolved": true,
+        "internal_implementation_remaining": true,
+        "work_classification": "not_implemented",
+        "internal_gap": "No native TTS connector or generation wizard. Reuse existing account resolver, scoped folders, immutable versions, upload/inspection and preview; add real synthesis provenance, never mislabel generated audio as user upload.",
+        "external_homologation": false,
+        "external_homologation_remaining": [
+          "Actual configured same-account provider capability and enabled model",
+          "Real generated audio and accepted telephony codec"
+        ],
+        "literal_requirement_accepted": false,
+        "whole_figure_accepted": false
+      }
     },
     {
       "id": "D2-P0143-C05",
@@ -782,7 +862,7 @@
       "figures": [
         5
       ],
-      "status": "bloqueado",
+      "status": "pendente",
       "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
       "code_reference_ids": [
         0,
@@ -800,7 +880,23 @@
       "divergences": [
         "Upload/gravação são reutilizáveis; síntese Nico, vozes, limites e operação externa não comprovados."
       ],
-      "candidate_test_reference_ids_not_approval": []
+      "candidate_test_reference_ids_not_approval": [],
+      "historical_status_before_account_provider_decision_20261210": "bloqueado",
+      "current_scope_review_20261209": {
+        "reviewed_on": "2026-12-10",
+        "decision": "Use the same account AI provider only when its real speech synthesis capability is supported.",
+        "business_provider_choice_resolved": true,
+        "internal_implementation_remaining": true,
+        "work_classification": "not_implemented",
+        "internal_gap": "No native TTS connector or generation wizard. Reuse existing account resolver, scoped folders, immutable versions, upload/inspection and preview; add real synthesis provenance, never mislabel generated audio as user upload.",
+        "external_homologation": false,
+        "external_homologation_remaining": [
+          "Actual configured same-account provider capability and enabled model",
+          "Real generated audio and accepted telephony codec"
+        ],
+        "literal_requirement_accepted": false,
+        "whole_figure_accepted": false
+      }
     },
     {
       "id": "D2-P0143-C06",
@@ -815,7 +911,7 @@
       "figures": [
         5
       ],
-      "status": "bloqueado",
+      "status": "parcial",
       "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
       "code_reference_ids": [
         0,
@@ -833,7 +929,23 @@
       "divergences": [
         "Upload/gravação são reutilizáveis; síntese Nico, vozes, limites e operação externa não comprovados."
       ],
-      "candidate_test_reference_ids_not_approval": []
+      "candidate_test_reference_ids_not_approval": [],
+      "historical_status_before_account_provider_decision_20261210": "bloqueado",
+      "current_scope_review_20261209": {
+        "reviewed_on": "2026-12-10",
+        "decision": "Use the same account AI provider only when its real speech synthesis capability is supported.",
+        "business_provider_choice_resolved": true,
+        "internal_implementation_remaining": true,
+        "work_classification": "reuse_native_audio_flow_with_missing_Nico_integration",
+        "internal_gap": "No native TTS connector or generation wizard. Reuse existing account resolver, scoped folders, immutable versions, upload/inspection and preview; add real synthesis provenance, never mislabel generated audio as user upload.",
+        "external_homologation": false,
+        "external_homologation_remaining": [
+          "Actual configured same-account provider capability and enabled model",
+          "Real generated audio and accepted telephony codec"
+        ],
+        "literal_requirement_accepted": false,
+        "whole_figure_accepted": false
+      }
     },
     {
       "id": "D2-P0144-C01",
@@ -848,7 +960,7 @@
       "figures": [
         5
       ],
-      "status": "bloqueado",
+      "status": "parcial",
       "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
       "code_reference_ids": [
         0,
@@ -866,7 +978,23 @@
       "divergences": [
         "Upload/gravação são reutilizáveis; síntese Nico, vozes, limites e operação externa não comprovados."
       ],
-      "candidate_test_reference_ids_not_approval": []
+      "candidate_test_reference_ids_not_approval": [],
+      "historical_status_before_account_provider_decision_20261210": "bloqueado",
+      "current_scope_review_20261209": {
+        "reviewed_on": "2026-12-10",
+        "decision": "Use the same account AI provider only when its real speech synthesis capability is supported.",
+        "business_provider_choice_resolved": true,
+        "internal_implementation_remaining": true,
+        "work_classification": "reuse_native_audio_flow_with_missing_Nico_integration",
+        "internal_gap": "No native TTS connector or generation wizard. Reuse existing account resolver, scoped folders, immutable versions, upload/inspection and preview; add real synthesis provenance, never mislabel generated audio as user upload.",
+        "external_homologation": false,
+        "external_homologation_remaining": [
+          "Actual configured same-account provider capability and enabled model",
+          "Real generated audio and accepted telephony codec"
+        ],
+        "literal_requirement_accepted": false,
+        "whole_figure_accepted": false
+      }
     },
     {
       "id": "D2-P0144-C02",
@@ -881,7 +1009,7 @@
       "figures": [
         5
       ],
-      "status": "bloqueado",
+      "status": "parcial",
       "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
       "code_reference_ids": [
         0,
@@ -899,7 +1027,23 @@
       "divergences": [
         "Upload/gravação são reutilizáveis; síntese Nico, vozes, limites e operação externa não comprovados."
       ],
-      "candidate_test_reference_ids_not_approval": []
+      "candidate_test_reference_ids_not_approval": [],
+      "historical_status_before_account_provider_decision_20261210": "bloqueado",
+      "current_scope_review_20261209": {
+        "reviewed_on": "2026-12-10",
+        "decision": "Use the same account AI provider only when its real speech synthesis capability is supported.",
+        "business_provider_choice_resolved": true,
+        "internal_implementation_remaining": true,
+        "work_classification": "reuse_native_audio_flow_with_missing_Nico_integration",
+        "internal_gap": "No native TTS connector or generation wizard. Reuse existing account resolver, scoped folders, immutable versions, upload/inspection and preview; add real synthesis provenance, never mislabel generated audio as user upload.",
+        "external_homologation": false,
+        "external_homologation_remaining": [
+          "Actual configured same-account provider capability and enabled model",
+          "Real generated audio and accepted telephony codec"
+        ],
+        "literal_requirement_accepted": false,
+        "whole_figure_accepted": false
+      }
     },
     {
       "id": "D2-P0145-C01",
@@ -914,7 +1058,7 @@
       "figures": [
         5
       ],
-      "status": "bloqueado",
+      "status": "parcial",
       "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
       "code_reference_ids": [
         0,
@@ -932,7 +1076,23 @@
       "divergences": [
         "Upload/gravação são reutilizáveis; síntese Nico, vozes, limites e operação externa não comprovados."
       ],
-      "candidate_test_reference_ids_not_approval": []
+      "candidate_test_reference_ids_not_approval": [],
+      "historical_status_before_account_provider_decision_20261210": "bloqueado",
+      "current_scope_review_20261209": {
+        "reviewed_on": "2026-12-10",
+        "decision": "Use the same account AI provider only when its real speech synthesis capability is supported.",
+        "business_provider_choice_resolved": true,
+        "internal_implementation_remaining": true,
+        "work_classification": "reuse_native_audio_flow_with_missing_Nico_integration",
+        "internal_gap": "No native TTS connector or generation wizard. Reuse existing account resolver, scoped folders, immutable versions, upload/inspection and preview; add real synthesis provenance, never mislabel generated audio as user upload.",
+        "external_homologation": false,
+        "external_homologation_remaining": [
+          "Actual configured same-account provider capability and enabled model",
+          "Real generated audio and accepted telephony codec"
+        ],
+        "literal_requirement_accepted": false,
+        "whole_figure_accepted": false
+      }
     },
     {
       "id": "D2-P0145-C02",
@@ -947,7 +1107,7 @@
       "figures": [
         5
       ],
-      "status": "bloqueado",
+      "status": "parcial",
       "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
       "code_reference_ids": [
         0,
@@ -965,7 +1125,23 @@
       "divergences": [
         "Upload/gravação são reutilizáveis; síntese Nico, vozes, limites e operação externa não comprovados."
       ],
-      "candidate_test_reference_ids_not_approval": []
+      "candidate_test_reference_ids_not_approval": [],
+      "historical_status_before_account_provider_decision_20261210": "bloqueado",
+      "current_scope_review_20261209": {
+        "reviewed_on": "2026-12-10",
+        "decision": "Use the same account AI provider only when its real speech synthesis capability is supported.",
+        "business_provider_choice_resolved": true,
+        "internal_implementation_remaining": true,
+        "work_classification": "reuse_native_audio_flow_with_missing_Nico_integration",
+        "internal_gap": "No native TTS connector or generation wizard. Reuse existing account resolver, scoped folders, immutable versions, upload/inspection and preview; add real synthesis provenance, never mislabel generated audio as user upload.",
+        "external_homologation": false,
+        "external_homologation_remaining": [
+          "Actual configured same-account provider capability and enabled model",
+          "Real generated audio and accepted telephony codec"
+        ],
+        "literal_requirement_accepted": false,
+        "whole_figure_accepted": false
+      }
     },
     {
       "id": "D2-P0145-C03",
@@ -980,7 +1156,7 @@
       "figures": [
         5
       ],
-      "status": "bloqueado",
+      "status": "parcial",
       "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
       "code_reference_ids": [
         0,
@@ -998,7 +1174,23 @@
       "divergences": [
         "Upload/gravação são reutilizáveis; síntese Nico, vozes, limites e operação externa não comprovados."
       ],
-      "candidate_test_reference_ids_not_approval": []
+      "candidate_test_reference_ids_not_approval": [],
+      "historical_status_before_account_provider_decision_20261210": "bloqueado",
+      "current_scope_review_20261209": {
+        "reviewed_on": "2026-12-10",
+        "decision": "Use the same account AI provider only when its real speech synthesis capability is supported.",
+        "business_provider_choice_resolved": true,
+        "internal_implementation_remaining": true,
+        "work_classification": "reuse_native_audio_flow_with_missing_Nico_integration",
+        "internal_gap": "No native TTS connector or generation wizard. Reuse existing account resolver, scoped folders, immutable versions, upload/inspection and preview; add real synthesis provenance, never mislabel generated audio as user upload.",
+        "external_homologation": false,
+        "external_homologation_remaining": [
+          "Actual configured same-account provider capability and enabled model",
+          "Real generated audio and accepted telephony codec"
+        ],
+        "literal_requirement_accepted": false,
+        "whole_figure_accepted": false
+      }
     },
     {
       "id": "D2-P0146-C01",
@@ -1013,7 +1205,7 @@
       "figures": [
         5
       ],
-      "status": "bloqueado",
+      "status": "pendente",
       "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
       "code_reference_ids": [
         0,
@@ -1031,7 +1223,23 @@
       "divergences": [
         "Upload/gravação são reutilizáveis; síntese Nico, vozes, limites e operação externa não comprovados."
       ],
-      "candidate_test_reference_ids_not_approval": []
+      "candidate_test_reference_ids_not_approval": [],
+      "historical_status_before_account_provider_decision_20261210": "bloqueado",
+      "current_scope_review_20261209": {
+        "reviewed_on": "2026-12-10",
+        "decision": "Use the same account AI provider only when its real speech synthesis capability is supported.",
+        "business_provider_choice_resolved": true,
+        "internal_implementation_remaining": true,
+        "work_classification": "not_implemented",
+        "internal_gap": "No native TTS connector or generation wizard. Reuse existing account resolver, scoped folders, immutable versions, upload/inspection and preview; add real synthesis provenance, never mislabel generated audio as user upload.",
+        "external_homologation": false,
+        "external_homologation_remaining": [
+          "Actual configured same-account provider capability and enabled model",
+          "Real generated audio and accepted telephony codec"
+        ],
+        "literal_requirement_accepted": false,
+        "whole_figure_accepted": false
+      }
     },
     {
       "id": "D2-P0146-C02",
@@ -1046,7 +1254,7 @@
       "figures": [
         5
       ],
-      "status": "bloqueado",
+      "status": "parcial",
       "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
       "code_reference_ids": [
         0,
@@ -1064,7 +1272,23 @@
       "divergences": [
         "Upload/gravação são reutilizáveis; síntese Nico, vozes, limites e operação externa não comprovados."
       ],
-      "candidate_test_reference_ids_not_approval": []
+      "candidate_test_reference_ids_not_approval": [],
+      "historical_status_before_account_provider_decision_20261210": "bloqueado",
+      "current_scope_review_20261209": {
+        "reviewed_on": "2026-12-10",
+        "decision": "Use the same account AI provider only when its real speech synthesis capability is supported.",
+        "business_provider_choice_resolved": true,
+        "internal_implementation_remaining": true,
+        "work_classification": "reuse_native_audio_flow_with_missing_Nico_integration",
+        "internal_gap": "No native TTS connector or generation wizard. Reuse existing account resolver, scoped folders, immutable versions, upload/inspection and preview; add real synthesis provenance, never mislabel generated audio as user upload.",
+        "external_homologation": false,
+        "external_homologation_remaining": [
+          "Actual configured same-account provider capability and enabled model",
+          "Real generated audio and accepted telephony codec"
+        ],
+        "literal_requirement_accepted": false,
+        "whole_figure_accepted": false
+      }
     },
     {
       "id": "D2-P0148-C01",
@@ -1079,7 +1303,7 @@
       "figures": [
         5
       ],
-      "status": "bloqueado",
+      "status": "pendente",
       "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
       "code_reference_ids": [
         0,
@@ -1097,7 +1321,23 @@
       "divergences": [
         "Upload/gravação são reutilizáveis; síntese Nico, vozes, limites e operação externa não comprovados."
       ],
-      "candidate_test_reference_ids_not_approval": []
+      "candidate_test_reference_ids_not_approval": [],
+      "historical_status_before_account_provider_decision_20261210": "bloqueado",
+      "current_scope_review_20261209": {
+        "reviewed_on": "2026-12-10",
+        "decision": "Use the same account AI provider only when its real speech synthesis capability is supported.",
+        "business_provider_choice_resolved": true,
+        "internal_implementation_remaining": true,
+        "work_classification": "not_implemented",
+        "internal_gap": "No native TTS connector or generation wizard. Reuse existing account resolver, scoped folders, immutable versions, upload/inspection and preview; add real synthesis provenance, never mislabel generated audio as user upload.",
+        "external_homologation": false,
+        "external_homologation_remaining": [
+          "Actual configured same-account provider capability and enabled model",
+          "Real generated audio and accepted telephony codec"
+        ],
+        "literal_requirement_accepted": false,
+        "whole_figure_accepted": false
+      }
     },
     {
       "id": "D2-P0149-C01",
@@ -1112,7 +1352,7 @@
       "figures": [
         5
       ],
-      "status": "bloqueado",
+      "status": "pendente",
       "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
       "code_reference_ids": [
         0,
@@ -1130,7 +1370,23 @@
       "divergences": [
         "Upload/gravação são reutilizáveis; síntese Nico, vozes, limites e operação externa não comprovados."
       ],
-      "candidate_test_reference_ids_not_approval": []
+      "candidate_test_reference_ids_not_approval": [],
+      "historical_status_before_account_provider_decision_20261210": "bloqueado",
+      "current_scope_review_20261209": {
+        "reviewed_on": "2026-12-10",
+        "decision": "Use the same account AI provider only when its real speech synthesis capability is supported.",
+        "business_provider_choice_resolved": true,
+        "internal_implementation_remaining": true,
+        "work_classification": "not_implemented",
+        "internal_gap": "No native TTS connector or generation wizard. Reuse existing account resolver, scoped folders, immutable versions, upload/inspection and preview; add real synthesis provenance, never mislabel generated audio as user upload.",
+        "external_homologation": false,
+        "external_homologation_remaining": [
+          "Actual configured same-account provider capability and enabled model",
+          "Real generated audio and accepted telephony codec"
+        ],
+        "literal_requirement_accepted": false,
+        "whole_figure_accepted": false
+      }
     }
   ],
   "divergences": [

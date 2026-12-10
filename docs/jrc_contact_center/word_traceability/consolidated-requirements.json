@@ -31,11 +31,10 @@
   "source_assessment_count": 689,
   "status_resolution": "Conservative existing literal status; never promote by CI totals or discard a source assessment.",
   "counts": {
-    "bloqueado": 16,
-    "implementado": 101,
-    "implementado_sem_aceite": 17,
-    "parcial": 417,
-    "pendente": 3
+    "implementado": 107,
+    "implementado_sem_aceite": 15,
+    "parcial": 425,
+    "pendente": 7
   },
   "status_conflicts_requiring_review": [],
   "explicit_caption_updates": [
@@ -55,10 +54,10 @@
     "figure-02.json": "d6225d97a23e40be93ba9e9cd2f1f53b42d6b12c80f5abdb0dd746b4ed3b3206",
     "figure-03.json": "44c73c067d80d73156a09c941c83ca17fe0ca89d70d3b3564e731495ffa38cae",
     "figure-04.json": "c8b8f9f33d3af145f56d7e4189a52c12df3a790421f2a000116fd731e0747f25",
-    "figure-05.json": "e5b22b6bd37daa2c5c33dfe75d186c99b9e20400734b48a61b26c18f28de525d",
+    "figure-05.json": "2ce194eb3c349ea7bacb47cecdfd5ef897a4be7daf16a34127fc5765f56002a1",
     "figure-06.json": "6b132c572bb3ae53b6d974a2834cf06d0dbc44bf1f60aef9f9d7cfc3fd4554e4",
-    "figure-07.json": "1339088fe29da9243d4c5c1aea7286d1e932c58b70e6a937187bde577e159e4e",
-    "figure-08.json": "c54449e75325c625b503177bddc7782f1786ca0e82f7592505c7d7d8aefd8725",
+    "figure-07.json": "8c062d707df4128c79fe26092ad1eeffffd758df84d80ff61ec83cf3b9e9e818",
+    "figure-08.json": "71ec2ae4636ee0cd309fc5f76c4ea2efda6317823176d869c4b2839c1e274b21",
     "figure-09.json": "feeb725370f5dca7b4de7565577139a45fcf94b72067eaa70a2e17e432f43de1",
     "figure-10.json": "488c668f6f431abc068db426f5b1bc960ae2bebceb24d7568bfcf3d10aadaffa",
     "figure-11.json": "c13654e6933720e07c88851d67d9fba96c04772fb6efecc93a497c79146e1c02",
@@ -70,7 +69,7 @@
     "figure-17.json": "2b72ec82365ea23ac65eb3dc97dd5c5db7555cf5a3d4d0c6acd928db330eec53",
     "figure-18.json": "83f33d146d50741a42f11809f83875c84b7d45e12fa97aad423627e69e758bee",
     "figure-19.json": "f77510f654b90430c49f7b8a7f8d381a1af571e1be4d49ca811c2facf3e22598",
-    "figure-20.json": "e24287f38b121988966061c52715f3d32b0fb682a32a34852db5d9ad41ca8b32",
+    "figure-20.json": "a815915b735c7dcfbcc085b1b1e4e194c8bfb32b8391b22fc2c8f761895c0599",
     "figure-21.json": "c1aa64520b06a784bdef24ee13609ab64b8853a4cca4871552e4455db5addd55",
     "figure-22.json": "0029ff1d903e9c977b5b12c2319d6f4a4f7e93efb4c2f3d08073bc6745a1f19c",
     "figure-23.json": "edea760c8772a4133f92b26a1efaa4ffee59440f7f1839a27a744946b4193a2b",
@@ -7449,21 +7448,32 @@
         7,
         8
       ],
-      "status": "parcial",
+      "status": "implementado",
       "status_conflict_requires_literal_review": false,
       "source_assessments": [
         {
           "file": "figure-07.json",
-          "status": "parcial",
+          "status": "implementado",
           "requirement_id": "D1-P0112-C01"
         },
         {
           "file": "figure-08.json",
-          "status": "parcial",
+          "status": "implementado",
           "requirement_id": "D1-P0112-C01"
         }
       ],
-      "literal_acceptance_review_refs": [],
+      "literal_acceptance_review_refs": [
+        {
+          "file": "figure-07.json",
+          "requirement_id": "D1-P0112-C01",
+          "field": "current_literal_review_20261209"
+        },
+        {
+          "file": "figure-08.json",
+          "requirement_id": "D1-P0112-C01",
+          "field": "current_literal_review_20261209"
+        }
+      ],
       "functional_review_refs_not_acceptance": [],
       "candidate_implementation_refs_not_acceptance": [],
       "related_code_paths": [
@@ -7477,6 +7487,7 @@
         "app/services/jrc_contact_center/pause_reason_definition.rb"
       ],
       "related_native_tests": [
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/PauseCatalogEditor.spec.js",
         "spec/models/jrc_contact_center/deferred_pause_request_spec.rb",
         "spec/models/jrc_contact_center/pause_approval_review_evidence_spec.rb",
         "spec/requests/api/v1/accounts/jrc_contact_center/agent_pause_pending_acw_spec.rb",
@@ -7507,7 +7518,8 @@
         "spec/services/jrc_contact_center/pause_approval_source_access_spec.rb",
         "spec/services/jrc_contact_center/pause_catalog_spec.rb",
         "spec/services/jrc_contact_center/pause_reason_definition_approval_compatibility_spec.rb",
-        "spec/services/jrc_contact_center/synthetic_pause_seed_spec.rb"
+        "spec/services/jrc_contact_center/synthetic_pause_seed_spec.rb",
+        "tests/playwright/tests/e2e/ui/call-center-pause-catalog-native.mjs"
       ],
       "reference_granularity": "Related family references, not proof that each literal clause has passed.",
       "historical_divergences_to_reconcile": [
@@ -20286,13 +20298,14 @@
       "figures": [
         5
       ],
-      "status": "bloqueado",
+      "status": "parcial",
       "status_conflict_requires_literal_review": false,
       "source_assessments": [
         {
           "file": "figure-05.json",
-          "status": "bloqueado",
-          "requirement_id": "D2-P0142-C01"
+          "status": "parcial",
+          "requirement_id": "D2-P0142-C01",
+          "scope_review_field": "current_scope_review_20261209"
         }
       ],
       "literal_acceptance_review_refs": [],
@@ -20328,13 +20341,14 @@
       "figures": [
         5
       ],
-      "status": "bloqueado",
+      "status": "parcial",
       "status_conflict_requires_literal_review": false,
       "source_assessments": [
         {
           "file": "figure-05.json",
-          "status": "bloqueado",
-          "requirement_id": "D2-P0143-C01"
+          "status": "parcial",
+          "requirement_id": "D2-P0143-C01",
+          "scope_review_field": "current_scope_review_20261209"
         }
       ],
       "literal_acceptance_review_refs": [],
@@ -20370,13 +20384,14 @@
       "figures": [
         5
       ],
-      "status": "bloqueado",
+      "status": "parcial",
       "status_conflict_requires_literal_review": false,
       "source_assessments": [
         {
           "file": "figure-05.json",
-          "status": "bloqueado",
-          "requirement_id": "D2-P0143-C02"
+          "status": "parcial",
+          "requirement_id": "D2-P0143-C02",
+          "scope_review_field": "current_scope_review_20261209"
         }
       ],
       "literal_acceptance_review_refs": [],
@@ -20412,13 +20427,14 @@
       "figures": [
         5
       ],
-      "status": "bloqueado",
+      "status": "pendente",
       "status_conflict_requires_literal_review": false,
       "source_assessments": [
         {
           "file": "figure-05.json",
-          "status": "bloqueado",
-          "requirement_id": "D2-P0143-C03"
+          "status": "pendente",
+          "requirement_id": "D2-P0143-C03",
+          "scope_review_field": "current_scope_review_20261209"
         }
       ],
       "literal_acceptance_review_refs": [],
@@ -20454,13 +20470,14 @@
       "figures": [
         5
       ],
-      "status": "bloqueado",
+      "status": "pendente",
       "status_conflict_requires_literal_review": false,
       "source_assessments": [
         {
           "file": "figure-05.json",
-          "status": "bloqueado",
-          "requirement_id": "D2-P0143-C04"
+          "status": "pendente",
+          "requirement_id": "D2-P0143-C04",
+          "scope_review_field": "current_scope_review_20261209"
         }
       ],
       "literal_acceptance_review_refs": [],
@@ -20496,13 +20513,14 @@
       "figures": [
         5
       ],
-      "status": "bloqueado",
+      "status": "pendente",
       "status_conflict_requires_literal_review": false,
       "source_assessments": [
         {
           "file": "figure-05.json",
-          "status": "bloqueado",
-          "requirement_id": "D2-P0143-C05"
+          "status": "pendente",
+          "requirement_id": "D2-P0143-C05",
+          "scope_review_field": "current_scope_review_20261209"
         }
       ],
       "literal_acceptance_review_refs": [],
@@ -20538,13 +20556,14 @@
       "figures": [
         5
       ],
-      "status": "bloqueado",
+      "status": "parcial",
       "status_conflict_requires_literal_review": false,
       "source_assessments": [
         {
           "file": "figure-05.json",
-          "status": "bloqueado",
-          "requirement_id": "D2-P0143-C06"
+          "status": "parcial",
+          "requirement_id": "D2-P0143-C06",
+          "scope_review_field": "current_scope_review_20261209"
         }
       ],
       "literal_acceptance_review_refs": [],
@@ -20580,13 +20599,14 @@
       "figures": [
         5
       ],
-      "status": "bloqueado",
+      "status": "parcial",
       "status_conflict_requires_literal_review": false,
       "source_assessments": [
         {
           "file": "figure-05.json",
-          "status": "bloqueado",
-          "requirement_id": "D2-P0144-C01"
+          "status": "parcial",
+          "requirement_id": "D2-P0144-C01",
+          "scope_review_field": "current_scope_review_20261209"
         }
       ],
       "literal_acceptance_review_refs": [],
@@ -20622,13 +20642,14 @@
       "figures": [
         5
       ],
-      "status": "bloqueado",
+      "status": "parcial",
       "status_conflict_requires_literal_review": false,
       "source_assessments": [
         {
           "file": "figure-05.json",
-          "status": "bloqueado",
-          "requirement_id": "D2-P0144-C02"
+          "status": "parcial",
+          "requirement_id": "D2-P0144-C02",
+          "scope_review_field": "current_scope_review_20261209"
         }
       ],
       "literal_acceptance_review_refs": [],
@@ -20664,13 +20685,14 @@
       "figures": [
         5
       ],
-      "status": "bloqueado",
+      "status": "parcial",
       "status_conflict_requires_literal_review": false,
       "source_assessments": [
         {
           "file": "figure-05.json",
-          "status": "bloqueado",
-          "requirement_id": "D2-P0145-C01"
+          "status": "parcial",
+          "requirement_id": "D2-P0145-C01",
+          "scope_review_field": "current_scope_review_20261209"
         }
       ],
       "literal_acceptance_review_refs": [],
@@ -20706,13 +20728,14 @@
       "figures": [
         5
       ],
-      "status": "bloqueado",
+      "status": "parcial",
       "status_conflict_requires_literal_review": false,
       "source_assessments": [
         {
           "file": "figure-05.json",
-          "status": "bloqueado",
-          "requirement_id": "D2-P0145-C02"
+          "status": "parcial",
+          "requirement_id": "D2-P0145-C02",
+          "scope_review_field": "current_scope_review_20261209"
         }
       ],
       "literal_acceptance_review_refs": [],
@@ -20748,13 +20771,14 @@
       "figures": [
         5
       ],
-      "status": "bloqueado",
+      "status": "parcial",
       "status_conflict_requires_literal_review": false,
       "source_assessments": [
         {
           "file": "figure-05.json",
-          "status": "bloqueado",
-          "requirement_id": "D2-P0145-C03"
+          "status": "parcial",
+          "requirement_id": "D2-P0145-C03",
+          "scope_review_field": "current_scope_review_20261209"
         }
       ],
       "literal_acceptance_review_refs": [],
@@ -20790,13 +20814,14 @@
       "figures": [
         5
       ],
-      "status": "bloqueado",
+      "status": "pendente",
       "status_conflict_requires_literal_review": false,
       "source_assessments": [
         {
           "file": "figure-05.json",
-          "status": "bloqueado",
-          "requirement_id": "D2-P0146-C01"
+          "status": "pendente",
+          "requirement_id": "D2-P0146-C01",
+          "scope_review_field": "current_scope_review_20261209"
         }
       ],
       "literal_acceptance_review_refs": [],
@@ -20832,13 +20857,14 @@
       "figures": [
         5
       ],
-      "status": "bloqueado",
+      "status": "parcial",
       "status_conflict_requires_literal_review": false,
       "source_assessments": [
         {
           "file": "figure-05.json",
-          "status": "bloqueado",
-          "requirement_id": "D2-P0146-C02"
+          "status": "parcial",
+          "requirement_id": "D2-P0146-C02",
+          "scope_review_field": "current_scope_review_20261209"
         }
       ],
       "literal_acceptance_review_refs": [],
@@ -20874,13 +20900,14 @@
       "figures": [
         5
       ],
-      "status": "bloqueado",
+      "status": "pendente",
       "status_conflict_requires_literal_review": false,
       "source_assessments": [
         {
           "file": "figure-05.json",
-          "status": "bloqueado",
-          "requirement_id": "D2-P0148-C01"
+          "status": "pendente",
+          "requirement_id": "D2-P0148-C01",
+          "scope_review_field": "current_scope_review_20261209"
         }
       ],
       "literal_acceptance_review_refs": [],
@@ -20916,13 +20943,14 @@
       "figures": [
         5
       ],
-      "status": "bloqueado",
+      "status": "pendente",
       "status_conflict_requires_literal_review": false,
       "source_assessments": [
         {
           "file": "figure-05.json",
-          "status": "bloqueado",
-          "requirement_id": "D2-P0149-C01"
+          "status": "pendente",
+          "requirement_id": "D2-P0149-C01",
+          "scope_review_field": "current_scope_review_20261209"
         }
       ],
       "literal_acceptance_review_refs": [],
@@ -23653,16 +23681,22 @@
       "figures": [
         8
       ],
-      "status": "parcial",
+      "status": "implementado",
       "status_conflict_requires_literal_review": false,
       "source_assessments": [
         {
           "file": "figure-08.json",
-          "status": "parcial",
+          "status": "implementado",
           "requirement_id": "D2-P0188-C04"
         }
       ],
-      "literal_acceptance_review_refs": [],
+      "literal_acceptance_review_refs": [
+        {
+          "file": "figure-08.json",
+          "requirement_id": "D2-P0188-C04",
+          "field": "current_literal_review_20261209"
+        }
+      ],
       "functional_review_refs_not_acceptance": [],
       "candidate_implementation_refs_not_acceptance": [],
       "related_code_paths": [
@@ -23672,10 +23706,12 @@
         "app/services/jrc_contact_center/pause_reason_definition.rb"
       ],
       "related_native_tests": [
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/PauseCatalogEditor.spec.js",
         "spec/requests/api/v1/accounts/jrc_contact_center/pause_catalog_spec.rb",
         "spec/requests/api/v1/accounts/jrc_contact_center/pause_catalog_visibility_spec.rb",
         "spec/services/jrc_contact_center/pause_catalog_spec.rb",
-        "spec/services/jrc_contact_center/pause_reason_definition_approval_compatibility_spec.rb"
+        "spec/services/jrc_contact_center/pause_reason_definition_approval_compatibility_spec.rb",
+        "tests/playwright/tests/e2e/ui/call-center-pause-catalog-native.mjs"
       ],
       "reference_granularity": "Related family references, not proof that each literal clause has passed.",
       "historical_divergences_to_reconcile": [
@@ -33516,35 +33552,44 @@
       "figures": [
         20
       ],
-      "status": "implementado_sem_aceite",
+      "status": "implementado",
       "status_conflict_requires_literal_review": false,
       "source_assessments": [
         {
           "file": "figure-20.json",
-          "status": "implementado_sem_aceite",
+          "status": "implementado",
           "requirement_id": "D2-P0393-C01"
         }
       ],
-      "literal_acceptance_review_refs": [],
-      "functional_review_refs_not_acceptance": [
+      "literal_acceptance_review_refs": [
         {
           "file": "figure-20.json",
           "requirement_id": "D2-P0393-C01",
-          "field": "current_functional_review_20261209"
+          "field": "current_literal_review_20261209"
         }
       ],
+      "functional_review_refs_not_acceptance": [],
       "candidate_implementation_refs_not_acceptance": [],
       "related_code_paths": [
         "app/controllers/api/v1/accounts/call_quality_analyses_controller.rb",
+        "app/controllers/api/v1/accounts/jrc_contact_center/recordings_controller.rb",
         "app/javascript/dashboard/components-next/Calls/CallRecordingPlayer.vue",
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingAnalysis.vue",
         "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingDetailsDialog.vue",
-        "app/services/jrc_contact_center/quality_analysis_snapshot.rb"
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/composables/useScopedRecordings.js",
+        "app/services/jrc_contact_center/quality_analysis_snapshot.rb",
+        "app/services/jrc_contact_center/quality_review_source.rb",
+        "app/services/jrc_contact_center/recorded_calls.rb"
       ],
       "related_native_tests": [
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingAnalysis.spec.js",
         "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingDetailsDialog.spec.js",
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/ScopedNativeRecordingPlayer.spec.js",
         "spec/services/jrc_contact_center/quality_analysis_snapshot_spec.rb",
         "spec/services/jrc_voice_quality/supabase_client_scope_spec.rb",
-        "tests/playwright/tests/e2e/ui/call-center-quality-review-native.mjs"
+        "tests/playwright/tests/e2e/ui/call-center-quality-history-native.mjs",
+        "tests/playwright/tests/e2e/ui/call-center-quality-review-native.mjs",
+        "tests/playwright/tests/e2e/ui/call-center-timed-transcript-native.mjs"
       ],
       "reference_granularity": "Related family references, not proof that each literal clause has passed.",
       "historical_divergences_to_reconcile": [
@@ -33671,26 +33716,44 @@
       "figures": [
         20
       ],
-      "status": "pendente",
+      "status": "implementado",
       "status_conflict_requires_literal_review": false,
       "source_assessments": [
         {
           "file": "figure-20.json",
-          "status": "pendente",
+          "status": "implementado",
           "requirement_id": "D2-P0394-C03"
         }
       ],
-      "literal_acceptance_review_refs": [],
+      "literal_acceptance_review_refs": [
+        {
+          "file": "figure-20.json",
+          "requirement_id": "D2-P0394-C03",
+          "field": "current_literal_review_20261209"
+        }
+      ],
       "functional_review_refs_not_acceptance": [],
       "candidate_implementation_refs_not_acceptance": [],
       "related_code_paths": [
         "app/controllers/api/v1/accounts/call_quality_analyses_controller.rb",
+        "app/controllers/api/v1/accounts/jrc_contact_center/recordings_controller.rb",
         "app/javascript/dashboard/components-next/Calls/CallRecordingPlayer.vue",
-        "app/services/jrc_contact_center/quality_analysis_snapshot.rb"
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingAnalysis.vue",
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingDetailsDialog.vue",
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/composables/useScopedRecordings.js",
+        "app/services/jrc_contact_center/quality_analysis_snapshot.rb",
+        "app/services/jrc_contact_center/quality_review_source.rb",
+        "app/services/jrc_contact_center/recorded_calls.rb"
       ],
       "related_native_tests": [
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingAnalysis.spec.js",
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingDetailsDialog.spec.js",
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/ScopedNativeRecordingPlayer.spec.js",
         "spec/services/jrc_contact_center/quality_analysis_snapshot_spec.rb",
-        "spec/services/jrc_voice_quality/supabase_client_scope_spec.rb"
+        "spec/services/jrc_voice_quality/supabase_client_scope_spec.rb",
+        "tests/playwright/tests/e2e/ui/call-center-quality-history-native.mjs",
+        "tests/playwright/tests/e2e/ui/call-center-quality-review-native.mjs",
+        "tests/playwright/tests/e2e/ui/call-center-timed-transcript-native.mjs"
       ],
       "reference_granularity": "Related family references, not proof that each literal clause has passed.",
       "historical_divergences_to_reconcile": [
@@ -33858,35 +33921,44 @@
       "figures": [
         20
       ],
-      "status": "implementado_sem_aceite",
+      "status": "implementado",
       "status_conflict_requires_literal_review": false,
       "source_assessments": [
         {
           "file": "figure-20.json",
-          "status": "implementado_sem_aceite",
+          "status": "implementado",
           "requirement_id": "D2-P0395-C02"
         }
       ],
-      "literal_acceptance_review_refs": [],
-      "functional_review_refs_not_acceptance": [
+      "literal_acceptance_review_refs": [
         {
           "file": "figure-20.json",
           "requirement_id": "D2-P0395-C02",
-          "field": "current_functional_review_20261209"
+          "field": "current_literal_review_20261209"
         }
       ],
+      "functional_review_refs_not_acceptance": [],
       "candidate_implementation_refs_not_acceptance": [],
       "related_code_paths": [
         "app/controllers/api/v1/accounts/call_quality_analyses_controller.rb",
+        "app/controllers/api/v1/accounts/jrc_contact_center/recordings_controller.rb",
         "app/javascript/dashboard/components-next/Calls/CallRecordingPlayer.vue",
         "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingAnalysis.vue",
-        "app/services/jrc_contact_center/quality_analysis_snapshot.rb"
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingDetailsDialog.vue",
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/composables/useScopedRecordings.js",
+        "app/services/jrc_contact_center/quality_analysis_snapshot.rb",
+        "app/services/jrc_contact_center/quality_review_source.rb",
+        "app/services/jrc_contact_center/recorded_calls.rb"
       ],
       "related_native_tests": [
         "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingAnalysis.spec.js",
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingDetailsDialog.spec.js",
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/ScopedNativeRecordingPlayer.spec.js",
         "spec/services/jrc_contact_center/quality_analysis_snapshot_spec.rb",
         "spec/services/jrc_voice_quality/supabase_client_scope_spec.rb",
-        "tests/playwright/tests/e2e/ui/call-center-quality-review-native.mjs"
+        "tests/playwright/tests/e2e/ui/call-center-quality-history-native.mjs",
+        "tests/playwright/tests/e2e/ui/call-center-quality-review-native.mjs",
+        "tests/playwright/tests/e2e/ui/call-center-timed-transcript-native.mjs"
       ],
       "reference_granularity": "Related family references, not proof that each literal clause has passed.",
       "historical_divergences_to_reconcile": [
@@ -33906,35 +33978,44 @@
       "figures": [
         20
       ],
-      "status": "pendente",
+      "status": "implementado",
       "status_conflict_requires_literal_review": false,
       "source_assessments": [
         {
           "file": "figure-20.json",
-          "status": "pendente",
+          "status": "implementado",
           "requirement_id": "D2-P0395-C03"
         }
       ],
-      "literal_acceptance_review_refs": [],
-      "functional_review_refs_not_acceptance": [],
-      "candidate_implementation_refs_not_acceptance": [
+      "literal_acceptance_review_refs": [
         {
           "file": "figure-20.json",
           "requirement_id": "D2-P0395-C03",
-          "field": "native_provenance_candidate_20261209"
+          "field": "current_literal_review_20261209"
         }
       ],
+      "functional_review_refs_not_acceptance": [],
+      "candidate_implementation_refs_not_acceptance": [],
       "related_code_paths": [
         "app/controllers/api/v1/accounts/call_quality_analyses_controller.rb",
+        "app/controllers/api/v1/accounts/jrc_contact_center/recordings_controller.rb",
         "app/javascript/dashboard/components-next/Calls/CallRecordingPlayer.vue",
         "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingAnalysis.vue",
-        "app/services/jrc_contact_center/quality_analysis_snapshot.rb"
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingDetailsDialog.vue",
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/composables/useScopedRecordings.js",
+        "app/services/jrc_contact_center/quality_analysis_snapshot.rb",
+        "app/services/jrc_contact_center/quality_review_source.rb",
+        "app/services/jrc_contact_center/recorded_calls.rb"
       ],
       "related_native_tests": [
         "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingAnalysis.spec.js",
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingDetailsDialog.spec.js",
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/ScopedNativeRecordingPlayer.spec.js",
         "spec/services/jrc_contact_center/quality_analysis_snapshot_spec.rb",
         "spec/services/jrc_voice_quality/supabase_client_scope_spec.rb",
-        "tests/playwright/tests/e2e/ui/call-center-quality-review-native.mjs"
+        "tests/playwright/tests/e2e/ui/call-center-quality-history-native.mjs",
+        "tests/playwright/tests/e2e/ui/call-center-quality-review-native.mjs",
+        "tests/playwright/tests/e2e/ui/call-center-timed-transcript-native.mjs"
       ],
       "reference_granularity": "Related family references, not proof that each literal clause has passed.",
       "historical_divergences_to_reconcile": [

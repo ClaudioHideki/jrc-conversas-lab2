@@ -16,13 +16,15 @@
       "state": "presente_na_base_validada",
       "current_sha256": "fc1adafa3f2890e930ec356e400432f4a34184dbd33ffd3a3ae8ae4b44cdefd6",
       "historical_sha256_before_timed_graph_acceptance": null,
-      "current_source_checkpoint": "2f75240243da8051b10b0cc0773bc18708718d52"
+      "current_source_checkpoint": "3285c529db6a196ad8d43f14fa9a21a20ffc0120"
     },
     {
       "path": "app/services/jrc_contact_center/quality_analysis_snapshot.rb",
       "git_blob_at_validated_base": "9e316ad13bf4e1516f70ebd5766d172caf49fbe3",
       "state": "presente_na_base_validada",
-      "current_sha256": "03b41b93b6349f4162e8de1030d84819cd02a0a1c1baca67e53bb01e54d450cc"
+      "current_sha256": "bd9b5af5ee41334e598b2bd7d416e9bbf60f30224fce84df5a7157e87cb950a0",
+      "historical_sha256_before_20261210": "03b41b93b6349f4162e8de1030d84819cd02a0a1c1baca67e53bb01e54d450cc",
+      "current_source_checkpoint": "3285c529db6a196ad8d43f14fa9a21a20ffc0120"
     },
     {
       "path": "app/controllers/api/v1/accounts/call_quality_analyses_controller.rb",
@@ -46,7 +48,43 @@
       "path": "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingDetailsDialog.vue",
       "current_sha256": "6a06d1393956ce1195866b05a9896cc9808f212a0362f1081c2542ec045d380e",
       "evidence_sha": "2f75240243da8051b10b0cc0773bc18708718d52",
-      "level": "Bounded exact-source native UI acceptance; not whole-figure approval"
+      "level": "Bounded exact-source native UI acceptance; not whole-figure approval",
+      "current_source_checkpoint": "3285c529db6a196ad8d43f14fa9a21a20ffc0120"
+    },
+    {
+      "path": "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingAnalysis.vue",
+      "current_sha256": "feaa6b2cac62c61f0579578ca76c0ed75f26ad3b878f28f059c3d6760da67ae7",
+      "evidence_sha": "3285c529db6a196ad8d43f14fa9a21a20ffc0120",
+      "level": "Literal bounded native acceptance, not whole-figure approval",
+      "current_source_checkpoint": "3285c529db6a196ad8d43f14fa9a21a20ffc0120"
+    },
+    {
+      "path": "app/javascript/dashboard/routes/dashboard/jrcContactCenter/composables/useScopedRecordings.js",
+      "current_sha256": "a9dc06a97d23447fb7b85712d64c33a517f0a31097bbe48395155d539fe173a7",
+      "evidence_sha": "3285c529db6a196ad8d43f14fa9a21a20ffc0120",
+      "level": "Literal bounded native acceptance, not whole-figure approval",
+      "current_source_checkpoint": "3285c529db6a196ad8d43f14fa9a21a20ffc0120"
+    },
+    {
+      "path": "app/services/jrc_contact_center/quality_review_source.rb",
+      "current_sha256": "fe6ce1000a2027edba78fa3422daec1229a302b88021e5d56310354ca9e639f6",
+      "evidence_sha": "3285c529db6a196ad8d43f14fa9a21a20ffc0120",
+      "level": "Literal bounded native acceptance, not whole-figure approval",
+      "current_source_checkpoint": "3285c529db6a196ad8d43f14fa9a21a20ffc0120"
+    },
+    {
+      "path": "app/services/jrc_contact_center/recorded_calls.rb",
+      "current_sha256": "9b39b944d6b9bd2dae69923ac3a6a2553ab178c9625890676d0bcd7cb51ef9f3",
+      "evidence_sha": "3285c529db6a196ad8d43f14fa9a21a20ffc0120",
+      "level": "Literal bounded native acceptance, not whole-figure approval",
+      "current_source_checkpoint": "3285c529db6a196ad8d43f14fa9a21a20ffc0120"
+    },
+    {
+      "path": "app/controllers/api/v1/accounts/jrc_contact_center/recordings_controller.rb",
+      "current_sha256": "6b6593ea1960ea7c8695d8d8304f85409f5623de3ebe007609fe65e1605f6c6e",
+      "evidence_sha": "3285c529db6a196ad8d43f14fa9a21a20ffc0120",
+      "level": "Literal bounded native acceptance, not whole-figure approval",
+      "current_source_checkpoint": "3285c529db6a196ad8d43f14fa9a21a20ffc0120"
     }
   ],
   "planned_not_present": [],
@@ -60,7 +98,9 @@
         "JrcContactCenter::QualityAnalysisSnapshot fingerprints the same native JSON independently of top-level symbol or object-key order"
       ],
       "evidence_sha": "8f362263c9b6c337c0bb2052b3c7fe75b9f4012a",
-      "level": "Rails em PostgreSQL sintético; fornecedores podem ser substituídos nos testes"
+      "level": "Rails em PostgreSQL sintético; fornecedores podem ser substituídos nos testes",
+      "current_sha256": "e3e57c7bb6d98d9c022a40eea5f6bda3af350523186e2a981a85eadd60ee9951",
+      "current_source_checkpoint": "3285c529db6a196ad8d43f14fa9a21a20ffc0120"
     },
     {
       "path": "spec/services/jrc_voice_quality/supabase_client_scope_spec.rb",
@@ -83,25 +123,50 @@
       "path": "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingDetailsDialog.spec.js",
       "current_sha256": "1ddbb49cb5e7cd68d48cf3911a4302fef276f55658bc95fb28037f5caf34bbfb",
       "evidence_sha": "2f75240243da8051b10b0cc0773bc18708718d52",
-      "level": "Bounded exact-source native UI acceptance; not whole-figure approval"
+      "level": "Bounded exact-source native UI acceptance; not whole-figure approval",
+      "current_source_checkpoint": "3285c529db6a196ad8d43f14fa9a21a20ffc0120"
     },
     {
       "path": "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/ScopedNativeRecordingPlayer.spec.js",
       "current_sha256": "b5accb6614ba87f7273bae020e4dba0851648c261ab1008cff9ff0fed2a11522",
       "evidence_sha": "2f75240243da8051b10b0cc0773bc18708718d52",
-      "level": "Bounded exact-source native UI acceptance; not whole-figure approval"
+      "level": "Bounded exact-source native UI acceptance; not whole-figure approval",
+      "current_source_checkpoint": "3285c529db6a196ad8d43f14fa9a21a20ffc0120"
     },
     {
       "path": "tests/playwright/tests/e2e/ui/call-center-timed-transcript-native.mjs",
-      "current_sha256": "c0ff3e133217218f86f3031599ba7c2416a85fe6e842cd739f6b3f30a8f81e3c",
+      "current_sha256": "da15c9e87f9d59a3b3d10c0a01e27e4654bb74002951cf6d6c54487846989f54",
       "evidence_sha": "2f75240243da8051b10b0cc0773bc18708718d52",
-      "level": "Bounded exact-source native UI acceptance; not whole-figure approval"
+      "level": "Bounded exact-source native UI acceptance; not whole-figure approval",
+      "historical_sha256_before_20261210": "c0ff3e133217218f86f3031599ba7c2416a85fe6e842cd739f6b3f30a8f81e3c",
+      "current_source_checkpoint": "3285c529db6a196ad8d43f14fa9a21a20ffc0120"
     },
     {
       "path": "tests/playwright/tests/e2e/ui/call-center-recordings-native.spec.ts",
       "current_sha256": "12034a5f51621a16a443747978bcb9ecab25432b44b1f7b468e14300b45841a5",
       "evidence_sha": "2f75240243da8051b10b0cc0773bc18708718d52",
       "level": "Bounded exact-source native UI acceptance; not whole-figure approval"
+    },
+    {
+      "path": "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingAnalysis.spec.js",
+      "current_sha256": "95d9f62ce946342710a18b6f91b97d7652a281aa9d6a19ee0066aa449d896678",
+      "evidence_sha": "3285c529db6a196ad8d43f14fa9a21a20ffc0120",
+      "level": "Literal bounded native acceptance, not whole-figure approval",
+      "current_source_checkpoint": "3285c529db6a196ad8d43f14fa9a21a20ffc0120"
+    },
+    {
+      "path": "tests/playwright/tests/e2e/ui/call-center-quality-review-native.mjs",
+      "current_sha256": "8e2ecfffd1819855c822f4481158e0f637e4bf4344ec27bc651569e195952aef",
+      "evidence_sha": "3285c529db6a196ad8d43f14fa9a21a20ffc0120",
+      "level": "Literal bounded native acceptance, not whole-figure approval",
+      "current_source_checkpoint": "3285c529db6a196ad8d43f14fa9a21a20ffc0120"
+    },
+    {
+      "path": "tests/playwright/tests/e2e/ui/call-center-quality-history-native.mjs",
+      "current_sha256": "87eb76742e14d5b28de7e961812fed1d118b892c1b50523cce6999b72845d8e0",
+      "evidence_sha": "3285c529db6a196ad8d43f14fa9a21a20ffc0120",
+      "level": "Literal bounded native acceptance, not whole-figure approval",
+      "current_source_checkpoint": "3285c529db6a196ad8d43f14fa9a21a20ffc0120"
     }
   ],
   "tests_vue_related_not_browser_proof": [],
@@ -920,16 +985,28 @@
       "figures": [
         20
       ],
-      "status": "implementado_sem_aceite",
+      "status": "implementado",
       "verification": "One native dialog, five native tabs and the same selected call/recording; no parallel popup. Current native/browser evidence still requires independent literal acceptance.",
       "code_reference_ids": [
         0,
         1,
-        2
+        2,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
       ],
       "test_reference_ids": [
         0,
-        1
+        1,
+        3,
+        7,
+        4,
+        5,
+        8,
+        9
       ],
       "reference_granularity": "Família funcional revisada; não afirmar cobertura exata de cada controle sem cenário observável.",
       "divergences": [
@@ -951,7 +1028,7 @@
         "complete_browser_acceptance": false
       },
       "verification_before_current_review_20261209": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
-      "current_functional_review_20261209": {
+      "historical_current_functional_review_20261209": {
         "implementation_present": true,
         "literal_requirement_accepted": false,
         "reviewed_native_base": "3c25e85dbfcf5f9647621e4d3efae7dc0ec8ecf6",
@@ -977,6 +1054,20 @@
         "current_overlay_QA": 48323876709,
         "current_overlay_not_yet_accepted": true,
         "finding": "One native dialog, five native tabs and the same selected call/recording; no parallel popup."
+      },
+      "current_literal_review_20261209": {
+        "reviewed_on": "2026-12-10",
+        "report": "docs/jrc_contact_center/native_player_pause_literal_acceptance_20261210.json",
+        "validated_application_checkpoint": "3285c529db6a196ad8d43f14fa9a21a20ffc0120",
+        "current_unchanged_source_checkpoint": "8d803cb778cbae16c91ba5821d3b02e7757d20c2",
+        "native_run": 48542857409,
+        "native_artifact": 16408160454,
+        "native_artifact_sha256": "3de3b1430275898772842607779acca294303c1e27106963e0947aa4ab702cbe",
+        "private_evidence_commit": "41d27eff8bbb718d10facdeddfa3cc5376e9b76d",
+        "literal_clause_accepted": true,
+        "whole_figure_accepted": false,
+        "whole_candidate_accepted": false,
+        "external_homologation": false
       }
     },
     {
@@ -1151,16 +1242,28 @@
       "figures": [
         20
       ],
-      "status": "pendente",
+      "status": "implementado",
       "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
       "code_reference_ids": [
         0,
         1,
-        2
+        2,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
       ],
       "test_reference_ids": [
         0,
-        1
+        1,
+        3,
+        7,
+        4,
+        5,
+        8,
+        9
       ],
       "reference_granularity": "Família funcional revisada; não afirmar cobertura exata de cada controle sem cenário observável.",
       "divergences": [
@@ -1208,6 +1311,20 @@
         "group": "tabs_transcript",
         "formal_status_unchanged": true,
         "complete_browser_acceptance": false
+      },
+      "current_literal_review_20261209": {
+        "reviewed_on": "2026-12-10",
+        "report": "docs/jrc_contact_center/native_player_pause_literal_acceptance_20261210.json",
+        "validated_application_checkpoint": "3285c529db6a196ad8d43f14fa9a21a20ffc0120",
+        "current_unchanged_source_checkpoint": "8d803cb778cbae16c91ba5821d3b02e7757d20c2",
+        "native_run": 48542857409,
+        "native_artifact": 16408160454,
+        "native_artifact_sha256": "3de3b1430275898772842607779acca294303c1e27106963e0947aa4ab702cbe",
+        "private_evidence_commit": "41d27eff8bbb718d10facdeddfa3cc5376e9b76d",
+        "literal_clause_accepted": true,
+        "whole_figure_accepted": false,
+        "whole_candidate_accepted": false,
+        "external_homologation": false
       }
     },
     {
@@ -1436,16 +1553,28 @@
       "figures": [
         20
       ],
-      "status": "implementado_sem_aceite",
+      "status": "implementado",
       "verification": "Source sentiment, actual quality including zero, and reported confidence are independently displayed, never inferred from one another. Current native/browser evidence still requires independent literal acceptance.",
       "code_reference_ids": [
         0,
         1,
-        2
+        2,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
       ],
       "test_reference_ids": [
         0,
-        1
+        1,
+        3,
+        7,
+        4,
+        5,
+        8,
+        9
       ],
       "reference_granularity": "Família funcional revisada; não afirmar cobertura exata de cada controle sem cenário observável.",
       "divergences": [
@@ -1459,7 +1588,7 @@
         "complete_browser_acceptance": false
       },
       "verification_before_current_review_20261209": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
-      "current_functional_review_20261209": {
+      "historical_current_functional_review_20261209": {
         "implementation_present": true,
         "literal_requirement_accepted": false,
         "reviewed_native_base": "3c25e85dbfcf5f9647621e4d3efae7dc0ec8ecf6",
@@ -1485,6 +1614,20 @@
         "current_overlay_QA": 48323876709,
         "current_overlay_not_yet_accepted": true,
         "finding": "Source sentiment, actual quality including zero, and reported confidence are independently displayed, never inferred from one another."
+      },
+      "current_literal_review_20261209": {
+        "reviewed_on": "2026-12-10",
+        "report": "docs/jrc_contact_center/native_player_pause_literal_acceptance_20261210.json",
+        "validated_application_checkpoint": "3285c529db6a196ad8d43f14fa9a21a20ffc0120",
+        "current_unchanged_source_checkpoint": "8d803cb778cbae16c91ba5821d3b02e7757d20c2",
+        "native_run": 48542857409,
+        "native_artifact": 16408160454,
+        "native_artifact_sha256": "3de3b1430275898772842607779acca294303c1e27106963e0947aa4ab702cbe",
+        "private_evidence_commit": "41d27eff8bbb718d10facdeddfa3cc5376e9b76d",
+        "literal_clause_accepted": true,
+        "whole_figure_accepted": false,
+        "whole_candidate_accepted": false,
+        "external_homologation": false
       }
     },
     {
@@ -1500,16 +1643,28 @@
       "figures": [
         20
       ],
-      "status": "pendente",
+      "status": "implementado",
       "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
       "code_reference_ids": [
         0,
         1,
-        2
+        2,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
       ],
       "test_reference_ids": [
         0,
-        1
+        1,
+        3,
+        7,
+        4,
+        5,
+        8,
+        9
       ],
       "reference_granularity": "Família funcional revisada; não afirmar cobertura exata de cada controle sem cenário observável.",
       "divergences": [
@@ -1530,11 +1685,25 @@
         ],
         "pending": "Next native CI and Chrome acceptance, canonical account timezone and source identity across four modes; formal status unchanged."
       },
-      "native_provenance_candidate_20261209": {
+      "historical_native_provenance_candidate_20261209": {
         "report": "docs/jrc_contact_center/native_analysis_source_identity_candidate_20261209.json",
         "implemented_awaiting_native_acceptance": true,
         "status_not_changed": true,
         "no_source_field_or_provider_status_invented": true
+      },
+      "current_literal_review_20261209": {
+        "reviewed_on": "2026-12-10",
+        "report": "docs/jrc_contact_center/native_player_pause_literal_acceptance_20261210.json",
+        "validated_application_checkpoint": "3285c529db6a196ad8d43f14fa9a21a20ffc0120",
+        "current_unchanged_source_checkpoint": "8d803cb778cbae16c91ba5821d3b02e7757d20c2",
+        "native_run": 48542857409,
+        "native_artifact": 16408160454,
+        "native_artifact_sha256": "3de3b1430275898772842607779acca294303c1e27106963e0947aa4ab702cbe",
+        "private_evidence_commit": "41d27eff8bbb718d10facdeddfa3cc5376e9b76d",
+        "literal_clause_accepted": true,
+        "whole_figure_accepted": false,
+        "whole_candidate_accepted": false,
+        "external_homologation": false
       }
     },
     {

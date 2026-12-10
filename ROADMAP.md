@@ -450,3 +450,7 @@ Os dois Word compõem um único contrato funcional: base preservada, complemento
 - Próxima validação direcionada exige controles reais de reprodução/pausa/velocidade/volume, além da seleção/persistência/cancelamento de perfis de pausa. Asserções e recibos acrescentados, ainda sem aceite de execução.
 - Nico por motivo continua uma lacuna interna: a figura10 pede classificar atendimento, resumir e sugerir ações. O callback Nico do Service Desk não substitui esse fluxo de voz. Contratos e operações reais externas permanecem separados.
 - Não houve build Docker novo, GHCR, merge, deploy, alteração em produção nem gravação do desenvolvimento no C:.
+
+### 2026-12-10 — Aceites literais limitados de áudio, metadados e perfis
+
+QA48542857409:265 Rails,131 Vue,8 Chrome e3 probes PostgreSQL verificados independentemente; ZIP SHA-256 3de3b1430275898772842607779acca294303c1e27106963e0947aa4ab702cbe e31 arquivos privados recuperados (41d27eff). Seis cláusulas receberam aceite literal com fontes inalteradas no checkpoint 8d803cb778cbae16c91ba5821d3b02e7757d20c2; não há aceite integral da candidata ou figura. A decisão de síntese usa o provedor da conta apenas quando suportado: os16 bloqueios históricos foram reclassificados em10 integrações internas parciais e6 funcionalidades pendentes, sem alegar implementação. Matriz preserva554 requisitos/752 origens:107 aceitos,15 sem aceite,425 parciais e7 pendentes. Homologações externas, executor Nico por encerramento, revisão individual restante e308+novos Chrome/Docker continuam necessários.
