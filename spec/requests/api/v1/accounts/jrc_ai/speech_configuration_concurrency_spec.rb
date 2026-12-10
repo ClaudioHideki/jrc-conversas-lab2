@@ -13,8 +13,10 @@ RSpec.describe 'Native provider speech review serialization', type: :request do
   let(:member) { account.account_users.find_by!(user: actor) }
   let(:headers) { actor.create_new_auth_token }
   let(:provider) do
-    account.jrc_ai_providers.create!(name: 'SYNTHETIC provider race', provider_type: 'openai',
-                                    default_model: 'SYNTHETIC original chat', api_key: 'synthetic-not-an-external-key')
+    account.jrc_ai_providers.create!(
+      name: 'SYNTHETIC provider race', provider_type: 'openai',
+      default_model: 'SYNTHETIC original chat', api_key: 'synthetic-not-an-external-key'
+    )
   end
 
   before do
@@ -127,10 +129,9 @@ RSpec.describe 'Native provider speech review serialization', type: :request do
     source = ENV.fetch('GITHUB_SHA')
     raise 'Exact product SHA required for native evidence' unless source.match?(/\A[0-9a-f]{40}\z/)
 
-    File.write("/tmp/call-center-speech-provider-race-#{kind}.json", JSON.generate(
-      source_sha: source, synthetic: true, external_provider_execution: false,
-      database: ApplicationRecord.connection.current_database, action: kind, http_status: status,
-      observed_native_sessions: [observation]
-    ))
+    receipt = { source_sha: source, synthetic: true, external_provider_execution: false,
+                database: ApplicationRecord.connection.current_database, action: kind, http_status: status,
+                observed_native_sessions: [observation] }
+    File.write("/tmp/call-center-speech-provider-race-#{kind}.json", JSON.generate(receipt))
   end
 end

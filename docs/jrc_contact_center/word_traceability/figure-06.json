@@ -918,14 +918,43 @@
         "report": "docs/jrc_contact_center/speech_provider_settings_candidate_20261210.json",
         "native_cases_expected": 13,
         "Vue_cases_expected": 27,
-        "result": "pending",
+        "result": "native_configuration_and_Chrome_verified_generation_wizard_pending",
         "uses_existing_account_provider_and_administrator_permission": true,
         "implicit_model_or_other_provider_selected": false,
         "charged_generation_on_save": false,
         "operational_synthesis_wizard_complete": false,
         "Chrome_accepted": false,
         "external_homologated": false,
-        "acceptance_granted": false
+        "acceptance_granted": false,
+        "native_validation": {
+          "tested_product_sha": "157d917948066bee175b07c19c08ba3d30fe4278",
+          "infrastructure_sha": "5e496be79650abc7dac031226ecbe720bf576c83",
+          "run": 48611490672,
+          "job": 149384757591,
+          "speech_configuration_Rails_cases_passed": 14,
+          "speech_configuration_Vue_cases_passed": 27,
+          "all_directed_Rails_cases": 364,
+          "all_directed_Vue_cases": 158,
+          "actual_PostgreSQL_probes": 3,
+          "native_configuration_Chrome_cases_passed": 4,
+          "all_directed_Chrome_cases": 12,
+          "real_owned_Rails_PostgreSQL": true,
+          "viewports": [
+            1440,
+            390
+          ],
+          "themes": [
+            "light",
+            "dark"
+          ],
+          "report": "docs/jrc_contact_center/speech_provider_configuration_chrome_verified_20261210.json",
+          "private_evidence_commit": "60ee6ffa1fa39a07fe74a82f8a788ea906fa1d63",
+          "independent_artifact_SHA256": "da9d1e028d01c5d6b1a9fc932221a05a3846eb8a3690d43c93db6b48a0a19197",
+          "Chrome_on_tested_candidate_verified": true,
+          "external_generation_executed": false,
+          "operational_synthesis_wizard_accepted": false,
+          "whole_clause_accepted": false
+        }
       }
     },
     {
@@ -2880,5 +2909,6 @@
     "report": "docs/jrc_contact_center/native_audio_runtime_dependency_candidate_20261203.json",
     "native_and_browser_or_runtime_acceptance_pending": true,
     "formal_requirement_statuses_unchanged": true
-  }
+  },
+  "current_internal_gap_20261210": "Same-account explicit speech configuration passed native Rails, Vue and real Chrome at157d9179. Generation still needs a durable draft/outcome, native preview/save and immutable provenance. Generic provider-write and revocation protections are under a separate new validation; no supplier or whole-figure acceptance is inferred."
 }

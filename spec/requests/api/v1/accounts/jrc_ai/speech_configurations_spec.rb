@@ -190,8 +190,8 @@ RSpec.describe 'Account provider institutional speech configuration', type: :req
     approved = provider.reload.settings.fetch('institutional_speech')
     alternatives = [nil, false, approved.merge('enabled' => false), approved.merge('model' => 'tts-1')]
     alternatives.each do |replacement|
-      patch "/api/v1/accounts/#{account.id}/jrc_ai/providers/#{provider.id}", headers: headers, as: :json,
-            params: { provider: { default_model: 'SYNTHETIC unreviewed overwrite', settings: { institutional_speech: replacement } } }
+      changes = { provider: { default_model: 'SYNTHETIC unreviewed overwrite', settings: { institutional_speech: replacement } } }
+      patch "/api/v1/accounts/#{account.id}/jrc_ai/providers/#{provider.id}", headers: headers, params: changes, as: :json
       expect(response).to have_http_status(:unprocessable_entity)
       expect(response.parsed_body['error']).to eq('speech_configuration_requires_review')
       expect(provider.reload.settings.fetch('institutional_speech')).to eq(approved)
