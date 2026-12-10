@@ -46,7 +46,7 @@ jobs:
       BUNDLE_FROZEN: 'true'
       SCHEMA: /tmp/call-center-schema.rb
       TZ: UTC
-      PRODUCT_SHA: 2adeeefd0695efcb9803671a7db466b43e643fbc
+      PRODUCT_SHA: 48c401ff45256336cf602abe3d8872c245aaf239
       INFRASTRUCTURE_SHA: ${{ github.sha }}
       EXPECTED_INFRASTRUCTURE_SHA: ${{ inputs.expected_sha }}
       JRC_QA_PRODUCT: ${{ github.workspace }}/product
@@ -64,7 +64,7 @@ jobs:
           path: infrastructure
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: 2adeeefd0695efcb9803671a7db466b43e643fbc
+          ref: 48c401ff45256336cf602abe3d8872c245aaf239
           fetch-depth: 0
           persist-credentials: false
           path: product
@@ -227,7 +227,7 @@ jobs:
           python3 -B - <<'PY_SCOPE'
           import json,os
           from pathlib import Path
-          Path('/tmp/call-center-backend-scope.json').write_text(json.dumps({'product':os.environ['PRODUCT_SHA'],'infrastructure':os.environ['INFRASTRUCTURE_SHA'],'scope':'Nico owned retry state backend only','Chrome_executed':False,'Docker_built':False,'full_final_native_308_plus_new_Chrome_required':True})+'\n')
+          Path('/tmp/call-center-backend-scope.json').write_text(json.dumps({'product':os.environ['PRODUCT_SHA'],'infrastructure':os.environ['INFRASTRUCTURE_SHA'],'scope':'Nico retry state and exact call binding backend only','Chrome_executed':False,'Docker_built':False,'full_final_native_308_plus_new_Chrome_required':True})+'\n')
           PY_SCOPE
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
