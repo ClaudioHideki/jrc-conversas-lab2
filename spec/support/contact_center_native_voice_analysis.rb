@@ -1,4 +1,4 @@
-require 'rails_helper'
+# frozen_string_literal: true
 
 # No cleanup or connection to an existing environment; only the owned CI databases.
 RSpec.shared_context 'with owned native voice analysis IO' do
