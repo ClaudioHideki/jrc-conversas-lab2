@@ -74,6 +74,9 @@ describe('AI provider actions', () => {
       expect(wrapper.text()).toContain('Chave da API');
       expect(wrapper.text()).toContain('••••1234');
       expect(wrapper.text()).not.toContain('API Key');
+      expect(wrapper.get('[data-configure-speech]').text()).toBe(
+        'Configurar síntese de voz'
+      );
       await wrapper
         .findAll('button')
         .find(button => button.text() === 'Novo provedor')
