@@ -8,14 +8,16 @@ RSpec.describe JrcContactCenter::NicoRecordingProcessor, :pabx do
   let(:processor) { described_class.new(account: account, member: member, recording_id: record.id) }
   let(:supabase) do
     instance_double(
-      JrcVoiceQuality::SupabaseClient, configured?: true, find_analysis: nil,
+      JrcVoiceQuality::SupabaseClient,
+      configured?: true, find_analysis: nil,
       upsert_call!: { 'id' => 'synthetic-native-nico-registration' },
       update_call_status!: nil, save_transcription!: nil, save_analysis!: nil
     )
   end
   let(:openai) do
     instance_double(
-      JrcVoiceQuality::OpenaiClient, configured?: true, transcription_model: 'synthetic-transcription-model',
+      JrcVoiceQuality::OpenaiClient,
+      configured?: true, transcription_model: 'synthetic-transcription-model',
       transcribe_with_timing!: { text: 'SYNTHETIC exact native transcript', timing: nil },
       analyze!: { 'resumo_conversa' => 'SYNTHETIC native summary', 'nota_final' => 0 }
     )
