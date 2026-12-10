@@ -64,6 +64,7 @@ COMPLETION_NATIVE = {
     'spec/services/jrc_contact_center/nico_recording_processor_spec.rb': 9,
     'spec/requests/api/v1/accounts/jrc_ai/speech_configurations_spec.rb': 21,
     'spec/requests/api/v1/accounts/jrc_ai/speech_configuration_concurrency_spec.rb': 2,
+    'spec/requests/api/v1/accounts/jrc_contact_center/audio_synthesis_configuration_spec.rb': 12,
     'spec/services/jrc_ai/speech_synthesis/configuration_spec.rb': 15,
     'spec/services/jrc_ai/speech_synthesis/request_spec.rb': 18,
     'spec/services/jrc_contact_center/audio_synthesis_client_spec.rb': 15,
@@ -128,15 +129,15 @@ def validate_completion_gates(text):
     require_tokens(workflow_step(text, 'typed_destination_lint'),
                    ['db/migrate/20261125060000_create_contact_center_typed_destinations.rb'])
     native = workflow_step(text, 'word_completion_native')
-    require_tokens(native, ['== 240'])
+    require_tokens(native, ['== 252'])
     if expected_literal(native) != COMPLETION_NATIVE:
         raise ValueError('Native completion file/count inventory changed')
     require_command(native, ['bundle', 'exec', 'rspec', *COMPLETION_NATIVE,
                              '--format', 'progress', '--format', 'json', '--out', '/tmp/call-center-word-completion-rspec.json'])
-    require_tokens(native, ["== len(report['examples']) == sum(expected.values()) == 240",
+    require_tokens(native, ["== len(report['examples']) == sum(expected.values()) == 252",
                             "== 0 for key in ['failure_count', 'pending_count', 'errors_outside_of_examples_count']",
                             "assert Counter(row['file_path'].removeprefix('./') for row in report['examples']) == expected",
-                            "assert len({row['id'] for row in report['examples']}) == 240",
+                            "assert len({row['id'] for row in report['examples']}) == 252",
                             "assert all(row['status'] == 'passed' for row in report['examples'])"])
 
     vue = workflow_step(text, 'word_completion_vue')
@@ -305,7 +306,7 @@ def validate_completion_gates(text):
         "flow['explicit_review_before_request'] is flow['single_UI_request_and_delivery'] is True",
     ])
 
-    require_tokens(text, ["assert summaries['call-center-rspec.json']['example_count'] == 3943",
+    require_tokens(text, ["assert summaries['call-center-rspec.json']['example_count'] == 3955",
                          "assert vue['numPassedTests'] == vue['numTotalTests'] == 2899",
                           'python3 -B script/jrc_call_center_traceability_test.py',
                           'python3 -B script/jrc_call_center_traceability.py',

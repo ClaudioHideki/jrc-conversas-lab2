@@ -86,7 +86,7 @@ class EvidencePreparationTest(unittest.TestCase):
 
     def test_complete_native_inventory_requires_the_cumulative_pause_and_segment_examples(self):
         expected = INVENTORY['prepared_expected_quality_counts']['call-center-rspec.json']
-        self.assertEqual(expected, 3943)
+        self.assertEqual(expected, 3955)
         with self.assertRaises(EvidenceError):
             verify_native(native_report(3872), 'call-center-rspec.json', expected)
         self.assertEqual(verify_native(native_report(expected), 'call-center-rspec.json', expected), expected)

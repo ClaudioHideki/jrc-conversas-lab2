@@ -79,6 +79,7 @@ namespace :api, defaults: { format: 'json' } do
           get :preview, on: :member
         end
         resources :queue_calendars, only: %i[index show update destroy]
+        get 'audio_synthesis/configuration', to: 'audio_synthesis#configuration'
         resources :audio_assets, only: %i[index show create update] do
           post :duplicate, on: :member
           resource :usages, only: [:show], controller: 'audio_usages'

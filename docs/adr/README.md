@@ -62,3 +62,5 @@ Não marcar uma proposta como aceita sem a decisão correspondente. Preserve os 
 
 - [Pausas e distribuição](20261207-call-center-pause-distribution.md): opção fixa conforme decisão do usuário, sem mudança no contrato PABX.
 - [Download de gravações selecionadas](20261207-call-center-recording-download-selection.md): reuso do leitor privado e auditoria por arquivo; aceite nativo pendente.
+
+- [Capacidades de voz na biblioteca por unidade](20261210-control-desk-account-speech-capabilities.md): consulta nativa sem geração ou concessão administrativa; doze testes preparados, aceite pendente.
