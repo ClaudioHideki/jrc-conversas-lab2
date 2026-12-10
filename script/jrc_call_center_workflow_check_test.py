@@ -134,7 +134,7 @@ class CompletionWorkflowTest(unittest.TestCase):
                 validate_completion_gates(self.workflow().replace(path, replacement))
 
     def test_refuses_weakening_an_exact_count_to_a_lower_bound(self):
-        for guard in ["== len(report['examples']) == sum(expected.values()) == 132",
+        for guard in ["== len(report['examples']) == sum(expected.values()) == 145",
                       "report['numTotalTests'] == report['numPassedTests'] == sum(expected.values()) == 101",
                       "vue['numPassedTests'] == vue['numTotalTests'] == 2872", "len(vue['testResults']) == 215",
                       "summaries['call-center-rspec.json']['example_count'] == 3904",
@@ -605,7 +605,7 @@ class CompletionWorkflowTest(unittest.TestCase):
         self.assertIn('expect(containment.scroll_width <= containment.client_width).toBe(true);', probe)
         self.assertIn('label.offsetParent === label.parentElement', probe)
 
-    def test_native_completion_executes_the_exact_132_case_gate_and_rejects_the_old_115_and_90_totals(self):
+    def test_native_completion_executes_the_exact_145_case_gate_and_rejects_the_old_115_and_90_totals(self):
         text = self.workflow()
         lines = text.splitlines()
         sources = [textwrap.dedent('\n'.join(lines[row['line']:row['end'] - 1]))
@@ -614,14 +614,14 @@ class CompletionWorkflowTest(unittest.TestCase):
         code = compile(source, 'native-completion-report-gate', 'exec')
         examples = [{'id': f'{path}[{index}]', 'file_path': './' + path, 'status': 'passed'}
                     for path, count in COMPLETION_NATIVE.items() for index in range(count)]
-        self.assertEqual(sum(COMPLETION_NATIVE.values()), 132)
-        summary = {'example_count': 132, 'failure_count': 0, 'pending_count': 0, 'errors_outside_of_examples_count': 0}
+        self.assertEqual(sum(COMPLETION_NATIVE.values()), 145)
+        summary = {'example_count': 145, 'failure_count': 0, 'pending_count': 0, 'errors_outside_of_examples_count': 0}
         report = {'summary': summary, 'examples': examples}
         with patch.object(Path, 'read_text', return_value=json.dumps(report)):
             exec(code, {})
-            for obsolete in [131, 125, 115, 90]:
+            for obsolete in [132, 131, 125, 115, 90]:
                 with self.subTest(obsolete=obsolete), self.assertRaises(AssertionError):
-                    exec(compile(source.replace('== 132', f'== {obsolete}'), 'original-stale-native-count', 'exec'), {})
+                    exec(compile(source.replace('== 145', f'== {obsolete}'), 'original-stale-native-count', 'exec'), {})
         invalid = [
             {'summary': summary, 'examples': examples[:-1]},
             {'summary': summary, 'examples': examples[:-1] + [examples[0]]},
@@ -635,10 +635,10 @@ class CompletionWorkflowTest(unittest.TestCase):
             with self.subTest(summary=value['summary']), patch.object(Path, 'read_text', return_value=json.dumps(value)):
                 with self.assertRaises(AssertionError):
                     exec(code, {})
-        for guard in ["== len(report['examples']) == sum(expected.values()) == 132",
-                      "assert len({row['id'] for row in report['examples']}) == 132"]:
+        for guard in ["== len(report['examples']) == sum(expected.values()) == 145",
+                      "assert len({row['id'] for row in report['examples']}) == 145"]:
             with self.subTest(guard=guard), self.assertRaises(ValueError):
-                validate_completion_gates(text.replace(guard, guard.replace('132', '90')))
+                validate_completion_gates(text.replace(guard, guard.replace('145', '90')))
 
     def test_requires_current_native_human_review_scope_without_replacing_original_sentiment_or_screenshots(self):
         for token in ["reviewed_list['actual_GET_status'] == 200 and reviewed_list['recording_id'] == row['recording_id']",
@@ -763,6 +763,13 @@ class CompletionWorkflowTest(unittest.TestCase):
             with self.subTest(case=old), self.assertRaises(ValueError):
                 validate_completion_gates(self.workflow().replace(old, new))
 
+
+    def test_requires_exact_supabase_call_binding_coverage_without_replacing_it_by_a_total(self):
+        path = 'spec/services/jrc_voice_quality/supabase_client_scope_spec.rb'
+        for old, new in [(path + ' spec/services/', 'spec/services/'),
+                         ("'" + path + "': 13", "'" + path + "': 7")]:
+            with self.subTest(case=old), self.assertRaises(ValueError):
+                validate_completion_gates(self.workflow().replace(old, new))
 
 
 if __name__ == '__main__':

@@ -88,4 +88,53 @@ RSpec.describe JrcVoiceQuality::SupabaseClient do
     client.save_analysis!(account_id: 11, chamada_id: 'a1-b2', analysis: analysis)
     expect(request).to have_been_requested.once
   end
+
+  it 'reuses only the exact existing call within the Account without creating another registration' do
+    request = stub_request(:get, "#{url}/chamadas_pabx")
+              .with(query: hash_including('account_id' => 'eq.11', 'call_id' => 'eq.same-call'))
+              .to_return(body: [{ id: 'a1-b2', account_id: 11, call_id: 'same-call' }].to_json)
+    expect(client.upsert_call!(account_id: 11, call_id: 'same-call')['id']).to eq('a1-b2')
+    expect(request).to have_been_requested.once
+    expect(a_request(:post, "#{url}/chamadas_pabx")).not_to have_been_made
+  end
+
+  it 'rejects an existing same-Account registration for a different call before any write' do
+    stub_request(:get, "#{url}/chamadas_pabx")
+      .with(query: hash_including('account_id' => 'eq.11', 'call_id' => 'eq.same-call'))
+      .to_return(body: [{ id: 'a1-b2', account_id: 11, call_id: 'other-call' }].to_json)
+    expect { client.upsert_call!(account_id: 11, call_id: 'same-call') }
+      .to raise_error(JrcVoiceQuality::PersistenceError) { |error| expect(error.code).to eq(:scope_unverified) }
+    expect(a_request(:post, "#{url}/chamadas_pabx")).not_to have_been_made
+  end
+
+  it 'rejects a successful creation response for a different call in the same Account' do
+    stub_request(:get, "#{url}/chamadas_pabx")
+      .with(query: hash_including('account_id' => 'eq.11', 'call_id' => 'eq.same-call')).to_return(body: '[]')
+    stub_request(:post, "#{url}/chamadas_pabx")
+      .with(body: hash_including('account_id' => 11, 'call_id' => 'same-call'))
+      .to_return(body: [{ id: 'a1-b2', account_id: 11, call_id: 'other-call' }].to_json)
+    expect { client.upsert_call!(account_id: 11, call_id: 'same-call') }
+      .to raise_error(JrcVoiceQuality::PersistenceError) { |error| expect(error.code).to eq(:scope_unverified) }
+  end
+
+  %i[transcription analysis status].each do |operation|
+    it "refuses #{operation} when the parent response belongs to another call in the same Account" do
+      stub_request(:get, "#{url}/chamadas_pabx")
+        .with(query: hash_including('account_id' => 'eq.11', 'id' => 'eq.a1-b2'))
+        .to_return(body: [{ id: 'different-parent', account_id: 11 }].to_json)
+      expect do
+        case operation
+        when :transcription
+          client.save_transcription!(account_id: 11, chamada_id: 'a1-b2', text: 'synthetic', model: 'test')
+        when :analysis
+          client.save_analysis!(account_id: 11, chamada_id: 'a1-b2', analysis: {})
+        when :status
+          client.update_call_status!(account_id: 11, chamada_id: 'a1-b2', status: 'erro')
+        end
+      end.to raise_error(JrcVoiceQuality::PersistenceError) { |error| expect(error.code).to eq(:scope_unverified) }
+      expect(a_request(:post, "#{url}/transcricoes_pabx")).not_to have_been_made
+      expect(a_request(:post, "#{url}/analises_qualidade_pabx")).not_to have_been_made
+      expect(a_request(:patch, "#{url}/chamadas_pabx")).not_to have_been_made
+    end
+  end
 end

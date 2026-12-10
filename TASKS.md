@@ -1599,3 +1599,10 @@ Control Desk: D2-P0386-C01/figura19 com leitura opcional do estado registrado em
 ### 2026-12-10 — Aceites literais limitados de áudio, metadados e perfis
 
 QA48542857409:265 Rails,131 Vue,8 Chrome e3 probes PostgreSQL verificados independentemente; ZIP SHA-256 3de3b1430275898772842607779acca294303c1e27106963e0947aa4ab702cbe e31 arquivos privados recuperados (41d27eff). Seis cláusulas receberam aceite literal com fontes inalteradas no checkpoint 8d803cb778cbae16c91ba5821d3b02e7757d20c2; não há aceite integral da candidata ou figura. A decisão de síntese usa o provedor da conta apenas quando suportado: os16 bloqueios históricos foram reclassificados em10 integrações internas parciais e6 funcionalidades pendentes, sem alegar implementação. Matriz preserva554 requisitos/752 origens:107 aceitos,15 sem aceite,425 parciais e7 pendentes. Homologações externas, executor Nico por encerramento, revisão individual restante e308+novos Chrome/Docker continuam necessários.
+
+### 2026-12-10 — Retentativa e vínculo exato da análise Nico
+
+- O retry passa a registrar processando sob o lock nativo antes do download, preservando a leitura sem escrita de análises concluídas.
+- A revisão identificou respostas Supabase da mesma conta, mas de outra chamada, aceitas no registro ou na conferência do pai. A correção exige também call_id/id exatos antes de devolver o registro ou gravar transcrição, análise e status. Seis regressões novas;13 exemplos de escopo e18 do Processor. Nenhum endpoint, permissão, timeout, migration ou SQL alterado.
+- Gate nativo de conclusão ampliado de132 para145 exemplos, com inventário obrigatório por arquivo e regressão estática contra a remoção dessa cobertura. Não é aprovação antecipada da figura10 nem homologação externa.
+- A referência histórica20261125060000 permanece intacta; seu caminho está protegido por teste. Próxima QA direcionada é exclusivamente backend, com278 Rails/131 Vue/3 probes PostgreSQL esperados; os308+novos Chrome eDocker final permanecem obrigatórios.
