@@ -8,6 +8,7 @@ import sys
 
 PROJECTS = {'desktop-light', 'desktop-dark', 'mobile-light', 'mobile-dark'}
 TITLE = 'native human Nico correction preserves immutable source, reviewed conflicts and independent authority'
+SPEECH_TITLE = 'native account speech settings preserve explicit review, current identity and no provider generation'
 PAUSE_TITLE = 'local pause catalog editor persists HH:MM, pagination, explicit policy and reviewed conflicts'
 
 def read(path):
@@ -55,12 +56,12 @@ def vue(data):
 def chrome(data, collection=False):
     assert not data.get('errors')
     tests = [(spec, test) for spec in cases(data) for test in spec['tests']]
-    assert len(tests) == 8
+    assert len(tests) == 12
     identities = [(spec['title'],test['projectName']) for spec,test in tests]
-    assert len(set(identities)) == 8 and set(identities) == {(title,project) for title in [TITLE,PAUSE_TITLE] for project in PROJECTS}
+    assert len(set(identities)) == 12 and set(identities) == {(title,project) for title in [TITLE,PAUSE_TITLE,SPEECH_TITLE] for project in PROJECTS}
     if collection:
-        return {'collected': 8, 'projects': sorted(PROJECTS)}
-    assert data['stats']['expected'] == 8 and all(data['stats'][key] == 0 for key in ['unexpected', 'flaky', 'skipped'])
+        return {'collected': 12, 'projects': sorted(PROJECTS)}
+    assert data['stats']['expected'] == 12 and all(data['stats'][key] == 0 for key in ['unexpected', 'flaky', 'skipped'])
     assert all(test['status'] == 'expected' and len(test['results']) == 1 and test['results'][0]['status'] == 'passed'
                and not test['results'][0].get('errors') and test['results'][0].get('retry', 0) == 0 for _, test in tests)
     folder = Path('.codex/call-center-native-e2e')
@@ -110,7 +111,28 @@ def chrome(data, collection=False):
             'explicit_remuneration_saved_and_cancellation_preserved','legacy_reasons_without_remuneration_preserved',
             'mandatory_withdrawal_checked_and_disabled','active_call_and_ACW_transition_explained'])
         assert row['external_PABX_or_legal_policy_homologation'] is False
-    return {'Chrome': 8, 'projects': sorted(PROJECTS), 'external_homologation': False}
+    speech=[read(path) for path in folder.glob('*-speech-provider.json')]
+    assert len(speech)==4 and {row['project'] for row in speech}==PROJECTS
+    for row in speech:speech_configuration(row,os.environ['GITHUB_SHA'])
+    return {'Chrome': 12, 'projects': sorted(PROJECTS), 'external_homologation': False}
+
+
+
+def speech_configuration(row, source):
+    assert row['product_sha']==source and row['synthetic'] is True
+    assert row['project'] in PROJECTS and row['actual_dark_theme']==row['project'].endswith('dark')
+    for key in ['account_id','provider_id']:
+        assert isinstance(row[key],str) and re.fullmatch(r'[1-9][0-9]*',row[key])
+    for key in ['current_account_and_native_administrator','explicit_model_and_review','persisted_and_reloaded',
+                'concurrent_revision_refused','conflict_preserved_selection','reload_requires_new_review',
+                'chat_settings_and_default_preserved','no_credential_configured']:
+        assert row[key] is True,key
+    assert row['agent_denied_status']==401 and row['native_patch_statuses']==[200,409,200]
+    assert row['page_errors']==row['prohibited_requests']==[]
+    assert row['actual_provider_generation_executed'] is row['external_homologation'] is row['whole_synthesis_wizard_or_figure_accepted'] is False
+    assert len(row['screenshots'])==len(set(row['screenshots']))==3
+    assert all(Path(path).is_file() for path in row['screenshots'])
+    return True
 
 
 def native_controls(row):

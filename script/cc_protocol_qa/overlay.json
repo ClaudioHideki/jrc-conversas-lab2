@@ -2,8 +2,8 @@
   "format": 1,
   "mode": "direct_immutable_product_checkout_no_overlay_applied",
   "product_sha": "3c25e85dbfcf5f9647621e4d3efae7dc0ec8ecf6",
-  "candidate_product_sha": "59856618adde04b8d1ef3220108abbc0f79bff0d",
-  "candidate_product_tree": "c95457ab3e9a24923cdd07ff137a0b54d26d2481",
+  "candidate_product_sha": "4ca581b8188c5f3faf22344c0d3ba707bd592a0e",
+  "candidate_product_tree": "98cd032c670e7170b7e17585b78f61e081ab27ea",
   "candidate_product_branch": "codex/control-desk-speech-settings-20261210",
   "files": {
     "app/javascript/dashboard/routes/dashboard/jrcContactCenter/helpers/ivrTemplates.js": {
@@ -32,7 +32,7 @@
     },
     "tests/playwright/tests/e2e/ui/call-center-native.spec.ts": {
       "base_sha256": "2ba39329a29e180276c49da67f849654bec5ac5de8b6f0ef853310690ee8f12c",
-      "candidate_sha256": "b89dc9ff6f8304f8eb31faffc6d7eb19d7bb9c97487671a26561478ea4045d99"
+      "candidate_sha256": "7fc4026da29edfddec643cf4ca5b1c86d398dece5b1a29fba61dbf6f3f08bee2"
     },
     "app/javascript/dashboard/i18n/locale/en/jrcContactCenter.json": {
       "base_sha256": "aa07a835f1cf256036a1c6ed882944ff387fa5192c48312f8746c9830cad0f6c",
@@ -333,7 +333,43 @@
     "app/javascript/dashboard/i18n/locale/pt_BR/jrcContactCenterSpeech.json": {
       "base_sha256": null,
       "candidate_sha256": "ed114c99541b7a076775bddf2908dff36cf38a2a2bb3813abc4088919499d5c6"
+    },
+    "tests/playwright/tests/e2e/ui/call-center-speech-provider-native.mjs": {
+      "base_sha256": null,
+      "candidate_sha256": "53ff0c8fb2ffbe7c6f18c842e3f1153df1eaf85447942f551230bbc1aee7a94f"
+    },
+    "tests/playwright/fixtures/call-center-native/main.js": {
+      "base_sha256": "fa3a4578e0a0f2f21077e0e6acaf0db404e874f8227002cc59f8718192dd4690",
+      "candidate_sha256": "69d824c6932dbd027788224d60ba082264782f3eb4cd6bccdd6b1415ed36c6ec"
+    },
+    "script/jrc_call_center_pause_seed.rb": {
+      "base_sha256": "99b143e2749b04f9dc95cac2cef4d0c5d9105ea1b237097792ef6e5c37cb6710",
+      "candidate_sha256": "9f22bab7bb69ca87fac6259e0a8c66beb205438fc299c0f2fc5237f223a6ffe1"
+    },
+    ".github/workflows/call-center-administration.yml": {
+      "base_sha256": "ba5042bcdd287299b7d710f3a364d559eb61bafc07460d3f7546f7c395396734",
+      "candidate_sha256": "ce4d67df036ba7342c93004012e7661c274958186b7db5c314e92f0aeed86924"
+    },
+    "script/jrc_call_center_workflow_check.py": {
+      "base_sha256": "6dd5a35998f2c928589510da95102198575c5d18feb19dce993b4e55fb4a0e31",
+      "candidate_sha256": "be452fea14e5b964657bd7d57b72601b3d51d01f25f09253dd0334443231767b"
+    },
+    "script/jrc_call_center_workflow_check_test.py": {
+      "base_sha256": "12c695e3c9b4ad1579631587ec6eccb49e94da2842e42b5ec4d205b07aefc951",
+      "candidate_sha256": "3a6c6b9eb64a846a88cd1b8a0c17c8c5571050985f2e2493bd045689c101e75a"
+    },
+    "script/cc_image_preparation/evidence_inventory.json": {
+      "base_sha256": "1ad082adcba8efbf3d9fbe2b52feffcc36e280e61363699a0be59b1cc1f69240",
+      "candidate_sha256": "54ff954785eedb23374cae230b81d8f61049ec366fb2a21e86eb19df277927f8"
+    },
+    "script/cc_image_preparation/verify_native_evidence.py": {
+      "base_sha256": "0037848491ec327994428a731d064d9e1b5aa2e9324c2f1f37f710d92a0c6f18",
+      "candidate_sha256": "4ba059812ece46f969c7dadcdf7777c45cba7e6cac6451dbda262410a8d9663b"
+    },
+    "script/cc_image_preparation/verify_native_evidence_test.py": {
+      "base_sha256": "fea527006b52014663ee6988e087ea519c6b89690033fdb96a4c09f0fc39b52f",
+      "candidate_sha256": "4119f49272e6753155a670ecca3dfce6f716ffb96cb044e07ebf29f3139fc485"
     }
   },
-  "validation_scope": "directed_backend_retry_state_only_not_a_full_candidate_release"
+  "validation_scope": "363 native Rails,158 Vue,3 real PostgreSQL probes and12 directed native Chrome cases; not full312 or Docker acceptance"
 }
