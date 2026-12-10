@@ -30,7 +30,8 @@ def rails(data, collected):
     counts = Counter(row['file_path'].removeprefix('./') for row in data['examples'])
     required = {'spec/services/jrc_voice_quality/analysis_metric_reader_spec.rb': 22, 'spec/services/jrc_voice_quality/analysis_provenance_spec.rb': 13, 'spec/services/jrc_voice_quality/call_processing_reader_spec.rb': 8, 'spec/services/jrc_voice_quality/openai_client_spec.rb': 18, 'spec/services/jrc_voice_quality/processor_spec.rb': 18, 'spec/services/jrc_voice_quality/segment_sentiment_spec.rb': 16, 'spec/services/jrc_voice_quality/supabase_client_request_spec.rb': 3, 'spec/services/jrc_voice_quality/supabase_client_scope_spec.rb': 13, 'spec/services/jrc_ai/speech_synthesis/configuration_spec.rb': 15, 'spec/services/jrc_ai/speech_synthesis/request_spec.rb': 18, 'spec/services/jrc_contact_center/audio_synthesis_client_spec.rb': 15, 'spec/services/jrc_voice_quality/transcription_timing_spec.rb': 21, 'spec/requests/api/v1/accounts/jrc_contact_center/recording_transcripts_spec.rb': 18, 'spec/requests/api/v1/accounts/jrc_contact_center/quality_reviews_spec.rb': 22, 'spec/services/jrc_contact_center/quality_review_source_spec.rb': 12, 'spec/services/jrc_contact_center/quality_analysis_snapshot_spec.rb': 30, 'spec/services/jrc_contact_center/quality_review_write_spec.rb': 8, 'spec/services/jrc_contact_center/synthetic_recorded_call_quality_spec.rb': 8, 'spec/services/jrc_voice_quality/call_processing_lock_spec.rb': 6, 'spec/services/jrc_contact_center/pause_catalog_spec.rb': 28, 'spec/requests/api/v1/accounts/jrc_contact_center/pause_catalog_spec.rb': 14}
     required.update({'spec/services/jrc_contact_center/nico_recording_source_spec.rb': 15, 'spec/services/jrc_contact_center/nico_recording_processor_spec.rb': 9})
-    assert dict(counts) == required and summary['example_count'] == 350
+    required.update({'spec/requests/api/v1/accounts/jrc_ai/speech_configurations_spec.rb': 13})
+    assert dict(counts) == required and summary['example_count'] == 363
     descriptions = '\n'.join(row['full_description'] for row in data['examples'])
     for required in ['withdraws already fetched segment estimates', 'blocks the segment-bearing source',
                      'preserves real timestamps when optional segment estimates', 'uses one existing request and account provider',
@@ -41,14 +42,15 @@ def rails(data, collected):
 def vue(data):
     expected = {'RecordingTranscript.spec.js': 39, 'RecordingAnalysis.spec.js': 20,
                 'RecordingDetailsDialog.spec.js': 28, 'ScopedNativeRecordingPlayer.spec.js': 23, 'PauseCatalogEditor.spec.js': 21}
-    assert data['numTotalTests'] == data['numPassedTests'] == 131
+    expected.update({'ProviderSpeechConfiguration.spec.js': 13, 'JrcAiSettingsPage.spec.js': 10, 'jrcAiSpeechIdentity.spec.js': 4})
+    assert data['numTotalTests'] == data['numPassedTests'] == 158
     assert data['numFailedTests'] == data['numPendingTests'] == 0
-    assert len(data['testResults']) == 5
+    assert len(data['testResults']) == 8
     assert {Path(row['name']).name: len(row['assertionResults']) for row in data['testResults']} == expected
     assert all(row['status'] == 'passed' and not row.get('failureMessage') and all(
         case['status'] == 'passed' and not case.get('failureMessages') for case in row['assertionResults']
     ) for row in data['testResults'])
-    return {'examples': 131, 'files': expected, 'failures': 0, 'pending': 0}
+    return {'examples': 158, 'files': expected, 'failures': 0, 'pending': 0}
 
 def chrome(data, collection=False):
     assert not data.get('errors')

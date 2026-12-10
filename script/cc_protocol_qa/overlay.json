@@ -2,9 +2,9 @@
   "format": 1,
   "mode": "direct_immutable_product_checkout_no_overlay_applied",
   "product_sha": "3c25e85dbfcf5f9647621e4d3efae7dc0ec8ecf6",
-  "candidate_product_sha": "b0cf34dc50d983a08dff324403342fb4ea675477",
-  "candidate_product_tree": "155edf2e791b1bf85dc92a1c060690ff69ef01e2",
-  "candidate_product_branch": "codex/control-desk-native-nico-source-20261210",
+  "candidate_product_sha": "5bbbf1135ba620cdb61fbfc7ec1cda06f7afe286",
+  "candidate_product_tree": "4da4d2cd3063158ddcaf49cabad49b2cb38c4921",
+  "candidate_product_branch": "codex/control-desk-speech-settings-20261210",
   "files": {
     "app/javascript/dashboard/routes/dashboard/jrcContactCenter/helpers/ivrTemplates.js": {
       "base_sha256": null,
@@ -277,6 +277,62 @@
     "spec/support/contact_center_native_voice_analysis.rb": {
       "base_sha256": null,
       "candidate_sha256": "d394f44938066c1eeda0bf8ec2f4f23b910dc4302d3ba57bcbdd028b0b1e29f1"
+    },
+    "app/services/jrc_ai/speech_synthesis/provider_settings.rb": {
+      "base_sha256": null,
+      "candidate_sha256": "36f9f8b11b90a1f933499112a4529e09b086866a24960b9a69bb9e9f4999d0bc"
+    },
+    "app/controllers/api/v1/accounts/jrc_ai/providers_controller.rb": {
+      "base_sha256": "596ba541dda08c30f480e1eb479a2b2e47ae534afed39df0a352073ab1129a4a",
+      "candidate_sha256": "e945f5429f6878e70e675c1e2017f93a946f965001db52357b99068a4e3cbadb"
+    },
+    "config/routes.rb": {
+      "base_sha256": "8b35cc1f41912efadcbdaab0abcda8c4e2c11672a261f8ed4b22a7b677602a8c",
+      "candidate_sha256": "51394d9bee2f52ba57651e64dbfd3b9cc27d4eaa67073a643bef28fa1857fdb3"
+    },
+    "spec/requests/api/v1/accounts/jrc_ai/speech_configurations_spec.rb": {
+      "base_sha256": null,
+      "candidate_sha256": "e176c7400a8b195a58145418e0d9e23c1a8629ece9bda26d97e3aabc6d3b261c"
+    },
+    "app/javascript/dashboard/api/jrcAi.js": {
+      "base_sha256": "f51b9de480965f7be520d8443973380d50ec7863f92053d7e0f7df79c67d823d",
+      "candidate_sha256": "a9935b83caa76a94a51ac2ca21d725c3da0ff033172d61007a7028f86d6cc3f1"
+    },
+    "app/javascript/dashboard/routes/dashboard/jrcAI/JrcAiSettingsPage.vue": {
+      "base_sha256": "569721286ad1e43168b45aeef0fef0c40c6c039257a3572691fa12cfd721c7cb",
+      "candidate_sha256": "4ebdcbc7102209f068dba7a2b9003ee9a9eff139a68d58f4d11a5eb38a61bec7"
+    },
+    "app/javascript/dashboard/routes/dashboard/jrcAI/ProviderSpeechConfiguration.vue": {
+      "base_sha256": null,
+      "candidate_sha256": "5f083be73cabc26af965d3eae9960b54c40335b2bfc00bba2d92f68c851d1c88"
+    },
+    "app/javascript/dashboard/routes/dashboard/jrcAI/ProviderSpeechConfiguration.spec.js": {
+      "base_sha256": null,
+      "candidate_sha256": "b3de58c53c84d2dc23a87527cbc6e9c50508678d4175198819856651f076dd93"
+    },
+    "app/javascript/dashboard/routes/dashboard/jrcAI/specs/JrcAiSettingsPage.spec.js": {
+      "base_sha256": "6e4e2668f042d6721d631b0f6f674440d36d62a6c4f0f29622a1b697daa83dec",
+      "candidate_sha256": "8d8a3c8ebbf07f96c396e6866a2527caf3173a4a2ba452cf4149d4a7fef8c204"
+    },
+    "app/javascript/dashboard/api/specs/jrcAiSpeechIdentity.spec.js": {
+      "base_sha256": null,
+      "candidate_sha256": "69efd97860c855606b5853cedeb0b48c271849727a4d31f7118819df65431d5a"
+    },
+    "app/javascript/dashboard/i18n/locale/en/index.js": {
+      "base_sha256": "a8479b32fc1dd8d353c6e8b852488195ad1760e9dc20e15a04fd5f30b90143b6",
+      "candidate_sha256": "a82d4a8979afaa90c31d9e41ad4b86d6971f4539217b192aaa0df6d9df0085b6"
+    },
+    "app/javascript/dashboard/i18n/locale/pt_BR/index.js": {
+      "base_sha256": "6f77c8235bcd58445094b99a0e1b303263f134dfb71ba3a327e62a72810b26f4",
+      "candidate_sha256": "c17fbdcd6951b7084568cca13099453062b21f5df75badcc0f354a7d04b32832"
+    },
+    "app/javascript/dashboard/i18n/locale/en/jrcContactCenterSpeech.json": {
+      "base_sha256": null,
+      "candidate_sha256": "1e1f37be0e70164a8fd9ecbfea1d71124c75bb885653f7a29bb63655dd7c6f99"
+    },
+    "app/javascript/dashboard/i18n/locale/pt_BR/jrcContactCenterSpeech.json": {
+      "base_sha256": null,
+      "candidate_sha256": "ed114c99541b7a076775bddf2908dff36cf38a2a2bb3813abc4088919499d5c6"
     }
   },
   "validation_scope": "directed_backend_retry_state_only_not_a_full_candidate_release"

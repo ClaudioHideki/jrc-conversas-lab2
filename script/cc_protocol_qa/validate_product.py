@@ -7,14 +7,14 @@ raw=(infra/'script/cc_protocol_qa/overlay.json').read_bytes()
 manifest=json.loads(raw)
 assert manifest['mode']=='direct_immutable_product_checkout_no_overlay_applied'
 assert manifest['product_sha']=='3c25e85dbfcf5f9647621e4d3efae7dc0ec8ecf6'
-assert manifest['candidate_product_sha']==os.environ['PRODUCT_SHA']=='b0cf34dc50d983a08dff324403342fb4ea675477'
-assert manifest['candidate_product_tree']=='155edf2e791b1bf85dc92a1c060690ff69ef01e2'
-assert manifest['candidate_product_branch']=='codex/control-desk-native-nico-source-20261210'
+assert manifest['candidate_product_sha']==os.environ['PRODUCT_SHA']=='5bbbf1135ba620cdb61fbfc7ec1cda06f7afe286'
+assert manifest['candidate_product_tree']=='4da4d2cd3063158ddcaf49cabad49b2cb38c4921'
+assert manifest['candidate_product_branch']=='codex/control-desk-speech-settings-20261210'
 assert subprocess.check_output(['git','rev-parse','HEAD'],cwd=root,text=True).strip()==manifest['candidate_product_sha']
 assert subprocess.check_output(['git','rev-parse','HEAD^{tree}'],cwd=root,text=True).strip()==manifest['candidate_product_tree']
 assert subprocess.check_output(['git','rev-parse','HEAD'],cwd=infra,text=True).strip()==os.environ['INFRASTRUCTURE_SHA']
 assert not subprocess.check_output(['git','status','--porcelain'],cwd=root,text=True).strip()
-assert len(manifest['files'])==68
+assert len(manifest['files'])==82
 for relative,row in manifest['files'].items():
     path=Path(relative)
     assert not path.is_absolute() and '..' not in path.parts
@@ -26,4 +26,4 @@ proof={'actual_product_sha':manifest['candidate_product_sha'],'actual_product_tr
        'synthetic_branch_label_for_existing_fixture_guards':'codex/control-desk-homologacao-20261202',
        'whole_product_accepted':False}
 Path('/tmp/call-center-direct-product-identity.json').write_text(json.dumps(proof,indent=2)+'\n')
-print(json.dumps({'exact_source':manifest['candidate_product_sha'],'complete_tree':manifest['candidate_product_tree'],'selected_files':68,'clean':True}))
+print(json.dumps({'exact_source':manifest['candidate_product_sha'],'complete_tree':manifest['candidate_product_tree'],'selected_files':82,'clean':True}))
