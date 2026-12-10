@@ -16,9 +16,7 @@ class JrcAiAPI extends ApiClient {
 
   providers(accountId) {
     if (accountId !== undefined) {
-      return axios.get(
-        `${this.urlForAccount(accountId)}/providers`
-      );
+      return axios.get(`${this.urlForAccount(accountId)}/providers`);
     }
     return axios.get(`${this.url}/providers`);
   }
@@ -59,9 +57,7 @@ class JrcAiAPI extends ApiClient {
 
   usage(accountId) {
     if (accountId !== undefined) {
-      return axios.get(
-        `${this.urlForAccount(accountId)}/usage`
-      );
+      return axios.get(`${this.urlForAccount(accountId)}/usage`);
     }
     return axios.get(`${this.url}/usage`);
   }
