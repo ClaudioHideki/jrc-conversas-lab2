@@ -3,6 +3,8 @@
     "ASSET_CATALOG": {
       "import_jrc": "Importar inventário JRC",
       "unclassified": "Sem categoria ou coluna de identificação reconhecida",
+      "clear_filters": "Limpar filtros",
+      "invalid_purchase_period": "Informe datas válidas. A data inicial deve vir antes da data final.",
       "column_filter": "Filtrar",
       "all_values": "Todos",
       "review_mapping": "Revisar mapeamento",

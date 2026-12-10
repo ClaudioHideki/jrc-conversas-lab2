@@ -186,6 +186,45 @@ describe('Native resource UI uses persisted authorized readback', () => {
     wrapper.unmount();
   });
 
+  it('opens a new asset in a dialog and lets the operator clear combined filters', async () => {
+    const wrapper = build('2');
+    await flushPromises();
+    const serial = '000123456789';
+    await wrapper.get('form input[maxlength="200"]').setValue(serial);
+    await wrapper.get('form input[type="date"]').setValue('2026-01-01');
+    await wrapper.get('form').trigger('submit');
+    await flushPromises();
+    expect(wrapper.text()).toContain(serial);
+    expect(mocks.list).toHaveBeenLastCalledWith(
+      '1',
+      expect.objectContaining({
+        query: serial,
+        purchase_from: '2026-01-01',
+      }),
+      expect.any(AbortSignal)
+    );
+
+    await wrapper
+      .findAll('button')
+      .find(button => button.text().includes('clear_filters'))
+      .trigger('click');
+    await flushPromises();
+    expect(mocks.list.mock.calls.at(-1)[1]).not.toHaveProperty('purchase_from');
+    expect(mocks.list.mock.calls.at(-1)[1]).not.toHaveProperty('query');
+
+    await wrapper
+      .findAll('button')
+      .find(button => button.text().includes('new_asset'))
+      .trigger('click');
+    expect(wrapper.get('[role="dialog"]').attributes('aria-label')).toContain(
+      'new_asset'
+    );
+    expect(
+      wrapper.get('[role="dialog"]').find('input[name="asset-name"]').exists()
+    ).toBe(true);
+    wrapper.unmount();
+  });
+
   it('verifies a saved asset using GET before closing the edit form', async () => {
     const wrapper = build('2');
     await flushPromises();

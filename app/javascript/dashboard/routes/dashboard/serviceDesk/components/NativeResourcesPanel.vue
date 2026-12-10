@@ -58,6 +58,7 @@ const inventorySlice = ref('');
 const categories = ref([]);
 const canManageCategories = ref(false);
 const categoryFilter = ref('');
+const invalidDates = ref(false);
 const operationalFilter = ref('');
 const customFilters = ref({});
 const emptyInventoryFilters = {
@@ -128,6 +129,8 @@ const assetFileFields = row =>
     categories.value.find(category => category.id === row.asset_category_id)
       ?.field_definitions || []
   ).filter(field => field.active !== false && field.type === 'attachment');
+const editableAssetFields = category =>
+  customInputs(category).filter(field => field.key !== 'glpi_reference');
 const filterFields = computed(() =>
   customInputs(currentCategory.value).filter(field => field.filterable)
 );
@@ -334,9 +337,57 @@ const readCategories = async () => {
       feedback.value = 'error';
   }
 };
+const filteredFieldLabels = computed(() => {
+  const filters = appliedFilters.value;
+  if (!filters) return [];
+  const inventory = JSON.parse(filters.inventory);
+  return [
+    filters.query && filters.query,
+    filters.state && t(`JRC_SERVICE_DESK.R3.states.${filters.state}`),
+    inventory.operational_status && catalogLabel(inventory.operational_status),
+    inventory.inventory_slice && catalogLabel(inventory.inventory_slice),
+    inventory.asset_category_id && currentCategory.value?.name,
+    ...['purchase_from', 'purchase_to'].map(
+      key => inventory[key] && `${catalogLabel(key)} ${inventory[key]}`
+    ),
+    inventory.owner_account_user_id && catalogLabel('owner'),
+    inventory.company_id && t('JRC_SERVICE_DESK.FIELDS.company_id'),
+    ...tableFilterFields
+      .filter(key => inventory[key])
+      .map(key => inventory[key]),
+    inventory.model && inventory.model,
+    inventory.priority &&
+      t(`JRC_SERVICE_DESK.R3.priority.${inventory.priority}`),
+    ...Object.values(inventory.custom_filters || {}),
+  ].filter(Boolean);
+});
 const applyFilters = () => {
   if (page.value === 1) read();
   else page.value = 1;
+};
+const submitSearch = event => {
+  const dates = Array.from(
+    event.currentTarget.querySelectorAll('input[type=date]')
+  );
+  invalidDates.value =
+    dates.some(input => input.validity.badInput) ||
+    Boolean(
+      stockFilters.purchase_from &&
+        stockFilters.purchase_to &&
+        stockFilters.purchase_from > stockFilters.purchase_to
+    );
+  if (!invalidDates.value) applyFilters();
+};
+const clearFilters = () => {
+  query.value = '';
+  stateFilter.value = '';
+  operationalFilter.value = '';
+  inventorySlice.value = '';
+  categoryFilter.value = '';
+  customFilters.value = {};
+  invalidDates.value = false;
+  Object.assign(stockFilters, emptyInventoryFilters);
+  applyFilters();
 };
 const chooseCategory = id => {
   categoryFilter.value = id;
@@ -385,6 +436,8 @@ watch(
     operationalFilter.value = '';
     stateFilter.value = '';
     inventorySlice.value = '';
+    invalidDates.value = false;
+    appliedFilters.value = null;
     facetSummary.value = null;
     inventorySummary.value = null;
     Object.assign(stockFilters, emptyInventoryFilters);
@@ -489,7 +542,7 @@ const save = async () => {
                 ? 1
                 : fields.physical_quantity,
             custom_values: Object.fromEntries(
-              customInputs(formCategory.value)
+              editableAssetFields(formCategory.value)
                 .filter(field => Object.hasOwn(fields.custom_values, field.key))
                 .map(field => [field.key, fields.custom_values[field.key]])
             ),
@@ -872,7 +925,7 @@ defineExpose({ canExport, exportCsv });
           </div>
         </details>
         <AssetCategoryEditor
-          v-if="categoryEditor"
+          v-if="categoryEditor && !formOpen"
           :category="categoryEditor.row"
           :categories="categories"
           :start-field="categoryEditor.startField"
@@ -881,6 +934,22 @@ defineExpose({ canExport, exportCsv });
           @cancel="categoryEditor = null"
         />
       </section>
+      <ServiceDeskDialog
+        v-if="categoryEditor && formOpen"
+        open
+        :busy="busy"
+        :title="catalogLabel('fields')"
+        @close="categoryEditor = null"
+      >
+        <AssetCategoryEditor
+          :category="categoryEditor.row"
+          :categories="categories"
+          :start-field="categoryEditor.startField"
+          :busy="busy"
+          @save="saveCategory"
+          @cancel="categoryEditor = null"
+        />
+      </ServiceDeskDialog>
       <AssetImportPanel
         v-if="kind === 'asset' && importOpen && canManageCategories"
         :account-id="session.state.context.account_id"
@@ -894,13 +963,11 @@ defineExpose({ canExport, exportCsv });
       />
       <form
         class="flex flex-wrap items-center gap-3 rounded-2xl border border-blue-200 bg-blue-50/70 p-4 dark:border-n-weak dark:bg-n-solid-2"
-        @submit.prevent="
-          page = 1;
-          read();
-        "
+        novalidate
+        @submit.prevent="submitSearch"
       >
         <input
-          v-model="query"
+          v-model.trim="query"
           maxlength="200"
           class="min-w-0 flex-1 rounded-xl border border-n-weak bg-n-solid-1 p-2.5"
           :placeholder="t('JRC_SERVICE_DESK.REPORT_EXPERIENCE.asset_search')"
@@ -971,7 +1038,6 @@ defineExpose({ canExport, exportCsv });
             <Lookup
               v-model="stockFilters.owner_account_user_id"
               resource="assignees"
-              value-key="account_user_id"
               :unit-id="unitId"
               :label="catalogLabel('owner')"
             />
@@ -982,7 +1048,33 @@ defineExpose({ canExport, exportCsv });
             />
           </div>
         </details>
+        <p
+          v-if="kind === 'asset' && invalidDates"
+          role="alert"
+          class="basis-full text-sm text-n-ruby-11"
+        >
+          {{ catalogLabel('invalid_purchase_period') }}
+        </p>
+        <div
+          v-if="kind === 'asset' && filteredFieldLabels.length"
+          class="flex basis-full flex-wrap gap-2 text-xs"
+        >
+          <span
+            v-for="(item, index) in filteredFieldLabels"
+            :key="index"
+            class="rounded bg-n-blue-2 px-2 py-1"
+          >
+            {{ item }}
+          </span>
+        </div>
         <Button type="submit" :label="t('JRC_SERVICE_DESK.COMMON.search')" />
+        <Button
+          v-if="kind === 'asset'"
+          type="button"
+          variant="ghost"
+          :label="catalogLabel('clear_filters')"
+          @click="clearFilters"
+        />
         <Button
           type="button"
           variant="outline"
@@ -1097,7 +1189,7 @@ defineExpose({ canExport, exportCsv });
               />
             </label>
             <AssetFieldInput
-              v-for="field in customInputs(formCategory)"
+              v-for="field in editableAssetFields(formCategory)"
               :key="field.key"
               :field="field"
               :model-value="
