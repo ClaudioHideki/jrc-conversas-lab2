@@ -171,9 +171,11 @@ RSpec.describe JrcVoiceQuality::Processor do
       account_id: 42, chamada_id: 'synthetic-native-call-1', status: 'processando'
     ).ordered
     expect(SafeFetch).to receive(:fetch).ordered.and_yield(download)
+    expect(supabase).to receive(:update_call_status!).with(
+      account_id: 42, chamada_id: 'synthetic-native-call-1', status: 'concluido'
+    ).once.ordered
 
     expect(processor.call).to include(status: 'analyzed', already_analyzed: false)
-    expect(supabase).to have_received(:update_call_status!).with(account_id: 42, chamada_id: 'synthetic-native-call-1', status: 'concluido').once
   end
 
   it 'persists the original transcript and only timing validated from the same recording and call' do
