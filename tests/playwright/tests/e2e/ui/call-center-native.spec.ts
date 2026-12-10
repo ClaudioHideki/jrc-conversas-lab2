@@ -1,3 +1,4 @@
+import { verifyNativeSpeechProviderConfiguration } from './call-center-speech-provider-native.mjs';
 import { verifyTeamQueueManagement } from './call-center-team-queue-navigation-native.mjs';
 import { verifyNativePauseTimeAlert } from './call-center-pause-time-alert-native.mjs';
 import { reviewFolderOrganizationEntry } from './call-center-folder-organization-entry-native.mjs';
@@ -10916,5 +10917,16 @@ test('versioned ending automation native editor persists reviewed private rules 
     info,
     session.pause_targets[info.project.name].ending_service_desk,
     session.administrator
+  );
+});
+
+test('native account speech settings preserve explicit review, current identity and no provider generation', async ({
+  page,
+}, info) => {
+  await verifyNativeSpeechProviderConfiguration(
+    page,
+    info,
+    session.pause_targets[info.project.name].speech_settings,
+    expectContainedDialog
   );
 });

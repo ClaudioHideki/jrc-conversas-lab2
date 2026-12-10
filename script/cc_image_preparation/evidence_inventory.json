@@ -92,8 +92,8 @@
     "call-center-vitest.json",
     "call-center-word-completion-vitest.json"
   ],
-  "expected_Chrome": 308,
-  "per_project": 77,
+  "expected_Chrome": 312,
+  "per_project": 78,
   "projects": [
     "desktop-light",
     "desktop-dark",
@@ -106,11 +106,11 @@
     "call-center-recordings-preflight.json": 88,
     "call-center-recording-task-concurrency-rspec.json": 5,
     "call-center-quality-summary-preflight.json": 86,
-    "call-center-rspec.json": 3904
+    "call-center-rspec.json": 3943
   },
   "prepared_expected_Vue_counts": {
     "call-center-recordings-preflight-vitest.json": 581,
-    "call-center-vitest.json": 2872,
+    "call-center-vitest.json": 2899,
     "call-center-navigation-authority-vitest.json": 54
   },
   "mode": "ci_preparation_requires_exact_native_gate",

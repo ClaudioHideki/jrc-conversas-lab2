@@ -324,8 +324,13 @@ class CompletionWorkflowTest(unittest.TestCase):
                 validate_completion_gates(self.workflow().replace(guard, 'True'))
 
 
+
+    def test_rejects_old_308_browser_count_before_the_four_speech_configuration_cases(self):
+        with self.assertRaises(ValueError):
+            validate_completion_gates(self.workflow().replace("assert stats['expected'] == 312", "assert stats['expected'] == 308"))
+
     def test_requires_all_old_browser_cases_and_new_native_people_shape_and_concurrency_examples(self):
-        for guard in ["assert stats['expected'] == 308", "'AcwRuleTarget.spec.js': 12", "'useScopedRecordings.spec.js': 64",
+        for guard in ["assert stats['expected'] == 312", "'AcwRuleTarget.spec.js': 12", "'useScopedRecordings.spec.js': 64",
                       "'spec/requests/api/v1/accounts/jrc_contact_center/recording_filter_shapes_spec.rb': 28",
                       "'spec/requests/api/v1/accounts/jrc_contact_center/recording_people_filters_spec.rb': 8",
                       '"spec/requests/api/v1/accounts/jrc_contact_center/recording_quality_report_concurrency_spec.rb":4']:

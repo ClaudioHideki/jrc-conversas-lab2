@@ -19,7 +19,7 @@ class JrcContactCenter::SyntheticPauseSeed
   ].freeze
 
   SCENARIOS = %w[
-    editor operations withdrawal duration acw routing state_history
+    editor speech_settings operations withdrawal duration acw routing state_history
     team_withdrawal team_activity acw_draft acw_review acw_navigation team_deletion deferred_pause deferred_pause_retry
     operational_forms form_bindings hoya_forms required_endings ending_confirmation membership_eligibility audio_folders team_supervision approval
     ending_automations ending_activation ending_history ending_pending ending_operational ending_service_desk recordings

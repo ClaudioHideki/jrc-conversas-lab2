@@ -34,7 +34,7 @@ jobs:
   native:
     if: ${{ github.event_name != 'workflow_dispatch' || !inputs.image_candidate }}
     runs-on: ubuntu-24.04
-    # Finite allowance for all native/schema gates and 308 sequential Chrome cases.
+    # Finite allowance for all native/schema gates and 312 sequential Chrome cases.
     # Keep per-test timeouts, zero retries, resource reserves and all assertions.
     timeout-minutes: 180
     services:
@@ -2191,7 +2191,7 @@ jobs:
           from pathlib import Path
           report = json.loads(Path('.codex/call-center-native-e2e/results.json').read_text())
           stats = report['stats']
-          assert stats['expected'] == 308
+          assert stats['expected'] == 312
           assert stats['unexpected'] == stats['skipped'] == stats['flaky'] == 0
           for project in ['desktop-light', 'desktop-dark', 'mobile-light', 'mobile-dark']:
               for category in ['modules', 'special', 'pabx', 'additional']:
