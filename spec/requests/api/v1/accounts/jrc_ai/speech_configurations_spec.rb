@@ -168,9 +168,8 @@ RSpec.describe 'Account provider institutional speech configuration', type: :req
                   [:delete, "#{root}/#{provider.id}"]]
     operations.each do |verb, path|
       # Rails JSON GET mutates shared headers with an HTTP-method override; only writes receive a body.
-      options = { headers: token }
-      options.merge!(params: changes, as: :json) if %i[post patch].include?(verb)
-      public_send(verb, path, **options)
+      body = %i[post patch].include?(verb) ? { params: changes, as: :json } : {}
+      public_send(verb, path, headers: token, **body)
       expect(request.request_method).to eq(verb.to_s.upcase)
       expect(response).to have_http_status(:unauthorized), "#{verb.to_s.upcase} #{path}: #{response.status}"
     end
