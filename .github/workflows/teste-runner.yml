@@ -10,7 +10,7 @@ name: Control Desk institutional speech native QA
         type: choice
         required: true
         default: apt_probe
-        options: [apt_probe, native]
+        options: [apt_probe, schema, native]
         description: Short APT proof first; native requires the successful proof run
       apt_probe_run_id:
         type: string
@@ -113,7 +113,7 @@ jobs:
           if-no-files-found: error
           retention-days: 7
   targeted:
-    if: ${{ inputs.qa_stage == 'native' }}
+    if: ${{ inputs.qa_stage == 'native' || inputs.qa_stage == 'schema' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     services:
@@ -130,6 +130,7 @@ jobs:
         ports:
           - '6379:6379'
     env:
+      QA_STAGE: ${{ inputs.qa_stage }}
       RAILS_ENV: test
       POSTGRES_HOST: 127.0.0.1
       POSTGRES_PORT: '5432'
@@ -170,7 +171,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
           path: product
-      - name: Require the successful short APT proof on this exact infrastructure SHA
+      - name: Require the verified APT proof with identical source policy and commands
         env:
           APT_PROBE_RUN: ${{ inputs.apt_probe_run_id }}
           JRC_QA_READ_TOKEN: ${{ github.token }}
@@ -179,24 +180,54 @@ jobs:
           python3 -B - <<'PY'
           import json,os,urllib.request
           value=os.environ["APT_PROBE_RUN"]
-          assert value.isdigit() and int(value)>0,"Successful short APT proof required"
+          assert value=="48802836765","Pinned independently verified APT proof required"
           root="https://api.github.com/repos/ClaudioHideki/jrc-conversas-lab2/actions/runs/"+value
           def get(url):
               request=urllib.request.Request(url,headers={"Authorization":"Bearer "+os.environ["JRC_QA_READ_TOKEN"],"Accept":"application/vnd.github+json"})
               with urllib.request.urlopen(request,timeout=30) as response:return json.load(response)
           run=get(root)
           assert run["status"]=="completed" and run["conclusion"]=="success"
-          assert run["head_sha"]==os.environ["INFRASTRUCTURE_SHA"] and run["run_attempt"]==1
+          assert run["head_sha"]=="06edcf324eb3a988b791e1d0e53d1b993816ec2c" and run["run_attempt"]==1
           assert run["head_branch"]==os.environ["INFRASTRUCTURE_BRANCH"] and run["event"]=="workflow_dispatch"
           jobs=get(root+"/jobs?per_page=100")["jobs"]
           actual=[row for row in jobs if row["name"]=="apt-probe"]
           assert len(actual)==1 and actual[0]["conclusion"]=="success"
           assert all(row["conclusion"]=="skipped" for row in jobs if row["name"]!="apt-probe")
           artifacts=get(root+"/artifacts?per_page=100")["artifacts"]
-          matches=[row for row in artifacts if row["name"]=="control-desk-apt-scope-"+os.environ["INFRASTRUCTURE_SHA"]]
+          matches=[row for row in artifacts if row["name"]=="control-desk-apt-scope-06edcf324eb3a988b791e1d0e53d1b993816ec2c"]
           assert len(matches)==1 and not matches[0]["expired"]
+          assert matches[0]["id"]==16529579560
+          assert matches[0]["digest"]=="sha256:d8dc901b1ba1e0aaba0bfba607ed7ff39a9c8530d3168514af7bc3bd2001b884"
+          import hashlib,subprocess
+          from pathlib import Path
+          infra=Path(os.environ["JRC_QA_INFRASTRUCTURE"])
+          product=Path(os.environ["JRC_QA_PRODUCT"])
+          approved_infra="06edcf324eb3a988b791e1d0e53d1b993816ec2c"
+          approved_product="e27b9db6f4a25230bc9c52d58d1a4bc3a728bf79"
+          verified_files={}
+          for path in ["script/cc_synthesis_runtime_qa/apt_scope.py","script/cc_synthesis_runtime_qa/apt_scope_test.py"]:
+              before=subprocess.check_output(["git","show",approved_infra+":"+path],cwd=infra)
+              current=(infra/path).read_bytes()
+              assert before==current,"APT scope changed; a new short proof is required"
+              verified_files[path]=hashlib.sha256(current).hexdigest()
+          for path in [".github/scripts/jrc_ci_apt_setup.sh",".github/scripts/jrc_ci_apt_setup_test.py",".github/scripts/jrc_ci_ubuntu_sources.py","script/jrc_ci_ubuntu_sources_test.py"]:
+              before=subprocess.check_output(["git","show",approved_product+":"+path],cwd=product)
+              current=(product/path).read_bytes()
+              assert before==current,"Native APT helper changed; a new short proof is required"
+              verified_files[path]=hashlib.sha256(current).hexdigest()
+          old=subprocess.check_output(["git","show",approved_infra+":.github/workflows/teste-runner.yml"],cwd=infra,text=True)
+          new=(infra/".github/workflows/teste-runner.yml").read_text()
+          def probe_block(text,sha):
+              block=text.split("  apt-probe:\n",1)[1].split("  targeted:\n",1)[0]
+              assert block.count(sha)==2
+              return block.replace(sha,"PINNED_PRODUCT")
+          assert probe_block(old,approved_product)==probe_block(new,os.environ["PRODUCT_SHA"])
+          def apt_block(text):
+              return text.split("      - name: Native dependencies over verified HTTPS APT\n",1)[1].split("      - name: Own synthetic ClamAV",1)[0]
+          assert apt_block(old)==apt_block(new),"APT command changed; a new short proof is required"
+
           receipt={"run_id":int(value),"job_id":actual[0]["id"],"artifact_id":matches[0]["id"],
-                   "artifact_digest":matches[0].get("digest"),"infrastructure_sha":run["head_sha"],"product_sha":os.environ["PRODUCT_SHA"]}
+                   "artifact_digest":matches[0].get("digest"),"infrastructure_sha":run["head_sha"],"product_sha":os.environ["PRODUCT_SHA"],"current_infrastructure_sha":os.environ["INFRASTRUCTURE_SHA"],"unchanged_apt_files":verified_files}
           from pathlib import Path
           Path("/tmp/cc-synthesis-prior-apt-proof.json").write_text(json.dumps(receipt,indent=2)+"\n")
           print(json.dumps(receipt))
@@ -274,7 +305,10 @@ jobs:
           export GITHUB_SHA="$PRODUCT_SHA"
           export GITHUB_REF_NAME="codex/control-desk-homologacao-20261202"
           export GITHUB_WORKSPACE="$JRC_QA_PRODUCT"
-          python3 -B "$JRC_QA_INFRASTRUCTURE/script/cc_synthesis_runtime_qa/lint.py"
+          if [ "$QA_STAGE" = native ]; then
+            python3 -B "$JRC_QA_INFRASTRUCTURE/script/cc_synthesis_runtime_qa/lint.py"
+          fi
+          ruby -c "$JRC_QA_INFRASTRUCTURE/script/cc_synthesis_runtime_qa/schema_diagnostic.rb"
           ruby -c "$JRC_QA_INFRASTRUCTURE/script/cc_synthesis_runtime_qa/upgrade.rb"
           {
             test "$RAILS_ENV" = test
@@ -282,7 +316,7 @@ jobs:
             test "$POSTGRES_DATABASE" = jrc_sd_bc_portal_concurrency_20261025_test
             SCHEMA=db/schema.rb bundle exec rails db:create db:schema:load
             bundle exec rails db:migrate
-            bundle exec rails runner 'require Rails.root.join("script/jrc_call_center_audio_schema_probe"); JrcContactCenter::SyntheticAudioSchemaProbe.record("fresh"); require Rails.root.join("script/jrc_call_center_synthesis_schema_probe"); JrcContactCenter::SyntheticSynthesisSchemaProbe.record("fresh")'
+            bundle exec rails runner 'require Rails.root.join("script/jrc_call_center_audio_schema_probe"); JrcContactCenter::SyntheticAudioSchemaProbe.record("fresh"); ENV["SYNTHESIS_SCHEMA_STAGE"]="fresh"; load File.join(ENV.fetch("JRC_QA_INFRASTRUCTURE"), "script/cc_synthesis_runtime_qa/schema_diagnostic.rb"); require Rails.root.join("script/jrc_call_center_synthesis_schema_probe"); JrcContactCenter::SyntheticSynthesisSchemaProbe.record("fresh")'
             SCHEMA=/tmp/cc-synthesis-proven-schema.rb bundle exec rails db:schema:dump
           } > /tmp/cc-synthesis-schema-fresh.log 2>&1
           cat /tmp/cc-synthesis-schema-fresh.log
@@ -296,10 +330,11 @@ jobs:
           {
             bundle exec rails db:create
             SCHEMA=/tmp/cc-synthesis-proven-schema.rb bundle exec rails db:schema:load
-            bundle exec rails runner 'require Rails.root.join("script/jrc_call_center_audio_schema_probe"); JrcContactCenter::SyntheticAudioSchemaProbe.record("reload"); require Rails.root.join("script/jrc_call_center_synthesis_schema_probe"); JrcContactCenter::SyntheticSynthesisSchemaProbe.record("reload")'
+            bundle exec rails runner 'require Rails.root.join("script/jrc_call_center_audio_schema_probe"); JrcContactCenter::SyntheticAudioSchemaProbe.record("reload"); ENV["SYNTHESIS_SCHEMA_STAGE"]="reload"; load File.join(ENV.fetch("JRC_QA_INFRASTRUCTURE"), "script/cc_synthesis_runtime_qa/schema_diagnostic.rb"); require Rails.root.join("script/jrc_call_center_synthesis_schema_probe"); JrcContactCenter::SyntheticSynthesisSchemaProbe.record("reload")'
           } > /tmp/cc-synthesis-schema-reload.log 2>&1
           cat /tmp/cc-synthesis-schema-reload.log
       - name: Upgrade immutable baseline with existing native audio and rerun migration twice
+        if: ${{ inputs.qa_stage == 'native' }}
         run: |
           set -euo pipefail
           export GITHUB_REF_NAME="codex/control-desk-homologacao-20261202"
@@ -321,6 +356,7 @@ jobs:
           } > /tmp/cc-synthesis-schema-upgrade.log 2>&1
           cat /tmp/cc-synthesis-schema-upgrade.log
       - name: Exact native generation preview save privacy and contention scope
+        if: ${{ inputs.qa_stage == 'native' }}
         run: |
           set -euo pipefail
           export GITHUB_SHA="$PRODUCT_SHA"
@@ -332,6 +368,7 @@ jobs:
           bundle exec rspec "${specs[@]}" --format progress --format json --out /tmp/cc-synthesis-rspec.json | tee /tmp/cc-synthesis-native.txt
           python3 -B "$JRC_QA_INFRASTRUCTURE/script/cc_synthesis_runtime_qa/verify.py"
       - name: Recheck identities three real contention receipts and schema proofs
+        if: ${{ inputs.qa_stage == 'native' }}
         run: |
           set -euo pipefail
           python3 -B "$JRC_QA_INFRASTRUCTURE/script/cc_synthesis_runtime_qa/identity.py"
