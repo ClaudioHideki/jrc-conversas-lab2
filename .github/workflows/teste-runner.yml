@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
-      PRODUCT_SHA: 191ebcdefd344acb2b6aac5dca32a48fa954874a
+      PRODUCT_SHA: 50808c10b7286f5539a7867a4af6d6fd316f1946
       INFRASTRUCTURE_SHA: ${{ github.sha }}
       INFRASTRUCTURE_BRANCH: ${{ github.ref_name }}
       EXPECTED_INFRASTRUCTURE_SHA: ${{ inputs.expected_sha }}
@@ -34,7 +34,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: 191ebcdefd344acb2b6aac5dca32a48fa954874a
+          ref: 50808c10b7286f5539a7867a4af6d6fd316f1946
           path: product
           fetch-depth: 0
           persist-credentials: false

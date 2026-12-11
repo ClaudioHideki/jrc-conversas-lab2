@@ -1,7 +1,7 @@
 {
   "mode": "targeted_vue_institutional_speech",
-  "product_sha": "191ebcdefd344acb2b6aac5dca32a48fa954874a",
-  "product_tree": "651504eec6d8a77e80dd7b0b3e3d2c7538e0b31c",
+  "product_sha": "50808c10b7286f5539a7867a4af6d6fd316f1946",
+  "product_tree": "fe142aba2fbdc71a0000be12cc467bcc53dceed2",
   "base_product_sha": "d534b739e618b6fc99d874fbc1db3205aeeb5b51",
   "product_branch": "codex/control-desk-nico-audio-ui-20261211",
   "infrastructure_branch": "codex/control-desk-nico-ui-qa-20261211",
@@ -608,8 +608,8 @@
     },
     "app/javascript/dashboard/routes/dashboard/jrcContactCenter/composables/useAudioSynthesisDraft.spec.js": {
       "base_sha256": null,
-      "candidate_sha256": "44ebc83ea152f9743cf0beea536d61c215ca553366817b539fc6186ffdcadcfc",
-      "git_blob": "a09c36bb289fe83e2feb9ebe5c7273f9da08c3f4"
+      "candidate_sha256": "ecad24e5db9455f20199b01f5b1fde81dbe1e962245eed30a996bd3ce0386f10",
+      "git_blob": "9aa1f1abcb82a6b03ee0d15973f1c73eb1895382"
     },
     "app/javascript/dashboard/routes/dashboard/jrcContactCenter/composables/useAudioAssetEditor.spec.js": {
       "base_sha256": null,
