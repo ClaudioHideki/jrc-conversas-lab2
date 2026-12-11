@@ -29,7 +29,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     env:
-      PRODUCT_SHA: e27b9db6f4a25230bc9c52d58d1a4bc3a728bf79
+      PRODUCT_SHA: 65a7f85aae07eb966c1ebf5ff0bb83a1c087d20a
       INFRASTRUCTURE_SHA: ${{ github.sha }}
       INFRASTRUCTURE_BRANCH: ${{ github.ref_name }}
       EXPECTED_INFRASTRUCTURE_SHA: ${{ inputs.expected_sha }}
@@ -48,7 +48,7 @@ jobs:
           path: infrastructure
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: e27b9db6f4a25230bc9c52d58d1a4bc3a728bf79
+          ref: 65a7f85aae07eb966c1ebf5ff0bb83a1c087d20a
           fetch-depth: 0
           persist-credentials: false
           path: product
@@ -148,7 +148,7 @@ jobs:
       BUNDLE_FROZEN: 'true'
       SCHEMA: /tmp/cc-synthesis-schema.rb
       TZ: UTC
-      PRODUCT_SHA: e27b9db6f4a25230bc9c52d58d1a4bc3a728bf79
+      PRODUCT_SHA: 65a7f85aae07eb966c1ebf5ff0bb83a1c087d20a
       INFRASTRUCTURE_SHA: ${{ github.sha }}
       INFRASTRUCTURE_BRANCH: ${{ github.ref_name }}
       EXPECTED_INFRASTRUCTURE_SHA: ${{ inputs.expected_sha }}
@@ -167,7 +167,7 @@ jobs:
           path: infrastructure
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: e27b9db6f4a25230bc9c52d58d1a4bc3a728bf79
+          ref: 65a7f85aae07eb966c1ebf5ff0bb83a1c087d20a
           fetch-depth: 0
           persist-credentials: false
           path: product

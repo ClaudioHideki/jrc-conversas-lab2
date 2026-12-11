@@ -5,15 +5,15 @@ from verify import EXPECTED,verify
 def fixture():
     rows=[{'id':f'{path}[{index}]','file_path':'./'+path,'full_description':f'SYNTHETIC helper {path} {index}',
            'line_number':index+1,'status':'passed'} for path,count in EXPECTED.items() for index in range(count)]
-    summary={'example_count':162,'failure_count':0,'pending_count':0,'errors_outside_of_examples_count':0}
+    summary={'example_count':163,'failure_count':0,'pending_count':0,'errors_outside_of_examples_count':0}
     actual={'summary':summary,'examples':rows}
     return actual,deepcopy(actual)
 class NativeMetadataEvidenceTests(unittest.TestCase):
     def test_exact_positive_scope(self):
         actual,collected=fixture()
-        self.assertEqual(verify(actual,collected)['native_examples'],162)
+        self.assertEqual(verify(actual,collected)['native_examples'],163)
     def test_wrong_counts(self):
-        for count in [0,12,161,163]:
+        for count in [0,12,161,162,164]:
             actual,collected=fixture();actual['summary']['example_count']=count
             with self.subTest(count=count),self.assertRaises(AssertionError):verify(actual,collected)
     def test_nonzero_outside_failure_or_pending(self):
@@ -41,5 +41,5 @@ class NativeMetadataEvidenceTests(unittest.TestCase):
             with self.subTest(status=status),self.assertRaises(AssertionError):verify(actual,collected)
     def test_reordering_is_not_a_different_test(self):
         actual,collected=fixture();actual['examples'].reverse()
-        self.assertEqual(verify(actual,collected)['new_native_examples'],50)
+        self.assertEqual(verify(actual,collected)['new_native_examples'],51)
 if __name__=='__main__':unittest.main()

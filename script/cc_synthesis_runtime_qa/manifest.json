@@ -1,7 +1,7 @@
 {
   "mode": "targeted_native_institutional_speech",
-  "product_sha": "e27b9db6f4a25230bc9c52d58d1a4bc3a728bf79",
-  "product_tree": "5caa4299c735d90f95fa813e6352b6be9ccd69ee",
+  "product_sha": "65a7f85aae07eb966c1ebf5ff0bb83a1c087d20a",
+  "product_tree": "afaa3c377b64c8b81c473100d39a9625eb0e54b1",
   "base_product_sha": "d534b739e618b6fc99d874fbc1db3205aeeb5b51",
   "product_branch": "codex/control-desk-nico-audio-20261211",
   "infrastructure_branch": "codex/control-desk-nico-audio-ci-20261211",
@@ -440,8 +440,8 @@
     },
     "db/migrate/20261211190000_create_contact_center_audio_synthesis.rb": {
       "base_sha256": null,
-      "candidate_sha256": "e0cfcec2648d43df69c24267630aa4fadd776dd5f650863ade7bebb19bceb172",
-      "git_blob": "b6fdc80e5612d9397affdb928d347c3c9244486c"
+      "candidate_sha256": "15a5dd3e9031e9bdb96f0e36dfacfad984ad8abecaa40ecf30603a27c0c73620",
+      "git_blob": "37f5e53ca5956ed6a10326af7fe7c7d88336fd9a"
     },
     "app/models/jrc_contact_center/audio_synthesis_request.rb": {
       "base_sha256": null,
@@ -560,8 +560,8 @@
     },
     "spec/services/jrc_contact_center/audio_synthesis_request_constraints_spec.rb": {
       "base_sha256": null,
-      "candidate_sha256": "c02013eb354019aac24953c0c755044f1064769b40e7d7b0433aa51272ed8aa9",
-      "git_blob": "216a158a4d907b92e2442999c1a61fc45fff09f2"
+      "candidate_sha256": "66942a08cd5d62bf42e9692afd9442ef064d460a1f2c460559335a639bc34d66",
+      "git_blob": "e599c349e85780c924de346378efcde7af80804e"
     },
     "spec/services/jrc_contact_center/audio_synthesis_generation_concurrency_spec.rb": {
       "base_sha256": null,
@@ -609,7 +609,7 @@
     "docs/adr/20261211-control-desk-institutional-speech-runtime.md",
     "docs/adr/README.md"
   ],
-  "native_spec_count": 162,
+  "native_spec_count": 163,
   "native_specs": {
     "spec/services/jrc_contact_center/audio_synthesis_generation_spec.rb": 18,
     "spec/requests/api/v1/accounts/jrc_contact_center/audio_synthesis_operations_spec.rb": 17,
@@ -622,7 +622,7 @@
     "spec/services/jrc_contact_center/audio_uploads_spec.rb": 11,
     "spec/models/jrc_contact_center/audio_version_spec.rb": 8,
     "spec/requests/api/v1/accounts/jrc_contact_center/audio_asset_filters_spec.rb": 16,
-    "spec/services/jrc_contact_center/audio_synthesis_request_constraints_spec.rb": 10,
+    "spec/services/jrc_contact_center/audio_synthesis_request_constraints_spec.rb": 11,
     "spec/services/jrc_contact_center/audio_synthesis_generation_concurrency_spec.rb": 3
   },
   "previous_scoped_success_run": 48655309555,
@@ -635,6 +635,8 @@
     48790064522,
     48790568365,
     48792873104,
-    48794676040
+    48794676040,
+    48803681647,
+    48806121886
   ]
 }
