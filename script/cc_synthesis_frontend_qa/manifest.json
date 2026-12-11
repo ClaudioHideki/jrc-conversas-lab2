@@ -1,7 +1,7 @@
 {
   "mode": "targeted_vue_institutional_speech",
-  "product_sha": "af9bfa256ccd46712b64881a94b1d815e7baf7d3",
-  "product_tree": "725c1cfbe69a9127b514a7f4de45a11308a77661",
+  "product_sha": "191ebcdefd344acb2b6aac5dca32a48fa954874a",
+  "product_tree": "651504eec6d8a77e80dd7b0b3e3d2c7538e0b31c",
   "base_product_sha": "d534b739e618b6fc99d874fbc1db3205aeeb5b51",
   "product_branch": "codex/control-desk-nico-audio-ui-20261211",
   "infrastructure_branch": "codex/control-desk-nico-ui-qa-20261211",
@@ -573,23 +573,23 @@
     },
     "app/javascript/dashboard/api/jrcContactCenter.js": {
       "base_sha256": null,
-      "candidate_sha256": "038d55c8311ead6c7084a0ad1f0aeb9afe71a8c0a9a7ef527ea5d57aec870b33",
-      "git_blob": "64dd02ff2877d27245f76eb333b09e9051b1131d"
+      "candidate_sha256": "b304e8607100dffd0a39ef72a58214e8e7d6688ffe2dea4b8ce62a2a19cef988",
+      "git_blob": "d2824b5949250b0b91f1711caaaea59e0beab009"
     },
     "app/javascript/dashboard/routes/dashboard/jrcContactCenter/composables/useAudioAssetEditor.js": {
       "base_sha256": null,
-      "candidate_sha256": "eff782bcc499db267348a4bac2984a44f28e54d57f4a29c3db443c734dd62129",
-      "git_blob": "22662a41249c3f26400437d854a9ae45425272df"
+      "candidate_sha256": "ed9e35ac7b3c79ce84b235e40a5e21e2cd2ff5a9310d30340873bb8d8e274a96",
+      "git_blob": "00d24b8e632dc84a90581d8db7992ed356d5ee77"
     },
     "app/javascript/dashboard/routes/dashboard/jrcContactCenter/composables/useAudioSynthesisDraft.js": {
       "base_sha256": null,
-      "candidate_sha256": "8c7247620b6479cbca6e332d448e8b646e9c1ec685d256306d1afb1ac5a2c567",
-      "git_blob": "e324d03d09e09751e7dd24c7b386600bccee3204"
+      "candidate_sha256": "9067cea580a7bb11d7daf7673f9109ca00cd58fc6992594dc8ca295cbee041c2",
+      "git_blob": "b7d956fc14b47d7068e421193bddff0b99254535"
     },
     "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/AudioSynthesisDraft.vue": {
       "base_sha256": null,
-      "candidate_sha256": "6b2159a119d1d7844355fff1193b648c1382e57dda46d5d67c9aa0ae8007e35d",
-      "git_blob": "e35d6c3aa656e37f5626c667521d1e99aedb7803"
+      "candidate_sha256": "51a8481d693bbb0d0dfbf0753b28ab048ee7a2a17242a94b5cc22148b348d51b",
+      "git_blob": "28d5a65919f7a86e7c52490584ef5b7a9fb6927e"
     },
     "app/javascript/dashboard/i18n/locale/pt_BR/jrcContactCenterSynthesis.json": {
       "base_sha256": null,
@@ -603,23 +603,23 @@
     },
     "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/AudioAssetLibrary.vue": {
       "base_sha256": null,
-      "candidate_sha256": "3c2b0b4874015e6aeabfb47d1c324c955a20f9e95bcc598d2b430f3781b5e0d0",
-      "git_blob": "a0cc3fc57c080adccf572f0c6666d225c657a41a"
+      "candidate_sha256": "2647826a476e30af577a465f03df85da1050bc5b57436cfb398db4fec089eeb5",
+      "git_blob": "665995ee88ec13a18dab738f72f22449570098c1"
     },
     "app/javascript/dashboard/routes/dashboard/jrcContactCenter/composables/useAudioSynthesisDraft.spec.js": {
       "base_sha256": null,
-      "candidate_sha256": "cf78a80e2cd0d4b4e50be8a7c46e8209171d6cf3b4711cb2f61df253036a79a8",
-      "git_blob": "2680009232bdd4af7932a005740acd7d01077cd0"
+      "candidate_sha256": "44ebc83ea152f9743cf0beea536d61c215ca553366817b539fc6186ffdcadcfc",
+      "git_blob": "a09c36bb289fe83e2feb9ebe5c7273f9da08c3f4"
     },
     "app/javascript/dashboard/routes/dashboard/jrcContactCenter/composables/useAudioAssetEditor.spec.js": {
       "base_sha256": null,
-      "candidate_sha256": "fbef5c4c50a4100e33bf997d0ae3b75b3ab6be9268f3755a62eaab9c0095452a",
-      "git_blob": "ab9489c5ac063cb1ed0a5c8e5059f6ae4c61dfc6"
+      "candidate_sha256": "87218cef3d6cb43918207fa85303872e20a91d21d6b4b4817565cd1e1f0b940f",
+      "git_blob": "ac9e105ba3275673e24ffd11f0da4a2b9836c37d"
     },
     "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/AudioSynthesisDraft.spec.js": {
       "base_sha256": null,
-      "candidate_sha256": "4624c526f922208bf4160ed657957e1737e4e707a218e6b56e11c187330d44bf",
-      "git_blob": "43b5ae3fbf70c0db1a27ff63d6ba3a504f5b69c8"
+      "candidate_sha256": "876fecb501d8cb553cc05f55bbab117753d1b425d051537648b3153c1b980f32",
+      "git_blob": "ff497d724a464d903865c9a15f0540b649c2685d"
     },
     "spec/services/jrc_contact_center/ivr_draft_write_synthesis_spec.rb": {
       "base_sha256": null,
