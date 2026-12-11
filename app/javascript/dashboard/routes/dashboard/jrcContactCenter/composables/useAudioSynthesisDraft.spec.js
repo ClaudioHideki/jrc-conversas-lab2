@@ -518,7 +518,9 @@ describe('cancellation responses remain bound to the draft that requested them',
       const cancelled = state.draft.cancel();
       const next = descriptor();
       next.item.unit_id = '11';
-      API.institutionalSpeechConfiguration.mockResolvedValueOnce({ data: next });
+      API.institutionalSpeechConfiguration.mockResolvedValueOnce({
+        data: next,
+      });
       state.unitId.value = '11';
       await flushPromises();
       state.draft.text.value = 'SYNTHETIC current unit text';
