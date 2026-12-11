@@ -464,6 +464,9 @@ const retry = () => {
 const revision = editor.revision;
 const folderLoading = ref(false);
 const sourceMethod = ref('upload');
+const synthesisUpload = computed(
+  () => sourceMethod.value === 'synthesis' && mode.value === 'upload'
+);
 const captureBusy = ref(false);
 const captureContext = computed(() =>
   JSON.stringify([
@@ -1291,12 +1294,18 @@ onBeforeUnmount(() => {
       ref="dialog"
       contained
       use-form
+      :width="synthesisUpload ? '5xl' : 'lg'"
       :title="
-        label(
-          { upload: 'NEW', edit: 'EDIT', replace: 'REPLACE', copy: 'COPY' }[
-            mode
-          ]
-        )
+        synthesisUpload
+          ? t('JRC_CONTACT_CENTER_SYNTHESIS.TITLE')
+          : label(
+              {
+                upload: 'NEW',
+                edit: 'EDIT',
+                replace: 'REPLACE',
+                copy: 'COPY',
+              }[mode]
+            )
       "
       :confirm-button-label="label('SAVE')"
       :cancel-button-label="label('CANCEL')"
@@ -1382,7 +1391,7 @@ onBeforeUnmount(() => {
 
         <div
           :class="
-            sourceMethod === 'synthesis' && mode === 'upload'
+            synthesisUpload
               ? 'grid min-w-0 gap-5 md:grid-cols-2'
               : 'min-w-0 space-y-4'
           "
