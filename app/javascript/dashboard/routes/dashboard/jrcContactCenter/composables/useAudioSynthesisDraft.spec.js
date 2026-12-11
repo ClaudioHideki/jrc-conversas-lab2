@@ -461,3 +461,102 @@ describe('current-unit institutional speech draft uses the native receipt and by
     expect(API.generateInstitutionalSpeech).not.toHaveBeenCalled();
   });
 });
+
+describe('cancellation responses remain bound to the draft that requested them', () => {
+  it.each(['unitId', 'contextKey'])(
+    'does not release the new configuration wait after %s changes',
+    async field => {
+      const state = await fixture();
+      await state.draft.generate();
+      const previousKey = state.draft.receipt.value.request_key;
+      let completeCancel;
+      API.cancelInstitutionalSpeech.mockImplementationOnce(
+        () =>
+          new Promise(resolve => {
+            completeCancel = resolve;
+          })
+      );
+      const cancelled = state.draft.cancel();
+      let completeConfiguration;
+      API.institutionalSpeechConfiguration.mockImplementationOnce(
+        () =>
+          new Promise(resolve => {
+            completeConfiguration = resolve;
+          })
+      );
+      state[field].value =
+        field === 'unitId' ? '11' : 'SYNTHETIC new authority';
+      await flushPromises();
+      expect(state.draft.busy.value).toBe(true);
+      expect(state.draft.configuration.value).toBeNull();
+      completeCancel(receipt(previousKey, {}, { state: 'cancelled' }));
+      expect(await cancelled).toBe(false);
+      expect(state.draft.busy.value).toBe(true);
+      expect(state.draft.error.value).toBe('');
+      expect(state.onDenied).not.toHaveBeenCalled();
+      const next = descriptor();
+      next.item.unit_id = state.unitId.value;
+      completeConfiguration({ data: next });
+      await flushPromises();
+      expect(state.draft.busy.value).toBe(false);
+      expect(state.draft.configuration.value.unit_id).toBe(state.unitId.value);
+    }
+  );
+
+  it.each([403, 503])(
+    'ignores a stale cancellation HTTP %s after a new unit was authorized',
+    async status => {
+      const state = await fixture();
+      await state.draft.generate();
+      let rejectCancel;
+      API.cancelInstitutionalSpeech.mockImplementationOnce(
+        () =>
+          new Promise((_resolve, reject) => {
+            rejectCancel = reject;
+          })
+      );
+      const cancelled = state.draft.cancel();
+      const next = descriptor();
+      next.item.unit_id = '11';
+      API.institutionalSpeechConfiguration.mockResolvedValueOnce({ data: next });
+      state.unitId.value = '11';
+      await flushPromises();
+      state.draft.text.value = 'SYNTHETIC current unit text';
+      state.draft.voice.value = 'coral';
+      rejectCancel({ response: { status } });
+      expect(await cancelled).toBe(false);
+      expect(state.draft.error.value).toBe('');
+      expect(state.onDenied).not.toHaveBeenCalled();
+      expect(state.draft.text.value).toBe('SYNTHETIC current unit text');
+      expect(state.draft.configuration.value.unit_id).toBe('11');
+      expect(state.draft.canGenerate.value).toBe(true);
+    }
+  );
+
+  it('preserves a newly generated receipt when an old cancellation returns late', async () => {
+    const state = await fixture();
+    await state.draft.generate();
+    const previousKey = state.draft.receipt.value.request_key;
+    let completeCancel;
+    API.cancelInstitutionalSpeech.mockImplementationOnce(
+      () =>
+        new Promise(resolve => {
+          completeCancel = resolve;
+        })
+    );
+    const cancelled = state.draft.cancel();
+    state.contextKey.value = 'SYNTHETIC newly authorized editor';
+    await flushPromises();
+    state.draft.text.value = 'SYNTHETIC new authorized generation';
+    state.draft.voice.value = 'coral';
+    await state.draft.generate();
+    const current = state.draft.receipt.value;
+    expect(current.request_key).not.toBe(previousKey);
+    completeCancel(receipt(previousKey, {}, { state: 'cancelled' }));
+    expect(await cancelled).toBe(false);
+    expect(state.draft.receipt.value).toBe(current);
+    expect(state.draft.previewUrl.value).toBe('blob:SYNTHETIC-audio');
+    expect(state.draft.error.value).toBe('');
+    expect(state.onDenied).not.toHaveBeenCalled();
+  });
+});
