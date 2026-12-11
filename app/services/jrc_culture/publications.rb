@@ -7,14 +7,16 @@ class JrcCulture::Publications
     @access = access
   end
 
-  def create!(manual_id:, title:, description:, unit_ids:, pdf:, pptx: nil, docx: nil)
+  def create!(manual_id:, title:, description:, unit_ids:, pdf: nil, pptx: nil, docx: nil)
     @access.admin!
     scoped_unit_ids!(unit_ids)
     manual = find_manual!(manual_id) if manual_id.present?
-    blobs = {}
-    blobs['pdf'] = JrcCulture::Files.upload!(pdf, kind: 'pdf')
-    { 'pptx' => pptx, 'docx' => docx }.each do |kind, file|
-      blobs[kind] = JrcCulture::Files.upload!(file, kind: kind) if file.present?
+    files = { 'pdf' => pdf, 'pptx' => pptx, 'docx' => docx }.transform_values { |value| Array(value).compact_blank }
+    raise Invalid if files.values.all?(&:empty?)
+
+    blobs = []
+    files.each do |kind, uploads|
+      uploads.each { |file| blobs << [kind, JrcCulture::Files.upload!(file, kind: kind)] }
     end
     @access.account.with_lock('FOR NO KEY UPDATE') do
       scopes = scoped_unit_ids!(unit_ids)
@@ -27,7 +29,7 @@ class JrcCulture::Publications
       version
     end
   rescue StandardError
-    blobs&.each_value { |blob| JrcCulture::Files.discard_unowned(blob) }
+    blobs&.each { |_kind, blob| JrcCulture::Files.discard_unowned(blob) }
     raise
   end
 

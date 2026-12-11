@@ -6,7 +6,7 @@ class JrcCulture::ManualsController < JrcCulture::BaseController
   end
 
   def index
-    entries = access.own_participations.includes(version: :assets, grant: :unit)
+    entries = access.own_participations.includes(version: { assets: :blob }, grant: :unit)
     entries = entries.where(version_id: access.visible_versions.select(:id)).order(version_id: :desc, id: :desc)
     render json: { entries: entries.map { |row| participation_data(row) } }
   end
@@ -18,7 +18,7 @@ class JrcCulture::ManualsController < JrcCulture::BaseController
 
   def file
     version = access.visible_versions.find(params[:id])
-    asset = version.assets.find_by!(kind: params[:kind])
+    asset = version_asset(version)
     disposition = asset.kind == 'pdf' && params[:download] != '1' ? 'inline' : 'attachment'
     protected_file(asset.blob, disposition: disposition)
   end

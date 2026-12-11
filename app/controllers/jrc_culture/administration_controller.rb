@@ -12,7 +12,7 @@ class JrcCulture::AdministrationController < JrcCulture::BaseController
                  company_id: nil, company: access.account.name }
     end
     scope_keys = units.pluck(:id)
-    versions = access.admin_versions.includes(:assets, :audiences).order(id: :desc).limit(200)
+    versions = access.admin_versions.includes(:audiences, assets: :blob).order(id: :desc).limit(200)
     render json: {
       units: units,
       versions: versions.map do |version|
@@ -37,10 +37,11 @@ class JrcCulture::AdministrationController < JrcCulture::BaseController
   end
 
   def create_version
-    fields = params.permit(:manual_id, :title, :description, :pdf, :pptx, :docx, unit_ids: [])
+    fields = params.permit(:manual_id, :title, :description, :pdf, :pptx, :docx, unit_ids: [], pdf_files: [], pptx_files: [], docx_files: [])
     version = JrcCulture::Publications.new(access).create!(
       manual_id: fields[:manual_id], title: fields[:title], description: fields[:description].to_s,
-      pdf: fields[:pdf], pptx: fields[:pptx], docx: fields[:docx], unit_ids: fields[:unit_ids]
+      unit_ids: fields[:unit_ids], pdf: fields[:pdf_files] || fields[:pdf],
+      pptx: fields[:pptx_files] || fields[:pptx], docx: fields[:docx_files] || fields[:docx]
     )
     render json: version_data(version), status: :created
   end
@@ -52,7 +53,7 @@ class JrcCulture::AdministrationController < JrcCulture::BaseController
 
   def file
     version = access.admin_versions.find(params[:id])
-    protected_file(version.assets.find_by!(kind: params[:kind]).blob)
+    protected_file(version_asset(version).blob)
   end
 
   private

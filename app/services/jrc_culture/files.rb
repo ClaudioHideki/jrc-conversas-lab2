@@ -21,7 +21,7 @@ class JrcCulture::Files
     io = file.tempfile
     validate_type!(io, kind)
     blob = ActiveStorage::Blob.create_after_unfurling!(
-      io: io, filename: "manual-de-cultura.#{kind}", content_type: TYPES.fetch(kind),
+      io: io, filename: filename(file, kind), content_type: TYPES.fetch(kind),
       identify: false, metadata: { MARKER => true }
     )
     raise Invalid if blob.service.public?
@@ -53,6 +53,14 @@ class JrcCulture::Files
   rescue StandardError => e
     Rails.logger.warn("jrc_culture_blob_cleanup_pending class=#{e.class.name}")
   end
+
+  def self.filename(file, kind)
+    return "manual-de-cultura.#{kind}" if kind == 'xlsx'
+
+    stem = ActiveStorage::Filename.new(file.original_filename.to_s).base
+    "#{stem.truncate(180, omission: '').presence || 'manual-de-cultura'}.#{kind}"
+  end
+  private_class_method :filename
 
   def self.validate_type!(io, kind)
     io.rewind

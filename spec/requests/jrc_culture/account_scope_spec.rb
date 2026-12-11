@@ -116,7 +116,7 @@ RSpec.describe 'Manual de Cultura in accounts without CRM structure', type: :req
     expect(first.participations.confirmed.exists?(grant_id: grant_id)).to be(true)
   end
 
-  it 'uploads a Word companion and limits downloads to the authorized publication audience' do
+  it 'publishes multiple Word files without a PDF and protects each download' do
     clean_scanner
     grant!(admin, 'administrator')
     grant!(employee, 'employee')
@@ -132,11 +132,14 @@ RSpec.describe 'Manual de Cultura in accounts without CRM structure', type: :req
 
     post "#{api}/admin/versions", headers: admin_headers, params: {
       title: 'Manual com material Word', unit_ids: ['account'],
-      pdf: upload(pdf, 'manual.pdf', 'application/pdf'), docx: upload(docx, 'material.docx', content_type)
+      docx_files: [upload(docx, 'material.docx', content_type), upload(docx, 'orientacoes.docx', content_type)]
     }
     expect(response).to have_http_status(:created)
     id = response.parsed_body.fetch('id')
-    expect(response.parsed_body.fetch('files').pluck('kind')).to contain_exactly('pdf', 'docx')
+    files = response.parsed_body.fetch('files')
+    expect(files.pluck('kind', 'filename')).to eq([%w[docx material.docx], %w[docx orientacoes.docx]])
+    second = files.last.fetch('id')
+    expect(files.pluck('id').uniq.size).to eq(2)
 
     get "#{api}/admin/versions/#{id}/files/docx", headers: admin_headers
     expect(response).to have_http_status(:ok)
@@ -147,10 +150,17 @@ RSpec.describe 'Manual de Cultura in accounts without CRM structure', type: :req
 
     post "#{api}/admin/versions/#{id}/transition", params: { transition: 'publish' }, headers: admin_headers, as: :json
     expect(response).to have_http_status(:ok)
-    get "#{api}/versions/#{id}/files/docx", headers: employee_headers
+    get "#{api}/versions/#{id}/files/docx", headers: employee_headers, params: { asset_id: second }
     expect(response).to have_http_status(:ok)
     expect(response.media_type).to eq(content_type)
-    expect(response.headers['Content-Disposition']).to include('attachment')
+    expect(response.headers['Content-Disposition']).to include('attachment', 'orientacoes.docx')
+    get "#{api}/versions/#{id}/files/pdf", headers: employee_headers, params: { asset_id: second }
+    expect(response).to have_http_status(:not_found)
+    get "#{api}/versions/#{id}/files/docx", headers: employee_headers, params: { asset_id: second + 1 }
+    expect(response).to have_http_status(:not_found)
+
+    post "#{api}/admin/versions", headers: admin_headers, params: { title: 'Sem anexos', unit_ids: ['account'] }
+    expect(response).to have_http_status(:unprocessable_entity)
     expect(response.body.b).to eq(docx)
 
     post "#{api}/admin/versions", headers: admin_headers, params: {

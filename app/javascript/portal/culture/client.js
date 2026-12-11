@@ -21,6 +21,11 @@ export function filterQuery(values) {
   ).toString();
 }
 
-export function filePath(base, id, kind) {
-  return `${base}/versions/${id}/files/${kind}`;
+export function filePath(base, id, kind, { assetId, download } = {}) {
+  const query = filterQuery({
+    asset_id: assetId,
+    download: download ? 1 : null,
+  });
+  const path = `${base}/versions/${id}/files/${kind}`;
+  return query ? `${path}?${query}` : path;
 }

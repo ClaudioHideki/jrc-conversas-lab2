@@ -108,6 +108,45 @@ describe('Manual de Cultura reader', () => {
     expect(button(wrapper, 'Li e estou ciente')).toBeUndefined();
   });
 
+  it('lists all files in a Word-only version without mounting the PDF viewer', async () => {
+    const entries = [
+      {
+        ...current,
+        files: [
+          { id: 21, kind: 'docx', filename: 'Manual.docx' },
+          { id: 22, kind: 'docx', filename: 'Anexo.docx' },
+        ],
+      },
+    ];
+    const wrapper = render({ entries });
+    await button(wrapper, 'Ler o manual').trigger('click');
+    expect(wrapper.findComponent(ManualDocument).exists()).toBe(false);
+    expect(wrapper.get('a[href$="asset_id=21"]').text()).toBe('Manual.docx');
+    expect(wrapper.get('a[href$="asset_id=22"]').text()).toBe('Anexo.docx');
+    expect(button(wrapper, 'Li e estou ciente')).toBeDefined();
+  });
+
+  it('switches the reader between PDFs from the same version', async () => {
+    const entries = [
+      {
+        ...current,
+        files: [
+          { id: 21, kind: 'pdf', filename: 'Manual.pdf' },
+          { id: 22, kind: 'pdf', filename: 'Anexo.pdf' },
+        ],
+      },
+    ];
+    const wrapper = render({ entries });
+    await button(wrapper, 'Ler o manual').trigger('click');
+    expect(wrapper.getComponent(ManualDocument).props('src')).toBe(
+      `${base}/versions/19/files/pdf?asset_id=21`
+    );
+    await wrapper.get('select').setValue('22');
+    expect(wrapper.getComponent(ManualDocument).props('src')).toBe(
+      `${base}/versions/19/files/pdf?asset_id=22`
+    );
+  });
+
   it('keeps the selected manual visible when it is superseded during confirmation', async () => {
     vi.stubGlobal(
       'fetch',

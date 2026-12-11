@@ -58,8 +58,17 @@ async function submit(path, body, form) {
 function createVersion(event) {
   const form = event.currentTarget;
   const fields = new FormData(form);
-  ['pptx', 'docx'].forEach(kind => {
-    if (!fields.get(kind)?.size) fields.delete(kind);
+  const fileKeys = ['pdf_files[]', 'pptx_files[]', 'docx_files[]'];
+  const hasFile = fileKeys.some(key =>
+    fields.getAll(key).some(file => file.name)
+  );
+  if (!hasFile) {
+    error.value = true;
+    feedback.value = 'at_least_one_file';
+    return;
+  }
+  fileKeys.forEach(key => {
+    if (!fields.get(key)?.name) fields.delete(key);
   });
   submit(`${props.base}/admin/versions`, fields, form);
 }
@@ -114,23 +123,38 @@ function transition(id, action) {
           <span>{{ unit.company }} · {{ unit.name }}</span>
         </label>
       </fieldset>
+      <p class="text-xs text-n-slate-11 sm:col-span-2">
+        {{ t('publication_files_hint') }}
+      </p>
       <label class="grid gap-1 text-sm">
-        {{ t('pdf_required') }}
+        {{ t('pdf_files') }}
         <input
-          name="pdf"
-          required
+          name="pdf_files[]"
+          multiple
           type="file"
           accept="application/pdf,.pdf"
           :class="input"
         />
       </label>
       <label class="grid gap-1 text-sm">
-        {{ t('pptx_optional') }}
-        <input name="pptx" type="file" accept=".pptx" :class="input" />
+        {{ t('pptx_files') }}
+        <input
+          name="pptx_files[]"
+          type="file"
+          multiple
+          accept=".pptx"
+          :class="input"
+        />
       </label>
       <label class="grid gap-1 text-sm">
-        {{ t('docx_optional') }}
-        <input name="docx" type="file" accept=".docx" :class="input" />
+        {{ t('docx_files') }}
+        <input
+          name="docx_files[]"
+          type="file"
+          multiple
+          accept=".docx"
+          :class="input"
+        />
       </label>
       <div class="self-end">
         <button
@@ -181,10 +205,12 @@ function transition(id, action) {
       <div class="flex flex-wrap gap-2">
         <a
           v-for="file in item.files"
-          :key="file.kind"
+          :key="file.id ?? file.kind"
           :class="button"
-          :href="filePath(`${base}/admin`, item.id, file.kind)"
-          >{{ t(file.kind) }}</a
+          :href="
+            filePath(`${base}/admin`, item.id, file.kind, { assetId: file.id })
+          "
+          >{{ file.filename || t(file.kind) }}</a
         >
         <template v-if="!materials && item.manageable">
           <button

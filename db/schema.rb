@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_11_140000) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_11_150000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -3410,7 +3410,6 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_11_140000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["blob_id"], name: "index_jrc_culture_assets_on_blob_id", unique: true
-    t.index ["version_id", "kind"], name: "index_jrc_culture_assets_on_version_id_and_kind", unique: true
     t.index ["version_id"], name: "index_jrc_culture_assets_on_version_id"
     t.check_constraint "kind::text = ANY (ARRAY['pdf'::character varying, 'pptx'::character varying, 'docx'::character varying]::text[])", name: "culture_asset_kind"
   end

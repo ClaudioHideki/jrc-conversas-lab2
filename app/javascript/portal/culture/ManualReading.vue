@@ -13,6 +13,14 @@ const props = defineProps({
 const emit = defineEmits(['changed', 'expired']);
 const { t } = useI18n();
 const selected = ref(null);
+const selectedPdfId = ref(null);
+const pdfs = computed(
+  () => selected.value?.files.filter(file => file.kind === 'pdf') ?? []
+);
+const selectedPdf = computed(
+  () =>
+    pdfs.value.find(file => file.id === selectedPdfId.value) || pdfs.value[0]
+);
 const busy = ref(false);
 const outcome = ref('');
 const error = ref('');
@@ -25,10 +33,12 @@ const rows = computed(() =>
 );
 const button =
   'rounded-lg border border-n-weak px-3 py-2 font-medium hover:bg-n-solid-3';
-const url = (entry, kind) => filePath(props.base, entry.id, kind);
+const url = (entry, file, download = false) =>
+  filePath(props.base, entry.id, file.kind, { assetId: file.id, download });
 
 function select(entry) {
   selected.value = entry;
+  selectedPdfId.value = null;
   error.value = '';
   outcome.value = '';
 }
@@ -105,26 +115,40 @@ async function confirm() {
           <div
             class="flex flex-wrap gap-x-4 gap-y-2 text-sm font-medium text-n-blue-11"
           >
-            <a :href="`${url(selected, 'pdf')}?download=1`">{{ t('pdf') }}</a>
             <a
-              :href="url(selected, 'pdf')"
+              v-for="file in selected.files"
+              :key="file.id ?? file.kind"
+              :href="url(selected, file, file.kind === 'pdf')"
+              class="break-all"
+            >
+              {{ file.filename || t(file.kind) }}
+            </a>
+            <a
+              v-if="selectedPdf"
+              :href="url(selected, selectedPdf)"
               target="_blank"
               rel="noopener noreferrer"
             >
               {{ t('view_file') }}
             </a>
-            <a
-              v-for="file in selected.files.filter(item => item.kind !== 'pdf')"
-              :key="file.kind"
-              :href="url(selected, file.kind)"
-            >
-              {{ t(file.kind) }}
-            </a>
           </div>
         </header>
+        <label v-if="pdfs.length > 1" class="grid gap-1 p-3 text-sm">
+          {{ t('choose_pdf') }}
+          <select
+            :value="selectedPdf?.id"
+            class="w-full rounded-lg border border-n-weak bg-n-solid-1 p-2"
+            @change="selectedPdfId = Number($event.target.value)"
+          >
+            <option v-for="file in pdfs" :key="file.id" :value="file.id">
+              {{ file.filename }}
+            </option>
+          </select>
+        </label>
         <ManualDocument
-          :key="selected.id"
-          :src="url(selected, 'pdf')"
+          v-if="selectedPdf"
+          :key="url(selected, selectedPdf)"
+          :src="url(selected, selectedPdf)"
           @expired="emit('expired')"
         />
       </article>

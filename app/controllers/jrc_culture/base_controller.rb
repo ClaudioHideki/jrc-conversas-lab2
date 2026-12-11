@@ -36,8 +36,14 @@ class JrcCulture::BaseController < ApplicationController
   def version_data(version)
     {
       id: version.id, manual_id: version.manual_id, number: version.number, title: version.title, description: version.description,
-      published_at: version.published_at, files: version.assets.map { |asset| { kind: asset.kind } }
+      published_at: version.published_at,
+      files: version.assets.sort_by(&:id).map { |asset| { id: asset.id, kind: asset.kind, filename: asset.blob.filename.to_s } }
     }
+  end
+
+  def version_asset(version)
+    assets = version.assets.where(kind: params[:kind])
+    params.key?(:asset_id) ? assets.find(params[:asset_id]) : assets.order(:id).first!
   end
 
   def protected_file(blob, disposition: 'attachment')
