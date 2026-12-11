@@ -93,7 +93,9 @@ class CreateContactCenterAudioSynthesis < ActiveRecord::Migration[7.1]
   end
 
   def constraints
-    add_check_constraint REQUESTS, "state IN ('processing','ready','saved','failed','uncertain','cancelled')", name: 'cc_synthesis_state'
+    # Explicit text literals survive pg_get_constraintdef -> schema reload without implicit varchar casts.
+    add_check_constraint REQUESTS, "state::text IN ('processing'::text,'ready'::text,'saved'::text," \
+                                   "'failed'::text,'uncertain'::text,'cancelled'::text)", name: 'cc_synthesis_state'
     add_check_constraint REQUESTS, "input_digest ~ '^[0-9a-f]{64}$' AND configuration_fingerprint ~ '^[0-9a-f]{64}$'",
                          name: 'cc_synthesis_input_sha'
     add_check_constraint REQUESTS, "idempotency_key ~ '^[A-Za-z0-9_-]{16,100}$' AND lock_version >= 0", name: 'cc_synthesis_request_key'
@@ -106,7 +108,7 @@ class CreateContactCenterAudioSynthesis < ActiveRecord::Migration[7.1]
     add_check_constraint REQUESTS, "(state <> 'ready' OR blob_id IS NOT NULL) AND (state = 'ready' OR blob_id IS NULL) AND " \
                                    "(state <> 'saved' OR saved_version_id IS NOT NULL) AND " \
                                    "(state = 'saved' OR saved_version_id IS NULL)", name: 'cc_synthesis_state_references'
-    add_check_constraint REQUESTS, "(state NOT IN ('ready','saved') OR " \
+    add_check_constraint REQUESTS, "(state::text NOT IN ('ready'::text,'saved'::text) OR " \
                                    "(byte_size > 0 AND output_sha256 ~ '^[0-9a-f]{64}$'))", name: 'cc_synthesis_output'
     version_type_constraint
   end

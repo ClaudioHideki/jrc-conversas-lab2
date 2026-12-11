@@ -105,6 +105,29 @@ RSpec.describe JrcContactCenter::AudioSynthesisRequest do
     expect { JrcContactCenter::AudioSynthesisSchemaReceipt.new(ApplicationRecord.connection).verify! }.not_to raise_error
   end
 
+  it 'preserves exact schema receipts when PostgreSQL reparses both synthesis state checks' do
+    connection = ApplicationRecord.connection
+    table = 'jrc_contact_center_audio_synthesis_requests'
+    receipt = JrcContactCenter::AudioSynthesisSchemaReceipt.new(connection)
+    expect { receipt.verify! }.not_to raise_error
+    ApplicationRecord.transaction do
+      %w[cc_synthesis_state cc_synthesis_output].each do |name|
+        definition = connection.select_value(<<~SQL.squish)
+          SELECT pg_get_constraintdef(oid, true) FROM pg_constraint
+          WHERE conrelid = #{connection.quote(table)}::regclass AND conname = #{connection.quote(name)}
+        SQL
+        expect(definition).to start_with('CHECK (')
+        connection.execute("ALTER TABLE #{connection.quote_table_name(table)} DROP CONSTRAINT #{connection.quote_column_name(name)}")
+        connection.execute(
+          "ALTER TABLE #{connection.quote_table_name(table)} ADD CONSTRAINT #{connection.quote_column_name(name)} #{definition}"
+        )
+        expect { receipt.verify! }.not_to raise_error
+      end
+      raise ActiveRecord::Rollback
+    end
+    expect { receipt.verify! }.not_to raise_error
+  end
+
   it 'rejects a tampered constraint on reexecution instead of silently restamping an incomplete schema' do
     ApplicationRecord.transaction do
       ApplicationRecord.connection.execute('ALTER TABLE jrc_contact_center_audio_synthesis_requests DROP CONSTRAINT cc_synthesis_state')
