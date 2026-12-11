@@ -1,7 +1,7 @@
 {
   "mode": "targeted_native_institutional_speech",
-  "product_sha": "d97792bede78e6e5b80dc8019ca93f5475b19962",
-  "product_tree": "e0534cb6677dceb98df9b1d2d8195e477dce158a",
+  "product_sha": "e27b9db6f4a25230bc9c52d58d1a4bc3a728bf79",
+  "product_tree": "5caa4299c735d90f95fa813e6352b6be9ccd69ee",
   "base_product_sha": "d534b739e618b6fc99d874fbc1db3205aeeb5b51",
   "product_branch": "codex/control-desk-nico-audio-20261211",
   "infrastructure_branch": "codex/control-desk-nico-audio-ci-20261211",
@@ -545,7 +545,7 @@
     },
     "spec/requests/api/v1/accounts/jrc_contact_center/audio_synthesis_operations_spec.rb": {
       "base_sha256": null,
-      "candidate_sha256": "48df7f7dca2935c13cfd6ae8dc3a418881a1d06835c60293b690eafc6aa24de6",
+      "candidate_sha256": "6d659c0099e1e4eae8b53e822b0176008a2c0ee4feda9660430bebf2c804b51c",
       "git_blob": "b6cbbdc475d8541a28834a33755b806fa36db47a"
     },
     "script/jrc_call_center_synthesis_schema_probe.rb": {
@@ -634,6 +634,7 @@
     48789639473,
     48790064522,
     48790568365,
-    48792873104
+    48792873104,
+    48794676040
   ]
 }

@@ -46,7 +46,7 @@ jobs:
       BUNDLE_FROZEN: 'true'
       SCHEMA: /tmp/cc-synthesis-schema.rb
       TZ: UTC
-      PRODUCT_SHA: d97792bede78e6e5b80dc8019ca93f5475b19962
+      PRODUCT_SHA: e27b9db6f4a25230bc9c52d58d1a4bc3a728bf79
       INFRASTRUCTURE_SHA: ${{ github.sha }}
       INFRASTRUCTURE_BRANCH: ${{ github.ref_name }}
       EXPECTED_INFRASTRUCTURE_SHA: ${{ inputs.expected_sha }}
@@ -65,7 +65,7 @@ jobs:
           path: infrastructure
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: d97792bede78e6e5b80dc8019ca93f5475b19962
+          ref: e27b9db6f4a25230bc9c52d58d1a4bc3a728bf79
           fetch-depth: 0
           persist-credentials: false
           path: product
