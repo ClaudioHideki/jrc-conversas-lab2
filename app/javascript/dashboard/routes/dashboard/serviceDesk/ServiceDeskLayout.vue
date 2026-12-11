@@ -150,7 +150,7 @@ const blocked = computed(() =>
 <template>
   <div
     class="jrc-service-desk-root flex flex-1 min-w-0 min-h-0 !flex-col"
-    :class="crmControlClasses"
+    :class="[crmControlClasses, activeScreen === 'assets' && 'h-full']"
     data-testid="jrc-service-desk"
   >
     <template v-if="enabled">

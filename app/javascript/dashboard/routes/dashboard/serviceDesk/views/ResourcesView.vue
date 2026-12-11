@@ -14,7 +14,10 @@ defineExpose({ canExport, exportCsv: () => resources.value?.exportCsv() });
 </script>
 
 <template>
-  <section class="grid" :class="screen === 'assets' ? 'gap-3' : 'gap-5'">
+  <section
+    class="grid"
+    :class="screen === 'assets' ? 'grid-cols-[minmax(0,1fr)] gap-3' : 'gap-5'"
+  >
     <header class="flex items-center gap-3">
       <span
         aria-hidden="true"

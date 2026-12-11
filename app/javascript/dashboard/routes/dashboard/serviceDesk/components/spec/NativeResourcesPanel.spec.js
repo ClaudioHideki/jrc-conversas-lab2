@@ -113,6 +113,37 @@ describe('Native resource UI uses persisted authorized readback', () => {
     expect(wrapper.find('form').exists()).toBe(false);
     wrapper.unmount();
   });
+  it('provides pagination before the list and loads the next page', async () => {
+    const firstPage = {
+      ...payload([asset()]),
+      meta: { page: 1, per_page: 20, total: 21 },
+    };
+    const lastAsset = { ...asset(), id: '9', name: 'Último ativo' };
+    const lastPage = {
+      ...payload([lastAsset]),
+      meta: { page: 2, per_page: 20, total: 21 },
+    };
+    mocks.list.mockResolvedValueOnce(firstPage).mockResolvedValueOnce(lastPage);
+    const wrapper = build('2');
+    await flushPromises();
+
+    const pagination = wrapper.getComponent({ name: 'Pagination' });
+    expect(pagination.props('totalItems')).toBe(21);
+    expect(pagination.element.nextElementSibling).toBe(
+      wrapper.get('table').element.parentElement
+    );
+
+    pagination.vm.$emit('update:currentPage', 2);
+    await flushPromises();
+    expect(mocks.list).toHaveBeenLastCalledWith(
+      '1',
+      expect.objectContaining({ page: 2, per_page: 20 }),
+      expect.any(AbortSignal)
+    );
+    expect(wrapper.get('table').text()).toContain(lastAsset.name);
+    wrapper.unmount();
+  });
+
   it('filters the paginated table by headline and by column while keeping the headline counts', async () => {
     const inventory = {
       physical_units: 3,

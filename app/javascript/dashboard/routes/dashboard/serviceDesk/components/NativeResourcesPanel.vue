@@ -855,7 +855,10 @@ defineExpose({ canExport, exportCsv });
 </script>
 
 <template>
-  <section class="grid gap-4">
+  <section
+    class="grid gap-4"
+    :class="kind === 'asset' && 'grid-cols-[minmax(0,1fr)]'"
+  >
     <p v-if="!unitId" class="text-sm">
       {{ t('JRC_SERVICE_DESK.R3.select_unit') }}
     </p>
@@ -1451,9 +1454,18 @@ defineExpose({ canExport, exportCsv });
           {{ labels.feedback[feedback] || labels.feedback.error }}
         </p>
       </component>
+      <Pagination
+        v-if="kind === 'asset' && result?.meta.total"
+        class="rounded-xl border border-n-weak bg-n-solid-1"
+        numbered
+        :current-page="page"
+        :items-per-page="20"
+        :total-items="result.meta.total"
+        @update:current-page="page = $event"
+      />
       <div
         v-if="kind === 'asset' && result"
-        class="overflow-x-auto rounded-2xl border border-blue-200 bg-n-solid-1 shadow-sm dark:border-n-weak"
+        class="min-w-0 overflow-x-auto rounded-2xl border border-blue-200 bg-n-solid-1 shadow-sm dark:border-n-weak"
       >
         <table class="w-full min-w-[800px] text-sm">
           <thead
@@ -1864,7 +1876,7 @@ defineExpose({ canExport, exportCsv });
       </component>
       <State v-if="status !== 'ready'" :status="status" retry @retry="read" />
       <Pagination
-        v-if="result?.meta.total"
+        v-if="kind !== 'asset' && result?.meta.total"
         :current-page="page"
         :items-per-page="20"
         :total-items="result.meta.total"
