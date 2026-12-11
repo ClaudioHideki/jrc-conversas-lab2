@@ -1,7 +1,9 @@
 <script setup>
-import { computed, getCurrentInstance, onMounted, toRefs } from 'vue';
+import { computed, getCurrentInstance, onMounted, ref, toRefs, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
+import { useEmitter } from 'dashboard/composables/emitter';
+import { emitter } from 'shared/helpers/mitt';
 import { useAudioSynthesisDraft } from '../composables/useAudioSynthesisDraft';
 
 const props = defineProps({
@@ -25,6 +27,12 @@ const draft = useAudioSynthesisDraft({
 });
 const { configuration, receipt, text, voice, speed, instructions, state, error, busy,
   previewUrl, newAttemptReviewed, uncertain, canGenerate } = draft;
+const player = ref(null);
+useEmitter('pause_playing_audio', current => {
+  if (current !== uid) player.value?.pause();
+});
+const startedPlaying = () => emitter.emit('pause_playing_audio', uid);
+watch(previewUrl, () => player.value?.pause(), { flush: 'sync' });
 const characterCount = computed(() => Array.from(text.value).length);
 const tones = ['STANDARD', 'INSTITUTIONAL', 'FRIENDLY', 'FORMAL'];
 const toneInstructions = tone => tone === 'STANDARD' ? '' : label('TONE_' + tone + '_INSTRUCTIONS');
@@ -80,7 +88,7 @@ onMounted(draft.configure);
       <input v-model="newAttemptReviewed" type="checkbox" :disabled="disabled || busy" data-review-new-speech-attempt />
       <span class="min-w-0 break-words">{{ label('NEW_ATTEMPT_REVIEW') }}</span>
     </label>
-    <audio v-if="previewUrl" :src="previewUrl" controls preload="metadata" :aria-label="label('PREVIEW')" data-audio-synthesis-preview class="block w-full min-w-0 max-w-full" @error="draft.previewFailed" />
+    <audio v-if="previewUrl" ref="player" :src="previewUrl" controls preload="metadata" :aria-label="label('PREVIEW')" data-audio-synthesis-preview class="block w-full min-w-0 max-w-full [color-scheme:light] dark:[color-scheme:dark]" @play="startedPlaying" @error="draft.previewFailed" />
     <p class="break-words rounded-lg border border-n-blue-6 bg-n-blue-2 p-3 text-n-blue-11">{{ label('NO_PUBLISH') }}</p>
     <div class="flex min-w-0 flex-wrap gap-2">
       <button type="button" :disabled="!canGenerate" data-generate-institutional-speech class="max-w-full break-words rounded-lg bg-n-brand px-3 py-2 text-white disabled:opacity-40" @click="draft.generate">{{ label(receipt ? 'GENERATE_VERSION' : 'GENERATE') }}</button>
