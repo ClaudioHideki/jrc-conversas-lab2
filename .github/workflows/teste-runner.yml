@@ -6,13 +6,114 @@ name: Control Desk institutional speech native QA
         type: string
         required: true
         description: Exact infrastructure SHA; separate immutable product checkout, no overlay
+      qa_stage:
+        type: choice
+        required: true
+        default: apt_probe
+        options: [apt_probe, native]
+        description: Short APT proof first; native requires the successful proof run
+      apt_probe_run_id:
+        type: string
+        required: false
+        default: '0'
+        description: Successful apt_probe run on this exact infrastructure SHA
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: control-desk-synthesis-runtime-${{ github.ref }}
   cancel-in-progress: false
 jobs:
+  apt-probe:
+    if: ${{ inputs.qa_stage == 'apt_probe' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      PRODUCT_SHA: e27b9db6f4a25230bc9c52d58d1a4bc3a728bf79
+      INFRASTRUCTURE_SHA: ${{ github.sha }}
+      INFRASTRUCTURE_BRANCH: ${{ github.ref_name }}
+      EXPECTED_INFRASTRUCTURE_SHA: ${{ inputs.expected_sha }}
+      JRC_QA_PRODUCT: ${{ github.workspace }}/product
+      JRC_QA_INFRASTRUCTURE: ${{ github.workspace }}/infrastructure
+    defaults:
+      run:
+        shell: bash
+        working-directory: product
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+          path: infrastructure
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: e27b9db6f4a25230bc9c52d58d1a4bc3a728bf79
+          fetch-depth: 0
+          persist-credentials: false
+          path: product
+      - name: Immutable source and isolated APT policy regressions
+        run: |
+          set -euo pipefail
+          test "$GITHUB_EVENT_NAME" = workflow_dispatch
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          python3 -B "$JRC_QA_INFRASTRUCTURE/script/cc_synthesis_runtime_qa/identity.py"
+          python3 -B "$JRC_QA_INFRASTRUCTURE/script/cc_synthesis_runtime_qa/apt_scope_test.py"
+          bash -n .github/scripts/jrc_ci_apt_setup.sh
+          python3 -B .github/scripts/jrc_ci_apt_setup_test.py
+          python3 -B script/jrc_ci_ubuntu_sources_test.py
+      - name: Actionlint with ShellCheck and all literal Bash syntax
+        timeout-minutes: 6
+        run: |
+          set -euo pipefail
+          curl --proto '=https' --proto-redir '=https' --location --fail --silent --show-error --connect-timeout 10 --max-time 60 --output "$RUNNER_TEMP/actionlint.tgz" https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
+          printf '%s  %s\n' 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8 "$RUNNER_TEMP/actionlint.tgz" | sha256sum -c -
+          mkdir "$RUNNER_TEMP/filter-actionlint"
+          tar -xzf "$RUNNER_TEMP/actionlint.tgz" -C "$RUNNER_TEMP/filter-actionlint" actionlint
+          python3 -B "$JRC_QA_INFRASTRUCTURE/script/cc_synthesis_runtime_qa/actionlint_large_stdin.py" --old-binary "$RUNNER_TEMP/filter-actionlint/actionlint" --workflow "$JRC_QA_INFRASTRUCTURE/.github/workflows/teste-runner.yml" --workflow "$JRC_QA_PRODUCT/.github/workflows/call-center-administration.yml"
+          python3 -B - <<'PY'
+          import os,re,subprocess,textwrap
+          from pathlib import Path
+          lines=(Path(os.environ["JRC_QA_INFRASTRUCTURE"])/".github/workflows/teste-runner.yml").read_text().splitlines()
+          count=0
+          for index,line in enumerate(lines):
+              match=re.fullmatch(r"( +)run: \|[+-]?",line)
+              if not match:continue
+              indent=len(match[1]);body=[]
+              for following in lines[index+1:]:
+                  if following.strip() and len(following)-len(following.lstrip())<=indent:break
+                  body.append(following)
+              subprocess.run(["bash","-n"],input=textwrap.dedent("\n".join(body))+"\n",text=True,check=True)
+              count+=1
+          assert count==12,count
+          print(f"All {count} literal Bash scripts pass syntax; none executed by this syntax check.")
+          PY
+      - name: Scoped real Ubuntu APT dependencies and four native GPG signatures
+        run: |
+          set -euo pipefail
+          export GITHUB_SHA="$PRODUCT_SHA"
+          export GITHUB_REF_NAME="codex/control-desk-homologacao-20261202"
+          export GITHUB_WORKSPACE="$JRC_QA_PRODUCT"
+          python3 -B "$JRC_QA_INFRASTRUCTURE/script/cc_synthesis_runtime_qa/apt_scope.py" prepare
+          test ! -e /etc/apt/apt.conf.d/99-jrc-qa-source-scope
+          sudo install -m 0644 "/tmp/cc-qa-apt-scope-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT/scope.conf" /etc/apt/apt.conf.d/99-jrc-qa-source-scope
+          python3 -B "$JRC_QA_INFRASTRUCTURE/script/cc_synthesis_runtime_qa/apt_scope.py" policy
+          bash .github/scripts/jrc_ci_apt_setup.sh libpq-dev libvips libvips-dev fonts-dejavu-core postgresql-client poppler-utils ffmpeg libclamav12 2>&1 | tee /tmp/cc-synthesis-apt-installed.log
+          python3 -B "$JRC_QA_INFRASTRUCTURE/script/cc_synthesis_runtime_qa/apt_scope.py" verify
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: control-desk-apt-scope-${{ github.sha }}
+          path: |
+            /tmp/cc-synthesis-apt-*.json
+            /tmp/cc-synthesis-apt-*.log
+            /tmp/cc-synthesis-source-identity.json
+            /tmp/call-center-actionlint-*.json
+            /tmp/call-center-actionlint-*.txt
+          if-no-files-found: error
+          retention-days: 7
   targeted:
+    if: ${{ inputs.qa_stage == 'native' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     services:
@@ -69,6 +170,37 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
           path: product
+      - name: Require the successful short APT proof on this exact infrastructure SHA
+        env:
+          APT_PROBE_RUN: ${{ inputs.apt_probe_run_id }}
+          JRC_QA_READ_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 -B - <<'PY'
+          import json,os,urllib.request
+          value=os.environ["APT_PROBE_RUN"]
+          assert value.isdigit() and int(value)>0,"Successful short APT proof required"
+          root="https://api.github.com/repos/ClaudioHideki/jrc-conversas-lab2/actions/runs/"+value
+          def get(url):
+              request=urllib.request.Request(url,headers={"Authorization":"Bearer "+os.environ["JRC_QA_READ_TOKEN"],"Accept":"application/vnd.github+json"})
+              with urllib.request.urlopen(request,timeout=30) as response:return json.load(response)
+          run=get(root)
+          assert run["status"]=="completed" and run["conclusion"]=="success"
+          assert run["head_sha"]==os.environ["INFRASTRUCTURE_SHA"] and run["run_attempt"]==1
+          assert run["head_branch"]==os.environ["INFRASTRUCTURE_BRANCH"] and run["event"]=="workflow_dispatch"
+          jobs=get(root+"/jobs?per_page=100")["jobs"]
+          actual=[row for row in jobs if row["name"]=="apt-probe"]
+          assert len(actual)==1 and actual[0]["conclusion"]=="success"
+          assert all(row["conclusion"]=="skipped" for row in jobs if row["name"]!="apt-probe")
+          artifacts=get(root+"/artifacts?per_page=100")["artifacts"]
+          matches=[row for row in artifacts if row["name"]=="control-desk-apt-scope-"+os.environ["INFRASTRUCTURE_SHA"]]
+          assert len(matches)==1 and not matches[0]["expired"]
+          receipt={"run_id":int(value),"job_id":actual[0]["id"],"artifact_id":matches[0]["id"],
+                   "artifact_digest":matches[0].get("digest"),"infrastructure_sha":run["head_sha"],"product_sha":os.environ["PRODUCT_SHA"]}
+          from pathlib import Path
+          Path("/tmp/cc-synthesis-prior-apt-proof.json").write_text(json.dumps(receipt,indent=2)+"\n")
+          print(json.dumps(receipt))
+          PY
       - name: Immutable identities, unchanged mandatory gates, actionlint and all Bash
         timeout-minutes: 12
         run: |
@@ -101,7 +233,7 @@ jobs:
                   body.append(following)
               subprocess.run(['bash','-n'],input=textwrap.dedent('\n'.join(body))+'\n',text=True,check=True)
               count+=1
-          assert count==8,count
+          assert count==12,count
           print(f'All {count} literal Bash scripts pass syntax; none executed by the syntax check.')
           PY
       - name: Native dependencies over verified HTTPS APT
@@ -111,7 +243,12 @@ jobs:
           export GITHUB_WORKSPACE="$JRC_QA_PRODUCT"
           bash -n .github/scripts/jrc_ci_apt_setup.sh
           python3 -B .github/scripts/jrc_ci_apt_setup_test.py
+          python3 -B "$JRC_QA_INFRASTRUCTURE/script/cc_synthesis_runtime_qa/apt_scope.py" prepare
+          test ! -e /etc/apt/apt.conf.d/99-jrc-qa-source-scope
+          sudo install -m 0644 "/tmp/cc-qa-apt-scope-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT/scope.conf" /etc/apt/apt.conf.d/99-jrc-qa-source-scope
+          python3 -B "$JRC_QA_INFRASTRUCTURE/script/cc_synthesis_runtime_qa/apt_scope.py" policy
           bash .github/scripts/jrc_ci_apt_setup.sh libpq-dev libvips libvips-dev fonts-dejavu-core postgresql-client poppler-utils ffmpeg libclamav12
+          python3 -B "$JRC_QA_INFRASTRUCTURE/script/cc_synthesis_runtime_qa/apt_scope.py" verify
           command -v pdftotext
           pdftotext -v
       - name: Own synthetic ClamAV engine and real bounded media tools
