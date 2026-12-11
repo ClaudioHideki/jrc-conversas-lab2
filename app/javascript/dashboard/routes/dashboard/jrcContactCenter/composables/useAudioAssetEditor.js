@@ -18,6 +18,7 @@ export const useAudioAssetEditor = ({
   const draft = ref({ name: '', description: '', purpose: '', folder_id: '' });
   const file = shallowRef(null);
   const sourceKind = ref('user_upload');
+  const synthesis = shallowRef(null);
   const session = ref(0);
   const submission = shallowRef(null);
   const saving = ref(false);
@@ -42,6 +43,7 @@ export const useAudioAssetEditor = ({
       file.value?.size,
       file.value?.lastModified,
       sourceKind.value,
+      synthesis.value,
       copyVersion.value,
     ]);
   const reviewed = computed(() => reviewedDraft.value === fingerprint());
@@ -69,6 +71,7 @@ export const useAudioAssetEditor = ({
     copyVersion.value = null;
     file.value = null;
     sourceKind.value = 'user_upload';
+    synthesis.value = null;
     submission.value = null;
     draft.value = { name: '', description: '', purpose: '', folder_id: '' };
     reviewedDraft.value = '';
@@ -139,6 +142,7 @@ export const useAudioAssetEditor = ({
   };
   const chooseFile = event => {
     if (submission.value || saving.value) return;
+    synthesis.value = null;
     const value = event.target.files?.[0];
     file.value = null;
     sourceKind.value = 'user_upload';
@@ -155,6 +159,44 @@ export const useAudioAssetEditor = ({
     if (submission.value || saving.value) return;
     chooseFile({ target: { files: [value] } });
     if (file.value) sourceKind.value = 'browser_capture';
+  };
+  const chooseSynthesizedFile = value => {
+    if (submission.value || saving.value) return;
+    const receipt = value?.receipt;
+    const generated = value?.file;
+    if (
+      receipt?.unit_id !== unitId.value ||
+      receipt?.state !== 'ready' ||
+      receipt?.automatic_retry_allowed !== false ||
+      typeof receipt?.request_key !== 'string' ||
+      !/^[a-zA-Z0-9][a-zA-Z0-9:_-]{15,99}$/.test(receipt.request_key) ||
+      !/^[a-f0-9]{64}$/.test(receipt?.output_sha256 || '') ||
+      !generated || generated.size !== receipt.byte_size ||
+      generated.type !== 'audio/wav' ||
+      generated.size <= 0 || generated.size > maxBytes.value
+    ) return;
+    chooseFile({ target: { files: [generated] } });
+    if (!file.value) return;
+    sourceKind.value = 'nico_synthesis';
+    synthesis.value = Object.freeze({
+      requestKey: receipt.request_key, sha256: receipt.output_sha256,
+    });
+  };
+  const synthesisBody = () => {
+    if (!submission.value) {
+      submission.value = Object.freeze({
+        unit_id: unitId.value,
+        ...(mode.value === 'replace'
+          ? { asset_id: selected.value.id }
+          : { asset: Object.freeze({ ...draft.value }) }),
+      });
+    }
+    return {
+      ...submission.value,
+      ...(mode.value === 'replace'
+        ? { expected_revision: revision.state.expected }
+        : {}),
+    };
   };
   const copyBody = () => {
     if (!submission.value)
@@ -214,6 +256,7 @@ export const useAudioAssetEditor = ({
       (mode.value === 'copy' &&
         (version.number !== 1 ||
           version.sha256 !== copyVersion.value?.sha256)) ||
+      (synthesis.value && version.sha256 !== synthesis.value.sha256) ||
       typeof version.sha256 !== 'string' ||
       !/^[a-f0-9]{64}$/.test(version.sha256)
     )
@@ -226,7 +269,11 @@ export const useAudioAssetEditor = ({
     error.value = '';
     try {
       let response;
-      if (mode.value === 'copy')
+      if (synthesis.value)
+        response = await API.saveInstitutionalSpeech(
+          accountId.value, synthesis.value.requestKey, synthesisBody()
+        );
+      else if (mode.value === 'copy')
         response = await API.duplicateAudioAsset(
           accountId.value,
           selected.value.id,
@@ -317,6 +364,8 @@ export const useAudioAssetEditor = ({
     clear,
     chooseFile,
     chooseCapturedFile,
+    chooseSynthesizedFile,
+    synthesis,
     save,
   };
 };

@@ -11,6 +11,7 @@ import AudioFolderPicker from './AudioFolderPicker.vue';
 import AudioInspectionHistory from './AudioInspectionHistory.vue';
 import AudioLibraryPreview from './AudioLibraryPreview.vue';
 import AudioCaptureDraft from './AudioCaptureDraft.vue';
+import AudioSynthesisDraft from './AudioSynthesisDraft.vue';
 import AudioIvrUsages from './AudioIvrUsages.vue';
 import AudioSelectedMoveDialog from './AudioSelectedMoveDialog.vue';
 import AudioSelectedCopiesDialog from './AudioSelectedCopiesDialog.vue';
@@ -98,7 +99,7 @@ const labels = computed(() => ({
   SOURCE_METHOD: t('JRC_CONTACT_CENTER.AUDIO_CAPTURE.SOURCE_METHOD'),
   IMPORT: t('JRC_CONTACT_CENTER.AUDIO_CAPTURE.IMPORT'),
   RECORD: t('JRC_CONTACT_CENTER.AUDIO_CAPTURE.RECORD'),
-  NICO_PENDING: t('JRC_CONTACT_CENTER.AUDIO_CAPTURE.NICO_PENDING'),
+  NICO_SYNTHESIS: t('JRC_CONTACT_CENTER_SYNTHESIS.TAB'),
   ALL_SOURCES: t('JRC_CONTACT_CENTER.AUDIO_FILES.ALL_SOURCES'),
   INSPECTION_FILTER: t('JRC_CONTACT_CENTER.AUDIO_FILES.INSPECTION_FILTER'),
   ALL_INSPECTIONS: t('JRC_CONTACT_CENTER.AUDIO_FILES.ALL_INSPECTIONS'),
@@ -124,6 +125,7 @@ const sourceLabel = kind =>
   ({
     user_upload: label('SOURCE_UPLOAD'),
     browser_capture: label('SOURCE_CAPTURE'),
+    nico_synthesis: t('JRC_CONTACT_CENTER_SYNTHESIS.SOURCE'),
   })[kind] || label('UNKNOWN_SOURCE');
 const currentUser = useMapGetter('getCurrentUser');
 const actorScope = computed(() => {
@@ -680,6 +682,7 @@ onBeforeUnmount(() => {
           <option value="">{{ label('ALL_SOURCES') }}</option>
           <option value="user_upload">{{ label('SOURCE_UPLOAD') }}</option>
           <option value="browser_capture">{{ label('SOURCE_CAPTURE') }}</option>
+          <option value="nico_synthesis">{{ t('JRC_CONTACT_CENTER_SYNTHESIS.SOURCE') }}</option>
         </select>
       </div>
       <div class="block min-w-0 max-w-full text-sm text-n-slate-12">
@@ -1319,7 +1322,62 @@ onBeforeUnmount(() => {
           @reload="revision.reload"
           @review="revision.review"
         />
-        <template v-if="mode !== 'replace'">
+          <div
+            v-if="['upload', 'replace'].includes(mode)"
+            role="group"
+            :aria-label="label('SOURCE_METHOD')"
+            class="flex min-w-0 flex-wrap gap-2"
+          >
+            <button
+              type="button"
+              :aria-pressed="sourceMethod === 'upload'"
+              :disabled="saving || Boolean(submission)"
+              data-audio-source-upload
+              class="rounded-lg border border-n-blue-6 px-3 py-2 text-n-blue-11 disabled:opacity-40"
+              :class="
+                sourceMethod === 'upload' ? 'bg-n-blue-3' : 'bg-n-solid-1'
+              "
+              @click="chooseSource('upload')"
+            >
+              <Icon
+                icon="i-lucide-upload"
+                class="mr-2 inline-block size-4"
+                aria-hidden="true"
+              />{{ label('IMPORT') }}
+            </button>
+            <button
+              type="button"
+              :aria-pressed="sourceMethod === 'capture'"
+              :disabled="saving || Boolean(submission)"
+              data-audio-source-capture
+              class="rounded-lg border border-n-blue-6 px-3 py-2 text-n-blue-11 disabled:opacity-40"
+              :class="
+                sourceMethod === 'capture' ? 'bg-n-blue-3' : 'bg-n-solid-1'
+              "
+              @click="chooseSource('capture')"
+            >
+              <Icon
+                icon="i-lucide-mic"
+                class="mr-2 inline-block size-4"
+                aria-hidden="true"
+              />{{ label('RECORD') }}
+            </button>
+            <button
+              type="button"
+              :aria-pressed="sourceMethod === 'synthesis'"
+              :disabled="saving || Boolean(submission) || captureBusy"
+              data-audio-source-synthesis
+              class="max-w-full break-words rounded-lg border border-n-blue-6 px-3 py-2 text-n-blue-11 disabled:opacity-40"
+              :class="sourceMethod === 'synthesis' ? 'bg-n-blue-3' : 'bg-n-solid-1'"
+              @click="chooseSource('synthesis')"
+            >
+              <Icon icon="i-lucide-sparkles" class="mr-2 inline-block size-4" aria-hidden="true" />
+              {{ label('NICO_SYNTHESIS') }}
+            </button>
+          </div>
+
+        <div :class="sourceMethod === 'synthesis' && mode === 'upload' ? 'grid min-w-0 gap-5 md:grid-cols-2' : 'min-w-0 space-y-4'">
+        <section v-if="mode !== 'replace'" class="min-w-0 space-y-4">
           <label class="block min-w-0">
             <span>{{ label('NAME') }}</span>
             <input
@@ -1361,7 +1419,7 @@ onBeforeUnmount(() => {
             @loading="folderLoading = $event"
             @denied="denied"
           />
-        </template>
+        </section>
         <section
           v-if="mode === 'copy' && editor.copyVersion.value"
           class="min-w-0 space-y-2 rounded-lg border border-n-blue-6 bg-n-blue-2 p-3"
@@ -1385,52 +1443,7 @@ onBeforeUnmount(() => {
           <p class="break-all">{{ editor.copyVersion.value.sha256 }}</p>
           <p>{{ label('COPY_REVIEW') }}</p>
         </section>
-        <template v-if="['upload', 'replace'].includes(mode)">
-          <div
-            role="group"
-            :aria-label="label('SOURCE_METHOD')"
-            class="flex min-w-0 flex-wrap gap-2"
-          >
-            <button
-              type="button"
-              :aria-pressed="sourceMethod === 'upload'"
-              :disabled="saving || Boolean(submission)"
-              data-audio-source-upload
-              class="rounded-lg border border-n-blue-6 px-3 py-2 text-n-blue-11 disabled:opacity-40"
-              :class="
-                sourceMethod === 'upload' ? 'bg-n-blue-3' : 'bg-n-solid-1'
-              "
-              @click="chooseSource('upload')"
-            >
-              <Icon
-                icon="i-lucide-upload"
-                class="mr-2 inline-block size-4"
-                aria-hidden="true"
-              />{{ label('IMPORT') }}
-            </button>
-            <button
-              type="button"
-              :aria-pressed="sourceMethod === 'capture'"
-              :disabled="saving || Boolean(submission)"
-              data-audio-source-capture
-              class="rounded-lg border border-n-blue-6 px-3 py-2 text-n-blue-11 disabled:opacity-40"
-              :class="
-                sourceMethod === 'capture' ? 'bg-n-blue-3' : 'bg-n-solid-1'
-              "
-              @click="chooseSource('capture')"
-            >
-              <Icon
-                icon="i-lucide-mic"
-                class="mr-2 inline-block size-4"
-                aria-hidden="true"
-              />{{ label('RECORD') }}
-            </button>
-            <span
-              class="max-w-full break-words rounded-lg border border-n-weak px-3 py-2 text-n-slate-11"
-            >
-              {{ label('NICO_PENDING') }}
-            </span>
-          </div>
+        <section v-if="['upload', 'replace'].includes(mode)" class="min-w-0 space-y-4">
           <label
             v-if="sourceMethod === 'upload'"
             class="block min-w-0 break-words"
@@ -1455,11 +1468,25 @@ onBeforeUnmount(() => {
             @busy="captureState"
             @discard="editor.chooseFile({ target: { files: [] } })"
           />
+          <AudioSynthesisDraft
+            v-if="sourceMethod === 'synthesis' && editor.openedScope.value"
+            :key="editor.session.value"
+            :account-id="accountId"
+            :unit-id="unitId"
+            :context-key="captureContext + actorScope"
+            :max-bytes="maxBytes"
+            :disabled="saving || Boolean(submission) || !canManage"
+            @selected="editor.chooseSynthesizedFile"
+            @busy="captureState"
+            @discard="editor.chooseFile({ target: { files: [] } })"
+            @denied="denied"
+          />
           <p class="break-words">{{ label('MAX_BYTES') }} {{ maxBytes }}</p>
           <p v-if="file" class="break-words" data-audio-selected-file>
             {{ fileDescription(file.name, file.size) }}
           </p>
-        </template>
+        </section>
+        </div>
         <label
           class="flex items-start gap-2 rounded-lg border border-n-blue-6 p-3"
         >

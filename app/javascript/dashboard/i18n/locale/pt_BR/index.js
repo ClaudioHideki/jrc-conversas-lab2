@@ -1,3 +1,4 @@
+import jrcContactCenterSynthesis from './jrcContactCenterSynthesis.json';
 import jrcContactCenterSpeech from './jrcContactCenterSpeech.json';
 import jrcMigrations from './jrcMigrations.json';
 import jrcOperator from './jrcOperator.json';
@@ -63,6 +64,7 @@ import yearInReview from './yearInReview.json';
 import relationshipSurveyModels from './relationshipSurveyModels.json';
 
 export default {
+  ...jrcContactCenterSynthesis,
   ...jrcContactCenterSpeech,
   ...jrcMigrations,
   ...relationshipSurveyModels,
