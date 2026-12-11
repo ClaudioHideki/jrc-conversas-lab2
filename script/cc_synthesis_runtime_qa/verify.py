@@ -5,8 +5,8 @@ from pathlib import Path
 EXPECTED={
  "spec/services/jrc_contact_center/audio_synthesis_generation_spec.rb": 18,
  "spec/requests/api/v1/accounts/jrc_contact_center/audio_synthesis_operations_spec.rb": 17,
- "spec/services/jrc_contact_center/audio_synthesis_constraints_spec.rb": 10,
- "spec/services/jrc_contact_center/audio_synthesis_concurrency_spec.rb": 3,
+ "spec/services/jrc_contact_center/audio_synthesis_request_constraints_spec.rb": 10,
+ "spec/services/jrc_contact_center/audio_synthesis_generation_concurrency_spec.rb": 3,
  "spec/requests/api/v1/accounts/jrc_contact_center/audio_synthesis_configuration_spec.rb": 12,
  "spec/requests/api/v1/accounts/jrc_contact_center/audio_assets_spec.rb": 14,
  "spec/services/jrc_ai/speech_synthesis/configuration_spec.rb": 15,
