@@ -333,6 +333,18 @@ jobs:
             bundle exec rails runner 'require Rails.root.join("script/jrc_call_center_audio_schema_probe"); JrcContactCenter::SyntheticAudioSchemaProbe.record("reload"); ENV["SYNTHESIS_SCHEMA_STAGE"]="reload"; load File.join(ENV.fetch("JRC_QA_INFRASTRUCTURE"), "script/cc_synthesis_runtime_qa/schema_diagnostic.rb"); require Rails.root.join("script/jrc_call_center_synthesis_schema_probe"); JrcContactCenter::SyntheticSynthesisSchemaProbe.record("reload")'
           } > /tmp/cc-synthesis-schema-reload.log 2>&1
           cat /tmp/cc-synthesis-schema-reload.log
+      - name: Exact native generation preview save privacy and contention scope
+        if: ${{ inputs.qa_stage == 'native' }}
+        run: |
+          set -euo pipefail
+          export GITHUB_SHA="$PRODUCT_SHA"
+          export GITHUB_REF_NAME="codex/control-desk-homologacao-20261202"
+          export GITHUB_WORKSPACE="$JRC_QA_PRODUCT"
+          mapfile -t specs < <(python3 -B -c 'import json,os; from pathlib import Path; p=Path(os.environ["JRC_QA_INFRASTRUCTURE"])/"script/cc_synthesis_runtime_qa/manifest.json"; print("\n".join(json.loads(p.read_text())["native_specs"]))')
+          test "${#specs[@]}" = 13
+          bundle exec rspec "${specs[@]}" --dry-run --format json --out /tmp/cc-synthesis-rspec-collection.json
+          bundle exec rspec "${specs[@]}" --format progress --format json --out /tmp/cc-synthesis-rspec.json | tee /tmp/cc-synthesis-native.txt
+          python3 -B "$JRC_QA_INFRASTRUCTURE/script/cc_synthesis_runtime_qa/verify.py"
       - name: Upgrade immutable baseline with existing native audio and rerun migration twice
         if: ${{ inputs.qa_stage == 'native' }}
         run: |
@@ -361,18 +373,6 @@ jobs:
             SYNTHESIS_UPGRADE_STAGE=upgraded bundle exec rails runner "$JRC_QA_INFRASTRUCTURE/script/cc_synthesis_runtime_qa/upgrade.rb"
           } > /tmp/cc-synthesis-schema-upgrade.log 2>&1
           cat /tmp/cc-synthesis-schema-upgrade.log
-      - name: Exact native generation preview save privacy and contention scope
-        if: ${{ inputs.qa_stage == 'native' }}
-        run: |
-          set -euo pipefail
-          export GITHUB_SHA="$PRODUCT_SHA"
-          export GITHUB_REF_NAME="codex/control-desk-homologacao-20261202"
-          export GITHUB_WORKSPACE="$JRC_QA_PRODUCT"
-          mapfile -t specs < <(python3 -B -c 'import json,os; from pathlib import Path; p=Path(os.environ["JRC_QA_INFRASTRUCTURE"])/"script/cc_synthesis_runtime_qa/manifest.json"; print("\n".join(json.loads(p.read_text())["native_specs"]))')
-          test "${#specs[@]}" = 13
-          bundle exec rspec "${specs[@]}" --dry-run --format json --out /tmp/cc-synthesis-rspec-collection.json
-          bundle exec rspec "${specs[@]}" --format progress --format json --out /tmp/cc-synthesis-rspec.json | tee /tmp/cc-synthesis-native.txt
-          python3 -B "$JRC_QA_INFRASTRUCTURE/script/cc_synthesis_runtime_qa/verify.py"
       - name: Recheck identities three real contention receipts and schema proofs
         if: ${{ inputs.qa_stage == 'native' }}
         run: |
