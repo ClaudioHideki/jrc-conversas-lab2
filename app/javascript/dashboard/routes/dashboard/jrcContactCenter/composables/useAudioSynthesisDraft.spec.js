@@ -138,9 +138,14 @@ describe('current-unit institutional speech draft uses the native receipt and by
     const { draft, onSelected } = await fixture();
     await draft.generate();
     expect(API.generateInstitutionalSpeech).toHaveBeenCalledTimes(1);
-    expect(crypto.subtle.digest).toHaveBeenCalledWith(
-      'SHA-256',
-      expect.any(ArrayBuffer)
+    expect(crypto.subtle.digest).toHaveBeenCalledOnce();
+    const [algorithm, receivedBytes] = crypto.subtle.digest.mock.calls[0];
+    expect(algorithm).toBe('SHA-256');
+    expect(Object.prototype.toString.call(receivedBytes)).toBe(
+      '[object ArrayBuffer]'
+    );
+    expect(Array.from(new Uint8Array(receivedBytes))).toEqual(
+      Array.from(buffer())
     );
     expect(onSelected).toHaveBeenCalledWith({
       file: expect.any(File),
