@@ -3,9 +3,13 @@ require 'digest'
 require 'json'
 require Rails.root.join('script/jrc_call_center_audio_storage_guard')
 JrcContactCenter::SyntheticAudioStorageGuard.call
-ActiveStorage::Blob.service = ActiveStorage::Service::DiskService.new(
-  root: File.join(ENV.fetch('RUNNER_TEMP'), 'synthesis-upgrade-owned-storage')
+storage_name = 'cc_synthesis_upgrade_owned'
+storage_root = File.join(ENV.fetch('RUNNER_TEMP'), 'synthesis-upgrade-owned-storage')
+ActiveStorage::Blob.services = ActiveStorage::Service::Registry.new(
+  storage_name => { service: 'Disk', root: storage_root }
 )
+ActiveStorage::Blob.service = ActiveStorage::Blob.services.fetch(storage_name)
+raise 'Named owned storage required' unless ActiveStorage::Blob.service.name.to_s == storage_name
 JrcContactCenter::SyntheticAudioStorageGuard.call
 path = '/tmp/cc-synthesis-upgrade-state.json'
 if ENV.fetch('SYNTHESIS_UPGRADE_STAGE') == 'baseline'
@@ -46,6 +50,7 @@ else
   actual = version.attributes.slice('blob_id', 'account_id', 'unit_id', 'sha256', 'byte_size')
   raise 'Existing audio changed during upgrade' unless actual == expected.except('version_id')
   raise 'Existing source was relabeled' unless version.source_kind == 'user_upload'
+  raise 'Existing storage identity changed' unless version.blob.service_name == storage_name
   version.blob.open { |file| raise 'Existing bytes changed' unless Digest::SHA256.file(file.path).hexdigest == expected.fetch('sha256') }
   raise 'Migration generated requests' unless JrcContactCenter::AudioSynthesisRequest.count.zero?
   require Rails.root.join('db/migrate/20261211190000_create_contact_center_audio_synthesis')
