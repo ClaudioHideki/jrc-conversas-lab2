@@ -10,12 +10,15 @@ class JrcContactCenter::AudioSynthesisClient
     @account = account
   end
 
-  def with_audio(parameters:, authorize:)
+  def with_audio(parameters:, authorize:, expected_fingerprint: nil)
     raise ArgumentError, 'A current authority callback and an owned audio consumer are required' unless authorize.is_a?(Proc) && block_given?
 
     authorize!(authorize)
     configuration = JrcAi::SpeechSynthesis::Configuration.new(account: @account).call
     fingerprint = configuration.fingerprint
+    if expected_fingerprint && expected_fingerprint != fingerprint
+      raise JrcAi::SpeechSynthesis::Error, :speech_configuration_changed
+    end
     body = JrcAi::SpeechSynthesis::Request.new(configuration: configuration).call(parameters)
     Tempfile.create(['jrc-cc-synthesis-', '.wav']) do |file|
       upload, input, response = receive!(configuration, body, file)

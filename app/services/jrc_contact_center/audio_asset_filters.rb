@@ -5,7 +5,7 @@ class JrcContactCenter::AudioAssetFilters
   def initialize(records:, source_kind: nil, content_type: nil, inspection_state: nil, purpose: nil)
     @records = purpose_filtered(records, purpose)
     @inspection_state = inspection_state
-    @values = { source_kind: filter_value(source_kind, %w[user_upload browser_capture]),
+    @values = { source_kind: filter_value(source_kind, %w[user_upload browser_capture nico_synthesis]),
                 content_type: filter_value(content_type, JrcContactCenter::AudioMediaMetadata::TYPES.values) }.compact
   end
 

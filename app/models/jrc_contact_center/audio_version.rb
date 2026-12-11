@@ -24,7 +24,7 @@ class JrcContactCenter::AudioVersion < JrcContactCenter::ApplicationRecord
   validates :idempotency_key, format: { with: /\A[\w-]{16,100}\z/ }, uniqueness: { scope: %i[account_id unit_id created_by_id] }
   validates :file_name, presence: true, length: { maximum: 255 }, format: { without: /[\x00\r\n]/ }
   validates :content_type, inclusion: { in: %w[audio/mpeg audio/wav audio/ogg audio/mp4 audio/webm] }
-  validates :source_kind, inclusion: { in: %w[user_upload browser_capture] }
+  validates :source_kind, inclusion: { in: %w[user_upload browser_capture nico_synthesis] }
   validate :native_origin
   validate :owned_blob
   validate :current_uploader, on: :create

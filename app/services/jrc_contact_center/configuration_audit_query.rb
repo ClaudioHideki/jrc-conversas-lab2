@@ -8,6 +8,8 @@ class JrcContactCenter::ConfigurationAuditQuery
     'routing_rule' => 'JrcContactCenter::RoutingRule', 'acw_form_revision' => 'JrcContactCenter::AcwFormVersion',
     'team_source' => 'JrcContactCenter::TeamState', 'team_supervision' => 'JrcContactCenter::TeamSupervision',
     'team_queue_link' => 'JrcContactCenter::TeamQueueLink',
+    'audio_synthesis_request' => 'JrcContactCenter::AudioSynthesisRequest',
+    'audio_synthesis_version' => 'JrcContactCenter::AudioSynthesisVersion',
     'audio_folder' => 'JrcContactCenter::AudioFolder',
     'audio_asset' => 'JrcContactCenter::AudioAsset', 'audio_version' => 'JrcContactCenter::AudioVersion',
     'audio_inspection' => 'JrcContactCenter::AudioInspection'

@@ -64,3 +64,5 @@ Não marcar uma proposta como aceita sem a decisão correspondente. Preserve os 
 - [Download de gravações selecionadas](20261207-call-center-recording-download-selection.md): reuso do leitor privado e auditoria por arquivo; aceite nativo pendente.
 
 - [Capacidades de voz na biblioteca por unidade](20261210-control-desk-account-speech-capabilities.md): consulta nativa sem geração ou concessão administrativa; doze testes preparados, aceite pendente.
+
+- [Execução de áudio institucional NICO](20261211-control-desk-institutional-speech-runtime.md): recibo antes do HTTP, prévia privada, salvamento/versionamento nativo e prova de origem; implementação e testes preparados, ainda sem aceite.

@@ -534,6 +534,7 @@ jobs:
             bundle exec rails db:migrate
             bundle exec rails runner 'require Rails.root.join("script/jrc_call_center_acw_form_schema_probe"); JrcContactCenter::SyntheticAcwFormSchemaProbe.record("fresh")'
             bundle exec rails runner 'require Rails.root.join("script/jrc_call_center_audio_schema_probe"); JrcContactCenter::SyntheticAudioSchemaProbe.record("fresh")'
+            bundle exec rails runner 'require Rails.root.join("script/jrc_call_center_synthesis_schema_probe"); JrcContactCenter::SyntheticSynthesisSchemaProbe.record("fresh")'
             bundle exec rails runner 'require Rails.root.join("script/jrc_call_center_pause_approval_schema_probe"); JrcContactCenter::SyntheticPauseApprovalSchemaProbe.record("fresh")'
             bundle exec rails runner 'require Rails.root.join("script/jrc_call_center_ending_confirmation_schema_probe"); JrcContactCenter::SyntheticEndingConfirmationSchemaProbe.record("fresh")'
             bundle exec rails runner 'require Rails.root.join("script/jrc_call_center_ending_scope_schema_probe"); JrcContactCenter::SyntheticEndingScopeSchemaProbe.record("fresh")'
@@ -567,7 +568,7 @@ jobs:
       - name: Native team queues recording timeline sharing and timed transcript pipeline
         id: word_completion_native
         run: |
-          bundle exec rspec spec/models/jrc_contact_center/team_queue_link_spec.rb spec/requests/api/v1/accounts/jrc_contact_center/team_queue_links_spec.rb spec/requests/api/v1/accounts/jrc_contact_center/recording_action_timelines_spec.rb spec/requests/api/v1/accounts/jrc_contact_center/recording_action_timeline_tickets_spec.rb spec/requests/api/v1/accounts/jrc_contact_center/recording_action_timeline_relationship_spec.rb spec/services/jrc_voice_quality/transcription_timing_spec.rb spec/services/jrc_voice_quality/openai_client_spec.rb spec/services/jrc_voice_quality/processor_spec.rb spec/services/jrc_voice_quality/supabase_client_scope_spec.rb spec/services/jrc_contact_center/nico_recording_source_spec.rb spec/services/jrc_contact_center/nico_recording_processor_spec.rb spec/requests/api/v1/accounts/jrc_ai/speech_configurations_spec.rb spec/requests/api/v1/accounts/jrc_ai/speech_configuration_concurrency_spec.rb spec/requests/api/v1/accounts/jrc_contact_center/audio_synthesis_configuration_spec.rb spec/services/jrc_ai/speech_synthesis/configuration_spec.rb spec/services/jrc_ai/speech_synthesis/request_spec.rb spec/services/jrc_contact_center/audio_synthesis_client_spec.rb spec/services/jrc_voice_quality/call_processing_lock_spec.rb spec/services/jrc_voice_quality/segment_sentiment_spec.rb spec/services/jrc_contact_center/add_contact_center_recording_share_authority_spec.rb spec/services/jrc_contact_center/module_policy_recordings_share_spec.rb spec/requests/api/v1/accounts/jrc_contact_center/recording_internal_shares_spec.rb --format progress --format json --out /tmp/call-center-word-completion-rspec.json
+          bundle exec rspec spec/models/jrc_contact_center/team_queue_link_spec.rb spec/requests/api/v1/accounts/jrc_contact_center/team_queue_links_spec.rb spec/requests/api/v1/accounts/jrc_contact_center/recording_action_timelines_spec.rb spec/requests/api/v1/accounts/jrc_contact_center/recording_action_timeline_tickets_spec.rb spec/requests/api/v1/accounts/jrc_contact_center/recording_action_timeline_relationship_spec.rb spec/services/jrc_voice_quality/transcription_timing_spec.rb spec/services/jrc_voice_quality/openai_client_spec.rb spec/services/jrc_voice_quality/processor_spec.rb spec/services/jrc_voice_quality/supabase_client_scope_spec.rb spec/services/jrc_contact_center/nico_recording_source_spec.rb spec/services/jrc_contact_center/nico_recording_processor_spec.rb spec/requests/api/v1/accounts/jrc_ai/speech_configurations_spec.rb spec/requests/api/v1/accounts/jrc_ai/speech_configuration_concurrency_spec.rb spec/requests/api/v1/accounts/jrc_contact_center/audio_synthesis_configuration_spec.rb spec/services/jrc_ai/speech_synthesis/configuration_spec.rb spec/services/jrc_ai/speech_synthesis/request_spec.rb spec/services/jrc_contact_center/audio_synthesis_generation_spec.rb spec/requests/api/v1/accounts/jrc_contact_center/audio_synthesis_operations_spec.rb spec/services/jrc_contact_center/audio_synthesis_constraints_spec.rb spec/services/jrc_contact_center/audio_synthesis_concurrency_spec.rb spec/services/jrc_contact_center/audio_synthesis_client_spec.rb spec/services/jrc_voice_quality/call_processing_lock_spec.rb spec/services/jrc_voice_quality/segment_sentiment_spec.rb spec/services/jrc_contact_center/add_contact_center_recording_share_authority_spec.rb spec/services/jrc_contact_center/module_policy_recordings_share_spec.rb spec/requests/api/v1/accounts/jrc_contact_center/recording_internal_shares_spec.rb --format progress --format json --out /tmp/call-center-word-completion-rspec.json
           python3 -B - <<'PY_COMPLETION'
           from collections import Counter
           import json
@@ -590,17 +591,21 @@ jobs:
               'spec/requests/api/v1/accounts/jrc_contact_center/audio_synthesis_configuration_spec.rb': 12,
               'spec/services/jrc_ai/speech_synthesis/configuration_spec.rb': 15,
               'spec/services/jrc_ai/speech_synthesis/request_spec.rb': 18,
-              'spec/services/jrc_contact_center/audio_synthesis_client_spec.rb': 15,
+              'spec/services/jrc_contact_center/audio_synthesis_generation_spec.rb': 18,
+              'spec/requests/api/v1/accounts/jrc_contact_center/audio_synthesis_operations_spec.rb': 17,
+              'spec/services/jrc_contact_center/audio_synthesis_constraints_spec.rb': 10,
+              'spec/services/jrc_contact_center/audio_synthesis_concurrency_spec.rb': 3,
+              'spec/services/jrc_contact_center/audio_synthesis_client_spec.rb': 17,
               'spec/services/jrc_voice_quality/call_processing_lock_spec.rb': 6,
               'spec/services/jrc_voice_quality/segment_sentiment_spec.rb': 16,
               'spec/services/jrc_contact_center/add_contact_center_recording_share_authority_spec.rb': 8,
               'spec/services/jrc_contact_center/module_policy_recordings_share_spec.rb': 6,
               'spec/requests/api/v1/accounts/jrc_contact_center/recording_internal_shares_spec.rb': 12,
           }
-          assert report['summary']['example_count'] == len(report['examples']) == sum(expected.values()) == 252
+          assert report['summary']['example_count'] == len(report['examples']) == sum(expected.values()) == 302
           assert all(report['summary'][key] == 0 for key in ['failure_count', 'pending_count', 'errors_outside_of_examples_count'])
           assert Counter(row['file_path'].removeprefix('./') for row in report['examples']) == expected
-          assert len({row['id'] for row in report['examples']}) == 252
+          assert len({row['id'] for row in report['examples']}) == 302
           assert all(row['status'] == 'passed' for row in report['examples'])
           PY_COMPLETION
       - name: Native local recording policy authorization revision privacy and audit
@@ -1074,6 +1079,7 @@ jobs:
           bundle exec rails runner 'c=ActiveRecord::Base.connection; t=:jrc_contact_center_access_grants; abort "missing access constraints" unless c.foreign_keys(t).length == 3 && c.check_constraints(t).length == 4; abort "unexpected grants" unless JrcContactCenter::AccessGrant.count.zero?'
           bundle exec rails runner 'require Rails.root.join("script/jrc_call_center_acw_form_schema_probe"); JrcContactCenter::SyntheticAcwFormSchemaProbe.record("reload")'
           bundle exec rails runner 'require Rails.root.join("script/jrc_call_center_audio_schema_probe"); JrcContactCenter::SyntheticAudioSchemaProbe.record("reload")'
+          bundle exec rails runner 'require Rails.root.join("script/jrc_call_center_synthesis_schema_probe"); JrcContactCenter::SyntheticSynthesisSchemaProbe.record("reload")'
           bundle exec rails runner 'require Rails.root.join("script/jrc_call_center_pause_approval_schema_probe"); JrcContactCenter::SyntheticPauseApprovalSchemaProbe.record("reload")'
           bundle exec rails runner 'require Rails.root.join("script/jrc_call_center_ending_confirmation_schema_probe"); JrcContactCenter::SyntheticEndingConfirmationSchemaProbe.record("reload")'
           bundle exec rails runner 'require Rails.root.join("script/jrc_call_center_ending_scope_schema_probe"); JrcContactCenter::SyntheticEndingScopeSchemaProbe.record("reload")'
@@ -2285,7 +2291,14 @@ jobs:
               assert summary['example_count'] > 0
               assert summary['failure_count'] == summary['pending_count'] == summary['errors_outside_of_examples_count'] == 0
               summaries[name] = summary
-          assert summaries['call-center-rspec.json']['example_count'] == 3955
+          import os
+          synthesis_schema = [json.loads(Path('/tmp', f'call-center-synthesis-schema-{stage}.json').read_text()) for stage in ['fresh', 'reload']]
+          assert {row['stage'] for row in synthesis_schema} == {'fresh', 'reload'}
+          assert all(row['source_sha'] == os.environ['GITHUB_SHA'] and row['schema_verified'] is True for row in synthesis_schema)
+          assert len({row['schema_token'] for row in synthesis_schema}) == 1
+          assert len({row['sql_source_SHA256'] for row in synthesis_schema}) == 1
+          assert all(len(row['stored_tokens']) == 2 and set(row['stored_tokens'].values()) == {row['schema_token']} for row in synthesis_schema)
+          assert summaries['call-center-rspec.json']['example_count'] == 4005
           pause_schema = [json.loads(Path('/tmp', f'call-center-pause-approval-schema-{stage}.json').read_text()) for stage in ['fresh', 'reload']]
           assert pause_schema[0]['components'] == pause_schema[1]['components']
           assert all(item['product_sha'] == os.environ['GITHUB_SHA'] and set(item['stored'].values()) == {item['calculated']} for item in pause_schema)

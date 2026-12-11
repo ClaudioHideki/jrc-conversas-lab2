@@ -56,7 +56,9 @@ class JrcContactCenter::AudioUploads
   end
 
   def validate_request!(request)
-    raise JrcContactCenter::OperationError, 'invalid_institutional_audio_source' unless %w[user_upload browser_capture].include?(request.source_kind)
+    native = %w[user_upload browser_capture].include?(request.source_kind)
+    generated = request.source_kind == 'nico_synthesis' && request.origin
+    raise JrcContactCenter::OperationError, 'invalid_institutional_audio_source' unless native || generated
 
     valid = request.key.is_a?(String) && request.key.match?(/\A[\w-]{16,100}\z/)
     raise JrcContactCenter::OperationError, 'invalid_institutional_audio_upload_key' unless valid

@@ -41,3 +41,6 @@ Rails.application.config.filter_parameters += [:deferred_pause_request, :expecte
 
 # Private native qualification responses are never logged as request payloads.
 Rails.application.config.filter_parameters += [:acw_form_answers]
+
+# Institutional speech input and receipt keys never become request-log content.
+Rails.application.config.filter_parameters += [:institutional_speech_parameters, :institutional_speech_key]

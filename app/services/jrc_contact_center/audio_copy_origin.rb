@@ -55,6 +55,7 @@ class JrcContactCenter::AudioCopyOrigin
   end
 
   def record_copy!(version)
+    copy_synthesis_origin!(version)
     snapshot = JrcContactCenter::ConfigurationAuditSnapshot.capture(version)
     Audited.audit_class.create!(
       auditable: version, associated: @access.account, user: @access.actor, action: 'copy',
@@ -67,6 +68,16 @@ class JrcContactCenter::AudioCopyOrigin
   end
 
   private
+
+  def copy_synthesis_origin!(version)
+    return unless @version.source_kind == 'nico_synthesis'
+
+    source = JrcContactCenter::AudioSynthesisVersion.find_by!(account: @access.account, unit_id: unit_id, audio_version_id: @version.id)
+    JrcContactCenter::AudioSynthesisVersion.create!(
+      account: @access.account, unit_id: unit_id, audio_synthesis_request_id: source.audio_synthesis_request_id,
+      audio_version: version, copied_from_version: @version
+    )
+  end
 
   def source_binding
     { 'operation' => 'institutional_audio_copy_v1', 'account_id' => @access.account.id.to_s.freeze,

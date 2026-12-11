@@ -2,7 +2,7 @@
 
 class JrcContactCenter::ConfigurationAuditSnapshot
   UNIT_SCOPED_TYPES = %w[JrcContactCenter::AudioFolder JrcContactCenter::AudioAsset JrcContactCenter::AudioVersion
-                         JrcContactCenter::AudioInspection].freeze
+                         JrcContactCenter::AudioInspection JrcContactCenter::AudioSynthesisRequest JrcContactCenter::AudioSynthesisVersion].freeze
   ACCOUNT_SCOPED_TYPES = %w[JrcContactCenter::AccessGrant JrcContactCenter::TeamState JrcContactCenter::TeamSupervision].freeze
   FIELDS = {
     'JrcContactCenter::Unit' => %w[code name kind status timezone parent_unit_id],
@@ -12,6 +12,8 @@ class JrcContactCenter::ConfigurationAuditSnapshot
     'JrcContactCenter::TeamState' => %w[team_id active lock_version],
     'JrcContactCenter::TeamSupervision' => %w[team_id account_user_id kind],
     'JrcContactCenter::TeamQueueLink' => %w[team_id queue_id],
+    'JrcContactCenter::AudioSynthesisRequest' => %w[unit_id actor_user_id provider_id state byte_size output_sha256 saved_version_id result_code],
+    'JrcContactCenter::AudioSynthesisVersion' => %w[unit_id audio_synthesis_request_id audio_version_id copied_from_version_id],
     'JrcContactCenter::AudioFolder' => %w[unit_id parent_id name description lock_version],
     'JrcContactCenter::AudioAsset' => %w[unit_id folder_id name description purpose lock_version],
     'JrcContactCenter::AudioVersion' => %w[unit_id audio_asset_id number source_kind content_type byte_size sha256 created_by_id],

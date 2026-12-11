@@ -140,4 +140,20 @@ RSpec.describe JrcContactCenter::AudioSynthesisClient do
     expect { consume }.to raise_error(JrcAi::SpeechSynthesis::Error) { |error| expect(error.code).to eq(:speech_not_enabled) }
     expect(a_request(:post, endpoint)).not_to have_been_made
   end
+
+  it 'refuses a durable request pinned to another configuration before any HTTP call' do
+    expect do
+      client.with_audio(parameters: parameters, authorize: authorize, expected_fingerprint: '0' * 64) { raise 'Consumer must not run' }
+    end.to raise_error(JrcAi::SpeechSynthesis::Error, 'speech_configuration_changed')
+    expect(a_request(:post, endpoint)).not_to have_been_made
+  end
+
+  it 'accepts the exact pinned account configuration without changing the legacy consumer contract' do
+    fingerprint = JrcAi::SpeechSynthesis::Configuration.new(account: account).call.fingerprint
+    result = client.with_audio(parameters: parameters, authorize: authorize, expected_fingerprint: fingerprint) do |upload, proof|
+      [upload.tempfile.read, proof.fetch('provider_id')]
+    end
+    expect(result).to eq([audio, provider.id.to_s])
+    expect(a_request(:post, endpoint)).to have_been_made.once
+  end
 end

@@ -80,6 +80,10 @@ namespace :api, defaults: { format: 'json' } do
         end
         resources :queue_calendars, only: %i[index show update destroy]
         get 'audio_synthesis/configuration', to: 'audio_synthesis#configuration'
+        resources :audio_synthesis, param: :institutional_speech_key, only: %i[create show destroy] do
+          get :preview, on: :member
+          post :save, on: :member
+        end
         resources :audio_assets, only: %i[index show create update] do
           post :duplicate, on: :member
           resource :usages, only: [:show], controller: 'audio_usages'
