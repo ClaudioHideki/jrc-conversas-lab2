@@ -342,9 +342,15 @@ jobs:
           baseline="$RUNNER_TEMP/synthesis-upgrade-base"
           test ! -e "$baseline"
           git worktree add --detach "$baseline" d534b739e618b6fc99d874fbc1db3205aeeb5b51
+          cmp Gemfile "$baseline/Gemfile"
+          cmp Gemfile.lock "$baseline/Gemfile.lock"
+          bundle_directory=$(bundle exec ruby -e 'require "bundler"; value = Bundler.settings[:path]; abort "Native frozen bundle path unavailable" if value.nil?; print File.expand_path(value.to_s)')
+          test -d "$bundle_directory"
           {
             (
               cd "$baseline"
+              export BUNDLE_PATH="$bundle_directory"
+              bundle check
               env GITHUB_SHA=d534b739e618b6fc99d874fbc1db3205aeeb5b51 GITHUB_WORKSPACE="$baseline" BUNDLE_GEMFILE="$baseline/Gemfile" SCHEMA=db/schema.rb bundle exec rails db:create db:schema:load
               env GITHUB_SHA=d534b739e618b6fc99d874fbc1db3205aeeb5b51 GITHUB_WORKSPACE="$baseline" BUNDLE_GEMFILE="$baseline/Gemfile" SCHEMA=/tmp/cc-synthesis-baseline-schema.rb bundle exec rails db:migrate
               env GITHUB_SHA=d534b739e618b6fc99d874fbc1db3205aeeb5b51 GITHUB_WORKSPACE="$baseline" BUNDLE_GEMFILE="$baseline/Gemfile" SYNTHESIS_UPGRADE_STAGE=baseline bundle exec rails runner "$JRC_QA_INFRASTRUCTURE/script/cc_synthesis_runtime_qa/upgrade.rb"
