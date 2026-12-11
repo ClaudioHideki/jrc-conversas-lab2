@@ -1,4 +1,4 @@
-name: Control Desk unit speech metadata native QA
+name: Control Desk institutional speech native QA
 'on':
   workflow_dispatch:
     inputs:
@@ -9,12 +9,12 @@ name: Control Desk unit speech metadata native QA
 permissions:
   contents: read
 concurrency:
-  group: control-desk-synthesis-metadata-${{ github.ref }}
+  group: control-desk-synthesis-runtime-${{ github.ref }}
   cancel-in-progress: false
 jobs:
   targeted:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 60
     services:
       postgres:
         image: pgvector/pgvector:pg16@sha256:7b822b0aac60967beb1ea5e576b8602c94c300a157d187f385ae3e0da199b90a
@@ -46,7 +46,7 @@ jobs:
       BUNDLE_FROZEN: 'true'
       SCHEMA: /tmp/cc-synthesis-schema.rb
       TZ: UTC
-      PRODUCT_SHA: a2c519da2a5ceee1b1a6c2ebda3d1b8e036f3f51
+      PRODUCT_SHA: ce03b30b27cf8a9d0ca1df0b15d3eb02f8ecbf74
       INFRASTRUCTURE_SHA: ${{ github.sha }}
       INFRASTRUCTURE_BRANCH: ${{ github.ref_name }}
       EXPECTED_INFRASTRUCTURE_SHA: ${{ inputs.expected_sha }}
@@ -65,7 +65,7 @@ jobs:
           path: infrastructure
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: a2c519da2a5ceee1b1a6c2ebda3d1b8e036f3f51
+          ref: ce03b30b27cf8a9d0ca1df0b15d3eb02f8ecbf74
           fetch-depth: 0
           persist-credentials: false
           path: product
@@ -75,18 +75,18 @@ jobs:
           set -euo pipefail
           test "$GITHUB_EVENT_NAME" = workflow_dispatch
           test "$GITHUB_RUN_ATTEMPT" = 1
-          python3 -B "$JRC_QA_INFRASTRUCTURE/script/cc_synthesis_metadata_qa/identity.py"
+          python3 -B "$JRC_QA_INFRASTRUCTURE/script/cc_synthesis_runtime_qa/identity.py"
           python3 -B script/jrc_call_center_workflow_check.py .github/workflows/call-center-administration.yml
           python3 -B script/jrc_call_center_workflow_check_test.py
           python3 -B script/cc_image_preparation/verify_native_evidence_test.py
           python3 -B script/jrc_call_center_traceability_test.py
           python3 -B script/jrc_call_center_traceability.py
-          python3 -B "$JRC_QA_INFRASTRUCTURE/script/cc_synthesis_metadata_qa/verify_test.py"
+          python3 -B "$JRC_QA_INFRASTRUCTURE/script/cc_synthesis_runtime_qa/verify_test.py"
           curl --proto '=https' --proto-redir '=https' --location --fail --silent --show-error --connect-timeout 10 --max-time 60 --output "$RUNNER_TEMP/actionlint.tgz" https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
           printf '%s  %s\n' 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8 "$RUNNER_TEMP/actionlint.tgz" | sha256sum -c -
           mkdir "$RUNNER_TEMP/filter-actionlint"
           tar -xzf "$RUNNER_TEMP/actionlint.tgz" -C "$RUNNER_TEMP/filter-actionlint" actionlint
-          python3 -B "$JRC_QA_INFRASTRUCTURE/script/cc_synthesis_metadata_qa/actionlint_large_stdin.py" --old-binary "$RUNNER_TEMP/filter-actionlint/actionlint" --workflow "$JRC_QA_INFRASTRUCTURE/.github/workflows/teste-runner.yml" --workflow "$JRC_QA_PRODUCT/.github/workflows/call-center-administration.yml"
+          python3 -B "$JRC_QA_INFRASTRUCTURE/script/cc_synthesis_runtime_qa/actionlint_large_stdin.py" --old-binary "$RUNNER_TEMP/filter-actionlint/actionlint" --workflow "$JRC_QA_INFRASTRUCTURE/.github/workflows/teste-runner.yml" --workflow "$JRC_QA_PRODUCT/.github/workflows/call-center-administration.yml"
           python3 -B - <<'PY'
           import os,re,subprocess,textwrap
           from pathlib import Path
@@ -101,7 +101,7 @@ jobs:
                   body.append(following)
               subprocess.run(['bash','-n'],input=textwrap.dedent('\n'.join(body))+'\n',text=True,check=True)
               count+=1
-          assert count==6,count
+          assert count==8,count
           print(f'All {count} literal Bash scripts pass syntax; none executed by the syntax check.')
           PY
       - name: Native dependencies over verified HTTPS APT
@@ -131,60 +131,118 @@ jobs:
           bundler: 2.5.16
           bundler-cache: true
           working-directory: product
-      - name: Native unchanged Ruby rules and disposable PostgreSQL schema
+      - name: Native unchanged Ruby rules and fresh PostgreSQL schema
         run: |
           set -euo pipefail
           export GITHUB_SHA="$PRODUCT_SHA"
           export GITHUB_REF_NAME="codex/control-desk-homologacao-20261202"
           export GITHUB_WORKSPACE="$JRC_QA_PRODUCT"
-          python3 -B "$JRC_QA_INFRASTRUCTURE/script/cc_synthesis_metadata_qa/lint.py"
+          python3 -B "$JRC_QA_INFRASTRUCTURE/script/cc_synthesis_runtime_qa/lint.py"
+          ruby -c "$JRC_QA_INFRASTRUCTURE/script/cc_synthesis_runtime_qa/upgrade.rb"
           {
             test "$RAILS_ENV" = test
             test "$POSTGRES_HOST" = 127.0.0.1
             test "$POSTGRES_DATABASE" = jrc_sd_bc_portal_concurrency_20261025_test
             SCHEMA=db/schema.rb bundle exec rails db:create db:schema:load
             bundle exec rails db:migrate
-            bundle exec rails runner 'require Rails.root.join("script/jrc_call_center_audio_schema_probe"); JrcContactCenter::SyntheticAudioSchemaProbe.record("fresh")'
-          } > /tmp/cc-synthesis-schema.log 2>&1
-          cat /tmp/cc-synthesis-schema.log
-      - name: Forty-seven native current-authority API and account-provider examples
+            bundle exec rails runner 'require Rails.root.join("script/jrc_call_center_audio_schema_probe"); JrcContactCenter::SyntheticAudioSchemaProbe.record("fresh"); require Rails.root.join("script/jrc_call_center_synthesis_schema_probe"); JrcContactCenter::SyntheticSynthesisSchemaProbe.record("fresh")'
+            SCHEMA=/tmp/cc-synthesis-proven-schema.rb bundle exec rails db:schema:dump
+          } > /tmp/cc-synthesis-schema-fresh.log 2>&1
+          cat /tmp/cc-synthesis-schema-fresh.log
+      - name: Reload the generated schema into a second exclusive database
         run: |
           set -euo pipefail
           export GITHUB_SHA="$PRODUCT_SHA"
           export GITHUB_REF_NAME="codex/control-desk-homologacao-20261202"
           export GITHUB_WORKSPACE="$JRC_QA_PRODUCT"
-          specs=(
-            spec/requests/api/v1/accounts/jrc_contact_center/audio_synthesis_configuration_spec.rb
-            spec/requests/api/v1/accounts/jrc_contact_center/audio_assets_spec.rb
-            spec/services/jrc_ai/speech_synthesis/configuration_spec.rb
-            spec/services/jrc_ai/account_provider_spec.rb
-          )
-          bundle exec rspec "${specs[@]}" --dry-run --format json --out /tmp/cc-synthesis-rspec-collection.json
-          bundle exec rspec "${specs[@]}" --format progress --format json --out /tmp/cc-synthesis-rspec.json | tee /tmp/cc-synthesis-native.txt
-          python3 -B "$JRC_QA_INFRASTRUCTURE/script/cc_synthesis_metadata_qa/verify.py"
-      - name: Recheck source and report exact limited acceptance
+          export POSTGRES_DATABASE=jrc_cc_access_schema_reload_synthetic
+          {
+            bundle exec rails db:create
+            SCHEMA=/tmp/cc-synthesis-proven-schema.rb bundle exec rails db:schema:load
+            bundle exec rails runner 'require Rails.root.join("script/jrc_call_center_audio_schema_probe"); JrcContactCenter::SyntheticAudioSchemaProbe.record("reload"); require Rails.root.join("script/jrc_call_center_synthesis_schema_probe"); JrcContactCenter::SyntheticSynthesisSchemaProbe.record("reload")'
+          } > /tmp/cc-synthesis-schema-reload.log 2>&1
+          cat /tmp/cc-synthesis-schema-reload.log
+      - name: Upgrade immutable baseline with existing native audio and rerun migration twice
         run: |
           set -euo pipefail
-          python3 -B "$JRC_QA_INFRASTRUCTURE/script/cc_synthesis_metadata_qa/identity.py"
+          export GITHUB_REF_NAME="codex/control-desk-homologacao-20261202"
+          export POSTGRES_DATABASE=corporate_gratuity_disposable
+          baseline="$RUNNER_TEMP/synthesis-upgrade-base"
+          test ! -e "$baseline"
+          git worktree add --detach "$baseline" d534b739e618b6fc99d874fbc1db3205aeeb5b51
+          {
+            (
+              cd "$baseline"
+              export GITHUB_SHA=d534b739e618b6fc99d874fbc1db3205aeeb5b51
+              export GITHUB_WORKSPACE="$baseline"
+              export BUNDLE_GEMFILE="$baseline/Gemfile"
+              SCHEMA=db/schema.rb bundle exec rails db:create db:schema:load
+              SCHEMA=/tmp/cc-synthesis-baseline-schema.rb bundle exec rails db:migrate
+              SYNTHESIS_UPGRADE_STAGE=baseline bundle exec rails runner "$JRC_QA_INFRASTRUCTURE/script/cc_synthesis_runtime_qa/upgrade.rb"
+            )
+            export GITHUB_SHA="$PRODUCT_SHA"
+            export GITHUB_WORKSPACE="$JRC_QA_PRODUCT"
+            bundle exec rails db:migrate
+            SYNTHESIS_UPGRADE_STAGE=upgraded bundle exec rails runner "$JRC_QA_INFRASTRUCTURE/script/cc_synthesis_runtime_qa/upgrade.rb"
+          } > /tmp/cc-synthesis-schema-upgrade.log 2>&1
+          cat /tmp/cc-synthesis-schema-upgrade.log
+      - name: Exact native generation preview save privacy and contention scope
+        run: |
+          set -euo pipefail
+          export GITHUB_SHA="$PRODUCT_SHA"
+          export GITHUB_REF_NAME="codex/control-desk-homologacao-20261202"
+          export GITHUB_WORKSPACE="$JRC_QA_PRODUCT"
+          mapfile -t specs < <(python3 -B -c 'import json,os; from pathlib import Path; p=Path(os.environ["JRC_QA_INFRASTRUCTURE"])/"script/cc_synthesis_runtime_qa/manifest.json"; print("\n".join(json.loads(p.read_text())["native_specs"]))')
+          test "${#specs[@]}" = 13
+          bundle exec rspec "${specs[@]}" --dry-run --format json --out /tmp/cc-synthesis-rspec-collection.json
+          bundle exec rspec "${specs[@]}" --format progress --format json --out /tmp/cc-synthesis-rspec.json | tee /tmp/cc-synthesis-native.txt
+          python3 -B "$JRC_QA_INFRASTRUCTURE/script/cc_synthesis_runtime_qa/verify.py"
+      - name: Recheck identities three real contention receipts and schema proofs
+        run: |
+          set -euo pipefail
+          python3 -B "$JRC_QA_INFRASTRUCTURE/script/cc_synthesis_runtime_qa/identity.py"
           python3 -B - <<'PY'
           import json,os
           from pathlib import Path
+          stages={}
+          for name in ["fresh","reload","populated"]:
+              row=json.loads(Path(f"/tmp/call-center-synthesis-schema-{name}.json").read_text())
+              assert row["source_sha"]==os.environ["PRODUCT_SHA"] and row["stage"]==name
+              assert row["schema_verified"] is True
+              assert len(row["stored_tokens"])==2 and set(row["stored_tokens"].values())=={row["schema_token"]}
+              stages[name]=row
+          assert len({row["schema_token"] for row in stages.values()})==1
+          assert len({row["sql_source_SHA256"] for row in stages.values()})==1
+          for action in ["duplicate","revocation","save"]:
+              row=json.loads(Path(f"/tmp/call-center-synthesis-race-{action}.json").read_text())
+              assert row["action"]==action and row["source_sha"]==os.environ["PRODUCT_SHA"]
+              assert row["synthetic"] is True and row["external_provider_execution"] is False
+              sessions=row["observed_native_sessions"]
+              assert len(sessions)==1 and sessions[0]["owner_backend_pid"]!=sessions[0]["contender_backend_pid"]
+              if action in ["revocation","save"]: assert sessions[0]["actual_account_mutex_wait"] is True
+              else: assert sessions[0]["transactions_during_HTTP"]==0 and sessions[0]["provider_requests"]==1
+          upgrade=json.loads(Path("/tmp/cc-synthesis-upgrade-verified.json").read_text())
+          assert upgrade["product_sha"]==os.environ["PRODUCT_SHA"] and upgrade["idempotent_reruns"]==2
+          assert upgrade["bytes_preserved"] and upgrade["populated_native_audio_preserved"]
           proof=json.loads(Path('/tmp/cc-synthesis-verified.json').read_text())
           proof.update(product_sha=os.environ['PRODUCT_SHA'],infrastructure_sha=os.environ['INFRASTRUCTURE_SHA'],
-                       frontend_and_migrations_unchanged=True,whole_product_accepted=False,external_homologated=False)
+                       native_contention_probes=3,schema_stages=stages,
+                       frontend_unchanged=True,whole_product_accepted=False,external_homologated=False)
           Path('/tmp/cc-synthesis-scope.json').write_text(json.dumps(proof,indent=2)+'\n')
           print(json.dumps(proof))
           PY
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: control-desk-synthesis-metadata-${{ github.sha }}
+          name: control-desk-synthesis-runtime-${{ github.sha }}
           path: |-
             /tmp/cc-synthesis-*.json
             /tmp/cc-synthesis-*.txt
             /tmp/cc-synthesis-*.log
             /tmp/call-center-actionlint-*.json
             /tmp/call-center-actionlint-*.txt
-            /tmp/call-center-audio-schema-fresh.json
+            /tmp/call-center-audio-schema-*.json
+            /tmp/call-center-synthesis-*.json
+            /tmp/cc-synthesis-proven-schema.rb
           if-no-files-found: error
           retention-days: 7
