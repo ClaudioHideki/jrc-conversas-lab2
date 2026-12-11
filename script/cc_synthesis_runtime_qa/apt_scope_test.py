@@ -123,6 +123,40 @@ class AptScopeTests(unittest.TestCase):
         path=Path(report["config_file"])
         path.write_text(path.read_text().replace('Acquire::https::Verify-Peer "true"','Acquire::https::Verify-Peer "false"'))
         with first,second,self.assertRaisesRegex(ValueError,"configuration mismatch"):scope.verify(report,self.native,self.root)
+    def test_virtual_package_requires_the_actual_declared_installed_provider(self):
+        def output(args,**_options):
+            if args[:2]==["apt-cache","showpkg"]:return "Reverse Provides:\nlibvips42t64 8.15.1 (= 8.15.1)\n"
+            if args[-1]=="libvips":return "not-installed|"
+            if args[-2]==chr(36)+"{Provides}":return "libvips (= 8.15.1), SYNTHETIC-other"
+            return "installed|8.15.1"
+        with patch.object(scope.subprocess,"check_output",side_effect=output):
+            self.assertEqual(scope.installed_package("libvips"),{"package":"libvips42t64","version":"8.15.1","virtual":True})
+    def test_virtual_metadata_without_an_installed_provider_is_not_success(self):
+        def output(args,**_options):
+            return "Reverse Provides:\nlibvips42t64 8.15.1\n" if args[0]=="apt-cache" else "not-installed|"
+        with patch.object(scope.subprocess,"check_output",side_effect=output),self.assertRaisesRegex(ValueError,"Missing or ambiguous"):
+            scope.installed_package("libvips")
+    def test_installed_package_without_the_requested_provides_is_refused(self):
+        def output(args,**_options):
+            if args[0]=="apt-cache":return "Reverse Provides:\nlibvips42t64 8.15.1\n"
+            if args[-1]=="libvips":return "not-installed|"
+            if args[-2]==chr(36)+"{Provides}":return "SYNTHETIC-unrelated"
+            return "installed|8.15.1"
+        with patch.object(scope.subprocess,"check_output",side_effect=output),self.assertRaisesRegex(ValueError,"does not declare"):
+            scope.installed_package("libvips")
+    def test_ambiguous_installed_virtual_providers_are_not_accepted(self):
+        def output(args,**_options):
+            if args[0]=="apt-cache":return "Reverse Provides:\nprovider-a 1\nprovider-b 1\n"
+            if args[-1]=="libvips":return "not-installed|"
+            if args[-2]==chr(36)+"{Provides}":return "libvips"
+            return "installed|1"
+        with patch.object(scope.subprocess,"check_output",side_effect=output),self.assertRaisesRegex(ValueError,"ambiguous"):
+            scope.installed_package("libvips")
+    def test_a_missing_real_package_is_not_replaced_with_an_arbitrary_binary(self):
+        def output(args,**_options):
+            return "Reverse Provides:\n" if args[0]=="apt-cache" else "not-installed|"
+        with patch.object(scope.subprocess,"check_output",side_effect=output),self.assertRaisesRegex(ValueError,"Required package missing"):
+            scope.installed_package("libvips")
     def test_workstation_execution_is_blocked(self):
         with patch.object(scope.platform,"system",return_value="Windows"),self.assertRaisesRegex(ValueError,"runner"):scope.owned()
     def test_package_list_matches_the_native_qa_dependencies(self):

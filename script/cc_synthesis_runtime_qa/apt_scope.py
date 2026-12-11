@@ -164,19 +164,52 @@ def verify(report, native, root=Path("/etc/apt")):
         if result.returncode or "[GNUPG:] VALIDSIG " not in result.stdout:
             raise ValueError("Native Ubuntu signature verification failed: "+suite)
         signatures[suite] = {"inrelease_sha256": digest(files[0]), "gpgv_verified": True}
-    packages = {}
-    for package in PACKAGES:
-        format_arg = chr(36)+"{db:Status-Status}|"+chr(36)+"{Version}"
-        status = subprocess.check_output(["dpkg-query","-W","-f",format_arg,package],text=True).strip()
-        if not status.startswith("installed|"):
-            raise ValueError("Required package missing: "+package)
-        packages[package] = status.split("|",1)[1]
+    packages = {package: installed_package(package) for package in PACKAGES}
     subprocess.run(["sudo","apt-get","check"],check=True)
     return {**report, "verified": True, "product_sha": os.environ["PRODUCT_SHA"],
             "infrastructure_sha": os.environ["INFRASTRUCTURE_SHA"],
             "selected_mirror": matches[0]["selected_mirror"], "signed_inrelease": signatures,
             "installed_packages": packages, "unrelated_sources_preserved": True,
             "credentials_recorded": False, "production_modified": False}
+
+def installed_status(package):
+    format_arg = chr(36)+"{db:Status-Status}|"+chr(36)+"{Version}"
+    try:
+        value = subprocess.check_output(["dpkg-query","-W","-f",format_arg,package],text=True,stderr=subprocess.PIPE,timeout=20).strip()
+    except subprocess.CalledProcessError as error:
+        if error.returncode == 1:
+            return None
+        raise
+    return value.split("|",1)[1] if value.startswith("installed|") and value.split("|",1)[1] else None
+
+def installed_package(package):
+    version = installed_status(package)
+    if version:
+        return {"package":package,"version":version,"virtual":False}
+    metadata = subprocess.check_output(["apt-cache","showpkg",package],text=True,timeout=20)
+    providers = set()
+    section = metadata.split("Reverse Provides:\n",1)[-1] if "Reverse Provides:\n" in metadata else ""
+    for line in section.splitlines():
+        if line.strip():
+            provider = line.split()[0]
+            if not re.fullmatch(r"[a-z0-9][a-z0-9+.-]*(?::[a-z0-9]+)?",provider):
+                raise ValueError("Invalid APT virtual provider")
+            providers.add(provider)
+    if not providers or len(providers)>32:
+        raise ValueError("Required package missing: "+package)
+    installed = []
+    for provider in sorted(providers):
+        version = installed_status(provider)
+        if not version:
+            continue
+        declared = subprocess.check_output(["dpkg-query","-W","-f",chr(36)+"{Provides}",provider],text=True,timeout=20)
+        names = {entry.strip().split()[0] for entry in declared.split(",") if entry.strip()}
+        if package not in names:
+            raise ValueError("Installed package does not declare requested capability")
+        installed.append({"package":provider,"version":version,"virtual":True})
+    if len(installed)!=1:
+        raise ValueError("Missing or ambiguous installed provider: "+package)
+    return installed[0]
 
 def main():
     target, native = owned()
