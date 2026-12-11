@@ -25,7 +25,6 @@ class Api::V1::Accounts::JrcContactCenter::AudioSynthesisController < Api::V1::A
     end
   end
 
-
   def create
     validate_body!(%w[unit_id institutional_speech_key institutional_speech_parameters])
     input = params.require(:institutional_speech_parameters)

@@ -50,8 +50,8 @@ RSpec.describe 'Native institutional synthesis uses actual storage and current a
 
   it 'replaces only a reviewed native asset version while preserving its original bytes' do
     original = JrcContactCenter::AudioUploads.new(access: JrcContactCenter::AudioLibraryAccess.new(context: context))
-                                           .create!(unit_id: unit.id, key: key, file: upload,
-                                                     attributes: { name: 'SYNTHETIC original library asset' })
+                                             .create!(unit_id: unit.id, key: key, file: upload,
+                                                      attributes: { name: 'SYNTHETIC original library asset' })
     JrcContactCenter::AudioSynthesisGeneration.new(context: context).call(unit_id: unit.id, key: key, parameters: parameters)
     endpoint = "/api/v1/accounts/#{account.id}/jrc_contact_center/audio_synthesis/#{key}/save"
     payload = { unit_id: unit.id, asset_id: original.audio_asset_id }
@@ -79,7 +79,7 @@ RSpec.describe 'Native institutional synthesis uses actual storage and current a
     other = create(:account)
     foreign = JrcContactCenter::Unit.create!(account: other, code: 'FOREIGN', name: 'SYNTHETIC foreign', kind: 'sac')
     post "/api/v1/accounts/#{account.id}/jrc_contact_center/audio_synthesis", headers: headers,
-         params: { unit_id: foreign.id, institutional_speech_key: key, institutional_speech_parameters: parameters }, as: :json
+                                                                              params: { unit_id: foreign.id, institutional_speech_key: key, institutional_speech_parameters: parameters }, as: :json
     expect(response).to have_http_status(:not_found)
     expect(response.body).not_to include(foreign.name)
     expect(a_request(:post, speech_endpoint)).not_to have_been_made
@@ -112,8 +112,8 @@ RSpec.describe 'Native institutional synthesis uses actual storage and current a
 
   it 'rejects an unapproved voice before creating a request or calling the provider' do
     post "/api/v1/accounts/#{account.id}/jrc_contact_center/audio_synthesis", headers: headers,
-         params: { unit_id: unit.id, institutional_speech_key: key,
-                   institutional_speech_parameters: parameters.merge('voice' => 'SYNTHETIC unavailable voice') }, as: :json
+                                                                              params: { unit_id: unit.id, institutional_speech_key: key,
+                                                                                        institutional_speech_parameters: parameters.merge('voice' => 'SYNTHETIC unavailable voice') }, as: :json
     expect(response).to have_http_status(:unprocessable_entity)
     expect(response.parsed_body.fetch('error')).to eq('speech_input_invalid')
     expect(JrcContactCenter::AudioSynthesisRequest.where(account: account)).to be_empty
@@ -123,7 +123,7 @@ RSpec.describe 'Native institutional synthesis uses actual storage and current a
   it 'does not accept uploaded bytes labelled Nico through the generic upload endpoint' do
     endpoint = "/api/v1/accounts/#{account.id}/jrc_contact_center/audio_assets"
     post endpoint, headers: headers, params: { unit_id: unit.id, asset: { name: 'SYNTHETIC forged origin' }, file: upload,
-                                              idempotency_key: key, source_kind: 'nico_synthesis' }
+                                               idempotency_key: key, source_kind: 'nico_synthesis' }
     expect(response).to have_http_status(:unprocessable_entity)
     expect(response.parsed_body.fetch('error')).to eq('invalid_institutional_audio_source')
     expect(JrcContactCenter::AudioVersion.where(account: account)).to be_empty
@@ -170,7 +170,7 @@ RSpec.describe 'Native institutional synthesis uses actual storage and current a
     own = response.parsed_body.fetch('accounts').find { |row| row.fetch('id') == account.id }
     expect(own.fetch('permissions')).not_to include('administrator')
     post "/api/v1/accounts/#{account.id}/jrc_contact_center/audio_synthesis", headers: headers,
-         params: { unit_id: unit.id, institutional_speech_key: key, institutional_speech_parameters: parameters }, as: :json
+                                                                              params: { unit_id: unit.id, institutional_speech_key: key, institutional_speech_parameters: parameters }, as: :json
     expect(response).to have_http_status(:ok)
     get "/api/v1/accounts/#{account.id}/jrc_ai/providers", headers: headers
     expect(response).to have_http_status(:unauthorized)

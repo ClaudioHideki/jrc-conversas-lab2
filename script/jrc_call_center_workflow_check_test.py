@@ -788,8 +788,8 @@ class CompletionWorkflowTest(unittest.TestCase):
             ('spec/services/jrc_ai/speech_synthesis/request_spec.rb', 18),
             ('spec/services/jrc_contact_center/audio_synthesis_generation_spec.rb', 18),
             ('spec/requests/api/v1/accounts/jrc_contact_center/audio_synthesis_operations_spec.rb', 17),
-            ('spec/services/jrc_contact_center/audio_synthesis_constraints_spec.rb', 10),
-            ('spec/services/jrc_contact_center/audio_synthesis_concurrency_spec.rb', 3),
+            ('spec/services/jrc_contact_center/audio_synthesis_request_constraints_spec.rb', 10),
+            ('spec/services/jrc_contact_center/audio_synthesis_generation_concurrency_spec.rb', 3),
             ('spec/services/jrc_contact_center/audio_synthesis_client_spec.rb', 17),
         ]:
             for old, new in [(path + ' ', ''),

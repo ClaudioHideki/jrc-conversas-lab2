@@ -22,7 +22,7 @@ RSpec.shared_context 'with an institutional synthesis request' do
     travel_to(Time.zone.local(2026, 12, 11, 12))
     provider
     stub_request(:post, speech_endpoint).with(headers: { 'Authorization' => 'Bearer synthetic-institutional-speech-key' })
-                                       .to_return(status: 200, body: bytes,
-                                                  headers: { 'Content-Type' => 'audio/wav', 'X-Request-Id' => 'req_synthetic_institutional' })
+                                        .to_return(status: 200, body: bytes,
+                                                   headers: { 'Content-Type' => 'audio/wav', 'X-Request-Id' => 'req_synthetic_institutional' })
   end
 end

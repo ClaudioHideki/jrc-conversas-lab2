@@ -63,17 +63,17 @@ RSpec.describe JrcContactCenter::AudioSynthesisGeneration do
     input = parameters
     stub_request(:post, speech_endpoint).to_return do
       race[:stages] << { owner_backend_pid: ApplicationRecord.connection.raw_connection.backend_pid,
-                        transactions_during_HTTP: ApplicationRecord.connection.open_transactions }
+                         transactions_during_HTTP: ApplicationRecord.connection.open_transactions }
       Timeout.timeout(15) { race[:release].pop }
       { status: 200, body: bytes, headers: { 'Content-Type' => 'audio/wav' } }
     end
     worker('first', ids) do |scope|
-      JrcContactCenter::AudioSynthesisGeneration.new(context: scope).call(unit_id: target, key: request_key, parameters: input)
+      described_class.new(context: scope).call(unit_id: target, key: request_key, parameters: input)
     end
     first = next_event(race[:arrived])
     observed = next_event(race[:stages])
     worker('replay', ids) do |scope|
-      JrcContactCenter::AudioSynthesisGeneration.new(context: scope).call(unit_id: target, key: request_key, parameters: input)
+      described_class.new(context: scope).call(unit_id: target, key: request_key, parameters: input)
     end
     second = next_event(race[:arrived])
     replay = next_event(race[:results])
@@ -106,7 +106,7 @@ RSpec.describe JrcContactCenter::AudioSynthesisGeneration do
     end
     owner = next_event(race[:stages])
     worker('denied', ids) do |scope|
-      JrcContactCenter::AudioSynthesisGeneration.new(context: scope).call(unit_id: target, key: request_key, parameters: input)
+      described_class.new(context: scope).call(unit_id: target, key: request_key, parameters: input)
     end
     contender = next_event(race[:arrived])[:pid]
     expect(wait_for_account_mutex(owner, contender)).to be(true)
@@ -119,7 +119,7 @@ RSpec.describe JrcContactCenter::AudioSynthesisGeneration do
   end
 
   it 'serializes two actual native saves into one version and one immutable source link' do
-    record = JrcContactCenter::AudioSynthesisGeneration.new(context: context).call(unit_id: unit.id, key: key, parameters: parameters)
+    record = described_class.new(context: context).call(unit_id: unit.id, key: key, parameters: parameters)
     ids = context.transform_values(&:id)
     target = unit.id
     request_key = key

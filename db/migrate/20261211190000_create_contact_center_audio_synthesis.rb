@@ -83,12 +83,12 @@ class CreateContactCenterAudioSynthesis < ActiveRecord::Migration[7.1]
                     column: %i[account_id unit_id], primary_key: %i[account_id id], name: 'cc_synthesis_unit_fk'
     add_foreign_key REQUESTS, :active_storage_blobs, column: :blob_id, name: 'cc_synthesis_blob_fk'
     add_foreign_key REQUESTS, :jrc_contact_center_audio_versions, column: %i[account_id unit_id saved_version_id],
-                                                               primary_key: %i[account_id unit_id id], name: 'cc_synthesis_saved_fk'
+                                                                  primary_key: %i[account_id unit_id id], name: 'cc_synthesis_saved_fk'
     add_foreign_key ORIGINS, REQUESTS, column: %i[account_id unit_id audio_synthesis_request_id],
-                                     primary_key: %i[account_id unit_id id], name: 'cc_synthesis_origin_request_fk'
+                                       primary_key: %i[account_id unit_id id], name: 'cc_synthesis_origin_request_fk'
     %i[audio_version_id copied_from_version_id].each do |key|
       add_foreign_key ORIGINS, :jrc_contact_center_audio_versions, column: [:account_id, :unit_id, key],
-                                                                 primary_key: %i[account_id unit_id id], name: "cc_synthesis_#{key}_fk"
+                                                                   primary_key: %i[account_id unit_id id], name: "cc_synthesis_#{key}_fk"
     end
   end
 
@@ -98,16 +98,16 @@ class CreateContactCenterAudioSynthesis < ActiveRecord::Migration[7.1]
                          name: 'cc_synthesis_input_sha'
     add_check_constraint REQUESTS, "idempotency_key ~ '^[A-Za-z0-9_-]{16,100}$' AND lock_version >= 0", name: 'cc_synthesis_request_key'
     add_check_constraint REQUESTS, "jsonb_typeof(input_parameters) = 'object' AND jsonb_typeof(configuration) = 'object' AND " \
-                                  "jsonb_typeof(scope_snapshot) = 'object' AND jsonb_typeof(provenance) = 'object' AND " \
-                                  "jsonb_typeof(observation) = 'object'", name: 'cc_synthesis_objects'
+                                   "jsonb_typeof(scope_snapshot) = 'object' AND jsonb_typeof(provenance) = 'object' AND " \
+                                   "jsonb_typeof(observation) = 'object'", name: 'cc_synthesis_objects'
     add_check_constraint REQUESTS, "COALESCE(scope_snapshot ->> 'account_id' = account_id::text AND " \
-                                  "scope_snapshot ->> 'unit_id' = unit_id::text, false)",
+                                   "scope_snapshot ->> 'unit_id' = unit_id::text, false)",
                          name: 'cc_synthesis_corporate_origin'
     add_check_constraint REQUESTS, "(state <> 'ready' OR blob_id IS NOT NULL) AND (state = 'ready' OR blob_id IS NULL) AND " \
-                                  "(state <> 'saved' OR saved_version_id IS NOT NULL) AND " \
-                                  "(state = 'saved' OR saved_version_id IS NULL)", name: 'cc_synthesis_state_references'
+                                   "(state <> 'saved' OR saved_version_id IS NOT NULL) AND " \
+                                   "(state = 'saved' OR saved_version_id IS NULL)", name: 'cc_synthesis_state_references'
     add_check_constraint REQUESTS, "(state NOT IN ('ready','saved') OR " \
-                                  "(byte_size > 0 AND output_sha256 ~ '^[0-9a-f]{64}$'))", name: 'cc_synthesis_output'
+                                   "(byte_size > 0 AND output_sha256 ~ '^[0-9a-f]{64}$'))", name: 'cc_synthesis_output'
     version_type_constraint
   end
 

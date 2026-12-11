@@ -25,7 +25,7 @@ class JrcContactCenter::AudioSynthesisAccess
 
   def relation
     JrcContactCenter::AudioSynthesisRequest.where(account: library.account, unit_id: library.units.select(:id),
-                                                 actor_user_id: library.actor.id, actor_account_user_id: library.member.id)
+                                                  actor_user_id: library.actor.id, actor_account_user_id: library.member.id)
   end
 
   def find!(unit_id:, key:)
