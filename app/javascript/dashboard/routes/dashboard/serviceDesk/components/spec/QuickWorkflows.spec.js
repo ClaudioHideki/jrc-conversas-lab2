@@ -621,6 +621,27 @@ describe('quick intake without discarding advanced mode', () => {
     result.meta.total = 25;
     await flushPromises();
     expect(wrapper.findComponent(Input).exists()).toBe(true);
+
+    await wrapper.setProps({ collapsibleSearch: true });
+    const searchToggle = wrapper.get('[aria-expanded]');
+    expect(searchToggle.attributes('aria-expanded')).toBe('false');
+    expect(wrapper.findComponent(Input).exists()).toBe(false);
+
+    await searchToggle.trigger('click');
+    expect(searchToggle.attributes('aria-expanded')).toBe('true');
+    expect(wrapper.findComponent(Input).exists()).toBe(true);
+    const next = wrapper
+      .findAll('button')
+      .find(button => button.text() === messages.JRC_SERVICE_DESK.COMMON.next);
+    await next.trigger('click');
+    expect(mocks.session.load).toHaveBeenLastCalledWith(
+      expect.any(String),
+      'priorities',
+      expect.objectContaining({ page: 2 })
+    );
+
+    await searchToggle.trigger('click');
+    expect(wrapper.findComponent(Input).exists()).toBe(false);
   });
   it('retains the real Normal priority when starting another ticket in the same unit', async () => {
     await renderQuick();

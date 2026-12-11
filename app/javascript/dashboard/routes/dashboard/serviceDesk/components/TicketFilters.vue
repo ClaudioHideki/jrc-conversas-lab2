@@ -227,6 +227,7 @@ const removeSaved = () => {
         :unit-id="draft.unit_id"
         :label="t('JRC_SERVICE_DESK.FIELDS.category')"
         compact
+        collapsible-search
       />
       <LookupSelect
         v-model="draft.assignee_id"
@@ -235,6 +236,7 @@ const removeSaved = () => {
         :team-id="draft.team_id"
         :label="t('JRC_SERVICE_DESK.FIELDS.assignee')"
         compact
+        collapsible-search
       />
     </div>
     <div
