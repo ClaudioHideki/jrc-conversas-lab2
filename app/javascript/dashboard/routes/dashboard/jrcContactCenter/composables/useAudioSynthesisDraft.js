@@ -215,14 +215,17 @@ export const useAudioSynthesisDraft = ({
     else if (['failed', 'uncertain'].includes(value.state))
       error.value = 'GENERATION_ERROR';
   };
-  const discardRequest = async () => {
+  const discardRequest = async (version, origin) => {
     if (!requestKey || !requestScope) return;
+    const key = requestKey;
+    const previous = requestScope;
     const response = await API.cancelInstitutionalSpeech(
-      requestScope.account,
-      requestScope.unit,
-      requestKey
+      previous.account,
+      previous.unit,
+      key
     );
-    const value = checked(response, requestKey);
+    if (!active(version, origin)) return;
+    const value = checked(response, key);
     if (value.state !== 'cancelled')
       throw new Error('Cancellation was not confirmed');
     requestKey = '';
@@ -241,7 +244,7 @@ export const useAudioSynthesisDraft = ({
     error.value = '';
     discardPreview();
     try {
-      await discardRequest();
+      await discardRequest(version, origin);
       if (!active(version, origin)) return;
       requestKey = crypto.randomUUID();
       requestInput = inputIdentity(input);
@@ -298,16 +301,18 @@ export const useAudioSynthesisDraft = ({
   };
   const cancel = async () => {
     if (busy.value || disabled.value) return false;
+    const version = sequence;
+    const origin = scope();
     setBusy(true);
     error.value = '';
     try {
-      await discardRequest();
-      return true;
+      await discardRequest(version, origin);
+      return active(version, origin);
     } catch (failure) {
-      denyOrError(failure, 'CANCEL_ERROR');
+      if (active(version, origin)) denyOrError(failure, 'CANCEL_ERROR');
       return false;
     } finally {
-      setBusy(false);
+      if (version === sequence) setBusy(false);
     }
   };
   const clear = () => {
