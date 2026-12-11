@@ -52,7 +52,7 @@ const fixture = async () => {
 beforeEach(() => {
   wrappers = [];
   counter = 0;
-  vi.clearAllMocks();
+  vi.resetAllMocks();
   vi.stubGlobal('crypto', {
     randomUUID: vi.fn(() => 'synthetic-speech-request-' + (++counter)),
     subtle: { digest: vi.fn(async () => new Uint8Array(32).fill(204).buffer) },
@@ -282,4 +282,43 @@ describe('current-unit institutional speech draft uses the native receipt and by
     expect(draft.canGenerate.value).toBe(false);
     expect(API.generateInstitutionalSpeech).not.toHaveBeenCalled();
   });
+  it('preserves input and permits a manually corrected request after definite pre-claim input rejection', async () => {
+    const { draft, onSelected } = await fixture();
+    API.generateInstitutionalSpeech.mockRejectedValueOnce({
+      response: { status: 422, data: { error: 'speech_input_invalid' } },
+    });
+    await draft.generate();
+    expect(draft.state.value).toBe('idle');
+    expect(draft.error.value).toBe('INPUT_REJECTED');
+    expect(draft.text.value).toBe('SYNTHETIC message');
+    expect(onSelected).not.toHaveBeenCalled();
+    expect(API.generateInstitutionalSpeech).toHaveBeenCalledTimes(1);
+    draft.voice.value = 'coral';
+    await draft.generate();
+    expect(API.generateInstitutionalSpeech).toHaveBeenCalledTimes(2);
+    expect(API.cancelInstitutionalSpeech).not.toHaveBeenCalled();
+  });
+
+  it('keeps an uncertain receipt when the provider rejects a request after a durable claim', async () => {
+    const { draft } = await fixture();
+    API.generateInstitutionalSpeech.mockRejectedValueOnce({
+      response: { status: 422, data: { error: 'speech_provider_rejected' } },
+    });
+    await draft.generate();
+    expect(draft.state.value).toBe('unknown');
+    expect(draft.canGenerate.value).toBe(false);
+    expect(API.generateInstitutionalSpeech).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not submit empty speaking instructions or embedded NUL characters', async () => {
+    const { draft } = await fixture();
+    draft.instructions.value = '   ';
+    expect(draft.canGenerate.value).toBe(false);
+    draft.instructions.value = '';
+    draft.text.value = 'SYNTHETIC\u0000invalid';
+    expect(draft.canGenerate.value).toBe(false);
+    await draft.generate();
+    expect(API.generateInstitutionalSpeech).not.toHaveBeenCalled();
+  });
+
 });

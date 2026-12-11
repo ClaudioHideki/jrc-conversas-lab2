@@ -35,6 +35,7 @@
     "GENERATION_ERROR": "Generation could not finish. Your text and choices were preserved.",
     "RECOVER_REQUIRED": "The result could not be confirmed. Check the request before generating another audio.",
     "CANCEL_ERROR": "Discarding could not be confirmed. Your content was preserved; check the result again.",
-    "PREVIEW_ERROR": "This preview could not play. Check its result before saving."
+    "PREVIEW_ERROR": "This preview could not play. Check its result before saving.",
+    "INPUT_REJECTED": "The message or voice was rejected. Review the fields or reload current options. Your text was preserved."
   }
 }

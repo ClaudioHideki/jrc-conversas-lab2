@@ -50,7 +50,7 @@ onMounted(draft.configure);
     </div>
     <p v-if="busy" role="status" class="break-words text-n-blue-11">{{ label(state === 'processing' ? 'GENERATING' : 'LOADING') }}</p>
     <p v-if="error" role="alert" data-audio-synthesis-error class="break-words text-n-ruby-11">{{ label(error) }}</p>
-    <button v-if="!configuration && !busy" type="button" :disabled="disabled" data-reload-speech-configuration class="rounded-lg border border-n-blue-6 px-3 py-2 text-n-blue-11 disabled:opacity-40" @click="draft.configure">{{ label('RELOAD_CONFIGURATION') }}</button>
+    <button v-if="(!configuration || error === 'INPUT_REJECTED') && !busy" type="button" :disabled="disabled" data-reload-speech-configuration class="rounded-lg border border-n-blue-6 px-3 py-2 text-n-blue-11 disabled:opacity-40" @click="draft.configure">{{ label('RELOAD_CONFIGURATION') }}</button>
     <fieldset v-if="configuration" :disabled="disabled || busy" class="min-w-0 space-y-4 disabled:opacity-60">
       <label :for="ids.text" class="block min-w-0">
         <span class="font-medium">{{ label('TEXT') }}</span>

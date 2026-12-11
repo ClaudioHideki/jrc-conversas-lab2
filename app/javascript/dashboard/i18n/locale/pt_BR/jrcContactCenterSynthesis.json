@@ -35,6 +35,7 @@
     "GENERATION_ERROR": "Não foi possível concluir a geração. Seu texto e suas escolhas foram preservados.",
     "RECOVER_REQUIRED": "Não foi possível confirmar o resultado. Consulte a solicitação antes de gerar outro áudio.",
     "CANCEL_ERROR": "Não foi possível confirmar o descarte. O conteúdo foi preservado; consulte o resultado novamente.",
-    "PREVIEW_ERROR": "Não foi possível reproduzir esta prévia. Consulte o resultado antes de salvar."
+    "PREVIEW_ERROR": "Não foi possível reproduzir esta prévia. Consulte o resultado antes de salvar.",
+    "INPUT_REJECTED": "A mensagem ou a voz não foi aceita. Revise os campos ou consulte as opções atuais. Seu texto foi preservado."
   }
 }

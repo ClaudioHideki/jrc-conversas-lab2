@@ -36,12 +36,15 @@ export const useAudioSynthesisDraft = ({
   const currentInput = computed(() => inputIdentity(parameters.value));
   const validInput = computed(() => Boolean(
     configuration.value &&
-    text.value.trim() && Array.from(text.value).length <= configuration.value.maximum_characters &&
+    text.value.trim() && !text.value.includes('\u0000') &&
+    Array.from(text.value).length <= configuration.value.maximum_characters &&
     configuration.value.voices.includes(voice.value) &&
     Number.isFinite(Number(speed.value)) &&
     Number(speed.value) >= configuration.value.speed_minimum &&
     Number(speed.value) <= configuration.value.speed_maximum &&
-    Array.from(instructions.value).length <= configuration.value.maximum_characters
+    (!parameters.value.instructions ||
+      (instructions.value.trim() && !instructions.value.includes('\u0000') &&
+        Array.from(instructions.value).length <= configuration.value.maximum_characters))
   ));
   const uncertain = computed(() => ['unknown', 'processing', 'uncertain'].includes(state.value));
   const canGenerate = computed(() => Boolean(
@@ -173,8 +176,18 @@ export const useAudioSynthesisDraft = ({
       if (active(version, origin)) await receive(response, version, origin);
     } catch (failure) {
       if (active(version, origin)) {
-        if (state.value === 'processing') state.value = 'unknown';
-        denyOrError(failure, requestKey ? 'RECOVER_REQUIRED' : 'GENERATION_ERROR');
+        // The typed input validator runs before the durable claim and provider I/O.
+        const rejectedInput = failure?.response?.status === 422 &&
+          failure?.response?.data?.error === 'speech_input_invalid';
+        if (rejectedInput) {
+          requestKey = '';
+          requestScope = null;
+          state.value = 'idle';
+          error.value = 'INPUT_REJECTED';
+        } else {
+          if (state.value === 'processing') state.value = 'unknown';
+          denyOrError(failure, requestKey ? 'RECOVER_REQUIRED' : 'GENERATION_ERROR');
+        }
       }
     } finally {
       if (version === sequence) setBusy(false);
