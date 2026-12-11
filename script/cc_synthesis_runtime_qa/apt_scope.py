@@ -188,14 +188,17 @@ def installed_package(package):
         return {"package":package,"version":version,"virtual":False}
     metadata = subprocess.check_output(["apt-cache","showpkg",package],text=True,timeout=20)
     providers = set()
-    section = metadata.split("Reverse Provides:\n",1)[-1] if "Reverse Provides:\n" in metadata else ""
-    for line in section.splitlines():
+    lines = metadata.splitlines()
+    headers = [index for index,line in enumerate(lines) if line.strip() == "Reverse Provides:"]
+    section = lines[headers[0]+1:] if len(headers) == 1 else []
+    for line in section:
         if line.strip():
             provider = line.split()[0]
             if not re.fullmatch(r"[a-z0-9][a-z0-9+.-]*(?::[a-z0-9]+)?",provider):
                 raise ValueError("Invalid APT virtual provider")
             providers.add(provider)
     if not providers or len(providers)>32:
+        print(json.dumps({"unresolved_required_package":package,"native_metadata_tail":metadata[-2000:]}))
         raise ValueError("Required package missing: "+package)
     installed = []
     for provider in sorted(providers):

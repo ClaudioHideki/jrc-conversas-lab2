@@ -131,6 +131,15 @@ class AptScopeTests(unittest.TestCase):
             return "installed|8.15.1"
         with patch.object(scope.subprocess,"check_output",side_effect=output):
             self.assertEqual(scope.installed_package("libvips"),{"package":"libvips42t64","version":"8.15.1","virtual":True})
+    def test_actual_apt_showpkg_trailing_header_space_and_crlf_are_supported(self):
+        for ending in [" \n"," \r\n","\n"]:
+            def output(args,**_options):
+                if args[0]=="apt-cache":return "Package: libvips\nReverse Provides:"+ending+"libvips42t64 8.15.1 (= 8.15.1)\n"
+                if args[-1]=="libvips":return "not-installed|"
+                if args[-2]==chr(36)+"{Provides}":return "libvips (= 8.15.1)"
+                return "installed|8.15.1"
+            with self.subTest(ending=repr(ending)),patch.object(scope.subprocess,"check_output",side_effect=output):
+                self.assertEqual(scope.installed_package("libvips")["package"],"libvips42t64")
     def test_virtual_metadata_without_an_installed_provider_is_not_success(self):
         def output(args,**_options):
             return "Reverse Provides:\nlibvips42t64 8.15.1\n" if args[0]=="apt-cache" else "not-installed|"
