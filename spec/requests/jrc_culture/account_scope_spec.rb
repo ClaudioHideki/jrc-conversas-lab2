@@ -154,6 +154,7 @@ RSpec.describe 'Manual de Cultura in accounts without CRM structure', type: :req
     expect(response).to have_http_status(:ok)
     expect(response.media_type).to eq(content_type)
     expect(response.headers['Content-Disposition']).to include('attachment', 'orientacoes.docx')
+    expect(response.body.b).to eq(docx)
     get "#{api}/versions/#{id}/files/pdf", headers: employee_headers, params: { asset_id: second }
     expect(response).to have_http_status(:not_found)
     get "#{api}/versions/#{id}/files/docx", headers: employee_headers, params: { asset_id: second + 1 }
@@ -161,7 +162,6 @@ RSpec.describe 'Manual de Cultura in accounts without CRM structure', type: :req
 
     post "#{api}/admin/versions", headers: admin_headers, params: { title: 'Sem anexos', unit_ids: ['account'] }
     expect(response).to have_http_status(:unprocessable_entity)
-    expect(response.body.b).to eq(docx)
 
     post "#{api}/admin/versions", headers: admin_headers, params: {
       title: 'Arquivo incompatível', unit_ids: ['account'],
