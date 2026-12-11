@@ -27,6 +27,24 @@
       "git_blob_at_validated_base": "a424900f84415c467db9ccd8234d0ebb26397ab5",
       "state": "presente_na_base_validada",
       "current_sha256": "0471faaf402c6fa6d43dabe2362159fd1076e27eed94863a660abe5a471d3fee"
+    },
+    {
+      "path": "app/controllers/api/v1/accounts/jrc_contact_center/audio_synthesis_controller.rb",
+      "state": "native_scope_verified_not_whole_figure_acceptance",
+      "tested_product_sha": "a2c519da2a5ceee1b1a6c2ebda3d1b8e036f3f51",
+      "current_sha256": "fbd14089942c7d9bda102284f3452dfbf109a9d2dd5e1f0a306f83a52ddeebf6"
+    },
+    {
+      "path": "config/routes/jrc_contact_center.rb",
+      "state": "native_scope_verified_not_whole_figure_acceptance",
+      "tested_product_sha": "a2c519da2a5ceee1b1a6c2ebda3d1b8e036f3f51",
+      "current_sha256": "b179a2453c56a3dd578b01b726ea1f4e2b025dedf412a3ae0defc97681cad0fc"
+    },
+    {
+      "path": "app/services/jrc_ai/speech_synthesis/configuration.rb",
+      "state": "native_scope_verified_not_whole_figure_acceptance",
+      "tested_product_sha": "a2c519da2a5ceee1b1a6c2ebda3d1b8e036f3f51",
+      "current_sha256": "3447f8b6995f2c9421a563dab0985f0788c8726aa7c496ee6698380dd180fbc7"
     }
   ],
   "planned_not_present": [],
@@ -85,6 +103,13 @@
       ],
       "evidence_sha": "8f362263c9b6c337c0bb2052b3c7fe75b9f4012a",
       "level": "Rails em PostgreSQL sintético; fornecedores podem ser substituídos nos testes"
+    },
+    {
+      "path": "spec/requests/api/v1/accounts/jrc_contact_center/audio_synthesis_configuration_spec.rb",
+      "passed_examples": 12,
+      "evidence_sha": "a2c519da2a5ceee1b1a6c2ebda3d1b8e036f3f51",
+      "run": 48655309555,
+      "level": "Native current-authority metadata in owned Rails/PostgreSQL; no external synthesis or whole-figure acceptance."
     }
   ],
   "tests_vue_related_not_browser_proof": [],
@@ -245,14 +270,18 @@
       "code_reference_ids": [
         0,
         1,
-        2
+        2,
+        3,
+        4,
+        5
       ],
       "test_reference_ids": [
         0,
         1,
         2,
         3,
-        4
+        4,
+        5
       ],
       "reference_granularity": "Família funcional revisada; não afirmar cobertura exata de cada controle sem cenário observável.",
       "divergences": [
@@ -345,6 +374,35 @@
           "operational_synthesis_wizard_accepted": false,
           "whole_clause_accepted": false
         }
+      },
+      "unit_speech_metadata_native_validation_20261211": {
+        "tested_product_sha": "a2c519da2a5ceee1b1a6c2ebda3d1b8e036f3f51",
+        "infrastructure_sha": "94caf9a9fc862ddcdd2a05502d2e92b1b46c2404",
+        "run": 48655309555,
+        "job": 149541388276,
+        "artifact": 16459743776,
+        "artifact_SHA256": "84e7784391bd84dd796cd1ef7a3494e00ce51f905a70a44f7e11987438fa2f29",
+        "native_API_cases": 12,
+        "all_directed_Rails_cases": 47,
+        "failures": 0,
+        "pending": 0,
+        "outside_errors": 0,
+        "code_paths": [
+          "app/controllers/api/v1/accounts/jrc_contact_center/audio_synthesis_controller.rb",
+          "config/routes/jrc_contact_center.rb",
+          "app/services/jrc_ai/speech_synthesis/configuration.rb"
+        ],
+        "test_paths": [
+          "spec/requests/api/v1/accounts/jrc_contact_center/audio_synthesis_configuration_spec.rb"
+        ],
+        "report": "docs/jrc_contact_center/unit_speech_metadata_native_verified_20261211.json",
+        "real_owned_Rails_PostgreSQL": true,
+        "current_account_unit_and_configuration_permission_revalidated": true,
+        "provider_call_performed": false,
+        "Chrome_reexecuted": false,
+        "whole_clause_accepted": false,
+        "whole_figure_accepted": false,
+        "external_homologated": false
       }
     },
     {
@@ -1306,14 +1364,18 @@
       "code_reference_ids": [
         0,
         1,
-        2
+        2,
+        3,
+        4,
+        5
       ],
       "test_reference_ids": [
         0,
         1,
         2,
         3,
-        4
+        4,
+        5
       ],
       "reference_granularity": "Família funcional revisada; não afirmar cobertura exata de cada controle sem cenário observável.",
       "divergences": [
@@ -1398,6 +1460,35 @@
           "operational_synthesis_wizard_accepted": false,
           "whole_clause_accepted": false
         }
+      },
+      "unit_speech_metadata_native_validation_20261211": {
+        "tested_product_sha": "a2c519da2a5ceee1b1a6c2ebda3d1b8e036f3f51",
+        "infrastructure_sha": "94caf9a9fc862ddcdd2a05502d2e92b1b46c2404",
+        "run": 48655309555,
+        "job": 149541388276,
+        "artifact": 16459743776,
+        "artifact_SHA256": "84e7784391bd84dd796cd1ef7a3494e00ce51f905a70a44f7e11987438fa2f29",
+        "native_API_cases": 12,
+        "all_directed_Rails_cases": 47,
+        "failures": 0,
+        "pending": 0,
+        "outside_errors": 0,
+        "code_paths": [
+          "app/controllers/api/v1/accounts/jrc_contact_center/audio_synthesis_controller.rb",
+          "config/routes/jrc_contact_center.rb",
+          "app/services/jrc_ai/speech_synthesis/configuration.rb"
+        ],
+        "test_paths": [
+          "spec/requests/api/v1/accounts/jrc_contact_center/audio_synthesis_configuration_spec.rb"
+        ],
+        "report": "docs/jrc_contact_center/unit_speech_metadata_native_verified_20261211.json",
+        "real_owned_Rails_PostgreSQL": true,
+        "current_account_unit_and_configuration_permission_revalidated": true,
+        "provider_call_performed": false,
+        "Chrome_reexecuted": false,
+        "whole_clause_accepted": false,
+        "whole_figure_accepted": false,
+        "external_homologated": false
       }
     },
     {
@@ -1826,5 +1917,34 @@
     "native_and_browser_or_runtime_acceptance_pending": true,
     "formal_requirement_statuses_unchanged": true
   },
-  "current_internal_gap_20261210": "Same-account explicit speech configuration passed native Rails, Vue and real Chrome at157d9179. Generation still needs a durable draft/outcome, native preview/save and immutable provenance. Generic provider-write and revocation protections are under a separate new validation; no supplier or whole-figure acceptance is inferred."
+  "current_internal_gap_20261210": "Current-unit capability metadata passed12 native API cases plus35 reused audio/provider regressions at a2c519da. Generation still requires durable draft/outcome, operational parameters, authorized preview and native immutable synthesis save. No whole-wizard or real-provider acceptance is inferred.",
+  "current_unit_speech_metadata_validation_20261211": {
+    "tested_product_sha": "a2c519da2a5ceee1b1a6c2ebda3d1b8e036f3f51",
+    "infrastructure_sha": "94caf9a9fc862ddcdd2a05502d2e92b1b46c2404",
+    "run": 48655309555,
+    "job": 149541388276,
+    "artifact": 16459743776,
+    "artifact_SHA256": "84e7784391bd84dd796cd1ef7a3494e00ce51f905a70a44f7e11987438fa2f29",
+    "native_API_cases": 12,
+    "all_directed_Rails_cases": 47,
+    "failures": 0,
+    "pending": 0,
+    "outside_errors": 0,
+    "code_paths": [
+      "app/controllers/api/v1/accounts/jrc_contact_center/audio_synthesis_controller.rb",
+      "config/routes/jrc_contact_center.rb",
+      "app/services/jrc_ai/speech_synthesis/configuration.rb"
+    ],
+    "test_paths": [
+      "spec/requests/api/v1/accounts/jrc_contact_center/audio_synthesis_configuration_spec.rb"
+    ],
+    "report": "docs/jrc_contact_center/unit_speech_metadata_native_verified_20261211.json",
+    "real_owned_Rails_PostgreSQL": true,
+    "current_account_unit_and_configuration_permission_revalidated": true,
+    "provider_call_performed": false,
+    "Chrome_reexecuted": false,
+    "whole_clause_accepted": false,
+    "whole_figure_accepted": false,
+    "external_homologated": false
+  }
 }

@@ -1628,3 +1628,14 @@ QA48542857409:265 Rails,131 Vue,8 Chrome e3 probes PostgreSQL verificados indepe
 - QA48636195821: etapa Rails, cinco probes PostgreSQL e build protegido dos assets passaram; Chrome e conferência independente final ainda pendentes neste registro. Isso não aprova a candidata inteira.
 - Próximo incremento preparado: consulta das opções de voz por unidade autorizada, com12 casos de API, sem chamada externa ou concessão administrativa. Sua própria validação ainda é obrigatória.
 - Permanecem internos o rascunho/resultado durável da síntese, prévia/salvamento com origem imutável e orquestração Nico por encerramento. PABX/ACK e fornecedores reais continuam separados. Matriz conserva554 IDs,689 avaliações,752 origens e23 figuras. Sem aceite integral, Docker novo, GHCR, merge ou deploy.
+
+
+## 2026-12-11 — Current-unit voice capability API: scoped native acceptance
+
+- Producta2c519da2a5ceee1b1a6c2ebda3d1b8e036f3f51; infrastructure94caf9a9fc862ddcdd2a05502d2e92b1b46c2404; CI48655309555 passed47/47 native examples (12new API +35reused audio/account-provider regressions). Independently verified artifact16459743776/SHA25684e7784391bd84dd796cd1ef7a3494e00ce51f905a70a44f7e11987438fa2f29,104 source hashes, exact collection/execution identities, three changed Ruby paths with no new offenses and fresh audio schema receipt.
+- Reused AudioLibraryAccess current account/unit/configure authority and existing account speech configuration. No credentials, provider call, audio/usage/audit writes or administrative grants. Foreign units, current revocations and disabled feature/provider are denied.
+- The two failed assertions were corrected against the unchanged native422 parameter-error contract. Their failed runs remain historical, not approvals.
+- Four assessments across figures5/6/16 now reference this exact native proof.554unique requirements,689assessments and752Word origins retained; statuses remain107implemented/15without literal acceptance/425partial/7pending. No whole figure or Part1 is accepted.
+- Remaining internal: durable generation/outcome, operational Nico wizard/preview/native immutable save, ending-specific Nico opt-in/executor. Real speech/PABX homologation is separate. Full3955Rails/2899Vue/312Chrome and eight image-UI scenarios are prepared release requirements, not results from this47-case scope.
+- Main, protected local files/checkouts, production, Docker/WSL/5379, registry and deployment are untouched. Only result metadata is recorded here; new raw-evidence archival still requires its separate explicit approval.
+- Report: docs/jrc_contact_center/unit_speech_metadata_native_verified_20261211.json.

@@ -463,3 +463,8 @@ QA48542857409:265 Rails,131 Vue,8 Chrome e3 probes PostgreSQL verificados indepe
 - QA48636195821: etapa Rails, cinco probes PostgreSQL e build protegido dos assets passaram; Chrome e conferência independente final ainda pendentes neste registro. Isso não aprova a candidata inteira.
 - Próximo incremento preparado: consulta das opções de voz por unidade autorizada, com12 casos de API, sem chamada externa ou concessão administrativa. Sua própria validação ainda é obrigatória.
 - Permanecem internos o rascunho/resultado durável da síntese, prévia/salvamento com origem imutável e orquestração Nico por encerramento. PABX/ACK e fornecedores reais continuam separados. Matriz conserva554 IDs,689 avaliações,752 origens e23 figuras. Sem aceite integral, Docker novo, GHCR, merge ou deploy.
+
+
+## 2026-12-11 — Native voice-generation prerequisite
+
+Current-unit capability metadata is verified ata2c519da2a5ceee1b1a6c2ebda3d1b8e036f3f51:47/47 native Rails cases (12API +35reused regressions),104 independent source hashes, no new Ruby offenses; CI48655309555. Next internal work is durable generation/outcome, the operational synthesis wizard and authorized native preview/save with true synthesis provenance; then ending-specific Nico execution. Preserve manual upload/capture and all immutable historical audio. No whole-figure, image or external supplier acceptance is inferred. See docs/jrc_contact_center/unit_speech_metadata_native_verified_20261211.json; full release gates remain mandatory.
