@@ -8,9 +8,12 @@ class JrcCulture::Files
   MARKER = 'jrc_culture_private'
   TYPES = {
     'pdf' => 'application/pdf',
+    'docx' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
     'pptx' => 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
     'xlsx' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
   }.freeze
+
+  PACKAGE_MAIN_PARTS = { 'xlsx' => 'xl/workbook.xml', 'pptx' => 'ppt/presentation.xml', 'docx' => 'word/document.xml' }.freeze
 
   def self.upload!(file, kind:)
     raise Invalid unless file.respond_to?(:tempfile) && file.size.between?(5, 15.megabytes)
@@ -56,8 +59,8 @@ class JrcCulture::Files
     case kind
     when 'pdf'
       raise Invalid unless io.read(5) == '%PDF-'
-    when 'xlsx', 'pptx'
-      main = kind == 'xlsx' ? 'xl/workbook.xml' : 'ppt/presentation.xml'
+    when *PACKAGE_MAIN_PARTS.keys
+      main = PACKAGE_MAIN_PARTS.fetch(kind)
       Zip::File.open(io.path) do |archive|
         raise Invalid unless archive.find_entry('[Content_Types].xml') && archive.find_entry(main)
         raise Invalid if archive.any? { |entry| entry.name.downcase.end_with?('vbaproject.bin') }

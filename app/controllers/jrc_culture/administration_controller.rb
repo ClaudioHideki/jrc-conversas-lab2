@@ -37,10 +37,10 @@ class JrcCulture::AdministrationController < JrcCulture::BaseController
   end
 
   def create_version
-    fields = params.permit(:manual_id, :title, :description, :pdf, :pptx, unit_ids: [])
+    fields = params.permit(:manual_id, :title, :description, :pdf, :pptx, :docx, unit_ids: [])
     version = JrcCulture::Publications.new(access).create!(
       manual_id: fields[:manual_id], title: fields[:title], description: fields[:description].to_s,
-      pdf: fields[:pdf], pptx: fields[:pptx], unit_ids: fields[:unit_ids]
+      pdf: fields[:pdf], pptx: fields[:pptx], docx: fields[:docx], unit_ids: fields[:unit_ids]
     )
     render json: version_data(version), status: :created
   end

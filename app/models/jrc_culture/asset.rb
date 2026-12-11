@@ -5,6 +5,6 @@ class JrcCulture::Asset < ApplicationRecord
 
   belongs_to :version
   belongs_to :blob, class_name: 'ActiveStorage::Blob'
-  validates :kind, inclusion: { in: %w[pdf pptx] }
+  validates :kind, inclusion: { in: %w[pdf pptx docx] }
   attr_readonly :version_id, :blob_id, :kind
 end

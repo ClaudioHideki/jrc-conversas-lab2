@@ -3,7 +3,6 @@ import { computed } from 'vue';
 import { RouterView, useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import ModuleTabs from 'dashboard/components-next/navigation/ModuleTabs.vue';
-import { moduleTabClasses } from 'dashboard/components-next/navigation/moduleTabClasses';
 import Button from 'dashboard/components-next/button/Button.vue';
 import { provideServiceDesk } from './composables/useServiceDesk';
 import { SERVICE_DESK_ROUTES, serviceDeskRouteName } from './routeDefinitions';
@@ -57,10 +56,6 @@ const activeScreen = computed(() => route.meta.serviceDeskScreen || 'overview');
 const managementOverview = computed(
   () => activeScreen.value === 'overview' && state.status === 'ready'
 );
-const overviewTabClasses = (_tone, active) =>
-  active
-    ? '!rounded-none !border-x-0 !border-t-0 !border-b-2 !border-n-blue-9 !text-n-blue-11'
-    : '!border-transparent !font-medium !text-n-slate-11 hover:!bg-n-blue-2';
 const activeNavigationKey = computed(() =>
   activeScreen.value === 'tickets' && showOverview.value
     ? 'overview'
@@ -207,9 +202,6 @@ const blocked = computed(() =>
           "
           class="mb-4"
           :compact="managementOverview"
-          :tab-classes="
-            managementOverview ? overviewTabClasses : moduleTabClasses
-          "
           :label="t('JRC_SERVICE_DESK.REDESIGN_LIST.navigation')"
           :items="navigationItems"
           :groups="navigationGroups"

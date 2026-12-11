@@ -14,7 +14,7 @@ const current = {
   unit: 'Unidade',
   current: true,
   confirmed_at: null,
-  files: [{ kind: 'pdf' }, { kind: 'pptx' }],
+  files: [{ kind: 'pdf' }, { kind: 'pptx' }, { kind: 'docx' }],
 };
 const previous = {
   ...current,
@@ -62,6 +62,12 @@ describe('Manual de Cultura reader', () => {
     );
     expect(wrapper.get('a[href$="?download=1"]').attributes('href')).toBe(
       `${base}/versions/19/files/pdf?download=1`
+    );
+    expect(wrapper.get('a[href$="/files/docx"]').text()).toBe(
+      'Baixar material Word'
+    );
+    expect(wrapper.get('a[href$="/files/pptx"]').text()).toBe(
+      'Baixar material PPTX'
     );
     expect(wrapper.get('img[alt="Grupo JRC"]').attributes('src')).toContain(
       'jrc-culture-group.jpg'

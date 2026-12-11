@@ -116,6 +116,50 @@ RSpec.describe 'Manual de Cultura in accounts without CRM structure', type: :req
     expect(first.participations.confirmed.exists?(grant_id: grant_id)).to be(true)
   end
 
+  it 'uploads a Word companion and limits downloads to the authorized publication audience' do
+    clean_scanner
+    grant!(admin, 'administrator')
+    grant!(employee, 'employee')
+    docx = Zip::OutputStream.write_buffer do |archive|
+      archive.put_next_entry('[Content_Types].xml')
+      archive.write('<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' \
+                    '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>' \
+                    '</Types>')
+      archive.put_next_entry('word/document.xml')
+      archive.write('<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body/></w:document>')
+    end.string
+    content_type = JrcCulture::Files::TYPES.fetch('docx')
+
+    post "#{api}/admin/versions", headers: admin_headers, params: {
+      title: 'Manual com material Word', unit_ids: ['account'],
+      pdf: upload(pdf, 'manual.pdf', 'application/pdf'), docx: upload(docx, 'material.docx', content_type)
+    }
+    expect(response).to have_http_status(:created)
+    id = response.parsed_body.fetch('id')
+    expect(response.parsed_body.fetch('files').pluck('kind')).to contain_exactly('pdf', 'docx')
+
+    get "#{api}/admin/versions/#{id}/files/docx", headers: admin_headers
+    expect(response).to have_http_status(:ok)
+    expect(response.body.b).to eq(docx)
+
+    get "#{api}/versions/#{id}/files/docx", headers: employee_headers
+    expect(response).to have_http_status(:not_found)
+
+    post "#{api}/admin/versions/#{id}/transition", params: { transition: 'publish' }, headers: admin_headers, as: :json
+    expect(response).to have_http_status(:ok)
+    get "#{api}/versions/#{id}/files/docx", headers: employee_headers
+    expect(response).to have_http_status(:ok)
+    expect(response.media_type).to eq(content_type)
+    expect(response.headers['Content-Disposition']).to include('attachment')
+    expect(response.body.b).to eq(docx)
+
+    post "#{api}/admin/versions", headers: admin_headers, params: {
+      title: 'Arquivo incompatível', unit_ids: ['account'],
+      pdf: upload(pdf, 'manual.pdf', 'application/pdf'), docx: upload(pdf, 'invalido.docx', content_type)
+    }
+    expect(response).to have_http_status(:unprocessable_entity)
+  end
+
   it 'limits imports and original downloads to explicitly authorized administrators in that account' do
     clean_scanner
     grant!(admin, 'administrator')

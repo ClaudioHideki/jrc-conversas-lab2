@@ -7,13 +7,15 @@ class JrcCulture::Publications
     @access = access
   end
 
-  def create!(manual_id:, title:, description:, unit_ids:, pdf:, pptx: nil)
+  def create!(manual_id:, title:, description:, unit_ids:, pdf:, pptx: nil, docx: nil)
     @access.admin!
     scoped_unit_ids!(unit_ids)
     manual = find_manual!(manual_id) if manual_id.present?
     blobs = {}
     blobs['pdf'] = JrcCulture::Files.upload!(pdf, kind: 'pdf')
-    blobs['pptx'] = JrcCulture::Files.upload!(pptx, kind: 'pptx') if pptx.present?
+    { 'pptx' => pptx, 'docx' => docx }.each do |kind, file|
+      blobs[kind] = JrcCulture::Files.upload!(file, kind: kind) if file.present?
+    end
     @access.account.with_lock('FOR NO KEY UPDATE') do
       scopes = scoped_unit_ids!(unit_ids)
       manual = find_manual!(manual_id) if manual_id.present?

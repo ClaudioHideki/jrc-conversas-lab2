@@ -174,7 +174,9 @@ const removeSaved = () => {
   <form
     class="grid rounded-xl border border-n-weak bg-n-solid-1"
     :class="[
-      overview ? 'mb-3 gap-2 p-2' : 'mb-4 gap-3 p-3',
+      overview
+        ? 'mb-3 gap-2 !border-blue-200 !bg-blue-50/70 p-2 dark:!border-n-blue-6 dark:!bg-n-blue-2'
+        : 'mb-4 gap-3 p-3',
       overview && !expanded && '2xl:grid-cols-[minmax(0,1fr)_auto]',
     ]"
     @submit.prevent="apply"

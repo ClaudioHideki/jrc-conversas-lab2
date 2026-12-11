@@ -57,6 +57,9 @@ jobs:
           spec/requests/api/v1/accounts/jrc_service_desk/restricted_supervision_spec.rb
           spec/requests/api/v1/accounts/jrc_service_desk/lifecycle_spec.rb
 
+      - name: Verify Manual de Cultura publication and access
+        run: bundle exec rspec spec/requests/jrc_culture/account_scope_spec.rb
+
   assets-vue:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -73,4 +76,4 @@ jobs:
       - run: >-
           pnpm exec vitest run NativeResourcesPanel.spec.js TicketAssetLinks.spec.js
           OverviewLoading.spec.js OverviewOperations.spec.js overviewDashboard.spec.js v2Projection.spec.js
-          navigationPresentation.spec.js QuickWorkflows.spec.js
+          navigationPresentation.spec.js QuickWorkflows.spec.js ManualReading.spec.js

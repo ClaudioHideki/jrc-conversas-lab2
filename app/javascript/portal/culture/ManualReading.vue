@@ -114,10 +114,11 @@ async function confirm() {
               {{ t('view_file') }}
             </a>
             <a
-              v-if="selected.files.some(file => file.kind === 'pptx')"
-              :href="url(selected, 'pptx')"
+              v-for="file in selected.files.filter(item => item.kind !== 'pdf')"
+              :key="file.kind"
+              :href="url(selected, file.kind)"
             >
-              {{ t('pptx') }}
+              {{ t(file.kind) }}
             </a>
           </div>
         </header>

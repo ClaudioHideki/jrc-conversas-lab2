@@ -102,8 +102,8 @@ onBeforeUnmount(() => session.operations?.cancel(key));
         :label="t(`JRC_SERVICE_DESK.OPS.KPI.${metric.name}`)"
         :value="metric.value"
         :tone="
-          referenceLayout && metric.name === 'active'
-            ? 'blue'
+          referenceLayout
+            ? { active: 'blue', open: 'cyan', resolved: 'teal' }[metric.name]
             : metricTones[metric.name]
         "
         :icon="metricIcons[metric.name]"

@@ -58,7 +58,9 @@ async function submit(path, body, form) {
 function createVersion(event) {
   const form = event.currentTarget;
   const fields = new FormData(form);
-  if (!fields.get('pptx')?.size) fields.delete('pptx');
+  ['pptx', 'docx'].forEach(kind => {
+    if (!fields.get(kind)?.size) fields.delete(kind);
+  });
   submit(`${props.base}/admin/versions`, fields, form);
 }
 
@@ -126,7 +128,11 @@ function transition(id, action) {
         {{ t('pptx_optional') }}
         <input name="pptx" type="file" accept=".pptx" :class="input" />
       </label>
-      <div>
+      <label class="grid gap-1 text-sm">
+        {{ t('docx_optional') }}
+        <input name="docx" type="file" accept=".docx" :class="input" />
+      </label>
+      <div class="self-end">
         <button
           class="rounded-lg bg-blue-700 px-4 py-2 font-semibold text-white disabled:opacity-50"
           :disabled="busy"
