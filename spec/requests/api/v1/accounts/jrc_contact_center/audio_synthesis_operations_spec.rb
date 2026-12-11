@@ -56,11 +56,9 @@ RSpec.describe 'Native institutional synthesis uses actual storage and current a
     endpoint = "/api/v1/accounts/#{account.id}/jrc_contact_center/audio_synthesis/#{key}/save"
     payload = { unit_id: unit.id, asset_id: original.audio_asset_id }
     post endpoint, headers: headers, params: payload, as: :json
-    expect(response).to have_http_status(:precondition_required)
-    expect(response.parsed_body.fetch('error')).to eq('configuration_revision_required')
+    expect([response.status, response.parsed_body.fetch('error')]).to eq([428, 'configuration_revision_required'])
     post endpoint, headers: headers, params: payload.merge(expected_revision: '0' * 64), as: :json
-    expect(response).to have_http_status(:conflict)
-    expect(response.parsed_body.fetch('error')).to eq('stale_configuration_revision')
+    expect([response.status, response.parsed_body.fetch('error')]).to eq([409, 'stale_configuration_revision'])
     expect(JrcContactCenter::AudioVersion.where(audio_asset_id: original.audio_asset_id).count).to eq(1)
     expected = JrcContactCenter::AudioAssetRevision.token(original.audio_asset, version: original)
     post endpoint, headers: headers, params: payload.merge(expected_revision: expected), as: :json
