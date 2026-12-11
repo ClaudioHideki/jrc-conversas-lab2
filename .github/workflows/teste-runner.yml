@@ -1,35 +1,22 @@
-name: Control Desk institutional speech native QA
+name: Control Desk institutional speech focused Vue QA
 'on':
   workflow_dispatch:
     inputs:
       expected_sha:
         type: string
         required: true
-        description: Exact infrastructure SHA; separate immutable product checkout, no overlay
-      qa_stage:
-        type: choice
-        required: true
-        default: apt_probe
-        options: [apt_probe, schema, native]
-        description: Short APT proof first; native requires the successful proof run
-      apt_probe_run_id:
-        type: string
-        required: false
-        default: '0'
-        description: Successful apt_probe run on this exact infrastructure SHA
+        description: Exact infrastructure SHA; product is independently pinned
 permissions:
   contents: read
-  actions: read
 concurrency:
-  group: control-desk-synthesis-runtime-${{ github.ref }}
+  group: control-desk-synthesis-frontend-${{ github.ref }}
   cancel-in-progress: false
 jobs:
-  apt-probe:
-    if: ${{ inputs.qa_stage == 'apt_probe' }}
+  frontend:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 25
     env:
-      PRODUCT_SHA: 65a7f85aae07eb966c1ebf5ff0bb83a1c087d20a
+      PRODUCT_SHA: af9bfa256ccd46712b64881a94b1d815e7baf7d3
       INFRASTRUCTURE_SHA: ${{ github.sha }}
       INFRASTRUCTURE_BRANCH: ${{ github.ref_name }}
       EXPECTED_INFRASTRUCTURE_SHA: ${{ inputs.expected_sha }}
@@ -43,377 +30,54 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           ref: ${{ github.sha }}
-          fetch-depth: 0
-          persist-credentials: false
           path: infrastructure
+          persist-credentials: false
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: 65a7f85aae07eb966c1ebf5ff0bb83a1c087d20a
+          ref: af9bfa256ccd46712b64881a94b1d815e7baf7d3
+          path: product
           fetch-depth: 0
           persist-credentials: false
-          path: product
-      - name: Immutable source and isolated APT policy regressions
+      - name: Immutable product, existing mandatory workflow and evidence guards
         run: |
           set -euo pipefail
+          python3 -B "$JRC_QA_INFRASTRUCTURE/script/cc_synthesis_frontend_qa/frontend.py" checks
+          test "$RUNNER_ENVIRONMENT" = github-hosted
           test "$GITHUB_EVENT_NAME" = workflow_dispatch
           test "$GITHUB_RUN_ATTEMPT" = 1
-          python3 -B "$JRC_QA_INFRASTRUCTURE/script/cc_synthesis_runtime_qa/identity.py"
-          python3 -B "$JRC_QA_INFRASTRUCTURE/script/cc_synthesis_runtime_qa/apt_scope_test.py"
-          bash -n .github/scripts/jrc_ci_apt_setup.sh
-          python3 -B .github/scripts/jrc_ci_apt_setup_test.py
-          python3 -B script/jrc_ci_ubuntu_sources_test.py
-      - name: Actionlint with ShellCheck and all literal Bash syntax
-        timeout-minutes: 6
-        run: |
-          set -euo pipefail
           curl --proto '=https' --proto-redir '=https' --location --fail --silent --show-error --connect-timeout 10 --max-time 60 --output "$RUNNER_TEMP/actionlint.tgz" https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
           printf '%s  %s\n' 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8 "$RUNNER_TEMP/actionlint.tgz" | sha256sum -c -
-          mkdir "$RUNNER_TEMP/filter-actionlint"
-          tar -xzf "$RUNNER_TEMP/actionlint.tgz" -C "$RUNNER_TEMP/filter-actionlint" actionlint
-          python3 -B "$JRC_QA_INFRASTRUCTURE/script/cc_synthesis_runtime_qa/actionlint_large_stdin.py" --old-binary "$RUNNER_TEMP/filter-actionlint/actionlint" --workflow "$JRC_QA_INFRASTRUCTURE/.github/workflows/teste-runner.yml" --workflow "$JRC_QA_PRODUCT/.github/workflows/call-center-administration.yml"
-          python3 -B - <<'PY'
-          import os,re,subprocess,textwrap
+          mkdir "$RUNNER_TEMP/ui-actionlint"
+          tar -xzf "$RUNNER_TEMP/actionlint.tgz" -C "$RUNNER_TEMP/ui-actionlint" actionlint
+          "$RUNNER_TEMP/ui-actionlint/actionlint" -color=false "$JRC_QA_INFRASTRUCTURE/.github/workflows/teste-runner.yml"
+          bash -n <(python3 -B - <<'PY'
+          import os,textwrap
           from pathlib import Path
-          lines=(Path(os.environ["JRC_QA_INFRASTRUCTURE"])/".github/workflows/teste-runner.yml").read_text().splitlines()
-          count=0
-          for index,line in enumerate(lines):
-              match=re.fullmatch(r"( +)run: \|[+-]?",line)
-              if not match:continue
-              indent=len(match[1]);body=[]
-              for following in lines[index+1:]:
-                  if following.strip() and len(following)-len(following.lstrip())<=indent:break
-                  body.append(following)
-              subprocess.run(["bash","-n"],input=textwrap.dedent("\n".join(body))+"\n",text=True,check=True)
-              count+=1
-          assert count==12,count
-          print(f"All {count} literal Bash scripts pass syntax; none executed by this syntax check.")
+          text=(Path(os.environ["JRC_QA_INFRASTRUCTURE"])/".github/workflows/teste-runner.yml").read_text()
+          for section in text.split("        run: |\n")[1:]:
+              body=section.split("\n      - ",1)[0]
+              print(textwrap.dedent(body))
           PY
-      - name: Scoped real Ubuntu APT dependencies and four native GPG signatures
-        run: |
-          set -euo pipefail
-          export GITHUB_SHA="$PRODUCT_SHA"
-          export GITHUB_REF_NAME="codex/control-desk-homologacao-20261202"
-          export GITHUB_WORKSPACE="$JRC_QA_PRODUCT"
-          python3 -B "$JRC_QA_INFRASTRUCTURE/script/cc_synthesis_runtime_qa/apt_scope.py" prepare
-          test ! -e /etc/apt/apt.conf.d/99-jrc-qa-source-scope
-          sudo install -m 0644 "/tmp/cc-qa-apt-scope-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT/scope.conf" /etc/apt/apt.conf.d/99-jrc-qa-source-scope
-          python3 -B "$JRC_QA_INFRASTRUCTURE/script/cc_synthesis_runtime_qa/apt_scope.py" policy
-          bash .github/scripts/jrc_ci_apt_setup.sh libpq-dev libvips libvips-dev fonts-dejavu-core postgresql-client poppler-utils ffmpeg libclamav12 2>&1 | tee /tmp/cc-synthesis-apt-installed.log
-          python3 -B "$JRC_QA_INFRASTRUCTURE/script/cc_synthesis_runtime_qa/apt_scope.py" verify
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        if: always()
-        with:
-          name: control-desk-apt-scope-${{ github.sha }}
-          path: |
-            /tmp/cc-synthesis-apt-*.json
-            /tmp/cc-synthesis-apt-*.log
-            /tmp/cc-synthesis-source-identity.json
-            /tmp/call-center-actionlint-*.json
-            /tmp/call-center-actionlint-*.txt
-          if-no-files-found: error
-          retention-days: 7
-  targeted:
-    if: ${{ inputs.qa_stage == 'native' || inputs.qa_stage == 'schema' }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 60
-    services:
-      postgres:
-        image: pgvector/pgvector:pg16@sha256:7b822b0aac60967beb1ea5e576b8602c94c300a157d187f385ae3e0da199b90a
-        env:
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: disposable-test-only
-        ports:
-          - '5432:5432'
-        options: '--health-cmd "pg_isready -U postgres -d postgres" --health-interval 5s --health-timeout 5s --health-retries 12'
-      redis:
-        image: redis:7.4.0-alpine@sha256:c35af3bbcef51a62c8bae5a9a563c6f1b60d7ebaea4cb5a3ccbcc157580ae098
-        ports:
-          - '6379:6379'
-    env:
-      QA_STAGE: ${{ inputs.qa_stage }}
-      RAILS_ENV: test
-      POSTGRES_HOST: 127.0.0.1
-      POSTGRES_PORT: '5432'
-      POSTGRES_USERNAME: postgres
-      POSTGRES_PASSWORD: disposable-test-only
-      POSTGRES_DATABASE: jrc_sd_bc_portal_concurrency_20261025_test
-      JRC_SD_CONCURRENCY: '1'
-      DB_POOL_SIZE: '10'
-      REDIS_URL: redis://127.0.0.1:6379/15
-      FRONTEND_URL: http://127.0.0.1:5386
-      SECRET_KEY_BASE: isolated-call-center-test-only-not-an-installation-secret
-      ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY: '11111111111111111111111111111111'
-      ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY: '22222222222222222222222222222222'
-      ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT: '33333333333333333333333333333333'
-      BUNDLE_FROZEN: 'true'
-      SCHEMA: /tmp/cc-synthesis-schema.rb
-      TZ: UTC
-      PRODUCT_SHA: 65a7f85aae07eb966c1ebf5ff0bb83a1c087d20a
-      INFRASTRUCTURE_SHA: ${{ github.sha }}
-      INFRASTRUCTURE_BRANCH: ${{ github.ref_name }}
-      EXPECTED_INFRASTRUCTURE_SHA: ${{ inputs.expected_sha }}
-      JRC_QA_PRODUCT: ${{ github.workspace }}/product
-      JRC_QA_INFRASTRUCTURE: ${{ github.workspace }}/infrastructure
-    defaults:
-      run:
-        shell: bash
-        working-directory: product
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          ref: ${{ github.sha }}
-          fetch-depth: 0
-          persist-credentials: false
-          path: infrastructure
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          ref: 65a7f85aae07eb966c1ebf5ff0bb83a1c087d20a
-          fetch-depth: 0
-          persist-credentials: false
-          path: product
-      - name: Require the verified APT proof with identical source policy and commands
-        env:
-          APT_PROBE_RUN: ${{ inputs.apt_probe_run_id }}
-          JRC_QA_READ_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          python3 -B - <<'PY'
-          import json,os,urllib.request
-          value=os.environ["APT_PROBE_RUN"]
-          assert value=="48802836765","Pinned independently verified APT proof required"
-          root="https://api.github.com/repos/ClaudioHideki/jrc-conversas-lab2/actions/runs/"+value
-          def get(url):
-              request=urllib.request.Request(url,headers={"Authorization":"Bearer "+os.environ["JRC_QA_READ_TOKEN"],"Accept":"application/vnd.github+json"})
-              with urllib.request.urlopen(request,timeout=30) as response:return json.load(response)
-          run=get(root)
-          assert run["status"]=="completed" and run["conclusion"]=="success"
-          assert run["head_sha"]=="06edcf324eb3a988b791e1d0e53d1b993816ec2c" and run["run_attempt"]==1
-          assert run["head_branch"]==os.environ["INFRASTRUCTURE_BRANCH"] and run["event"]=="workflow_dispatch"
-          jobs=get(root+"/jobs?per_page=100")["jobs"]
-          actual=[row for row in jobs if row["name"]=="apt-probe"]
-          assert len(actual)==1 and actual[0]["conclusion"]=="success"
-          assert all(row["conclusion"]=="skipped" for row in jobs if row["name"]!="apt-probe")
-          artifacts=get(root+"/artifacts?per_page=100")["artifacts"]
-          matches=[row for row in artifacts if row["name"]=="control-desk-apt-scope-06edcf324eb3a988b791e1d0e53d1b993816ec2c"]
-          assert len(matches)==1 and not matches[0]["expired"]
-          assert matches[0]["id"]==16529579560
-          assert matches[0]["digest"]=="sha256:d8dc901b1ba1e0aaba0bfba607ed7ff39a9c8530d3168514af7bc3bd2001b884"
-          import hashlib,subprocess
-          from pathlib import Path
-          infra=Path(os.environ["JRC_QA_INFRASTRUCTURE"])
-          product=Path(os.environ["JRC_QA_PRODUCT"])
-          approved_infra="06edcf324eb3a988b791e1d0e53d1b993816ec2c"
-          approved_product="e27b9db6f4a25230bc9c52d58d1a4bc3a728bf79"
-          verified_files={}
-          for path in ["script/cc_synthesis_runtime_qa/apt_scope.py","script/cc_synthesis_runtime_qa/apt_scope_test.py"]:
-              before=subprocess.check_output(["git","show",approved_infra+":"+path],cwd=infra)
-              current=(infra/path).read_bytes()
-              assert before==current,"APT scope changed; a new short proof is required"
-              verified_files[path]=hashlib.sha256(current).hexdigest()
-          for path in [".github/scripts/jrc_ci_apt_setup.sh",".github/scripts/jrc_ci_apt_setup_test.py",".github/scripts/jrc_ci_ubuntu_sources.py","script/jrc_ci_ubuntu_sources_test.py"]:
-              before=subprocess.check_output(["git","show",approved_product+":"+path],cwd=product)
-              current=(product/path).read_bytes()
-              assert before==current,"Native APT helper changed; a new short proof is required"
-              verified_files[path]=hashlib.sha256(current).hexdigest()
-          old=subprocess.check_output(["git","show",approved_infra+":.github/workflows/teste-runner.yml"],cwd=infra,text=True)
-          new=(infra/".github/workflows/teste-runner.yml").read_text()
-          def probe_block(text,sha):
-              block=text.split("  apt-probe:\n",1)[1].split("  targeted:\n",1)[0]
-              assert block.count(sha)==2
-              return block.replace(sha,"PINNED_PRODUCT")
-          assert probe_block(old,approved_product)==probe_block(new,os.environ["PRODUCT_SHA"])
-          def apt_block(text):
-              return text.split("      - name: Native dependencies over verified HTTPS APT\n",1)[1].split("      - name: Own synthetic ClamAV",1)[0]
-          assert apt_block(old)==apt_block(new),"APT command changed; a new short proof is required"
-
-          receipt={"run_id":int(value),"job_id":actual[0]["id"],"artifact_id":matches[0]["id"],
-                   "artifact_digest":matches[0].get("digest"),"infrastructure_sha":run["head_sha"],"product_sha":os.environ["PRODUCT_SHA"],"current_infrastructure_sha":os.environ["INFRASTRUCTURE_SHA"],"unchanged_apt_files":verified_files}
-          from pathlib import Path
-          Path("/tmp/cc-synthesis-prior-apt-proof.json").write_text(json.dumps(receipt,indent=2)+"\n")
-          print(json.dumps(receipt))
-          PY
-      - name: Immutable identities, unchanged mandatory gates, actionlint and all Bash
-        timeout-minutes: 12
-        run: |
-          set -euo pipefail
-          test "$GITHUB_EVENT_NAME" = workflow_dispatch
-          test "$GITHUB_RUN_ATTEMPT" = 1
-          python3 -B "$JRC_QA_INFRASTRUCTURE/script/cc_synthesis_runtime_qa/identity.py"
-          python3 -B script/jrc_call_center_workflow_check.py .github/workflows/call-center-administration.yml
-          python3 -B script/jrc_call_center_workflow_check_test.py
-          python3 -B script/cc_image_preparation/verify_native_evidence_test.py
-          python3 -B script/jrc_call_center_traceability_test.py
-          python3 -B script/jrc_call_center_traceability.py
-          python3 -B "$JRC_QA_INFRASTRUCTURE/script/cc_synthesis_runtime_qa/verify_test.py"
-          curl --proto '=https' --proto-redir '=https' --location --fail --silent --show-error --connect-timeout 10 --max-time 60 --output "$RUNNER_TEMP/actionlint.tgz" https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
-          printf '%s  %s\n' 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8 "$RUNNER_TEMP/actionlint.tgz" | sha256sum -c -
-          mkdir "$RUNNER_TEMP/filter-actionlint"
-          tar -xzf "$RUNNER_TEMP/actionlint.tgz" -C "$RUNNER_TEMP/filter-actionlint" actionlint
-          python3 -B "$JRC_QA_INFRASTRUCTURE/script/cc_synthesis_runtime_qa/actionlint_large_stdin.py" --old-binary "$RUNNER_TEMP/filter-actionlint/actionlint" --workflow "$JRC_QA_INFRASTRUCTURE/.github/workflows/teste-runner.yml" --workflow "$JRC_QA_PRODUCT/.github/workflows/call-center-administration.yml"
-          python3 -B - <<'PY'
-          import os,re,subprocess,textwrap
-          from pathlib import Path
-          lines=(Path(os.environ['JRC_QA_INFRASTRUCTURE'])/'.github/workflows/teste-runner.yml').read_text().splitlines()
-          count=0
-          for index,line in enumerate(lines):
-              match=re.fullmatch(r'( +)run: \|[+-]?',line)
-              if not match: continue
-              indent=len(match[1]);body=[]
-              for following in lines[index+1:]:
-                  if following.strip() and len(following)-len(following.lstrip())<=indent: break
-                  body.append(following)
-              subprocess.run(['bash','-n'],input=textwrap.dedent('\n'.join(body))+'\n',text=True,check=True)
-              count+=1
-          assert count==12,count
-          print(f'All {count} literal Bash scripts pass syntax; none executed by the syntax check.')
-          PY
-      - name: Native dependencies over verified HTTPS APT
-        run: |
-          export GITHUB_SHA="$PRODUCT_SHA"
-          export GITHUB_REF_NAME="codex/control-desk-homologacao-20261202"
-          export GITHUB_WORKSPACE="$JRC_QA_PRODUCT"
-          bash -n .github/scripts/jrc_ci_apt_setup.sh
-          python3 -B .github/scripts/jrc_ci_apt_setup_test.py
-          python3 -B "$JRC_QA_INFRASTRUCTURE/script/cc_synthesis_runtime_qa/apt_scope.py" prepare
-          test ! -e /etc/apt/apt.conf.d/99-jrc-qa-source-scope
-          sudo install -m 0644 "/tmp/cc-qa-apt-scope-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT/scope.conf" /etc/apt/apt.conf.d/99-jrc-qa-source-scope
-          python3 -B "$JRC_QA_INFRASTRUCTURE/script/cc_synthesis_runtime_qa/apt_scope.py" policy
-          bash .github/scripts/jrc_ci_apt_setup.sh libpq-dev libvips libvips-dev fonts-dejavu-core postgresql-client poppler-utils ffmpeg libclamav12
-          python3 -B "$JRC_QA_INFRASTRUCTURE/script/cc_synthesis_runtime_qa/apt_scope.py" verify
-          command -v pdftotext
-          pdftotext -v
-      - name: Own synthetic ClamAV engine and real bounded media tools
-        run: |
-          export GITHUB_SHA="$PRODUCT_SHA"
-          export GITHUB_REF_NAME="codex/control-desk-homologacao-20261202"
-          export GITHUB_WORKSPACE="$JRC_QA_PRODUCT"
-          bash -n .github/scripts/jrc_cc_native_audio_tools.sh
-          bash .github/scripts/jrc_cc_native_audio_tools.sh
+          )
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version-file: product/.nvmrc
-      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973
-        id: ruby_runtime
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1
         with:
-          ruby-version: 3.4.12
-          bundler: 2.5.16
-          bundler-cache: true
-          working-directory: product
-      - name: Native unchanged Ruby rules and fresh PostgreSQL schema
+          package_json_file: product/package.json
+          run_install: false
+      - name: Frozen native frontend dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Focused lint, reviewable formatting and 71 retained Vue cases
+        env:
+          NODE_OPTIONS: --max-old-space-size=2048
         run: |
           set -euo pipefail
-          export GITHUB_SHA="$PRODUCT_SHA"
-          export GITHUB_REF_NAME="codex/control-desk-homologacao-20261202"
-          export GITHUB_WORKSPACE="$JRC_QA_PRODUCT"
-          if [ "$QA_STAGE" = native ]; then
-            python3 -B "$JRC_QA_INFRASTRUCTURE/script/cc_synthesis_runtime_qa/lint.py"
-          fi
-          ruby -c "$JRC_QA_INFRASTRUCTURE/script/cc_synthesis_runtime_qa/schema_diagnostic.rb"
-          ruby -c "$JRC_QA_INFRASTRUCTURE/script/cc_synthesis_runtime_qa/upgrade.rb"
-          {
-            test "$RAILS_ENV" = test
-            test "$POSTGRES_HOST" = 127.0.0.1
-            test "$POSTGRES_DATABASE" = jrc_sd_bc_portal_concurrency_20261025_test
-            SCHEMA=db/schema.rb bundle exec rails db:create db:schema:load
-            bundle exec rails db:migrate
-            bundle exec rails runner 'require Rails.root.join("script/jrc_call_center_audio_schema_probe"); JrcContactCenter::SyntheticAudioSchemaProbe.record("fresh"); ENV["SYNTHESIS_SCHEMA_STAGE"]="fresh"; load File.join(ENV.fetch("JRC_QA_INFRASTRUCTURE"), "script/cc_synthesis_runtime_qa/schema_diagnostic.rb"); require Rails.root.join("script/jrc_call_center_synthesis_schema_probe"); JrcContactCenter::SyntheticSynthesisSchemaProbe.record("fresh")'
-            SCHEMA=/tmp/cc-synthesis-proven-schema.rb bundle exec rails db:schema:dump
-          } > /tmp/cc-synthesis-schema-fresh.log 2>&1
-          cat /tmp/cc-synthesis-schema-fresh.log
-      - name: Reload the generated schema into a second exclusive database
-        run: |
-          set -euo pipefail
-          export GITHUB_SHA="$PRODUCT_SHA"
-          export GITHUB_REF_NAME="codex/control-desk-homologacao-20261202"
-          export GITHUB_WORKSPACE="$JRC_QA_PRODUCT"
-          export POSTGRES_DATABASE=jrc_cc_access_schema_reload_synthetic
-          {
-            bundle exec rails db:create
-            SCHEMA=/tmp/cc-synthesis-proven-schema.rb bundle exec rails db:schema:load
-            bundle exec rails runner 'require Rails.root.join("script/jrc_call_center_audio_schema_probe"); JrcContactCenter::SyntheticAudioSchemaProbe.record("reload"); ENV["SYNTHESIS_SCHEMA_STAGE"]="reload"; load File.join(ENV.fetch("JRC_QA_INFRASTRUCTURE"), "script/cc_synthesis_runtime_qa/schema_diagnostic.rb"); require Rails.root.join("script/jrc_call_center_synthesis_schema_probe"); JrcContactCenter::SyntheticSynthesisSchemaProbe.record("reload")'
-          } > /tmp/cc-synthesis-schema-reload.log 2>&1
-          cat /tmp/cc-synthesis-schema-reload.log
-      - name: Upgrade immutable baseline with existing native audio and rerun migration twice
-        if: ${{ inputs.qa_stage == 'native' }}
-        run: |
-          set -euo pipefail
-          export GITHUB_REF_NAME="codex/control-desk-homologacao-20261202"
-          export POSTGRES_DATABASE=corporate_gratuity_disposable
-          baseline="$RUNNER_TEMP/synthesis-upgrade-base"
-          test ! -e "$baseline"
-          git worktree add --detach "$baseline" d534b739e618b6fc99d874fbc1db3205aeeb5b51
-          {
-            (
-              cd "$baseline"
-              env GITHUB_SHA=d534b739e618b6fc99d874fbc1db3205aeeb5b51 GITHUB_WORKSPACE="$baseline" BUNDLE_GEMFILE="$baseline/Gemfile" SCHEMA=db/schema.rb bundle exec rails db:create db:schema:load
-              env GITHUB_SHA=d534b739e618b6fc99d874fbc1db3205aeeb5b51 GITHUB_WORKSPACE="$baseline" BUNDLE_GEMFILE="$baseline/Gemfile" SCHEMA=/tmp/cc-synthesis-baseline-schema.rb bundle exec rails db:migrate
-              env GITHUB_SHA=d534b739e618b6fc99d874fbc1db3205aeeb5b51 GITHUB_WORKSPACE="$baseline" BUNDLE_GEMFILE="$baseline/Gemfile" SYNTHESIS_UPGRADE_STAGE=baseline bundle exec rails runner "$JRC_QA_INFRASTRUCTURE/script/cc_synthesis_runtime_qa/upgrade.rb"
-            )
-            export GITHUB_SHA="$PRODUCT_SHA"
-            export GITHUB_WORKSPACE="$JRC_QA_PRODUCT"
-            bundle exec rails db:migrate
-            SYNTHESIS_UPGRADE_STAGE=upgraded bundle exec rails runner "$JRC_QA_INFRASTRUCTURE/script/cc_synthesis_runtime_qa/upgrade.rb"
-          } > /tmp/cc-synthesis-schema-upgrade.log 2>&1
-          cat /tmp/cc-synthesis-schema-upgrade.log
-      - name: Exact native generation preview save privacy and contention scope
-        if: ${{ inputs.qa_stage == 'native' }}
-        run: |
-          set -euo pipefail
-          export GITHUB_SHA="$PRODUCT_SHA"
-          export GITHUB_REF_NAME="codex/control-desk-homologacao-20261202"
-          export GITHUB_WORKSPACE="$JRC_QA_PRODUCT"
-          mapfile -t specs < <(python3 -B -c 'import json,os; from pathlib import Path; p=Path(os.environ["JRC_QA_INFRASTRUCTURE"])/"script/cc_synthesis_runtime_qa/manifest.json"; print("\n".join(json.loads(p.read_text())["native_specs"]))')
-          test "${#specs[@]}" = 13
-          bundle exec rspec "${specs[@]}" --dry-run --format json --out /tmp/cc-synthesis-rspec-collection.json
-          bundle exec rspec "${specs[@]}" --format progress --format json --out /tmp/cc-synthesis-rspec.json | tee /tmp/cc-synthesis-native.txt
-          python3 -B "$JRC_QA_INFRASTRUCTURE/script/cc_synthesis_runtime_qa/verify.py"
-      - name: Recheck identities three real contention receipts and schema proofs
-        if: ${{ inputs.qa_stage == 'native' }}
-        run: |
-          set -euo pipefail
-          python3 -B "$JRC_QA_INFRASTRUCTURE/script/cc_synthesis_runtime_qa/identity.py"
-          python3 -B - <<'PY'
-          import json,os
-          from pathlib import Path
-          stages={}
-          for name in ["fresh","reload","populated"]:
-              row=json.loads(Path(f"/tmp/call-center-synthesis-schema-{name}.json").read_text())
-              assert row["source_sha"]==os.environ["PRODUCT_SHA"] and row["stage"]==name
-              assert row["schema_verified"] is True
-              assert len(row["stored_tokens"])==2 and set(row["stored_tokens"].values())=={row["schema_token"]}
-              stages[name]=row
-          assert len({row["schema_token"] for row in stages.values()})==1
-          assert len({row["sql_source_SHA256"] for row in stages.values()})==1
-          for action in ["duplicate","revocation","save"]:
-              row=json.loads(Path(f"/tmp/call-center-synthesis-race-{action}.json").read_text())
-              assert row["action"]==action and row["source_sha"]==os.environ["PRODUCT_SHA"]
-              assert row["synthetic"] is True and row["external_provider_execution"] is False
-              sessions=row["observed_native_sessions"]
-              assert len(sessions)==1 and sessions[0]["owner_backend_pid"]!=sessions[0]["contender_backend_pid"]
-              if action in ["revocation","save"]: assert sessions[0]["actual_account_mutex_wait"] is True
-              else: assert sessions[0]["transactions_during_HTTP"]==0 and sessions[0]["provider_requests"]==1
-          upgrade=json.loads(Path("/tmp/cc-synthesis-upgrade-verified.json").read_text())
-          assert upgrade["product_sha"]==os.environ["PRODUCT_SHA"] and upgrade["idempotent_reruns"]==2
-          assert upgrade["bytes_preserved"] and upgrade["populated_native_audio_preserved"]
-          proof=json.loads(Path('/tmp/cc-synthesis-verified.json').read_text())
-          proof.update(product_sha=os.environ['PRODUCT_SHA'],infrastructure_sha=os.environ['INFRASTRUCTURE_SHA'],
-                       native_contention_probes=3,schema_stages=stages,
-                       frontend_unchanged=True,whole_product_accepted=False,external_homologated=False)
-          Path('/tmp/cc-synthesis-scope.json').write_text(json.dumps(proof,indent=2)+'\n')
-          print(json.dumps(proof))
-          PY
+          python3 -B "$JRC_QA_INFRASTRUCTURE/script/cc_synthesis_frontend_qa/frontend.py" frontend
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: control-desk-synthesis-runtime-${{ github.sha }}
-          path: |-
-            /tmp/cc-synthesis-*.json
-            /tmp/cc-synthesis-*.txt
-            /tmp/cc-synthesis-*.log
-            /tmp/call-center-actionlint-*.json
-            /tmp/call-center-actionlint-*.txt
-            /tmp/call-center-audio-schema-*.json
-            /tmp/call-center-synthesis-*.json
-            /tmp/cc-synthesis-proven-schema.rb
+          name: control-desk-synthesis-frontend-${{ github.sha }}
+          path: /tmp/cc-synthesis-ui-*.json
           if-no-files-found: error
           retention-days: 7
