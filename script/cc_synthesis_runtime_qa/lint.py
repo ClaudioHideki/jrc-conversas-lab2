@@ -29,5 +29,7 @@ for path in paths:
                  'candidate_SHA256':hashlib.sha256(current.encode()).hexdigest(),
                  'baseline':reports[0],'candidate':reports[1],'new_offenses':added,'improved_metrics':improved})
 Path('/tmp/cc-synthesis-rubocop.json').write_text(json.dumps(rows,indent=2)+'\n')
+if any(offense['correctable'] for row in rows for offense in row['new_offenses']):
+    subprocess.run(['python3','-B',str(infra/'script/cc_synthesis_runtime_qa/format_review.py')],check=True)
 assert all(not row['new_offenses'] for row in rows),json.dumps(rows)
 print(json.dumps({'Ruby_paths':len(paths),'new_offenses':0,'rules_unchanged':True}))

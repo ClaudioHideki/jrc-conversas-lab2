@@ -1,7 +1,7 @@
 {
   "mode": "targeted_native_institutional_speech",
-  "product_sha": "ce03b30b27cf8a9d0ca1df0b15d3eb02f8ecbf74",
-  "product_tree": "32399b4ed46ae38e0a53e63e5f9f3c7348af9bca",
+  "product_sha": "9b4d41984af18b495010a8ba5982a3124d986a5f",
+  "product_tree": "4990ca369893f3668897957c40d17e696b5e8379",
   "base_product_sha": "d534b739e618b6fc99d874fbc1db3205aeeb5b51",
   "product_branch": "codex/control-desk-nico-audio-20261211",
   "infrastructure_branch": "codex/control-desk-nico-audio-ci-20261211",
@@ -240,7 +240,7 @@
     },
     "app/services/jrc_contact_center/audio_synthesis_client.rb": {
       "base_sha256": "bdd3655f14ebcea1ba8caf7c52f90d32e598bbc2ed78a83fcb8ebaee30bcc40a",
-      "candidate_sha256": "7215f193e55ecbe2b90df33f609d96165baea498de328f87edb8710e2bed4c5b",
+      "candidate_sha256": "0e82b05508d9e5f462dba675b1611f6f3ee011ef658441fd19f1edeaece6ad38",
       "git_blob": "60787c1fb10e047e9cba7c62037171369ff5a50d"
     },
     "spec/services/jrc_ai/speech_synthesis/configuration_spec.rb": {
@@ -403,7 +403,7 @@
     },
     "app/controllers/api/v1/accounts/jrc_contact_center/audio_synthesis_controller.rb": {
       "base_sha256": "fbd14089942c7d9bda102284f3452dfbf109a9d2dd5e1f0a306f83a52ddeebf6",
-      "candidate_sha256": "a51486457cc48e18f870acbc1b3e6684f56edfcb0a7c916e406ad2a08c3a21b6",
+      "candidate_sha256": "9c62e5bfd4630a0c536f355afd01e64f3ecd6fd36c91e209b5f869ca50f0ebe9",
       "git_blob": "6234247abe0c1257fe8972b6b3e86836f32f24ae"
     },
     "config/routes/jrc_contact_center.rb": {
@@ -440,7 +440,7 @@
     },
     "db/migrate/20261211190000_create_contact_center_audio_synthesis.rb": {
       "base_sha256": null,
-      "candidate_sha256": "088d31b476a38b2cbddc5bbe2fd43cea9314d7d57146ad462675986c12649a59",
+      "candidate_sha256": "a3dadc11fc636db52e7973da52eda96572ec9cf931a5acf2c684b57cdec8397b",
       "git_blob": "b6fdc80e5612d9397affdb928d347c3c9244486c"
     },
     "app/models/jrc_contact_center/audio_synthesis_request.rb": {
@@ -455,12 +455,12 @@
     },
     "app/services/jrc_contact_center/audio_synthesis_access.rb": {
       "base_sha256": null,
-      "candidate_sha256": "a763dbba4d79cf7d451419365896da3b368a73d81f86670582c509eddd66144a",
+      "candidate_sha256": "bbe1e21b00906de4c460f329189ca4eb6e94bc45bf7a785997037f58599507fc",
       "git_blob": "41a5af7f2614ce0812c5228e18db2f3c076a4eae"
     },
     "app/services/jrc_contact_center/audio_synthesis_receipts.rb": {
       "base_sha256": null,
-      "candidate_sha256": "b1d588b3fd50a7af44323baaaa40e80b6b719b3737f09554e43e07cf8acadfd1",
+      "candidate_sha256": "d24dc44f648ad27483632ba5f153d936ecbc182a9dd1a23cf18ca72bd038bb19",
       "git_blob": "ffa7a39221c4744f742c600a977599680b54ece1"
     },
     "app/services/jrc_contact_center/audio_synthesis_receive.rb": {
@@ -470,12 +470,12 @@
     },
     "app/services/jrc_contact_center/audio_synthesis_generation.rb": {
       "base_sha256": null,
-      "candidate_sha256": "e78ff7b5a3aea7a132c9bf112e3f772056ace9fdd6ab4179bfd029c9f4209f6c",
+      "candidate_sha256": "45cc3c78c1ed4841e8ae0a5e00029e50f4e44209ee8a296a8f3dde8047908fe3",
       "git_blob": "1d8cb9dd85e3229abccd424c621a8e201ad3295d"
     },
     "app/services/jrc_contact_center/private_audio_blob.rb": {
       "base_sha256": null,
-      "candidate_sha256": "aac35838b60c478cbaf93b53a64be93f691c707b5f4c6c37f227167d290aefd1",
+      "candidate_sha256": "cdfae6dd211bf4b17217d44283b0be49c10b5da62c511e7db984193c8d4123a3",
       "git_blob": "74a32eec26410f64449dc70b7adc9635de3ad466"
     },
     "app/services/jrc_contact_center/configuration_audit_snapshot.rb": {
@@ -510,7 +510,7 @@
     },
     "app/services/jrc_contact_center/audio_synthesis_bytes.rb": {
       "base_sha256": null,
-      "candidate_sha256": "efc17f13e5b748474b41633991a41350bdfe6eda05c1437dc6afb2df98fb1012",
+      "candidate_sha256": "0d8ecd8f82ecd1f0ef2c1e7690f1501d3515e24b88e01d7e5d286bb07faa9501",
       "git_blob": "21f964ae6f54ab5aa6ae6257b370ad2e1a7a3930"
     },
     "app/services/jrc_contact_center/audio_synthesis_origin.rb": {
@@ -540,22 +540,22 @@
     },
     "spec/services/jrc_contact_center/audio_synthesis_generation_spec.rb": {
       "base_sha256": null,
-      "candidate_sha256": "7eef1e72e9fdb638deda4539d1e7befd3de4ae4c5780122f2f11b0564434700a",
+      "candidate_sha256": "cf0f5b26aa65dac958099408c22cca2f48856d2000327eedba8bf66a019e560c",
       "git_blob": "c896645b4d52e6613dc360fe2680c39218b3bd2c"
     },
     "spec/requests/api/v1/accounts/jrc_contact_center/audio_synthesis_operations_spec.rb": {
       "base_sha256": null,
-      "candidate_sha256": "f611bc411a6bfea333f7c20f64c4b2c33189844193c5695943d3bcb73b3272a5",
+      "candidate_sha256": "fdf716f06fb3682202def1fca4a0d56fe2e295b0b132aabec8a22e207b6ab554",
       "git_blob": "b6cbbdc475d8541a28834a33755b806fa36db47a"
     },
     "spec/services/jrc_contact_center/audio_synthesis_constraints_spec.rb": {
       "base_sha256": null,
-      "candidate_sha256": "0051294491921786662f05f8261a61e92c7b81e81734c86939f1b5d37bae3fb0",
+      "candidate_sha256": "c02013eb354019aac24953c0c755044f1064769b40e7d7b0433aa51272ed8aa9",
       "git_blob": "216a158a4d907b92e2442999c1a61fc45fff09f2"
     },
     "spec/services/jrc_contact_center/audio_synthesis_concurrency_spec.rb": {
       "base_sha256": null,
-      "candidate_sha256": "bdc13bc414d30a8ee271278422e642bd00299a29296de1b59c935b0cdad885db",
+      "candidate_sha256": "32a09a09831bb3ad16761fa68d2774e9bf5ba6cd4c446f1e897b3dcb2e6a1b55",
       "git_blob": "249689d4b3694d12acd7b3b1521d7a8468e5c639"
     },
     "script/jrc_call_center_synthesis_schema_probe.rb": {
@@ -629,5 +629,10 @@
   "whole_product_accepted": false,
   "external_homologated": false,
   "preflight_failure_preserved": 48789639473,
-  "manifest_refreshed_against_exact_product": true
+  "manifest_refreshed_against_exact_product": true,
+  "failed_runs_preserved": [
+    48789639473,
+    48790064522,
+    48790568365
+  ]
 }
