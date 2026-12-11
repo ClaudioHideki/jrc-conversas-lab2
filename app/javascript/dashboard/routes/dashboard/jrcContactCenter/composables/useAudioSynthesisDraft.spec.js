@@ -5,11 +5,15 @@ import API from 'dashboard/api/jrcContactCenter';
 import { useAudioSynthesisDraft } from './useAudioSynthesisDraft';
 
 vi.mock('dashboard/api/jrcContactCenter', () => ({
-  default: Object.fromEntries([
-    'institutionalSpeechConfiguration', 'generateInstitutionalSpeech',
-    'institutionalSpeechRequest', 'institutionalSpeechPreview',
-    'cancelInstitutionalSpeech',
-  ].map(name => [name, vi.fn()])),
+  default: Object.fromEntries(
+    [
+      'institutionalSpeechConfiguration',
+      'generateInstitutionalSpeech',
+      'institutionalSpeechRequest',
+      'institutionalSpeechPreview',
+      'cancelInstitutionalSpeech',
+    ].map(name => [name, vi.fn()])
+  ),
 }));
 let wrappers;
 let counter;
@@ -17,33 +21,67 @@ const checksum = 'cc'.repeat(32);
 const buffer = () => new TextEncoder().encode('SYNTHETIC WAV');
 const descriptor = () => ({
   account_id: '1',
-  item: { unit_id: '10', adapter: 'openai_speech_v1', provider_id: '7',
-    model: 'gpt-4o-mini-tts', voices: ['alloy', 'coral'], maximum_characters: 4096,
-    speed_minimum: 0.25, speed_maximum: 4, instructions_supported: true },
+  item: {
+    unit_id: '10',
+    adapter: 'openai_speech_v1',
+    provider_id: '7',
+    model: 'gpt-4o-mini-tts',
+    voices: ['alloy', 'coral'],
+    maximum_characters: 4096,
+    speed_minimum: 0.25,
+    speed_maximum: 4,
+    instructions_supported: true,
+  },
 });
 const receipt = (key, parameters, changes = {}) => ({
-  data: { account_id: '1', item: {
-    id: '99', unit_id: '10', request_key: key, state: 'ready',
-    input_parameters: parameters, provider_id: '7', model: 'gpt-4o-mini-tts',
-    automatic_retry_allowed: false, output_sha256: checksum,
-    byte_size: buffer().byteLength, content_type: 'audio/wav', ...changes,
-  } },
+  data: {
+    account_id: '1',
+    item: {
+      id: '99',
+      unit_id: '10',
+      request_key: key,
+      state: 'ready',
+      input_parameters: parameters,
+      provider_id: '7',
+      model: 'gpt-4o-mini-tts',
+      automatic_retry_allowed: false,
+      output_sha256: checksum,
+      byte_size: buffer().byteLength,
+      content_type: 'audio/wav',
+      ...changes,
+    },
+  },
 });
 const audio = (type = 'audio/wav', contents = buffer()) => {
   const blob = new Blob([contents], { type });
-  Object.defineProperty(blob, 'arrayBuffer', { value: async () => contents.buffer });
+  Object.defineProperty(blob, 'arrayBuffer', {
+    value: async () => contents.buffer,
+  });
   return blob;
 };
 const fixture = async () => {
   const inputs = {
-    accountId: ref('1'), unitId: ref('10'), contextKey: ref('SYNTHETIC actor authority'),
-    disabled: ref(false), maxBytes: ref(100),
-    onSelected: vi.fn(), onDiscard: vi.fn(), onBusy: vi.fn(), onDenied: vi.fn(),
+    accountId: ref('1'),
+    unitId: ref('10'),
+    contextKey: ref('SYNTHETIC actor authority'),
+    disabled: ref(false),
+    maxBytes: ref(100),
+    onSelected: vi.fn(),
+    onDiscard: vi.fn(),
+    onBusy: vi.fn(),
+    onDenied: vi.fn(),
   };
   let draft;
-  wrappers.push(mount(defineComponent({
-    setup() { draft = useAudioSynthesisDraft(inputs); return () => h('div'); },
-  })));
+  wrappers.push(
+    mount(
+      defineComponent({
+        setup() {
+          draft = useAudioSynthesisDraft(inputs);
+          return () => h('div');
+        },
+      })
+    )
+  );
   await draft.configure();
   draft.text.value = 'SYNTHETIC message';
   draft.voice.value = 'alloy';
@@ -54,17 +92,28 @@ beforeEach(() => {
   counter = 0;
   vi.resetAllMocks();
   vi.stubGlobal('crypto', {
-    randomUUID: vi.fn(() => 'synthetic-speech-request-' + (++counter)),
+    randomUUID: vi.fn(() => {
+      counter += 1;
+      return 'synthetic-speech-request-' + counter;
+    }),
     subtle: { digest: vi.fn(async () => new Uint8Array(32).fill(204).buffer) },
   });
   vi.stubGlobal('URL', {
     createObjectURL: vi.fn(() => 'blob:SYNTHETIC-audio'),
     revokeObjectURL: vi.fn(),
   });
-  API.institutionalSpeechConfiguration.mockResolvedValue({ data: descriptor() });
-  API.generateInstitutionalSpeech.mockImplementation(async (_account, _unit, key, input) => receipt(key, input));
-  API.institutionalSpeechPreview.mockImplementation(async () => ({ data: audio() }));
-  API.cancelInstitutionalSpeech.mockImplementation(async (_account, _unit, key) => receipt(key, {}, { state: 'cancelled' }));
+  API.institutionalSpeechConfiguration.mockResolvedValue({
+    data: descriptor(),
+  });
+  API.generateInstitutionalSpeech.mockImplementation(
+    async (_account, _unit, key, input) => receipt(key, input)
+  );
+  API.institutionalSpeechPreview.mockImplementation(async () => ({
+    data: audio(),
+  }));
+  API.cancelInstitutionalSpeech.mockImplementation(
+    async (_account, _unit, key) => receipt(key, {}, { state: 'cancelled' })
+  );
 });
 afterEach(async () => {
   wrappers.forEach(wrapper => wrapper.unmount());
@@ -75,7 +124,11 @@ afterEach(async () => {
 describe('current-unit institutional speech draft uses the native receipt and bytes', () => {
   it('loads only the authorized unit descriptor and requires an explicit voice', async () => {
     const { draft } = await fixture();
-    expect(API.institutionalSpeechConfiguration).toHaveBeenCalledWith('1', '10', expect.any(AbortSignal));
+    expect(API.institutionalSpeechConfiguration).toHaveBeenCalledWith(
+      '1',
+      '10',
+      expect.any(AbortSignal)
+    );
     draft.voice.value = '';
     expect(draft.canGenerate.value).toBe(false);
     expect(API.generateInstitutionalSpeech).not.toHaveBeenCalled();
@@ -85,9 +138,16 @@ describe('current-unit institutional speech draft uses the native receipt and by
     const { draft, onSelected } = await fixture();
     await draft.generate();
     expect(API.generateInstitutionalSpeech).toHaveBeenCalledTimes(1);
-    expect(crypto.subtle.digest).toHaveBeenCalledWith('SHA-256', expect.any(ArrayBuffer));
+    expect(crypto.subtle.digest).toHaveBeenCalledWith(
+      'SHA-256',
+      expect.any(ArrayBuffer)
+    );
     expect(onSelected).toHaveBeenCalledWith({
-      file: expect.any(File), receipt: expect.objectContaining({ output_sha256: checksum, state: 'ready' }),
+      file: expect.any(File),
+      receipt: expect.objectContaining({
+        output_sha256: checksum,
+        state: 'ready',
+      }),
     });
     expect(onSelected.mock.calls[0][0].file.size).toBe(buffer().byteLength);
     expect(draft.previewUrl.value).toBe('blob:SYNTHETIC-audio');
@@ -96,8 +156,12 @@ describe('current-unit institutional speech draft uses the native receipt and by
   it('does not charge a second generation when the button is activated twice', async () => {
     const { draft } = await fixture();
     let finish;
-    API.generateInstitutionalSpeech.mockImplementationOnce((_account, _unit, key, input) =>
-      new Promise(resolve => { finish = () => resolve(receipt(key, input)); }));
+    API.generateInstitutionalSpeech.mockImplementationOnce(
+      (_account, _unit, key, input) =>
+        new Promise(resolve => {
+          finish = () => resolve(receipt(key, input));
+        })
+    );
     const first = draft.generate();
     await flushPromises();
     await draft.generate();
@@ -109,7 +173,9 @@ describe('current-unit institutional speech draft uses the native receipt and by
   it('preserves all input on an uncertain POST and does not automatically repeat it', async () => {
     const { draft } = await fixture();
     draft.instructions.value = 'SYNTHETIC speaking instruction';
-    API.generateInstitutionalSpeech.mockRejectedValueOnce(new Error('SYNTHETIC connection interrupted'));
+    API.generateInstitutionalSpeech.mockRejectedValueOnce(
+      new Error('SYNTHETIC connection interrupted')
+    );
     await draft.generate();
     expect(draft.state.value).toBe('unknown');
     expect(draft.text.value).toBe('SYNTHETIC message');
@@ -120,7 +186,9 @@ describe('current-unit institutional speech draft uses the native receipt and by
 
   it('recovers the same request through GET without repeating the provider POST', async () => {
     const { draft, onSelected } = await fixture();
-    API.generateInstitutionalSpeech.mockRejectedValueOnce(new Error('SYNTHETIC lost reply'));
+    API.generateInstitutionalSpeech.mockRejectedValueOnce(
+      new Error('SYNTHETIC lost reply')
+    );
     await draft.generate();
     const [, , key, input] = API.generateInstitutionalSpeech.mock.calls[0];
     API.institutionalSpeechRequest.mockResolvedValueOnce(receipt(key, input));
@@ -131,36 +199,83 @@ describe('current-unit institutional speech draft uses the native receipt and by
   });
 
   it.each([
-    ['foreign account', response => { response.data.account_id = '2'; }],
-    ['foreign unit', response => { response.data.item.unit_id = '11'; }],
-    ['wrong request', response => { response.data.item.request_key = 'synthetic-wrong-request'; }],
-    ['wrong input', response => { response.data.item.input_parameters = { text: 'SYNTHETIC other' }; }],
-    ['oversized declared output', response => { response.data.item.byte_size = 101; }],
-    ['missing digest', response => { response.data.item.output_sha256 = null; }],
-    ['automatic retry grant', response => { response.data.item.automatic_retry_allowed = true; }],
-  ])('refuses a %s receipt without staging bytes for saving', async (_name, tamper) => {
-    const { draft, onSelected } = await fixture();
-    API.generateInstitutionalSpeech.mockImplementationOnce(async (_account, _unit, key, input) => {
-      const result = receipt(key, input);
-      tamper(result);
-      return result;
-    });
-    await draft.generate();
-    expect(onSelected).not.toHaveBeenCalled();
-    expect(draft.error.value).toBe('RECOVER_REQUIRED');
-  });
+    [
+      'foreign account',
+      response => {
+        response.data.account_id = '2';
+      },
+    ],
+    [
+      'foreign unit',
+      response => {
+        response.data.item.unit_id = '11';
+      },
+    ],
+    [
+      'wrong request',
+      response => {
+        response.data.item.request_key = 'synthetic-wrong-request';
+      },
+    ],
+    [
+      'wrong input',
+      response => {
+        response.data.item.input_parameters = { text: 'SYNTHETIC other' };
+      },
+    ],
+    [
+      'oversized declared output',
+      response => {
+        response.data.item.byte_size = 101;
+      },
+    ],
+    [
+      'missing digest',
+      response => {
+        response.data.item.output_sha256 = null;
+      },
+    ],
+    [
+      'automatic retry grant',
+      response => {
+        response.data.item.automatic_retry_allowed = true;
+      },
+    ],
+  ])(
+    'refuses a %s receipt without staging bytes for saving',
+    async (_name, tamper) => {
+      const { draft, onSelected } = await fixture();
+      API.generateInstitutionalSpeech.mockImplementationOnce(
+        async (_account, _unit, key, input) => {
+          const result = receipt(key, input);
+          tamper(result);
+          return result;
+        }
+      );
+      await draft.generate();
+      expect(onSelected).not.toHaveBeenCalled();
+      expect(draft.error.value).toBe('RECOVER_REQUIRED');
+    }
+  );
 
-  it.each(['audio/mpeg', 'application/json'])('refuses preview MIME %s', async type => {
-    const { draft, onSelected } = await fixture();
-    API.institutionalSpeechPreview.mockResolvedValueOnce({ data: audio(type) });
-    await draft.generate();
-    expect(onSelected).not.toHaveBeenCalled();
-    expect(draft.previewUrl.value).toBe('');
-  });
+  it.each(['audio/mpeg', 'application/json'])(
+    'refuses preview MIME %s',
+    async type => {
+      const { draft, onSelected } = await fixture();
+      API.institutionalSpeechPreview.mockResolvedValueOnce({
+        data: audio(type),
+      });
+      await draft.generate();
+      expect(onSelected).not.toHaveBeenCalled();
+      expect(draft.previewUrl.value).toBe('');
+    }
+  );
 
   it('refuses byte substitution even if the returned metadata has the right size', async () => {
     const { draft, onSelected } = await fixture();
-    crypto.subtle.digest.mockResolvedValueOnce(new Uint8Array(32).fill(0).buffer);
+    crypto.subtle.digest.mockResolvedValueOnce(
+      new Uint8Array(32).fill(0).buffer
+    );
     await draft.generate();
     expect(onSelected).not.toHaveBeenCalled();
     expect(URL.createObjectURL).not.toHaveBeenCalled();
@@ -190,8 +305,12 @@ describe('current-unit institutional speech draft uses the native receipt and by
   it('does not stage a late response after the account changed', async () => {
     const { draft, accountId, onSelected } = await fixture();
     let finish;
-    API.generateInstitutionalSpeech.mockImplementationOnce((_account, _unit, key, input) =>
-      new Promise(resolve => { finish = () => resolve(receipt(key, input)); }));
+    API.generateInstitutionalSpeech.mockImplementationOnce(
+      (_account, _unit, key, input) =>
+        new Promise(resolve => {
+          finish = () => resolve(receipt(key, input));
+        })
+    );
     const pending = draft.generate();
     await flushPromises();
     accountId.value = '2';
@@ -213,7 +332,9 @@ describe('current-unit institutional speech draft uses the native receipt and by
 
   it('honors current API denials instead of exposing a stale preview', async () => {
     const { draft, onDenied, onSelected } = await fixture();
-    API.institutionalSpeechPreview.mockRejectedValueOnce({ response: { status: 403 } });
+    API.institutionalSpeechPreview.mockRejectedValueOnce({
+      response: { status: 403 },
+    });
     await draft.generate();
     expect(onDenied).toHaveBeenCalledOnce();
     expect(onSelected).not.toHaveBeenCalled();
@@ -226,13 +347,17 @@ describe('current-unit institutional speech draft uses the native receipt and by
     const { draft } = await fixture();
     draft.instructions.value = 'SYNTHETIC unsupported instruction';
     await draft.generate();
-    expect(API.generateInstitutionalSpeech.mock.calls[0][3]).not.toHaveProperty('instructions');
+    expect(API.generateInstitutionalSpeech.mock.calls[0][3]).not.toHaveProperty(
+      'instructions'
+    );
   });
 
   it('keeps processing as a visible pending result without automatic polling or resending', async () => {
     const { draft, onSelected } = await fixture();
-    API.generateInstitutionalSpeech.mockImplementationOnce(async (_account, _unit, key, input) =>
-      receipt(key, input, { state: 'processing', output_sha256: null }));
+    API.generateInstitutionalSpeech.mockImplementationOnce(
+      async (_account, _unit, key, input) =>
+        receipt(key, input, { state: 'processing', output_sha256: null })
+    );
     await draft.generate();
     expect(draft.state.value).toBe('processing');
     expect(onSelected).not.toHaveBeenCalled();
@@ -242,16 +367,24 @@ describe('current-unit institutional speech draft uses the native receipt and by
 
   it('requires an explicit review before a new attempt following an uncertain outcome', async () => {
     const { draft } = await fixture();
-    API.generateInstitutionalSpeech.mockImplementationOnce(async (_account, _unit, key, input) =>
-      receipt(key, input, { state: 'uncertain', output_sha256: null }));
+    API.generateInstitutionalSpeech.mockImplementationOnce(
+      async (_account, _unit, key, input) =>
+        receipt(key, input, { state: 'uncertain', output_sha256: null })
+    );
     await draft.generate();
     expect(draft.canGenerate.value).toBe(false);
     draft.newAttemptReviewed.value = true;
     expect(draft.canGenerate.value).toBe(true);
     await draft.generate();
-    expect(API.cancelInstitutionalSpeech).toHaveBeenCalledWith('1', '10', 'synthetic-speech-request-1');
+    expect(API.cancelInstitutionalSpeech).toHaveBeenCalledWith(
+      '1',
+      '10',
+      'synthetic-speech-request-1'
+    );
     expect(API.generateInstitutionalSpeech).toHaveBeenCalledTimes(2);
-    expect(API.generateInstitutionalSpeech.mock.calls[1][2]).not.toBe(API.generateInstitutionalSpeech.mock.calls[0][2]);
+    expect(API.generateInstitutionalSpeech.mock.calls[1][2]).not.toBe(
+      API.generateInstitutionalSpeech.mock.calls[0][2]
+    );
   });
 
   it('confirms native cancellation before claiming that an unsaved audio was discarded', async () => {
@@ -266,7 +399,9 @@ describe('current-unit institutional speech draft uses the native receipt and by
   it('preserves the draft when cancellation cannot be confirmed', async () => {
     const { draft } = await fixture();
     await draft.generate();
-    API.cancelInstitutionalSpeech.mockRejectedValueOnce(new Error('SYNTHETIC unavailable'));
+    API.cancelInstitutionalSpeech.mockRejectedValueOnce(
+      new Error('SYNTHETIC unavailable')
+    );
     expect(await draft.cancel()).toBe(false);
     expect(draft.receipt.value.state).toBe('ready');
     expect(draft.text.value).toBe('SYNTHETIC message');
@@ -320,5 +455,4 @@ describe('current-unit institutional speech draft uses the native receipt and by
     await draft.generate();
     expect(API.generateInstitutionalSpeech).not.toHaveBeenCalled();
   });
-
 });

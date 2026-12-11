@@ -171,15 +171,19 @@ export const useAudioAssetEditor = ({
       typeof receipt?.request_key !== 'string' ||
       !/^[a-zA-Z0-9][a-zA-Z0-9:_-]{15,99}$/.test(receipt.request_key) ||
       !/^[a-f0-9]{64}$/.test(receipt?.output_sha256 || '') ||
-      !generated || generated.size !== receipt.byte_size ||
+      !generated ||
+      generated.size !== receipt.byte_size ||
       generated.type !== 'audio/wav' ||
-      generated.size <= 0 || generated.size > maxBytes.value
-    ) return;
+      generated.size <= 0 ||
+      generated.size > maxBytes.value
+    )
+      return;
     chooseFile({ target: { files: [generated] } });
     if (!file.value) return;
     sourceKind.value = 'nico_synthesis';
     synthesis.value = Object.freeze({
-      requestKey: receipt.request_key, sha256: receipt.output_sha256,
+      requestKey: receipt.request_key,
+      sha256: receipt.output_sha256,
     });
   };
   const synthesisBody = () => {
@@ -271,7 +275,9 @@ export const useAudioAssetEditor = ({
       let response;
       if (synthesis.value)
         response = await API.saveInstitutionalSpeech(
-          accountId.value, synthesis.value.requestKey, synthesisBody()
+          accountId.value,
+          synthesis.value.requestKey,
+          synthesisBody()
         );
       else if (mode.value === 'copy')
         response = await API.duplicateAudioAsset(

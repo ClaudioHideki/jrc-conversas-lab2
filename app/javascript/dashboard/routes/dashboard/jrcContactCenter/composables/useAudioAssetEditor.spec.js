@@ -507,15 +507,23 @@ describe('private institutional audio editor delegates all actual authority to t
 const synthesized = file => ({
   file,
   receipt: {
-    unit_id: '10', state: 'ready', automatic_retry_allowed: false,
+    unit_id: '10',
+    state: 'ready',
+    automatic_retry_allowed: false,
     request_key: 'synthetic-speech-editor-0001',
-    output_sha256: 'f'.repeat(64), byte_size: file.size,
+    output_sha256: 'f'.repeat(64),
+    byte_size: file.size,
   },
 });
 const acceptedSynthesis = (changes = {}) => ({
-  data: { ...accepted().data, received_version: {
-    ...accepted().data.received_version, source_kind: 'nico_synthesis', ...changes,
-  } },
+  data: {
+    ...accepted().data,
+    received_version: {
+      ...accepted().data.received_version,
+      source_kind: 'nico_synthesis',
+      ...changes,
+    },
+  },
 });
 
 describe('institutional speech is saved only by its current native generation receipt', () => {
@@ -540,16 +548,28 @@ describe('institutional speech is saved only by its current native generation re
     editor.chooseSynthesizedFile(synthesized(file));
     review();
     await editor.save();
-    expect(API.saveInstitutionalSpeech).toHaveBeenCalledWith('1', 'synthetic-speech-editor-0001', {
-      unit_id: '10', asset: { name: 'SYNTHETIC generated', description: '', purpose: '', folder_id: '' },
-    });
+    expect(API.saveInstitutionalSpeech).toHaveBeenCalledWith(
+      '1',
+      'synthetic-speech-editor-0001',
+      {
+        unit_id: '10',
+        asset: {
+          name: 'SYNTHETIC generated',
+          description: '',
+          purpose: '',
+          folder_id: '',
+        },
+      }
+    );
     expect(API.receiveAudioAsset).not.toHaveBeenCalled();
     expect(onSaved).toHaveBeenCalledOnce();
   });
 
   it('does not accept a saved version whose digest differs from the heard preview', async () => {
     const { editor, file, review, onSaved } = fixture();
-    API.saveInstitutionalSpeech.mockResolvedValueOnce(acceptedSynthesis({ sha256: 'b'.repeat(64) }));
+    API.saveInstitutionalSpeech.mockResolvedValueOnce(
+      acceptedSynthesis({ sha256: 'b'.repeat(64) })
+    );
     await editor.open('upload');
     editor.draft.value.name = 'SYNTHETIC generated';
     editor.chooseSynthesizedFile(synthesized(file));
@@ -558,12 +578,16 @@ describe('institutional speech is saved only by its current native generation re
     expect(onSaved).not.toHaveBeenCalled();
     expect(editor.error.value).toBe('RECEIPT_ERROR');
     expect(editor.file.value).toBe(file);
-    expect(editor.synthesis.value.requestKey).toBe('synthetic-speech-editor-0001');
+    expect(editor.synthesis.value.requestKey).toBe(
+      'synthetic-speech-editor-0001'
+    );
   });
 
   it('preserves the exact generation and metadata for an uncertain-save retry', async () => {
     const { editor, file, review, onSaved } = fixture();
-    API.saveInstitutionalSpeech.mockRejectedValueOnce(new Error('SYNTHETIC lost save receipt'));
+    API.saveInstitutionalSpeech.mockRejectedValueOnce(
+      new Error('SYNTHETIC lost save receipt')
+    );
     await editor.open('upload');
     editor.draft.value.name = 'SYNTHETIC retained';
     editor.chooseSynthesizedFile(synthesized(file));
@@ -571,12 +595,16 @@ describe('institutional speech is saved only by its current native generation re
     await editor.save();
     const submitted = API.saveInstitutionalSpeech.mock.calls[0][2];
     editor.draft.value.name = 'SYNTHETIC changed after uncertainty';
-    editor.chooseCapturedFile(new File(['SYNTHETIC other'], 'other.wav', { type: 'audio/wav' }));
+    editor.chooseCapturedFile(
+      new File(['SYNTHETIC other'], 'other.wav', { type: 'audio/wav' })
+    );
     API.saveInstitutionalSpeech.mockResolvedValueOnce(acceptedSynthesis());
     review();
     await editor.save();
     expect(API.saveInstitutionalSpeech.mock.calls[1]).toEqual([
-      '1', 'synthetic-speech-editor-0001', submitted,
+      '1',
+      'synthetic-speech-editor-0001',
+      submitted,
     ]);
     expect(editor.sourceKind.value).toBe('user_upload');
     expect(onSaved).toHaveBeenCalledOnce();
@@ -584,14 +612,22 @@ describe('institutional speech is saved only by its current native generation re
 
   it('uses the current native revision when appending generated audio to an existing asset', async () => {
     const { editor, file, review } = fixture();
-    API.saveInstitutionalSpeech.mockResolvedValueOnce(acceptedSynthesis({ number: 2 }));
+    API.saveInstitutionalSpeech.mockResolvedValueOnce(
+      acceptedSynthesis({ number: 2 })
+    );
     await editor.open('replace', source);
     editor.chooseSynthesizedFile(synthesized(file));
     review();
     await editor.save();
-    expect(API.saveInstitutionalSpeech).toHaveBeenCalledWith('1', 'synthetic-speech-editor-0001', {
-      unit_id: '10', asset_id: '44', expected_revision: 'a'.repeat(64),
-    });
+    expect(API.saveInstitutionalSpeech).toHaveBeenCalledWith(
+      '1',
+      'synthetic-speech-editor-0001',
+      {
+        unit_id: '10',
+        asset_id: '44',
+        expected_revision: 'a'.repeat(64),
+      }
+    );
     expect(API.receiveAudioVersion).not.toHaveBeenCalled();
   });
 

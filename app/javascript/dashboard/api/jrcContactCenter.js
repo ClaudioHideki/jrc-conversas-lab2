@@ -45,9 +45,11 @@ const calendarIdentity = value => {
   return value;
 };
 
-
 const speechPath = (accountId, key) => {
-  if (typeof key !== 'string' || !/^[a-zA-Z0-9][a-zA-Z0-9:_-]{15,99}$/.test(key))
+  if (
+    typeof key !== 'string' ||
+    !/^[a-zA-Z0-9][a-zA-Z0-9:_-]{15,99}$/.test(key)
+  )
     throw new Error('Invalid institutional speech request');
   return `${base(accountId)}/audio_synthesis/${encodeURIComponent(key)}`;
 };
@@ -55,26 +57,36 @@ const speechPath = (accountId, key) => {
 export default {
   institutionalSpeechConfiguration: (accountId, unitId, signal) =>
     axios.get(`${base(accountId)}/audio_synthesis/configuration`, {
-      params: { unit_id: recordIdentity(unitId) }, signal, timeout: 20000,
+      params: { unit_id: recordIdentity(unitId) },
+      signal,
+      timeout: 20000,
     }),
   generateInstitutionalSpeech: (accountId, unitId, key, parameters) =>
-    axios.post(`${base(accountId)}/audio_synthesis`, {
-      unit_id: recordIdentity(unitId),
-      institutional_speech_key: key,
-      institutional_speech_parameters: parameters,
-    }, { timeout: 90000 }),
+    axios.post(
+      `${base(accountId)}/audio_synthesis`,
+      {
+        unit_id: recordIdentity(unitId),
+        institutional_speech_key: key,
+        institutional_speech_parameters: parameters,
+      },
+      { timeout: 90000 }
+    ),
   institutionalSpeechRequest: (accountId, unitId, key) =>
     axios.get(speechPath(accountId, key), {
-      params: { unit_id: recordIdentity(unitId) }, timeout: 20000,
+      params: { unit_id: recordIdentity(unitId) },
+      timeout: 20000,
     }),
   institutionalSpeechPreview: (accountId, unitId, key, signal) =>
     axios.get(`${speechPath(accountId, key)}/preview`, {
-      params: { unit_id: recordIdentity(unitId) }, responseType: 'blob', signal,
+      params: { unit_id: recordIdentity(unitId) },
+      responseType: 'blob',
+      signal,
       timeout: 30000,
     }),
   cancelInstitutionalSpeech: (accountId, unitId, key) =>
     axios.delete(speechPath(accountId, key), {
-      params: { unit_id: recordIdentity(unitId) }, timeout: 20000,
+      params: { unit_id: recordIdentity(unitId) },
+      timeout: 20000,
     }),
   saveInstitutionalSpeech: (accountId, key, body) =>
     axios.post(`${speechPath(accountId, key)}/save`, body, { timeout: 90000 }),
