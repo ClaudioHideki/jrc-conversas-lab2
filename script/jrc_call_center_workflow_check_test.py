@@ -134,10 +134,10 @@ class CompletionWorkflowTest(unittest.TestCase):
                 validate_completion_gates(self.workflow().replace(path, replacement))
 
     def test_refuses_weakening_an_exact_count_to_a_lower_bound(self):
-        for guard in ["== len(report['examples']) == sum(expected.values()) == 302",
+        for guard in ["== len(report['examples']) == sum(expected.values()) == 309",
                       "report['numTotalTests'] == report['numPassedTests'] == sum(expected.values()) == 101",
-                      "vue['numPassedTests'] == vue['numTotalTests'] == 2899", "len(vue['testResults']) == 218",
-                      "summaries['call-center-rspec.json']['example_count'] == 4005",
+                      "vue['numPassedTests'] == vue['numTotalTests'] == 2942", "len(vue['testResults']) == 220",
+                      "summaries['call-center-rspec.json']['example_count'] == 4012",
                       "len(reports_vue[0]['assertionResults']) == 15", "len(native_reports) == 4",
                       "row['denied_without_reports_status'] == 401"]:
             with self.subTest(guard=guard), self.assertRaises(ValueError):
@@ -610,7 +610,7 @@ class CompletionWorkflowTest(unittest.TestCase):
         self.assertIn('expect(containment.scroll_width <= containment.client_width).toBe(true);', probe)
         self.assertIn('label.offsetParent === label.parentElement', probe)
 
-    def test_native_completion_executes_the_exact_302_case_gate_and_rejects_the_old_240_231_230_115_and_90_totals(self):
+    def test_native_completion_executes_the_exact_309_case_gate_and_rejects_the_old_240_231_230_115_and_90_totals(self):
         text = self.workflow()
         lines = text.splitlines()
         sources = [textwrap.dedent('\n'.join(lines[row['line']:row['end'] - 1]))
@@ -619,14 +619,14 @@ class CompletionWorkflowTest(unittest.TestCase):
         code = compile(source, 'native-completion-report-gate', 'exec')
         examples = [{'id': f'{path}[{index}]', 'file_path': './' + path, 'status': 'passed'}
                     for path, count in COMPLETION_NATIVE.items() for index in range(count)]
-        self.assertEqual(sum(COMPLETION_NATIVE.values()), 302)
-        summary = {'example_count': 302, 'failure_count': 0, 'pending_count': 0, 'errors_outside_of_examples_count': 0}
+        self.assertEqual(sum(COMPLETION_NATIVE.values()), 309)
+        summary = {'example_count': 309, 'failure_count': 0, 'pending_count': 0, 'errors_outside_of_examples_count': 0}
         report = {'summary': summary, 'examples': examples}
         with patch.object(Path, 'read_text', return_value=json.dumps(report)):
             exec(code, {})
-            for obsolete in [301, 252, 240, 231, 230, 217, 216, 215, 193, 145, 132, 131, 125, 115, 90]:
+            for obsolete in [308, 302, 301, 252, 240, 231, 230, 217, 216, 215, 193, 145, 132, 131, 125, 115, 90]:
                 with self.subTest(obsolete=obsolete), self.assertRaises(AssertionError):
-                    exec(compile(source.replace('== 302', f'== {obsolete}'), 'original-stale-native-count', 'exec'), {})
+                    exec(compile(source.replace('== 309', f'== {obsolete}'), 'original-stale-native-count', 'exec'), {})
         invalid = [
             {'summary': {**summary, 'example_count': 230}, 'examples': examples},
             {'summary': summary, 'examples': examples[:-1]},
@@ -641,10 +641,10 @@ class CompletionWorkflowTest(unittest.TestCase):
             with self.subTest(summary=value['summary']), patch.object(Path, 'read_text', return_value=json.dumps(value)):
                 with self.assertRaises(AssertionError):
                     exec(code, {})
-        for guard in ["== len(report['examples']) == sum(expected.values()) == 302",
-                      "assert len({row['id'] for row in report['examples']}) == 302"]:
+        for guard in ["== len(report['examples']) == sum(expected.values()) == 309",
+                      "assert len({row['id'] for row in report['examples']}) == 309"]:
             with self.subTest(guard=guard), self.assertRaises(ValueError):
-                validate_completion_gates(text.replace(guard, guard.replace('302', '90')))
+                validate_completion_gates(text.replace(guard, guard.replace('309', '90')))
 
     def test_requires_actual_fresh_and_reload_synthesis_schema_receipts(self):
         for token in ["SyntheticSynthesisSchemaProbe.record(\"fresh\")","SyntheticSynthesisSchemaProbe.record(\"reload\")","assert {row['stage'] for row in synthesis_schema} == {'fresh', 'reload'}","assert all(row['source_sha'] == os.environ['GITHUB_SHA'] and row['schema_verified'] is True for row in synthesis_schema)","assert len({row['schema_token'] for row in synthesis_schema}) == 1","assert len({row['sql_source_SHA256'] for row in synthesis_schema}) == 1","assert all(len(row['stored_tokens']) == 2 and set(row['stored_tokens'].values()) == {row['schema_token']} for row in synthesis_schema)"]:
@@ -788,7 +788,8 @@ class CompletionWorkflowTest(unittest.TestCase):
             ('spec/services/jrc_ai/speech_synthesis/request_spec.rb', 18),
             ('spec/services/jrc_contact_center/audio_synthesis_generation_spec.rb', 18),
             ('spec/requests/api/v1/accounts/jrc_contact_center/audio_synthesis_operations_spec.rb', 17),
-            ('spec/services/jrc_contact_center/audio_synthesis_request_constraints_spec.rb', 10),
+            ('spec/services/jrc_contact_center/audio_synthesis_request_constraints_spec.rb', 11),
+            ('spec/services/jrc_contact_center/ivr_draft_write_synthesis_spec.rb', 6),
             ('spec/services/jrc_contact_center/audio_synthesis_generation_concurrency_spec.rb', 3),
             ('spec/services/jrc_contact_center/audio_synthesis_client_spec.rb', 17),
         ]:

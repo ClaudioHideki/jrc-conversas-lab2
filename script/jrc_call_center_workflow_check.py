@@ -69,7 +69,8 @@ COMPLETION_NATIVE = {
     'spec/services/jrc_ai/speech_synthesis/request_spec.rb': 18,
     'spec/services/jrc_contact_center/audio_synthesis_generation_spec.rb': 18,
     'spec/requests/api/v1/accounts/jrc_contact_center/audio_synthesis_operations_spec.rb': 17,
-    'spec/services/jrc_contact_center/audio_synthesis_request_constraints_spec.rb': 10,
+    'spec/services/jrc_contact_center/audio_synthesis_request_constraints_spec.rb': 11,
+    'spec/services/jrc_contact_center/ivr_draft_write_synthesis_spec.rb': 6,
     'spec/services/jrc_contact_center/audio_synthesis_generation_concurrency_spec.rb': 3,
     'spec/services/jrc_contact_center/audio_synthesis_client_spec.rb': 17,
     'spec/services/jrc_voice_quality/call_processing_lock_spec.rb': 6,
@@ -133,15 +134,15 @@ def validate_completion_gates(text):
     require_tokens(workflow_step(text, 'typed_destination_lint'),
                    ['db/migrate/20261125060000_create_contact_center_typed_destinations.rb'])
     native = workflow_step(text, 'word_completion_native')
-    require_tokens(native, ['== 302'])
+    require_tokens(native, ['== 309'])
     if expected_literal(native) != COMPLETION_NATIVE:
         raise ValueError('Native completion file/count inventory changed')
     require_command(native, ['bundle', 'exec', 'rspec', *COMPLETION_NATIVE,
                              '--format', 'progress', '--format', 'json', '--out', '/tmp/call-center-word-completion-rspec.json'])
-    require_tokens(native, ["== len(report['examples']) == sum(expected.values()) == 302",
+    require_tokens(native, ["== len(report['examples']) == sum(expected.values()) == 309",
                             "== 0 for key in ['failure_count', 'pending_count', 'errors_outside_of_examples_count']",
                             "assert Counter(row['file_path'].removeprefix('./') for row in report['examples']) == expected",
-                            "assert len({row['id'] for row in report['examples']}) == 302",
+                            "assert len({row['id'] for row in report['examples']}) == 309",
                             "assert all(row['status'] == 'passed' for row in report['examples'])"])
 
     vue = workflow_step(text, 'word_completion_vue')
@@ -311,13 +312,13 @@ def validate_completion_gates(text):
     ])
 
     require_tokens(text, ["SyntheticSynthesisSchemaProbe.record(\"fresh\")","SyntheticSynthesisSchemaProbe.record(\"reload\")","assert {row['stage'] for row in synthesis_schema} == {'fresh', 'reload'}","assert all(row['source_sha'] == os.environ['GITHUB_SHA'] and row['schema_verified'] is True for row in synthesis_schema)","assert len({row['schema_token'] for row in synthesis_schema}) == 1","assert len({row['sql_source_SHA256'] for row in synthesis_schema}) == 1","assert all(len(row['stored_tokens']) == 2 and set(row['stored_tokens'].values()) == {row['schema_token']} for row in synthesis_schema)"])
-    require_tokens(text, ["assert summaries['call-center-rspec.json']['example_count'] == 4005",
-                         "assert vue['numPassedTests'] == vue['numTotalTests'] == 2899",
+    require_tokens(text, ["assert summaries['call-center-rspec.json']['example_count'] == 4012",
+                         "assert vue['numPassedTests'] == vue['numTotalTests'] == 2942",
                           'python3 -B script/jrc_call_center_traceability_test.py',
                           'python3 -B script/jrc_call_center_traceability.py',
                           "template_tests = {'IvrFlowEditor.spec.js': 5, 'ivrTemplates.spec.js': 5}",
                           "assert vue['numFailedTests'] == vue['numPendingTests'] == 0",
-                          "assert len(vue['testResults']) == 218 and all(row['status'] == 'passed' for row in vue['testResults'])",
+                          "assert len(vue['testResults']) == 220 and all(row['status'] == 'passed' for row in vue['testResults'])",
                           'app/javascript/dashboard/helper/specs/routeHelpers.spec.js',
                           'app/javascript/dashboard/helper/specs/permissionsHelper.spec.js',
                           "'/helper/specs/routeHelpers.spec.js': 26",
