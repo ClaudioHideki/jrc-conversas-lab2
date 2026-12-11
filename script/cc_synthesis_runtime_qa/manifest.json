@@ -387,19 +387,19 @@
     },
     "docs/jrc_contact_center/word_traceability/figure-05.json": {
       "base_sha256": null,
-      "candidate_sha256": "7926e41e701df3c39f1fb12dee692c21ecccafd48b543edb005f6b5999710e7b"
+      "candidate_sha256": "7b3402150a9aad73c53505d1071156c7e782bc568fd24dd9ec07c43910234df5"
     },
     "docs/jrc_contact_center/word_traceability/figure-06.json": {
       "base_sha256": null,
-      "candidate_sha256": "50036b90dd8a31274cfc03e999574b1d6f549a880b4f8c1bc0250ff64d7fe225"
+      "candidate_sha256": "cba94b6c9af45b5887d567c699d98a74d9c11f106c35f37da60c6a912eb788be"
     },
     "docs/jrc_contact_center/word_traceability/figure-16.json": {
       "base_sha256": null,
-      "candidate_sha256": "04c12bbb8dd512b99230264881a0409d88a918008f175049e7ee85a17217070b"
+      "candidate_sha256": "cc1dbd8b7ee9bcc849f95dd8d173a8de6ceb44718cb47afa30b8f14ad97cffa9"
     },
     "docs/jrc_contact_center/word_traceability/consolidated-requirements.json": {
       "base_sha256": null,
-      "candidate_sha256": "b2a4425ad11a55a7c57be687f3c91b62d23ec45f844905242a16448fa8bbf09f"
+      "candidate_sha256": "3f7a3b5de4e12bd48ce21356fc4e4ec0bfe53cbc562a0871ecf77e88fec00519"
     },
     "app/controllers/api/v1/accounts/jrc_contact_center/audio_synthesis_controller.rb": {
       "base_sha256": "fbd14089942c7d9bda102284f3452dfbf109a9d2dd5e1f0a306f83a52ddeebf6",
@@ -415,7 +415,7 @@
       "candidate_sha256": "6ef72767e9390932a33fd964a1d6d1530a9019ebdc55787a32665d13cd46576d"
     },
     "docs/adr/20261210-control-desk-account-speech-capabilities.md": {
-      "candidate_sha256": "9760e5a092338b1c3ddf90494a2802256da135c2ff52a5ff6b48cca770aa4d22"
+      "candidate_sha256": "2c347e10cdcfa9e75e9700c8d4e23102e55b06ae426165090ec06732abee17d3"
     },
     "docs/adr/README.md": {
       "base_sha256": "d0e158c9e3930fc4fc646fbde518dac448be3425391194c3b5d81ca9b73d3965",
@@ -423,10 +423,10 @@
       "git_blob": "7e4b1ed7fb08c91e2cbe227873eb043cbceadc9f"
     },
     "TASKS.md": {
-      "candidate_sha256": "e633fc452ad6db671e8cede7a2a7b33b993b9f8002ffd09e00ed36412c2144e1"
+      "candidate_sha256": "ea0072374f9b47f1dda42b430cebb244063fbfb492c8e785581d46f310213bf0"
     },
     "ROADMAP.md": {
-      "candidate_sha256": "4709281c03d89fb36b78580281f0080725c4e46f56059899fd63d91bf38217a3"
+      "candidate_sha256": "7ad1dfb38dd7c1461462e0c3e5fb969655e06877fd60199998b6b7184f32e1a4"
     },
     "db/functions/20261211190000_contact_center_audio_synthesis.sql": {
       "base_sha256": null,
@@ -627,5 +627,7 @@
   },
   "previous_scoped_success_run": 48655309555,
   "whole_product_accepted": false,
-  "external_homologated": false
+  "external_homologated": false,
+  "preflight_failure_preserved": 48789639473,
+  "manifest_refreshed_against_exact_product": true
 }
