@@ -144,7 +144,7 @@ RSpec.describe 'Native institutional synthesis uses actual storage and current a
 
   it 'withdraws draft reads after the native business-unit coverage is revoked' do
     JrcContactCenter::AudioSynthesisGeneration.new(context: context).call(unit_id: unit.id, key: key, parameters: parameters)
-    account.jrc_crm_user_business_units.where(user: actor).update_all(active: false)
+    account.jrc_crm_user_business_units.where(user: actor).find_each { |coverage| coverage.update!(active: false) }
     get "/api/v1/accounts/#{account.id}/jrc_contact_center/audio_synthesis/#{key}", headers: headers, params: { unit_id: unit.id }
     expect(response).to have_http_status(:not_found)
     expect(response.body).not_to include(parameters['text'])

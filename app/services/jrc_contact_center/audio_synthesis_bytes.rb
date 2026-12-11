@@ -1,8 +1,8 @@
-require 'digest'
-
 # frozen_string_literal: true
 
-# A draft byte locator is never a grant; check current authority before and after storage I/O.
+require 'digest'
+
+# A draft locator is never a grant; current authority is checked before and after storage I/O.
 class JrcContactCenter::AudioSynthesisBytes
   def initialize(access:)
     @access = access
@@ -10,22 +10,8 @@ class JrcContactCenter::AudioSynthesisBytes
 
   def call(unit_id:, key:)
     record = @access.transaction { readable!(unit_id, key) }
-    bytes = record.blob.open do |file|
-      limit = JrcContactCenter::AudioFileInput.max_bytes
-      raise ActiveStorage::IntegrityError unless record.byte_size.positive? && record.byte_size <= limit && file.size == record.byte_size
-
-      content = file.read(record.byte_size + 1)
-      raise ActiveStorage::IntegrityError unless content.bytesize == record.byte_size && Digest::SHA256.hexdigest(content) == record.output_sha256
-
-      content
-    end
-    @access.transaction do
-      current = readable!(unit_id, key)
-      raise ActiveStorage::IntegrityError unless current.blob_id == record.blob_id && current.output_sha256 == record.output_sha256
-
-      snapshot = JrcContactCenter::ConfigurationAuditSnapshot.capture(current)
-      JrcContactCenter::ConfigurationAudit.write!(current, action: 'read', before: snapshot, after: snapshot)
-    end
+    bytes = read_verified(record)
+    confirm_read!(record)
     bytes
   rescue ActiveStorage::IntegrityError
     raise JrcContactCenter::OperationError, 'institutional_audio_integrity_failed'
@@ -34,6 +20,31 @@ class JrcContactCenter::AudioSynthesisBytes
   end
 
   private
+
+  def read_verified(record)
+    record.blob.open do |file|
+      limit = JrcContactCenter::AudioFileInput.max_bytes
+      valid = record.byte_size.positive? && record.byte_size <= limit && file.size == record.byte_size
+      raise ActiveStorage::IntegrityError unless valid
+
+      content = file.read(record.byte_size + 1)
+      valid = content.bytesize == record.byte_size && Digest::SHA256.hexdigest(content) == record.output_sha256
+      raise ActiveStorage::IntegrityError unless valid
+
+      content
+    end
+  end
+
+  def confirm_read!(record)
+    @access.transaction do
+      current = readable!(record.unit_id, record.idempotency_key)
+      valid = current.blob_id == record.blob_id && current.output_sha256 == record.output_sha256
+      raise ActiveStorage::IntegrityError unless valid
+
+      snapshot = JrcContactCenter::ConfigurationAuditSnapshot.capture(current)
+      JrcContactCenter::ConfigurationAudit.write!(current, action: 'read', before: snapshot, after: snapshot)
+    end
+  end
 
   def readable!(unit_id, key)
     record = @access.find!(unit_id: unit_id, key: key)

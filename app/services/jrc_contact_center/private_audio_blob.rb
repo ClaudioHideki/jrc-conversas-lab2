@@ -15,6 +15,7 @@ class JrcContactCenter::PrivateAudioBlob
 
   def self.clean_uncommitted(blob)
     return unless blob && owned?(blob)
+
     referenced = ApplicationRecord.uncached do
       JrcContactCenter::AudioVersion.exists?(blob_id: blob.id) || JrcContactCenter::AudioSynthesisRequest.exists?(blob_id: blob.id)
     end

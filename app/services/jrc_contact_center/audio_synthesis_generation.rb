@@ -23,8 +23,8 @@ class JrcContactCenter::AudioSynthesisGeneration
     ) do |upload, provenance|
       JrcContactCenter::AudioSynthesisReceive.new(access: @access).call(record: record, upload: upload, provenance: provenance)
     end
-  rescue StandardError => error
-    @receipts.failed!(record, error) if claimed
+  rescue StandardError => e
+    @receipts.failed!(record, e) if claimed
     raise
   end
 end

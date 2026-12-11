@@ -48,8 +48,8 @@ class JrcContactCenter::AudioSynthesisReceipts
       state = code == 'speech_provider_rejected' ? 'failed' : 'uncertain'
       current.update!(state: state, result_code: code)
     end
-  rescue StandardError => failure
-    Rails.logger.error("institutional_speech_outcome_recording_failed class=#{failure.class.name}")
+  rescue StandardError => e
+    Rails.logger.error("institutional_speech_outcome_recording_failed class=#{e.class.name}")
   end
 
   private

@@ -14,21 +14,12 @@ class CreateContactCenterAudioSynthesis < ActiveRecord::Migration[7.1]
   }.freeze
 
   def up
-    SOURCE_HASHES.each do |path, expected|
-      raise ActiveRecord::MigrationError, 'Synthesis schema source identity mismatch' unless
-        Digest::SHA256.file(Rails.root.join(path)).hexdigest == expected
-    end
+    verify_sources!
     require Rails.root.join(RECEIPT)
     receipt = JrcContactCenter::AudioSynthesisSchemaReceipt.new(connection)
     return receipt.verify! if [REQUESTS, ORIGINS].any? { |table| table_exists?(table) }
 
-    JrcContactCenter::AudioFileSchemaReceipt.new(connection).verify!
-    create_requests
-    create_origins
-    references
-    constraints
-    execute File.binread(Rails.root.join(SQL))
-    JrcContactCenter::AudioFileSchemaReceipt.new(connection).stamp!
+    install_schema
     receipt.stamp!
     receipt.verify!
   end
@@ -38,6 +29,23 @@ class CreateContactCenterAudioSynthesis < ActiveRecord::Migration[7.1]
   end
 
   private
+
+  def verify_sources!
+    SOURCE_HASHES.each do |path, expected|
+      raise ActiveRecord::MigrationError, 'Synthesis schema source identity mismatch' unless
+        Digest::SHA256.file(Rails.root.join(path)).hexdigest == expected
+    end
+  end
+
+  def install_schema
+    JrcContactCenter::AudioFileSchemaReceipt.new(connection).verify!
+    create_requests
+    create_origins
+    references
+    constraints
+    execute File.binread(Rails.root.join(SQL))
+    JrcContactCenter::AudioFileSchemaReceipt.new(connection).stamp!
+  end
 
   def create_requests
     create_table REQUESTS do |t|
@@ -100,6 +108,10 @@ class CreateContactCenterAudioSynthesis < ActiveRecord::Migration[7.1]
                                   "(state = 'saved' OR saved_version_id IS NULL)", name: 'cc_synthesis_state_references'
     add_check_constraint REQUESTS, "(state NOT IN ('ready','saved') OR " \
                                   "(byte_size > 0 AND output_sha256 ~ '^[0-9a-f]{64}$'))", name: 'cc_synthesis_output'
+    version_type_constraint
+  end
+
+  def version_type_constraint
     remove_check_constraint :jrc_contact_center_audio_versions, name: 'cc_audio_version_type'
     add_check_constraint :jrc_contact_center_audio_versions,
                          "source_kind::text IN ('user_upload'::text,'browser_capture'::text,'nico_synthesis'::text) AND " \

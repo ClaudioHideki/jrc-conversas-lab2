@@ -3,7 +3,7 @@
 require 'rails_helper'
 require 'timeout'
 
-RSpec.describe 'Institutional synthesis commits one independent native effect' do
+RSpec.describe JrcContactCenter::AudioSynthesisGeneration do
   self.use_transactional_tests = false
   include_context 'with an institutional synthesis request'
 
@@ -15,16 +15,16 @@ RSpec.describe 'Institutional synthesis commits one independent native effect' d
     raise 'Owned synthesis worker still active' if race[:workers].any?(&:alive?)
   end
 
-  def worker(label, identifiers, &operation)
+  def worker(label, identifiers)
     race[:workers] << Thread.new do
       ApplicationRecord.connection_pool.with_connection do |connection|
         pid = connection.raw_connection.backend_pid
         race[:arrived] << { label: label, pid: pid }
         current = { account: Account.find(identifiers[:account]), user: User.find(identifiers[:user]),
                     account_user: AccountUser.find(identifiers[:account_user]) }
-        race[:results] << { label: label, pid: pid, value: operation.call(current) }
-      rescue StandardError => error
-        race[:results] << { label: label, pid: pid, value: error }
+        race[:results] << { label: label, pid: pid, value: yield(current) }
+      rescue StandardError => e
+        race[:results] << { label: label, pid: pid, value: e }
       end
     end
   end

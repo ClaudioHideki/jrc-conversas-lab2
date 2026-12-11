@@ -8,8 +8,8 @@ class JrcContactCenter::AudioSynthesisAccess
     @library = JrcContactCenter::AudioLibraryAccess.new(context: context)
   end
 
-  def transaction(&block)
-    library.transaction(&block)
+  def transaction(&)
+    library.transaction(&)
   end
 
   def unit(id)

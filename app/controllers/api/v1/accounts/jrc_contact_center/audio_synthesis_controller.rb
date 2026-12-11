@@ -18,6 +18,14 @@ class Api::V1::Accounts::JrcContactCenter::AudioSynthesisController < Api::V1::A
     render json: base_payload.merge(item: descriptor, provider_call_performed: false)
   end
 
+  def show
+    synthesis_access.transaction do
+      record = synthesis_access.find!(unit_id: params.require(:unit_id), key: params[:institutional_speech_key])
+      render json: base_payload.merge(item: JrcContactCenter::AudioSynthesisPresenter.call(record))
+    end
+  end
+
+
   def create
     validate_body!(%w[unit_id institutional_speech_key institutional_speech_parameters])
     input = params.require(:institutional_speech_parameters)
@@ -29,13 +37,6 @@ class Api::V1::Accounts::JrcContactCenter::AudioSynthesisController < Api::V1::A
     )
     status = record.state == 'processing' ? :accepted : :ok
     render json: base_payload.merge(item: JrcContactCenter::AudioSynthesisPresenter.call(record)), status: status
-  end
-
-  def show
-    synthesis_access.transaction do
-      record = synthesis_access.find!(unit_id: params.require(:unit_id), key: params[:institutional_speech_key])
-      render json: base_payload.merge(item: JrcContactCenter::AudioSynthesisPresenter.call(record))
-    end
   end
 
   def destroy
@@ -79,4 +80,3 @@ class Api::V1::Accounts::JrcContactCenter::AudioSynthesisController < Api::V1::A
     render json: base_payload.merge(error: error.code), status: :unprocessable_entity
   end
 end
-

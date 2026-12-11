@@ -3,14 +3,25 @@
 require 'rails_helper'
 require Rails.root.join('db/migrate/20261211190000_create_contact_center_audio_synthesis')
 
-RSpec.describe 'Institutional synthesis PostgreSQL history and provenance' do
+RSpec.describe JrcContactCenter::AudioSynthesisRequest do
   self.use_transactional_tests = false
   include_context 'with an institutional synthesis request'
+
+  def sql_update(record, attributes)
+    connection = ApplicationRecord.connection
+    fields = attributes.map do |column, value|
+      value = JSON.generate(value) if value.is_a?(Hash)
+      "#{connection.quote_column_name(column)} = #{connection.quote(value)}"
+    end
+    connection.execute(
+      "UPDATE #{connection.quote_table_name(record.class.table_name)} SET #{fields.join(', ')} WHERE id = #{connection.quote(record.id)}"
+    )
+  end
 
   it 'rejects even SQL mutation of the original synthesis input' do
     record = JrcContactCenter::AudioSynthesisGeneration.new(context: context).call(unit_id: unit.id, key: key, parameters: parameters)
     expect do
-      JrcContactCenter::AudioSynthesisRequest.where(id: record.id).update_all(input_parameters: parameters.merge('text' => 'SYNTHETIC changed'))
+      sql_update(record, input_parameters: parameters.merge('text' => 'SYNTHETIC changed'))
     end.to raise_error(ActiveRecord::StatementInvalid, /identity and input are immutable/)
     expect(record.reload.input_parameters).to eq(parameters)
   end
@@ -20,7 +31,7 @@ RSpec.describe 'Institutional synthesis PostgreSQL history and provenance' do
     record, = JrcContactCenter::AudioSynthesisReceipts.new(access: access).claim!(unit_id: unit.id, key: key, parameters: parameters)
     record.update!(state: 'uncertain', result_code: 'speech_outcome_unknown')
     expect do
-      JrcContactCenter::AudioSynthesisRequest.where(id: record.id).update_all(state: 'processing')
+      sql_update(record, state: 'processing')
     end.to raise_error(ActiveRecord::StatementInvalid, /cannot be automatically retried/)
     expect(record.reload.state).to eq('uncertain')
     expect(a_request(:post, speech_endpoint)).not_to have_been_made
@@ -29,7 +40,7 @@ RSpec.describe 'Institutional synthesis PostgreSQL history and provenance' do
   it 'cannot move an existing receipt into another native unit through SQL' do
     record = JrcContactCenter::AudioSynthesisGeneration.new(context: context).call(unit_id: unit.id, key: key, parameters: parameters)
     expect do
-      JrcContactCenter::AudioSynthesisRequest.where(id: record.id).update_all(unit_id: units.last.id)
+      sql_update(record, unit_id: units.last.id)
     end.to raise_error(ActiveRecord::StatementInvalid, /identity and input are immutable/)
     expect(record.reload.unit_id).to eq(unit.id)
   end
@@ -38,7 +49,7 @@ RSpec.describe 'Institutional synthesis PostgreSQL history and provenance' do
     record = JrcContactCenter::AudioSynthesisGeneration.new(context: context).call(unit_id: unit.id, key: key, parameters: parameters)
     original = record.provenance.deep_dup
     expect do
-      JrcContactCenter::AudioSynthesisRequest.where(id: record.id).update_all(provenance: original.merge('requested_model' => 'SYNTHETIC fake model'))
+      sql_update(record, provenance: original.merge('requested_model' => 'SYNTHETIC fake model'))
     end.to raise_error(ActiveRecord::StatementInvalid, /Received synthesis identity is immutable/)
     expect(record.reload.provenance).to eq(original)
   end

@@ -138,7 +138,7 @@ RSpec.describe JrcContactCenter::AudioSynthesisGeneration do
 
   it 'revalidates current corporate coverage after receiving the provider response' do
     stub_request(:post, speech_endpoint).to_return do
-      account.jrc_crm_user_business_units.where(user: actor).update_all(active: false)
+      account.jrc_crm_user_business_units.where(user: actor).find_each { |coverage| coverage.update!(active: false) }
       { status: 200, body: bytes, headers: { 'Content-Type' => 'audio/wav' } }
     end
     expect do

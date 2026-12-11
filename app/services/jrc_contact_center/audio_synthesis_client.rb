@@ -16,9 +16,8 @@ class JrcContactCenter::AudioSynthesisClient
     authorize!(authorize)
     configuration = JrcAi::SpeechSynthesis::Configuration.new(account: @account).call
     fingerprint = configuration.fingerprint
-    if expected_fingerprint && expected_fingerprint != fingerprint
-      raise JrcAi::SpeechSynthesis::Error, :speech_configuration_changed
-    end
+    raise JrcAi::SpeechSynthesis::Error, :speech_configuration_changed if expected_fingerprint && expected_fingerprint != fingerprint
+
     body = JrcAi::SpeechSynthesis::Request.new(configuration: configuration).call(parameters)
     Tempfile.create(['jrc-cc-synthesis-', '.wav']) do |file|
       upload, input, response = receive!(configuration, body, file)
