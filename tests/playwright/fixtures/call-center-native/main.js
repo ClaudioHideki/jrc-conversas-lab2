@@ -282,6 +282,20 @@ router.isReady().then(async () => {
     )
       throw new Error('Native contact route missing from fixture source');
     routes.forEach(route => router.addRoute(route));
+    // Native company links in CRM and Service Desk must resolve to the actual
+    // Cadastro Mestre routes, with their unchanged metadata and boundaries.
+    const { routes: nativeCustomerRoutes } = await import(
+      'dashboard/routes/dashboard/jrcCustomers/routes'
+    );
+    if (
+      !['jrc_customer_companies', 'jrc_customer_company'].every(name =>
+        nativeCustomerRoutes.some(route => route.name === name)
+      )
+    )
+      throw new Error(
+        'Required native company routes missing from fixture source'
+      );
+    nativeCustomerRoutes.forEach(route => router.addRoute(route));
     // Register the unchanged product routes so native customer-list links
     // resolve to their actual destinations; all native guards are retained.
     const { default: crmStore } = await import('dashboard/store/crm');
