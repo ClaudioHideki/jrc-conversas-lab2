@@ -111,6 +111,70 @@ RSpec.describe JrcContactCenter::ConfigurationApprovalCatalog, :approval_core do
         expect(record.reload.decisions).to be_empty
       end
 
+      it 'does not offer a native approval action after the approver loses its source authority' do
+        record = pending
+        approver.custom_role.update!(permissions: rights - ['jrc_contact_center_approve'])
+        choices = JrcApprovals::DecisionOptions.call(account: account, user: approver.user, record: record)
+        expect(choices).to eq([])
+        expect(record.reload.decisions).to be_empty
+      end
+
+      it 'excludes a Central-only approver instead of manufacturing the missing native right' do
+        approver.custom_role.update!(permissions: rights - ['jrc_contact_center_approve'])
+        expect { policy }.to raise_error(JrcApprovals::Error, 'INSUFFICIENT_APPROVERS')
+        expect(approver.custom_role.reload.permissions).not_to include('jrc_contact_center_approve')
+      end
+
+
+      %w[approval visibility].each do |withdrawal|
+        it "rejects delegated authority after its principal loses native #{withdrawal}" do
+          delegate = approval_actor(scope, permissions: rights)
+          JrcContactCenter::AccessGrant.create!(account: account, account_user: delegate, eligible: true)
+          approver.custom_role.update!(permissions: rights - ['jrc_contact_center_configure'])
+          membership = JrcContactCenter::QueueMembership.create!(account: account, queue: queue, account_user: approver,
+                                                                 role: 'agent', priority: 1, active: true)
+          definition = approval_definition([approver]).merge('delegation_allowed' => true)
+          candidate = manager.create!(code: 'synthetic-delegated-source', name: 'SYNTHETIC delegated source review',
+                                      module_key: 'contact_center', event_key: "#{kind}_configuration",
+                                      issuer_company_id: scope[:company].id, business_unit_id: scope[:unit].id, definition: definition)
+          manager.validate!(policy_id: candidate.id, expected_version: candidate.lock_version)
+          manager.publish!(policy_id: candidate.id, expected_version: candidate.reload.lock_version)
+          record = request_service.create!(key: key, resource_id: source.id, idempotency_key: 'synthetic-delegated-review').sole
+          grant = JrcApprovals::Delegations.new(account: account, user: author.user).create!(
+            policy_version_id: candidate.current_version_id, step_code: 'review', principal_id: approver.id, delegate_id: delegate.id,
+            actions: JrcApprovals::Definition::ACTIONS, reason: 'SYNTHETIC explicit temporary cover',
+            starts_at: 1.minute.ago, ends_at: 1.hour.from_now
+          )
+          expect(JrcApprovals::DecisionOptions.call(account: account, user: delegate.user, record: record)).not_to be_empty
+          delegate.custom_role.update!(permissions: rights - ['jrc_contact_center_approve'])
+          expect(JrcApprovals::DecisionOptions.call(account: account, user: delegate.user, record: record)).to eq([])
+          JrcApprovals::Definition::ACTIONS.each do |decision|
+            expect { approval_vote(scope, delegate, record, delegation_id: grant.id, decision: decision) }
+              .to raise_error(Pundit::NotAuthorizedError)
+          end
+          delegate.custom_role.update!(permissions: rights)
+          if withdrawal == 'approval'
+            approver.custom_role.update!(permissions: rights - %w[jrc_contact_center_configure jrc_contact_center_approve])
+          else
+            membership.update!(active: false)
+          end
+          expect(JrcApprovals::DecisionOptions.call(account: account, user: delegate.user, record: record)).to eq([])
+          expect { approval_vote(scope, delegate, record, delegation_id: grant.id) }.to raise_error(Pundit::NotAuthorizedError)
+          expect(record.reload.decisions).to be_empty
+          expect(record.state).to eq('pending')
+        end
+      end
+
+      %w[approved rejected returned escalated].each do |decision|
+        it "rejects #{decision} after native authority is withdrawn, preserving pending state" do
+          record = pending
+          approver.custom_role.update!(permissions: rights - ['jrc_contact_center_approve'])
+          expect { approval_vote(scope, approver, record, decision: decision) }.to raise_error(Pundit::NotAuthorizedError)
+          expect(record.reload.decisions).to be_empty
+          expect(record.state).to eq('pending')
+        end
+      end
+
       it 'does not replace configuration authority with Central request authority' do
         policy
         author.custom_role.update!(permissions: rights - ['jrc_contact_center_configure'])

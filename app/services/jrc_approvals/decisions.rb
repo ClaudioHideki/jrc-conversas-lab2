@@ -89,7 +89,7 @@ class JrcApprovals::Decisions
     delegation = authorized_delegation!(request, step_code, actor, delegation_id, decision) if delegation_id
     principal = delegation ? delegation.principal : actor
     eligible = JrcApprovals::Eligibility.new(account: @account, company_id: request.issuer_company_id, unit_id: request.business_unit_id,
-                                             catalog_key: "#{request.module_key}.#{request.event_key}")
+                                             catalog_key: "#{request.module_key}.#{request.event_key}", resource_id: request.resource_id)
     raise Pundit::NotAuthorizedError unless plan['principal_ids'].include?(principal.id) && eligible.candidates(step).include?(principal.id)
     raise Pundit::NotAuthorizedError if !definition['allow_self_approval'] && [actor.id, principal.id].include?(request.requester_id)
 

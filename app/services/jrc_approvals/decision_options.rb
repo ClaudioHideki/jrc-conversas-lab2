@@ -17,7 +17,7 @@ class JrcApprovals::DecisionOptions
     pending.filter_map do |plan|
       step = definition['steps'].find { |entry| entry['code'] == plan['code'] }
       eligible = JrcApprovals::Eligibility.new(account: account, company_id: record.issuer_company_id, unit_id: record.business_unit_id,
-                                               catalog_key: "#{record.module_key}.#{record.event_key}")
+                                               catalog_key: "#{record.module_key}.#{record.event_key}", resource_id: record.resource_id)
                                           .candidates(step)
       principals = plan['principal_ids'] & eligible
       principals -= record.decisions.where(cycle: record.cycle, step_code: step['code']).pluck(:principal_id)

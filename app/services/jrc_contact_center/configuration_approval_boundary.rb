@@ -21,9 +21,9 @@ class JrcContactCenter::ConfigurationApprovalBoundary
     JrcContactCenter::AuthorityTransaction.call(account: account, member: member, &)
   end
 
-  def self.with_request(account:, user:, request_id:, &)
+  def self.with_request(account:, user:, request_id:)
     values = JrcApprovals::Request.where(account_id: account.id, id: request_id).pick(:module_key, :event_key)
     key = values&.join('.')
-    with_key(account: account, user: user, key: key, &)
+    with_key(account: account, user: user, key: key) { yield key }
   end
 end

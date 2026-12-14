@@ -1,9 +1,10 @@
 class JrcApprovals::Eligibility
-  def initialize(account:, company_id:, unit_id:, catalog_key: nil)
+  def initialize(account:, company_id:, unit_id:, catalog_key: nil, resource_id: nil)
     @account = account
     @company_id = company_id
     @unit_id = unit_id
     @catalog_key = catalog_key
+    @resource_id = resource_id
   end
 
   def candidates(step)
