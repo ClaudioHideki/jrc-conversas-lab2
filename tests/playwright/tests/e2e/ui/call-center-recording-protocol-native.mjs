@@ -51,9 +51,26 @@ export async function verifyNativeRecordingProtocol(
       }
       return route.continue();
     });
+    // A new native graph may still be loading its authenticated Rails list
+    // after navigation. Wait for that exact response and its body before the
+    // unchanged UI assertion; neither API headers nor page load prove rows.
+    const loaded = page.waitForResponse(response => {
+      const url = new URL(response.url());
+      return (
+        ['http://127.0.0.1:5386', 'http://127.0.0.1:5387'].includes(url.origin) &&
+        response.request().method() === 'GET' &&
+        url.pathname === root
+      );
+    });
     await page.goto(
       `/app/accounts/${account}/contact-center/gravacoes?native_navigation=1`
     );
+    const response = await loaded;
+    expect(response.status()).toBe(200);
+    const body = await response.json();
+    expect(String(body.account_id)).toBe(account);
+    expect(body.meta).toMatchObject({ page: 1, per_page: 20, total: 21 });
+    expect(body.items).toHaveLength(20);
     await expect(page.locator('[data-recording-row]')).toHaveCount(20);
     return page;
   };

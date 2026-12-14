@@ -1639,3 +1639,10 @@ QA48542857409:265 Rails,131 Vue,8 Chrome e3 probes PostgreSQL verificados indepe
 - Remaining internal: durable generation/outcome, operational Nico wizard/preview/native immutable save, ending-specific Nico opt-in/executor. Real speech/PABX homologation is separate. Full3955Rails/2899Vue/312Chrome and eight image-UI scenarios are prepared release requirements, not results from this47-case scope.
 - Main, protected local files/checkouts, production, Docker/WSL/5379, registry and deployment are untouched. Only result metadata is recorded here; new raw-evidence archival still requires its separate explicit approval.
 - Report: docs/jrc_contact_center/unit_speech_metadata_native_verified_20261211.json.
+
+
+## CC-NATIVE-RECORDING-LOAD-20261214 [WIP]
+
+- A CI privada 49379684888 aprovou oito cenários nativos de aprovação/consentimento. A extensão Service Desk/Cliente 360º falhou ao exigir linhas enquanto a nova página ainda carregava a lista Rails; captura preservada em Actions.
+- O helper aguarda o corpo da resposta autenticada exata e exige conta, página, total 21, vinte itens e as mesmas vinte linhas no DOM. Nenhum timeout de banco ou critério de aceite foi alterado.
+- Native Rails/Vue são reutilizáveis somente mediante a equivalência de código e hashes já verificada; o novo helper Chrome ainda exige execução. Não representa aceite da Parte 1.
