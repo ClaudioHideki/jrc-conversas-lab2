@@ -53,6 +53,7 @@ RSpec.describe 'Queue audio uses real committed native account serialization', t
   def observe_waiters(pids)
     Timeout.timeout(8) do
       loop do
+        ApplicationRecord.connection.execute('SELECT pg_stat_clear_snapshot()')
         rows = ApplicationRecord.connection.select_rows(
           "SELECT pid, pg_blocking_pids(pid) FROM pg_stat_activity WHERE pid IN (#{pids.map { |pid| Integer(pid) }.join(',')}) " \
           "AND wait_event_type = 'Lock' AND query ILIKE '%accounts%'"
