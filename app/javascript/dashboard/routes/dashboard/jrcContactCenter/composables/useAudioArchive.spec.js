@@ -7,7 +7,12 @@ import API from 'dashboard/api/jrcContactCenter';
 import { useAudioArchive } from './useAudioArchive';
 
 vi.mock('dashboard/api/jrcContactCenter', () => ({
-  default: { audioAsset: vi.fn(), audioArchive: vi.fn(), audioUsages: vi.fn() },
+  default: {
+    audioAsset: vi.fn(),
+    audioArchive: vi.fn(),
+    audioUsages: vi.fn(),
+    audioQueueUsages: vi.fn(),
+  },
 }));
 const source = () => ({
   id: '9223372036854775806',
@@ -33,6 +38,14 @@ const row = () => ({
     byte_size: 60,
     technical_verification: null,
   },
+});
+const queueUsage = id => ({
+  account_id: '1',
+  unit_id: '10',
+  audio_asset_id: id,
+  coverage: 'current_local_queue_bindings_only',
+  provider_configuration_verified: false,
+  meta: { total: 0 },
 });
 const request = () => [
   {
@@ -109,6 +122,9 @@ enableAutoUnmount(cleanup =>
 );
 beforeEach(() => {
   vi.clearAllMocks();
+  API.audioQueueUsages.mockImplementation(async (_, id) => ({
+    data: queueUsage(id),
+  }));
   vi.stubGlobal('crypto', webcrypto);
   vi.stubGlobal('TextEncoder', TextEncoder);
   vi.stubGlobal(
@@ -152,6 +168,12 @@ describe('selected private audio archive (transport units, not native ZIP or cod
       per_page: 1,
     });
     expect(state.usages.value).toEqual({ [source().id]: 0 });
+    expect(API.audioQueueUsages).toHaveBeenCalledExactlyOnceWith(
+      '1',
+      source().id,
+      { page: 1, per_page: 1 }
+    );
+    expect(state.queueUsages.value).toEqual({ [source().id]: 0 });
     expect(state.canDownload.value).toBe(false);
     state.reviewed.value = true;
     await state.download();
@@ -387,6 +409,101 @@ describe('selected private audio archive (transport units, not native ZIP or cod
     await flushPromises();
     expect(URL.revokeObjectURL).toHaveBeenCalledOnce();
   });
+  it('reviews current native queue counts separately from URA counts without reading recording bytes or claiming provider application', async () => {
+    const { state } = fixture();
+    state.toggle(source());
+    API.audioQueueUsages.mockResolvedValue({
+      data: { ...queueUsage(source().id), meta: { total: 3 } },
+    });
+    await state.open();
+    expect(state.verified.value).toBe(true);
+    expect(state.usages.value).toEqual({ [source().id]: 0 });
+    expect(state.queueUsages.value).toEqual({ [source().id]: 3 });
+    expect(state.canDownload.value).toBe(false);
+    expect(API.audioArchive).not.toHaveBeenCalled();
+    state.reviewed.value = true;
+    await state.download();
+    expect(API.audioArchive).toHaveBeenCalledExactlyOnceWith('1', request());
+  });
+
+  it.each([
+    { account_id: '2' },
+    { unit_id: '20' },
+    { audio_asset_id: '42' },
+    { coverage: 'all_provider_configuration' },
+    { provider_configuration_verified: true },
+    { meta: { total: -1 } },
+    { meta: { total: '0' } },
+    { meta: {} },
+  ])('refuses a mismatched or unproved queue-reference receipt %j', async wrong => {
+    const { state } = fixture();
+    state.toggle(source());
+    API.audioQueueUsages.mockResolvedValue({
+      data: { ...queueUsage(source().id), ...wrong },
+    });
+    await state.open();
+    state.reviewed.value = true;
+    await state.download();
+    expect(state.verified.value).toBe(false);
+    expect(state.queueUsages.value).toEqual({});
+    expect(state.error.value).toBe('ERROR');
+    expect(API.audioArchive).not.toHaveBeenCalled();
+  });
+
+  it('does not swallow a queue-reference denial or retain authorized-looking review data', async () => {
+    const { state, onDenied } = fixture();
+    state.toggle(source());
+    API.audioQueueUsages.mockRejectedValue({ response: { status: 403 } });
+    await state.open();
+    expect(onDenied).toHaveBeenCalledOnce();
+    expect(state.items.value).toEqual([]);
+    expect(state.usages.value).toEqual({});
+    expect(state.queueUsages.value).toEqual({});
+    expect(state.verified.value).toBe(false);
+    expect(API.audioArchive).not.toHaveBeenCalled();
+  });
+
+  it('preserves the selection and requires an explicit new review after queue lookup fails without retrying the ZIP', async () => {
+    const { state } = fixture();
+    state.toggle(source());
+    API.audioQueueUsages.mockRejectedValue({
+      response: { status: 503 },
+    });
+    await state.open();
+    expect(state.items.value).toHaveLength(1);
+    expect(state.verified.value).toBe(false);
+    expect(state.error.value).toBe('ERROR');
+    expect(state.canDownload.value).toBe(false);
+    expect(API.audioQueueUsages).toHaveBeenCalledOnce();
+    expect(API.audioArchive).not.toHaveBeenCalled();
+  });
+
+  it.each(['accountId', 'unitId', 'canManage', 'contextKey'])(
+    'discards delayed queue counts and never verifies a stale selection after %s changes',
+    async key => {
+      let finish;
+      const current = fixture();
+      current.state.toggle(source());
+      API.audioQueueUsages.mockReturnValue(
+        new Promise(resolve => {
+          finish = resolve;
+        })
+      );
+      const opening = current.state.open();
+      await vi.waitFor(() =>
+        expect(API.audioQueueUsages).toHaveBeenCalledOnce()
+      );
+      current[key].value = key === 'canManage' ? false : '2';
+      finish({ data: { ...queueUsage(source().id), meta: { total: 3 } } });
+      await opening;
+      expect(current.state.items.value).toEqual([]);
+      expect(current.state.usages.value).toEqual({});
+      expect(current.state.queueUsages.value).toEqual({});
+      expect(current.state.verified.value).toBe(false);
+      expect(API.audioArchive).not.toHaveBeenCalled();
+    }
+  );
+
 });
 
 describe('same private library selection distinguishes organization from authorized byte release', () => {

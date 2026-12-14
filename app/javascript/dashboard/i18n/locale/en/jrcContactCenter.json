@@ -2735,6 +2735,7 @@
       "EXPLANATION": "O ZIP contém somente as versões selecionadas e um manifesto de integridade. A conta, a unidade e a verificação de cada arquivo são conferidas novamente. Nenhuma configuração é publicada no PABX.",
       "REVIEW": "Conferi os áudios, as versões e os hashes acima e autorizo este download.",
       "LOCAL_USAGES": "{count} rascunho(s) local(is) de URA autorizado(s). Uso no PABX e demais integrações não confirmado; nenhum vínculo será alterado.",
+      "LOCAL_QUEUE_USAGES": "{count} fila(s) local(is) autorizada(s), considerando todas as versões deste áudio. Configuração aplicada no PABX não confirmada.",
       "DELIVERED": "ZIP verificado e entregue ao navegador. Confira a conclusão do download no navegador.",
       "ERROR": "Não foi possível verificar o ZIP. A seleção foi preservada. Reabra a revisão antes de tentar novamente.",
       "SOURCE_CHANGED": "Uma versão ou verificação mudou. Feche a revisão, atualize a lista e selecione novamente os áudios."

@@ -1592,6 +1592,17 @@ onBeforeUnmount(() => {
                 })
               }}
             </p>
+            <p
+              v-if="archive.queueUsages.value[item.assetId] !== undefined"
+              class="break-words"
+              :data-audio-archive-queue-count="item.assetId"
+            >
+              {{
+                t('JRC_CONTACT_CENTER.AUDIO_ARCHIVE.LOCAL_QUEUE_USAGES', {
+                  count: archive.queueUsages.value[item.assetId],
+                })
+              }}
+            </p>
           </li>
         </ul>
         <label

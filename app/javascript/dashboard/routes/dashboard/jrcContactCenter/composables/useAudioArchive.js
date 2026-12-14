@@ -46,6 +46,7 @@ export const useAudioArchive = ({
   const verified = ref(false);
   const delivered = ref(false);
   const usages = ref({});
+  const queueUsages = ref({});
   let generation = 0;
   let url = '';
   const total = computed(() =>
@@ -78,6 +79,7 @@ export const useAudioArchive = ({
     verified.value = false;
     delivered.value = false;
     usages.value = {};
+    queueUsages.value = {};
     error.value = '';
   };
   const close = () => {
@@ -138,6 +140,7 @@ export const useAudioArchive = ({
     verified.value = false;
     delivered.value = false;
     usages.value = {};
+    queueUsages.value = {};
     error.value = '';
     if (selected(row))
       items.value = items.value.filter(item => item.assetId !== row.id);
@@ -223,6 +226,27 @@ export const useAudioArchive = ({
             if (!validUsage)
               throw new Error('Invalid authorized local reference check');
             usages.value = { ...usages.value, [item.assetId]: data.meta.total };
+            const queueResponse = await API.audioQueueUsages(
+              accountId.value,
+              item.assetId,
+              { page: 1, per_page: 1 }
+            );
+            if (current !== generation) return;
+            const queues = queueResponse.data;
+            const validQueues =
+              String(queues.account_id) === String(accountId.value) &&
+              queues.audio_asset_id === item.assetId &&
+              queues.unit_id === unitId.value &&
+              queues.coverage === 'current_local_queue_bindings_only' &&
+              queues.provider_configuration_verified === false &&
+              Number.isSafeInteger(queues.meta?.total) &&
+              queues.meta.total >= 0;
+            if (!validQueues)
+              throw new Error('Invalid authorized local queue reference check');
+            queueUsages.value = {
+              ...queueUsages.value,
+              [item.assetId]: queues.meta.total,
+            };
           }),
         Promise.resolve()
       );
@@ -303,6 +327,7 @@ export const useAudioArchive = ({
     verified,
     delivered,
     usages,
+    queueUsages,
     busy,
     opening,
     downloading,
