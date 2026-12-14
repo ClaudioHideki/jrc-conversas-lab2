@@ -61,7 +61,7 @@ class JrcContactCenter::EndingActions::RuleInput
     invalid! unless JrcContactCenter::EndingActions::RuleDefinition.notification_option?(row)
     return unless row.key?('destination_schema_version')
 
-    invalid! unless row['destination_schema_version'].is_a?(Integer) && row['destination_schema_version'] == 2
+    invalid! unless JrcContactCenter::EndingActions::RuleDefinition.typed_schema?(row['destination_schema_version'])
     invalid! if row.fetch('active') && !row.key?('execution_mode')
   end
 
@@ -93,9 +93,9 @@ class JrcContactCenter::EndingActions::RuleInput
   end
 
   def action!(input, active:, schema:, source_scope:)
-    if schema == 2
+    if JrcContactCenter::EndingActions::RuleDefinition.typed_schema?(schema)
       validator = JrcContactCenter::EndingActions::ConfiguredNativeAction.new(account: @account, member: @member, source_scope: source_scope)
-      return validator.call(input, active: active)
+      return validator.call(input, active: active, schema: schema)
     end
 
     invalid! unless input.is_a?(Hash)

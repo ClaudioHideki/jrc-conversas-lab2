@@ -29,7 +29,9 @@ class JrcContactCenter::EndingActions::QueueDestinationAttempt
   private
 
   def validate_automatic_rule!(origin, rule)
-    raise JrcContactCenter::OperationError, 'ending_action_destination_unavailable' unless rule['destination_schema_version'] == 2
+    unless JrcContactCenter::EndingActions::RuleDefinition.typed_schema?(rule['destination_schema_version'])
+      raise JrcContactCenter::OperationError, 'ending_action_destination_unavailable'
+    end
     raise JrcContactCenter::OperationError, 'ending_action_requires_agent_confirmation' unless rule.fetch('execution_mode') == 'automatic'
 
     configured = rule.fetch('actions').any? { |row| row.fetch('kind') == @kind }

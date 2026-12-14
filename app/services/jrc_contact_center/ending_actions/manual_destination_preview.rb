@@ -6,7 +6,7 @@ class JrcContactCenter::EndingActions::ManualDestinationPreview
   REFUSALS = %w[ending_action_origin_unavailable ending_action_pending_permanently_blocked
                 ending_action_destination_unavailable ending_action_trigger_pending
                 ending_customer_reference_changed ending_customer_explicit_reference_required
-                ending_action_source_scope_changed].freeze
+                ending_action_source_scope_changed ending_nico_configuration_unavailable].freeze
 
   def initialize(account:, member:, origin:)
     @account = account
@@ -33,7 +33,8 @@ class JrcContactCenter::EndingActions::ManualDestinationPreview
   private
 
   def eligible_rule?(definition)
-    definition['destination_schema_version'] == 2 && definition['execution_mode'] == 'agent_confirmation' &&
+    JrcContactCenter::EndingActions::RuleDefinition.typed_schema?(definition['destination_schema_version']) &&
+      definition['execution_mode'] == 'agent_confirmation' &&
       definition.fetch('active') && definition.fetch('queue_id') == @origin.queue_id.to_s
   end
 
@@ -45,7 +46,7 @@ class JrcContactCenter::EndingActions::ManualDestinationPreview
     ready = JrcContactCenter::EndingActions::ExecutionReadiness.new(account: @account, origin: @origin).call(code)
     return [] unless JrcContactCenter::EndingActions::NativeTrigger.new(origin: @origin).call(rule)
 
-    rule.fetch('actions').filter_map { |action| preview(action, code, ready, rule.fetch('scope')) }
+    rule.fetch('actions').filter_map { |action| preview(action, code, ready, rule) }
   rescue ActiveRecord::RecordNotFound, Pundit::NotAuthorizedError
     []
   rescue JrcContactCenter::OperationError => e
@@ -64,14 +65,14 @@ class JrcContactCenter::EndingActions::ManualDestinationPreview
             .transform_values(&:to_s)
   end
 
-  def preview(action, code, readiness, source_scope)
+  def preview(action, code, readiness, rule)
     kind = action.fetch('kind')
     recorded = JrcContactCenter::EndingDestinationAttempt.exists?(account: @account, origin: @origin, rule_code: code, destination_kind: kind)
     return if recorded
 
     JrcContactCenter::EndingActions::ConfiguredNativeAction.new(
-      account: @account, member: @member, source_scope: source_scope
-    ).call(action, active: true)
+      account: @account, member: @member, source_scope: rule.fetch('scope')
+    ).call(action, active: true, schema: rule.fetch('destination_schema_version'))
     if %w[crm service_desk].include?(kind)
       JrcContactCenter::EndingActions::OriginalCustomerReference.new(account: @account, member: @member, origin: @origin).call
     end

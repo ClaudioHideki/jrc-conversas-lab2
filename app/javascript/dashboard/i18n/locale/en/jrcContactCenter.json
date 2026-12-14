@@ -3152,7 +3152,12 @@
       "NOTIFY_OWNER_APPLY": "Aplicar ao rascunho",
       "NOTIFY_OWNER_REVIEW": "Conferi o aviso ao responsável nativo com as condições e o momento desta regra.",
       "NOTIFY_OWNER_INHERITED": "O aviso interno segue as condições e o momento da regra e só ocorre após o sucesso de cada destino. Aplicar não salva nem executa a automação.",
-      "NOTIFY_OWNER_CANCEL": "Cancelar"
+      "NOTIFY_OWNER_CANCEL": "Cancelar",
+      "NICO_SOURCE": "Analisar a gravação nativa deste atendimento usando o provedor de IA configurado na conta, com o acesso atual do agente. A regra não escolhe outra gravação, modelo ou provedor.",
+      "NICO_INDEPENDENT": "A classificação deve ser confirmada e a ativação vale somente para novos atendimentos elegíveis. O ACW e os demais destinos mantêm recibos independentes. Um resultado incerto exige revisão antes de outra tentativa. As notificações de responsável aplicam-se aos destinos nativos CRM, Service Desk e Projetos.",
+      "NICO_UNAVAILABLE": "O destino NICO está indisponível para ativação: confira a permissão de escuta e as configurações nativas de IA e armazenamento da análise. Você pode retirar o destino sem ativar outras ações.",
+      "NICO_REVIEW": "Revisei o uso da gravação autorizada e a execução independente da análise NICO.",
+      "NICO_REMOVE": "Retirar destino NICO"
     },
     "ENDING_ACTIVATION": {
       "TITLE": "Habilitação operacional da regra",
@@ -3212,7 +3217,8 @@
         "create_lead": "CRM · Criar ou vincular lead",
         "create_activity": "CRM · Registrar atividade",
         "create_ticket": "Service Desk · Criar chamado",
-        "update_ticket": "Service Desk · Atualizar chamado"
+        "update_ticket": "Service Desk · Atualizar chamado",
+        "analyze_recording": "Analisar gravação pelo NICO"
       }
     },
     "ENDING_PENDING": {

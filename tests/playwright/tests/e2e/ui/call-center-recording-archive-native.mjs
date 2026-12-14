@@ -1,3 +1,4 @@
+import { openNativeRecordingList } from './call-center-native-recording-navigation.mjs';
 import { expect } from '@playwright/test';
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -57,10 +58,12 @@ export async function verifyNativeRecordingArchive(parent, info, target) {
     { auth: target.operator, isDark: dark }
   );
   const open = async () => {
-    await page.goto(
-      `/app/accounts/${account}/contact-center/gravacoes?native_navigation=1`
-    );
-    await expect(page.locator('[data-recording-row]')).toHaveCount(20);
+    await openNativeRecordingList(page, {
+      url: `/app/accounts/${account}/contact-center/gravacoes?native_navigation=1`,
+      accountId: account,
+      total: 21,
+      rows: 20,
+    });
   };
   const capture = async suffix => {
     expect(

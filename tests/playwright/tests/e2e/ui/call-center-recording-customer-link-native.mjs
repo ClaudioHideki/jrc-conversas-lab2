@@ -1,3 +1,4 @@
+import { openNativeRecordingList } from './call-center-native-recording-navigation.mjs';
 import { expect } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -110,10 +111,12 @@ export async function verifyNativeRecordingCustomerLink(parent, info, target) {
     expect(before.call_id).toBe(record.unique_id);
     expect(before.contact_id).toBeNull();
     expect(before.audit_count).toBe(0);
-    await page.goto(
-      `/app/accounts/${account}/contact-center/gravacoes?native_navigation=1&recordings_q=${encodeURIComponent(record.unique_id)}`
-    );
-    await expect(page.locator('[data-recording-row]')).toHaveCount(1);
+    await openNativeRecordingList(page, {
+      url: `/app/accounts/${account}/contact-center/gravacoes?native_navigation=1&recordings_q=${encodeURIComponent(record.unique_id)}`,
+      accountId: account,
+      total: 1,
+      rows: 1,
+    });
     await page.locator('[data-recording-details]').click();
     await page.locator('[data-recording-context-open]').click();
     const context = page.locator('[data-recording-call-context]');

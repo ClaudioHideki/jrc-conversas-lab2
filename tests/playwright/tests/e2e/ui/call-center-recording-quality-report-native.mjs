@@ -1,3 +1,4 @@
+import { openNativeRecordingList } from './call-center-native-recording-navigation.mjs';
 import {
   observeNativeChild,
   preserveNativeChildFailure,
@@ -218,8 +219,13 @@ export async function verifyNativeRecordingQualityReport(
     await page.locator('[data-scoped-recordings] > nav button').last().click();
     await expect(page.locator('[data-recording-row]')).toHaveCount(1);
     expect(new URL(page.url()).searchParams.get('recordings_page')).toBe('2');
-    await page.reload();
-    await expect(page.locator('[data-recording-row]')).toHaveCount(1);
+    await openNativeRecordingList(page, {
+      url: page.url(),
+      accountId: account,
+      total: 21,
+      rows: 1,
+      reload: true,
+    });
     await expect(summary.locator('[data-quality-denominator]')).toContainText(
       '21 análises'
     );

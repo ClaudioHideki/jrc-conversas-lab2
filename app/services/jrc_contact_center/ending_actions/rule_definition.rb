@@ -5,12 +5,17 @@ class JrcContactCenter::EndingActions::RuleDefinition
   TIMINGS = %w[call_end acw_completed].freeze
   EXECUTION_MODES = %w[automatic agent_confirmation].freeze
   DESTINATION_SCHEMA = 'destination_schema_version'
+  NATIVE_SCHEMAS = [2, 3].freeze
   OPTIONAL_FIELDS = ['execution_mode', DESTINATION_SCHEMA, 'notify_owner'].freeze
   FIELDS = %w[code name reason_code queue_id timing active actions conditions scope].freeze
   SCOPE_FIELDS = %w[queue_scope_version_id integrity_sha256 unit_id issuer_company_id business_unit_id].freeze
 
+  def self.typed_schema?(value)
+    value.is_a?(Integer) && NATIVE_SCHEMAS.include?(value)
+  end
+
   def self.notification_option?(row)
-    !row.key?('notify_owner') || (row[DESTINATION_SCHEMA] == 2 && [true, false].include?(row['notify_owner']))
+    !row.key?('notify_owner') || (typed_schema?(row[DESTINATION_SCHEMA]) && [true, false].include?(row['notify_owner']))
   end
 
   def call(value)
@@ -62,7 +67,7 @@ class JrcContactCenter::EndingActions::RuleDefinition
   def validate_destination_schema!(row)
     return unless row.key?(DESTINATION_SCHEMA)
 
-    invalid! unless row[DESTINATION_SCHEMA].is_a?(Integer) && row[DESTINATION_SCHEMA] == 2
+    invalid! unless self.class.typed_schema?(row[DESTINATION_SCHEMA])
     invalid! if row.fetch('active') && !row.key?('execution_mode')
   end
 
@@ -88,7 +93,7 @@ class JrcContactCenter::EndingActions::RuleDefinition
   end
 
   def validate_action!(action, schema:)
-    return validate_current_action!(action) if schema == 2
+    return validate_current_action!(action, schema: schema) if self.class.typed_schema?(schema)
 
     validate_keys!(action, %w[kind parameters])
     raise JrcContactCenter::OperationError, 'ending_action_destination_unavailable' unless action['kind'] == 'project_task'
@@ -97,8 +102,12 @@ class JrcContactCenter::EndingActions::RuleDefinition
     invalid! unless normalized == action.fetch('parameters')
   end
 
-  def validate_current_action!(action)
-    normalized = JrcContactCenter::EndingActions::DestinationOperationDefinition.new.call(action)
+  def validate_current_action!(action, schema:)
+    normalized = if schema == 3 && action.is_a?(Hash) && action['kind'] == 'nico'
+                   JrcContactCenter::EndingActions::NicoDefinition.new.call(action)
+                 else
+                   JrcContactCenter::EndingActions::DestinationOperationDefinition.new.call(action)
+                 end
     invalid! unless normalized == action
   end
 

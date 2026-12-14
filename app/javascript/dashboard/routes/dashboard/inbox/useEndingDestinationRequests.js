@@ -10,6 +10,7 @@ const operations = {
   project_task: ['create_task'],
   crm: ['create_lead', 'create_activity'],
   service_desk: ['create_ticket', 'update_ticket'],
+  nico: ['analyze_recording'],
 };
 const validSelection = row =>
   row &&

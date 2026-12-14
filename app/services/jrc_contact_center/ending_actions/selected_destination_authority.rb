@@ -26,14 +26,16 @@ class JrcContactCenter::EndingActions::SelectedDestinationAuthority
 
   def authorize_native_action!
     rule = JrcContactCenter::EndingActions::PinnedRule.new(account: @account, origin: @origin).call(@attempt.rule_code)
-    raise JrcContactCenter::OperationError, 'ending_action_destination_unavailable' unless rule['destination_schema_version'] == 2
+    unless JrcContactCenter::EndingActions::RuleDefinition.typed_schema?(rule['destination_schema_version'])
+      raise JrcContactCenter::OperationError, 'ending_action_destination_unavailable'
+    end
 
     action = rule.fetch('actions').find { |row| row.fetch('kind') == @attempt.destination_kind }
     raise JrcContactCenter::OperationError, 'ending_action_destination_unavailable' unless action
 
     JrcContactCenter::EndingActions::ConfiguredNativeAction.new(
       account: @account, member: @member, source_scope: rule.fetch('scope')
-    ).call(action, active: true)
+    ).call(action, active: true, schema: rule.fetch('destination_schema_version'))
     return unless %w[crm service_desk].include?(@attempt.destination_kind)
 
     JrcContactCenter::EndingActions::OriginalCustomerReference.new(account: @account, member: @member, origin: @origin).call

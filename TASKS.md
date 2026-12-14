@@ -1648,3 +1648,11 @@ QA48542857409:265 Rails,131 Vue,8 Chrome e3 probes PostgreSQL verificados indepe
 - Native Rails/Vue são reutilizáveis somente mediante a equivalência de código e hashes já verificada; o novo helper Chrome ainda exige execução. Não representa aceite da Parte 1.
 
 - Segunda execução dirigida 49384407270 parou na abertura inicial do chamado, antes de alcançar o protocolo: o mesmo limite de cinco segundos se aplicava à página ainda carregando. Agrupada a sincronização das três entradas nativas em um helper que valida o corpo da API e as mesmas contagens/IDs no DOM. Nenhum teste reduzido; nova prova ainda necessária.
+
+
+### 2026-12-14 — Destino NICO e revisão agrupada Chrome (candidata em validação)
+
+- Preparado o destino NICO no editor/executor nativo, com definição explícita, permissões atuais, admissão durável e recibos independentes. ACW e demais destinos continuam independentes do NICO.
+- Revisados conjuntamente os seis pontos de entrada Chrome e auxiliares: esperas exatas da API em 19 pontos adicionais, nove regressões do matcher e fechamento de duas páginas já concluídas; sem reduzir asserções, reserva de recursos, filtros ou cenários concorrentes.
+- A última QA executou quatro cenários desktop SD/Relacionamento aprovados; interrompeu o mobile pela reserva de memória. Não equivale a aceite do conjunto.
+- Pendentes nesta candidata: lint real, Rails/API, concorrência, migração prospectiva em instalação/upgrade/recarga, Vue e Chrome afetado. Nenhuma homologação externa, imagem ou publicação foi efetuada.

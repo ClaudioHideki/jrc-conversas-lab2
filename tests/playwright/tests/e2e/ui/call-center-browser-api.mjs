@@ -34,3 +34,32 @@ export const bindBrowserApiResponse =
       new URL(path, apiOrigin).href,
       method
     );
+
+
+// Exact owned recording cohort used by native navigation/reload tests.
+// Status and payload assertions stay with the caller; a 401 must be observed.
+export const isNativeRecordingListResponse = (response, browserUrl, accountId) => {
+  const account = String(accountId);
+  if (!['string', 'number'].includes(typeof accountId) || !/^[1-9][0-9]*$/.test(account))
+    return false;
+  const expected = new URL(browserUrl);
+  const actual = new URL(response.url());
+  if (!['http://127.0.0.1:5386', 'http://127.0.0.1:5387'].includes(expected.origin))
+    return false;
+  const quality = expected.searchParams.get('recordings_mode') === 'quality';
+  const fields = [
+    'from', 'to', 'q', 'contact_id', 'customer_company_id', 'attendant_id',
+    'team_id', 'ticket_protocol', 'unit_id', 'queue_id', 'status', 'direction',
+  ];
+  const page = expected.searchParams.get('recordings_page') || '1';
+  return actual.origin === expected.origin &&
+    response.request().method() === 'GET' &&
+    actual.pathname === `/api/v1/accounts/${account}/jrc_contact_center/recordings${quality ? '/quality_report' : ''}` &&
+    (actual.searchParams.get('page') || '1') === page &&
+    actual.searchParams.get('per_page') === '20' &&
+    fields.every(key => actual.searchParams.getAll(key).length <= 1 &&
+      expected.searchParams.getAll(`recordings_${key}`).length <= 1 &&
+      (actual.searchParams.get(key) || '') === (expected.searchParams.get(`recordings_${key}`) || '')) &&
+    (actual.searchParams.get('sentiment') || '') ===
+      (quality ? expected.searchParams.get('recordings_sentiment') || '' : '');
+};

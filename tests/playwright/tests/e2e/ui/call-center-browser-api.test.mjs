@@ -256,3 +256,69 @@ test('bound observers retain exact account, method and preview origin checks', (
     );
   });
 }
+
+
+const { isNativeRecordingListResponse } = await import('./call-center-browser-api.mjs');
+const nativePage = 'http://127.0.0.1:5386/app/accounts/11/contact-center/gravacoes?native_navigation=1';
+const nativeList = 'http://127.0.0.1:5386/api/v1/accounts/11/jrc_contact_center/recordings?per_page=20&page=1';
+const nativeResponse = (url = nativeList, method = 'GET') => ({
+  url: () => url,
+  request: () => ({ method: () => method }),
+});
+
+test('native recording readiness observes the exact owned browser list', () => {
+  assert.equal(isNativeRecordingListResponse(nativeResponse(), nativePage, '11'), true);
+});
+
+test('native recording readiness rejects another account and a similar endpoint', () => {
+  for (const url of [nativeList.replace('/11/', '/12/'), nativeList.replace('/recordings?', '/recordings_extra?')])
+    assert.equal(isNativeRecordingListResponse(nativeResponse(url), nativePage, '11'), false);
+});
+
+test('native recording readiness keeps the complete current filters', () => {
+  for (const field of ['from', 'to', 'q', 'contact_id', 'customer_company_id', 'attendant_id', 'team_id',
+    'ticket_protocol', 'unit_id', 'queue_id', 'status', 'direction']) {
+    const page = nativePage + '&recordings_' + field + '=SYNTHETIC';
+    assert.equal(isNativeRecordingListResponse(nativeResponse(nativeList + '&' + field + '=SYNTHETIC'), page, '11'), true);
+    assert.equal(isNativeRecordingListResponse(nativeResponse(), page, '11'), false);
+    assert.equal(isNativeRecordingListResponse(nativeResponse(nativeList + '&' + field + '=other'), page, '11'), false);
+  }
+});
+
+test('native recording readiness rejects duplicate query values', () => {
+  assert.equal(isNativeRecordingListResponse(nativeResponse(nativeList + '&q=&q=other'), nativePage, '11'), false);
+  assert.equal(isNativeRecordingListResponse(nativeResponse(), nativePage + '&recordings_q=&recordings_q=other', '11'), false);
+});
+
+test('native recording readiness distinguishes the list from the quality cohort', () => {
+  const qualityPage = nativePage + '&recordings_mode=quality&recordings_sentiment=negativo';
+  const quality = nativeList.replace('/recordings?', '/recordings/quality_report?') + '&sentiment=negativo';
+  assert.equal(isNativeRecordingListResponse(nativeResponse(quality), qualityPage, '11'), true);
+  assert.equal(isNativeRecordingListResponse(nativeResponse(), qualityPage, '11'), false);
+  assert.equal(isNativeRecordingListResponse(nativeResponse(quality), nativePage, '11'), false);
+  assert.equal(isNativeRecordingListResponse(nativeResponse(quality.replace('negativo', 'positivo')), qualityPage, '11'), false);
+});
+
+test('native recording readiness preserves pagination and fixed page size', () => {
+  const page = nativePage + '&recordings_page=2';
+  assert.equal(isNativeRecordingListResponse(nativeResponse(nativeList.replace('page=1', 'page=2')), page, '11'), true);
+  assert.equal(isNativeRecordingListResponse(nativeResponse(), page, '11'), false);
+  assert.equal(isNativeRecordingListResponse(nativeResponse(nativeList.replace('per_page=20', 'per_page=50')), nativePage, '11'), false);
+});
+
+test('native recording readiness rejects foreign origins, direct API probes and writes', () => {
+  for (const url of [nativeList.replace(':5386/', ':5387/'), nativeList.replace('127.0.0.1', 'example.invalid')])
+    assert.equal(isNativeRecordingListResponse(nativeResponse(url), nativePage, '11'), false);
+  for (const method of ['POST', 'PUT', 'PATCH', 'DELETE', 'HEAD'])
+    assert.equal(isNativeRecordingListResponse(nativeResponse(nativeList, method), nativePage, '11'), false);
+});
+
+test('native recording readiness never waits only for success and hides a denial', () => {
+  const denied = { ...nativeResponse(), status: () => 401 };
+  assert.equal(isNativeRecordingListResponse(denied, nativePage, '11'), true);
+});
+
+test('native recording readiness rejects malformed account selectors', () => {
+  for (const account of [0, -1, '', '01', '11/12', null, [], {}])
+    assert.equal(isNativeRecordingListResponse(nativeResponse(), nativePage, account), false);
+});

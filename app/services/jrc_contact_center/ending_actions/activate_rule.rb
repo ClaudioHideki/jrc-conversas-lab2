@@ -39,7 +39,7 @@ class JrcContactCenter::EndingActions::ActivateRule
   end
 
   def authorize_legacy_coverage!(member, rule)
-    return if rule.fetch('destination_schema_version', 1) == 2
+    return if JrcContactCenter::EndingActions::RuleDefinition.typed_schema?(rule.fetch('destination_schema_version', 1))
 
     coverage = JrcContactCenter::CorporateCoverage.new(account: @account, user: member.user)
     raise Pundit::NotAuthorizedError if coverage.configured? && !coverage.group?

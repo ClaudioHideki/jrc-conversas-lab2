@@ -1,3 +1,4 @@
+import { openNativeRecordingList } from './call-center-native-recording-navigation.mjs';
 import {
   observeNativeChild,
   preserveNativeChildFailure,
@@ -153,9 +154,12 @@ export async function verifyNativeRecordingHistory(parent, info, target) {
     return response;
   };
   const open = async () => {
-    await page.goto(
-      `/app/accounts/${account}/contact-center/gravacoes?native_navigation=1`
-    );
+    await openNativeRecordingList(page, {
+      url: `/app/accounts/${account}/contact-center/gravacoes?native_navigation=1`,
+      accountId: account,
+      total: 21,
+      rows: 20,
+    });
     await expect(page.locator('[data-scoped-recordings]')).toBeVisible();
     await expect(page.locator('[data-recording-row]')).toHaveCount(20);
   };
@@ -223,8 +227,13 @@ export async function verifyNativeRecordingHistory(parent, info, target) {
     await expect(page.locator('[data-recording-row]')).toHaveCount(1);
     await expect(page).toHaveURL(/recordings_page=2/);
     await verifySummary(21, '00:21:21');
-    await page.reload();
-    await expect(page.locator('[data-recording-row]')).toHaveCount(1);
+    await openNativeRecordingList(page, {
+      url: page.url(),
+      accountId: account,
+      total: 21,
+      rows: 1,
+      reload: true,
+    });
     await page
       .getByRole('button', { name: 'Anterior', exact: true })
       .last()
@@ -248,8 +257,13 @@ export async function verifyNativeRecordingHistory(parent, info, target) {
     await expect(page.locator('[data-recording-row]')).toHaveCount(1);
     await expect(page).toHaveURL(/recordings_q=/);
     await verifySummary(1, '00:01:01');
-    await page.reload();
-    await expect(page.locator('[data-recording-row]')).toHaveCount(1);
+    await openNativeRecordingList(page, {
+      url: page.url(),
+      accountId: account,
+      total: 1,
+      rows: 1,
+      reload: true,
+    });
     await expect(page.locator('[data-recordings-search]')).toHaveValue(
       expected.call_id
     );

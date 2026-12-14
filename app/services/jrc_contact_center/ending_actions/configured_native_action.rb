@@ -16,7 +16,11 @@ class JrcContactCenter::EndingActions::ConfiguredNativeAction
     @member = account.account_users.find_by!(id: member.id, user_id: member.user_id)
   end
 
-  def call(value, active:)
+  def call(value, active:, schema: 2)
+    if schema == 3 && value.is_a?(Hash) && value['kind'] == 'nico'
+      return JrcContactCenter::EndingActions::ConfiguredNicoAction.new(account: @account, member: @member).call(value, active: active)
+    end
+
     action = JrcContactCenter::EndingActions::DestinationOperationDefinition.new.call(value)
     case action.fetch('kind')
     when 'project_task'

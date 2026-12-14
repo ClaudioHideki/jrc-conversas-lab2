@@ -7,6 +7,7 @@ const operations = {
   project_task: ['create_task'],
   crm: ['create_lead', 'create_activity'],
   service_desk: ['create_ticket', 'update_ticket'],
+  nico: ['analyze_recording'],
 };
 const targetKinds = {
   create_task: 'project_task',
@@ -14,6 +15,7 @@ const targetKinds = {
   create_activity: 'crm_activity',
   create_ticket: 'service_desk_ticket',
   update_ticket: 'service_desk_ticket',
+  analyze_recording: 'nico_analysis',
 };
 
 // Public identities contain their immutable ledger, not an ambiguous numeric ID.
@@ -55,7 +57,8 @@ export const validDestinationHistoryRow = row => {
   return (
     identifier(row.target?.id) &&
     row.target.kind === targetKinds[row.operation] &&
-    (row.target.kind !== 'project_task' || identifier(row.target.project_id))
+    (row.target.kind !== 'project_task' || identifier(row.target.project_id)) &&
+    (row.target.kind !== 'nico_analysis' || identifier(row.target.call_session_id))
   );
 };
 
@@ -80,6 +83,13 @@ export const destinationHistoryRoute = (target, accountId) => {
         params,
         query: { activityId: target.id },
       };
+    case 'nico_analysis':
+      return identifier(target.call_session_id)
+        ? {
+            name: 'jrc_contact_center_recordings', params,
+            query: { recording_id: target.id, call_session_id: target.call_session_id },
+          }
+        : null;
     case 'service_desk_ticket':
       return {
         name: 'jrc_service_desk_detail',

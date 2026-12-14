@@ -1,3 +1,4 @@
+import { openNativeRecordingList } from './call-center-native-recording-navigation.mjs';
 import { verifyNativeRecordingTicket } from './call-center-recording-ticket-native.mjs';
 import { verifyNativeManualRecordingTask } from './call-center-recording-manual-task-native.mjs';
 import {
@@ -88,10 +89,12 @@ export async function verifyNativeQualityReview(parent, info, target) {
       },
       { headers: auth, isDark: dark }
     );
-    await page.goto(
-      `/app/accounts/${account}/contact-center/gravacoes?native_navigation=1&recordings_q=${encodeURIComponent(record.call_id)}`
-    );
-    await expect(page.locator('[data-recording-row]')).toHaveCount(1);
+    await openNativeRecordingList(page, {
+      url: `/app/accounts/${account}/contact-center/gravacoes?native_navigation=1&recordings_q=${encodeURIComponent(record.call_id)}`,
+      accountId: account,
+      total: 1,
+      rows: 1,
+    });
     const recordingResponse = page.waitForResponse(
       response =>
         response.request().method() === 'GET' &&
@@ -454,8 +457,13 @@ export async function verifyNativeQualityReview(parent, info, target) {
     await page.locator('[data-quality-conflict-review] button').last().click();
     const third = await submit(page, 200);
     expect(third.item.revision).toBe(3);
-    await page.reload();
-    await expect(page.locator('[data-recording-row]')).toHaveCount(1);
+    await openNativeRecordingList(page, {
+      url: page.url(),
+      accountId: account,
+      total: 1,
+      rows: 1,
+      reload: true,
+    });
     await page.locator('[data-recording-details]').click();
     await page.locator('[data-recording-quality-open]').click();
     await expect(
@@ -555,14 +563,18 @@ export async function verifyNativeQualityReview(parent, info, target) {
       percentages: { positivo: 100, neutro: 0, negativo: 0 },
       denominator: 'latest_original_analyses',
     });
-    await viewer.goto(
-      `/app/accounts/${account}/contact-center/gravacoes?native_navigation=1&recordings_mode=quality&recordings_q=${encodeURIComponent(record.call_id)}`
-    );
-    await expect(viewer.locator('[data-recording-row]')).toHaveCount(1);
+    await openNativeRecordingList(viewer, {
+      url: `/app/accounts/${account}/contact-center/gravacoes?native_navigation=1&recordings_mode=quality&recordings_q=${encodeURIComponent(record.call_id)}`,
+      accountId: account,
+      total: 1,
+      rows: 1,
+    });
     await expect(
       viewer.locator(`[data-recording-human-review="${record.id}"]`)
     ).toHaveText('Revisão 3');
-    await viewer.reload();
+    await openNativeRecordingList(viewer, {
+      url: viewer.url(), accountId: account, total: 1, rows: 1, reload: true,
+    });
     await expect(
       viewer.locator(`[data-recording-human-review="${record.id}"]`)
     ).toHaveText('Revisão 3');

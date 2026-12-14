@@ -1,3 +1,4 @@
+import { openNativeRecordingList } from './call-center-native-recording-navigation.mjs';
 import { expect } from '@playwright/test';
 import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -148,8 +149,13 @@ export async function verifyNativeRecordingActions(
   expect(contrast.ratio).toBeGreaterThanOrEqual(4.5);
   await panel.scrollIntoViewIfNeeded();
   await capture(page, 'existing-native-ending-controls');
-  await page.reload();
-  await expect(page.locator('[data-recording-row]')).toHaveCount(1);
+  await openNativeRecordingList(page, {
+    url: page.url(),
+    accountId: account,
+    total: 1,
+    rows: 1,
+    reload: true,
+  });
   await page.locator('[data-recording-details]').click();
   await page.locator('[data-recording-actions-open]').click();
   const reloaded = page.locator('[data-recording-ending-actions]');

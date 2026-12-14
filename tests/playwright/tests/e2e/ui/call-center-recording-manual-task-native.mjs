@@ -1,3 +1,4 @@
+import { openNativeRecordingList } from './call-center-native-recording-navigation.mjs';
 import { openLoadedNativeTask } from './call-center-native-loaded-task-view.mjs';
 import { expect } from '@playwright/test';
 import fs from 'node:fs';
@@ -74,10 +75,12 @@ export async function verifyNativeManualRecordingTask(parent, info, target) {
     return response.json();
   };
   const openActions = async () => {
-    await page.goto(
-      `/app/accounts/${account}/contact-center/gravacoes?native_navigation=1&recordings_q=${encodeURIComponent(source.call_id)}`
-    );
-    await expect(page.locator('[data-recording-row]')).toHaveCount(1);
+    await openNativeRecordingList(page, {
+      url: `/app/accounts/${account}/contact-center/gravacoes?native_navigation=1&recordings_q=${encodeURIComponent(source.call_id)}`,
+      accountId: account,
+      total: 1,
+      rows: 1,
+    });
     await page.locator('[data-recording-details]').click();
     const loadedTasks = page.waitForResponse(
       response =>

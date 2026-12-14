@@ -41,10 +41,10 @@ class JrcContactCenter::EndingActions::ConfigureRule
   def authorize_previous!(member, rule)
     JrcContactCenter::EndingActions::RuleSourceAuthority.new(account: @account, member: member).call(rule)
     rule.fetch('actions').each do |action|
-      if rule.fetch('destination_schema_version', 1) == 2
+      if JrcContactCenter::EndingActions::RuleDefinition.typed_schema?(rule.fetch('destination_schema_version', 1))
         JrcContactCenter::EndingActions::ConfiguredNativeAction.new(
           account: @account, member: member, source_scope: rule.fetch('scope')
-        ).call(action, active: false)
+        ).call(action, active: false, schema: rule.fetch('destination_schema_version'))
       else
         raise JrcContactCenter::OperationError, 'ending_action_destination_unavailable' unless action.fetch('kind') == 'project_task'
 

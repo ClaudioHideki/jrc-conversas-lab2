@@ -15,6 +15,15 @@ module ContactCenterEndingOriginSchemaDependencies
 
     present.each { |table| connection.remove_foreign_key(table, :jrc_contact_center_ending_scope_accounts) }
     detach_notification_scope_reference(connection)
+    detach_nico_scope_references(connection)
+  end
+
+  def detach_nico_scope_references(connection)
+    tables = %i[jrc_contact_center_ending_nico_invocations jrc_contact_center_ending_nico_receipts]
+    present = tables.select { |table| connection.table_exists?(table) }
+    raise 'Incomplete Nico fixture dependency set' unless present.empty? || present == tables
+
+    present.each { |table| connection.remove_foreign_key(table, :jrc_contact_center_ending_scope_accounts) }
   end
 
   def detach_notification_scope_reference(connection)

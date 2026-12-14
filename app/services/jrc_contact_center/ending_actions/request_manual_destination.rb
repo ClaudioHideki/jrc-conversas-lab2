@@ -60,7 +60,8 @@ class JrcContactCenter::EndingActions::RequestManualDestination
 
   def persist_reviewed_intent(member, origin)
     rule = JrcContactCenter::EndingActions::PinnedRule.new(account: @account, origin: origin).call(@code)
-    valid = rule['destination_schema_version'] == 2 && rule.fetch('execution_mode') == 'agent_confirmation'
+    valid = JrcContactCenter::EndingActions::RuleDefinition.typed_schema?(rule['destination_schema_version']) &&
+            rule.fetch('execution_mode') == 'agent_confirmation'
     raise JrcContactCenter::OperationError, 'ending_action_requires_agent_confirmation' unless valid
 
     action = rule.fetch('actions').find { |row| row.fetch('kind') == @kind }
@@ -70,7 +71,7 @@ class JrcContactCenter::EndingActions::RequestManualDestination
     # of configure permission. CRM additionally requires the original customer.
     JrcContactCenter::EndingActions::ConfiguredNativeAction.new(
       account: @account, member: member, source_scope: rule.fetch('scope')
-    ).call(action, active: true)
+    ).call(action, active: true, schema: rule.fetch('destination_schema_version'))
     if %w[crm service_desk].include?(@kind)
       JrcContactCenter::EndingActions::OriginalCustomerReference.new(account: @account, member: member, origin: origin).call
     end

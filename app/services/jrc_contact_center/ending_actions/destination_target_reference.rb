@@ -22,11 +22,23 @@ class JrcContactCenter::EndingActions::DestinationTargetReference
   def target_reference(execution)
     case [execution.destination_kind, execution.operation, execution.target_type]
     when ['project_task', 'create_task', 'JrcProjects::Task'] then project_task(execution.target_id)
+    when ['nico', 'analyze_recording', 'JrcContactCenter::EndingNicoReceipt'] then nico_recording(execution.target_id)
     when ['crm', 'create_lead', 'JrcCrm::Lead'] then crm_record(execution.target_id, :lead)
     when ['crm', 'create_activity', 'JrcCrm::Activity'] then crm_record(execution.target_id, :activity)
     when ['service_desk', 'create_ticket', 'JrcServiceDesk::Ticket'], ['service_desk', 'update_ticket', 'JrcServiceDesk::Ticket']
       service_desk_ticket(execution.target_id)
     end
+  end
+
+  def nico_recording(identifier)
+    receipt = JrcContactCenter::EndingNicoReceipt.where(account: @account).find(identifier)
+    invocation = JrcContactCenter::EndingNicoInvocation.where(account: @account).find(receipt.invocation_id)
+    record, call = JrcContactCenter::RecordedCalls.new(account: @account, member: @member).find(invocation.recording_id, action: :listen)
+    raise ActiveRecord::RecordNotFound unless call.id == invocation.call_session_id && record.external_unique_id == invocation.external_call_id
+
+    { kind: 'nico_analysis', id: record.id.to_s, call_session_id: call.id.to_s }
+  rescue JrcContactCenter::OperationError, Pabx::Error
+    nil
   end
 
   def project_task(identifier)

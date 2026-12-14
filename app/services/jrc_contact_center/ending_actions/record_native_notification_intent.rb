@@ -7,8 +7,11 @@ class JrcContactCenter::EndingActions::RecordNativeNotificationIntent
     return unless outcome.outcome == 'succeeded' && outcome.execution_id
 
     execution = JrcContactCenter::EndingDestinationExecution.where(account_id: outcome.account_id).find(outcome.execution_id)
+    return if execution.destination_kind == 'nico' # Native owner is not inferred for an external analysis.
+
     rule = rule_for(execution)
-    return unless rule && rule['notify_owner'] == true && rule['destination_schema_version'] == 2
+    return unless rule && rule['notify_owner'] == true
+    return unless JrcContactCenter::EndingActions::RuleDefinition.typed_schema?(rule['destination_schema_version'])
 
     raise JrcContactCenter::OperationError, 'ending_notification_intent_requires_native_transaction' unless Account.connection.transaction_open?
 

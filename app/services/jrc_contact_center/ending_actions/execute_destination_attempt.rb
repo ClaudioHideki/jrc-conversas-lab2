@@ -19,12 +19,18 @@ class JrcContactCenter::EndingActions::ExecuteDestinationAttempt
     # is not a read API and exposes no native record or private project detail.
     return @attempt.outcome if @attempt.outcome
 
+    if @attempt.destination_kind == 'nico'
+      return JrcContactCenter::EndingActions::ExecuteNicoDestination.new(account: @account, attempt: @attempt).call
+    end
+
     JrcContactCenter::EndingActions::OriginalActorContext.new(account: @account, origin_id: @attempt.origin_id).call do |member, origin|
       @attempt.reload
       outcomes.first || execute!(member, origin)
     end
   rescue StandardError => e
     raise unless @attempt
+    # Another owner is working on the same call; retain this pending delivery.
+    return if e.is_a?(JrcVoiceQuality::RecordingError) && e.code == :analysis_in_progress
 
     append_failure!(e)
   end
@@ -37,7 +43,9 @@ class JrcContactCenter::EndingActions::ExecuteDestinationAttempt
 
   def execute!(member, origin)
     rule = JrcContactCenter::EndingActions::PinnedRule.new(account: @account, origin: origin).call(@attempt.rule_code)
-    raise JrcContactCenter::OperationError, 'ending_action_destination_unavailable' unless rule['destination_schema_version'] == 2
+    unless JrcContactCenter::EndingActions::RuleDefinition.typed_schema?(rule['destination_schema_version'])
+      raise JrcContactCenter::OperationError, 'ending_action_destination_unavailable'
+    end
 
     verify_identity!
     readiness = JrcContactCenter::EndingActionReadiness.where(account: @account).find(@attempt.readiness_id)

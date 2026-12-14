@@ -290,6 +290,10 @@ export async function verifyNativeRecordingTicket(parent, info, target) {
     const final = witness();
     expect(final.ticket_count).toBe(1);
     expect(final.tickets).toEqual(after.tickets);
+    // This owned page has completed every assertion and capture. Release its
+    // renderer before the next independent native page; concurrent-review tabs
+    // elsewhere remain open until their own conflict checks finish.
+    await page.close();
     await verifyNativeRecordingProtocol(parent, info, target, native.id);
     expect(errors).toEqual([]);
     expect(prohibited).toEqual([]);

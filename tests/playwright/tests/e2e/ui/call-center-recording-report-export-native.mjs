@@ -1,3 +1,4 @@
+import { openNativeRecordingList } from './call-center-native-recording-navigation.mjs';
 import { expect } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -110,16 +111,24 @@ export async function verifyNativeRecordingReportExport(page, info, target, fore
     expect(initial.meta.total).toBe(21);
     const ids = [...initial.items, ...final.items].map(row => String(row.id));
     expect(new Set(ids).size).toBe(21);
-    await page.goto(`/app/accounts/${account}/contact-center/gravacoes?native_navigation=1`);
-    await expect(page.locator('[data-recording-row]')).toHaveCount(20);
+    await openNativeRecordingList(page, {
+      url: `/app/accounts/${account}/contact-center/gravacoes?native_navigation=1`,
+      accountId: account,
+      total: 21,
+      rows: 20,
+    });
     page.on('request', trackMedia);
     const full = await readCSV(ids);
     const contrast = await measureLocatorTextContrast(page.locator('[data-export-recording-report]'));
     expect(contrast.ratio).toBeGreaterThanOrEqual(4.5);
     await capture('full');
     const allowed = target.recordings.allowed;
-    await page.goto(`/app/accounts/${account}/contact-center/gravacoes?native_navigation=1&recordings_q=${encodeURIComponent(allowed.call_id)}`);
-    await expect(page.locator('[data-recording-row]')).toHaveCount(1);
+    await openNativeRecordingList(page, {
+      url: `/app/accounts/${account}/contact-center/gravacoes?native_navigation=1&recordings_q=${encodeURIComponent(allowed.call_id)}`,
+      accountId: account,
+      total: 1,
+      rows: 1,
+    });
     await page.locator('[data-recordings-search]').fill('SYNTHETIC unsubmitted search');
     const filtered = await readCSV([String(allowed.id)]);
     expect(filtered.native_query.q).toBe(allowed.call_id);

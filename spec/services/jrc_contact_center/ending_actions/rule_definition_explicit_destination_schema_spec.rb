@@ -56,7 +56,7 @@ RSpec.describe JrcContactCenter::EndingActions::RuleDefinition do
   end
 
   it 'rejects null, false, string, legacy or floating-point schema markers without coercion' do
-    inputs = [nil, false, '2', 1, 2.0, 3].map do |value|
+    inputs = [nil, false, '2', 1, 2.0, '3', 3.0, 4].map do |value|
       copy = document.deep_dup
       copy['entries'].first['destination_schema_version'] = value
       copy
@@ -124,6 +124,15 @@ RSpec.describe JrcContactCenter::EndingActions::RuleDefinition do
     rule['actions'] = [sd_action]
     sd_action['parameters']['unit_id'] = 61
     expect { validator.call(document) }.to raise_error(JrcContactCenter::OperationError, 'invalid_ending_automation_definition')
+  end
+
+  it 'admits a Nico action only in explicit schema three without changing the stored definition or creating work' do
+    rule['destination_schema_version'] = 3
+    rule['actions'] << { 'kind' => 'nico', 'parameters' => {} }
+    before = JSON.generate(document)
+    expect(validator.call(document)).to eq(document)
+    expect(JSON.generate(document)).to eq(before)
+    expect(rule.fetch('actions').pluck('kind')).to eq(%w[project_task nico])
   end
 
   def rejection_codes(inputs)

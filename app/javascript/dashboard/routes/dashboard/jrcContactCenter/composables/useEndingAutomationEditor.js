@@ -61,6 +61,13 @@ export const useEndingAutomationEditor = ({ accountId }) => {
       ? value
       : { configuration_available: false, activity_types: [] };
   });
+  const nicoOptions = computed(() => {
+    const value = policy.value?.destination_options?.nico;
+    return {
+      reference_available: value?.reference_available === true,
+      configuration_available: value?.configuration_available === true,
+    };
+  });
   const serviceDeskOptions = computed(() => {
     const value = source.value?.service_desk;
     return value?.configuration_available === true && value.unit
@@ -264,19 +271,23 @@ export const useEndingAutomationEditor = ({ accountId }) => {
       ['call_end', 'acw_completed'].includes(row.timing) &&
       ['automatic', 'agent_confirmation'].includes(row.execution_mode) &&
       (!Object.hasOwn(row, 'notify_owner') ||
-        (row.destination_schema_version === 2 &&
+        ([2, 3].includes(row.destination_schema_version) &&
           typeof row.notify_owner === 'boolean')) &&
       digest(row.scope_revision) &&
       (!row.active || row.actions.length > 0) &&
       row.actions.every(
         action =>
           action.kind === 'project_task' ||
-          (row.destination_schema_version === 2 &&
+          ([2, 3].includes(row.destination_schema_version) &&
             action.kind === 'crm' &&
             crmOptions.value.configuration_available) ||
-          (row.destination_schema_version === 2 &&
+          ([2, 3].includes(row.destination_schema_version) &&
             action.kind === 'service_desk' &&
-            serviceDeskOptions.value.configuration_available)
+            serviceDeskOptions.value.configuration_available) ||
+          (row.destination_schema_version === 3 &&
+            action.kind === 'nico' &&
+            nicoOptions.value.reference_available &&
+            (!row.active || nicoOptions.value.configuration_available))
       ) &&
       (!row.active ||
         (source.value?.configuration_available &&
@@ -394,6 +405,7 @@ export const useEndingAutomationEditor = ({ accountId }) => {
     source,
     reasons,
     crmOptions,
+    nicoOptions,
     serviceDeskOptions,
     destinationPresentations,
     loading,

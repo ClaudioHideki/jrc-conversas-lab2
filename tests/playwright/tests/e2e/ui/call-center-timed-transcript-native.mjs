@@ -1,3 +1,4 @@
+import { openNativeRecordingList } from './call-center-native-recording-navigation.mjs';
 import { expect } from '@playwright/test';
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -74,10 +75,12 @@ export async function verifyNativeTimedTranscript(parent, info, target) {
     screenshots.push(file);
   };
   try {
-    await page.goto(
-      `/app/accounts/${account}/contact-center/gravacoes?native_navigation=1&recordings_q=${encodeURIComponent(recording.call_id)}`
-    );
-    await expect(page.locator('[data-recording-row]')).toHaveCount(1);
+    await openNativeRecordingList(page, {
+      url: `/app/accounts/${account}/contact-center/gravacoes?native_navigation=1&recordings_q=${encodeURIComponent(recording.call_id)}`,
+      accountId: account,
+      total: 1,
+      rows: 1,
+    });
     await page.locator(`[data-recording-details="${recording.id}"]`).click();
     const opened = page.waitForResponse(
       response => new URL(response.url()).pathname === transcriptPath
@@ -284,8 +287,13 @@ export async function verifyNativeTimedTranscript(parent, info, target) {
     await expect(segments).toContainText('transcript never changed');
     expect(requests).toEqual(['GET']);
     // A native reload withdraws the old Blob. The same source must bind again.
-    await page.reload();
-    await expect(page.locator('[data-recording-row]')).toHaveCount(1);
+    await openNativeRecordingList(page, {
+      url: page.url(),
+      accountId: account,
+      total: 1,
+      rows: 1,
+      reload: true,
+    });
     await page.locator(`[data-recording-details="${recording.id}"]`).click();
     const reread = page.waitForResponse(
       response => new URL(response.url()).pathname === transcriptPath

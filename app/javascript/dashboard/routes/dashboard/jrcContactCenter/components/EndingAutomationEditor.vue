@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n';
 import AcwRuleTarget from './AcwRuleTarget.vue';
 import ConfigurationRevisionConflict from './ConfigurationRevisionConflict.vue';
 import EndingProjectTaskConfiguration from './EndingProjectTaskConfiguration.vue';
+import EndingNicoConfiguration from './EndingNicoConfiguration.vue';
 import EndingCrmConfiguration from './EndingCrmConfiguration.vue';
 import EndingServiceDeskConfiguration from './EndingServiceDeskConfiguration.vue';
 import EndingRuleActivation from './EndingRuleActivation.vue';
@@ -32,6 +33,7 @@ const {
   reasons,
   crmOptions,
   serviceDeskOptions,
+  nicoOptions,
   destinationPresentations,
   loading,
   saving,
@@ -49,6 +51,7 @@ const taskConfiguration = ref(false);
 const crmConfiguration = ref(false);
 const serviceDeskConfiguration = ref(false);
 const notificationConfiguration = ref(false);
+const nicoConfiguration = ref(false);
 const discard = ref('');
 const conditions = computed({
   get: () => draft.value.conditions.outcome_codes.join('\n'),
@@ -71,13 +74,13 @@ const serviceDesk = computed(() =>
 const nativeDestinations = ['crm', 'service_desk', 'project_task'];
 const canNotifyOwner = computed(
   () =>
-    draft.value?.destination_schema_version === 2 &&
+    [2, 3].includes(draft.value?.destination_schema_version) &&
     draft.value.actions.some(action => nativeDestinations.includes(action.kind))
 );
 const canPrepareNotificationVersion = computed(
   () =>
     draft.value &&
-    draft.value.destination_schema_version !== 2 &&
+    ![2, 3].includes(draft.value.destination_schema_version) &&
     draft.value.actions.some(action => nativeDestinations.includes(action.kind))
 );
 const configured = kind =>
@@ -87,10 +90,13 @@ const configured = kind =>
 
 const destinationAllowed = kind =>
   (kind === 'notifications' && canNotifyOwner.value) ||
+  (kind === 'nico' && nicoOptions.value.reference_available) ||
   kind === 'project_task' ||
   (kind === 'crm' && crmOptions.value.configuration_available) ||
   (kind === 'service_desk' && serviceDeskOptions.value.configuration_available);
 const destinationDescription = kind => {
+  if (kind === 'nico' && !nicoOptions.value.configuration_available)
+    return 'NICO_UNAVAILABLE';
   if (kind === 'notifications' && !canNotifyOwner.value)
     return 'NOTIFY_OWNER_SETUP';
   if (configured(kind)) return 'DESTINATION_CONFIGURED';
@@ -103,6 +109,8 @@ const configureDestination = kind => {
   if (kind === 'notifications' && canNotifyOwner.value)
     notificationConfiguration.value = true;
   if (kind === 'project_task') taskConfiguration.value = true;
+  if (kind === 'nico' && nicoOptions.value.reference_available)
+    nicoConfiguration.value = true;
   if (
     kind === 'service_desk' &&
     serviceDeskOptions.value.configuration_available
@@ -140,7 +148,22 @@ const confirmDiscard = async () => {
   crmConfiguration.value = false;
   serviceDeskConfiguration.value = false;
   notificationConfiguration.value = false;
+  nicoConfiguration.value = false;
   if (target === 'close') emit('close');
+};
+const applyNico = () => {
+  if (locked.value || (draft.value.active && !nicoOptions.value.configuration_available)) return;
+  draft.value.destination_schema_version = 3;
+  draft.value.actions = [
+    ...draft.value.actions.filter(action => action.kind !== 'nico'),
+    { kind: 'nico', parameters: {} },
+  ];
+  nicoConfiguration.value = false;
+};
+const removeNico = () => {
+  if (locked.value) return;
+  draft.value.actions = draft.value.actions.filter(action => action.kind !== 'nico');
+  nicoConfiguration.value = false;
 };
 const applyTask = parameters => {
   draft.value.actions = [
@@ -150,7 +173,7 @@ const applyTask = parameters => {
   taskConfiguration.value = false;
 };
 const applyCrm = parameters => {
-  draft.value.destination_schema_version = 2;
+  draft.value.destination_schema_version = Math.max(draft.value.destination_schema_version || 1, 2);
   draft.value.actions = [
     ...draft.value.actions.filter(action => action.kind !== 'crm'),
     { kind: 'crm', parameters },
@@ -164,7 +187,7 @@ const removeCrm = () => {
   crmConfiguration.value = false;
 };
 const applyServiceDesk = parameters => {
-  draft.value.destination_schema_version = 2;
+  draft.value.destination_schema_version = Math.max(draft.value.destination_schema_version || 1, 2);
   draft.value.actions = [
     ...draft.value.actions.filter(action => action.kind !== 'service_desk'),
     { kind: 'service_desk', parameters },
@@ -181,7 +204,7 @@ const removeServiceDesk = () => {
 // upgrades it, arms it, or grants consent for an individual attendance action.
 const useManualFlow = () => {
   if (locked.value || !draft.value) return;
-  draft.value.destination_schema_version = 2;
+  draft.value.destination_schema_version = Math.max(draft.value.destination_schema_version || 1, 2);
   reviewed.value = false;
 };
 const executionModeChanged = () => {
@@ -253,6 +276,16 @@ const ruleDestinations = row =>
         :disabled="locked"
         @save="applyNotification"
         @cancel="notificationConfiguration = false"
+      />
+      <EndingNicoConfiguration
+        v-else-if="draft && nicoConfiguration && nicoOptions.reference_available"
+        :configured="configured('nico')"
+        :active="draft.active"
+        :available="nicoOptions.configuration_available"
+        :disabled="locked"
+        @save="applyNico"
+        @remove="removeNico"
+        @cancel="nicoConfiguration = false"
       />
       <EndingServiceDeskConfiguration
         v-else-if="
@@ -518,7 +551,7 @@ const ruleDestinations = row =>
             !dirty &&
             draft.active &&
             (draft.execution_mode === 'automatic' ||
-              (draft.destination_schema_version === 2 &&
+              ([2, 3].includes(draft.destination_schema_version) &&
                 draft.execution_mode === 'agent_confirmation'))
           "
           :account-id="accountId"
@@ -537,7 +570,7 @@ const ruleDestinations = row =>
             !dirty &&
             draft.active &&
             draft.execution_mode === 'agent_confirmation' &&
-            draft.destination_schema_version !== 2
+            ![2, 3].includes(draft.destination_schema_version)
           "
           class="rounded-lg border border-n-amber-6 bg-n-amber-2 p-3 text-sm text-n-amber-11"
           data-ending-manual-activation-pending

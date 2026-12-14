@@ -64,7 +64,7 @@ class Api::V1::Accounts::JrcContactCenter::EndingDestinationsController < Api::V
     input['origin_id'] = JrcServiceDesk::Input.id(input.fetch('origin_id'))
     code = input.fetch('rule_code')
     valid = valid_rule_code?(code)
-    valid &&= %w[project_task crm service_desk].include?(input.fetch('destination_kind'))
+    valid &&= %w[project_task crm service_desk nico].include?(input.fetch('destination_kind'))
     raise JrcContactCenter::OperationError, 'invalid_ending_pending_review' unless valid
   rescue ArgumentError
     raise JrcContactCenter::OperationError, 'invalid_ending_pending_review'

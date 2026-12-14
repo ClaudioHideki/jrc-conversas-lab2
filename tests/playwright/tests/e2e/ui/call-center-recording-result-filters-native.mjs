@@ -1,3 +1,4 @@
+import { openNativeRecordingList } from './call-center-native-recording-navigation.mjs';
 import { expect } from '@playwright/test';
 import fs from 'node:fs';
 import { measureLocatorTextContrast } from './call-center-text-contrast.mjs';
@@ -35,10 +36,12 @@ export async function verifyNativeRecordingResultFilters(page, info, target) {
     await page.screenshot({ path, fullPage: true });
     screenshots.push(path);
   };
-  await page.goto(
-    `/app/accounts/${account}/contact-center/gravacoes?native_navigation=1&synthetic_filter_context=preserved`
-  );
-  await expect(page.locator('[data-recording-row]')).toHaveCount(20);
+  await openNativeRecordingList(page, {
+    url: `/app/accounts/${account}/contact-center/gravacoes?native_navigation=1&synthetic_filter_context=preserved`,
+    accountId: account,
+    total: 21,
+    rows: 20,
+  });
   await result.selectOption('answered');
   await direction.selectOption('inbound');
   const firstResponse = responseFor({

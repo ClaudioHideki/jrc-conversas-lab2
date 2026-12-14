@@ -1,3 +1,4 @@
+import { openNativeRecordingList } from './call-center-native-recording-navigation.mjs';
 import { expect } from '@playwright/test';
 import fs from 'node:fs';
 import { measureLocatorTextContrast } from './call-center-text-contrast.mjs';
@@ -202,8 +203,13 @@ export async function verifyNativeCustomerRecords(page, info, target, ticket) {
   await page.goBack();
   await expect(page).toHaveURL(originURL);
   // Bootstrap the original native layout, not a substitute page after route return.
-  await page.reload();
-  await expect(page.locator('[data-recording-row]')).toHaveCount(1);
+  await openNativeRecordingList(page, {
+    url: page.url(),
+    accountId: account,
+    total: 1,
+    rows: 1,
+    reload: true,
+  });
   await expect(page.locator('[data-recording-row]')).toHaveAttribute(
     'data-recording-row',
     String(target.recordings.allowed.id)

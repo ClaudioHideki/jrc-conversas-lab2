@@ -25,10 +25,10 @@ class JrcContactCenter::EndingActions::VisibleRules
     # Stored IDs and private text never grant access after revocation.
     JrcContactCenter::EndingActions::RuleSourceAuthority.new(account: @account, member: member).call(rule)
     rule.fetch('actions').each do |action|
-      if rule.fetch('destination_schema_version', 1) == 2
+      if JrcContactCenter::EndingActions::RuleDefinition.typed_schema?(rule.fetch('destination_schema_version', 1))
         JrcContactCenter::EndingActions::ConfiguredNativeAction.new(
           account: @account, member: member, source_scope: rule.fetch('scope')
-        ).call(action, active: false)
+        ).call(action, active: false, schema: rule.fetch('destination_schema_version'))
       else
         raise JrcContactCenter::OperationError, 'ending_action_destination_unavailable' unless action.fetch('kind') == 'project_task'
 
@@ -98,7 +98,10 @@ class JrcContactCenter::EndingActions::VisibleRules
 
   def destination_options(member)
     allowed = JrcContactCenter::EndingActions::ConfiguredNativeAction.crm_available?(member)
-    { crm: { configuration_available: allowed, activity_types: allowed ? JrcCrm::Activity::ACTIVITY_TYPES : [] } }
+    nico = JrcContactCenter::EndingActions::ConfiguredNicoAction.new(account: @account, member: member)
+    permitted = nico.reference_available?
+    { crm: { configuration_available: allowed, activity_types: allowed ? JrcCrm::Activity::ACTIVITY_TYPES : [] },
+      nico: { reference_available: permitted, configuration_available: permitted && nico.available? } }
   end
 
   def validate_filters!(input)

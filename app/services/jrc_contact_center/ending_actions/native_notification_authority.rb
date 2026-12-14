@@ -15,7 +15,7 @@ class JrcContactCenter::EndingActions::NativeNotificationAuthority
       account: @account, member: @member, origin: @origin, attempt: @execution.attempt
     ).call
     rule = JrcContactCenter::EndingActions::PinnedRule.new(account: @account, origin: @origin).call(@execution.rule_code)
-    return if rule['notify_owner'] == true && rule['destination_schema_version'] == 2
+    return if rule['notify_owner'] == true && JrcContactCenter::EndingActions::RuleDefinition.typed_schema?(rule['destination_schema_version'])
 
     raise JrcContactCenter::OperationError, 'ending_action_destination_unavailable'
   end

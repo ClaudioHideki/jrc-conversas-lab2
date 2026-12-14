@@ -24,7 +24,8 @@ class JrcContactCenter::EndingActions::InitialDestinationAttempts
   private
 
   def automatic_rule?(rule, origin)
-    rule['destination_schema_version'] == 2 && rule.fetch('active') && rule['execution_mode'] == 'automatic' &&
+    JrcContactCenter::EndingActions::RuleDefinition.typed_schema?(rule['destination_schema_version']) &&
+      rule.fetch('active') && rule['execution_mode'] == 'automatic' &&
       rule.fetch('queue_id') == origin.queue_id.to_s
   end
 

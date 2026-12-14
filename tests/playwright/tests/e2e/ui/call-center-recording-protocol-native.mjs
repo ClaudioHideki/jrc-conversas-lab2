@@ -172,6 +172,10 @@ export async function verifyNativeRecordingProtocol(
       new URL(page.url()).searchParams.has('recordings_ticket_protocol')
     ).toBe(false);
     await capture(page, 'explicit-clear');
+    // This owned page has completed every assertion and capture. Release its
+    // renderer before the next independent native page; concurrent-review tabs
+    // elsewhere remain open until their own conflict checks finish.
+    await page.close();
     const viewer = await open(target.scoped);
     await expect(viewer.locator('[data-recording-company-filter]')).toHaveCount(
       0

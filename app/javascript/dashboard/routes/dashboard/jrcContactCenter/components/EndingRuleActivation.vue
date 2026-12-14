@@ -32,7 +32,7 @@ const labels = computed(() => ({
 const text = key => labels.value[key];
 const manual = computed(
   () =>
-    props.rule.destination_schema_version === 2 &&
+    [2, 3].includes(props.rule.destination_schema_version) &&
     props.rule.execution_mode === 'agent_confirmation'
 );
 const {
