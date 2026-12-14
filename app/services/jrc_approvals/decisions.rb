@@ -56,9 +56,8 @@ class JrcApprovals::Decisions
         (decision == 'rejected' ? step.fetch('on_reject') : decision)
       state == request.state ? request.touch : request.update!(state: state)
       JrcApprovals::Ledger.audit!(account: @account, actor: actor, event: 'decision_recorded', key: "decision:#{vote.id}",
-                                  data: { state: state, decision: decision, reason: reason.strip, principal_id: principal.id,
-                                          step_code: step_code, cycle: request.cycle, fingerprint: request.fingerprint },
-                                  request_id: request.id, decision_id: vote.id)
+        data: { state: state, decision: decision, reason: reason.strip, principal_id: principal.id,
+                step_code: step_code, cycle: request.cycle, fingerprint: request.fingerprint }, request_id: request.id, decision_id: vote.id)
       vote
     end
   end
