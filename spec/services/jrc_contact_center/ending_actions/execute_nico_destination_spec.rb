@@ -8,8 +8,9 @@ RSpec.describe JrcContactCenter::EndingActions::ExecuteNicoDestination, :pabx do
   include_context 'with native ending Nico destination'
 
   it 'runs under current nonadministrator permissions and preserves the independent ACW' do
+    row = nico_attempt
     before = qualification.reload.attributes
-    outcome = run_native_nico_attempt
+    outcome = run_native_nico_attempt(row)
     expect(outcome).to have_attributes(outcome: 'succeeded', result_code: 'completed')
     expect(member.reload).not_to be_administrator
     expect(role.permissions).not_to include('jrc_contact_center_quality_review')
@@ -249,6 +250,7 @@ RSpec.describe JrcContactCenter::EndingActions::ExecuteNicoDestination, :pabx do
     expect(JrcContactCenter::EndingNicoReceipt.where(account: foreign)).to be_empty
     expect(first.reload.outcome).to be_nil
   end
+
   it 'preserves Nico receipts when native account retirement is refused by existing business references' do
     run_native_nico_attempt
     invocations = JrcContactCenter::EndingNicoInvocation.where(account: account).order(:id).map(&:attributes)
@@ -279,6 +281,38 @@ RSpec.describe JrcContactCenter::EndingActions::ExecuteNicoDestination, :pabx do
     other.delete
     expect(Account.exists?(other_id)).to be(false)
     expect(JrcContactCenter::EndingNicoReceipt.where(account: account).sole.attributes).to eq(receipt)
+  end
+  it 'does not require unrelated Projects privileges to run the already authorized Nico destination' do
+    row = nico_attempt
+    member.update!(jrc_projects_enabled: false)
+    role.update!(permissions: role.permissions - %w[jrc_projects_project_view jrc_projects_task_create])
+    expect(run_native_nico_attempt(row).outcome).to eq('succeeded')
+    expect(JrcContactCenter::EndingNicoReceipt.where(account: account).count).to eq(1)
+    expect(JrcProjects::Task.where(account: account)).to be_empty
+  end
+
+  context 'when classification is explicitly confirmed and ACW is still pending' do
+    let(:nico_timing) { 'call_end' }
+    let(:typed_origin) do
+      original = origin
+      JrcContactCenter::ConfirmEndingReason.new(account: account, member: member).call(
+        qualification, attributes: { reason_code: 'SYNTHETIC_ORIGIN_REASON', outcome_code: '', notes: '' },
+        expected_revision: JrcContactCenter::QualificationDraftRevision.token(qualification),
+        request_key: SecureRandom.uuid
+      )
+      original.reload
+    end
+
+    it 'completes only its Nico destination and preserves all pending ACW values and native state' do
+      row = nico_attempt
+      before = qualification.reload.attributes
+      expect(before.fetch('completed_at')).to be_nil
+      expect(JrcContactCenter::EndingReasonConfirmation.where(account: account).count).to eq(1)
+      expect(run_native_nico_attempt(row).outcome).to eq('succeeded')
+      expect(qualification.reload.attributes).to eq(before)
+      event = JrcContactCenter::AgentStateEvent.find_by!(account: account, external_event_id: "qualification:#{qualification.id}:pending")
+      expect(event.ended_at).to be_nil
+    end
   end
 
 end

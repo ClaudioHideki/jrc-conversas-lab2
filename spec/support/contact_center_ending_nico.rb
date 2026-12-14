@@ -11,13 +11,15 @@ RSpec.shared_context 'with native ending Nico destination' do
     permissions = %w[
       jrc_contact_center_view jrc_contact_center_configure jrc_contact_center_operate
       jrc_contact_center_recordings_view jrc_contact_center_recordings_listen
+      jrc_projects_project_view jrc_projects_task_create
     ]
     create(:custom_role, account: account, permissions: permissions)
   end
+  let(:nico_timing) { 'acw_completed' }
   let(:typed_version) do
     native = JrcContactCenter::EndingActionVersion.where(account: account).order(revision: :asc).first!
                                                   .definition.fetch('entries').first.fetch('actions').first
-    publish_typed_schema_definition('destination_schema_version' => 3,
+    publish_typed_schema_definition('destination_schema_version' => 3, 'timing' => nico_timing,
                                     'actions' => [native, { 'kind' => 'nico', 'parameters' => {} }])
   end
   let(:integration) do
@@ -97,7 +99,7 @@ RSpec.shared_context 'with native ending Nico destination' do
   before do
     account.enable_features!('custom_roles')
     member.update!(role: :agent, custom_role: role,
-                   jrc_projects_permissions: member.jrc_projects_permissions.merge('projects.task.create' => true))
+                   jrc_projects_permissions: member.jrc_projects_permissions.merge('projects.project.view' => true, 'projects.task.create' => true))
     integration
     create(:sip_credential, account: account, user: actor, enabled: true, extension: '1410', call_history_extension: '1410')
     record

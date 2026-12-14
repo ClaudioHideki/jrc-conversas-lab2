@@ -52,6 +52,10 @@ beforeEach(() => {
     reasons: ref([{ code: 'SYNTHETIC_REASON', name: 'SYNTHETIC reason' }]),
     crmOptions: ref({ configuration_available: false, activity_types: [] }),
     serviceDeskOptions: ref({ configuration_available: false }),
+    nicoOptions: ref({
+      reference_available: false,
+      configuration_available: false,
+    }),
     destinationPresentations: ref({}),
     loading: ref(false),
     saving: ref(false),
@@ -257,7 +261,7 @@ describe('current native destination guidance', () => {
     expect(state.editor.save).not.toHaveBeenCalled();
   });
 
-  it('distinguishes an available editor, a denied native context and an unimplemented destination', async () => {
+  it('distinguishes an available editor and independently denied native destinations', async () => {
     state.editor.draft.value.actions = [];
     const wrapper = create();
     const description = kind =>
@@ -270,10 +274,58 @@ describe('current native destination guidance', () => {
     expect(description('notifications')).toBe(
       'JRC_CONTACT_CENTER.ENDING_AUTOMATIONS.NOTIFY_OWNER_SETUP'
     );
-    expect(description('nico')).toBe(key('PENDING'));
+    expect(description('nico')).toBe(key('UNAVAILABLE'));
     state.editor.crmOptions.value.configuration_available = true;
     await wrapper.vm.$nextTick();
     expect(description('crm')).toBe(key('AVAILABLE'));
+    expect(state.editor.save).not.toHaveBeenCalled();
+  });
+});
+
+describe('independent optional Nico destination selection', () => {
+  it('distinguishes native authority from provider availability without changing the rule', async () => {
+    const wrapper = create();
+    const description = () =>
+      wrapper.get('[data-ending-destination-description="nico"]').text();
+    expect(description()).toBe(
+      'JRC_CONTACT_CENTER.ENDING_AUTOMATIONS.DESTINATION_UNAVAILABLE'
+    );
+    state.editor.nicoOptions.value.reference_available = true;
+    await wrapper.vm.$nextTick();
+    expect(description()).toBe(
+      'JRC_CONTACT_CENTER.ENDING_AUTOMATIONS.NICO_UNAVAILABLE'
+    );
+    state.editor.nicoOptions.value.configuration_available = true;
+    await wrapper.vm.$nextTick();
+    expect(description()).toBe(
+      'JRC_CONTACT_CENTER.ENDING_AUTOMATIONS.DESTINATION_AVAILABLE'
+    );
+    expect(state.editor.draft.value.destination_schema_version).toBeUndefined();
+    expect(state.editor.save).not.toHaveBeenCalled();
+  });
+
+  it('adds only an explicitly reviewed inactive Nico destination and preserves native Project parameters', async () => {
+    state.editor.draft.value.active = false;
+    state.editor.nicoOptions.value.reference_available = true;
+    const project = JSON.parse(
+      JSON.stringify(state.editor.draft.value.actions[0])
+    );
+    const wrapper = create();
+    await wrapper
+      .get('[data-ending-configure-destination="nico"]')
+      .trigger('click');
+    const configuration = wrapper.get('[data-ending-nico-configuration]');
+    expect(
+      configuration.get('[data-ending-nico-apply]').attributes('disabled')
+    ).toBeDefined();
+    await configuration.get('[data-ending-nico-reviewed]').setValue(true);
+    await configuration.get('[data-ending-nico-apply]').trigger('click');
+    expect(state.editor.draft.value.destination_schema_version).toBe(3);
+    expect(state.editor.draft.value.actions).toEqual([
+      project,
+      { kind: 'nico', parameters: {} },
+    ]);
+    expect(state.editor.draft.value.active).toBe(false);
     expect(state.editor.save).not.toHaveBeenCalled();
   });
 });

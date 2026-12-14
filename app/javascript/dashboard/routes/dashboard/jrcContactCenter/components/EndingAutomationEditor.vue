@@ -95,8 +95,10 @@ const destinationAllowed = kind =>
   (kind === 'crm' && crmOptions.value.configuration_available) ||
   (kind === 'service_desk' && serviceDeskOptions.value.configuration_available);
 const destinationDescription = kind => {
-  if (kind === 'nico' && !nicoOptions.value.configuration_available)
-    return 'NICO_UNAVAILABLE';
+  if (kind === 'nico') {
+    if (!nicoOptions.value.reference_available) return 'DESTINATION_UNAVAILABLE';
+    if (!nicoOptions.value.configuration_available) return 'NICO_UNAVAILABLE';
+  }
   if (kind === 'notifications' && !canNotifyOwner.value)
     return 'NOTIFY_OWNER_SETUP';
   if (configured(kind)) return 'DESTINATION_CONFIGURED';
