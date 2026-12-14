@@ -272,4 +272,32 @@ RSpec.describe 'Reviewed local queue audio references use native current scope a
     expect(queue.update(unit: units.last)).to be(false)
     expect(queue.reload.attributes).to eq(previous)
   end
+  it 'audits only the typed audio reference while leaving unrelated queue settings private' do
+    queue.update!(settings: { 'provider_password' => 'SYNTHETIC-PRIVATE-DO-NOT-EXPOSE' })
+    requested = input
+    patch base, headers: headers, params: { binding: requested }, as: :json
+    expect(response).to have_http_status(:ok)
+    audit = Audited.audit_class.where(auditable: queue, action: 'update').last!
+    snapshot = audit.audited_changes.fetch('attributes').last
+    expect(snapshot.fetch('settings').keys).to eq([JrcContactCenter::QueueAudioBindingState::KEY])
+    expect(snapshot.dig('settings', JrcContactCenter::QueueAudioBindingState::KEY, 'audio_reference')).to include(requested.fetch('audio_reference'))
+    expect(audit.audited_changes.to_json).not_to include('SYNTHETIC-PRIVATE-DO-NOT-EXPOSE')
+    expect(queue.reload.settings.fetch('provider_password')).to eq('SYNTHETIC-PRIVATE-DO-NOT-EXPOSE')
+  end
+
+  it 'revalidates the historical queue audio audit against the current corporate unit coverage' do
+    patch base, headers: headers, params: { binding: input }, as: :json
+    expect(response).to have_http_status(:ok)
+    audit = Audited.audit_class.where(auditable: queue, action: 'update').last!
+    endpoint = "/api/v1/accounts/#{account.id}/jrc_contact_center/configuration_audits/#{audit.id}"
+    get endpoint, headers: headers
+    expect(response).to have_http_status(:ok)
+    expect(response.body).to include(JrcContactCenter::QueueAudioBindingState::KEY)
+    account.jrc_crm_user_business_units.find_by!(user: actor).update!(business_unit_id: units.last.settings.fetch('business_unit_id'))
+    get endpoint, headers: headers
+    expect(response).to have_http_status(:not_found)
+    expect(response.body).not_to include(version.sha256)
+    expect(audit.reload.audited_changes.dig('attributes', 1, 'settings', JrcContactCenter::QueueAudioBindingState::KEY)).to be_present
+  end
+
 end

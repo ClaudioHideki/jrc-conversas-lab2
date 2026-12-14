@@ -5,7 +5,14 @@ import API from 'dashboard/api/jrcContactCenter';
 import AudioIvrUsages from './AudioIvrUsages.vue';
 
 vi.mock('dashboard/api/jrcContactCenter', () => ({
-  default: { audioUsages: vi.fn() },
+  default: {
+    audioUsages: vi.fn(),
+    audioQueueUsages: vi.fn(),
+    queues: vi.fn(),
+    audioVersions: vi.fn(),
+    queueAudioBinding: vi.fn(),
+    saveQueueAudioBinding: vi.fn(),
+  },
 }));
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: key => key }) }));
 const Dialog = defineComponent({
@@ -108,7 +115,7 @@ describe('authorized current local IVR audio references', () => {
       .mockResolvedValueOnce({ data: payload(2) });
     const wrapper = setup();
     await open(wrapper);
-    await wrapper.get('nav button:last-child').trigger('click');
+    await wrapper.get('[data-audio-usages] nav button:last-child').trigger('click');
     await flushPromises();
     expect(API.audioUsages).toHaveBeenLastCalledWith('1', '11', {
       page: 2,
@@ -126,7 +133,7 @@ describe('authorized current local IVR audio references', () => {
     await open(wrapper);
     expect(wrapper.text()).toContain('AUDIO_USAGES.EMPTY');
     expect(wrapper.text()).toContain('AUDIO_USAGES.LIMITS');
-    expect(wrapper.find('nav').exists()).toBe(false);
+    expect(wrapper.find('[data-audio-usages] nav').exists()).toBe(false);
   });
   it('distinguishes archived local heads from current drafts', async () => {
     const data = payload();
@@ -228,4 +235,93 @@ describe('authorized current local IVR audio references', () => {
     expect(wrapper.find('[role="dialog"]').exists()).toBe(false);
     expect(wrapper.find('[data-audio-usage-draft]').exists()).toBe(false);
   });
+  it('loads native queue metadata only after selecting its tab and clears it when the actor context changes', async () => {
+    API.audioUsages.mockResolvedValue({ data: payload() });
+    API.audioQueueUsages.mockResolvedValue({
+      data: {
+        account_id: '1',
+        audio_asset_id: '11',
+        unit_id: '7',
+        coverage: 'current_local_queue_bindings_only',
+        provider_configuration_verified: false,
+        items: [],
+        meta: { page: 1, pages: 0, total: 0 },
+      },
+    });
+    const empty = {
+      data: {
+        account_id: '1',
+        items: [],
+        meta: { page: 1, pages: 0, total: 0 },
+      },
+    };
+    API.queues.mockResolvedValue(empty);
+    API.audioVersions.mockResolvedValue(empty);
+    const wrapper = setup({ contextKey: 'SYNTHETIC-role-A' });
+    await open(wrapper);
+    expect(API.audioQueueUsages).not.toHaveBeenCalled();
+    await wrapper.get('[data-audio-usages-queue-tab]').trigger('click');
+    await flushPromises();
+    expect(wrapper.find('[data-audio-queue-bindings]').exists()).toBe(true);
+    expect(API.audioQueueUsages).toHaveBeenCalledWith('1', '11', {
+      page: 1,
+      per_page: 10,
+    });
+    expect(API.queues).toHaveBeenCalledWith('1', {
+      unit_id: '7',
+      q: '',
+      page: 1,
+      per_page: 20,
+    });
+    expect(API.audioVersions).toHaveBeenCalledWith('1', '11', {
+      page: 1,
+      per_page: 20,
+    });
+    expect(API.saveQueueAudioBinding).not.toHaveBeenCalled();
+    await wrapper.setProps({ contextKey: 'SYNTHETIC-role-B' });
+    await flushPromises();
+    expect(wrapper.find('[role="dialog"]').exists()).toBe(false);
+    expect(wrapper.find('[data-audio-queue-bindings]').exists()).toBe(false);
+  });
+
+  it('does not treat a late IVR denial as denial of a newly selected authorized queue tab', async () => {
+    let rejectOld;
+    API.audioUsages.mockImplementationOnce(
+      () =>
+        new Promise((resolve, reject) => {
+          rejectOld = reject;
+        })
+    );
+    API.audioQueueUsages.mockResolvedValue({
+      data: {
+        account_id: '1',
+        audio_asset_id: '11',
+        unit_id: '7',
+        coverage: 'current_local_queue_bindings_only',
+        provider_configuration_verified: false,
+        items: [],
+        meta: { page: 1, pages: 0, total: 0 },
+      },
+    });
+    const empty = {
+      data: {
+        account_id: '1',
+        items: [],
+        meta: { page: 1, pages: 0, total: 0 },
+      },
+    };
+    API.queues.mockResolvedValue(empty);
+    API.audioVersions.mockResolvedValue(empty);
+    const wrapper = setup();
+    await open(wrapper);
+    await wrapper.get('[data-audio-usages-queue-tab]').trigger('click');
+    await flushPromises();
+    rejectOld({ response: { status: 403 } });
+    await flushPromises();
+    expect(wrapper.find('[role="dialog"]').exists()).toBe(true);
+    expect(wrapper.find('[data-audio-queue-bindings]').exists()).toBe(true);
+    expect(wrapper.emitted('denied')).toBeUndefined();
+    expect(API.saveQueueAudioBinding).not.toHaveBeenCalled();
+  });
+
 });
