@@ -21,7 +21,7 @@ RSpec.describe 'Queue audio uses real committed native account serialization', t
     config = ActiveRecord::Base.connection_db_config
     owned = Rails.env.test? && ENV['GITHUB_ACTIONS'] == 'true' && ENV['RUNNER_ENVIRONMENT'] == 'github-hosted' &&
             ENV['GITHUB_REPOSITORY'] == 'ClaudioHideki/jrc-control-desk-nico-qa-20261211' &&
-            config.configuration_hash[:host] == '127.0.0.1' && config.database == 'corporate_gratuity_disposable'
+            config.configuration_hash[:host] == '127.0.0.1' && config.database == 'jrc_sd_bc_portal_concurrency_20261025_test'
     raise 'Exclusive committed queue audio database required' unless owned && !ActiveRecord::Base.connection.transaction_open?
   end
 
