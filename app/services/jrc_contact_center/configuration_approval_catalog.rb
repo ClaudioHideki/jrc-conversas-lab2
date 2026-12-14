@@ -59,8 +59,6 @@ class JrcContactCenter::ConfigurationApprovalCatalog
         organizational_scope!(unit, context)
         true
       end
-    rescue ActiveRecord::RecordNotFound, Pundit::NotAuthorizedError, JrcContactCenter::OperationError
-      false
     end
 
     private
