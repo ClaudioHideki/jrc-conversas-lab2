@@ -82,5 +82,5 @@ export const isEndingRuleListResponse = (response, browserUrl, accountId) => {
     Array.from(query.keys()).every(key => fields.includes(key)) &&
     fields.every(key => query.getAll(key).length <= 1) &&
     (query.get('q') || '') === '' && (query.get('status') || '') === '' &&
-    query.get('page') === '1' && query.get('per_page') === '20';
+    query.get('page') === '1' && query.get('per_page') === '10';
 };
