@@ -150,7 +150,7 @@ RSpec.describe JrcContactCenter::AudioArchives do
   it 'includes actual reviewed local queue references without claiming a live provider configuration' do
     first = versions.first
     queue = JrcContactCenter::Queue.create!(account: account, unit: unit, code: 'SYNTHETIC-ARCHIVE-LINK',
-                                           name: 'SYNTHETIC local private queue label')
+                                            name: 'SYNTHETIC local private queue label')
     writer = JrcContactCenter::QueueAudioBindings.new(context: context, unit_id: unit.id)
     writer.save!('unit_id' => unit.id.to_s, 'queue_id' => queue.id.to_s,
                  'queue_revision' => JrcContactCenter::ConfigurationRevision.token(queue), 'idempotency_key' => SecureRandom.uuid,
@@ -175,7 +175,7 @@ RSpec.describe JrcContactCenter::AudioArchives do
   it 'does not count a reviewed unlink as an active local queue reference in the private archive' do
     first = versions.first
     queue = JrcContactCenter::Queue.create!(account: account, unit: unit, code: 'SYNTHETIC-ARCHIVE-UNLINK',
-                                           name: 'SYNTHETIC historical removed queue label')
+                                            name: 'SYNTHETIC historical removed queue label')
     writer = JrcContactCenter::QueueAudioBindings.new(context: context, unit_id: unit.id)
     writer.save!('unit_id' => unit.id.to_s, 'queue_id' => queue.id.to_s,
                  'queue_revision' => JrcContactCenter::ConfigurationRevision.token(queue), 'idempotency_key' => SecureRandom.uuid,
