@@ -6,7 +6,10 @@ RSpec.describe 'Reviewed local queue audio references use native current scope a
   let(:headers) { actor.create_new_auth_token }
   let(:queue) { JrcContactCenter::Queue.create!(account: account, unit: unit, code: 'SYNTHETIC-AUDIO-Q', name: 'SYNTHETIC audio queue') }
   let(:base) { "/api/v1/accounts/#{account.id}/jrc_contact_center/queue_audio_bindings/#{queue.id}?unit_id=#{unit.id}" }
-  let(:version) { audio_proof; audio_version.reload }
+  let(:version) do
+    audio_proof
+    audio_version.reload
+  end
   let(:input) do
     { 'unit_id' => unit.id.to_s, 'queue_id' => queue.id.to_s,
       'queue_revision' => JrcContactCenter::ConfigurationRevision.token(queue.reload), 'idempotency_key' => SecureRandom.uuid,
@@ -18,7 +21,7 @@ RSpec.describe 'Reviewed local queue audio references use native current scope a
     get base, headers: headers
     expect(response).to have_http_status(:ok)
     expect(response.parsed_body.fetch('item')).to include('binding' => nil, 'local_only' => true,
-                                                         'provider_applied' => false, 'external_impact' => 'unknown')
+                                                          'provider_applied' => false, 'external_impact' => 'unknown')
     expect(queue.reload.settings).not_to have_key(JrcContactCenter::QueueAudioBindingState::KEY)
     expect(JrcContactCenter::Command.where(account: account)).to be_empty
     expect(response.headers['Cache-Control']).to eq('no-store')
@@ -222,7 +225,6 @@ RSpec.describe 'Reviewed local queue audio references use native current scope a
     expect(queue.reload.attributes).to eq(previous)
   end
 
-
   it 'lists only the current local links of the authorized asset and never claims a provider configuration' do
     patch base, headers: headers, params: { binding: input }, as: :json
     expect(response).to have_http_status(:ok)
@@ -230,7 +232,7 @@ RSpec.describe 'Reviewed local queue audio references use native current scope a
     get endpoint, headers: headers
     expect(response).to have_http_status(:ok)
     expect(response.parsed_body).to include('coverage' => 'current_local_queue_bindings_only',
-                                           'provider_configuration_verified' => false, 'unit_id' => unit.id.to_s)
+                                            'provider_configuration_verified' => false, 'unit_id' => unit.id.to_s)
     expect(response.parsed_body.fetch('items').sole.fetch('queue_id')).to eq(queue.id.to_s)
     expect(response.body).not_to match(/blob_id|signed_id|service_url/)
   end
@@ -270,5 +272,4 @@ RSpec.describe 'Reviewed local queue audio references use native current scope a
     expect(queue.update(unit: units.last)).to be(false)
     expect(queue.reload.attributes).to eq(previous)
   end
-
 end

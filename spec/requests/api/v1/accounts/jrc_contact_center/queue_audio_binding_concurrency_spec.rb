@@ -31,18 +31,22 @@ RSpec.describe 'Queue audio uses real committed native account serialization', t
     raise 'Owned queue audio worker still active' if workers.any?(&:alive?)
   end
 
+  def current_context(identifiers)
+    { account: Account.find(identifiers[:account]), user: User.find(identifiers[:user]),
+      account_user: AccountUser.find(identifiers[:account_user]) }
+  end
+
   def dispatch(input, identifiers)
     workers << Thread.new do
       ActiveRecord::Base.connection_pool.with_connection do |connection|
-        context = { account: Account.find(identifiers[:account]), user: User.find(identifiers[:user]),
-                    account_user: AccountUser.find(identifiers[:account_user]) }
+        context = current_context(identifiers)
         service = JrcContactCenter::QueueAudioBindings.new(context: context, unit_id: input.fetch('unit_id'))
         arrived << connection.raw_connection.backend_pid
         Timeout.timeout(15) { release.pop }
         results << service.save!(input.deep_dup)
       end
-    rescue StandardError => error
-      results << error
+    rescue StandardError => e
+      results << e
     end
   end
 

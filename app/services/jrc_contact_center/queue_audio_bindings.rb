@@ -53,17 +53,26 @@ class JrcContactCenter::QueueAudioBindings
   end
 
   def validate_input!(input)
-    valid = input.is_a?(Hash) && input.keys.all?(String) && input.keys.sort == INPUT.sort &&
-            input['reviewed'] == true && input['unit_id'] == @unit_id.to_s &&
-            input['queue_revision'].is_a?(String) && input['queue_revision'].match?(/\A[0-9a-f]{64}\z/) &&
-            input['idempotency_key'].is_a?(String) && JrcContactCenter::CalendarCatalogState::UUID.match?(input['idempotency_key']) &&
-            %w[linked unlinked].include?(input['status'])
-    raise JrcContactCenter::OperationError, 'invalid_queue_audio_binding' unless valid
+    require_valid!(input.is_a?(Hash) && input.keys.all?(String) && input.keys.sort == INPUT.sort)
+    require_valid!(input['reviewed'] == true && input['unit_id'] == @unit_id.to_s)
+    require_valid!(input['queue_revision'].is_a?(String) && input['queue_revision'].match?(/\A[0-9a-f]{64}\z/))
+    validate_intent!(input)
+  end
 
-    reference = input['audio_reference']
-    valid = input['status'] == 'unlinked' ? reference.nil? :
-      reference.is_a?(Hash) && reference.keys.sort == %w[asset_id sha256 version_id] &&
-      reference.values.all?(String) && reference['sha256'].match?(/\A[0-9a-f]{64}\z/)
+  def validate_intent!(input)
+    require_valid!(input['idempotency_key'].is_a?(String) && JrcContactCenter::CalendarCatalogState::UUID.match?(input['idempotency_key']))
+    require_valid!(%w[linked unlinked].include?(input['status']))
+    return require_valid!(input['audio_reference'].nil?) if input['status'] == 'unlinked'
+
+    validate_reference_input!(input['audio_reference'])
+  end
+
+  def validate_reference_input!(reference)
+    require_valid!(reference.is_a?(Hash) && reference.keys.sort == %w[asset_id sha256 version_id])
+    require_valid!(reference.values.all?(String) && reference['sha256'].match?(/\A[0-9a-f]{64}\z/))
+  end
+
+  def require_valid!(valid)
     raise JrcContactCenter::OperationError, 'invalid_queue_audio_binding' unless valid
   end
 

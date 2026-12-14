@@ -1114,7 +1114,7 @@ onBeforeUnmount(() => {
           :asset-id="details.id"
           :unit-id="unitId"
           :can-manage="canManage"
-                  :context-key="actorScope"
+          :context-key="actorScope"
           @denied="denied"
         />
         <AudioInspectionHistory
