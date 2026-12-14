@@ -58,10 +58,14 @@ RSpec.describe 'Backoffice representation and native Central API', :approval_cor
                                                                          created_by_id: actor.id)
   end
 
-  it 'gives a designated reviewer the bounded origin and exact private files without granting ordinary Backoffice access' do
+  it 'gives a designated reviewer only shared Backoffice reading and the exact private approval evidence' do
     record = proposal
     token = reviewer.user.create_new_auth_token
-    get "/api/v1/accounts/#{account.id}/crm/backoffice_requests/#{domain[:operation].id}", headers: token
+    operation_path = "/api/v1/accounts/#{account.id}/crm/backoffice_requests/#{domain[:operation].id}"
+    get operation_path, headers: token
+    expect(response).to have_http_status(:ok)
+    expect(response.parsed_body).to include('shared_read_only' => true)
+    patch operation_path, headers: token, params: { backoffice_request: { title: 'Unauthorized edit' } }, as: :json
     expect(response).to have_http_status(:not_found)
     get "#{url}/#{record.id}", headers: token
     expect(response).to have_http_status(:ok)
