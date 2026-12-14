@@ -1677,3 +1677,10 @@ QA48542857409:265 Rails,131 Vue,8 Chrome e3 probes PostgreSQL verificados indepe
 - A later row-lock waiter can wait on the first worker's tuple lock rather than directly on the original Account-lock holder. Require a live path through pg_blocking_pids restricted to the known synthetic workers and observer, with cycle protection.
 - Retain uncached polling. The duplicate-worker regression now deliberately primes a negative query-cache result before releasing each worker and primes transaction statistics before either worker connects. No timeout, native write/audit, distinct-worker or revocation assertion is removed.
 - On timeout, capture only synthetic backend PIDs, states, wait types and blocking PIDs to a private runner report; never SQL text or credentials.
+
+
+### 2026-12-14 — native CRM contention proved
+
+- Private run 49414044029 proved all six native PostgreSQL CRM concurrency scenarios with two distinct workers, one native Lead/audit, actual lock chains, negative query-cache priming and fresh revocation checks. Together with 730 individually verified unchanged positive examples, the native family has 736 positive identities. The 271 unchanged Vue examples remain separately hash-bound to their actual execution.
+- The aggregate run remains failed because the test worker exceeded the unchanged ABC limit (27.28/26). Reuse the Account instance already loaded and freshly locked by OriginalActorContext instead of performing a redundant Account.find inside that same transaction. No application authorization, timeout, assertion or lint rule changes.
+- Revalidate the six affected native cases, actual source lint and the affected Chrome flows before acceptance. No whole-product or external-provider homologation is claimed.

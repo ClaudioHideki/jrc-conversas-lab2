@@ -47,7 +47,7 @@ RSpec.describe 'Native CRM ending destination under concurrent original authorit
         owner = Account.find(ids.first)
         context = JrcContactCenter::EndingActions::OriginalActorContext.new(account: owner, origin_id: ids.last)
         result = context.call do |member, origin|
-          JrcContactCenter::EndingActions::CrmLeadDestination.new(account: Account.find(ids.first), member: member).call(origin: origin)
+          JrcContactCenter::EndingActions::CrmLeadDestination.new(account: owner, member: member).call(origin: origin)
         end
         state[:results] << result
       end
