@@ -1660,3 +1660,12 @@ QA48542857409:265 Rails,131 Vue,8 Chrome e3 probes PostgreSQL verificados indepe
 - Incremento de correção agrupado: alinhamento real do lint, métodos pequenos para validações já existentes, proteção adicional da origem NICO recuperada, regressões de ciclo da conta e novo cenário Chrome de rascunho NICO inativo. O NICO utiliza o popup nativo do editor, sem um segundo Dialog sobreposto. A coleta prevista passa de 312 para 316 casos, sem retirar os 308 anteriores; execução e aceite ainda pendentes.
 
 - QA privada 49400289192: schema vazio/upgrade populado/idempotência/recarga aprovados; 605/734 Rails e 254/269 Vue positivos, Node aprovado. O conjunto não foi aceito. As guardas recusaram 126 casos executados no banco geral em vez do banco sintético corporativo exigido. Preparada correção da infraestrutura sem alterar guardas, mais correções dos três setups NICO e do mock de capacidades do editor. Incluída prova de ACW ainda pendente e de independência dos privilégios de Projetos; validação atual ainda necessária.
+
+
+### 2026-12-14 — grouped Chrome review and native CRM contention regression
+
+- Preserved the 24 passing native Nico destination examples and 271 passing Vue examples from private run 49404475963; aggregate run remains failed until its CRM contention observer and actual source lint pass.
+- The duplicate-worker spec polled pg_stat_activity twice inside one observer transaction. Its retained statistics snapshot could hide the second backend. Observe the live PostgreSQL lock manager via pg_blocking_pids instead, requiring the observer PID to be an actual blocker. Existing eight-second bounds, distinct worker PIDs, single native Lead/audit and fresh revocation assertions are unchanged.
+- Prime pg_stat_activity before either worker starts to reproduce the stale-statistics condition deterministically. All six native CRM concurrent scenarios must pass again before Chrome.
+- Applied formatter output only after matching exact before/after SHA-256; preserved functional source, historical migrations and all Chrome assertions.
+- No external provider homologation, Docker build, registry publication, merge or deployment is implied.

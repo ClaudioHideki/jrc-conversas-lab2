@@ -282,6 +282,7 @@ RSpec.describe JrcContactCenter::EndingActions::ExecuteNicoDestination, :pabx do
     expect(Account.exists?(other_id)).to be(false)
     expect(JrcContactCenter::EndingNicoReceipt.where(account: account).sole.attributes).to eq(receipt)
   end
+
   it 'does not require unrelated Projects privileges to run the already authorized Nico destination' do
     row = nico_attempt
     member.update!(jrc_projects_enabled: false)
@@ -297,8 +298,8 @@ RSpec.describe JrcContactCenter::EndingActions::ExecuteNicoDestination, :pabx do
       original = origin
       JrcContactCenter::ConfirmEndingReason.new(account: account, member: member).call(
         qualification, attributes: { reason_code: 'SYNTHETIC_ORIGIN_REASON', outcome_code: '', notes: '' },
-        expected_revision: JrcContactCenter::QualificationDraftRevision.token(qualification),
-        request_key: SecureRandom.uuid
+                       expected_revision: JrcContactCenter::QualificationDraftRevision.token(qualification),
+                       request_key: SecureRandom.uuid
       )
       original.reload
     end
@@ -314,5 +315,4 @@ RSpec.describe JrcContactCenter::EndingActions::ExecuteNicoDestination, :pabx do
       expect(event.ended_at).to be_nil
     end
   end
-
 end

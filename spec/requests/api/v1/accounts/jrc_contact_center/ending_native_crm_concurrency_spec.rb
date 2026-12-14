@@ -57,9 +57,11 @@ RSpec.describe 'Native CRM ending destination under concurrent original authorit
 
   def wait_for_native_crm_lock(state)
     pid = Timeout.timeout(8) { state[:ready].pop }
-    sql = "SELECT count(*) FROM pg_stat_activity WHERE pid=#{Integer(pid)} AND wait_event_type='Lock'"
+    # pg_stat_activity may retain a transaction-local snapshot after the first
+    # worker. Query the live lock manager, including this observer as a blocker.
+    sql = "SELECT pg_backend_pid() = ANY(pg_blocking_pids(#{Integer(pid)}))"
     Timeout.timeout(8) do
-      ApplicationRecord.connection.uncached { sleep 0.02 until ApplicationRecord.connection.select_value(sql).to_i == 1 }
+      sleep 0.02 until ApplicationRecord.connection.select_value(sql)
     end
     pid
   end
@@ -76,6 +78,9 @@ RSpec.describe 'Native CRM ending destination under concurrent original authorit
     workers = []
     pids = []
     account.with_lock('FOR NO KEY UPDATE') do
+      # Prime the statistics snapshot before either worker connects: observing
+      # both later waits must not depend on that stale transaction snapshot.
+      ApplicationRecord.connection.select_value('SELECT count(*) FROM pg_stat_activity')
       2.times do
         workers << native_crm_worker(state)
         pids << wait_for_native_crm_lock(state)
