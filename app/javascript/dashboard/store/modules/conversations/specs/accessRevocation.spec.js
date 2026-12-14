@@ -12,10 +12,20 @@ import conversationSearch from '../../conversationSearch';
 it('updates only the selected conversation permission from the latest private assignment response', async () => {
   const row = { id: 11, broker_read_only: false, messages: [{ id: 1 }] };
   const state = { selectedChatId: 11, allConversations: [row] };
-  const context = { state, commit: (name, payload) => mutations[name](state, payload), rootGetters: { getCurrentAccountId: 1 } };
+  const context = {
+    state,
+    commit: (name, payload) => mutations[name](state, payload),
+    rootGetters: { getCurrentAccountId: 1 },
+  };
   let resolveFirst;
-  const request = vi.spyOn(ConversationApi, 'show')
-    .mockImplementationOnce(() => new Promise(resolve => { resolveFirst = resolve; }))
+  const request = vi
+    .spyOn(ConversationApi, 'show')
+    .mockImplementationOnce(
+      () =>
+        new Promise(resolve => {
+          resolveFirst = resolve;
+        })
+    )
     .mockResolvedValueOnce({ data: { id: 11, broker_read_only: true } });
   try {
     const first = actions.refreshBrokerConversationAccess(context, 11);

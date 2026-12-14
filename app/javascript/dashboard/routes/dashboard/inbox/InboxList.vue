@@ -305,7 +305,9 @@ const conversations = computed(() => {
       conversation =>
         !personalInboxView.value ||
         (memberInboxIds.value.includes(Number(conversation.inbox_id)) &&
-          (!brokerMemberInboxIds.value.includes(Number(conversation.inbox_id)) ||
+          (!brokerMemberInboxIds.value.includes(
+            Number(conversation.inbox_id)
+          ) ||
             !conversation.additional_attributes?.jrc_broker_historical ||
             admittedHistoricalConversations.value.has(
               historicalIdentity(conversation)
