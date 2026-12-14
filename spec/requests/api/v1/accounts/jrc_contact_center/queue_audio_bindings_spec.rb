@@ -299,5 +299,4 @@ RSpec.describe 'Reviewed local queue audio references use native current scope a
     expect(response.body).not_to include(version.sha256)
     expect(audit.reload.audited_changes.dig('attributes', 1, 'settings', JrcContactCenter::QueueAudioBindingState::KEY)).to be_present
   end
-
 end

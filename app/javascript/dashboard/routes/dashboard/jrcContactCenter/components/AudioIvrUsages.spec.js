@@ -115,7 +115,9 @@ describe('authorized current local IVR audio references', () => {
       .mockResolvedValueOnce({ data: payload(2) });
     const wrapper = setup();
     await open(wrapper);
-    await wrapper.get('[data-audio-usages] nav button:last-child').trigger('click');
+    await wrapper
+      .get('[data-audio-usages] nav button:last-child')
+      .trigger('click');
     await flushPromises();
     expect(API.audioUsages).toHaveBeenLastCalledWith('1', '11', {
       page: 2,
@@ -323,5 +325,4 @@ describe('authorized current local IVR audio references', () => {
     expect(wrapper.emitted('denied')).toBeUndefined();
     expect(API.saveQueueAudioBinding).not.toHaveBeenCalled();
   });
-
 });
