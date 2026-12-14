@@ -66,7 +66,7 @@ RSpec.describe 'CP5 native integrations', type: :request do
 
   it 'returns the native conversation display_id only after both domain policies authorize' do
     sd_as_admin!
-    conversation = create(:conversation, account: sd_account)
+    conversation = create(:conversation, account: sd_account, contact: row.requester)
     link = JrcServiceDesk::LinkConversationService.new(user_context: sd_context).call(ticket_id: row.id, conversation_id: conversation.id)
     get "#{base}/tickets/#{row.id}/conversations/#{link.id}/navigation", headers: headers
     expect(response).to have_http_status(:ok)
@@ -86,7 +86,7 @@ RSpec.describe 'CP5 native integrations', type: :request do
     end
     other = sd_ticket(title: 'Another ticket')
     sd_as_admin!
-    conversation = create(:conversation, account: sd_account)
+    conversation = create(:conversation, account: sd_account, contact: other.requester)
     link = JrcServiceDesk::LinkConversationService.new(user_context: sd_context).call(ticket_id: other.id, conversation_id: conversation.id)
     get "#{base}/tickets/#{row.id}/conversations/#{link.id}/navigation", headers: headers
     expect(response).to have_http_status(:not_found)

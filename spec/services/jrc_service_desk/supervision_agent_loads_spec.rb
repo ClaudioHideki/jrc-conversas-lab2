@@ -53,8 +53,8 @@ RSpec.describe JrcServiceDesk::SupervisionProjection, type: :service do
 
     expect(rows).to contain_exactly(
       { id: member.id.to_s, account_user_id: member.account_user_id.to_s, unit_id: sd_unit.id.to_s,
-        name: member.account_user.user.name, count: 3 },
-      { id: nil, account_user_id: nil, unit_id: nil, name: nil, count: 1 }
+        name: member.account_user.user.name, count: 3, finished: 1 },
+      { id: nil, account_user_id: nil, unit_id: nil, name: nil, count: 1, finished: 0 }
     )
   end
 
@@ -67,7 +67,7 @@ RSpec.describe JrcServiceDesk::SupervisionProjection, type: :service do
 
     expect(rows).to eq([
       { id: member.id.to_s, account_user_id: member.account_user_id.to_s, unit_id: sd_unit.id.to_s,
-        name: member.account_user.user.name, count: 1 }
+        name: member.account_user.user.name, count: 1, finished: 0 }
     ])
   end
 
@@ -79,7 +79,7 @@ RSpec.describe JrcServiceDesk::SupervisionProjection, type: :service do
     rows, = capture_agent_reads(JrcServiceDesk::Ticket.where(id: foreign.id))
 
     expect(rows).to eq([
-      { id: member.id.to_s, account_user_id: nil, unit_id: nil, name: nil, count: 1 }
+      { id: member.id.to_s, account_user_id: nil, unit_id: nil, name: nil, count: 1, finished: 0 }
     ])
   end
 
@@ -106,7 +106,7 @@ RSpec.describe JrcServiceDesk::SupervisionProjection, type: :service do
 
     rows, = capture_agent_reads(authorized_relation)
 
-    expect(rows).to eq([{ id: nil, account_user_id: nil, unit_id: nil, name: nil, count: 2 }])
+    expect(rows).to eq([{ id: nil, account_user_id: nil, unit_id: nil, name: nil, count: 2, finished: 0 }])
   end
 
   it 'records query counts and real PostgreSQL plans over the same synthetic authorized cohorts' do

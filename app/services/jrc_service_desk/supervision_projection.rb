@@ -75,15 +75,18 @@ class JrcServiceDesk::SupervisionProjection
   end
 
   def agent_loads
-    loads = active(@relation).group(:assignee_membership_id).count
-    finished = @relation.joins(:status).where(jrc_service_desk_ticket_statuses: { phase: %w[resolved closed] })
-                        .group(:assignee_membership_id).count
-    members = JrcServiceDesk::UnitMembership.where(account_id: @context.account.id, id: loads.keys.compact)
+    phase = 'jrc_service_desk_ticket_statuses.phase'
+    active_count = Arel.sql("COUNT(*) FILTER (WHERE #{phase} IN ('open', 'waiting'))")
+    finished_count = Arel.sql("COUNT(*) FILTER (WHERE #{phase} IN ('resolved', 'closed'))")
+    loads = @relation.joins(:status).where(jrc_service_desk_ticket_statuses: { phase: %w[open waiting resolved closed] })
+                     .group(:assignee_membership_id).having(Arel.sql("#{active_count} > 0"))
+                     .pluck(:assignee_membership_id, active_count, finished_count)
+    members = JrcServiceDesk::UnitMembership.where(account_id: @context.account.id, id: loads.map(&:first).compact)
                                            .includes(account_user: :user).index_by(&:id)
-    loads.map do |membership_id, count|
+    loads.map do |membership_id, count, finished|
       member = members[membership_id]
       { id: membership_id&.to_s, account_user_id: member&.account_user_id&.to_s, unit_id: member&.unit_id&.to_s,
-        name: member&.account_user&.user&.name, count: count, finished: finished.fetch(membership_id, 0) }
+        name: member&.account_user&.user&.name, count: count, finished: finished }
     end
   end
 
