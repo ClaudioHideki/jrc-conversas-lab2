@@ -138,9 +138,10 @@ export const useAudioQueueBindings = ({
   };
   const query = async (slot, request, apply) => {
     if (!canManage.value || blocked.value) return;
-    const generation = session,
-      origin = scope.value,
-      sequence = ++serial[slot];
+    const generation = session;
+    const origin = scope.value;
+    serial[slot] += 1;
+    const sequence = serial[slot];
     loading[slot] = true;
     if (!intent.value) error.value = '';
     try {
@@ -182,7 +183,7 @@ export const useAudioQueueBindings = ({
     );
   };
   const loadQueues = (page = 1) => {
-    if (intent.value || saving.value) return;
+    if (intent.value || saving.value) return Promise.resolve();
     queues.value = [];
     queueId.value = '';
     target.value = null;
@@ -208,7 +209,7 @@ export const useAudioQueueBindings = ({
     );
   };
   const loadVersions = (page = 1) => {
-    if (intent.value || saving.value) return;
+    if (intent.value || saving.value) return Promise.resolve();
     versions.value = [];
     versionId.value = '';
     reviewedIdentity.value = '';
@@ -236,12 +237,12 @@ export const useAudioQueueBindings = ({
     );
   };
   const chooseQueue = id => {
-    if (intent.value || saving.value) return;
+    if (intent.value || saving.value) return Promise.resolve();
     queueId.value = String(id);
     target.value = null;
     reviewedIdentity.value = '';
     saved.value = false;
-    if (!queueId.value) return;
+    if (!queueId.value) return Promise.resolve();
     const selected = queueId.value;
     return query(
       'target',
@@ -288,9 +289,9 @@ export const useAudioQueueBindings = ({
               })
             : null,
       });
-    const generation = session,
-      origin = scope.value,
-      submitted = intent.value;
+    const generation = session;
+    const origin = scope.value;
+    const submitted = intent.value;
     saving.value = true;
     error.value = '';
     saved.value = false;
@@ -303,8 +304,8 @@ export const useAudioQueueBindings = ({
       );
       if (!current(generation, origin)) return;
       assertAccount(response.data);
-      const item = response.data.item,
-        binding = item?.binding;
+      const item = response.data.item;
+      const binding = item?.binding;
       if (
         item?.queue_id !== submitted.queue_id ||
         item.unit_id !== submitted.unit_id ||
@@ -365,6 +366,7 @@ export const useAudioQueueBindings = ({
     links,
     queues,
     versions,
+    selectedVersion,
     pages,
     loading,
     queueSearch,

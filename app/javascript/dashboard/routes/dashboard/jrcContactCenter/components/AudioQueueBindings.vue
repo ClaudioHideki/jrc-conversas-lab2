@@ -2,6 +2,7 @@
 import { computed, getCurrentInstance } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAudioQueueBindings } from '../composables/useAudioQueueBindings';
+import AudioVersionPreview from './AudioVersionPreview.vue';
 
 const props = defineProps({
   accountId: { type: [String, Number], required: true },
@@ -49,6 +50,7 @@ const {
   links,
   queues,
   versions,
+  selectedVersion,
   pages,
   queueSearch,
   queueId,
@@ -101,6 +103,9 @@ const referenceLabel = reference =>
   label('REVISION') +
   ' ' +
   reference.version_id;
+const versionLabel = row => [row.number, row.file_name].join(' · ');
+const currentReferenceLabel = reference =>
+  [label('CURRENT'), referenceLabel(reference)].join(': ');
 </script>
 
 <template>
@@ -257,8 +262,7 @@ const referenceLabel = reference =>
             :value="row.id"
             :disabled="row.technical_verification?.ready !== true"
           >
-            {{ row.number }} · {{ row.file_name
-            }}{{
+            {{ versionLabel(row) }}{{
               row.technical_verification?.ready === true
                 ? ''
                 : ' · ' + label('NOT_READY')
@@ -286,11 +290,21 @@ const referenceLabel = reference =>
           {{ label('NEXT') }}
         </button>
       </nav>
+      <AudioVersionPreview
+        v-if="selectedVersion?.technical_verification?.ready === true"
+        :key="`${accountId}:${contextKey}:${unitId}:${assetId}:${selectedVersion.id}`"
+        :account-id="accountId"
+        :asset-id="assetId"
+        :version="selectedVersion"
+        :inspection-id="selectedVersion.technical_verification.id"
+        :metadata="selectedVersion.technical_verification.metadata"
+        :can-manage="canManage && !intent"
+        @denied="emit('denied')"
+      />
       <div v-if="target" class="min-w-0 space-y-1 rounded-lg bg-n-solid-2 p-3">
         <p class="break-words font-medium">{{ target.queue_name }}</p>
         <p v-if="target.binding?.status === 'linked'" class="break-words">
-          {{ label('CURRENT') }}:
-          {{ referenceLabel(target.binding.audio_reference) }}
+          {{ currentReferenceLabel(target.binding.audio_reference) }}
         </p>
         <p v-else>{{ label('NO_CURRENT') }}</p>
       </div>
