@@ -230,25 +230,52 @@ describe('Explicit current multi-destination native history', () => {
 describe('Nico receipt is a typed native recording reference', () => {
   it('accepts only the explicit Nico operation and a complete current recording selector', () => {
     const row = nativeRow({
-      destination_kind: 'nico', operation: 'analyze_recording', outcome: 'succeeded',
-      result_code: 'completed', execution_id: '31', target: { kind: 'nico_analysis', id: '41', call_session_id: '51' },
+      destination_kind: 'nico',
+      operation: 'analyze_recording',
+      outcome: 'succeeded',
+      result_code: 'completed',
+      execution_id: '31',
+      target: { kind: 'nico_analysis', id: '41', call_session_id: '51' },
     });
     expect(validDestinationHistoryRow(row)).toBe(true);
     expect(destinationHistoryRoute(row.target, '1')).toEqual({
-      name: 'jrc_contact_center_recordings', params: { accountId: '1' },
+      name: 'jrc_contact_center_recordings',
+      params: { accountId: '1' },
       query: { recording_id: '41', call_session_id: '51' },
     });
-    expect(validDestinationHistoryRow({ ...row, ledger: 'legacy', id: 'legacy:21' })).toBe(false);
-    expect(validDestinationHistoryRow({ ...row, operation: 'create_lead' })).toBe(false);
-    expect(validDestinationHistoryRow({ ...row, target: { ...row.target, call_session_id: null } })).toBe(false);
-    expect(destinationHistoryRoute({ ...row.target, call_session_id: 'foreign/path' }, '1')).toBeNull();
+    expect(
+      validDestinationHistoryRow({ ...row, ledger: 'legacy', id: 'legacy:21' })
+    ).toBe(false);
+    expect(
+      validDestinationHistoryRow({ ...row, operation: 'create_lead' })
+    ).toBe(false);
+    expect(
+      validDestinationHistoryRow({
+        ...row,
+        target: { ...row.target, call_session_id: null },
+      })
+    ).toBe(false);
+    expect(
+      destinationHistoryRoute(
+        { ...row.target, call_session_id: 'foreign/path' },
+        '1'
+      )
+    ).toBeNull();
     expect(destinationHistoryRoute(row.target, null)).toBeNull();
   });
 
   it('keeps a succeeded receipt without exposing a target after current native access is revoked', () => {
-    expect(validDestinationHistoryRow(nativeRow({
-      destination_kind: 'nico', operation: 'analyze_recording', outcome: 'succeeded',
-      result_code: 'completed', execution_id: '31', target: null,
-    }))).toBe(true);
+    expect(
+      validDestinationHistoryRow(
+        nativeRow({
+          destination_kind: 'nico',
+          operation: 'analyze_recording',
+          outcome: 'succeeded',
+          result_code: 'completed',
+          execution_id: '31',
+          target: null,
+        })
+      )
+    ).toBe(true);
   });
 });

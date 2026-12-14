@@ -19,6 +19,18 @@ class JrcContactCenter::EndingActions::ExecuteDestinationAttempt
     # is not a read API and exposes no native record or private project detail.
     return @attempt.outcome if @attempt.outcome
 
+    execute_current_attempt
+  rescue StandardError => e
+    raise unless @attempt
+    # Another owner is working on the same call; retain this pending delivery.
+    return if analysis_in_progress?(e)
+
+    append_failure!(e)
+  end
+
+  private
+
+  def execute_current_attempt
     if @attempt.destination_kind == 'nico'
       return JrcContactCenter::EndingActions::ExecuteNicoDestination.new(account: @account, attempt: @attempt).call
     end
@@ -27,15 +39,11 @@ class JrcContactCenter::EndingActions::ExecuteDestinationAttempt
       @attempt.reload
       outcomes.first || execute!(member, origin)
     end
-  rescue StandardError => e
-    raise unless @attempt
-    # Another owner is working on the same call; retain this pending delivery.
-    return if e.is_a?(JrcVoiceQuality::RecordingError) && e.code == :analysis_in_progress
-
-    append_failure!(e)
   end
 
-  private
+  def analysis_in_progress?(error)
+    error.is_a?(JrcVoiceQuality::RecordingError) && error.code == :analysis_in_progress
+  end
 
   def outcomes
     JrcContactCenter::EndingDestinationOutcome.where(account: @account, attempt: @attempt)

@@ -1656,3 +1656,5 @@ QA48542857409:265 Rails,131 Vue,8 Chrome e3 probes PostgreSQL verificados indepe
 - Revisados conjuntamente os seis pontos de entrada Chrome e auxiliares: esperas exatas da API em 19 pontos adicionais, nove regressões do matcher e fechamento de duas páginas já concluídas; sem reduzir asserções, reserva de recursos, filtros ou cenários concorrentes.
 - A última QA executou quatro cenários desktop SD/Relacionamento aprovados; interrompeu o mobile pela reserva de memória. Não equivale a aceite do conjunto.
 - Pendentes nesta candidata: lint real, Rails/API, concorrência, migração prospectiva em instalação/upgrade/recarga, Vue e Chrome afetado. Nenhuma homologação externa, imagem ou publicação foi efetuada.
+
+- Incremento de correção agrupado: alinhamento real do lint, métodos pequenos para validações já existentes, proteção adicional da origem NICO recuperada, regressões de ciclo da conta e novo cenário Chrome de rascunho NICO inativo. O NICO utiliza o popup nativo do editor, sem um segundo Dialog sobreposto. A coleta prevista passa de 312 para 316 casos, sem retirar os 308 anteriores; execução e aceite ainda pendentes.

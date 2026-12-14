@@ -8,14 +8,17 @@ RSpec.shared_context 'with native ending Nico destination' do
   include_context 'with native typed ending schema evidence'
 
   let(:role) do
-    create(:custom_role, account: account, permissions: %w[jrc_contact_center_view jrc_contact_center_configure
-      jrc_contact_center_operate jrc_contact_center_recordings_view jrc_contact_center_recordings_listen])
+    permissions = %w[
+      jrc_contact_center_view jrc_contact_center_configure jrc_contact_center_operate
+      jrc_contact_center_recordings_view jrc_contact_center_recordings_listen
+    ]
+    create(:custom_role, account: account, permissions: permissions)
   end
   let(:typed_version) do
     native = JrcContactCenter::EndingActionVersion.where(account: account).order(revision: :asc).first!
-              .definition.fetch('entries').first.fetch('actions').first
+                                                  .definition.fetch('entries').first.fetch('actions').first
     publish_typed_schema_definition('destination_schema_version' => 3,
-                                   'actions' => [native, { 'kind' => 'nico', 'parameters' => {} }])
+                                    'actions' => [native, { 'kind' => 'nico', 'parameters' => {} }])
   end
   let(:integration) do
     create(:telephony_integration, account: account, pabx_settings: pabx_settings(recording_lookup: 'link', sync_enabled: false),
@@ -43,11 +46,11 @@ RSpec.shared_context 'with native ending Nico destination' do
   end
   let(:supabase) do
     instance_double(JrcVoiceQuality::SupabaseClient, configured?: true, update_call_status!: nil,
-                                                         upsert_call!: { 'id' => 'SYNTHETIC-ending-registration' })
+                                                     upsert_call!: { 'id' => 'SYNTHETIC-ending-registration' })
   end
   let(:openai) do
     instance_double(JrcVoiceQuality::OpenaiClient, configured?: true, transcription_model: 'SYNTHETIC-model',
-                                                        analyze!: { 'resumo_conversa' => 'SYNTHETIC bounded native result', 'nota_final' => 0 })
+                                                   analyze!: { 'resumo_conversa' => 'SYNTHETIC bounded native result', 'nota_final' => 0 })
   end
   let(:audio) do
     pcm = "\0".b * 1_600
@@ -55,14 +58,15 @@ RSpec.shared_context 'with native ending Nico destination' do
       [16, 1, 1, 8_000, 16_000, 2, 16].pack('VvvVVvv') + 'data'.b + [pcm.bytesize].pack('V') + pcm
   end
   let(:pabx) { instance_double(Pabx::Provider) }
+  let(:persisted_analysis) { { value: nil } }
   let(:nico_attempt) { request_native_nico_destination('nico') }
 
   def request_native_nico_destination(kind)
     original = typed_origin
     query = ApplicationRecord.sanitize_sql_array([
-      'SELECT cc_ending_destination_context(?, ?, ?, ?, ?)::text',
-      account.id, original.id, typed_readiness.id, 'SYNTHETIC_ORIGIN_RULE', kind
-    ])
+                                                   'SELECT cc_ending_destination_context(?, ?, ?, ?, ?)::text',
+                                                   account.id, original.id, typed_readiness.id, 'SYNTHETIC_ORIGIN_RULE', kind
+                                                 ])
     metadata = JSON.parse(ApplicationRecord.connection.select_value(query))
     JrcContactCenter::EndingActions::RequestManualDestination.new(
       account: account, member: member, qualification_id: original.source_qualification_id, origin_id: original.id,
@@ -70,6 +74,11 @@ RSpec.shared_context 'with native ending Nico destination' do
       review: { 'confirmed' => true, 'expected_readiness_id' => typed_readiness.id.to_s,
                 'expected_version_id' => original.version_id.to_s, 'expected_rule_sha256' => metadata.fetch('rule_sha256') }
     ).call
+  end
+
+  # This assertion belongs to the actual provider invocation, not fixture setup.
+  def verify_independent_nico_io!
+    expect(Account.connection.transaction_open?).to be(false)
   end
 
   def run_native_nico_attempt(row = nico_attempt)
@@ -92,30 +101,29 @@ RSpec.shared_context 'with native ending Nico destination' do
     integration
     create(:sip_credential, account: account, user: actor, enabled: true, extension: '1410', call_history_extension: '1410')
     record
-    @persisted_analysis = nil
     allow(JrcVoiceQuality::SupabaseClient).to receive(:new).and_return(supabase)
     allow(JrcVoiceQuality::OpenaiClient).to receive(:new).with(account: account).and_return(openai)
     allow(Pabx::Provider).to receive(:new).with(integration).and_return(pabx)
     allow(Pabx::Client).to receive(:new) { raise 'Real external PABX client forbidden in synthetic ending tests' }
     allow(SafeFetch).to receive(:fetch) { raise 'Native ending source must not invent a recording URL' }
     allow(pabx).to receive(:recording).with(record) do
-      expect(Account.connection.transaction_open?).to be(false)
+      verify_independent_nico_io!
       { body: audio, content_type: 'audio/wav' }
     end
     allow(supabase).to receive(:find_analysis).with(account_id: account.id, call_id: record.external_unique_id) do
-      expect(Account.connection.transaction_open?).to be(false)
-      @persisted_analysis
+      verify_independent_nico_io!
+      persisted_analysis[:value]
     end
     allow(supabase).to receive(:save_transcription!) do
-      expect(Account.connection.transaction_open?).to be(false)
+      verify_independent_nico_io!
     end
     allow(supabase).to receive(:save_analysis!) do
-      expect(Account.connection.transaction_open?).to be(false)
-      @persisted_analysis = analysis
+      verify_independent_nico_io!
+      persisted_analysis[:value] = analysis
       nil
     end
     allow(openai).to receive(:transcribe_with_timing!) do
-      expect(Account.connection.transaction_open?).to be(false)
+      verify_independent_nico_io!
       { text: 'SYNTHETIC private transcript', timing: nil }
     end
   end

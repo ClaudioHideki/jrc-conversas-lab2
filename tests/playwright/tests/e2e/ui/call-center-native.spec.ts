@@ -1,3 +1,4 @@
+import { verifyEndingNico } from './call-center-ending-nico-native.mjs';
 import { verifyNativeSpeechProviderConfiguration } from './call-center-speech-provider-native.mjs';
 import { verifyTeamQueueManagement } from './call-center-team-queue-navigation-native.mjs';
 import { verifyNativePauseTimeAlert } from './call-center-pause-time-alert-native.mjs';
@@ -10929,4 +10930,12 @@ test('native account speech settings preserve explicit review, current identity 
     session.pause_targets[info.project.name].speech_settings,
     expectContainedDialog
   );
+});
+
+test('native optional Nico ending draft persists without provider availability and preserves independent operation', async ({ page }, info) => {
+  test.setTimeout(180000);
+  const other = Object.entries(session.pause_targets).find(([name]) => name !== info.project.name);
+  if (!other) throw new Error('Independent synthetic account required');
+  await verifyEndingNico(page, info, session.pause_targets[info.project.name].ending_automations,
+    other[1].ending_automations.administrator);
 });

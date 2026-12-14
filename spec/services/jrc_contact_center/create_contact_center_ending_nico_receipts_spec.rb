@@ -11,10 +11,10 @@ RSpec.describe CreateContactCenterEndingNicoReceipts do
   it 'verifies an exact repeat without changing settings, grants, rules, pending work or existing immutable history' do
     before = [account.reload.attributes, account.account_users.order(:id).map(&:attributes),
               JrcContactCenter::EndingActionVersion.where(account: account).order(:id).map(&:attributes)]
-    expect { migration.up }.not_to change {
+    expect { migration.up }.not_to(change {
       [JrcContactCenter::EndingNicoInvocation.count, JrcContactCenter::EndingNicoReceipt.count,
        JrcContactCenter::EndingDestinationAttempt.count, JrcContactCenter::EndingDestinationExecution.count]
-    }
+    })
     expect([account.reload.attributes, account.account_users.order(:id).map(&:attributes),
             JrcContactCenter::EndingActionVersion.where(account: account).order(:id).map(&:attributes)]).to eq(before)
     expect { JrcContactCenter::EndingDestinationSchemaReceipt.new(ApplicationRecord.connection).verify! }.not_to raise_error

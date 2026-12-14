@@ -40,13 +40,25 @@ class JrcContactCenter::EndingNicoSchemaReceipt
   private
 
   def verify_structure!
-    columns = COLUMNS.all? { |table, expected| @connection.table_exists?(table) && @connection.columns(table).map(&:name).sort == expected.sort }
-    keys = TABLES.flat_map { |table| @connection.foreign_keys(table) } if columns
-    valid = columns && keys.length == 4 && keys.count { |key| key.deferrable == :deferred } == 2
-    valid &&= functions.map(&:first).sort == FUNCTIONS.sort && triggers.map { |row| row.first(2) } == TRIGGERS
+    valid = expected_columns? && expected_references? && expected_definitions?
     raise ActiveRecord::MigrationError, 'Incomplete or unknown ending Nico schema' unless valid
 
     JrcContactCenter::EndingDestinationSchemaReceipt.new(@connection).verify!
+  end
+
+  def expected_columns?
+    COLUMNS.all? do |table, expected|
+      @connection.table_exists?(table) && @connection.columns(table).map(&:name).sort == expected.sort
+    end
+  end
+
+  def expected_references?
+    keys = TABLES.flat_map { |table| @connection.foreign_keys(table) }
+    keys.length == 4 && keys.count { |key| key.deferrable == :deferred } == 2
+  end
+
+  def expected_definitions?
+    functions.map(&:first).sort == FUNCTIONS.sort && triggers.map { |row| row.first(2) } == TRIGGERS
   end
 
   def structure

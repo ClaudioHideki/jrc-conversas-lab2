@@ -317,23 +317,26 @@
     }
   ],
   "changed_browser_paths": [
-    "tests/playwright/tests/e2e/ui/call-center-native-recording-navigation.mjs",
+    "tests/playwright/tests/e2e/ui/call-center-browser-api.mjs",
+    "tests/playwright/tests/e2e/ui/call-center-browser-api.test.mjs",
     "tests/playwright/tests/e2e/ui/call-center-customer-records-native.mjs",
+    "tests/playwright/tests/e2e/ui/call-center-ending-editor-native.mjs",
+    "tests/playwright/tests/e2e/ui/call-center-ending-nico-native.mjs",
+    "tests/playwright/tests/e2e/ui/call-center-native-recording-navigation.mjs",
+    "tests/playwright/tests/e2e/ui/call-center-native.spec.ts",
     "tests/playwright/tests/e2e/ui/call-center-quality-review-native.mjs",
     "tests/playwright/tests/e2e/ui/call-center-recording-actions-native.mjs",
     "tests/playwright/tests/e2e/ui/call-center-recording-archive-native.mjs",
     "tests/playwright/tests/e2e/ui/call-center-recording-customer-link-native.mjs",
     "tests/playwright/tests/e2e/ui/call-center-recording-manual-task-native.mjs",
+    "tests/playwright/tests/e2e/ui/call-center-recording-protocol-native.mjs",
     "tests/playwright/tests/e2e/ui/call-center-recording-quality-report-native.mjs",
     "tests/playwright/tests/e2e/ui/call-center-recording-report-export-native.mjs",
     "tests/playwright/tests/e2e/ui/call-center-recording-result-filters-native.mjs",
+    "tests/playwright/tests/e2e/ui/call-center-recording-ticket-native.mjs",
     "tests/playwright/tests/e2e/ui/call-center-recordings-native.mjs",
     "tests/playwright/tests/e2e/ui/call-center-timed-transcript-native.mjs",
-    "tests/playwright/tests/e2e/ui/call-center-transcript-native.mjs",
-    "tests/playwright/tests/e2e/ui/call-center-browser-api.mjs",
-    "tests/playwright/tests/e2e/ui/call-center-browser-api.test.mjs",
-    "tests/playwright/tests/e2e/ui/call-center-recording-ticket-native.mjs",
-    "tests/playwright/tests/e2e/ui/call-center-recording-protocol-native.mjs"
+    "tests/playwright/tests/e2e/ui/call-center-transcript-native.mjs"
   ],
   "new_native_list_wait_sites": 19,
   "closed_only_completed_owned_pages": 2,
@@ -344,11 +347,12 @@
   "no_fake_api_response_added": true,
   "concurrent_conflict_review_tabs_preserved": true,
   "static_collection": {
-    "literal_cases": 78,
+    "literal_cases": 79,
     "modes": 4,
-    "potential_cases": 312,
+    "potential_cases": 316,
     "native_collection_not_yet_executed": true,
     "previous_308_cases_not_removed": true
   },
-  "not_accepted_yet": true
+  "not_accepted_yet": true,
+  "nico_expectation_update": "New schema-three capability uses the existing parent dialog. The old unsupported-Nico assumption is replaced with an active-unavailable denial and a separate real inactive draft persistence/reload case; all previous CRM/SD/notification and privacy assertions remain."
 }

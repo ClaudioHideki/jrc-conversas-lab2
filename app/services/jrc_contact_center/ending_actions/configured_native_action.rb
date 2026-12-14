@@ -17,7 +17,7 @@ class JrcContactCenter::EndingActions::ConfiguredNativeAction
   end
 
   def call(value, active:, schema: 2)
-    if schema == 3 && value.is_a?(Hash) && value['kind'] == 'nico'
+    if nico?(value, schema)
       return JrcContactCenter::EndingActions::ConfiguredNicoAction.new(account: @account, member: @member).call(value, active: active)
     end
 
@@ -37,6 +37,10 @@ class JrcContactCenter::EndingActions::ConfiguredNativeAction
   end
 
   private
+
+  def nico?(value, schema)
+    schema == 3 && value.is_a?(Hash) && value['kind'] == 'nico'
+  end
 
   def service_desk_parameters(action, active)
     parameters = action.fetch('parameters')

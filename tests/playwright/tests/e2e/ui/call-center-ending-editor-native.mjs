@@ -98,10 +98,20 @@ export async function verifyEndingEditor(parent, info, target, foreignHeaders) {
   const fieldsImage = `.codex/call-center-native-e2e/${info.project.name}-ending-automation-fields.png`;
   await page.screenshot({ path: fieldsImage });
   configurationScreenshots.push(fieldsImage);
-  for (const kind of ['crm', 'service_desk', 'notifications', 'nico'])
+  for (const kind of ['crm', 'service_desk', 'notifications'])
     await expect(
       editor.locator(`[data-ending-configure-destination="${kind}"]`)
     ).toBeDisabled();
+  await expect(
+    editor.locator('[data-ending-configure-destination="nico"]')
+  ).toBeEnabled();
+  await editor.locator('[data-ending-configure-destination="nico"]').click();
+  const nico = page.locator('[data-ending-nico-configuration]');
+  await expect(nico).toBeVisible();
+  await expect(nico.locator('[role="alert"]')).toBeVisible();
+  await expect(nico.locator('[data-ending-nico-reviewed]')).toBeDisabled();
+  await expect(nico.locator('[data-ending-nico-apply]')).toBeDisabled();
+  await nico.locator('[data-ending-nico-cancel]').click();
   await editor
     .locator('[data-ending-configure-destination="project_task"]')
     .click();

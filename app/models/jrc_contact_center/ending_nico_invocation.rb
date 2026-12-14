@@ -9,7 +9,7 @@ class JrcContactCenter::EndingNicoInvocation < JrcContactCenter::ApplicationReco
   belongs_to :attempt, class_name: 'JrcContactCenter::EndingDestinationAttempt'
   belongs_to :recording, class_name: 'TelephonyCallRecord', optional: true
   has_one :receipt, class_name: 'JrcContactCenter::EndingNicoReceipt', foreign_key: :invocation_id,
-                   inverse_of: :invocation, dependent: :restrict_with_exception
+                    inverse_of: :invocation, dependent: :restrict_with_exception
 
   self.filter_attributes += %i[source_evidence integration_sha256 integrity_sha256]
 end

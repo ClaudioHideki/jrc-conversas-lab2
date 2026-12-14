@@ -13,7 +13,7 @@ class CreateContactCenterEndingNicoReceipts < ActiveRecord::Migration[7.1]
   NOTIFICATIONS = 'db/functions/20261202010000_contact_center_ending_notification_deliveries.sql'
   SOURCES = {
     SQL => 'a01ad3840f661bf7307f92d7c1450f5fe34f70d46216fc9565fcf2e884239331',
-    RECEIPT => 'a4212a3066b5305458f5f60611b5b1b8f074ef41edb0a2f63d14436aef787f00',
+    RECEIPT => '4786f1103922175052a56b8aba355c277e7e3f5a31dc14edb766bb7d11f5ad08',
     LEGACY => 'c9a18646d496cc2ec06605dfaaa81290ad5ea030419dc10fe170d00015899f7b',
     NOTIFICATIONS => 'd7bebdda1c79d16808e3479342e265e4616df585e6a76d126f8e0c8ef10939bd'
   }.freeze
@@ -110,7 +110,7 @@ class CreateContactCenterEndingNicoReceipts < ActiveRecord::Migration[7.1]
     add_check_constraint RECEIPTS, "analysis_id ~ '^[0-9A-Za-z_.:-]{1,255}$' AND registered_call_id ~ '^[0-9A-Za-z_.:-]{1,255}$'",
                          name: 'cc_nico_receipt_analysis'
     add_check_constraint RECEIPTS, "analysis_sha256 ~ '^[0-9a-f]{64}$' AND integrity_sha256 ~ '^[0-9a-f]{64}$' AND " \
-                                  "(observed_audio_sha256 IS NULL OR observed_audio_sha256 ~ '^[0-9a-f]{64}$')",
+                                   "(observed_audio_sha256 IS NULL OR observed_audio_sha256 ~ '^[0-9a-f]{64}$')",
                          name: 'cc_nico_receipt_digests'
     [INVOCATIONS, RECEIPTS].each do |table|
       add_check_constraint table, "jsonb_typeof(source_evidence) = 'object' AND octet_length(source_evidence::text) <= 8192",

@@ -41,6 +41,11 @@ RSpec.describe 'Native Nico ending configuration', type: :request do
     expect(response.parsed_body.fetch('items')).to eq([saved])
     options = response.parsed_body.fetch('editor_context').fetch('destination_options').fetch('nico')
     expect(options).to eq('reference_available' => true, 'configuration_available' => false)
+  end
+
+  it 'never arms or enqueues a saved inactive Nico draft' do
+    post path, headers: headers, as: :json, params: { private_rule: input, expected_revision: policy.revision }
+    expect(response).to have_http_status(:ok)
     expect(JrcContactCenter::EndingActionReadiness.where(account: account)).to be_empty
     expect(JrcContactCenter::EndingDestinationAttempt.where(account: account)).to be_empty
     expect(JrcContactCenter::EndingNicoInvocation.where(account: account)).to be_empty

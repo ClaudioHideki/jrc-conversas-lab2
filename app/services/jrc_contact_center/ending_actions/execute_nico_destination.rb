@@ -40,9 +40,10 @@ class JrcContactCenter::EndingActions::ExecuteNicoDestination
     analysis = JrcVoiceQuality::SupabaseClient.new.find_analysis(account_id: @account.id, call_id: @source.call_id)
     after = processor.provenance
     raise JrcContactCenter::OperationError.new('quality_analysis_source_changed', status: :conflict) unless before == after
+
     unless analysis
       raise JrcVoiceQuality::PersistenceError.new('Resultado NICO nao confirmado; requer revisao antes de nova tentativa.',
-                                                code: :analysis_unconfirmed)
+                                                  code: :analysis_unconfirmed)
     end
 
     [JrcContactCenter::QualityAnalysisSnapshot.new(analysis: analysis, authorized_call_id: @source.call_id), after]
@@ -55,6 +56,7 @@ class JrcContactCenter::EndingActions::ExecuteNicoDestination
       next [existing, false] if existing
 
       previous = JrcContactCenter::EndingNicoInvocation.where(account: @account, external_call_id: @source.call_id).order(:id).last
+      @source.validate_previous_invocation!(previous)
       may_start = previous.nil? || (@attempt.retry_of_id == previous.attempt_id &&
                                     previous.attempt.effect_key == @attempt.effect_key)
       row = JrcContactCenter::EndingNicoInvocation.create!(
@@ -78,6 +80,7 @@ class JrcContactCenter::EndingActions::ExecuteNicoDestination
       ).reload
     end
   end
+
   def record_receipt!(invocation, snapshot, provenance)
     JrcContactCenter::EndingNicoReceipt.create!(
       account: @account, invocation: invocation, analysis_id: snapshot.data.fetch('id').to_s,

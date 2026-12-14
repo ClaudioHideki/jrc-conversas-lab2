@@ -58,7 +58,8 @@ export const validDestinationHistoryRow = row => {
     identifier(row.target?.id) &&
     row.target.kind === targetKinds[row.operation] &&
     (row.target.kind !== 'project_task' || identifier(row.target.project_id)) &&
-    (row.target.kind !== 'nico_analysis' || identifier(row.target.call_session_id))
+    (row.target.kind !== 'nico_analysis' ||
+      identifier(row.target.call_session_id))
   );
 };
 
@@ -86,8 +87,12 @@ export const destinationHistoryRoute = (target, accountId) => {
     case 'nico_analysis':
       return identifier(target.call_session_id)
         ? {
-            name: 'jrc_contact_center_recordings', params,
-            query: { recording_id: target.id, call_session_id: target.call_session_id },
+            name: 'jrc_contact_center_recordings',
+            params,
+            query: {
+              recording_id: target.id,
+              call_session_id: target.call_session_id,
+            },
           }
         : null;
     case 'service_desk_ticket':

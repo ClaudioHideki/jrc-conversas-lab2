@@ -59,12 +59,25 @@ RSpec.describe JrcContactCenter::EndingActions::ExecuteNicoDestination, :pabx do
     expect(pabx).not_to have_received(:recording)
   end
 
+  it 'does not reuse a prior admission or cached analysis after its native recording source changes' do
+    row = nico_attempt
+    JrcContactCenter::EndingNicoInvocation.create!(
+      account: account, attempt: row, recording_id: record.id, integration_sha256: Pabx::Settings.new(integration).fingerprint
+    )
+    record.update!(recording_reference: '/var/spool/asterisk/monitor/8/synthetic-source-changed.wav')
+    persisted_analysis[:value] = analysis
+    expect(run_native_nico_attempt(row).outcome).to eq('blocked')
+    expect(JrcContactCenter::EndingNicoReceipt.where(account: account)).to be_empty
+    expect(openai).not_to have_received(:transcribe_with_timing!)
+    expect(pabx).not_to have_received(:recording)
+  end
+
   it 'recovers an already persisted scoped analysis after an interrupted owner without generating it again' do
     row = nico_attempt
     JrcContactCenter::EndingNicoInvocation.create!(
       account: account, attempt: row, recording_id: record.id, integration_sha256: Pabx::Settings.new(integration).fingerprint
     )
-    @persisted_analysis = analysis
+    persisted_analysis[:value] = analysis
     result = run_native_nico_attempt(row)
     expect(result.outcome).to eq('succeeded')
     expect(JrcContactCenter::EndingNicoReceipt.where(account: account).sole.observed_audio_sha256).to be_nil
@@ -113,6 +126,19 @@ RSpec.describe JrcContactCenter::EndingActions::ExecuteNicoDestination, :pabx do
     expect(JrcContactCenter::EndingNicoReceipt.where(account: account)).to be_empty
   end
 
+  it 'keeps the native Project action available when the optional Nico provider configuration disappears' do
+    original = typed_origin
+    typed_readiness
+    allow(openai).to receive(:configured?).and_return(false)
+    preview = JrcContactCenter::EndingActions::ManualDestinationPreview.new(
+      account: account, member: member, origin: original
+    ).call
+    expect(preview.map { |item| item.fetch('destination_kind') }).to eq(['project_task'])
+    expect(JrcContactCenter::EndingDestinationAttempt.where(account: account)).to be_empty
+    expect(openai).not_to have_received(:transcribe_with_timing!)
+    expect(pabx).not_to have_received(:recording)
+  end
+
   it 'preserves a native Project sibling when the optional Nico destination fails' do
     row = nico_attempt
     sibling = request_native_nico_destination('project_task')
@@ -131,7 +157,7 @@ RSpec.describe JrcContactCenter::EndingActions::ExecuteNicoDestination, :pabx do
     entered = Queue.new
     release = Queue.new
     allow(openai).to receive(:transcribe_with_timing!) do
-      expect(Account.connection.transaction_open?).to be(false)
+      verify_independent_nico_io!
       entered << ApplicationRecord.connection.select_value('SELECT pg_backend_pid()')
       release.pop
       { text: 'SYNTHETIC private transcript', timing: nil }
@@ -185,7 +211,7 @@ RSpec.describe JrcContactCenter::EndingActions::ExecuteNicoDestination, :pabx do
                 'expected_rule_sha256' => first.rule_sha256 }
     ).call
     expect(retry_row).to have_attributes(retry_of_id: first.id, effect_key: first.effect_key,
-                                        retry_requested_by_account_user_id: member.id)
+                                         retry_requested_by_account_user_id: member.id)
     expect(run_native_nico_attempt(retry_row).outcome).to eq('succeeded')
     expect(first.reload.outcome.outcome).to eq('failed')
     expect(openai).to have_received(:transcribe_with_timing!).once
@@ -222,6 +248,37 @@ RSpec.describe JrcContactCenter::EndingActions::ExecuteNicoDestination, :pabx do
     end.to raise_error(ActiveRecord::StatementInvalid, /durable invocation required/)
     expect(JrcContactCenter::EndingNicoReceipt.where(account: foreign)).to be_empty
     expect(first.reload.outcome).to be_nil
+  end
+  it 'preserves Nico receipts when native account retirement is refused by existing business references' do
+    run_native_nico_attempt
+    invocations = JrcContactCenter::EndingNicoInvocation.where(account: account).order(:id).map(&:attributes)
+    receipts = JrcContactCenter::EndingNicoReceipt.where(account: account).order(:id).map(&:attributes)
+    expect do
+      Account.transaction(requires_new: true) { account.destroy! }
+    end.to raise_error(ActiveRecord::InvalidForeignKey, /jrc_contact_center_/)
+    expect(Account.exists?(account.id)).to be(true)
+    expect(JrcContactCenter::EndingNicoInvocation.where(account: account).order(:id).map(&:attributes)).to eq(invocations)
+    expect(JrcContactCenter::EndingNicoReceipt.where(account: account).order(:id).map(&:attributes)).to eq(receipts)
+  end
+
+  it 'cannot delete a live technical scope root to erase sealed Nico history' do
+    run_native_nico_attempt
+    receipt = JrcContactCenter::EndingNicoReceipt.where(account: account).sole.attributes
+    query = "DELETE FROM jrc_contact_center_ending_scope_accounts WHERE account_id = #{Integer(account.id)}"
+    expect do
+      ApplicationRecord.transaction(requires_new: true) { ApplicationRecord.connection.execute(query) }
+    end.to raise_error(ActiveRecord::StatementInvalid, /account reference is immutable/)
+    expect(JrcContactCenter::EndingNicoReceipt.where(account: account).sole.attributes).to eq(receipt)
+  end
+
+  it 'keeps Nico history while another empty synthetic account completes its native retirement' do
+    run_native_nico_attempt
+    receipt = JrcContactCenter::EndingNicoReceipt.where(account: account).sole.attributes
+    other = create(:account)
+    other_id = other.id
+    other.delete
+    expect(Account.exists?(other_id)).to be(false)
+    expect(JrcContactCenter::EndingNicoReceipt.where(account: account).sole.attributes).to eq(receipt)
   end
 
 end

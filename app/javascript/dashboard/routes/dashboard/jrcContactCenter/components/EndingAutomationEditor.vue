@@ -152,7 +152,11 @@ const confirmDiscard = async () => {
   if (target === 'close') emit('close');
 };
 const applyNico = () => {
-  if (locked.value || (draft.value.active && !nicoOptions.value.configuration_available)) return;
+  if (
+    locked.value ||
+    (draft.value.active && !nicoOptions.value.configuration_available)
+  )
+    return;
   draft.value.destination_schema_version = 3;
   draft.value.actions = [
     ...draft.value.actions.filter(action => action.kind !== 'nico'),
@@ -162,7 +166,9 @@ const applyNico = () => {
 };
 const removeNico = () => {
   if (locked.value) return;
-  draft.value.actions = draft.value.actions.filter(action => action.kind !== 'nico');
+  draft.value.actions = draft.value.actions.filter(
+    action => action.kind !== 'nico'
+  );
   nicoConfiguration.value = false;
 };
 const applyTask = parameters => {
@@ -173,7 +179,10 @@ const applyTask = parameters => {
   taskConfiguration.value = false;
 };
 const applyCrm = parameters => {
-  draft.value.destination_schema_version = Math.max(draft.value.destination_schema_version || 1, 2);
+  draft.value.destination_schema_version = Math.max(
+    draft.value.destination_schema_version || 1,
+    2
+  );
   draft.value.actions = [
     ...draft.value.actions.filter(action => action.kind !== 'crm'),
     { kind: 'crm', parameters },
@@ -187,7 +196,10 @@ const removeCrm = () => {
   crmConfiguration.value = false;
 };
 const applyServiceDesk = parameters => {
-  draft.value.destination_schema_version = Math.max(draft.value.destination_schema_version || 1, 2);
+  draft.value.destination_schema_version = Math.max(
+    draft.value.destination_schema_version || 1,
+    2
+  );
   draft.value.actions = [
     ...draft.value.actions.filter(action => action.kind !== 'service_desk'),
     { kind: 'service_desk', parameters },
@@ -204,7 +216,10 @@ const removeServiceDesk = () => {
 // upgrades it, arms it, or grants consent for an individual attendance action.
 const useManualFlow = () => {
   if (locked.value || !draft.value) return;
-  draft.value.destination_schema_version = Math.max(draft.value.destination_schema_version || 1, 2);
+  draft.value.destination_schema_version = Math.max(
+    draft.value.destination_schema_version || 1,
+    2
+  );
   reviewed.value = false;
 };
 const executionModeChanged = () => {
@@ -278,7 +293,9 @@ const ruleDestinations = row =>
         @cancel="notificationConfiguration = false"
       />
       <EndingNicoConfiguration
-        v-else-if="draft && nicoConfiguration && nicoOptions.reference_available"
+        v-else-if="
+          draft && nicoConfiguration && nicoOptions.reference_available
+        "
         :configured="configured('nico')"
         :active="draft.active"
         :available="nicoOptions.configuration_available"
