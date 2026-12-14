@@ -1684,3 +1684,10 @@ QA48542857409:265 Rails,131 Vue,8 Chrome e3 probes PostgreSQL verificados indepe
 - Private run 49414044029 proved all six native PostgreSQL CRM concurrency scenarios with two distinct workers, one native Lead/audit, actual lock chains, negative query-cache priming and fresh revocation checks. Together with 730 individually verified unchanged positive examples, the native family has 736 positive identities. The 271 unchanged Vue examples remain separately hash-bound to their actual execution.
 - The aggregate run remains failed because the test worker exceeded the unchanged ABC limit (27.28/26). Reuse the Account instance already loaded and freshly locked by OriginalActorContext instead of performing a redundant Account.find inside that same transaction. No application authorization, timeout, assertion or lint rule changes.
 - Revalidate the six affected native cases, actual source lint and the affected Chrome flows before acceptance. No whole-product or external-provider homologation is claimed.
+
+
+### 2026-12-14 — native Nico Chrome list synchronization
+
+- Run 49415869444 proved current source lint, all six current native CRM concurrency cases, 730 unchanged positive Rails identities, 271 unchanged Vue examples and complete collection of 316 Chrome identities. Native Service Desk and Relationship passed desktop-light with real destination APIs and PostgreSQL; no external supplier homologation is implied.
+- The new Nico case timed out at its first list observation. Its exact bare-URL matcher omitted the q/status/page/per_page query used by the actual native editor. The private screenshot proves the real dialog was already loaded, with no page errors or prohibited calls. Aggregate run remains failed (2 browser passes, 1 timeout; remaining modes not run).
+- Match the initial list semantically while requiring the exact owned origin/account/path/GET, q/status empty, page 1 and per_page 20; reject duplicates, foreign origins, filters and rule-specific detail reloads. Eight Node regressions preserve all existing 22 matcher cases. No status/body, persistence, permission, overflow or theme assertion is removed; no timeout or retry added.

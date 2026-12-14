@@ -1,7 +1,7 @@
 import { expect } from '@playwright/test';
 import fs from 'node:fs';
 import { measureTextContrast } from './call-center-text-contrast.mjs';
-import { bindBrowserApiResponse } from './call-center-browser-api.mjs';
+import { bindBrowserApiResponse, isEndingRuleListResponse } from './call-center-browser-api.mjs';
 
 export async function verifyEndingNico(parent, info, target, foreignHeaders) {
   const page = await parent.context().newPage();
@@ -36,7 +36,7 @@ export async function verifyEndingNico(parent, info, target, foreignHeaders) {
   }, { auth: target.administrator, isDark: dark });
   const openEditor = async () => {
     await page.locator('[data-manage-ending-reasons]').click();
-    const loaded = page.waitForResponse(response => observed(response, endpoint, 'GET'));
+    const loaded = page.waitForResponse(response => isEndingRuleListResponse(response, page.url(), target.account_id));
     await page.locator('[data-ending-automations-open]').click();
     const response = await loaded;
     expect(response.status()).toBe(200);

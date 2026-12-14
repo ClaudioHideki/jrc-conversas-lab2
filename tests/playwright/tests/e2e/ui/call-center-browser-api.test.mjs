@@ -322,3 +322,58 @@ test('native recording readiness rejects malformed account selectors', () => {
   for (const account of [0, -1, '', '01', '11/12', null, [], {}])
     assert.equal(isNativeRecordingListResponse(nativeResponse(), nativePage, account), false);
 });
+
+const { isEndingRuleListResponse } = await import('./call-center-browser-api.mjs');
+const endingPage = 'http://127.0.0.1:5386/app/accounts/11/contact-center/control-desk/closures';
+const endingPath = '/api/v1/accounts/11/jrc_contact_center/acw_policy/ending_rules';
+const endingList = 'http://127.0.0.1:5386' + endingPath + '?q=&status=&page=1&per_page=20';
+
+test('automation readiness matches the exact first list independently of query order', () => {
+  assert.equal(isEndingRuleListResponse(nativeResponse(endingList), endingPage, 11), true);
+  const reordered = 'http://127.0.0.1:5386' + endingPath + '?per_page=20&page=1&status=&q=';
+  assert.equal(isEndingRuleListResponse(nativeResponse(reordered), endingPage, 11), true);
+});
+
+test('automation readiness reproduces the former bare-URL mismatch without dropping query assertions', () => {
+  const previous = bindBrowserApiResponse({ url: () => endingPage }, 'http://127.0.0.1:5387');
+  assert.equal(previous(nativeResponse(endingList), endingPath, 'GET'), false);
+  assert.equal(isEndingRuleListResponse(nativeResponse(endingList), endingPage, 11), true);
+});
+
+test('automation readiness rejects another page, size, search or status', () => {
+  for (const url of [
+    endingList.replace('page=1', 'page=2'),
+    endingList.replace('per_page=20', 'per_page=1'),
+    endingList.replace('q=&', 'q=SYNTHETIC&'),
+    endingList.replace('status=&', 'status=active&'),
+    'http://127.0.0.1:5386' + endingPath,
+  ]) assert.equal(isEndingRuleListResponse(nativeResponse(url), endingPage, 11), false);
+});
+
+test('automation readiness never mistakes a rule-specific reload for its list', () => {
+  for (const url of [endingList + '&rule_code=SYNTHETIC', endingList.replace('per_page=20', 'per_page=1') + '&rule_code=SYNTHETIC'])
+    assert.equal(isEndingRuleListResponse(nativeResponse(url), endingPage, 11), false);
+});
+
+test('automation readiness preserves exact account origin endpoint and method', () => {
+  for (const url of [endingList.replace('/11/', '/12/'), endingList.replace(':5386/', ':5387/'),
+    endingList.replace('127.0.0.1', 'example.invalid'), endingList.replace('/ending_rules?', '/ending_rules_extra?')])
+    assert.equal(isEndingRuleListResponse(nativeResponse(url), endingPage, 11), false);
+  for (const method of ['POST', 'PATCH', 'PUT', 'DELETE', 'HEAD'])
+    assert.equal(isEndingRuleListResponse(nativeResponse(endingList, method), endingPage, 11), false);
+});
+
+test('automation readiness rejects duplicate scope and pagination values', () => {
+  for (const suffix of ['&q=', '&status=', '&page=1', '&per_page=20'])
+    assert.equal(isEndingRuleListResponse(nativeResponse(endingList + suffix), endingPage, 11), false);
+});
+
+test('automation readiness observes a matching denial so the caller can reject its status', () => {
+  assert.equal(isEndingRuleListResponse({ ...nativeResponse(endingList), status: () => 401 }, endingPage, 11), true);
+});
+
+test('automation readiness rejects malformed accounts and unowned browser origins', () => {
+  for (const id of [null, [], {}, 0, -1, '01', '11/12'])
+    assert.equal(isEndingRuleListResponse(nativeResponse(endingList), endingPage, id), false);
+  assert.equal(isEndingRuleListResponse(nativeResponse(endingList), endingPage.replace('127.0.0.1', 'example.invalid'), 11), false);
+});

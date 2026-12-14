@@ -63,3 +63,24 @@ export const isNativeRecordingListResponse = (response, browserUrl, accountId) =
     (actual.searchParams.get('sentiment') || '') ===
       (quality ? expected.searchParams.get('recordings_sentiment') || '' : '');
 };
+
+
+// Initial automation editor list, not its per-rule detail reload.
+// Query order is irrelevant, but account, origin and empty first-page scope are exact.
+export const isEndingRuleListResponse = (response, browserUrl, accountId) => {
+  const account = String(accountId);
+  if (!['string', 'number'].includes(typeof accountId) || !/^[1-9][0-9]*$/.test(account))
+    return false;
+  const browser = new URL(browserUrl);
+  const actual = new URL(response.url());
+  const query = actual.searchParams;
+  const fields = ['q', 'status', 'page', 'per_page'];
+  return ['http://127.0.0.1:5386', 'http://127.0.0.1:5387'].includes(browser.origin) &&
+    actual.origin === browser.origin &&
+    actual.pathname === `/api/v1/accounts/${account}/jrc_contact_center/acw_policy/ending_rules` &&
+    response.request().method() === 'GET' &&
+    Array.from(query.keys()).every(key => fields.includes(key)) &&
+    fields.every(key => query.getAll(key).length <= 1) &&
+    (query.get('q') || '') === '' && (query.get('status') || '') === '' &&
+    query.get('page') === '1' && query.get('per_page') === '20';
+};
