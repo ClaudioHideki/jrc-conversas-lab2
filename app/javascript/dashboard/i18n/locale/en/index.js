@@ -1,3 +1,4 @@
+import jrcContactCenterAudioQueues from './jrcContactCenterAudioQueues.json';
 import jrcContactCenterSynthesis from './jrcContactCenterSynthesis.json';
 import jrcContactCenterSpeech from './jrcContactCenterSpeech.json';
 import jrcMigrations from './jrcMigrations.json';
@@ -68,6 +69,7 @@ import jrcNicoHelpdesk from './jrcNicoHelpdesk.json';
 import jrcCustomerRelations from './jrcCustomerRelations.json';
 
 export default {
+  ...jrcContactCenterAudioQueues,
   ...jrcContactCenterSynthesis,
   ...jrcContactCenterSpeech,
   ...jrcMigrations,

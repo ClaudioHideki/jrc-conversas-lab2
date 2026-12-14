@@ -3,12 +3,14 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import API from 'dashboard/api/jrcContactCenter';
+import AudioQueueBindings from './AudioQueueBindings.vue';
 
 const props = defineProps({
   accountId: { type: [String, Number], required: true },
   assetId: { type: String, required: true },
   unitId: { type: String, required: true },
   canManage: { type: Boolean, required: true },
+  contextKey: { type: String, default: '' },
 });
 const emit = defineEmits(['denied']);
 const { t } = useI18n();
@@ -47,6 +49,8 @@ const referenceDescription = item =>
   ].join(' · ');
 const dialog = ref(null);
 const opened = ref(false);
+const activeTab = ref('ivr');
+const tabLabel = key => t('JRC_CONTACT_CENTER_AUDIO_QUEUES.' + key);
 const items = ref([]);
 const meta = ref({ page: 1, pages: 0, total: 0 });
 const page = ref(1);
@@ -65,6 +69,7 @@ const clear = () => {
   meta.value = { page: 1, pages: 0, total: 0 };
   page.value = 1;
   opened.value = false;
+  activeTab.value = 'ivr';
   loading.value = false;
   error.value = false;
 };
@@ -103,6 +108,20 @@ const load = async target => {
     if (current === generation) loading.value = false;
   }
 };
+const selectTab = value => {
+  if (activeTab.value === value) return;
+  generation += 1;
+  loading.value = false;
+  items.value = [];
+  error.value = false;
+  activeTab.value = value;
+  if (value === 'ivr') load(1);
+};
+const queueDenied = () => {
+  dialog.value?.close();
+  clear();
+  emit('denied');
+};
 const open = () => {
   if (!props.canManage) return;
   clear();
@@ -116,6 +135,7 @@ watch(
     () => props.assetId,
     () => props.unitId,
     () => props.canManage,
+    () => props.contextKey,
   ],
   () => {
     dialog.value?.close();
@@ -138,12 +158,26 @@ onBeforeUnmount(clear);
   <Dialog
     ref="dialog"
     contained
+    :width="activeTab === 'queues' ? '3xl' : 'lg'"
     :title="label('TITLE')"
     :show-confirm-button="false"
     :cancel-button-label="label('CLOSE')"
     @close="clear"
   >
-    <div class="min-w-0 space-y-3 text-sm text-n-slate-12" data-audio-usages>
+    <nav role="tablist" :aria-label="label('TITLE')" class="mb-4 flex flex-wrap gap-2">
+      <button type="button" role="tab" :aria-selected="activeTab === 'ivr'" class="rounded-lg border border-n-blue-6 px-3 py-2 text-n-blue-11" data-audio-usages-ivr-tab @click="selectTab('ivr')">{{ tabLabel('URA_TAB') }}</button>
+      <button type="button" role="tab" :aria-selected="activeTab === 'queues'" class="rounded-lg border border-n-blue-6 px-3 py-2 text-n-blue-11" data-audio-usages-queue-tab @click="selectTab('queues')">{{ tabLabel('TAB') }}</button>
+    </nav>
+    <AudioQueueBindings
+      v-if="activeTab === 'queues'"
+      :account-id="accountId"
+      :asset-id="assetId"
+      :unit-id="unitId"
+      :can-manage="canManage"
+      :context-key="contextKey"
+      @denied="queueDenied"
+    />
+    <div v-else class="min-w-0 space-y-3 text-sm text-n-slate-12" data-audio-usages>
       <p
         class="break-words rounded-lg border border-n-amber-6 bg-n-amber-2 p-3 text-n-amber-11"
       >

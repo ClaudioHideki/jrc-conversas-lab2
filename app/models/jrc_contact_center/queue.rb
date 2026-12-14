@@ -17,8 +17,22 @@ class JrcContactCenter::Queue < JrcContactCenter::ApplicationRecord
   validates :max_wait_seconds, numericality: { only_integer: true, greater_than: 0, allow_nil: true }
   validate :active_window_order
   validate :native_calendar_binding
+  validate :native_institutional_audio_binding
 
   private
+
+  def native_institutional_audio_binding
+    key = JrcContactCenter::QueueAudioBindingState::KEY
+    previous = new_record? ? {} : settings_in_database
+    return unless settings.key?(key) || previous.key?(key)
+
+    valid = !new_record? && settings.key?(key)
+    raise JrcContactCenter::OperationError, 'invalid_queue_audio_binding' unless valid
+
+    JrcContactCenter::QueueAudioBindingState.new(queue: self).call
+  rescue JrcContactCenter::OperationError, ActiveRecord::RecordNotFound
+    errors.add(:settings, 'invalid_queue_audio_binding')
+  end
 
   def native_calendar_binding
     key = JrcContactCenter::QueueCalendarState::KEY

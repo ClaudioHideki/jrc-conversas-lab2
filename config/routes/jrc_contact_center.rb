@@ -79,6 +79,7 @@ namespace :api, defaults: { format: 'json' } do
           get :preview, on: :member
         end
         resources :queue_calendars, only: %i[index show update destroy]
+        resources :queue_audio_bindings, only: %i[show update]
         get 'audio_synthesis/configuration', to: 'audio_synthesis#configuration'
         resources :audio_synthesis, param: :institutional_speech_key, only: %i[create show destroy] do
           get :preview, on: :member
@@ -87,6 +88,7 @@ namespace :api, defaults: { format: 'json' } do
         resources :audio_assets, only: %i[index show create update] do
           post :duplicate, on: :member
           resource :usages, only: [:show], controller: 'audio_usages'
+          resource :queue_usages, only: [:show], controller: 'audio_queue_usages'
           resources :versions, only: %i[index show create], controller: 'audio_versions' do
             resource :bytes, only: [:show], controller: 'audio_bytes'
             resources :inspections, only: %i[index create], controller: 'audio_inspections'

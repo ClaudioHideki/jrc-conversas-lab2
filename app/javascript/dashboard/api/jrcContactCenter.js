@@ -296,6 +296,16 @@ export default {
     axios.get(`${base(accountId)}/audio_assets`, { params }),
   audioAsset: (accountId, id) =>
     axios.get(`${base(accountId)}/audio_assets/${recordIdentity(id)}`),
+  audioQueueUsages: (accountId, id, params = {}) =>
+    axios.get(base(accountId) + '/audio_assets/' + recordIdentity(id) + '/queue_usages', { params }),
+  queueAudioBinding: (accountId, id, unitId) =>
+    axios.get(base(accountId) + '/queue_audio_bindings/' + recordIdentity(id), {
+      params: { unit_id: recordIdentity(unitId) },
+    }),
+  saveQueueAudioBinding: (accountId, id, unitId, binding) =>
+    axios.patch(base(accountId) + '/queue_audio_bindings/' + recordIdentity(id), { binding }, {
+      params: { unit_id: recordIdentity(unitId) },
+    }),
   audioUsages: (accountId, id, params = {}) =>
     axios.get(`${base(accountId)}/audio_assets/${recordIdentity(id)}/usages`, {
       params,

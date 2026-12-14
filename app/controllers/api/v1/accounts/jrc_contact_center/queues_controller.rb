@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class Api::V1::Accounts::JrcContactCenter::QueuesController < Api::V1::Accounts::JrcContactCenter::BaseController
+  RESERVED_SETTINGS = [JrcContactCenter::QueueCalendarState::KEY, JrcContactCenter::QueueAudioBindingState::KEY].freeze
+
   def index
     response.headers['Cache-Control'] = 'no-store'
     authorize_contact_center!
@@ -45,17 +47,24 @@ class Api::V1::Accounts::JrcContactCenter::QueuesController < Api::V1::Accounts:
     contact_center_access.units.find(permitted[:unit_id]) if permitted[:unit_id].present?
     settings = permitted[:settings].to_h
     validate_calendar_settings!(settings)
+    validate_audio_settings!(settings)
     if action_name == 'update' && permitted.key?(:settings)
       current = contact_center_access.queues.find(params[:id]).settings
-      permitted[:settings] = settings.merge(current.slice(JrcContactCenter::QueueCalendarState::KEY))
+      permitted[:settings] = settings.merge(current.slice(*RESERVED_SETTINGS))
     end
     permitted
   end
 
   def serialize(queue)
     queue.as_json(only: %i[id unit_id code name external_ref service_kind strategy status max_wait_seconds active_from active_until settings])
-         .merge('settings' => queue.settings.except(JrcContactCenter::QueueCalendarState::KEY),
+         .merge('settings' => queue.settings.except(*RESERVED_SETTINGS),
                 'unit_name' => queue.unit.name, 'revision' => JrcContactCenter::ConfigurationRevision.token(queue))
+  end
+
+  def validate_audio_settings!(settings)
+    return unless settings.key?(JrcContactCenter::QueueAudioBindingState::KEY)
+
+    raise JrcContactCenter::OperationError, 'queue_audio_requires_typed_configuration'
   end
 
   def validate_calendar_settings!(settings)
