@@ -3,6 +3,17 @@
 # Account/source authority precedes the Central's Request row/advisory locks.
 # Only the two new origins enter this boundary; every prior origin keeps its path.
 class JrcContactCenter::ConfigurationApprovalBoundary
+  def self.with_creation(account:, user:, key:)
+    return yield unless JrcContactCenter::ConfigurationApprovalCatalog.include?(key)
+
+    # The Central always owns publication before capturing a source. Preserve
+    # that order, then use account -> request for these sources' mutable state.
+    JrcApprovals::Request.transaction do
+      JrcApprovals::Ledger.lock!(account.id, 'publication')
+      with_key(account: account, user: user, key: key) { yield }
+    end
+  end
+
   def self.with_key(account:, user:, key:)
     return yield unless JrcContactCenter::ConfigurationApprovalCatalog.include?(key)
 
