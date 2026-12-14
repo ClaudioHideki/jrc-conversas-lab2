@@ -435,20 +435,23 @@ describe('selected private audio archive (transport units, not native ZIP or cod
     { meta: { total: -1 } },
     { meta: { total: '0' } },
     { meta: {} },
-  ])('refuses a mismatched or unproved queue-reference receipt %j', async wrong => {
-    const { state } = fixture();
-    state.toggle(source());
-    API.audioQueueUsages.mockResolvedValue({
-      data: { ...queueUsage(source().id), ...wrong },
-    });
-    await state.open();
-    state.reviewed.value = true;
-    await state.download();
-    expect(state.verified.value).toBe(false);
-    expect(state.queueUsages.value).toEqual({});
-    expect(state.error.value).toBe('ERROR');
-    expect(API.audioArchive).not.toHaveBeenCalled();
-  });
+  ])(
+    'refuses a mismatched or unproved queue-reference receipt %j',
+    async wrong => {
+      const { state } = fixture();
+      state.toggle(source());
+      API.audioQueueUsages.mockResolvedValue({
+        data: { ...queueUsage(source().id), ...wrong },
+      });
+      await state.open();
+      state.reviewed.value = true;
+      await state.download();
+      expect(state.verified.value).toBe(false);
+      expect(state.queueUsages.value).toEqual({});
+      expect(state.error.value).toBe('ERROR');
+      expect(API.audioArchive).not.toHaveBeenCalled();
+    }
+  );
 
   it('does not swallow a queue-reference denial or retain authorized-looking review data', async () => {
     const { state, onDenied } = fixture();
@@ -503,7 +506,6 @@ describe('selected private audio archive (transport units, not native ZIP or cod
       expect(API.audioArchive).not.toHaveBeenCalled();
     }
   );
-
 });
 
 describe('same private library selection distinguishes organization from authorized byte release', () => {
