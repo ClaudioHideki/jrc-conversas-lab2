@@ -29,6 +29,7 @@
     "REVISION": "Versão registrada",
     "LOAD_ERROR": "Não foi possível carregar os dados. Recarregue para tentar novamente.",
     "CONFLICT": "Os dados ou a verificação mudaram. Recarregue, revise a alteração e confirme novamente.",
-    "UNKNOWN_RESULT": "Não foi possível confirmar o resultado. Os dados foram preservados; confirme a mesma operação para recuperar seu resultado sem duplicar o vínculo."
+    "UNKNOWN_RESULT": "Não foi possível confirmar o resultado. Os dados foram preservados; confirme a mesma operação para recuperar seu resultado sem duplicar o vínculo.",
+    "DIALOG_TITLE": "Vínculos locais do áudio"
   }
 }

@@ -29,6 +29,7 @@
     "REVISION": "Recorded version",
     "LOAD_ERROR": "The data could not be loaded. Reload to try again.",
     "CONFLICT": "The data or verification changed. Reload, review the change and confirm again.",
-    "UNKNOWN_RESULT": "The outcome could not be confirmed. Your input was preserved; confirm the same operation to recover its result without duplicating the link."
+    "UNKNOWN_RESULT": "The outcome could not be confirmed. Your input was preserved; confirm the same operation to recover its result without duplicating the link.",
+    "DIALOG_TITLE": "Local audio bindings"
   }
 }

@@ -261,10 +261,16 @@ describe('authorized current local IVR audio references', () => {
     API.audioVersions.mockResolvedValue(empty);
     const wrapper = setup({ contextKey: 'SYNTHETIC-role-A' });
     await open(wrapper);
+    expect(wrapper.get('[role="dialog"]').attributes('title')).toBe(
+      'JRC_CONTACT_CENTER_AUDIO_QUEUES.DIALOG_TITLE'
+    );
     expect(API.audioQueueUsages).not.toHaveBeenCalled();
     await wrapper.get('[data-audio-usages-queue-tab]').trigger('click');
     await flushPromises();
     expect(wrapper.find('[data-audio-queue-bindings]').exists()).toBe(true);
+    expect(wrapper.get('[role="dialog"]').attributes('title')).toBe(
+      'JRC_CONTACT_CENTER_AUDIO_QUEUES.DIALOG_TITLE'
+    );
     expect(API.audioQueueUsages).toHaveBeenCalledWith('1', '11', {
       page: 1,
       per_page: 10,
