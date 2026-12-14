@@ -167,4 +167,34 @@ RSpec.describe 'Native unit recording policy drafts retain authorization, revisi
     expect(unit.update(settings: unit.settings.merge(key => false))).to be(false)
     expect(unit.reload.settings.fetch(key)).to eq(stored)
   end
+  it 'rejects a new unreviewed whole-unit write without changing settings or creating a configuration audit' do
+    candidate = definition.merge('queue_scope' => 'unit', 'queue_ids' => [])
+    input = body.merge(recording_policy_draft: candidate)
+    before = [unit.reload.settings.deep_dup, Audited.audit_class.where(auditable: unit).count]
+    patch path, headers: headers, params: input, as: :json
+    expect(response).to have_http_status(:unprocessable_entity)
+    expect(response.parsed_body.fetch('error')).to eq('recording_policy_unit_confirmation_required')
+    expect([unit.reload.settings, Audited.audit_class.where(auditable: unit).count]).to eq(before)
+  end
+
+  it 'stores and reloads explicit whole-unit review in the existing redacted native audit' do
+    candidate = definition.merge('queue_scope' => 'unit', 'queue_ids' => [], 'whole_unit_confirmed' => true)
+    patch path, headers: headers, params: body.merge(recording_policy_draft: candidate), as: :json
+    expect(response).to have_http_status(:ok)
+    expect(response.parsed_body.fetch('draft')).to include('schema_version' => 2, 'whole_unit_confirmed' => true)
+    get path, headers: headers
+    expect(response.parsed_body.fetch('draft')).to eq(unit.reload.settings.fetch(key))
+    audit = Audited.audit_class.where(auditable: unit, action: 'update').last
+    expect(audit.audited_changes.dig('attributes', 1, 'settings', key)).to include('whole_unit_confirmed' => true)
+    expect(audit.audited_changes.to_json).not_to include(candidate.fetch('notice'))
+    expect(JrcContactCenter::Command.where(account: account)).to be_empty
+  end
+
+  it 'does not let an explicit whole-unit flag authorize a foreign corporate unit' do
+    input = body.merge(recording_policy_draft: definition.merge('queue_scope' => 'unit', 'queue_ids' => [], 'whole_unit_confirmed' => true))
+    patch "#{base}/#{units.last.id}", headers: headers, params: input, as: :json
+    expect(response).to have_http_status(:not_found)
+    expect(units.last.reload.settings).not_to have_key(key)
+  end
+
 end

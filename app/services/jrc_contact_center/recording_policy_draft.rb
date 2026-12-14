@@ -6,6 +6,8 @@ require 'digest'
 class JrcContactCenter::RecordingPolicyDraft
   KEY = 'jrc_contact_center_recording_policy_draft_v1'
   FIELDS = %w[mode queue_scope queue_ids notice retention_days].freeze
+  REVIEW_FIELDS = (FIELDS + %w[whole_unit_confirmed]).freeze
+  SCHEMA_FIELDS = { 1 => FIELDS, 2 => REVIEW_FIELDS }.freeze
   MODES = %w[automatic on_demand].freeze
   SCOPES = %w[unit selected_queues].freeze
   MAX_JSON_INTEGER = 9_007_199_254_740_991
@@ -29,13 +31,23 @@ class JrcContactCenter::RecordingPolicyDraft
     return unless unit.settings.key?(KEY)
 
     value = unit.settings.fetch(KEY)
-    valid = value.is_a?(Hash) && value['schema_version'] == 1 && value.keys.sort == (FIELDS + %w[schema_version scope_snapshot]).sort
+    fields = value.is_a?(Hash) && SCHEMA_FIELDS[value['schema_version']]
+    valid = fields && value.keys.sort == (fields + %w[schema_version scope_snapshot]).sort
     raise JrcContactCenter::OperationError, ERROR unless valid
 
     parsed = build(unit: unit, values: value.except('schema_version', 'scope_snapshot'))
     raise JrcContactCenter::OperationError, ERROR unless parsed == value
 
     parsed
+  end
+
+  # Existing v1 snapshots remain readable. A new whole-unit write requires a
+  # fresh explicit review; operational configuration permission is checked by its native controller.
+  def self.require_current_confirmation!(definition)
+    return unless definition.fetch('queue_scope') == 'unit'
+    return if definition['whole_unit_confirmed'] == true
+
+    raise JrcContactCenter::OperationError.new('recording_policy_unit_confirmation_required', status: :unprocessable_entity)
   end
 
   def self.authorize_queues!(unit:, definition:, scope:)
@@ -53,14 +65,27 @@ class JrcContactCenter::RecordingPolicyDraft
   end
 
   def call
-    invalid! unless @values.is_a?(Hash) && @values.keys.sort == FIELDS.sort
+    invalid! unless @values.is_a?(Hash)
+    reviewed = @values.key?('whole_unit_confirmed')
+    fields = reviewed ? REVIEW_FIELDS : FIELDS
+    invalid! unless @values.keys.sort == fields.sort
     invalid! unless MODES.include?(@values['mode']) && SCOPES.include?(@values['queue_scope'])
 
-    { 'schema_version' => 1, 'mode' => @values.fetch('mode'), 'queue_scope' => @values.fetch('queue_scope'),
-      'queue_ids' => queue_ids, 'notice' => notice, 'retention_days' => retention_days }
+    result = { 'schema_version' => reviewed ? 2 : 1, 'mode' => @values.fetch('mode'), 'queue_scope' => @values.fetch('queue_scope'),
+               'queue_ids' => queue_ids, 'notice' => notice, 'retention_days' => retention_days }
+    result['whole_unit_confirmed'] = whole_unit_confirmation if reviewed
+    result
   end
 
   private
+
+  def whole_unit_confirmation
+    value = @values.fetch('whole_unit_confirmed')
+    expected = @values.fetch('queue_scope') == 'unit'
+    invalid! unless value == expected
+
+    value
+  end
 
   def queue_ids
     raw = @values.fetch('queue_ids')

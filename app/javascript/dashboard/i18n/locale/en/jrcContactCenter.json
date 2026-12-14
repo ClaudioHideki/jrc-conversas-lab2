@@ -3710,7 +3710,11 @@
       "INVALID": "Revise os campos e as filas permitidas. O rascunho local foi preservado.",
       "UNKNOWN_RESULT": "Não foi possível confirmar o resultado. Recarregue antes de tentar salvar novamente.",
       "QUEUE_ID": "Fila",
-      "REMOVE": "Remover seleção"
+      "REMOVE": "Remover seleção",
+      "CONFIRM_UNIT": "Revisei o escopo e confirmo que este rascunho abrange toda a unidade.",
+      "SUMMARY_UNIT": "Unidade {unit}: todas as chamadas da unidade, sem critérios adicionais.",
+      "SUMMARY_QUEUES": "Unidade {unit} E (fila {queues}). As filas selecionadas são combinadas por OU.",
+      "OR": "OU"
     },
     "RECORDING_EXPORT": {
       "BUTTON": "Exportar relatório CSV",

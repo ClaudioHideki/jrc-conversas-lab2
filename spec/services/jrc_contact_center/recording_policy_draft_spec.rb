@@ -65,4 +65,33 @@ RSpec.describe JrcContactCenter::RecordingPolicyDraft do
                                 'retention_days' => 37)
     expect(snapshot).not_to have_key('notice')
   end
+  it 'preserves version-one historical whole-unit snapshots without treating them as current confirmation' do
+    stored = described_class.parse(definition)
+    expect(stored.fetch('schema_version')).to eq(1)
+    expect { described_class.require_current_confirmation!(stored) }
+      .to raise_error(JrcContactCenter::OperationError, 'recording_policy_unit_confirmation_required')
+  end
+
+  it 'persists an explicit whole-unit confirmation in the canonical version-two audit snapshot' do
+    reviewed = described_class.parse(definition.merge('whole_unit_confirmed' => true))
+    expect(reviewed).to include('schema_version' => 2, 'whole_unit_confirmed' => true)
+    expect(described_class.audit_snapshot(reviewed)).to include('whole_unit_confirmed' => true)
+    expect { described_class.require_current_confirmation!(reviewed) }.not_to raise_error
+  end
+
+  [false, nil, 'true', 1].each do |value|
+    it "rejects ambiguous whole-unit confirmation #{value.inspect}" do
+      expect { described_class.parse(definition.merge('whole_unit_confirmed' => value)) }
+        .to raise_error(JrcContactCenter::OperationError, described_class::ERROR)
+    end
+  end
+
+  it 'does not mistake selected queues for a whole-unit consent or change the legacy queue-only format' do
+    selected = definition.merge('queue_scope' => 'selected_queues', 'queue_ids' => ['2'])
+    expect(described_class.parse(selected).fetch('schema_version')).to eq(1)
+    expect { described_class.require_current_confirmation!(described_class.parse(selected)) }.not_to raise_error
+    expect { described_class.parse(selected.merge('whole_unit_confirmed' => true)) }.to raise_error(JrcContactCenter::OperationError)
+    expect(described_class.parse(selected.merge('whole_unit_confirmed' => false))).to include('schema_version' => 2)
+  end
+
 end

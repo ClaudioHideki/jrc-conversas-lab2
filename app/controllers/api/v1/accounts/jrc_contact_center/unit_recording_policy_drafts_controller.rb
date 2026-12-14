@@ -17,6 +17,7 @@ class Api::V1::Accounts::JrcContactCenter::UnitRecordingPolicyDraftsController <
     unit = configuration_write.update!(contact_center_access.units, policy_unit_id, expected_revision: input['expected_revision']) do
       current = contact_center_access.units.find(policy_unit_id)
       definition = JrcContactCenter::RecordingPolicyDraft.build(unit: current, values: input.fetch('recording_policy_draft'))
+      JrcContactCenter::RecordingPolicyDraft.require_current_confirmation!(definition)
       JrcContactCenter::RecordingPolicyDraft.authorize_queues!(unit: current, definition: definition, scope: contact_center_access.queues)
       { settings: current.settings.merge(JrcContactCenter::RecordingPolicyDraft::KEY => definition) }
     end

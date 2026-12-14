@@ -22,6 +22,9 @@ const labels = computed(() => ({
   AUTOMATIC: t('JRC_CONTACT_CENTER.RECORDING_POLICY_DRAFT.AUTOMATIC'),
   ON_DEMAND: t('JRC_CONTACT_CENTER.RECORDING_POLICY_DRAFT.ON_DEMAND'),
   SCOPE: t('JRC_CONTACT_CENTER.RECORDING_POLICY_DRAFT.SCOPE'),
+  CONFIRM_UNIT: t('JRC_CONTACT_CENTER.RECORDING_POLICY_DRAFT.CONFIRM_UNIT'),
+  SUMMARY_UNIT: t('JRC_CONTACT_CENTER.RECORDING_POLICY_DRAFT.SUMMARY_UNIT'),
+  SUMMARY_QUEUES: t('JRC_CONTACT_CENTER.RECORDING_POLICY_DRAFT.SUMMARY_QUEUES'),
   WHOLE_UNIT: t('JRC_CONTACT_CENTER.RECORDING_POLICY_DRAFT.WHOLE_UNIT'),
   SELECTED_QUEUES: t(
     'JRC_CONTACT_CENTER.RECORDING_POLICY_DRAFT.SELECTED_QUEUES'
@@ -107,7 +110,9 @@ const canSave = computed(
     draft.value &&
     ['automatic', 'on_demand'].includes(draft.value.mode) &&
     ['unit', 'selected_queues'].includes(draft.value.queue_scope) &&
-    (draft.value.queue_scope === 'unit' || draft.value.queue_ids.length > 0) &&
+    (draft.value.queue_scope === 'unit'
+      ? draft.value.whole_unit_confirmed === true
+      : draft.value.queue_ids.length > 0) &&
     validRetention.value
 );
 let generation = 0;
@@ -152,7 +157,9 @@ const checked = data => {
     (!value ||
       value.scope_snapshot?.account_id !== String(props.accountId) ||
       value.scope_snapshot?.unit_id !== unitId.value ||
-      value.schema_version !== 1 ||
+      ![1, 2].includes(value.schema_version) ||
+      (value.schema_version === 2 &&
+        value.whole_unit_confirmed !== (value.queue_scope === 'unit')) ||
       !['automatic', 'on_demand'].includes(value.mode) ||
       !['unit', 'selected_queues'].includes(value.queue_scope) ||
       !Array.isArray(value.queue_ids) ||
@@ -193,6 +200,7 @@ const load = async () => {
       ? {
           ...data.draft,
           queue_ids: [...data.draft.queue_ids],
+          whole_unit_confirmed: false,
           retention_days:
             data.draft.retention_days === null
               ? ''
@@ -202,6 +210,7 @@ const load = async () => {
           mode: '',
           queue_scope: '',
           queue_ids: [],
+          whole_unit_confirmed: false,
           notice: '',
           retention_days: '',
         };
@@ -270,6 +279,11 @@ const save = async () => {
     queue_scope: draft.value.queue_scope,
     queue_ids:
       draft.value.queue_scope === 'unit' ? [] : [...draft.value.queue_ids],
+    ...(draft.value.queue_scope === 'unit'
+      ? { whole_unit_confirmed: draft.value.whole_unit_confirmed === true }
+      : draft.value.schema_version === 2
+        ? { whole_unit_confirmed: false }
+        : {}),
     notice: draft.value.notice,
     retention_days:
       draft.value.retention_days === ''
@@ -290,6 +304,7 @@ const save = async () => {
     const data = checked(response.data);
     if (
       !data.draft ||
+      (value.queue_scope === 'unit' && data.draft.whole_unit_confirmed !== true) ||
       ['mode', 'queue_scope', 'notice', 'retention_days'].some(
         key => data.draft[key] !== value[key]
       ) ||
@@ -299,6 +314,7 @@ const save = async () => {
       throw new Error('Saved draft differs');
     revision.value = data.revision;
     saved.value = true;
+    draft.value.whole_unit_confirmed = false;
     emit('changed');
   } catch (failure) {
     if (current !== generation) return;
@@ -327,6 +343,7 @@ watch(
   () => draft.value?.queue_scope,
   () => {
     queuePage.value = 1;
+    if (draft.value) draft.value.whole_unit_confirmed = false;
     loadQueues();
   },
   { flush: 'sync' }
@@ -509,6 +526,26 @@ onBeforeUnmount(clear);
             />
           </div>
         </section>
+        <p v-if="draft.queue_scope" class="break-words rounded-lg bg-n-blue-2 p-3 text-n-slate-11" data-recording-policy-summary>
+          {{
+            draft.queue_scope === 'unit'
+              ? t('JRC_CONTACT_CENTER.RECORDING_POLICY_DRAFT.SUMMARY_UNIT', {
+                  unit: units.find(row => String(row.id) === unitId)?.name || unitId,
+                })
+              : t('JRC_CONTACT_CENTER.RECORDING_POLICY_DRAFT.SUMMARY_QUEUES', {
+                  unit: units.find(row => String(row.id) === unitId)?.name || unitId,
+                  queues: draft.queue_ids.map(queueName).join(' ' + t('JRC_CONTACT_CENTER.RECORDING_POLICY_DRAFT.OR') + ' '),
+                })
+          }}
+        </p>
+        <label v-if="draft.queue_scope === 'unit'" class="flex items-start gap-2">
+          <input
+            v-model="draft.whole_unit_confirmed"
+            type="checkbox"
+            data-recording-policy-confirm-unit
+          />
+          <span>{{ text('CONFIRM_UNIT') }}</span>
+        </label>
         <label class="block">
           <span class="block">{{ text('NOTICE') }}</span>
           <textarea
