@@ -1669,3 +1669,11 @@ QA48542857409:265 Rails,131 Vue,8 Chrome e3 probes PostgreSQL verificados indepe
 - Prime pg_stat_activity before either worker starts to reproduce the stale-statistics condition deterministically. All six native CRM concurrent scenarios must pass again before Chrome.
 - Applied formatter output only after matching exact before/after SHA-256; preserved functional source, historical migrations and all Chrome assertions.
 - No external provider homologation, Docker build, registry publication, merge or deployment is implied.
+
+
+### 2026-12-14 — transitive native CRM lock observation
+
+- Run 49410460759 passed current source lint, 24 Nico native examples and all 271 Vue examples; the duplicate-CRM observer still timed out. This run remains failed.
+- A later row-lock waiter can wait on the first worker's tuple lock rather than directly on the original Account-lock holder. Require a live path through pg_blocking_pids restricted to the known synthetic workers and observer, with cycle protection.
+- Retain uncached polling. The duplicate-worker regression now deliberately primes a negative query-cache result before releasing each worker and primes transaction statistics before either worker connects. No timeout, native write/audit, distinct-worker or revocation assertion is removed.
+- On timeout, capture only synthetic backend PIDs, states, wait types and blocking PIDs to a private runner report; never SQL text or credentials.

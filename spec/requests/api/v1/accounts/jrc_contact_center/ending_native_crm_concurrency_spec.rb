@@ -43,6 +43,7 @@ RSpec.describe 'Native CRM ending destination under concurrent original authorit
     Thread.new do
       ApplicationRecord.connection_pool.with_connection do |connection|
         state[:ready] << connection.raw_connection.backend_pid
+        state[:go]&.pop
         owner = Account.find(ids.first)
         context = JrcContactCenter::EndingActions::OriginalActorContext.new(account: owner, origin_id: ids.last)
         result = context.call do |member, origin|
@@ -59,11 +60,50 @@ RSpec.describe 'Native CRM ending destination under concurrent original authorit
     pid = Timeout.timeout(8) { state[:ready].pop }
     # pg_stat_activity may retain a transaction-local snapshot after the first
     # worker. Query the live lock manager, including this observer as a blocker.
-    sql = "SELECT pg_backend_pid() = ANY(pg_blocking_pids(#{Integer(pid)}))"
+    (state[:pids] ||= []) << pid
+    sql = native_crm_lock_sql(state, pid)
+    release_native_crm_worker(state, sql)
     Timeout.timeout(8) do
-      sleep 0.02 until ApplicationRecord.connection.select_value(sql)
+      ApplicationRecord.connection.uncached { sleep 0.02 until ApplicationRecord.connection.select_value(sql) }
     end
     pid
+  rescue Timeout::Error
+    record_native_crm_waits(state)
+    raise
+  end
+
+  def native_crm_lock_sql(state, pid)
+    observer = ApplicationRecord.connection.raw_connection.backend_pid
+    participants = (state.fetch(:pids) + [observer]).map { |value| Integer(value) }.uniq.join(',')
+    <<~SQL.squish
+      WITH RECURSIVE waits(pid, visited) AS (
+        VALUES (#{Integer(pid)}, ARRAY[#{Integer(pid)}]::integer[])
+        UNION ALL
+        SELECT blocker, visited || blocker
+        FROM waits CROSS JOIN LATERAL unnest(pg_blocking_pids(waits.pid)) AS next_wait(blocker)
+        WHERE blocker = ANY(ARRAY[#{participants}]::integer[])
+          AND NOT blocker = ANY(visited)
+      )
+      SELECT EXISTS (SELECT 1 FROM waits WHERE pid = pg_backend_pid())
+    SQL
+  end
+
+  def release_native_crm_worker(state, sql)
+    return unless state[:go]
+
+    expect(ApplicationRecord.connection.select_value(sql)).to be(false)
+    state[:go] << true
+  end
+
+  def record_native_crm_waits(state)
+    ids = (Array(state[:pids]) + [ApplicationRecord.connection.raw_connection.backend_pid]).map { |pid| Integer(pid) }.uniq.join(',')
+    ApplicationRecord.connection.uncached do
+      ApplicationRecord.connection.execute('SELECT pg_stat_clear_snapshot()')
+      rows = ApplicationRecord.connection.select_all(
+        "SELECT pid, state, wait_event_type, wait_event, pg_blocking_pids(pid) AS blockers FROM pg_stat_activity WHERE pid IN (#{ids})"
+      ).to_a
+      File.write('/tmp/cc-operational-crm-lock-timeout.json', { synthetic: true, processes: rows }.to_json)
+    end
   end
 
   def join_native_crm_workers(workers)
@@ -74,16 +114,18 @@ RSpec.describe 'Native CRM ending destination under concurrent original authorit
   end
 
   it 'serializes duplicate native operations into one Lead and creation audit with two distinct PostgreSQL workers' do
-    state = { ready: Queue.new, results: Queue.new }
+    state = { ready: Queue.new, results: Queue.new, go: Queue.new }
     workers = []
     pids = []
     account.with_lock('FOR NO KEY UPDATE') do
       # Prime the statistics snapshot before either worker connects: observing
       # both later waits must not depend on that stale transaction snapshot.
-      ApplicationRecord.connection.select_value('SELECT count(*) FROM pg_stat_activity')
-      2.times do
-        workers << native_crm_worker(state)
-        pids << wait_for_native_crm_lock(state)
+      ApplicationRecord.cache do
+        ApplicationRecord.connection.select_value('SELECT count(*) FROM pg_stat_activity')
+        2.times do
+          workers << native_crm_worker(state)
+          pids << wait_for_native_crm_lock(state)
+        end
       end
     end
     join_native_crm_workers(workers)
