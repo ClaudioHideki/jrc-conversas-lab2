@@ -76,7 +76,9 @@ const open = async wrapper => {
   await flushPromises();
 };
 const confirmWholeUnit = async wrapper => {
-  expect(wrapper.get('[data-recording-policy-confirm-unit]').element.checked).toBe(false);
+  expect(
+    wrapper.get('[data-recording-policy-confirm-unit]').element.checked
+  ).toBe(false);
   await wrapper.get('[data-recording-policy-confirm-unit]').setValue(true);
 };
 enableAutoUnmount(afterEach);
@@ -396,34 +398,53 @@ describe('Native unit recording policy draft editor', () => {
   });
 });
 
-
 describe('explicit whole-unit recording review', () => {
   it('keeps a historical whole-unit policy readable but requires a fresh confirmation before every save', async () => {
     const wrapper = mountEditor();
     await open(wrapper);
-    expect(wrapper.get('[data-save-recording-policy-draft]').element.disabled).toBe(true);
+    expect(
+      wrapper.get('[data-save-recording-policy-draft]').element.disabled
+    ).toBe(true);
     await wrapper.get('form').trigger('submit');
     expect(API.updateUnitRecordingPolicyDraft).not.toHaveBeenCalled();
-    expect(wrapper.get('[data-recording-policy-summary]').text()).toContain('SUMMARY_UNIT');
-    expect(mocks.translate).toHaveBeenCalledWith('JRC_CONTACT_CENTER.RECORDING_POLICY_DRAFT.SUMMARY_UNIT', { unit: 'SYNTHETIC A' });
+    expect(wrapper.get('[data-recording-policy-summary]').text()).toContain(
+      'SUMMARY_UNIT'
+    );
+    expect(mocks.translate).toHaveBeenCalledWith(
+      'JRC_CONTACT_CENTER.RECORDING_POLICY_DRAFT.SUMMARY_UNIT',
+      { unit: 'SYNTHETIC A' }
+    );
     await confirmWholeUnit(wrapper);
     await wrapper.get('form').trigger('submit');
     await flushPromises();
-    expect(API.updateUnitRecordingPolicyDraft.mock.calls[0][2].whole_unit_confirmed).toBe(true);
+    expect(
+      API.updateUnitRecordingPolicyDraft.mock.calls[0][2].whole_unit_confirmed
+    ).toBe(true);
     expect(wrapper.find('[data-recording-policy-saved]').exists()).toBe(true);
-    expect(wrapper.get('[data-recording-policy-confirm-unit]').element.checked).toBe(false);
-    expect(wrapper.get('[data-save-recording-policy-draft]').element.disabled).toBe(true);
+    expect(
+      wrapper.get('[data-recording-policy-confirm-unit]').element.checked
+    ).toBe(false);
+    expect(
+      wrapper.get('[data-save-recording-policy-draft]').element.disabled
+    ).toBe(true);
   });
 
   it('does not reuse a persisted version-two confirmation as consent for a new edit', async () => {
-    API.unitRecordingPolicyDraft.mockResolvedValue(response({ ...policy(), schema_version: 2, whole_unit_confirmed: true }));
+    API.unitRecordingPolicyDraft.mockResolvedValue(
+      response({ ...policy(), schema_version: 2, whole_unit_confirmed: true })
+    );
     const wrapper = mountEditor();
     await open(wrapper);
-    expect(wrapper.get('[data-recording-policy-notice]').element.value).toBe('SYNTHETIC notice');
-    expect(wrapper.get('[data-recording-policy-confirm-unit]').element.checked).toBe(false);
-    expect(wrapper.get('[data-save-recording-policy-draft]').element.disabled).toBe(true);
+    expect(wrapper.get('[data-recording-policy-notice]').element.value).toBe(
+      'SYNTHETIC notice'
+    );
+    expect(
+      wrapper.get('[data-recording-policy-confirm-unit]').element.checked
+    ).toBe(false);
+    expect(
+      wrapper.get('[data-save-recording-policy-draft]').element.disabled
+    ).toBe(true);
   });
-
 
   it('retains schema two when a newly confirmed whole-unit draft becomes queue-scoped', async () => {
     const wrapper = mountEditor();
@@ -450,12 +471,20 @@ describe('explicit whole-unit recording review', () => {
     const wrapper = mountEditor();
     await open(wrapper);
     await confirmWholeUnit(wrapper);
-    await wrapper.get('[data-recording-policy-scope]').setValue('selected_queues');
+    await wrapper
+      .get('[data-recording-policy-scope]')
+      .setValue('selected_queues');
     await flushPromises();
     await wrapper.get('[data-recording-policy-queue="21"]').setValue(true);
-    expect(wrapper.get('[data-save-recording-policy-draft]').element.disabled).toBe(false);
+    expect(
+      wrapper.get('[data-save-recording-policy-draft]').element.disabled
+    ).toBe(false);
     await wrapper.get('[data-recording-policy-scope]').setValue('unit');
-    expect(wrapper.get('[data-recording-policy-confirm-unit]').element.checked).toBe(false);
-    expect(wrapper.get('[data-save-recording-policy-draft]').element.disabled).toBe(true);
+    expect(
+      wrapper.get('[data-recording-policy-confirm-unit]').element.checked
+    ).toBe(false);
+    expect(
+      wrapper.get('[data-save-recording-policy-draft]').element.disabled
+    ).toBe(true);
   });
 });

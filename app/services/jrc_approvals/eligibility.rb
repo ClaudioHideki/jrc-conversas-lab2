@@ -1,10 +1,10 @@
 class JrcApprovals::Eligibility
-  def initialize(account:, company_id:, unit_id:, catalog_key: nil, resource_id: nil)
+  def initialize(account:, company_id:, unit_id:, catalog_key: nil, source: nil)
     @account = account
     @company_id = company_id
     @unit_id = unit_id
     @catalog_key = catalog_key
-    @resource_id = resource_id
+    @resource_id = source.is_a?(Hash) ? source['resource_id'] : source&.resource_id
   end
 
   def candidates(step)
@@ -14,7 +14,7 @@ class JrcApprovals::Eligibility
       when 'team'
         team = Team.where(account_id: @account.id).find(rule.fetch('id'))
         covered = JrcCrm::TeamScope.active.where(account_id: @account.id, team_id: team.id)
-          .any? { |scope| scope.covers?(company_id: @company_id, business_unit_id: @unit_id) }
+                                   .any? { |scope| scope.covers?(company_id: @company_id, business_unit_id: @unit_id) }
         raise JrcApprovals::Error, 'TEAM_SCOPE_NOT_AUTHORIZED' unless covered
 
         @account.account_users.where(user_id: team.members.select(:id)).pluck(:id)
@@ -39,7 +39,9 @@ class JrcApprovals::Eligibility
   end
 
   def commercial_capable?(member)
-    keys = JrcApprovals::CommercialCatalog::EVENTS.keys + JrcApprovals::FinancialCatalog::EVENTS.keys + [JrcApprovals::CommercialCatalog::PRICE_FAMILY, JrcApprovals::DraftReviewCatalog::KEY] +
+    keys = JrcApprovals::CommercialCatalog::EVENTS.keys + JrcApprovals::FinancialCatalog::EVENTS.keys + [
+      JrcApprovals::CommercialCatalog::PRICE_FAMILY, JrcApprovals::DraftReviewCatalog::KEY
+    ] +
            JrcApprovals::GratuityCatalog::EVENTS.keys + [JrcApprovals::GratuityCatalog::FAMILY, JrcBackoffice::AuthorityCatalog::KEY]
     return true unless keys.include?(@catalog_key)
 
@@ -54,7 +56,7 @@ class JrcApprovals::Eligibility
       quorum = step['mode'] == 'all' ? ids.size : step['quorum']
       # 'all' explicitly declares both its intended roster size and unanimity; disappearing members cannot lower it.
       raise JrcApprovals::Error, 'INSUFFICIENT_APPROVERS' if ids.empty? || quorum > ids.size ||
-        (step['mode'] == 'all' && step['quorum'] != ids.size)
+                                                             (step['mode'] == 'all' && step['quorum'] != ids.size)
 
       { 'code' => step['code'], 'principal_ids' => ids, 'quorum' => quorum }
     end

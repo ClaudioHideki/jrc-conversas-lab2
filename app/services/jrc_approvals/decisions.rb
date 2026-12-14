@@ -22,7 +22,7 @@ class JrcApprovals::Decisions
 
         payload[:own_delegation_id] = own_delegation_id
         delegation_id = JrcApprovals::OwnDelegationBindings.new(account: @account, user: @user, record: request)
-          .materialize!(id: own_delegation_id, step_code: step_code, decision: decision).id
+                                                           .materialize!(id: own_delegation_id, step_code: step_code, decision: decision).id
       end
       digest = JrcApprovals::Ledger.digest(payload)
       existing = JrcApprovals::Decision.find_by(account_id: @account.id, actor_id: actor.id, idempotency_key: idempotency_key)
@@ -42,20 +42,22 @@ class JrcApprovals::Decisions
         raise JrcApprovals::Error, 'STEP_NOT_CURRENT'
       end
       raise JrcApprovals::Error, 'STEP_COMPLETED' unless pending_steps(request).include?(step_code)
+
       principal, delegation = principal!(request, step_code, actor, delegation_id, decision)
       if request.decisions.where(cycle: request.cycle, step_code: step_code)
-        .where('principal_id = ? OR actor_id = ?', principal.id, actor.id).exists?
+                .where('principal_id = ? OR actor_id = ?', principal.id, actor.id).exists?
         raise JrcApprovals::Error, 'ALREADY_VOTED'
       end
+
       vote = request.decisions.create!(account: @account, actor: actor, principal: principal, delegation: delegation,
-        step_code: step_code, cycle: request.cycle, decision: decision, reason: reason.strip,
-        expected_version: expected_version, idempotency_key: idempotency_key, payload_digest: digest)
+                                       step_code: step_code, cycle: request.cycle, decision: decision, reason: reason.strip,
+                                       expected_version: expected_version, idempotency_key: idempotency_key, payload_digest: digest)
       state = decision == 'approved' ? (pending_steps(request).empty? ? 'approved' : 'pending') :
         (decision == 'rejected' ? step.fetch('on_reject') : decision)
       state == request.state ? request.touch : request.update!(state: state)
       JrcApprovals::Ledger.audit!(account: @account, actor: actor, event: 'decision_recorded', key: "decision:#{vote.id}",
-        data: { state: state, decision: decision, reason: reason.strip, principal_id: principal.id,
-                step_code: step_code, cycle: request.cycle, fingerprint: request.fingerprint }, request_id: request.id, decision_id: vote.id)
+                                  data: { state: state, decision: decision, reason: reason.strip, principal_id: principal.id,
+                                          step_code: step_code, cycle: request.cycle, fingerprint: request.fingerprint }, request_id: request.id, decision_id: vote.id)
       vote
     end
   end
@@ -65,16 +67,16 @@ class JrcApprovals::Decisions
   def current!(request, decision:, replay: false)
     raise JrcApprovals::Error, 'REQUEST_EXPIRED' if request.expires_at <= Time.current
     raise JrcApprovals::Error, 'REQUEST_NOT_PENDING' unless request.state == 'pending' ||
-      (replay && %w[approved rejected returned escalated].include?(request.state))
+                                                            (replay && %w[approved rejected returned escalated].include?(request.state))
 
     JrcRelationship::DistributionVoteAuthority.authorize!(account: @account, user: @user, record: request)
     snapshot = JrcApprovals::Catalog.snapshot(account: @account, user: @user,
-      key: "#{request.module_key}.#{request.event_key}", resource_id: request.resource_id)
+                                              key: "#{request.module_key}.#{request.event_key}", resource_id: request.resource_id)
     raise JrcApprovals::Error, 'CONTEXT_STALE' unless snapshot == request.snapshot
 
     if decision == 'approved'
       JrcApprovals::Catalog.verify!(account: @account, user: @user,
-        key: "#{request.module_key}.#{request.event_key}", resource_id: request.resource_id)
+                                    key: "#{request.module_key}.#{request.event_key}", resource_id: request.resource_id)
     end
     raise JrcApprovals::Error, 'REQUEST_EXPIRED' if request.expires_at <= Time.current
   end
@@ -89,7 +91,7 @@ class JrcApprovals::Decisions
     delegation = authorized_delegation!(request, step_code, actor, delegation_id, decision) if delegation_id
     principal = delegation ? delegation.principal : actor
     eligible = JrcApprovals::Eligibility.new(account: @account, company_id: request.issuer_company_id, unit_id: request.business_unit_id,
-                                             catalog_key: "#{request.module_key}.#{request.event_key}", resource_id: request.resource_id)
+                                             catalog_key: "#{request.module_key}.#{request.event_key}", source: request)
     raise Pundit::NotAuthorizedError unless plan['principal_ids'].include?(principal.id) && eligible.candidates(step).include?(principal.id)
     raise Pundit::NotAuthorizedError if !definition['allow_self_approval'] && [actor.id, principal.id].include?(request.requester_id)
 

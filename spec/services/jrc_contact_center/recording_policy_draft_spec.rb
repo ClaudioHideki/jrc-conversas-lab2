@@ -65,6 +65,7 @@ RSpec.describe JrcContactCenter::RecordingPolicyDraft do
                                 'retention_days' => 37)
     expect(snapshot).not_to have_key('notice')
   end
+
   it 'preserves version-one historical whole-unit snapshots without treating them as current confirmation' do
     stored = described_class.parse(definition)
     expect(stored.fetch('schema_version')).to eq(1)
@@ -93,5 +94,4 @@ RSpec.describe JrcContactCenter::RecordingPolicyDraft do
     expect { described_class.parse(selected.merge('whole_unit_confirmed' => true)) }.to raise_error(JrcContactCenter::OperationError)
     expect(described_class.parse(selected.merge('whole_unit_confirmed' => false))).to include('schema_version' => 2)
   end
-
 end

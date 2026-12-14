@@ -15,7 +15,7 @@ class JrcApprovals::ApprovalPlan
 
     eligibility = JrcApprovals::Eligibility.new(
       account: @account, company_id: snapshot['issuer_company_id'], unit_id: snapshot['business_unit_id'], catalog_key: key,
-      resource_id: snapshot['resource_id']
+      source: snapshot
     )
     eligibility.plan!(definition.merge('steps' => steps), requester_id: requester_id)
   end

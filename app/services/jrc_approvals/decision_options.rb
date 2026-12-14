@@ -17,7 +17,7 @@ class JrcApprovals::DecisionOptions
     pending.filter_map do |plan|
       step = definition['steps'].find { |entry| entry['code'] == plan['code'] }
       eligible = JrcApprovals::Eligibility.new(account: account, company_id: record.issuer_company_id, unit_id: record.business_unit_id,
-                                               catalog_key: "#{record.module_key}.#{record.event_key}", resource_id: record.resource_id)
+                                               catalog_key: "#{record.module_key}.#{record.event_key}", source: record)
                                           .candidates(step)
       principals = plan['principal_ids'] & eligible
       principals -= record.decisions.where(cycle: record.cycle, step_code: step['code']).pluck(:principal_id)
@@ -29,7 +29,7 @@ class JrcApprovals::DecisionOptions
       if definition['delegation_allowed'] && (definition['allow_self_approval'] || record.requester_id != actor.id)
         options.concat(delegated_choices(account: account, record: record, actor: actor, step: step, principals: principals))
         options.concat(JrcApprovals::OwnDelegationBindings.choices(account: account, user: user, record: record,
-          step: step, principals: principals))
+                                                                   step: step, principals: principals))
       end
       { step_code: step['code'], choices: options } if options.any?
     end

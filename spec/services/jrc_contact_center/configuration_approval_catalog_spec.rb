@@ -23,6 +23,8 @@ RSpec.describe JrcContactCenter::ConfigurationApprovalCatalog, :approval_core do
     [author, approver].each { |member| JrcContactCenter::AccessGrant.create!(account: account, account_user: member, eligible: true) }
   end
 
+  native_authority_withdrawals = %w[approval visibility].freeze
+  native_decision_types = %w[approved rejected returned escalated].freeze
   %w[unit queue].each do |kind|
     context "with the native #{kind} origin" do
       let(:source) { public_send(kind) }
@@ -125,8 +127,7 @@ RSpec.describe JrcContactCenter::ConfigurationApprovalCatalog, :approval_core do
         expect(approver.custom_role.reload.permissions).not_to include('jrc_contact_center_approve')
       end
 
-
-      %w[approval visibility].each do |withdrawal|
+      native_authority_withdrawals.each do |withdrawal|
         it "rejects delegated authority after its principal loses native #{withdrawal}" do
           delegate = approval_actor(scope, permissions: rights)
           JrcContactCenter::AccessGrant.create!(account: account, account_user: delegate, eligible: true)
@@ -141,7 +142,7 @@ RSpec.describe JrcContactCenter::ConfigurationApprovalCatalog, :approval_core do
           manager.publish!(policy_id: candidate.id, expected_version: candidate.reload.lock_version)
           record = request_service.create!(key: key, resource_id: source.id, idempotency_key: 'synthetic-delegated-review').sole
           grant = JrcApprovals::Delegations.new(account: account, user: author.user).create!(
-            policy_version_id: candidate.current_version_id, step_code: 'review', principal_id: approver.id, delegate_id: delegate.id,
+            policy_version_id: record.policy_version_id, step_code: 'review', principal_id: approver.id, delegate_id: delegate.id,
             actions: JrcApprovals::Definition::ACTIONS, reason: 'SYNTHETIC explicit temporary cover',
             starts_at: 1.minute.ago, ends_at: 1.hour.from_now
           )
@@ -165,7 +166,7 @@ RSpec.describe JrcContactCenter::ConfigurationApprovalCatalog, :approval_core do
         end
       end
 
-      %w[approved rejected returned escalated].each do |decision|
+      native_decision_types.each do |decision|
         it "rejects #{decision} after native authority is withdrawn, preserving pending state" do
           record = pending
           approver.custom_role.update!(permissions: rights - ['jrc_contact_center_approve'])

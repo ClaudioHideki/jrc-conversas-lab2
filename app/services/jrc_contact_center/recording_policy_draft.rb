@@ -67,11 +67,12 @@ class JrcContactCenter::RecordingPolicyDraft
   def call
     invalid! unless @values.is_a?(Hash)
     reviewed = @values.key?('whole_unit_confirmed')
-    fields = reviewed ? REVIEW_FIELDS : FIELDS
+    schema_version = reviewed ? 2 : 1
+    fields = SCHEMA_FIELDS.fetch(schema_version)
     invalid! unless @values.keys.sort == fields.sort
     invalid! unless MODES.include?(@values['mode']) && SCOPES.include?(@values['queue_scope'])
 
-    result = { 'schema_version' => reviewed ? 2 : 1, 'mode' => @values.fetch('mode'), 'queue_scope' => @values.fetch('queue_scope'),
+    result = { 'schema_version' => schema_version, 'mode' => @values.fetch('mode'), 'queue_scope' => @values.fetch('queue_scope'),
                'queue_ids' => queue_ids, 'notice' => notice, 'retention_days' => retention_days }
     result['whole_unit_confirmed'] = whole_unit_confirmation if reviewed
     result

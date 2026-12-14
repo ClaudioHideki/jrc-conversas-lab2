@@ -167,6 +167,7 @@ RSpec.describe 'Native unit recording policy drafts retain authorization, revisi
     expect(unit.update(settings: unit.settings.merge(key => false))).to be(false)
     expect(unit.reload.settings.fetch(key)).to eq(stored)
   end
+
   it 'rejects a new unreviewed whole-unit write without changing settings or creating a configuration audit' do
     candidate = definition.merge('queue_scope' => 'unit', 'queue_ids' => [])
     input = body.merge(recording_policy_draft: candidate)
@@ -196,5 +197,4 @@ RSpec.describe 'Native unit recording policy drafts retain authorization, revisi
     expect(response).to have_http_status(:not_found)
     expect(units.last.reload.settings).not_to have_key(key)
   end
-
 end

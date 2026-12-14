@@ -279,17 +279,17 @@ const save = async () => {
     queue_scope: draft.value.queue_scope,
     queue_ids:
       draft.value.queue_scope === 'unit' ? [] : [...draft.value.queue_ids],
-    ...(draft.value.queue_scope === 'unit'
-      ? { whole_unit_confirmed: draft.value.whole_unit_confirmed === true }
-      : draft.value.schema_version === 2
-        ? { whole_unit_confirmed: false }
-        : {}),
     notice: draft.value.notice,
     retention_days:
       draft.value.retention_days === ''
         ? null
         : Number(draft.value.retention_days),
   };
+  if (draft.value.queue_scope === 'unit' || draft.value.schema_version === 2) {
+    value.whole_unit_confirmed =
+      draft.value.queue_scope === 'unit' &&
+      draft.value.whole_unit_confirmed === true;
+  }
   saving.value = true;
   error.value = '';
   saved.value = false;
@@ -304,7 +304,8 @@ const save = async () => {
     const data = checked(response.data);
     if (
       !data.draft ||
-      (value.queue_scope === 'unit' && data.draft.whole_unit_confirmed !== true) ||
+      (value.queue_scope === 'unit' &&
+        data.draft.whole_unit_confirmed !== true) ||
       ['mode', 'queue_scope', 'notice', 'retention_days'].some(
         key => data.draft[key] !== value[key]
       ) ||
@@ -540,7 +541,9 @@ onBeforeUnmount(clear);
                     unitId,
                 })
               : t('JRC_CONTACT_CENTER.RECORDING_POLICY_DRAFT.SUMMARY_QUEUES', {
-                  unit: units.find(row => String(row.id) === unitId)?.name || unitId,
+                  unit:
+                    units.find(row => String(row.id) === unitId)?.name ||
+                    unitId,
                   queues: draft.queue_ids
                     .map(queueName)
                     .join(
