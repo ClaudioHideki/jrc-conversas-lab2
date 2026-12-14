@@ -75,7 +75,7 @@ RSpec.describe 'JRC Service Desk CP4 transactional workflows', type: :service do
       expect do
         JrcServiceDesk::ChangeWorkStatusService.new(user_context: sd_context).call(
           ticket_id: row.id, status_id: target.id, expected_lock_version: row.lock_version)
-      end.to raise_error { |error| expect([ActiveRecord::RecordNotFound, ArgumentError]).to include(error.class) }
+      end.to(raise_error { |error| expect([ActiveRecord::RecordNotFound, ArgumentError]).to include(error.class) })
     end
     expect(row.reload.status_id).to eq(sd_status.id)
   end

@@ -48,12 +48,12 @@ class Pabx::MonitorSnapshot
 
     entries.map do |entry|
       if entry.is_a?(Hash)
-        return if entry['accountcode'] && entry['accountcode'].to_s != tenant
+        return nil if entry['accountcode'] && entry['accountcode'].to_s != tenant
 
         entry = entry['extension'] || entry['name'] || entry['ramal']
       end
       id = entry.to_s.sub(%r{\A(?:PJSIP|SIP)/}, '')
-      return unless id.match?(/\A[0-9A-Za-z_-]{1,84}\z/)
+      return nil unless id.match?(/\A[0-9A-Za-z_-]{1,84}\z/)
 
       id
     end.to_set

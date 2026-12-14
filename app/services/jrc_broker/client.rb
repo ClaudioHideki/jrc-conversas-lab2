@@ -157,7 +157,7 @@ class JrcBroker::Client
     http.read_timeout = 15
     http.write_timeout = 10
     http.max_retries = 0
-    remaining = deadline && deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    remaining = deadline && (deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC))
     raise Timeout::Error if remaining && !remaining.positive?
 
     Timeout.timeout(remaining, Timeout::Error) { http.request(req) { |response| return read_response(response) } }

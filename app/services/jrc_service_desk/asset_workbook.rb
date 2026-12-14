@@ -25,6 +25,7 @@ class JrcServiceDesk::AssetWorkbook
 
   class Worksheet < Nokogiri::XML::SAX::Document
     def initialize(strings, output)
+      super()
       @strings = strings
       @output = output
     end

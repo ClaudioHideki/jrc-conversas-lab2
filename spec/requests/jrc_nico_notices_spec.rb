@@ -44,7 +44,7 @@ RSpec.describe 'NICO customer actions and notices', type: :request do
       { 'reply' => 'Atualizar o email deste cliente', 'tool' => 'update_contact',
         'arguments' => { 'contact_id' => conversation.contact_id, 'email' => 'marina@example.test' } }
     end
-    expect { JrcNico::NoticePlanJob.perform_now(notice.id) }.not_to change { conversation.contact.reload.email }
+    expect { JrcNico::NoticePlanJob.perform_now(notice.id) }.not_to(change { conversation.contact.reload.email })
     command = notice.commands.last
     expect(command.status).to eq('awaiting_confirmation')
     expect(JrcNico::Command.find(other_id).status).to eq('awaiting_confirmation')
@@ -53,7 +53,7 @@ RSpec.describe 'NICO customer actions and notices', type: :request do
     expect(conversation.contact.reload.email).to eq('marina@example.test')
     expect(notice.reload.status).to eq('succeeded')
     expect(notice.read_at).to be_nil
-    expect { post "#{base}/commands/#{command.id}/confirm", headers: headers, as: :json }.not_to change { conversation.contact.reload.updated_at }
+    expect { post "#{base}/commands/#{command.id}/confirm", headers: headers, as: :json }.not_to(change { conversation.contact.reload.updated_at })
   end
 
   it 'does not prepare an action on another customer, even in the same account' do
@@ -136,7 +136,7 @@ RSpec.describe 'NICO customer actions and notices', type: :request do
       { 'tool' => 'create_activity', 'arguments' => args, 'reply' => 'Agendar' },
       { 'tool' => 'list_leads', 'arguments' => { 'contact_id' => conversation.contact_id }, 'reply' => 'Localizar lead' },
       { 'tool' => 'create_activity', 'arguments' => args.merge('lead_id' => lead.id), 'reply' => 'Agendar no lead encontrado' })
-    expect { JrcNico::NoticePlanJob.perform_now(notice.id) }.not_to change { account.jrc_crm_activities.count }
+    expect { JrcNico::NoticePlanJob.perform_now(notice.id) }.not_to(change { account.jrc_crm_activities.count })
     command = notice.commands.last
     expect(command.status).to eq('awaiting_confirmation')
     expect(command.arguments['lead_id']).to eq(lead.id)

@@ -46,7 +46,7 @@ RSpec.describe 'Reading conversations as a Broker inbox member', type: :request 
     end
     expect do
       post "#{path}/#{conversation.display_id}/messages", headers: headers, params: { content: 'unauthorized', message_type: 'outgoing' }, as: :json
-    end.not_to change { conversation.messages.count }
+    end.not_to(change { conversation.messages.count })
     expect(response.status).to be_in([401, 403])
     post "#{path}/#{conversation.display_id}/assignments", headers: headers, params: { assignee_id: reader.id }, as: :json
     expect(response.status).to be_in([401, 403])

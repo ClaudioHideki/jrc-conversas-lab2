@@ -116,7 +116,7 @@ RSpec.describe 'CRM proposal homologation regressions', type: :request do
   it 'CRM-PROP-001/004 hides pre-send content without counting a public view or allowing a PDF' do
     %w[draft pending_approval].each do |state|
       proposal.update!(status: state)
-      expect { get "/jrc/propostas/#{account.id}/#{proposal.public_token}" }.not_to change { proposal.reload.viewed_count }
+      expect { get "/jrc/propostas/#{account.id}/#{proposal.public_token}" }.not_to(change { proposal.reload.viewed_count })
       expect(response.body).to include('ainda não foi enviada')
       expect(response.body).not_to include(company.name)
       get "/jrc/propostas/#{account.id}/#{proposal.public_token}/pdf"

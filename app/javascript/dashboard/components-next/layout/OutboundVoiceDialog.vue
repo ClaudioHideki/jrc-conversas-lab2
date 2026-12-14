@@ -371,43 +371,43 @@ onMounted(() => dialog.value?.open());
         </button>
       </div>
     </form>
-      <div
-        v-if="!active && (canViewHistory || canSupervise)"
-        class="min-w-0 space-y-3"
-        :class="!visiblePanel && 'mt-3'"
-      >
-        <div class="flex flex-wrap gap-2">
-          <button
-            v-if="canViewHistory"
-            type="button"
-            class="rounded-lg border border-n-weak px-3 py-2 text-sm"
-            :aria-expanded="visiblePanel === 'personal'"
-            @click="togglePanel('personal')"
-          >
-            {{ t('JRC_CONTACT_CENTER.EXTENSIONS.MY_HISTORY') }}
-          </button>
-          <button
-            v-if="canSupervise"
-            type="button"
-            class="rounded-lg border border-n-weak px-3 py-2 text-sm"
-            :aria-expanded="visiblePanel === 'team'"
-            @click="togglePanel('team')"
-          >
-            {{ t('JRC_CONTACT_CENTER.EXTENSIONS.TEAM_EXTENSIONS') }}
-          </button>
-        </div>
-        <CallHistoryPanel
-          v-if="visiblePanel === 'personal'"
-          :key="accountId"
-          :assigned-extension="
-            sip.credential.value?.call_history_extension ||
-            sip.credential.value?.extension
-          "
-        />
-        <ExtensionsPanel
-          v-else-if="visiblePanel === 'team'"
-          :account-id="accountId"
-        />
+    <div
+      v-if="!active && (canViewHistory || canSupervise)"
+      class="min-w-0 space-y-3"
+      :class="!visiblePanel && 'mt-3'"
+    >
+      <div class="flex flex-wrap gap-2">
+        <button
+          v-if="canViewHistory"
+          type="button"
+          class="rounded-lg border border-n-weak px-3 py-2 text-sm"
+          :aria-expanded="visiblePanel === 'personal'"
+          @click="togglePanel('personal')"
+        >
+          {{ t('JRC_CONTACT_CENTER.EXTENSIONS.MY_HISTORY') }}
+        </button>
+        <button
+          v-if="canSupervise"
+          type="button"
+          class="rounded-lg border border-n-weak px-3 py-2 text-sm"
+          :aria-expanded="visiblePanel === 'team'"
+          @click="togglePanel('team')"
+        >
+          {{ t('JRC_CONTACT_CENTER.EXTENSIONS.TEAM_EXTENSIONS') }}
+        </button>
       </div>
+      <CallHistoryPanel
+        v-if="visiblePanel === 'personal'"
+        :key="accountId"
+        :assigned-extension="
+          sip.credential.value?.call_history_extension ||
+          sip.credential.value?.extension
+        "
+      />
+      <ExtensionsPanel
+        v-else-if="visiblePanel === 'team'"
+        :account-id="accountId"
+      />
+    </div>
   </Dialog>
 </template>

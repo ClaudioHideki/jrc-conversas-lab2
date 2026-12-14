@@ -1,7 +1,5 @@
 # frozen_string_literal: true
 
-require 'set'
-
 class JrcServiceDesk::AssetImport < JrcServiceDesk::BaseService
   NATIVE = %w[name description code physical_quantity operational_status asset_tag serial manufacturer model location
               operating_system hostname ip_address mac_address purchase_date warranty_until].freeze

@@ -1,6 +1,8 @@
 <!-- jrc-operational-init:v1 -->
 # Backlog operacional — JRC Conversas LAB2 — Grupo JRC
 
+- **Integração de 14/12/2026.** O histórico do Webphone e os ramais supervisionados foram adaptados ao discador da main. A migração reconhece a coluna e o índice já criados pela imagem anterior. Os testes do Backoffice agora verificam a consulta compartilhada e o recorte pessoal. O teste do WhatsApp seleciona um agente antes de confirmar. A implantação segue manual.
+
 - [x] Implementar autorização individual do histórico no Webphone e testar com dados fictícios. [ADR 0007](docs/adr/0007-webphone-historico-por-agente.md).
 - [ ] Validar o contrato do CDR, as gravações e a configuração na conta que receberá o histórico.
 - [x] Exibir ramais da equipe e histórico em Nova ligação, conforme a supervisão por fila.
