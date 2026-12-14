@@ -272,6 +272,7 @@ RSpec.describe 'Reviewed local queue audio references use native current scope a
     expect(queue.update(unit: units.last)).to be(false)
     expect(queue.reload.attributes).to eq(previous)
   end
+
   it 'audits only the typed audio reference while leaving unrelated queue settings private' do
     queue.update!(settings: { 'provider_password' => 'SYNTHETIC-PRIVATE-DO-NOT-EXPOSE' })
     requested = input
