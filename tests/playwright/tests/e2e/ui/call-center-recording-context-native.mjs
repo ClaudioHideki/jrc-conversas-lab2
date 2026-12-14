@@ -81,6 +81,7 @@ export async function verifyNativeRecordingContext(
   await master.press('Escape');
   const historyButton = panel.locator('[data-open-linked-history]');
   await expect(historyButton).toBeVisible();
+  await expect(historyButton).toBeEnabled();
   const historyContrast = await measureTextContrast(historyButton);
   expect(historyContrast.ratio).toBeGreaterThanOrEqual(4.5);
   const timelinePath = `/api/v1/accounts/${target.account_id}/customers/contacts/${context.item.contact_id}/timeline`;
