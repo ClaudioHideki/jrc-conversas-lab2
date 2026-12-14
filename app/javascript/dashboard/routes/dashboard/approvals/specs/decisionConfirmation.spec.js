@@ -240,3 +240,38 @@ it('opens the scoped reviewed transfer source from the decision popup without ca
   expect(wrapper.emitted('decide')).toBeUndefined();
   wrapper.unmount();
 });
+
+it('shows a sealed local configuration receipt and withdraws confirmation when its proof changes', async () => {
+  const request = {
+    ...record,
+    module_key: 'contact_center',
+    event_key: 'unit_configuration',
+    resource_type: 'JrcContactCenter::Unit',
+    resource_id: 31,
+    origin: {
+      kind: 'contact_center_configuration',
+      audit_event_id: 29,
+      audit_sha256: 'a'.repeat(64),
+      configuration_revision: 'b'.repeat(64),
+      local_only: true,
+      provider_confirmed: false,
+    },
+  };
+  const config = options({ request, context: { account_id: 17 } });
+  config.global.stubs.RouterLink = { props: ['to'], template: '<a><slot /></a>' };
+  const wrapper = mount(RequestDetail, config);
+  expect(wrapper.get('[data-configuration-approval-evidence]').text()).toContain('29');
+  expect(wrapper.text()).toContain(locale.JRC_APPROVALS.contactCenter.notice);
+  await wrapper.get('textarea').setValue('Reviewed exact local configuration');
+  await wrapper.findAll('button').find(button => button.text().startsWith('Approve')).trigger('click');
+  await flushPromises();
+  expect(wrapper.findComponent(Component).exists()).toBe(true);
+  await wrapper.setProps({
+    request: { ...request, origin: { ...request.origin, provider_confirmed: true } },
+  });
+  await flushPromises();
+  expect(wrapper.findComponent(Component).exists()).toBe(false);
+  expect(wrapper.findAll('button').find(button => button.text().startsWith('Approve')).element.disabled).toBe(true);
+  expect(wrapper.emitted('decide')).toBeUndefined();
+  wrapper.unmount();
+});

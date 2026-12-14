@@ -108,3 +108,28 @@ it('keeps legal authority navigation in its sealed Central context instead of gr
   expect(wrapper.emitted('authority')).toHaveLength(1);
   wrapper.unmount();
 });
+
+it.each([
+  ['JrcContactCenter::Unit', 'unit'],
+  ['JrcContactCenter::Queue', 'queue'],
+])('opens the existing scoped audit history for the native configuration %s', (resource_type, kind) => {
+  const request = {
+    resource_type,
+    resource_id: 31,
+    module_key: 'contact_center',
+    event_key: `${kind}_configuration`,
+    origin: { kind: 'contact_center_configuration' },
+  };
+  expect(approvalOriginRoute(17, request)).toEqual({
+    name: 'jrc_contact_center_admin_section',
+    params: { accountId: '17', section: 'audit' },
+    query: {
+      audit_config_resource_type: kind,
+      audit_config_resource_id: '31',
+      audit_config_history: 'true',
+    },
+  });
+  expect(approvalOriginRoute(17, { ...request, account_id: 18 })).toBeNull();
+  expect(approvalOriginRoute(17, { ...request, event_key: 'pause' })).toBeNull();
+  expect(approvalOriginRoute(17, { ...request, origin: {} })).toBeNull();
+});

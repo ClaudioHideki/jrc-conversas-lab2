@@ -24,13 +24,7 @@ class JrcContactCenter::ConfigurationApprovalCatalog
         raise JrcApprovals::Error, 'DUPLICATE_CATALOG' if entries[key] && entries[key].model&.name != model.name
 
         JrcApprovals::Catalog.instance_variable_get(:@mutex).synchronize { entries.delete(key) }
-        JrcApprovals::Catalog.register(
-          key: key, version: 1, model: model, fields: FIELDS,
-          authorize: ->(actor, row) { permitted?(row, actor, :view) },
-          request_authorize: ->(actor, row) { permitted?(row, actor, :configure) },
-          capture: ->(row, actor) { capture(row, actor) },
-          verify: ->(row, actor) { verify(row, actor) }
-        )
+        register!(key, model)
       end
     end
 
@@ -63,6 +57,16 @@ class JrcContactCenter::ConfigurationApprovalCatalog
 
     private
 
+    def register!(key, model)
+      JrcApprovals::Catalog.register(
+        key: key, version: 1, model: model, fields: FIELDS,
+        authorize: ->(actor, row) { permitted?(row, actor, :view) },
+        request_authorize: ->(actor, row) { permitted?(row, actor, :configure) },
+        capture: ->(row, actor) { capture(row, actor) },
+        verify: ->(row, actor) { verify(row, actor) }
+      )
+    end
+
     def with_source(record, actor, permission:)
       raise ActiveRecord::RecordNotFound unless MODELS.values.include?(record.class)
 
@@ -70,15 +74,22 @@ class JrcContactCenter::ConfigurationApprovalCatalog
       member = account.account_users.find_by!(user_id: actor&.id)
       JrcContactCenter::AuthorityTransaction.call(account: account, member: member) do
         context = { account: account, user: member.user.reload, account_user: member }
-        access = JrcContactCenter::AccessScope.new(user_context: context)
-        allowed = member.user.active_for_authentication? && access.policy.access? && access.policy.audit?
-        raise Pundit::NotAuthorizedError unless allowed && access.policy.public_send("#{permission == :view ? :access : permission}?")
+        access = authorized_access!(context, permission)
 
         relation = record.is_a?(JrcContactCenter::Unit) ? access.units : access.queues
         source = relation.find(record.id)
         unit = source.is_a?(JrcContactCenter::Unit) ? source : access.units.find(source.unit_id)
         yield source, unit, context
       end
+    end
+
+    def authorized_access!(context, permission)
+      access = JrcContactCenter::AccessScope.new(user_context: context)
+      allowed = context.fetch(:user).active_for_authentication? && access.policy.audit?
+      action = permission == :view ? :access : permission
+      raise Pundit::NotAuthorizedError unless allowed && access.policy.public_send("#{action}?")
+
+      access
     end
 
     def current_audit!(source, context)

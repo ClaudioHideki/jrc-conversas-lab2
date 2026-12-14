@@ -18,6 +18,7 @@ class JrcApprovals::RequestSerializer
 
   def origin
     return pause_origin if pause_origin?
+    return configuration_origin if configuration_origin?
 
     if @record.resource_type == 'JrcRelationship::BatchReview' &&
        @record.module_key == 'relationship' && @record.event_key == 'portfolio_distribution'
@@ -34,6 +35,20 @@ class JrcApprovals::RequestSerializer
   def authority_origin?
     @record.resource_type == 'JrcBackoffice::AuthorityProposal' && @record.module_key == 'contracts' &&
       @record.event_key == 'signer_authority'
+  end
+
+  def configuration_origin?
+    return false unless @record.module_key == 'contact_center'
+
+    key = "#{@record.module_key}.#{@record.event_key}"
+    model = JrcContactCenter::ConfigurationApprovalCatalog::MODELS[key]
+    model && @record.resource_type == model.name
+  end
+
+  # The authorized immutable request contains identifiers/digests, not raw audit changes.
+  def configuration_origin
+    values = @record.snapshot.fetch('values').slice('configuration_revision', 'audit_event_id', 'audit_sha256')
+    { 'origin' => values.merge('kind' => 'contact_center_configuration', 'local_only' => true, 'provider_confirmed' => false) }
   end
 
   def pause_origin?

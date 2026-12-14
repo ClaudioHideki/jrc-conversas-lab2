@@ -15,6 +15,10 @@ import Icon from 'next/icon/Icon.vue';
 import ApprovalStatus from './ApprovalStatus.vue';
 import PauseOrigin from './PauseOrigin.vue';
 import { validPauseOrigin } from './pauseOriginPresentation';
+import {
+  requiresConfigurationOrigin,
+  validConfigurationOrigin,
+} from './configurationOriginPresentation';
 const props = defineProps({
   request: { type: Object, required: true },
   context: { type: Object, default: null },
@@ -43,8 +47,13 @@ const pauseOriginRequired = computed(
     props.request.module_key === 'contact_center' &&
     props.request.event_key === 'pause'
 );
+const configurationOriginRequired = computed(() =>
+  requiresConfigurationOrigin(props.request)
+);
 const originReady = computed(
-  () => !pauseOriginRequired.value || validPauseOrigin(props.request)
+  () =>
+    (!pauseOriginRequired.value || validPauseOrigin(props.request)) &&
+    (!configurationOriginRequired.value || validConfigurationOrigin(props.request))
 );
 const reason = ref('');
 const choices = computed(() => decisionChoices(props.request));
@@ -176,9 +185,25 @@ const confirm = payload => {
       {{
         pauseOriginRequired
           ? t('JRC_CONTACT_CENTER.PAUSE_APPROVAL.SOURCE_HELP')
-          : t('JRC_APPROVALS.workspace.sourceHelp')
+          : configurationOriginRequired
+            ? t('JRC_APPROVALS.contactCenter.notice')
+            : t('JRC_APPROVALS.workspace.sourceHelp')
       }}
     </p>
+    <dl
+      v-if="configurationOriginRequired && originReady"
+      class="grid min-w-0 gap-3 rounded-xl border border-n-weak p-3 text-sm sm:grid-cols-2"
+      data-configuration-approval-evidence
+    >
+      <div class="min-w-0">
+        <dt class="text-n-slate-11">{{ t('JRC_APPROVALS.contactCenter.auditEvent') }}</dt>
+        <dd>{{ request.origin.audit_event_id }}</dd>
+      </div>
+      <div class="min-w-0">
+        <dt class="text-n-slate-11">{{ t('JRC_APPROVALS.contactCenter.revision') }}</dt>
+        <dd class="break-all">{{ request.origin.configuration_revision }}</dd>
+      </div>
+    </dl>
     <details class="rounded-xl border border-n-weak bg-n-background p-3">
       <summary class="cursor-pointer text-xs font-medium text-n-slate-11">
         {{ t('JRC_APPROVALS.workspace.technicalDetails') }}

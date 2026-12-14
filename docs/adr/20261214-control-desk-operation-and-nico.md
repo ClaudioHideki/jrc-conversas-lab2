@@ -15,3 +15,7 @@ Reutilizar o catálogo, seleção de políticas, snapshots, decisões e auditori
 O registro de um conector não cria política, aprovador ou concessão. Aprovação de configuração local não confirma execução no PABX. As operações de publicação, confirmação e reversão continuam bloqueadas sem contrato homologado. Esta entrega não declara a figura 15 integralmente concluída.
 
 Validação da candidata deve incluir a Central existente e suas concorrências, além das novas origens. Não alterar migrations nem dados de produção.
+
+## Decisão adicional: combinação da política de gravação
+
+O usuário definiu E entre categorias preenchidas, OU entre valores da mesma categoria e ausência de restrição para categorias vazias. A unidade é limite obrigatório. Abranger toda a unidade sem critérios adicionais exige confirmação explícita do administrador. Preservar prioridades, permissões, auditoria e isolamento; mostrar resumo claro e validar conflitos. Esta decisão registrada não significa que a ampliação do editor ou sua aplicação no PABX já estejam implementadas.

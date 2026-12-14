@@ -1,6 +1,6 @@
 require 'rails_helper'
 
-RSpec.describe 'Call Center configuration origins in the native Central', approval_core: true, type: :request do
+RSpec.describe 'Call Center configuration origins in the native Central', :approval_core, type: :request do
   let(:scope) { approval_scope }
   let(:account) { scope.fetch(:account) }
   let(:actor) do
@@ -20,7 +20,7 @@ RSpec.describe 'Call Center configuration origins in the native Central', approv
   end
 
   it 'adds only the registered configuration origin contracts to the native catalog' do
-    get "#{base}/catalogs", headers: headers
+    get "#{base}/catalogs", headers: headers, params: { issuer_company_id: scope[:company].id, business_unit_id: scope[:unit].id }
     expect(response).to have_http_status(:ok)
     keys = response.parsed_body.pluck('key')
     expect(keys).to include(*JrcContactCenter::ConfigurationApprovalCatalog.keys)
@@ -61,7 +61,7 @@ RSpec.describe 'Call Center configuration origins in the native Central', approv
 
   it 'does not advertise the Call Center contracts when that feature is disabled' do
     account.disable_features!('jrc_contact_center')
-    get "#{base}/catalogs", headers: headers
+    get "#{base}/catalogs", headers: headers, params: { issuer_company_id: scope[:company].id, business_unit_id: scope[:unit].id }
     expect(response).to have_http_status(:ok)
     expect(response.parsed_body.pluck('key')).not_to include(*JrcContactCenter::ConfigurationApprovalCatalog.keys)
   end

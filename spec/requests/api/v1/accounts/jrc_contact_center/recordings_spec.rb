@@ -666,6 +666,7 @@ RSpec.describe 'Control Desk recordings through both native scoped domains', :pa
       expect(response.parsed_body.fetch('items').pluck('id')).to eq([record.id.to_s])
     end
   end
+
   it 'keeps native recording rows and period totals independent of an unavailable optional NICO processor' do
     allow(JrcContactCenter::NicoRecordingProcessor).to receive(:new).and_raise('SYNTHETIC optional AI unavailable')
     get path, headers: headers
@@ -674,5 +675,4 @@ RSpec.describe 'Control Desk recordings through both native scoped domains', :pa
     expect(response.parsed_body.values_at('meta', 'summary').map { |value| value.fetch('total') }).to eq([1, 1])
     expect(JrcContactCenter::NicoRecordingProcessor).not_to have_received(:new)
   end
-
 end

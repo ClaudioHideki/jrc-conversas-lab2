@@ -2,7 +2,7 @@
 
 require 'rails_helper'
 
-RSpec.describe JrcContactCenter::ConfigurationApprovalCatalog, approval_core: true do
+RSpec.describe JrcContactCenter::ConfigurationApprovalCatalog, :approval_core do
   let(:scope) { approval_scope }
   let(:account) { scope.fetch(:account) }
   let(:rights) do
@@ -46,7 +46,7 @@ RSpec.describe JrcContactCenter::ConfigurationApprovalCatalog, approval_core: tr
         values = snapshot.fetch('values')
         audit = Audited.audit_class.find(values.fetch('audit_event_id'))
         expect(values).to include('unit_id' => unit.id, 'provider_applied' => false,
-                                 'configuration_revision' => JrcContactCenter::ConfigurationRevision.token(source))
+                                  'configuration_revision' => JrcContactCenter::ConfigurationRevision.token(source))
         expect(values.fetch('audit_sha256')).to eq(JrcServiceDesk::CanonicalJson.digest(audit.audited_changes))
         expect(audit.auditable).to eq(source)
         expect(snapshot).to include('issuer_company_id' => scope[:company].id, 'business_unit_id' => scope[:unit].id)
@@ -69,6 +69,14 @@ RSpec.describe JrcContactCenter::ConfigurationApprovalCatalog, approval_core: tr
         expect(JrcContactCenter::Command.where(account: account)).to be_empty
       end
 
+      it 'serializes only sealed source identifiers without leaking raw configuration audit changes' do
+        origin = JrcApprovals::RequestSerializer.new(pending).as_json.fetch('origin')
+        expect(origin).to include('kind' => 'contact_center_configuration', 'local_only' => true, 'provider_confirmed' => false)
+        expect(origin.slice('audit_event_id', 'audit_sha256', 'configuration_revision')).to eq(pending.snapshot.fetch('values')
+          .slice('audit_event_id', 'audit_sha256', 'configuration_revision'))
+        expect(origin.keys).not_to include('before', 'after', 'settings', 'audited_changes')
+      end
+
       it 'requires a policy instead of allowing an absent rule' do
         expect { request_service.create!(key: key, resource_id: source.id, idempotency_key: 'no-policy') }
           .to raise_error(JrcApprovals::Error, 'POLICY_REQUIRED')
@@ -89,7 +97,9 @@ RSpec.describe JrcContactCenter::ConfigurationApprovalCatalog, approval_core: tr
 
       it 'does not borrow an earlier audit after an unaudited native row mutation' do
         source
-        source.class.where(id: source.id).update_all(name: 'SYNTHETIC unaudited change')
+        source.class.connection.execute(source.class.sanitize_sql_array(
+          ["UPDATE #{source.class.quoted_table_name} SET name = ? WHERE id = ?", 'SYNTHETIC unaudited change', source.id]
+        ))
         expect { snapshot }.to raise_error(JrcApprovals::Error, 'EVIDENCE_UNVERIFIED')
       end
 
@@ -128,8 +138,8 @@ RSpec.describe JrcContactCenter::ConfigurationApprovalCatalog, approval_core: tr
 
       it 'withdraws the old organizational scope after a coverage revocation' do
         source
-        JrcCrm::UserBusinessUnit.where(account: account, user: author.user).update_all(active: false)
-        expect { snapshot }.to raise_error { |error| expect(%w[Pundit::NotAuthorizedError ActiveRecord::RecordNotFound]).to include(error.class.name) }
+        JrcCrm::UserBusinessUnit.where(account: account, user: author.user).find_each { |grant| grant.update!(active: false) }
+        expect { snapshot }.to raise_error(ActiveRecord::RecordNotFound)
       end
 
       it 'requires the current account feature and does not use an administrative fallback' do
@@ -150,6 +160,7 @@ RSpec.describe JrcContactCenter::ConfigurationApprovalCatalog, approval_core: tr
 
   it 'requires an explicit issuer mapping without making an artificial company or grant' do
     unit.update!(settings: {})
+    account.jrc_crm_user_business_units.create!(user: author.user, scope: 'GROUP', active: true, structure_managed: true)
     expect { described_class.capture(unit, author.user) }.to raise_error(JrcApprovals::Error, 'EXPLICIT_APPROVAL_SCOPE_REQUIRED')
     expect(account.master_companies.count).to eq(1)
   end

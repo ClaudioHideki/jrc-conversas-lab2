@@ -1,5 +1,7 @@
 // Native routes only. This link grants no source access; the destination API reauthorizes the record.
 const routes = new Map([
+  ['JrcContactCenter::Unit', ['jrc_contact_center_admin_section', 'unit', 'audit']],
+  ['JrcContactCenter::Queue', ['jrc_contact_center_admin_section', 'queue', 'audit']],
   ['JrcCrm::Deal', ['crm_deals', 'dealId']],
   [
     'JrcCrm::BackofficeRequest',
@@ -24,6 +26,21 @@ export const approvalOriginRoute = (accountId, request) => {
   if (request.account_id !== undefined && id(request.account_id) !== account)
     return null;
   const destination = { name: route[0], params: { accountId: account } };
+  if (route[2] === 'audit') {
+    if (
+      request.module_key !== 'contact_center' ||
+      request.event_key !== `${route[1]}_configuration` ||
+      request.origin?.kind !== 'contact_center_configuration'
+    )
+      return null;
+    destination.params.section = 'audit';
+    destination.query = {
+      audit_config_resource_type: route[1],
+      audit_config_resource_id: resource,
+      audit_config_history: 'true',
+    };
+    return destination;
+  }
   if (route[2] === 'parameter') destination.params[route[1]] = resource;
   else destination.query = { [route[1]]: resource };
   return destination;

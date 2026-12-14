@@ -6,11 +6,16 @@ class Api::V1::Accounts::Approvals::CatalogsController < Api::V1::Accounts::Appr
       JrcApprovals::DraftReviewCatalog::KEY, JrcApprovals::CommercialCatalog::PRICE_FAMILY, JrcApprovals::GratuityCatalog::FAMILY, JrcBackoffice::AuthorityCatalog::KEY,
       JrcRelationship::DistributionApproval::KEY
     ]
-    keys += JrcContactCenter::ConfigurationApprovalCatalog.keys if Current.account.feature_enabled?('jrc_contact_center')
+    keys += contact_center_keys
     rows = keys.map do |key|
       entry = JrcApprovals::Catalog.fetch(key)
       { key: key, version: entry.version, fields: entry.fields, resource_type: entry.model&.name, policy_only: entry.policy_only, adjustment_fields: JrcApprovals::AdjustmentPolicy::SOURCES.fetch(key, []) }
     end
     render json: rows
+  end
+  private
+
+  def contact_center_keys
+    Current.account.feature_enabled?('jrc_contact_center') ? JrcContactCenter::ConfigurationApprovalCatalog.keys : []
   end
 end
