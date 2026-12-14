@@ -38,8 +38,17 @@ describe('physical configuration evidence in the native Central detail', () => {
 
   it('requires the physical model for the selected origin and preserves unrelated sources', () => {
     const request = source();
-    expect(validConfigurationOrigin({ ...request, resource_type: 'JrcContactCenter::Queue' })).toBe(false);
-    expect(requiresConfigurationOrigin({ ...request, event_key: 'pause' })).toBe(false);
-    expect(requiresConfigurationOrigin({ ...request, module_key: 'crm' })).toBe(false);
+    expect(
+      validConfigurationOrigin({
+        ...request,
+        resource_type: 'JrcContactCenter::Queue',
+      })
+    ).toBe(false);
+    expect(
+      requiresConfigurationOrigin({ ...request, event_key: 'pause' })
+    ).toBe(false);
+    expect(requiresConfigurationOrigin({ ...request, module_key: 'crm' })).toBe(
+      false
+    );
   });
 });

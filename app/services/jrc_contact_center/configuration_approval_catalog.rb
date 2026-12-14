@@ -94,8 +94,8 @@ class JrcContactCenter::ConfigurationApprovalCatalog
 
     def current_audit!(source, context)
       records = Audited.audit_class.where(associated_type: 'Account', associated_id: source.account_id,
-                                         auditable_type: source.class.name, auditable_id: source.id,
-                                         comment: JrcContactCenter::ConfigurationAudit::COMMENT, action: %w[create update])
+                                          auditable_type: source.class.name, auditable_id: source.id,
+                                          comment: JrcContactCenter::ConfigurationAudit::COMMENT, action: %w[create update])
       latest = records.order(id: :desc).first!
       visible = JrcContactCenter::ConfigurationAuditScope.new(context: context, relation: records).call.find(latest.id)
       actual = JrcServiceDesk::CanonicalJson.normalize(JrcContactCenter::ConfigurationAuditSnapshot.capture(source).fetch('attributes'))

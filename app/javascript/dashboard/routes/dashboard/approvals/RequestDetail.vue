@@ -53,7 +53,8 @@ const configurationOriginRequired = computed(() =>
 const originReady = computed(
   () =>
     (!pauseOriginRequired.value || validPauseOrigin(props.request)) &&
-    (!configurationOriginRequired.value || validConfigurationOrigin(props.request))
+    (!configurationOriginRequired.value ||
+      validConfigurationOrigin(props.request))
 );
 const reason = ref('');
 const choices = computed(() => decisionChoices(props.request));
@@ -186,7 +187,7 @@ const confirm = payload => {
         pauseOriginRequired
           ? t('JRC_CONTACT_CENTER.PAUSE_APPROVAL.SOURCE_HELP')
           : configurationOriginRequired
-            ? t('JRC_APPROVALS.contactCenter.notice')
+            ? t('JRC_APPROVALS.contactCenter.localOnly')
             : t('JRC_APPROVALS.workspace.sourceHelp')
       }}
     </p>
@@ -196,11 +197,15 @@ const confirm = payload => {
       data-configuration-approval-evidence
     >
       <div class="min-w-0">
-        <dt class="text-n-slate-11">{{ t('JRC_APPROVALS.contactCenter.auditEvent') }}</dt>
+        <dt class="text-n-slate-11">
+          {{ t('JRC_APPROVALS.contactCenter.auditEvent') }}
+        </dt>
         <dd>{{ request.origin.audit_event_id }}</dd>
       </div>
       <div class="min-w-0">
-        <dt class="text-n-slate-11">{{ t('JRC_APPROVALS.contactCenter.revision') }}</dt>
+        <dt class="text-n-slate-11">
+          {{ t('JRC_APPROVALS.contactCenter.revision') }}
+        </dt>
         <dd class="break-all">{{ request.origin.configuration_revision }}</dd>
       </div>
     </dl>

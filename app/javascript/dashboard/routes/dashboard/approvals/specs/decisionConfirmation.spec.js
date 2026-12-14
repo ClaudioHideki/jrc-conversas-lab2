@@ -257,21 +257,36 @@ it('shows a sealed local configuration receipt and withdraws confirmation when i
       provider_confirmed: false,
     },
   };
-  const config = options({ request, context: { account_id: 17 } });
-  config.global.stubs.RouterLink = { props: ['to'], template: '<a><slot /></a>' };
+  const config = options({ request, context: { account_id: 17, scopes: [] } });
+  config.global.stubs.RouterLink = {
+    props: ['to'],
+    template: '<a><slot /></a>',
+  };
   const wrapper = mount(RequestDetail, config);
-  expect(wrapper.get('[data-configuration-approval-evidence]').text()).toContain('29');
-  expect(wrapper.text()).toContain(locale.JRC_APPROVALS.contactCenter.notice);
+  expect(
+    wrapper.get('[data-configuration-approval-evidence]').text()
+  ).toContain('29');
+  expect(wrapper.text()).toContain(locale.JRC_APPROVALS.contactCenter.localOnly);
   await wrapper.get('textarea').setValue('Reviewed exact local configuration');
-  await wrapper.findAll('button').find(button => button.text().startsWith('Approve')).trigger('click');
+  await wrapper
+    .findAll('button')
+    .find(button => button.text().startsWith('Approve'))
+    .trigger('click');
   await flushPromises();
   expect(wrapper.findComponent(Component).exists()).toBe(true);
   await wrapper.setProps({
-    request: { ...request, origin: { ...request.origin, provider_confirmed: true } },
+    request: {
+      ...request,
+      origin: { ...request.origin, provider_confirmed: true },
+    },
   });
   await flushPromises();
   expect(wrapper.findComponent(Component).exists()).toBe(false);
-  expect(wrapper.findAll('button').find(button => button.text().startsWith('Approve')).element.disabled).toBe(true);
+  expect(
+    wrapper
+      .findAll('button')
+      .find(button => button.text().startsWith('Approve')).element.disabled
+  ).toBe(true);
   expect(wrapper.emitted('decide')).toBeUndefined();
   wrapper.unmount();
 });

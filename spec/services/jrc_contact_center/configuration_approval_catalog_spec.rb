@@ -98,8 +98,9 @@ RSpec.describe JrcContactCenter::ConfigurationApprovalCatalog, :approval_core do
       it 'does not borrow an earlier audit after an unaudited native row mutation' do
         source
         source.class.connection.execute(source.class.sanitize_sql_array(
-          ["UPDATE #{source.class.quoted_table_name} SET name = ? WHERE id = ?", 'SYNTHETIC unaudited change', source.id]
-        ))
+                                          ["UPDATE #{source.class.quoted_table_name} SET name = ? WHERE id = ?", 'SYNTHETIC unaudited change',
+                                           source.id]
+                                        ))
         expect { snapshot }.to raise_error(JrcApprovals::Error, 'EVIDENCE_UNVERIFIED')
       end
 
@@ -139,7 +140,7 @@ RSpec.describe JrcContactCenter::ConfigurationApprovalCatalog, :approval_core do
       it 'withdraws the old organizational scope after a coverage revocation' do
         source
         JrcCrm::UserBusinessUnit.where(account: account, user: author.user).find_each { |grant| grant.update!(active: false) }
-        expect { snapshot }.to raise_error(ActiveRecord::RecordNotFound)
+        expect { snapshot }.to raise_error(Pundit::NotAuthorizedError)
       end
 
       it 'requires the current account feature and does not use an administrative fallback' do

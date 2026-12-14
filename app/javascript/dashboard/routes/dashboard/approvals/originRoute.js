@@ -1,7 +1,13 @@
 // Native routes only. This link grants no source access; the destination API reauthorizes the record.
 const routes = new Map([
-  ['JrcContactCenter::Unit', ['jrc_contact_center_admin_section', 'unit', 'audit']],
-  ['JrcContactCenter::Queue', ['jrc_contact_center_admin_section', 'queue', 'audit']],
+  [
+    'JrcContactCenter::Unit',
+    ['jrc_contact_center_admin_section', 'unit', 'audit'],
+  ],
+  [
+    'JrcContactCenter::Queue',
+    ['jrc_contact_center_admin_section', 'queue', 'audit'],
+  ],
   ['JrcCrm::Deal', ['crm_deals', 'dealId']],
   [
     'JrcCrm::BackofficeRequest',
