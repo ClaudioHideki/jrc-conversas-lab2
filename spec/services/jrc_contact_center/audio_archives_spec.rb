@@ -146,4 +146,50 @@ RSpec.describe JrcContactCenter::AudioArchives do
     expect { archives.call(items: request) }.to raise_error(JrcContactCenter::OperationError, 'institutional_audio_archive_limit_exceeded')
     expect(Audited.audit_class.where(auditable: versions, action: 'read')).to be_empty
   end
+
+  it 'includes actual reviewed local queue references without claiming a live provider configuration' do
+    first = versions.first
+    queue = JrcContactCenter::Queue.create!(account: account, unit: unit, code: 'SYNTHETIC-ARCHIVE-LINK',
+                                           name: 'SYNTHETIC local private queue label')
+    writer = JrcContactCenter::QueueAudioBindings.new(context: context, unit_id: unit.id)
+    writer.save!('unit_id' => unit.id.to_s, 'queue_id' => queue.id.to_s,
+                 'queue_revision' => JrcContactCenter::ConfigurationRevision.token(queue), 'idempotency_key' => SecureRandom.uuid,
+                 'reviewed' => true, 'status' => 'linked',
+                 'audio_reference' => { 'asset_id' => first.audio_asset_id.to_s, 'version_id' => first.id.to_s, 'sha256' => first.sha256 })
+    result = archives.call(items: items)
+    Zip::File.open_buffer(StringIO.new(result.bytes)) do |archive|
+      entries = JSON.parse(archive.read('manifesto.json')).fetch('items')
+      usage = entries.first.fetch('usage_check')
+      expect(usage).to include('coverage' => 'current_local_ivr_drafts_only', 'provider_configuration_verified' => false)
+      expect(usage.fetch('additional_local_sources').fetch('queue_bindings')).to eq(
+        'coverage' => 'current_local_queue_bindings_only', 'count' => 1,
+        'version_coverage' => 'all_versions_of_this_audio_asset', 'provider_configuration_verified' => false
+      )
+      expect(entries.last.fetch('usage_check').fetch('additional_local_sources').fetch('queue_bindings').fetch('count')).to eq(0)
+      expect(entries.to_json).not_to include(queue.name, 'idempotency_key', 'request_digest')
+      expect(archive.read(entries.first.fetch('archive_name'))).to eq(bytes)
+    end
+    expect(queue.reload.settings.fetch(JrcContactCenter::QueueAudioBindingState::KEY).fetch('provider_applied')).to be(false)
+  end
+
+  it 'does not count a reviewed unlink as an active local queue reference in the private archive' do
+    first = versions.first
+    queue = JrcContactCenter::Queue.create!(account: account, unit: unit, code: 'SYNTHETIC-ARCHIVE-UNLINK',
+                                           name: 'SYNTHETIC historical removed queue label')
+    writer = JrcContactCenter::QueueAudioBindings.new(context: context, unit_id: unit.id)
+    writer.save!('unit_id' => unit.id.to_s, 'queue_id' => queue.id.to_s,
+                 'queue_revision' => JrcContactCenter::ConfigurationRevision.token(queue), 'idempotency_key' => SecureRandom.uuid,
+                 'reviewed' => true, 'status' => 'linked',
+                 'audio_reference' => { 'asset_id' => first.audio_asset_id.to_s, 'version_id' => first.id.to_s, 'sha256' => first.sha256 })
+    writer.save!('unit_id' => unit.id.to_s, 'queue_id' => queue.id.to_s,
+                 'queue_revision' => JrcContactCenter::ConfigurationRevision.token(queue.reload), 'idempotency_key' => SecureRandom.uuid,
+                 'reviewed' => true, 'status' => 'unlinked', 'audio_reference' => nil)
+    result = archives.call(items: items)
+    Zip::File.open_buffer(StringIO.new(result.bytes)) do |archive|
+      entries = JSON.parse(archive.read('manifesto.json')).fetch('items')
+      expect(entries.first.fetch('usage_check').fetch('additional_local_sources').fetch('queue_bindings').fetch('count')).to eq(0)
+      expect(entries.to_json).not_to include(queue.name)
+    end
+    expect(first.reload.blob.download).to eq(bytes)
+  end
 end

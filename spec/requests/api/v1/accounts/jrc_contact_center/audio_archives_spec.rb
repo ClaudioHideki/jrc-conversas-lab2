@@ -30,6 +30,9 @@ RSpec.describe 'Private selected institutional audio downloads retain native aut
       entry = JSON.parse(archive.read('manifesto.json')).fetch('items').sole
       expect(archive.read(entry.fetch('archive_name'))).to eq(bytes)
       expect(entry).to include('audio_asset_id' => version.audio_asset_id.to_s, 'audio_version_id' => version.id.to_s)
+      expect(entry.fetch('usage_check').fetch('additional_local_sources').fetch('queue_bindings')).to include(
+        'coverage' => 'current_local_queue_bindings_only', 'count' => 0, 'provider_configuration_verified' => false
+      )
     end
     expect(Audited.audit_class.where(auditable: version, action: 'read').count).to eq(1)
   end

@@ -54,7 +54,14 @@ class JrcContactCenter::AudioArchives
 
   def local_usage_check(asset)
     count = JrcContactCenter::AudioIvrUsages.new(context: @context, asset_id: asset.id).relation.count
-    { 'coverage' => 'current_local_ivr_drafts_only', 'provider_configuration_verified' => false, 'current_local_ivr_drafts' => count }
+    queues = JrcContactCenter::AudioQueueUsages.new(context: @context, asset_id: asset.id).relation.count
+    {
+      'coverage' => 'current_local_ivr_drafts_only', 'provider_configuration_verified' => false, 'current_local_ivr_drafts' => count,
+      'additional_local_sources' => {
+        'queue_bindings' => { 'coverage' => 'current_local_queue_bindings_only', 'count' => queues,
+                              'version_coverage' => 'all_versions_of_this_audio_asset', 'provider_configuration_verified' => false }
+      }
+    }
   end
 
   def archive_bytes(entries)
