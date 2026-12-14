@@ -302,10 +302,9 @@ export default {
       { params }
     ),
   queueAudioBinding: (accountId, id, unitId) =>
-    axios.get(
-      `${base(accountId)}/queue_audio_bindings/${recordIdentity(id)}`,
-      { params: { unit_id: recordIdentity(unitId) } }
-    ),
+    axios.get(`${base(accountId)}/queue_audio_bindings/${recordIdentity(id)}`, {
+      params: { unit_id: recordIdentity(unitId) },
+    }),
   saveQueueAudioBinding: (accountId, id, unitId, binding) =>
     axios.patch(
       `${base(accountId)}/queue_audio_bindings/${recordIdentity(id)}`,

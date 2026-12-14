@@ -262,7 +262,8 @@ const currentReferenceLabel = reference =>
             :value="row.id"
             :disabled="row.technical_verification?.ready !== true"
           >
-            {{ versionLabel(row) }}{{
+            {{ versionLabel(row)
+            }}{{
               row.technical_verification?.ready === true
                 ? ''
                 : ' · ' + label('NOT_READY')
