@@ -12,6 +12,12 @@ class JrcApprovals::Requests
   end
 
   def create!(key:, resource_id:, idempotency_key:)
+    JrcContactCenter::ConfigurationApprovalBoundary.with_key(account: @account, user: @user, key: key) do
+      create_with_native_source!(key: key, resource_id: resource_id, idempotency_key: idempotency_key)
+    end
+  end
+
+  def create_with_native_source!(key:, resource_id:, idempotency_key:)
     JrcApprovals::Ledger.key!(idempotency_key)
     JrcApprovals::Request.transaction do
       # Lock order shared with publishing, then scoped key: no phantom policy selection or partial accumulation.
@@ -42,9 +48,17 @@ class JrcApprovals::Requests
     end
   end
 
+  private :create_with_native_source!
+
   # Trusted domain editing entry point: authorization precedes sensitive capture.
   # Only mismatched contexts can be invalidated; this grants no decision or management capability.
   def invalidate_resource!(key:, resource_id:, reason:)
+    JrcContactCenter::ConfigurationApprovalBoundary.with_key(account: @account, user: @user, key: key) do
+      invalidate_native_resource!(key: key, resource_id: resource_id, reason: reason)
+    end
+  end
+
+  def invalidate_native_resource!(key:, resource_id:, reason:)
     raise JrcApprovals::Error, 'REASON_REQUIRED' unless reason.is_a?(String) && reason.strip.present?
 
     @authorization.member!
@@ -66,8 +80,16 @@ class JrcApprovals::Requests
     end
   end
 
+  private :invalidate_native_resource!
+
   # Explicit E3 contract: callers must invoke this after relevant changes; there are no operational callbacks in E2.
   def transition!(request_id:, action:, expected_version:, reason:)
+    JrcContactCenter::ConfigurationApprovalBoundary.with_request(account: @account, user: @user, request_id: request_id) do
+      transition_with_native_source!(request_id: request_id, action: action, expected_version: expected_version, reason: reason)
+    end
+  end
+
+  def transition_with_native_source!(request_id:, action:, expected_version:, reason:)
     raise JrcApprovals::Error, 'REASON_REQUIRED' unless reason.is_a?(String) && reason.strip.present?
 
     JrcApprovals::Request.transaction do
@@ -97,6 +119,8 @@ class JrcApprovals::Requests
       record
     end
   end
+
+  private :transition_with_native_source!
 
   private
 

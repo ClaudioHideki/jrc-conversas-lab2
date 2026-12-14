@@ -484,6 +484,13 @@
       "recorded": "Orientação registrada; a origem não foi modificada.",
       "configure": "Orientações e encaminhamento permitido",
       "target": "Regra de destino publicada"
+    },
+    "contactCenter": {
+      "unitConfiguration": "Configuração da unidade de telefonia",
+      "queueConfiguration": "Configuração da fila de telefonia",
+      "localOnly": "A aprovação refere-se ao rascunho local. Nenhuma configuração foi aplicada ao PABX.",
+      "auditEvent": "Auditoria da configuração",
+      "revision": "Versão da configuração"
     }
   }
 }

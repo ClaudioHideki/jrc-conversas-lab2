@@ -1422,3 +1422,58 @@ describe('approved native last-attendant and current queue-team recording criter
     expect(API.recordings).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('operational recording independence from optional NICO availability', () => {
+  it('keeps an AI failure explicit and allows returning to the native authorized list with the same filters', async () => {
+    API.recordingQualityReport.mockRejectedValueOnce({
+      response: { status: 503 },
+    });
+    const { state, routeQuery } = fixture({
+      recordings_mode: 'quality',
+      recordings_unit_id: '9',
+      recordings_attendant_id: '17',
+    });
+    await flushPromises();
+    expect(state.error.value).toBe('QUALITY_UNAVAILABLE');
+    expect(state.items.value).toEqual([]);
+    expect(API.recordings).not.toHaveBeenCalled();
+
+    await state.changeMode(false);
+    await flushPromises();
+    expect(state.error.value).toBe('');
+    expect(state.items.value).toEqual([row]);
+    expect(state.qualitySummary.value).toBeNull();
+    expect(state.appliedReportCriteria.value).toMatchObject({
+      unit_id: '9',
+      attendant_id: '17',
+    });
+    expect(API.recordings).toHaveBeenLastCalledWith(
+      '1',
+      expect.objectContaining({ unit_id: '9', attendant_id: '17' })
+    );
+    expect(routeQuery.value.recordings_mode).toBeUndefined();
+    expect(routeQuery.value.preserved_other_module).toBe('yes');
+  });
+
+  it('does not let a late NICO failure overwrite a newer operational result', async () => {
+    let failQuality;
+    API.recordingQualityReport.mockImplementationOnce(
+      () =>
+        new Promise((resolve, reject) => {
+          failQuality = reject;
+        })
+    );
+    const { state } = fixture({ recordings_mode: 'quality' });
+    await flushPromises();
+    await state.changeMode(false);
+    await flushPromises();
+    expect(state.items.value).toEqual([row]);
+    failQuality({ response: { status: 503 } });
+    await flushPromises();
+    expect(state.error.value).toBe('');
+    expect(state.items.value).toEqual([row]);
+    expect(state.appliedReportCriteria.value).not.toBeNull();
+    expect(API.recordingQualityReport).toHaveBeenCalledTimes(1);
+    expect(API.recordings).toHaveBeenCalledTimes(1);
+  });
+});

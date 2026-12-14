@@ -1,0 +1,162 @@
+# frozen_string_literal: true
+
+require 'rails_helper'
+
+RSpec.describe JrcContactCenter::ConfigurationApprovalCatalog, approval_core: true do
+  let(:scope) { approval_scope }
+  let(:account) { scope.fetch(:account) }
+  let(:rights) do
+    JrcApprovals::Authorization::PERMISSIONS +
+      %w[jrc_contact_center_view jrc_contact_center_configure jrc_contact_center_audit jrc_contact_center_approve]
+  end
+  let(:author) { approval_actor(scope, permissions: rights) }
+  let(:approver) { approval_actor(scope, permissions: rights) }
+  let(:unit) do
+    JrcContactCenter::Unit.create!(account: account, code: 'SYNTHETIC', name: 'SYNTHETIC local configuration', kind: 'sac',
+                                   settings: { issuer_company_id: scope[:company].id, business_unit_id: scope[:unit].id })
+  end
+  let(:queue) { JrcContactCenter::Queue.create!(account: account, unit: unit, code: 'SYNTHETIC', name: 'SYNTHETIC queue') }
+  let(:manager) { JrcApprovals::Policies.new(account: account, user: author.user) }
+
+  before do
+    account.enable_features!('jrc_contact_center', 'custom_roles', 'audit_logs')
+    [author, approver].each { |member| JrcContactCenter::AccessGrant.create!(account: account, account_user: member, eligible: true) }
+  end
+
+  %w[unit queue].each do |kind|
+    context "with the native #{kind} origin" do
+      let(:source) { public_send(kind) }
+      let(:key) { "contact_center.#{kind}_configuration" }
+      let(:snapshot) { JrcApprovals::Catalog.snapshot(account: account, user: author.user, key: key, resource_id: source.id) }
+      let(:policy) do
+        record = manager.create!(code: "synthetic-#{kind}", name: 'SYNTHETIC current source review', module_key: 'contact_center',
+                                 event_key: "#{kind}_configuration", issuer_company_id: scope[:company].id,
+                                 business_unit_id: scope[:unit].id, definition: approval_definition([approver]))
+        manager.validate!(policy_id: record.id, expected_version: record.lock_version)
+        manager.publish!(policy_id: record.id, expected_version: record.reload.lock_version)
+        record
+      end
+      let(:request_service) { JrcApprovals::Requests.new(account: account, user: author.user) }
+      let(:pending) do
+        policy
+        request_service.create!(key: key, resource_id: source.id, idempotency_key: 'synthetic-review').sole
+      end
+
+      it 'captures only the exact persisted revision and an authorized physical audit reference' do
+        values = snapshot.fetch('values')
+        audit = Audited.audit_class.find(values.fetch('audit_event_id'))
+        expect(values).to include('unit_id' => unit.id, 'provider_applied' => false,
+                                 'configuration_revision' => JrcContactCenter::ConfigurationRevision.token(source))
+        expect(values.fetch('audit_sha256')).to eq(JrcServiceDesk::CanonicalJson.digest(audit.audited_changes))
+        expect(audit.auditable).to eq(source)
+        expect(snapshot).to include('issuer_company_id' => scope[:company].id, 'business_unit_id' => scope[:unit].id)
+      end
+
+      it 'creates no policy, request, command or grant when reading the source' do
+        source
+        before = [JrcApprovals::Policy.count, JrcApprovals::Request.count, JrcContactCenter::Command.count, JrcContactCenter::AccessGrant.count]
+        snapshot
+        expect([JrcApprovals::Policy.count, JrcApprovals::Request.count, JrcContactCenter::Command.count,
+                JrcContactCenter::AccessGrant.count]).to eq(before)
+      end
+
+      it 'uses the selected native policy and never equates approval with provider application' do
+        record = pending
+        vote = approval_vote(scope, approver, record)
+        expect(record.reload.state).to eq('approved')
+        expect(vote.actor_id).to eq(approver.id)
+        expect(record.snapshot.fetch('values').fetch('provider_applied')).to be(false)
+        expect(JrcContactCenter::Command.where(account: account)).to be_empty
+      end
+
+      it 'requires a policy instead of allowing an absent rule' do
+        expect { request_service.create!(key: key, resource_id: source.id, idempotency_key: 'no-policy') }
+          .to raise_error(JrcApprovals::Error, 'POLICY_REQUIRED')
+        expect(JrcApprovals::Request.where(account: account)).to be_empty
+      end
+
+      it 'blocks a configuration edit after request capture without rewriting history' do
+        record = pending
+        original = record.snapshot.deep_dup
+        source.update!(name: 'SYNTHETIC revised locally')
+        expect { approval_vote(scope, approver, record) }.to raise_error(JrcApprovals::Error, 'CONTEXT_STALE')
+        expect(record.reload.snapshot).to eq(original)
+        expect(record.decisions).to be_empty
+        request_service.transition!(request_id: record.id, action: 'invalidate', expected_version: record.lock_version,
+                                    reason: 'SYNTHETIC source changed')
+        expect(record.reload.state).to eq('stale')
+      end
+
+      it 'does not borrow an earlier audit after an unaudited native row mutation' do
+        source
+        source.class.where(id: source.id).update_all(name: 'SYNTHETIC unaudited change')
+        expect { snapshot }.to raise_error(JrcApprovals::Error, 'EVIDENCE_UNVERIFIED')
+      end
+
+      it 'rechecks the explicit Call Center approval permission on every decision and replay' do
+        record = pending
+        approver.custom_role.update!(permissions: rights - ['jrc_contact_center_approve'])
+        expect { approval_vote(scope, approver, record) }.to raise_error(Pundit::NotAuthorizedError)
+        expect(record.reload.decisions).to be_empty
+      end
+
+      it 'does not replace configuration authority with Central request authority' do
+        policy
+        author.custom_role.update!(permissions: rights - ['jrc_contact_center_configure'])
+        expect { request_service.create!(key: key, resource_id: source.id, idempotency_key: 'forbidden-source') }
+          .to raise_error(Pundit::NotAuthorizedError)
+      end
+
+      it 'withdraws access after explicit eligibility is revoked' do
+        source
+        JrcContactCenter::AccessGrant.find_by!(account: account, account_user: author).update!(eligible: false)
+        expect { snapshot }.to raise_error(Pundit::NotAuthorizedError)
+      end
+
+      it 'requires current audit access in addition to ordinary configuration rights' do
+        source
+        author.custom_role.update!(permissions: rights - ['jrc_contact_center_audit'])
+        expect { snapshot }.to raise_error(Pundit::NotAuthorizedError)
+      end
+
+      it 'refuses a caller account other than the persisted source account' do
+        foreign = create(:account)
+        foreign.enable_features!('jrc_approvals', 'jrc_contact_center')
+        expect { JrcApprovals::Catalog.snapshot(account: foreign, user: author.user, key: key, resource_id: source.id) }
+          .to raise_error(ActiveRecord::RecordNotFound)
+      end
+
+      it 'withdraws the old organizational scope after a coverage revocation' do
+        source
+        JrcCrm::UserBusinessUnit.where(account: account, user: author.user).update_all(active: false)
+        expect { snapshot }.to raise_error { |error| expect(%w[Pundit::NotAuthorizedError ActiveRecord::RecordNotFound]).to include(error.class.name) }
+      end
+
+      it 'requires the current account feature and does not use an administrative fallback' do
+        source
+        account.disable_features!('jrc_contact_center')
+        expect { snapshot }.to raise_error(Pundit::NotAuthorizedError)
+      end
+
+      it 'replays identical requests without duplicating snapshots or approval audit events' do
+        first = pending
+        again = request_service.create!(key: key, resource_id: source.id, idempotency_key: 'synthetic-review').sole
+        expect(again.id).to eq(first.id)
+        expect(JrcApprovals::Request.where(account: account)).to contain_exactly(first)
+        expect(JrcApprovals::AuditEvent.where(request_id: first.id, event_type: 'request_created').count).to eq(1)
+      end
+    end
+  end
+
+  it 'requires an explicit issuer mapping without making an artificial company or grant' do
+    unit.update!(settings: {})
+    expect { described_class.capture(unit, author.user) }.to raise_error(JrcApprovals::Error, 'EXPLICIT_APPROVAL_SCOPE_REQUIRED')
+    expect(account.master_companies.count).to eq(1)
+  end
+
+  it 'refuses audit visibility after audit_logs is disabled' do
+    unit
+    account.disable_features!('audit_logs')
+    expect { described_class.capture(unit, author.user) }.to raise_error(ActiveRecord::RecordNotFound)
+  end
+end

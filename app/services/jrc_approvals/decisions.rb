@@ -6,6 +6,14 @@ class JrcApprovals::Decisions
   end
 
   def call(request_id:, step_code:, decision:, reason:, expected_version:, idempotency_key:, delegation_id: nil, own_delegation_id: nil)
+    JrcContactCenter::ConfigurationApprovalBoundary.with_request(account: @account, user: @user, request_id: request_id) do
+      decide_with_native_source!(request_id: request_id, step_code: step_code, decision: decision, reason: reason,
+                                 expected_version: expected_version, idempotency_key: idempotency_key,
+                                 delegation_id: delegation_id, own_delegation_id: own_delegation_id)
+    end
+  end
+
+  def decide_with_native_source!(request_id:, step_code:, decision:, reason:, expected_version:, idempotency_key:, delegation_id: nil, own_delegation_id: nil)
     JrcApprovals::Ledger.key!(idempotency_key)
     raise JrcApprovals::Error, 'REASON_REQUIRED' unless reason.is_a?(String) && reason.strip.present? && reason.bytesize <= 4096
     raise JrcApprovals::Error, 'INVALID_DECISION' unless JrcApprovals::Definition::ACTIONS.include?(decision)
@@ -59,6 +67,8 @@ class JrcApprovals::Decisions
       vote
     end
   end
+
+  private :decide_with_native_source!
 
   private
 

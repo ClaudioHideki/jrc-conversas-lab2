@@ -1081,10 +1081,19 @@ const errorText = computed(() => {
                       'crm.order_price',
                       'backoffice.release',
                       'contracts.company_signature',
+                      'contact_center.unit_configuration',
+                      'contact_center.queue_configuration',
                     ]"
                     :key="key"
+                    :value="key"
                   >
-                    {{ key }}
+                    {{
+                      key === 'contact_center.unit_configuration'
+                        ? t('JRC_APPROVALS.contactCenter.unitConfiguration')
+                        : key === 'contact_center.queue_configuration'
+                          ? t('JRC_APPROVALS.contactCenter.queueConfiguration')
+                          : key
+                    }}
                   </option>
                 </select></label
               ><ResourcePicker

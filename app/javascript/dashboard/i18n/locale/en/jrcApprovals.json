@@ -482,6 +482,13 @@
       "batch": "Import batch",
       "executedBy": "Executed by user",
       "identities": "Review identities"
+    },
+    "contactCenter": {
+      "unitConfiguration": "Telephony unit configuration",
+      "queueConfiguration": "Telephony queue configuration",
+      "localOnly": "Approval refers to the local draft. No configuration has been applied to the PBX.",
+      "auditEvent": "Configuration audit",
+      "revision": "Configuration revision"
     }
   }
 }

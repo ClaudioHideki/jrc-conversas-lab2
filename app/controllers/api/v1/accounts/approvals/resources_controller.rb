@@ -6,6 +6,7 @@ class Api::V1::Accounts::Approvals::ResourcesController < Api::V1::Accounts::App
     key = params[:key].to_s
     allowed = JrcApprovals::CommercialCatalog::EVENTS.key?(key) || JrcApprovals::FinancialCatalog::EVENTS.key?(key) || [JrcApprovals::DraftReviewCatalog::KEY, JrcBackoffice::AuthorityCatalog::KEY,
                                                                     JrcRelationship::DistributionApproval::KEY].include?(key)
+    allowed ||= Current.account.feature_enabled?('jrc_contact_center') && JrcContactCenter::ConfigurationApprovalCatalog.include?(key)
     raise JrcApprovals::Error, 'ADAPTER_NOT_INSTALLED' unless allowed
 
     entry = JrcApprovals::Catalog.fetch(key)
@@ -18,12 +19,27 @@ class Api::V1::Accounts::Approvals::ResourcesController < Api::V1::Accounts::App
   def resource_payload(entry, record)
     return unless entry.authorize.call(Current.user, record)
     return distribution_payload(record) if entry.key == JrcRelationship::DistributionApproval::KEY
+    return contact_center_payload(record) if JrcContactCenter::ConfigurationApprovalCatalog.include?(entry.key)
 
     unit = JrcApprovals::CommercialCatalog.business_unit(record)
     return unless scope_allowed?(unit)
 
     { id: record.id, label: resource_label(record), issuer_company_id: unit.company_id, business_unit_id: unit.id }
   rescue Pundit::NotAuthorizedError
+    nil
+  end
+
+  def contact_center_payload(record)
+    snapshot = JrcContactCenter::ConfigurationApprovalCatalog.capture(record, Current.user)
+    company, unit = snapshot.values_at('issuer_company_id', 'business_unit_id')
+    return unless RESOURCE_ACTIONS.any? { |action| distribution_scope_allowed?(action, company, unit) }
+
+    { id: record.id, label: record.name, issuer_company_id: company, business_unit_id: unit }
+  rescue ActiveRecord::RecordNotFound
+    nil
+  rescue JrcApprovals::Error => e
+    raise unless %w[EVIDENCE_UNVERIFIED EXPLICIT_APPROVAL_SCOPE_REQUIRED].include?(e.code)
+
     nil
   end
 
