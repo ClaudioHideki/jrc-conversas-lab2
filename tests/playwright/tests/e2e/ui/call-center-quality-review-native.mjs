@@ -528,6 +528,9 @@ export async function verifyNativeQualityReview(parent, info, target) {
     await verifyNativeRecordingContext(page, viewer, info, target, capture);
     await verifyNativeQualityHistory(parent, page, info, target, capture);
     await verifyNativeRecordingActions(parent, page, info, target, capture);
+    // This page has completed every assertion; nested destination flows own
+    // independent pages. Release its renderer before opening those native UIs.
+    await page.close();
     await verifyNativeManualRecordingTask(parent, info, target);
     await verifyNativeRecordingTicket(parent, info, target);
     const reportResponse = await parent.request.get(
