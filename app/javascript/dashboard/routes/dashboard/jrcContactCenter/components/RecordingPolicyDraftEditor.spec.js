@@ -111,7 +111,7 @@ beforeEach(() => {
           revision: 'b'.repeat(64),
           draft: {
             ...value,
-            schema_version: value.whole_unit_confirmed === true ? 2 : 1,
+            schema_version: 'whole_unit_confirmed' in value ? 2 : 1,
             scope_snapshot: { ...policy().scope_snapshot, unit_id: unit },
           },
         },
@@ -422,6 +422,28 @@ describe('explicit whole-unit recording review', () => {
     expect(wrapper.get('[data-recording-policy-notice]').element.value).toBe('SYNTHETIC notice');
     expect(wrapper.get('[data-recording-policy-confirm-unit]').element.checked).toBe(false);
     expect(wrapper.get('[data-save-recording-policy-draft]').element.disabled).toBe(true);
+  });
+
+
+  it('retains schema two when a newly confirmed whole-unit draft becomes queue-scoped', async () => {
+    const wrapper = mountEditor();
+    await open(wrapper);
+    await confirmWholeUnit(wrapper);
+    await wrapper.get('form').trigger('submit');
+    await flushPromises();
+    await wrapper
+      .get('[data-recording-policy-scope]')
+      .setValue('selected_queues');
+    await flushPromises();
+    await wrapper.get('[data-recording-policy-queue="21"]').setValue(true);
+    await wrapper.get('form').trigger('submit');
+    await flushPromises();
+    expect(API.updateUnitRecordingPolicyDraft.mock.calls[1][2]).toMatchObject({
+      queue_scope: 'selected_queues',
+      queue_ids: ['21'],
+      whole_unit_confirmed: false,
+    });
+    expect(wrapper.find('[data-recording-policy-saved]').exists()).toBe(true);
   });
 
   it('clears whole-unit consent when changing the scope and still requires it on return', async () => {

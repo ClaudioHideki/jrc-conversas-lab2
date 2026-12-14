@@ -314,6 +314,7 @@ const save = async () => {
       throw new Error('Saved draft differs');
     revision.value = data.revision;
     saved.value = true;
+    draft.value.schema_version = data.draft.schema_version;
     draft.value.whole_unit_confirmed = false;
     emit('changed');
   } catch (failure) {
@@ -526,19 +527,34 @@ onBeforeUnmount(clear);
             />
           </div>
         </section>
-        <p v-if="draft.queue_scope" class="break-words rounded-lg bg-n-blue-2 p-3 text-n-slate-11" data-recording-policy-summary>
+        <p
+          v-if="draft.queue_scope"
+          class="break-words rounded-lg bg-n-blue-2 p-3 text-n-slate-11"
+          data-recording-policy-summary
+        >
           {{
             draft.queue_scope === 'unit'
               ? t('JRC_CONTACT_CENTER.RECORDING_POLICY_DRAFT.SUMMARY_UNIT', {
-                  unit: units.find(row => String(row.id) === unitId)?.name || unitId,
+                  unit:
+                    units.find(row => String(row.id) === unitId)?.name ||
+                    unitId,
                 })
               : t('JRC_CONTACT_CENTER.RECORDING_POLICY_DRAFT.SUMMARY_QUEUES', {
                   unit: units.find(row => String(row.id) === unitId)?.name || unitId,
-                  queues: draft.queue_ids.map(queueName).join(' ' + t('JRC_CONTACT_CENTER.RECORDING_POLICY_DRAFT.OR') + ' '),
+                  queues: draft.queue_ids
+                    .map(queueName)
+                    .join(
+                      ' ' +
+                        t('JRC_CONTACT_CENTER.RECORDING_POLICY_DRAFT.OR') +
+                        ' '
+                    ),
                 })
           }}
         </p>
-        <label v-if="draft.queue_scope === 'unit'" class="flex items-start gap-2">
+        <label
+          v-if="draft.queue_scope === 'unit'"
+          class="flex items-start gap-2"
+        >
           <input
             v-model="draft.whole_unit_confirmed"
             type="checkbox"
