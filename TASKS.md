@@ -1646,3 +1646,5 @@ QA48542857409:265 Rails,131 Vue,8 Chrome e3 probes PostgreSQL verificados indepe
 - A CI privada 49379684888 aprovou oito cenários nativos de aprovação/consentimento. A extensão Service Desk/Cliente 360º falhou ao exigir linhas enquanto a nova página ainda carregava a lista Rails; captura preservada em Actions.
 - O helper aguarda o corpo da resposta autenticada exata e exige conta, página, total 21, vinte itens e as mesmas vinte linhas no DOM. Nenhum timeout de banco ou critério de aceite foi alterado.
 - Native Rails/Vue são reutilizáveis somente mediante a equivalência de código e hashes já verificada; o novo helper Chrome ainda exige execução. Não representa aceite da Parte 1.
+
+- Segunda execução dirigida 49384407270 parou na abertura inicial do chamado, antes de alcançar o protocolo: o mesmo limite de cinco segundos se aplicava à página ainda carregando. Agrupada a sincronização das três entradas nativas em um helper que valida o corpo da API e as mesmas contagens/IDs no DOM. Nenhum teste reduzido; nova prova ainda necessária.

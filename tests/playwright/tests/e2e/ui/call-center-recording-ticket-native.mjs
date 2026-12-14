@@ -3,6 +3,7 @@ import { verifyNativeRecordingProtocol } from './call-center-recording-protocol-
 import { expect } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
+import { openNativeRecordingList } from './call-center-native-recording-navigation.mjs';
 import { measureLocatorTextContrast } from './call-center-text-contrast.mjs';
 
 // Actual route, native dialog/form, authenticated APIs and committed PostgreSQL.
@@ -96,10 +97,13 @@ export async function verifyNativeRecordingTicket(parent, info, target) {
     const before = witness();
     expect(before.ticket_count).toBe(0);
     expect(before.actor_role).toBe('agent');
-    await page.goto(
-      `/app/accounts/${account}/contact-center/gravacoes?native_navigation=1&recordings_q=${encodeURIComponent(record.call_id)}`
-    );
-    await expect(page.locator('[data-recording-row]')).toHaveCount(1);
+    await openNativeRecordingList(page, {
+      url: `/app/accounts/${account}/contact-center/gravacoes?native_navigation=1&recordings_q=${encodeURIComponent(record.call_id)}`,
+      accountId: account,
+      total: 1,
+      rows: 1,
+      ids: [record.id],
+    });
     await page.locator('[data-recording-details]').click();
     const previewResponse = page.waitForResponse(
       response =>
@@ -241,10 +245,13 @@ export async function verifyNativeRecordingTicket(parent, info, target) {
     expect(persistedTicket.id).toBe(native.id);
     expect(persistedTicket.title).toBe(title);
     await capture('persisted-native-ticket-after-reload');
-    await page.goto(
-      `/app/accounts/${account}/contact-center/gravacoes?native_navigation=1&recordings_q=${encodeURIComponent(record.call_id)}`
-    );
-    await expect(page.locator('[data-recording-row]')).toHaveCount(1);
+    await openNativeRecordingList(page, {
+      url: `/app/accounts/${account}/contact-center/gravacoes?native_navigation=1&recordings_q=${encodeURIComponent(record.call_id)}`,
+      accountId: account,
+      total: 1,
+      rows: 1,
+      ids: [record.id],
+    });
     await page.locator('[data-recording-details]').click();
     const listPath = `/api/v1/accounts/${account}/jrc_contact_center/recordings/${record.id}/tickets`;
     const linkedResponse = page.waitForResponse(

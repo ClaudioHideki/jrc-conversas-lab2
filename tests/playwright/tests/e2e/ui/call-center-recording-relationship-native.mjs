@@ -4,6 +4,7 @@ import {
 } from './call-center-native-child-failure.mjs';
 import { expect } from '@playwright/test';
 import fs from 'node:fs';
+import { openNativeRecordingList } from './call-center-native-recording-navigation.mjs';
 import { execFileSync } from 'node:child_process';
 import { measureLocatorTextContrast } from './call-center-text-contrast.mjs';
 
@@ -109,8 +110,13 @@ export async function verifyNativeRecordingRelationship(parent, info, target) {
   try {
     const before = witness();
     expect(before.activity_count).toBe(0);
-    await page.goto(url);
-    await expect(page.locator('[data-recording-row]')).toHaveCount(1);
+    await openNativeRecordingList(page, {
+      url,
+      accountId: account,
+      total: 1,
+      rows: 1,
+      ids: [record.id],
+    });
     await page.locator('[data-recording-details]').click();
     await page.locator('[data-recording-context-open]').click();
     const entry = page.locator('[data-open-recording-relationship]');
@@ -287,7 +293,13 @@ export async function verifyNativeRecordingRelationship(parent, info, target) {
       data: { relationship_activity: posts[0] },
     });
     expect(denied.status()).toBe(401);
-    await page.goto(url);
+    await openNativeRecordingList(page, {
+      url,
+      accountId: account,
+      total: 1,
+      rows: 1,
+      ids: [record.id],
+    });
     await page.locator('[data-recording-details]').click();
     await page.locator('[data-recording-context-open]').click();
     await page.locator('[data-open-recording-relationship]').click();
