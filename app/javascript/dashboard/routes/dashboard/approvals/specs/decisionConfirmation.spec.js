@@ -266,7 +266,9 @@ it('shows a sealed local configuration receipt and withdraws confirmation when i
   expect(
     wrapper.get('[data-configuration-approval-evidence]').text()
   ).toContain('29');
-  expect(wrapper.text()).toContain(locale.JRC_APPROVALS.contactCenter.localOnly);
+  expect(wrapper.text()).toContain(
+    locale.JRC_APPROVALS.contactCenter.localOnly
+  );
   await wrapper.get('textarea').setValue('Reviewed exact local configuration');
   await wrapper
     .findAll('button')
