@@ -81,23 +81,30 @@ class JrcContactCenter::SyntheticNotificationHistorySeed
   def prepare_recording!
     key = "synthetic-notification-#{SecureRandom.uuid}"
     stamp = Time.current
-    with_admin do
-      @call = JrcContactCenter::CallSession.create!(account: @account, provider: Pabx::Settings::PROVIDER,
-                                                   external_session_id: key, correlation_id: key, direction: 'inbound',
-                                                   status: 'connected', started_at: stamp, answered_at: stamp,
-                                                   current_unit: @queue.unit, current_queue: @queue)
-      JrcContactCenter::CallLeg.create!(account: @account, call_session: @call, account_user: @operator, queue: @queue,
-                                        direction: 'inbound', status: 'connected', started_at: stamp, answered_at: stamp)
-      @call.update!(status: 'ended', ended_at: stamp + 1.second)
-    end
+    with_admin { create_call!(key, stamp) }
     @qualification = JrcContactCenter::Qualification.find_by!(account: @account, account_user: @operator, call_session: @call)
-    @record = TelephonyCallRecord.create!(account: @account, provider: Pabx::Settings::PROVIDER, external_tenant: '8', extension: '1410',
-                                          external_unique_id: key, started_at: stamp, synced_at: stamp, direction: 'inbound', status: 'answered',
-                                          caller: '551100000001', callee: '1410', duration_seconds: 1, answered_seconds: 1,
-                                          has_recording: true, recording_reference: "/var/spool/asterisk/monitor/8/synthetic-#{@account.settings.fetch(JrcContactCenter::SyntheticRecordingsSeed::MARKER).fetch('nonce')}.wav")
+    create_record!(key, stamp)
     marker = @account.reload.settings.fetch(JrcContactCenter::SyntheticRecordingsSeed::MARKER).deep_dup
     marker.fetch('record_ids') << @record.id
     @account.update!(settings: @account.settings.merge(JrcContactCenter::SyntheticRecordingsSeed::MARKER => marker))
+  end
+
+  def create_call!(key, stamp)
+    @call = JrcContactCenter::CallSession.create!(account: @account, provider: Pabx::Settings::PROVIDER,
+                                                 external_session_id: key, correlation_id: key, direction: 'inbound',
+                                                 status: 'connected', started_at: stamp, answered_at: stamp,
+                                                 current_unit: @queue.unit, current_queue: @queue)
+    JrcContactCenter::CallLeg.create!(account: @account, call_session: @call, account_user: @operator, queue: @queue,
+                                      direction: 'inbound', status: 'connected', started_at: stamp, answered_at: stamp)
+    @call.update!(status: 'ended', ended_at: stamp + 1.second)
+  end
+
+  def create_record!(key, stamp)
+    nonce = @account.settings.fetch(JrcContactCenter::SyntheticRecordingsSeed::MARKER).fetch('nonce')
+    @record = TelephonyCallRecord.create!(account: @account, provider: Pabx::Settings::PROVIDER, external_tenant: '8', extension: '1410',
+                                          external_unique_id: key, started_at: stamp, synced_at: stamp, direction: 'inbound', status: 'answered',
+                                          caller: '551100000001', callee: '1410', duration_seconds: 1, answered_seconds: 1,
+                                          has_recording: true, recording_reference: "/var/spool/asterisk/monitor/8/synthetic-#{nonce}.wav")
   end
 
   def execute_native_effects!
@@ -135,21 +142,31 @@ class JrcContactCenter::SyntheticNotificationHistorySeed
     raise 'Only the native destination owner may receive this notice' unless notice.user_id == @operator.user_id
     JrcContactCenter::EndingActions::ExecuteDestinationAttempt.new(account: @account, attempt_id: @attempt.id).call
     JrcContactCenter::EndingActions::ExecuteNativeNotification.new(account: @account, delivery_id: @delivery.id).call
-    raise 'A replay created another native effect' unless JrcProjects::Task.where(account: @account).count == 1 &&
-                                                       JrcContactCenter::EndingDestinationExecution.where(account: @account).count == 1 &&
-                                                       Notification.where(account: @account, notification_type: :contact_center_ending_action).count == 1
+    raise 'A replay created another native effect' unless native_effect_counts == [1, 1, 1]
     raise 'History preparation must preserve independent ACW' unless @qualification.reload.completed_at.nil?
   end
 
+  def native_effect_counts
+    [JrcProjects::Task.where(account: @account).count,
+     JrcContactCenter::EndingDestinationExecution.where(account: @account).count,
+     Notification.where(account: @account, notification_type: :contact_center_ending_action).count]
+  end
+
   def present
-    task = JrcProjects::Task.where(account: @account).find(@execution.target_id)
+    native_history_identity.merge(native_target_identity).merge(native_service_invocation_not_broker_acceptance: true, no_provider_execution: true)
+  end
+
+  def native_history_identity
     audit = Audited.audit_class.where(associated: @account, auditable: @delivery,
                                       comment: JrcContactCenter::EndingActions::NativeNotificationAudit::COMMENT).sole
     { recording_id: @record.id.to_s, call_id: @call.external_session_id, call_session_id: @call.id.to_s,
-      qualification_id: @qualification.id.to_s, task_id: task.id.to_s, project_id: task.project_id.to_s,
-      task_title: task.title, operator_user_id: @operator.user_id.to_s, operator_name: @operator.user.name,
-      execution_id: @execution.id.to_s, notification_id: @delivery.notification_id.to_s, event_id: "notice:#{audit.id}",
-      occurred_at: audit.created_at.iso8601(6), correlation_id: @execution.effect_key,
-      native_service_invocation_not_broker_acceptance: true, no_provider_execution: true }
+      qualification_id: @qualification.id.to_s, operator_user_id: @operator.user_id.to_s, operator_name: @operator.user.name,
+      event_id: "notice:#{audit.id}", occurred_at: audit.created_at.iso8601(6), correlation_id: @execution.effect_key }
+  end
+
+  def native_target_identity
+    task = JrcProjects::Task.where(account: @account).find(@execution.target_id)
+    { task_id: task.id.to_s, project_id: task.project_id.to_s, task_title: task.title,
+      execution_id: @execution.id.to_s, notification_id: @delivery.notification_id.to_s }
   end
 end
