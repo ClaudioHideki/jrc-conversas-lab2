@@ -1,4 +1,5 @@
 import { openNativeRecordingList } from './call-center-native-recording-navigation.mjs';
+import { openNativeRecordingList } from './call-center-native-recording-navigation.mjs';
 import {
   observeNativeChild,
   preserveNativeChildFailure,
@@ -114,9 +115,12 @@ export async function verifyNativeRecordingQualityReport(
     expect(
       (await read(target.operator, { unit_id: target.denied_unit_id })).status()
     ).toBe(404);
-    await page.goto(
-      `/app/accounts/${account}/contact-center/gravacoes?native_navigation=1&recordings_mode=quality`
-    );
+    await openNativeRecordingList(page, {
+      url: `/app/accounts/${account}/contact-center/gravacoes?native_navigation=1&recordings_mode=quality`,
+      accountId: account,
+      total: 21,
+      rows: 20,
+    });
     const summary = page.locator('[data-recording-quality-summary]');
     await expect(summary).toBeVisible();
     const headerContrast = await page

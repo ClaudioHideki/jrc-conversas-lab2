@@ -1,6 +1,4 @@
 import { openNativeRecordingList } from './call-center-native-recording-navigation.mjs';
-import { verifyNativeRecordingTicket } from './call-center-recording-ticket-native.mjs';
-import { verifyNativeManualRecordingTask } from './call-center-recording-manual-task-native.mjs';
 import {
   observeNativeChild,
   preserveNativeChildFailure,
@@ -539,8 +537,8 @@ export async function verifyNativeQualityReview(parent, info, target) {
     // This page has completed every assertion; nested destination flows own
     // independent pages. Release its renderer before opening those native UIs.
     await page.close();
-    await verifyNativeManualRecordingTask(parent, info, target);
-    await verifyNativeRecordingTicket(parent, info, target);
+    // Destination forms and native customer navigation have their own mandatory
+    // four-mode case, retaining their complete helpers and original assertions.
     const reportResponse = await parent.request.get(
       `http://127.0.0.1:5387/api/v1/accounts/${account}/jrc_contact_center/recordings/quality_report`,
       { headers: target.scoped, params: { q: record.call_id } }

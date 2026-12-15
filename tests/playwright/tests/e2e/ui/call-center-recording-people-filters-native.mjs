@@ -1,3 +1,4 @@
+import { openNativeRecordingList } from './call-center-native-recording-navigation.mjs';
 import { expect } from '@playwright/test';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
@@ -62,9 +63,12 @@ export async function verifyNativeRecordingPeopleFilters(
       }
       return route.continue();
     });
-    await page.goto(
-      `/app/accounts/${account}/contact-center/gravacoes?native_navigation=1`
-    );
+    await openNativeRecordingList(page, {
+      url: `/app/accounts/${account}/contact-center/gravacoes?native_navigation=1`,
+      accountId: account,
+      total: 21,
+      rows: 20,
+    });
     return page;
   };
   const capture = async (page, stage) => {

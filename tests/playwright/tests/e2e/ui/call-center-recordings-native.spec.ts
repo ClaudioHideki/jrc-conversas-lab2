@@ -1,3 +1,5 @@
+import { verifyNativeRecordingTicket } from './call-center-recording-ticket-native.mjs';
+import { verifyNativeManualRecordingTask } from './call-center-recording-manual-task-native.mjs';
 import { verifyNativeRecordingPolicyDraft } from './call-center-recording-policy-draft-native.mjs';
 import { verifyNativeRecordingRelationship } from './call-center-recording-relationship-native.mjs';
 import { verifyNativeRecordingQualityReport } from './call-center-recording-quality-report-native.mjs';
@@ -61,6 +63,18 @@ test('native human Nico correction preserves immutable source, reviewed conflict
     info,
     session.pause_targets[info.project.name].recordings
   );
+});
+
+test('native recording destinations persist authorized tasks tickets and customer navigation through existing forms', async ({ page }, info) => {
+  test.setTimeout(300000);
+  const target = session.pause_targets[info.project.name].recordings;
+  // Independent UI journeys; no synthetic success responses or permission grants.
+  await test.step('Native Project task, pending state and human-review independence', async () => {
+    await verifyNativeManualRecordingTask(page, info, target);
+  });
+  await test.step('Native Service Desk ticket, customer records and original destination reloads', async () => {
+    await verifyNativeRecordingTicket(page, info, target);
+  });
 });
 
 test('native explicit customer linkage preserves source history, current authority and initial-link conflicts', async ({
