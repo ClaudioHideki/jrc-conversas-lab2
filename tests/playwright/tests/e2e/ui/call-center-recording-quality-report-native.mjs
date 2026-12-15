@@ -1,5 +1,4 @@
 import { openNativeRecordingList } from './call-center-native-recording-navigation.mjs';
-import { openNativeRecordingList } from './call-center-native-recording-navigation.mjs';
 import {
   observeNativeChild,
   preserveNativeChildFailure,
