@@ -75,9 +75,17 @@ const resourceLabels = {
 const operationLabels = {
   create: t('JRC_CONTACT_CENTER.CONFIGURATION_AUDIT.CREATE'),
   read: t('JRC_CONTACT_CENTER.CONFIGURATION_AUDIT.READ'),
-  copy: t('JRC_CONTACT_CENTER.AUDIO_FILES.COPY'),
+  copy: t('JRC_CONTACT_CENTER.CONFIGURATION_AUDIT.COPY'),
   update: t('JRC_CONTACT_CENTER.CONFIGURATION_AUDIT.UPDATE'),
   destroy: t('JRC_CONTACT_CENTER.CONFIGURATION_AUDIT.DESTROY'),
+};
+const operationLabel = record => {
+  if (record.operation !== 'copy') return operationLabels[record.operation];
+  if (record.resource_type === 'ivr_revision')
+    return t('JRC_CONTACT_CENTER.IVR_LOCAL_RESTORATION.AUDIT');
+  if (['audio_asset', 'audio_version'].includes(record.resource_type))
+    return t('JRC_CONTACT_CENTER.AUDIO_FILES.COPY');
+  return operationLabels.copy;
 };
 const filterKeys = [
   'from',
@@ -589,7 +597,7 @@ onBeforeUnmount(() => {
                     text.operation
                   }}</span>
                   <span class="break-words">{{
-                    operationLabels[row.operation] || '—'
+                    operationLabel(row) || '—'
                   }}</span>
                 </td>
                 <td
@@ -607,7 +615,7 @@ onBeforeUnmount(() => {
                       t('JRC_CONTACT_CENTER.CONFIGURATION_AUDIT.ENTRY_LABEL', {
                         resource: resourceLabels[row.resource_type] || '',
                         id: row.resource_id,
-                        operation: operationLabels[row.operation] || '',
+                        operation: operationLabel(row) || '',
                       })
                     }}
                   </button>
@@ -693,7 +701,7 @@ onBeforeUnmount(() => {
               :record="selected"
               :date="formattedDate(selected.created_at)"
               :resource-label="resourceLabels[selected.resource_type]"
-              :operation-label="operationLabels[selected.operation]"
+              :operation-label="operationLabel(selected)"
             />
             <div class="flex flex-wrap gap-2">
               <Button :label="text.details" @click="dialog.open()" />
@@ -727,7 +735,7 @@ onBeforeUnmount(() => {
         :record="selected"
         :date="formattedDate(selected.created_at)"
         :resource-label="resourceLabels[selected.resource_type]"
-        :operation-label="operationLabels[selected.operation]"
+        :operation-label="operationLabel(selected)"
       />
       <template #footer>
         <Button

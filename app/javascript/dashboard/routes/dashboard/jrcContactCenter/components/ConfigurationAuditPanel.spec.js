@@ -105,6 +105,24 @@ beforeEach(() => {
 });
 
 describe('scoped administrative audit interface', () => {
+  it.each([
+    ['ivr_revision', 'JRC_CONTACT_CENTER.IVR_LOCAL_RESTORATION.AUDIT'],
+    ['audio_version', 'JRC_CONTACT_CENTER.AUDIO_FILES.COPY'],
+    ['queue', 'JRC_CONTACT_CENTER.CONFIGURATION_AUDIT.COPY'],
+  ])('identifies a native %s copy in both list and details', async (type, label) => {
+    const record = { ...event, resource_type: type, operation: 'copy' };
+    API.configurationAudits.mockResolvedValue(response([record]));
+    API.configurationAudit.mockResolvedValue({
+      data: { item: record, timezone: 'America/Sao_Paulo' },
+    });
+    const wrapper = render();
+    await flushPromises();
+    expect(wrapper.get('[data-audit-row]').text()).toContain(label);
+    await wrapper.get('[data-audit-detail]').trigger('click');
+    await flushPromises();
+    expect(wrapper.get('[data-dialog]').text()).toContain(label);
+  });
+
   it('keeps the selected authorized company in list, pagination and export requests', async () => {
     mocks.route.query.audit_config_issuer_company_id = '31';
     API.configurationAudits.mockResolvedValue(
