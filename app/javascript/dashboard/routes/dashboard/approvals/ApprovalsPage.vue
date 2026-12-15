@@ -13,6 +13,7 @@ import SimulatorView from './SimulatorView.vue';
 import DelegationView from './DelegationView.vue';
 import OwnDelegationView from './OwnDelegationView.vue';
 import ResourcePicker from './ResourcePicker.vue';
+import ConfigurationReviewPreparation from './ConfigurationReviewPreparation.vue';
 import Icon from 'next/icon/Icon.vue';
 import ApprovalInbox from './ApprovalInbox.vue';
 import ApprovalSummary from './ApprovalSummary.vue';
@@ -104,6 +105,20 @@ const filters = ref({
 });
 const decisionIntent = intent();
 const requestIntent = intent();
+const configurationReview = ref(null);
+const needsConfigurationReview = computed(() =>
+  ['contact_center.unit_configuration', 'contact_center.queue_configuration']
+    .includes(requestKey.value)
+);
+const configurationReviewReady = computed(() =>
+  Boolean(configurationReview.value?.ready &&
+    configurationReview.value.authority === accessIdentity.value &&
+    String(configurationReview.value.accountId) === String(state.accountId) &&
+    configurationReview.value.memberId === state.context?.member_id &&
+    configurationReview.value.resourceKey === requestKey.value &&
+    String(configurationReview.value.resourceId) === String(resourceId.value))
+);
+
 const adjustmentIntent = intent();
 const ownDelegationIntent = intent();
 const screen = computed(() => route.params.screen || 'inbox');
@@ -554,7 +569,8 @@ const revokeOwn = async grantId => {
   }
 };
 const createRequest = async () => {
-  if (!canSubmit()) return;
+  if (!canSubmit() ||
+    (needsConfigurationReview.value && !configurationReviewReady.value)) return;
   const context = captureView();
   const result = await run(api =>
     api.post('requests', {
@@ -563,7 +579,9 @@ const createRequest = async () => {
           key: requestKey.value,
           resource_id: resourceId.value,
         },
-        accessIdentity.value
+        needsConfigurationReview.value
+          ? accessIdentity.value + ':' + configurationReview.value.reviewId
+          : accessIdentity.value
       ),
     })
   );
@@ -1100,9 +1118,21 @@ const errorText = computed(() => {
                 v-model="resourceId"
                 :account-id="state.accountId"
                 :resource-key="requestKey"
-              /><Button
+                :authority="accessIdentity"
+              />
+              <ConfigurationReviewPreparation
+                v-if="needsConfigurationReview && resourceId && state.context?.member_id"
+                :account-id="state.accountId"
+                :member-id="state.context.member_id"
+                :resource-id="resourceId"
+                :resource-key="requestKey"
+                :authority="accessIdentity"
+                @ready="configurationReview = $event"
+              />
+              <Button
                 type="submit"
-                :disabled="state.loading || !resourceId || !requestKey"
+                :disabled="state.loading || !resourceId || !requestKey ||
+                  (needsConfigurationReview && !configurationReviewReady)"
                 :label="t('JRC_APPROVALS.newRequest')"
               />
             </form>

@@ -49,9 +49,16 @@ class JrcContactCenter::ConfigurationApprovalCatalog
 
     def verify(record, actor)
       with_source(record, actor, permission: :approve) do |source, unit, context|
-        current_audit!(source, context)
+        audit = current_audit!(source, context)
+        JrcContactCenter::ConfigurationReview.verify_evidence!(source, context, audit)
         organizational_scope!(unit, context)
         true
+      end
+    end
+
+    def with_review(record, actor)
+      with_source(record, actor, permission: :configure) do |source, unit, context|
+        yield source, unit, context, current_audit!(source, context)
       end
     end
 

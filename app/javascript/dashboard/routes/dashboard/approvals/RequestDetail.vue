@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import Button from 'dashboard/components-next/button/Button.vue';
 import { decisionChoices, scopeLabel } from './model';
 import ApprovalOriginLink from './ApprovalOriginLink.vue';
+import ConfigurationApprovalEvidence from './ConfigurationApprovalEvidence.vue';
 import ApprovalDecisionDialog from './ApprovalDecisionDialog.vue';
 import AuthorityOrigin from './AuthorityOrigin.vue';
 import AdjustmentDialog from './AdjustmentDialog.vue';
@@ -209,6 +210,12 @@ const confirm = payload => {
         <dd class="break-all">{{ request.origin.configuration_revision }}</dd>
       </div>
     </dl>
+    <ConfigurationApprovalEvidence
+      v-if="configurationOriginRequired"
+      :request="request"
+      :account-id="context?.account_id"
+      :member-id="context?.member_id"
+    />
     <details class="rounded-xl border border-n-weak bg-n-background p-3">
       <summary class="cursor-pointer text-xs font-medium text-n-slate-11">
         {{ t('JRC_APPROVALS.workspace.technicalDetails') }}

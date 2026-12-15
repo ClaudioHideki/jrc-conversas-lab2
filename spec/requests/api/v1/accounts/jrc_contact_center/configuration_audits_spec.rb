@@ -42,6 +42,28 @@ RSpec.describe 'Call Center configuration audit API', type: :request do
     expect(response.headers['Cache-Control']).to eq('no-store')
   end
 
+  it 'binds the exact sanitized physical audit payload to its native model and immutable digest' do
+    audit = audits.find_by!(auditable: unit)
+    digest = JrcServiceDesk::CanonicalJson.digest(audit.audited_changes)
+    get "#{url}/#{audit.id}", headers: headers
+    expect(response).to have_http_status(:ok)
+    expect(response.parsed_body.fetch('item')).to include(
+      'native_resource_type' => 'JrcContactCenter::Unit', 'resource_id' => unit.id, 'audit_sha256' => digest
+    )
+    expect(response.parsed_body.fetch('item').fetch('after')).to include('name' => unit.name)
+  end
+
+  it 'revalidates current audit permission before serving an already-known comparison identifier' do
+    audit = audits.find_by!(auditable: unit)
+    get "#{url}/#{audit.id}", headers: headers
+    expect(response).to have_http_status(:ok)
+    role.update!(permissions: %w[jrc_contact_center_view jrc_contact_center_configure])
+    get "#{url}/#{audit.id}", headers: headers
+    expect(response).to have_http_status(:unauthorized)
+    expect(response.parsed_body).not_to have_key('item')
+    expect(response.body).not_to include('Local unit')
+  end
+
   it 'combines resource, action, actor and correlation filters on the authorized relation' do
     correlation = SecureRandom.uuid
     patch "#{base}/units/#{unit.id}", headers: headers.merge('X-Request-ID' => correlation),

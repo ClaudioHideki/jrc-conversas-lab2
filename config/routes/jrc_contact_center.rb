@@ -57,6 +57,7 @@ namespace :api, defaults: { format: 'json' } do
         end
         resources :configuration_audits, only: %i[index show] do
           get :export, on: :collection
+          resource :configuration_review, only: %i[show create], controller: :configuration_reviews
         end
       end
     end

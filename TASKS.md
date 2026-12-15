@@ -3,6 +3,8 @@
 
 ## Em progresso (WIP)
 
+- [ ] **CC-CONFIGURATION-REVIEW-20261214:** Implementação candidata da solicitação local com comparação antes/depois, justificativa e impacto das referências configuradas (D1-P0176-C01 e D2-P0313-C03). Reutiliza auditoria, origem e Central nativas, sem novo modelo ou permissão; não publica no PABX nem afirma impacto operacional externo. Revisão explícita exigida apenas para novas solicitações; pedidos e snapshots históricos preservados. Inclui proteção de troca de conta/perfil, idempotência e regressões PostgreSQL concorrentes. Código preparado; lint, testes nativos, Vue e Chrome ainda não aprovados.
+
 - [ ] **CC-CHROME-INITIAL-STATUS-20261214:** Corrigido o matcher da lista para o valor nativo `status=all`; regressão lê independentemente os quatro parâmetros reais do editor. Preservadas as 36 identidades, asserções de segurança, 20 linhas e limites de execução. CI 49421632604 ainda não aprovou o Chrome; nova validação agrupada pendente.
 
 - [ ] **CC-NICO-DOWNLOAD-FAILURE-20261210:** Corrigido o estado nativo de falhas SafeFetch dentro do lock por chamada, preservando os seis códigos públicos e sem requisição externa nos testes. Seis regressões preparadas; processador 17 casos e gate complementar 131. CI nativa e aceite ainda pendentes. [Causa e limites](docs/jrc_contact_center/nico_download_failure_candidate_20261210.json).

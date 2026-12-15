@@ -317,7 +317,8 @@
       "ADJUSTMENT_OUTSIDE_POLICY": "The adjusted value no longer matches this rule. The source was not changed.",
       "ADJUSTMENT_NOT_SUPPORTED": "Adjustment is not installed for this type of approval.",
       "INVALID_COMMERCIAL_TERMS": "Review the commercial conditions in the source proposal. The adjustment was not saved.",
-      "STEP_NOT_CURRENT": "The adjusted value requires a different approval authority. The adjustment and decision were rolled back."
+      "STEP_NOT_CURRENT": "The adjusted value requires a different approval authority. The adjustment and decision were rolled back.",
+      "CONFIGURATION_REVIEW_REQUIRED": "Review the draft and explicitly confirm its justification and local impact before requesting approval."
     },
     "simulationStates": {
       "pending": "Approval required",
@@ -488,7 +489,50 @@
       "queueConfiguration": "Telephony queue configuration",
       "localOnly": "Approval refers to the local draft. No configuration has been applied to the PBX.",
       "auditEvent": "Configuration audit",
-      "revision": "Configuration revision"
+      "revision": "Configuration revision",
+      "comparison": {
+        "title": "Comparação da configuração",
+        "help": "Dados da auditoria autorizada, conferidos com a solicitação original. Esta comparação não confirma publicação no PABX.",
+        "load": "Consultar comparação",
+        "unavailable": "A comparação não está disponível no seu acesso atual.",
+        "mismatch": "Não foi possível conferir a auditoria com esta solicitação. Atualize antes de revisar.",
+        "unchanged": "A auditoria não registra alteração nos campos exibidos.",
+        "before": "Antes",
+        "after": "Depois",
+        "fields": {
+          "code": "Código",
+          "name": "Nome",
+          "kind": "Tipo",
+          "status": "Status",
+          "timezone": "Fuso horário",
+          "parent_unit_id": "Unidade superior",
+          "settings": "Configurações",
+          "unit_id": "Unidade operacional",
+          "service_kind": "Tipo de serviço",
+          "strategy": "Distribuição",
+          "max_wait_seconds": "Tempo máximo de espera",
+          "active_from": "Início da vigência",
+          "active_until": "Fim da vigência"
+        }
+      },
+      "reviewPreparation": {
+        "title": "Prepare configuration review",
+        "load": "Review current draft",
+        "help": "Preparation records the justification and authorized local references. It neither publishes nor confirms PBX changes.",
+        "reason": "Justification",
+        "reasonHelp": "Explain why the change is needed (up to 2,000 characters).",
+        "confirm": "I reviewed the comparison and local references. The PBX impact is still unverified.",
+        "save": "Record review",
+        "ready": "Review recorded. You can request approval.",
+        "error": "Could not verify or record this review. Keep your justification and check the current state before retrying.",
+        "stale": "Configuration, coverage or dependencies changed. Review again before recording.",
+        "queues": "Configured queues",
+        "configured_memberships": "Configured agent memberships",
+        "team_queue_links": "Team-to-queue links",
+        "local_ivrs_in_unit": "Local IVR drafts in the unit",
+        "impactTitle": "Authorized local references",
+        "providerUnknown": "PBX applied state: unverified."
+      }
     }
   }
 }

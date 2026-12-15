@@ -1,6 +1,9 @@
 # frozen_string_literal: true
 
 class JrcContactCenter::ConfigurationAuditPresenter
+  REVIEW_FIELDS = %w[schema_version prepared_locally provider_applied base_audit_id actor_member_id justification impact].freeze
+  IMPACT_FIELDS = %w[queues configured_memberships team_queue_links local_ivrs_in_unit provider_state provider_applied].freeze
+
   attr_reader :actors
 
   def initialize(account:, records:)
@@ -14,7 +17,9 @@ class JrcContactCenter::ConfigurationAuditPresenter
     attributes = changes['attributes'] || role_attributes(changes)
     actor_name = @actor_names[record.user_id] if record.user_type == 'User'
     payload = {
-      id: record.id, created_at: record.created_at, actor_id: record.user_id, actor_name: actor_name,
+      id: record.id, native_resource_type: record.auditable_type,
+      audit_sha256: JrcServiceDesk::CanonicalJson.digest(changes),
+      created_at: record.created_at, actor_id: record.user_id, actor_name: actor_name,
       resource_type: JrcContactCenter::ConfigurationAuditQuery.resource_key(record),
       resource_id: record.auditable_id, operation: record.action, revision: record.version,
       correlation_id: record.request_uuid, before: attributes.first, after: attributes.last,
@@ -23,10 +28,19 @@ class JrcContactCenter::ConfigurationAuditPresenter
     if changes['manager_review'].is_a?(Hash)
       payload[:manager_review] = changes['manager_review'].slice(*JrcContactCenter::TeamRosterWithdrawalReview::AUDIT_FIELDS)
     end
-    payload.merge(copy_lineage(changes))
+    payload.merge(copy_lineage(changes)).merge(review_context(changes))
   end
 
   private
+
+  def review_context(changes)
+    review = changes['configuration_review']
+    return {} unless review.is_a?(Hash) && review['impact'].is_a?(Hash)
+
+    value = review.slice(*REVIEW_FIELDS)
+    value['impact'] = review.fetch('impact').slice(*IMPACT_FIELDS)
+    { configuration_review: value }
+  end
 
   def copy_lineage(changes)
     value = changes['audio_copy']

@@ -39,9 +39,49 @@ RSpec.describe JrcContactCenter::ConfigurationApprovalCatalog, :approval_core do
         record
       end
       let(:request_service) { JrcApprovals::Requests.new(account: account, user: author.user) }
+      let(:source_review) do
+        record = Audited.audit_class.where(associated: account, auditable: source,
+                                           comment: JrcContactCenter::ConfigurationAudit::COMMENT).order(:id).last!
+        service = JrcContactCenter::ConfigurationReview.new(account: account, member: author, audit_id: record.id)
+        preview = service.preview
+        service.create('expected_context' => preview.fetch('expected_context'), 'impact_confirmed' => true,
+                       'justification' => 'SYNTHETIC explicit local review', 'request_key' => SecureRandom.uuid)
+      end
       let(:pending) do
         policy
+        source_review
         request_service.create!(key: key, resource_id: source.id, idempotency_key: 'synthetic-review').sole
+      end
+
+      it 'preserves an already persisted legacy request without a review backfill or a changed snapshot' do
+        policy
+        legacy = snapshot
+        version = JrcApprovals::PolicyVersion.where(policy_id: policy.id, account_id: account.id).order(:id).last!
+        plan = JrcApprovals::ApprovalPlan.new(account: account).call(version: version, snapshot: legacy, requester_id: author.id)
+        # Persist the historical request shape directly as fixture data. Runtime
+        # API creation still enforces the new preparation gate in its own tests.
+        record = JrcApprovals::Request.create!(
+          account: account, policy_version: version, requester: author,
+          issuer_company_id: legacy.fetch('issuer_company_id'), business_unit_id: legacy.fetch('business_unit_id'),
+          resource_type: legacy.fetch('resource_type'), resource_id: legacy.fetch('resource_id'),
+          module_key: 'contact_center', event_key: "#{kind}_configuration", request_key: 'synthetic-historical-local-review',
+          snapshot: legacy, stage_plan: plan,
+          input_digest: JrcApprovals::Ledger.digest('snapshot' => legacy, 'requester_id' => author.id),
+          fingerprint: JrcApprovals::Ledger.digest('snapshot' => legacy, 'requester_id' => author.id,
+            'policy_digest' => version.digest, 'policy_version_id' => version.id, 'stage_plan' => plan),
+          expires_at: Time.current + version.definition.fetch('expires_in_seconds').seconds
+        )
+        JrcApprovals::Ledger.audit!(account: account, actor: author, event: 'request_created', key: "request:#{record.id}:created",
+          data: { fingerprint: record.fingerprint, state: record.state }, request_id: record.id, policy_version_id: version.id)
+        original_audit = Audited.audit_class.find(legacy.fetch('values').fetch('audit_event_id'))
+        expect(original_audit.audited_changes).not_to have_key('configuration_review')
+        expect(request_service.create!(key: key, resource_id: source.id,
+          idempotency_key: 'synthetic-historical-local-review').sole.id).to eq(record.id)
+        approval_vote(scope, approver, record)
+        expect(record.reload.state).to eq('approved')
+        expect(record.snapshot).to eq(legacy)
+        expect(original_audit.reload.audited_changes).not_to have_key('configuration_review')
+        expect(JrcContactCenter::Command.where(account: account)).to be_empty
       end
 
       it 'captures only the exact persisted revision and an authorized physical audit reference' do
@@ -71,6 +111,23 @@ RSpec.describe JrcContactCenter::ConfigurationApprovalCatalog, :approval_core do
         expect(JrcContactCenter::Command.where(account: account)).to be_empty
       end
 
+      it 'refuses a changed local dependency after preparation without rewriting the captured request' do
+        record = pending
+        original = record.snapshot.deep_dup
+        JrcContactCenter::QueueMembership.create!(account: account, queue: queue, account_user: approver,
+                                                   role: 'agent', priority: 1, active: true)
+        expect { approval_vote(scope, approver, record) }.to raise_error(JrcApprovals::Error, 'CONTEXT_STALE')
+        expect(record.reload.snapshot).to eq(original)
+        expect(record.decisions).to be_empty
+      end
+
+      it 'requires a new review after the original author loses native configuration authority' do
+        record = pending
+        author.custom_role.update!(permissions: rights - ['jrc_contact_center_configure'])
+        expect { approval_vote(scope, approver, record) }.to raise_error(JrcApprovals::Error, 'CONTEXT_STALE')
+        expect(record.reload.decisions).to be_empty
+      end
+
       it 'serializes only sealed source identifiers without leaking raw configuration audit changes' do
         origin = JrcApprovals::RequestSerializer.new(pending).as_json.fetch('origin')
         expect(origin).to include('kind' => 'contact_center_configuration', 'local_only' => true, 'provider_confirmed' => false)
@@ -80,6 +137,7 @@ RSpec.describe JrcContactCenter::ConfigurationApprovalCatalog, :approval_core do
       end
 
       it 'requires a policy instead of allowing an absent rule' do
+        source_review
         expect { request_service.create!(key: key, resource_id: source.id, idempotency_key: 'no-policy') }
           .to raise_error(JrcApprovals::Error, 'POLICY_REQUIRED')
         expect(JrcApprovals::Request.where(account: account)).to be_empty
@@ -140,6 +198,7 @@ RSpec.describe JrcContactCenter::ConfigurationApprovalCatalog, :approval_core do
                                       issuer_company_id: scope[:company].id, business_unit_id: scope[:unit].id, definition: definition)
           manager.validate!(policy_id: candidate.id, expected_version: candidate.lock_version)
           manager.publish!(policy_id: candidate.id, expected_version: candidate.reload.lock_version)
+          source_review
           record = request_service.create!(key: key, resource_id: source.id, idempotency_key: 'synthetic-delegated-review').sole
           grant = JrcApprovals::Delegations.new(account: account, user: author.user).create!(
             policy_version_id: record.policy_version_id, step_code: 'review', principal_id: approver.id, delegate_id: delegate.id,

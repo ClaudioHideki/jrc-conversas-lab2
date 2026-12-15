@@ -449,7 +449,8 @@
       "ADJUSTMENT_OUTSIDE_POLICY": "O novo valor não corresponde a esta regra. A origem não foi alterada.",
       "ADJUSTMENT_NOT_SUPPORTED": "O ajuste não está instalado para este tipo de aprovação.",
       "INVALID_COMMERCIAL_TERMS": "Confira as condições comerciais na proposta de origem. O ajuste não foi salvo.",
-      "STEP_NOT_CURRENT": "O novo valor exige outra alçada. O ajuste e a decisão foram desfeitos."
+      "STEP_NOT_CURRENT": "O novo valor exige outra alçada. O ajuste e a decisão foram desfeitos.",
+      "CONFIGURATION_REVIEW_REQUIRED": "Confira o rascunho e confirme a justificativa e o impacto local antes de solicitar aprovação."
     },
     "approvedTerms": {
       "title": "Ajustar condições autorizadas",
@@ -490,7 +491,50 @@
       "queueConfiguration": "Configuração da fila de telefonia",
       "localOnly": "A aprovação refere-se ao rascunho local. Nenhuma configuração foi aplicada ao PABX.",
       "auditEvent": "Auditoria da configuração",
-      "revision": "Versão da configuração"
+      "revision": "Versão da configuração",
+      "comparison": {
+        "title": "Comparação da configuração",
+        "help": "Dados da auditoria autorizada, conferidos com a solicitação original. Esta comparação não confirma publicação no PABX.",
+        "load": "Consultar comparação",
+        "unavailable": "A comparação não está disponível no seu acesso atual.",
+        "mismatch": "Não foi possível conferir a auditoria com esta solicitação. Atualize antes de revisar.",
+        "unchanged": "A auditoria não registra alteração nos campos exibidos.",
+        "before": "Antes",
+        "after": "Depois",
+        "fields": {
+          "code": "Código",
+          "name": "Nome",
+          "kind": "Tipo",
+          "status": "Status",
+          "timezone": "Fuso horário",
+          "parent_unit_id": "Unidade superior",
+          "settings": "Configurações",
+          "unit_id": "Unidade operacional",
+          "service_kind": "Tipo de serviço",
+          "strategy": "Distribuição",
+          "max_wait_seconds": "Tempo máximo de espera",
+          "active_from": "Início da vigência",
+          "active_until": "Fim da vigência"
+        }
+      },
+      "reviewPreparation": {
+        "title": "Preparar revisão da configuração",
+        "load": "Conferir rascunho atual",
+        "help": "A preparação registra a justificativa e as referências locais autorizadas. Não publica nem confirma alterações no PABX.",
+        "reason": "Justificativa",
+        "reasonHelp": "Explique a necessidade da alteração (até 2.000 caracteres).",
+        "confirm": "Conferi a comparação e as referências locais. O impacto no PABX ainda não foi verificado.",
+        "save": "Registrar revisão",
+        "ready": "Revisão registrada. Você pode solicitar a aprovação.",
+        "error": "Não foi possível conferir ou registrar esta revisão. Preserve sua justificativa e confira o estado atual antes de tentar novamente.",
+        "stale": "A configuração, a cobertura ou as dependências mudaram. Confira novamente antes de registrar a revisão.",
+        "queues": "Filas configuradas",
+        "configured_memberships": "Vínculos de agentes configurados",
+        "team_queue_links": "Vínculos de equipes com filas",
+        "local_ivrs_in_unit": "Rascunhos locais de URA na unidade",
+        "impactTitle": "Referências locais autorizadas",
+        "providerUnknown": "Estado aplicado no PABX: não verificado."
+      }
     }
   }
 }

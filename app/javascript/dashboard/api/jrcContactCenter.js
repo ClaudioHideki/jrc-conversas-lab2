@@ -489,8 +489,19 @@ export default {
     ),
   configurationAudits: (accountId, params = {}) =>
     axios.get(`${base(accountId)}/configuration_audits`, { params }),
-  configurationAudit: (accountId, id) =>
-    axios.get(`${base(accountId)}/configuration_audits/${Number(id)}`),
+  configurationAudit: (accountId, id, config = {}) =>
+    axios.get(`${base(accountId)}/configuration_audits/${Number(id)}`, config),
+  configurationReview: (accountId, id, config = {}) =>
+    axios.get(
+      `${base(accountId)}/configuration_audits/${Number(id)}/configuration_review`,
+      config
+    ),
+  prepareConfigurationReview: (accountId, id, input, config = {}) =>
+    axios.post(
+      `${base(accountId)}/configuration_audits/${Number(id)}/configuration_review`,
+      { configuration_review: input },
+      config
+    ),
   exportConfigurationAudits: (accountId, params = {}) =>
     axios.get(`${base(accountId)}/configuration_audits/export`, {
       params,
