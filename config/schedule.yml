@@ -175,6 +175,11 @@ pabx_cdr_sync_job:
   class: 'Pabx::ScheduleJob'
   queue: scheduled_jobs
 
+jrc_bemtevi_schedule_job:
+  cron: '*/15 * * * *'
+  class: 'JrcBemtevi::ScheduleJob'
+  queue: scheduled_jobs
+
 jrc_flow_native_installation_renew_job:
   cron: '* * * * *'
   class: 'JrcFlows::NativeInstallationRenewJob'

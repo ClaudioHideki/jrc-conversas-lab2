@@ -29,9 +29,17 @@ RSpec.describe JrcBemtevi::Synchronization do
     end
     billing_rows.last['codplano'] = 'P3'
     allow(client).to receive(:fetch).with(:bills).and_return(billing_rows)
-    %i[emails phones subscriptions].each do |endpoint|
+    allow(client).to receive(:fetch).with(:paid_bills).and_return([
+      { 'cod_cliente' => 100, 'codcobranca' => 80, 'datavencimento' => '2026-11-18', 'valorcobranca' => '12.50' },
+      billing_rows.first
+    ])
+    %i[emails phones subscriptions voip supports logins].each do |endpoint|
       allow(client).to receive(:fetch).with(endpoint, customer_code: anything).and_return([])
     end
+    allow(client).to receive(:fetch).with(:voip, customer_code: '100')
+                   .and_return([{ 'accountcode' => 'VOIP1', 'domain' => 'voice.example.test', 'username' => 'restricted' }])
+    allow(client).to receive(:fetch).with(:supports, customer_code: '100')
+                   .and_return([{ 'codsuporte' => 20, 'titulo' => 'Synthetic support', 'datacadastro' => '2026-10-06', 'problema' => 'restricted' }])
     allow(client).to receive(:fetch).with(:emails, customer_code: '100')
                    .and_return([{ 'email' => 'contact@example.test', 'cli_clientes_codcliente' => 100 }])
     allow(client).to receive(:fetch).with(:subscriptions, customer_code: '100').and_return([
@@ -53,13 +61,16 @@ RSpec.describe JrcBemtevi::Synchronization do
     expect(connection.customers.count).to eq(11)
     expect(connection.customers.where(link_state: 'duplicate_cnpj').count).to eq(2)
     expect(connection.customers.find_by!(customer_code: '100').company_id).to eq(company.id)
-    expect(connection.customers.sum { |row| row.details.fetch('bills').size }).to eq(4)
+    expect(connection.customers.sum { |row| row.details.fetch('bills').size }).to eq(5)
 
     data = connection.customers.find_by!(customer_code: '100').details
     expect(data['emails']).to eq(['contact@example.test'])
     expect(data['plans']).to contain_exactly(include('code' => 'P1', 'name' => 'Example plan', 'price_cents' => 1050,
                                                      'activated_on' => '2026-10-02', 'deactivated_on' => nil))
-    expect(data['bills']).to contain_exactly(include('amount_cents' => 5490))
+    expect(data['bills']).to contain_exactly(include('amount_cents' => 5490, 'status' => 'open'),
+                                            include('amount_cents' => 1250, 'status' => 'paid'))
+    expect(data['voip_accounts']).to eq([{ 'code' => 'VOIP1', 'domain' => 'voice.example.test' }])
+    expect(data['support_records']).to eq([{ 'code' => '20', 'title' => 'Synthetic support', 'created_on' => '2026-10-06' }])
     expect(connection.customers.find_by!(customer_code: '101').details['bills'].first['plans'].pluck('code')).to match_array(%w[P2 P3])
     expect(connection.customers.find_by!(customer_code: '104').details).to include('bills' => [], 'plans' => [])
     expect(connection.customers.reload.map(&:details).to_json).not_to include('restricted')
@@ -69,12 +80,42 @@ RSpec.describe JrcBemtevi::Synchronization do
     sync!
     previous = connection.reload.synced_at
     previous_rows = connection.customers.order(:id).pluck(:details)
-    allow(client).to receive(:fetch).with(:subscriptions, customer_code: '110')
-                   .and_raise(JrcBemtevi::Client::Error, 'unavailable')
+    error = JrcBemtevi::Client::Error.new('unavailable')
+    error.source = '/cliente/planos'
+    allow(client).to receive(:fetch).with(:subscriptions, customer_code: '110').and_raise(error)
 
     sync!
     expect(connection.reload).to have_attributes(sync_state: 'failed', sync_error: 'unavailable', synced_at: previous)
+    expect(connection.sync_error_source).to eq('/cliente/planos')
     expect(connection.customers.order(:id).pluck(:details)).to eq(previous_rows)
+  end
+
+  it 'uses the configured Radius agent and publishes groups without saving subscriber logins' do
+    connection.update!(radius_agent_code: 19)
+    allow(client).to receive(:fetch).with(:logins, customer_code: '100')
+                   .and_return([{ 'login' => 'restricted' }])
+    expect(client).to receive(:fetch).with(:radius_groups, radius_agent_code: 19, username: 'restricted')
+                                    .and_return([{ 'grupo' => 'Business' }, { 'grupo' => 'Business' }])
+
+    sync!
+    data = connection.customers.find_by!(customer_code: '100').details
+    expect(data['radius_groups']).to eq(['Business'])
+    expect(data.to_json).not_to include('restricted')
+  end
+
+  it 'schedules one run and retries only recoverable failures after the retry interval' do
+    schedule = JrcBemtevi::ScheduleJob.new
+    expect { schedule.perform }.not_to have_enqueued_job(JrcBemtevi::SynchronizeJob)
+    connection.update!(automatic_sync: true)
+    expect { 2.times { schedule.perform } }.to have_enqueued_job(JrcBemtevi::SynchronizeJob).once
+
+    connection.reload.update!(sync_state: 'failed', sync_error: 'rate_limited', requested_at: 10.minutes.ago)
+    expect { schedule.perform }.not_to have_enqueued_job(JrcBemtevi::SynchronizeJob)
+    connection.update!(requested_at: 2.hours.ago)
+    expect { schedule.perform }.to have_enqueued_job(JrcBemtevi::SynchronizeJob)
+
+    connection.reload.update!(sync_state: 'failed', sync_error: 'invalid_token', requested_at: 2.days.ago)
+    expect { schedule.perform }.not_to have_enqueued_job(JrcBemtevi::SynchronizeJob)
   end
 
   it 'does not enqueue two runs or publish a queued run after credentials change' do

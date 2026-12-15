@@ -16,14 +16,17 @@ class SuperAdmin::BemteviIntegrationsController < SuperAdmin::ApplicationControl
     @connection = connection
     return unless @connection&.synced_at
 
-    pending = @connection.customers.where.not(link_state: 'linked')
+    customers = @connection.customers
+    @customer_total = customers.count
+    @linked_total = customers.where(link_state: 'linked').count
+    pending = customers.where.not(link_state: 'linked')
     @review_total = pending.count
     @page = params.fetch(:page, 1).to_i.clamp(1, 1 + ([@review_total - 1, 0].max / 25))
     @review = pending.order(:id).offset((@page - 1) * 25).limit(25)
   end
 
   def save_configuration
-    values = params.require(:bemtevi).permit(:base_url, :token, :enabled).to_h
+    values = params.require(:bemtevi).permit(:base_url, :token, :enabled, :automatic_sync, :radius_agent_code).to_h
     values.delete('token') if values['token'].blank?
     row = @connection || scope.new
     row.with_lock do

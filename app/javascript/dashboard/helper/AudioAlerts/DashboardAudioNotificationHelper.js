@@ -70,7 +70,7 @@ export class DashboardAudioNotificationHelper {
     currentUser,
     alwaysPlayAudioAlert,
     alertIfUnreadConversationExist,
-    audioAlertType = DEFAULT_ALERT_TYPE,
+    audioAlertType = 'none',
     audioAlertTone = DEFAULT_TONE,
   }) => {
     this.notificationConfig = {
@@ -88,7 +88,7 @@ export class DashboardAudioNotificationHelper {
       tone: audioAlertTone,
     };
 
-    if (previousAudioTone !== audioAlertTone) {
+    if (!this.audioConfig.audio || previousAudioTone !== audioAlertTone) {
       this.intializeAudio();
     }
 
@@ -171,7 +171,10 @@ export class DashboardAudioNotificationHelper {
   onNewMessage = message => {
     // If the user does not have the permission to view the conversation, then dismiss the alert
     // FIX ME: There shouldn't be a new message if the user has no access to the conversation.
-    if (!this.store.hasConversationPermission(this.currentUser)) {
+    if (
+      !this.currentUser?.id ||
+      !this.store.hasConversationPermission(this.currentUser)
+    ) {
       return;
     }
 

@@ -15,6 +15,10 @@ const dateTime = new Intl.DateTimeFormat('pt-BR', {
 });
 const money = cents => (cents == null ? '—' : currency.format(cents / 100));
 const date = value => (value ? value.split('-').reverse().join('/') : '—');
+const billStatus = (bill, referenceDate) => {
+  if (bill.status === 'paid') return 'paid';
+  return referenceDate && bill.due_on < referenceDate ? 'overdue' : 'open';
+};
 const addressLine = address =>
   [
     address.street,
@@ -200,6 +204,12 @@ const addressLine = address =>
         </div>
         <div>
           <h4 class="font-semibold">{{ T.bills }}</h4>
+          <p
+            v-if="!connection.details.paid_bills_synced"
+            class="text-n-slate-11"
+          >
+            {{ T.extendedPending }}
+          </p>
           <div
             v-if="connection.details.bills.length"
             class="overflow-x-auto"
@@ -210,7 +220,8 @@ const addressLine = address =>
                   connection.details.bills.length,
                   money(
                     connection.details.bills.reduce(
-                      (sum, bill) => sum + bill.amount_cents,
+                      (sum, bill) =>
+                        bill.status === 'paid' ? sum : sum + bill.amount_cents,
                       0
                     )
                   )
@@ -242,6 +253,12 @@ const addressLine = address =>
                     scope="col"
                     class="p-2"
                   >
+                    {{ T.billStatus }}
+                  </th>
+                  <th
+                    scope="col"
+                    class="p-2"
+                  >
                     {{ T.plans }}
                   </th>
                 </tr>
@@ -255,6 +272,11 @@ const addressLine = address =>
                   <td class="p-2">{{ bill.code }}</td>
                   <td class="p-2">{{ date(bill.due_on) }}</td>
                   <td class="p-2">{{ money(bill.amount_cents) }}</td>
+                  <td class="p-2">
+                    {{
+                      T.billStates[billStatus(bill, connection.reference_date)]
+                    }}
+                  </td>
                   <td class="p-2">
                     {{
                       bill.plans
@@ -274,8 +296,78 @@ const addressLine = address =>
             v-else
             class="text-n-slate-11"
           >
-            {{ T.noBills }}
+            {{
+              connection.details.paid_bills_synced
+                ? T.noBillingHistory
+                : T.noBills
+            }}
           </p>
+        </div>
+        <div
+          v-if="connection.details.voip_accounts"
+          class="grid gap-3 sm:grid-cols-3"
+        >
+          <div>
+            <h4 class="font-semibold">{{ T.voip }}</h4>
+            <ul v-if="connection.details.voip_accounts.length">
+              <li
+                v-for="(account, index) in connection.details.voip_accounts"
+                :key="index"
+              >
+                {{ T.voipAccount(account) }}
+              </li>
+            </ul>
+            <p
+              v-else
+              class="text-n-slate-11"
+            >
+              {{ T.empty }}
+            </p>
+          </div>
+          <div>
+            <h4 class="font-semibold">{{ T.support }}</h4>
+            <ul v-if="connection.details.support_records?.length">
+              <li
+                v-for="(entry, index) in connection.details.support_records"
+                :key="index"
+              >
+                {{ T.supportRecord(entry) }}
+                <span
+                  v-if="entry.created_on"
+                  class="text-n-slate-11"
+                >
+                  {{ date(entry.created_on) }}
+                </span>
+              </li>
+            </ul>
+            <p
+              v-else
+              class="text-n-slate-11"
+            >
+              {{ T.empty }}
+            </p>
+          </div>
+          <div>
+            <h4 class="font-semibold">{{ T.radius }}</h4>
+            <ul v-if="connection.details.radius_groups?.length">
+              <li
+                v-for="group in connection.details.radius_groups"
+                :key="group"
+              >
+                {{ group }}
+              </li>
+            </ul>
+            <p
+              v-else
+              class="text-n-slate-11"
+            >
+              {{
+                connection.details.radius_groups
+                  ? T.empty
+                  : T.radiusNotConfigured
+              }}
+            </p>
+          </div>
         </div>
       </template>
       <p

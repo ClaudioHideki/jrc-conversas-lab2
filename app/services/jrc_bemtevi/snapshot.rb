@@ -9,8 +9,9 @@ class JrcBemtevi::Snapshot
     state: %w[uf estado], state_code: %w[cod_estado codestado]
   }.freeze
 
-  def initialize(client)
+  def initialize(client, radius_agent_code: nil)
     @client = client
+    @radius_agent_code = radius_agent_code
   end
 
   def call
@@ -22,21 +23,23 @@ class JrcBemtevi::Snapshot
     names = indexed(@client.fetch(:plans), PLAN_CODE) { |row| field(row, %w[nome descricao]) }
     addresses = @client.fetch(:addresses).group_by { |row| required_code(row, CLIENT_CODE) }
     bills = @client.fetch(:bills).group_by { |row| required_code(row, CLIENT_CODE) }
+    paid = @client.fetch(:paid_bills).group_by { |row| required_code(row, CLIENT_CODE) }
     customers.map do |code, identity|
       { customer_code: code, cnpj: identity[:cnpj],
-        details: details(code, identity, names, addresses.fetch(code, []), bills.fetch(code, [])) }
+        details: details(code, identity, names, addresses.fetch(code, []), bills.fetch(code, []), paid.fetch(code, [])) }
     end
   end
 
   private
 
-  def details(code, identity, names, addresses, bills)
+  def details(code, identity, names, addresses, bills, paid)
     { name: identity[:name],
       emails: for_customer(:emails, code).filter_map { |row| field(row, %w[email]) }.uniq,
       phones: for_customer(:phones, code).filter_map { |row| field(row, %w[numero celular telefone]) }.uniq,
       addresses: addresses.map { |row| ADDRESS_FIELDS.transform_values { |keys| field(row, keys) }.compact }.reject(&:empty?).uniq,
       plans: for_customer(:subscriptions, code).map { |row| subscription(row, names) }.uniq,
-      bills: open_bills(bills, names) }
+      bills: billing_documents(bills, paid, names), paid_bills_synced: true,
+      voip_accounts: voip_accounts(code), support_records: support_records(code), radius_groups: radius_groups(code) }
   end
 
   def for_customer(endpoint, code)
@@ -55,18 +58,47 @@ class JrcBemtevi::Snapshot
       deactivated_on: date(row, %w[data_desativacao datadesativacao]) }
   end
 
-  def open_bills(rows, names)
+  def voip_accounts(code)
+    for_customer(:voip, code).filter_map do |row|
+      account_code = optional_code(row, %w[accountcode codconta])
+      { code: account_code, domain: field(row, %w[domain dominio]) } if account_code
+    end.uniq
+  end
+
+  def support_records(code)
+    for_customer(:supports, code).map do |row|
+      { code: optional_code(row, %w[codsuporte cod_suporte]), title: field(row, %w[titulo]),
+        created_on: date(row, %w[datacadastro data_cadastro]) }.compact
+    end.reject(&:empty?).uniq
+  end
+
+  def radius_groups(code)
+    return unless @radius_agent_code
+
+    logins = for_customer(:logins, code).filter_map { |row| field(row, %w[login username]) }.uniq
+    logins.flat_map do |login|
+      @client.fetch(:radius_groups, radius_agent_code: @radius_agent_code, username: login)
+             .filter_map { |row| field(row, %w[grupo]) }
+    end.uniq.sort
+  end
+
+  def billing_documents(open_rows, paid_rows, names)
     documents = {}
+    add_bills(documents, open_rows, 'open', names)
+    add_bills(documents, paid_rows, 'paid', names)
+    documents.values.sort_by { |bill| [bill[:due_on], bill[:code]] }
+             .map { |bill| bill.merge(plans: bill[:plans].values) }
+  end
+
+  def add_bills(documents, rows, status, names)
     rows.each do |row|
       code = required_code(row, %w[codcobranca cod_cobranca])
       due_on = date(row, %w[datavencimento data_vencimento], required: true)
       amount = money(row, %w[valorcobranca valor_cobranca], required: true)
-      document = documents[[code, due_on, amount]] ||= { code: code, due_on: due_on, amount_cents: amount, plans: {} }
+      document = documents[[code, due_on, amount]] ||= { code: code, due_on: due_on, amount_cents: amount, status: status, plans: {} }
       plan = optional_code(row, PLAN_CODE)
       document[:plans][plan] = { code: plan, name: names[plan] } if plan
     end
-    documents.values.sort_by { |bill| [bill[:due_on], bill[:code]] }
-             .map { |bill| bill.merge(plans: bill[:plans].values) }
   end
 
   def indexed(rows, keys)

@@ -136,3 +136,31 @@ Ative a conexão da unidade e use **Sincronizar todos os clientes**. O Sidekiq e
 A sincronização consulta `/cliente`, `/cliente/endereco` e `/planos` com corpo `{}`, consulta `/cliente/email`, `/cliente/celular` e `/cliente/planos` com `codcliente` na query e corpo `{}`, e usa `{"abertas":1}` em `/cobrancas`. O cabeçalho `token` é enviado pelo servidor. Uma resposta que declare paginação incompleta ou que não traga registros no formato conhecido é tratada como falha de atualização.
 
 O vínculo automático exige um CNPJ válido e único dos dois lados e uma empresa externa ativa já cadastrada. O código `cod_cliente` identifica o registro do Bemtevi. As cobranças são agrupadas por cliente, código do documento, vencimento e valor, preservando os planos associados. Os dados da última coleta completa ficam disponíveis se uma consulta falhar e são sinalizados como desatualizados após 24 horas. A troca da URL ou do token exige uma nova coleta válida antes de mostrar dados da conexão.
+
+A consulta de cobranças pagas usa `abertas=0`. As cobranças vencidas são as que continuam em aberto após a data de vencimento no fuso da conta. A Visão 360 também mostra o código e domínio das contas VoIP de `/cliente/voip` e o código, título e data dos registros de `/suportes` consultados por cliente. Quando o código do agente externo Radius é configurado, o sistema usa `/planos/login` como chave transitória para consultar `/radiosGrupo` e armazena somente os nomes dos grupos. Erros de acesso, erros desconhecidos e respostas incompletas preservam a última coleta válida. Respostas explicitamente vazias e as mensagens conhecidas de ausência são aceitas.
+
+O Super Admin pode habilitar a coleta a cada 24 horas. O agendador verifica os vencimentos a cada 15 minutos e retenta falhas transitórias após uma hora. O botão **Reprocessar sincronização completa** refaz a coleta integral com a mesma proteção contra execuções duplicadas.
+
+### Atualização manual pelo Dokploy
+
+1. Use a tag publicada na chave `image` dos serviços Rails e Sidekiq. Atualize os dois serviços com a mesma revisão pelo Dokploy.
+2. No terminal do container Rails, confirme as migrações e aplique as pendentes. A configuração existente de URL e token permanece no banco.
+
+   ```sh
+   cd /app
+   RAILS_ENV=production bundle exec rails db:migrate:status
+   RAILS_ENV=production bundle exec rails db:migrate
+   ```
+
+3. No **Super Admin → Integração Bemtevi**, selecione a conta e a unidade. Execute **Testar conexão**, confira o código do agente Radius se aplicável e clique em **Sincronizar todos os clientes** ou **Reprocessar sincronização completa**. Para enfileirar pelo terminal do container Rails, use o ID da configuração Bemtevi:
+
+   ```sh
+   cd /app
+   BEMTEVI_ID=1 RAILS_ENV=production bundle exec rails runner - <<'RUBY'
+   integration = JrcBemtevi::Integration.find_by!(id: ENV.fetch('BEMTEVI_ID'), account_id: 1)
+   queued = JrcBemtevi::Synchronization.new(integration).enqueue!
+   puts "Enfileirada: #{queued} | Estado: #{integration.reload.sync_state}"
+   RUBY
+   ```
+
+4. Acompanhe até o estado **Sincronização concluída** e os totais de clientes e vínculos no Super Admin. Abra o nome de uma empresa vinculada em **Clientes → Empresas** e confira os dados na **Visão 360**.

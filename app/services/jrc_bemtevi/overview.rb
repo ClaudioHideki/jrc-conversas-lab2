@@ -42,6 +42,7 @@ class JrcBemtevi::Overview
     unit = connection.unit
     result = {
       unit_id: unit.id, unit: unit.name, synced_at: connection.synced_at, sync_state: connection.sync_state,
+      reference_date: Time.current.in_time_zone(@account.reporting_timezone).to_date.iso8601,
       stale: connection.synced_at.present? && (connection.synced_at < MAX_DATA_AGE.ago || connection.sync_state == 'failed')
     }
     return result.merge(link_state: 'unavailable') if connection.synced_at.blank?

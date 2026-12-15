@@ -4,6 +4,8 @@ import { useI18n } from 'vue-i18n';
 import { useAccount } from 'dashboard/composables/useAccount';
 import { useKbd } from 'dashboard/composables/utils/useKbd';
 import { useMapGetter } from 'dashboard/composables/store';
+import { useUISettings } from 'dashboard/composables/useUISettings';
+import { initializeAudioAlerts } from 'dashboard/helper/scriptHelpers';
 import SoftphoneDownload from './SoftphoneDownload.vue';
 import VoicePresenceControl from './VoicePresenceControl.vue';
 
@@ -20,6 +22,34 @@ const SEARCH_PLACEHOLDER = 'Pesquisar conversas, contatos ou mensagens...';
 const currentUser = useMapGetter('getCurrentUser');
 const currentUserId = useMapGetter('getCurrentUserID');
 const currentUserAvailability = useMapGetter('getCurrentUserAvailability');
+const { uiSettings, updateUISettings } = useUISettings();
+const soundEnabled = computed(
+  () =>
+    !(uiSettings.value.enable_audio_alerts || 'all').split('+').includes('none')
+);
+const soundLabel = computed(() =>
+  soundEnabled.value
+    ? t('SIDEBAR.MUTE_MESSAGE_SOUND')
+    : t('SIDEBAR.UNMUTE_MESSAGE_SOUND')
+);
+
+const toggleMessageSound = () => {
+  const settings = soundEnabled.value
+    ? {
+        enable_audio_alerts: 'none',
+        last_enabled_audio_alerts:
+          uiSettings.value.enable_audio_alerts || 'all',
+      }
+    : {
+        enable_audio_alerts:
+          uiSettings.value.last_enabled_audio_alerts || 'all',
+      };
+  initializeAudioAlerts({
+    ...currentUser.value,
+    ui_settings: { ...uiSettings.value, ...settings },
+  });
+  updateUISettings(settings);
+};
 
 const availability = computed(() => {
   const statuses = {
@@ -82,6 +112,21 @@ const availability = computed(() => {
           </DropdownBody>
         </DropdownContainer>
       </VoicePresenceControl>
+
+      <button
+        type="button"
+        class="grid size-10 flex-shrink-0 place-items-center rounded-full border border-n-weak text-n-slate-11 transition hover:bg-n-alpha-1 hover:text-n-brand"
+        :aria-pressed="soundEnabled"
+        :aria-label="soundLabel"
+        :title="soundLabel"
+        @click="toggleMessageSound"
+      >
+        <span
+          class="size-5"
+          :class="soundEnabled ? 'i-lucide-volume-2' : 'i-lucide-volume-x'"
+          aria-hidden="true"
+        />
+      </button>
 
       <SoftphoneDownload />
 

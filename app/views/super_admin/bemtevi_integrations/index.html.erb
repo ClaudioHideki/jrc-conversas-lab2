@@ -39,6 +39,14 @@
           <%= form.check_box :enabled, checked: @connection&.enabled? %>
           <%= form.label :enabled, t("#{copy}.enabled") %>
         </div>
+        <div class="flex items-center gap-2">
+          <%= form.check_box :automatic_sync, checked: @connection&.automatic_sync? %>
+          <%= form.label :automatic_sync, t("#{copy}.automatic_sync") %>
+        </div>
+        <div>
+          <%= form.label :radius_agent_code, t("#{copy}.radius_agent_code"), class: 'block text-sm font-semibold' %>
+          <%= form.number_field :radius_agent_code, value: @connection&.radius_agent_code, min: 1, max: 2_147_483_647, step: 1 %>
+        </div>
         <%= form.submit t("#{copy}.save"), class: 'button' %>
       <% end %>
     </section>
@@ -48,13 +56,20 @@
         <p><%= t("#{copy}.states.#{@connection.sync_state}") %></p>
         <% if @connection.sync_error.present? %>
           <p role="alert" class="text-red-700"><%= t("#{copy}.errors.#{@connection.sync_error}", default: t("#{copy}.test_failed")) %></p>
+          <% if @connection.sync_error_source.present? %>
+            <p><%= t("#{copy}.error_source", source: @connection.sync_error_source) %></p>
+          <% end %>
         <% end %>
         <% if @connection.synced_at %>
           <p><%= t("#{copy}.last_sync", time: l(@connection.synced_at.in_time_zone(@account.reporting_timezone), format: :short)) %></p>
+          <p><%= t("#{copy}.totals", customers: @customer_total, linked: @linked_total) %></p>
+        <% end %>
+        <% if @connection.requested_at %>
+          <p><%= t("#{copy}.last_attempt", time: l(@connection.requested_at.in_time_zone(@account.reporting_timezone), format: :short)) %></p>
         <% end %>
         <div class="flex flex-wrap gap-3">
           <%= button_to t("#{copy}.test"), test_connection_super_admin_bemtevi_integrations_path(scope), class: 'button' %>
-          <%= button_to t("#{copy}.sync_all"), synchronize_super_admin_bemtevi_integrations_path(scope), class: 'button',
+          <%= button_to t("#{copy}.#{@connection.sync_state == 'failed' ? 'retry' : 'sync_all'}"), synchronize_super_admin_bemtevi_integrations_path(scope), class: 'button',
                         disabled: !@connection.enabled? %>
         </div>
       </section>

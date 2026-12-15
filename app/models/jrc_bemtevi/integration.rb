@@ -14,6 +14,7 @@ class JrcBemtevi::Integration < ApplicationRecord
   normalizes :base_url, with: ->(value) { value.strip.delete_suffix('/') }
   validates :base_url, presence: true, length: { maximum: 512 }
   validates :token, format: { with: /\A[!-~]{1,256}\z/ }
+  validates :radius_agent_code, numericality: { only_integer: true, greater_than: 0, less_than: 2**31 }, allow_nil: true
   validates :business_unit_id, :service_desk_unit_id, uniqueness: { scope: :account_id }, allow_nil: true
   validate :https_url
   validate :active_unit_belongs_to_account
@@ -62,12 +63,14 @@ class JrcBemtevi::Integration < ApplicationRecord
   end
 
   def invalidate_previous_source
-    return unless will_save_change_to_base_url? || will_save_change_to_token? || will_save_change_to_enabled?
+    source_changed = will_save_change_to_base_url? || will_save_change_to_token? || will_save_change_to_radius_agent_code?
+    return unless source_changed || will_save_change_to_enabled?
 
     self.run_id = nil
     self.sync_state = 'idle'
     self.sync_error = nil
+    self.sync_error_source = nil
     self.requested_at = nil
-    self.synced_at = nil if will_save_change_to_base_url? || will_save_change_to_token?
+    self.synced_at = nil if source_changed
   end
 end

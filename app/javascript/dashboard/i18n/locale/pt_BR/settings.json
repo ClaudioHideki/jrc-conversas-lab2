@@ -306,6 +306,8 @@
   },
   "SIDEBAR": {
     "DOWNLOAD_JRC_SOFTPHONE": "Baixar JRC Softphone",
+    "MUTE_MESSAGE_SOUND": "Desativar som das mensagens",
+    "UNMUTE_MESSAGE_SOUND": "Ativar som das mensagens",
     "NO_ITEMS": "Nenhum item",
     "CURRENTLY_VIEWING_ACCOUNT": "Visualização atual:",
     "SWITCH": "Trocar",

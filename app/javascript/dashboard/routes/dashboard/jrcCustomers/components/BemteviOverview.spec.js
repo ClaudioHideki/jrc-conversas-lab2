@@ -47,4 +47,59 @@ describe('BemteviOverview', () => {
     expect(wrapper.text()).toContain('Os dados ainda estão indisponíveis');
     expect(wrapper.text()).not.toContain('Nenhuma cobrança aberta.');
   });
+
+  it('shows paid and overdue charges along with non-secret VoIP, support and Radius data', () => {
+    const wrapper = mount(BemteviOverview, {
+      props: {
+        connections: [
+          {
+            unit_id: 1,
+            unit: 'Unidade teste',
+            reference_date: '2026-12-15',
+            link_state: 'linked',
+            details: {
+              emails: [],
+              phones: [],
+              addresses: [],
+              plans: [],
+              paid_bills_synced: true,
+              bills: [
+                {
+                  code: '1',
+                  due_on: '2026-12-01',
+                  amount_cents: 900,
+                  status: 'open',
+                  plans: [],
+                },
+                {
+                  code: '2',
+                  due_on: '2026-12-15',
+                  amount_cents: 100,
+                  status: 'open',
+                  plans: [],
+                },
+                {
+                  code: '3',
+                  due_on: '2026-12-01',
+                  amount_cents: 2000,
+                  status: 'paid',
+                  plans: [],
+                },
+              ],
+              voip_accounts: [{ code: 'VOIP1', domain: 'voice.example.test' }],
+              support_records: [{ code: '42', title: 'Chamado teste' }],
+              radius_groups: ['Business'],
+            },
+          },
+        ],
+      },
+    });
+
+    expect(wrapper.text()).toContain('Total em aberto R$ 10,00');
+    expect(wrapper.text()).toContain('Vencida');
+    expect(wrapper.text()).toContain('Paga');
+    expect(wrapper.text()).toContain('VOIP1');
+    expect(wrapper.text()).toContain('Chamado teste');
+    expect(wrapper.text()).toContain('Business');
+  });
 });

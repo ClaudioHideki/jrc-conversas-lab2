@@ -27,9 +27,9 @@ export const initializeAudioAlerts = user => {
 
   DashboardAudioNotificationHelper.set({
     currentUser: user,
-    audioAlertType: audioAlertType || 'none',
+    audioAlertType: audioAlertType || 'all',
     audioAlertTone: audioAlertTone || 'ding',
-    alwaysPlayAudioAlert: alwaysPlayAudioAlert || false,
+    alwaysPlayAudioAlert: alwaysPlayAudioAlert ?? true,
     alertIfUnreadConversationExist: alertIfUnreadConversationExist || false,
   });
 };

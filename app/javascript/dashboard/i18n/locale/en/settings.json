@@ -308,6 +308,8 @@
   "SIDEBAR": {
     "NEW_BADGE": "Novo",
     "DOWNLOAD_JRC_SOFTPHONE": "Download JRC Softphone",
+    "MUTE_MESSAGE_SOUND": "Mute message notifications",
+    "UNMUTE_MESSAGE_SOUND": "Enable message notifications",
     "NO_ITEMS": "No items",
     "CURRENTLY_VIEWING_ACCOUNT": "Currently viewing:",
     "SWITCH": "Switch",
