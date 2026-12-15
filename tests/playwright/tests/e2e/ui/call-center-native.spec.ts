@@ -760,7 +760,9 @@ test('native queue eligibility is rechecked before saving and preserves the revi
   await page.locator('[data-create]').click();
   const dialog = page.getByRole('dialog');
   await expect(
-    dialog.locator('option[value="' + targets.enrollment.id + '"]')
+    dialog
+      .getByLabel('Usuário', { exact: true })
+      .locator('option[value="' + targets.enrollment.id + '"]')
   ).toBeDisabled();
   await dialog
     .getByLabel('Fila', { exact: true })
@@ -8200,7 +8202,9 @@ test('inactive membership native denies enrollment despite a retained grant and 
   await page.locator('[data-create]').click();
   let dialog = page.getByRole('dialog');
   await expectContainedDialog(page);
-  const unavailable = dialog.locator(`option[value="${target.operator_id}"]`);
+  const unavailable = dialog
+    .getByLabel('Usuário', { exact: true })
+    .locator(`option[value="${target.operator_id}"]`);
   await expect(unavailable).toBeDisabled();
   await expect(unavailable).toContainText(
     'Indisponível para novas atribuições'
@@ -8228,7 +8232,9 @@ test('inactive membership native denies enrollment despite a retained grant and 
   dialog = page.getByRole('dialog');
   await expectContainedDialog(page);
   await expect(
-    dialog.locator(`option[value="${target.operator_id}"]`)
+    dialog
+      .getByLabel('Usuário', { exact: true })
+      .locator(`option[value="${target.operator_id}"]`)
   ).toBeEnabled();
   await expect(dialog.getByLabel('Usuário', { exact: true })).toHaveValue(
     String(target.operator_id)
