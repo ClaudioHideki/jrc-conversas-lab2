@@ -45,14 +45,7 @@ class Api::V1::Accounts::JrcContactCenter::UnitRecordingPolicyDraftsController <
   def criteria
     authorize_contact_center!(:configure?)
     unit = contact_center_access.units.find(policy_unit_id)
-    ids = JrcContactCenter::TeamQueueLink.where(account: Current.account,
-      queue_id: contact_center_access.queues.where(unit_id: unit.id).select(:id)).select(:team_id)
-    raise ArgumentError unless params.fetch(:category, 'team_ids') == 'team_ids'
-    query = params.fetch(:q, '')
-    raise ArgumentError unless query.is_a?(String) && query.valid_encoding? && query.length <= 100 && !query.include?("\0")
-
-    teams = Current.account.teams.where(id: ids).order(:name, :id)
-    teams = teams.where('teams.name ILIKE ?', "%#{ActiveRecord::Base.sanitize_sql_like(query)}%") if query.present?
+    teams = criteria_teams(unit)
     page = params.fetch(:page, '1')
     raise ArgumentError unless page.is_a?(String) && page.match?(/\A[1-9][0-9]{0,5}\z/)
 
@@ -63,6 +56,18 @@ class Api::V1::Accounts::JrcContactCenter::UnitRecordingPolicyDraftsController <
   end
 
   private
+
+  def criteria_teams(unit)
+    raise ArgumentError unless params.fetch(:category, 'team_ids') == 'team_ids'
+
+    query = params.fetch(:q, '')
+    raise ArgumentError unless query.is_a?(String) && query.valid_encoding? && query.length <= 100 && !query.include?("\0")
+
+    ids = JrcContactCenter::TeamQueueLink.where(account: Current.account,
+      queue_id: contact_center_access.queues.where(unit_id: unit.id).select(:id)).select(:team_id)
+    teams = Current.account.teams.where(id: ids).order(:name, :id)
+    query.present? ? teams.where('teams.name ILIKE ?', "%#{ActiveRecord::Base.sanitize_sql_like(query)}%") : teams
+  end
 
   def team_choice(unit, team)
     links = JrcContactCenter::TeamQueueLink.where(account: Current.account, team: team).select(:queue_id)
