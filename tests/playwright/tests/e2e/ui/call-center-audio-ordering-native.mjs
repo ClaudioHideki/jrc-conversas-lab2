@@ -1,3 +1,4 @@
+import { measureLocatorTextContrast } from './call-center-text-contrast.mjs';
 import { expect } from './cc-native-test.mjs';
 import fs from 'node:fs';
 import { createHash, randomUUID } from 'node:crypto';
@@ -87,6 +88,8 @@ export const verifyNativeAudioOrdering = async (
     .locator('html')
     .evaluate(element => element.classList.contains('dark'));
   expect(isDark).toBe(info.project.name.endsWith('dark'));
+  const sortContrast = await measureLocatorTextContrast(order);
+  expect(sortContrast.ratio).toBeGreaterThanOrEqual(4.5);
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth > innerWidth
   );
@@ -149,6 +152,7 @@ export const verifyNativeAudioOrdering = async (
         operator_denied: denied.status(),
         foreign_account_denied: other.status(),
         actual_dark: isDark,
+        sort_text_contrast_ratio: sortContrast.ratio,
         horizontal_overflow: overflow,
         screenshot,
         external_homologation: false,
