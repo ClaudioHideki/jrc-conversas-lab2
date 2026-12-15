@@ -19,7 +19,10 @@ import SnackbarContainer from 'dashboard/components/SnackbarContainer.vue';
 import CustomRolesHome from 'dashboard/routes/dashboard/settings/customRoles/Index.vue';
 import PendingAcwFixture from './PendingAcwFixture.vue';
 import { routes as approvalRoutes } from 'dashboard/routes/dashboard/approvals/routes';
-import { routes as webphoneRoutes } from 'dashboard/routes/dashboard/webphone/routes';
+import {
+  nativeWorkspaceRoutes,
+  isNativeWorkspaceRoute,
+} from './nativeWorkspaceRoutes.mjs';
 import { routes as contactCenterRoutes } from 'dashboard/routes/dashboard/jrcContactCenter/routes';
 import { routes as aiRoutes } from 'dashboard/routes/dashboard/jrcAI/routes';
 import { routes as projectRoutes } from 'dashboard/routes/dashboard/jrcProjects/routes';
@@ -80,9 +83,7 @@ const router = createRouter({
           '<p role="alert">Negado pela verificação nativa de rota no ambiente sintético.</p>',
       },
     },
-    ...(nativeNavigation
-      ? webphoneRoutes
-      : webphoneRoutes.filter(route => route.name === 'ramal_settings')),
+    ...nativeWorkspaceRoutes,
     ...(!nativeNavigation
       ? [
           {
@@ -213,6 +214,7 @@ const registerNativeServiceDesk = async () => {
 router.beforeEach(async to => {
   if (
     !nativeNavigation &&
+    !isNativeWorkspaceRoute(to) &&
     ![
       'ramal_settings',
       'jrc_contact_center_ivr',
