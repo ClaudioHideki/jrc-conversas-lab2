@@ -230,11 +230,14 @@ RSpec.describe 'Authenticated local IVR restoration preparation', type: :request
 
   it 'revalidates eligibility after an actual blocked PostgreSQL worker resumes without creating a version' do
     before = counts
+    after_revocation = nil
     results, = race_restorations([body]) do
       JrcContactCenter::AccessGrant.find_by!(account_user: member).update!(eligible: false)
+      after_revocation = counts
     end
     expect(results.sole.class.name).to eq('Pundit::NotAuthorizedError')
-    expect(counts).to eq(before)
+    expect(after_revocation).to eq([before[0], before[1] + 1, before[2], before[3]])
+    expect(counts).to eq(after_revocation)
     expect(draft.latest_version.revision).to eq(2)
   end
 
