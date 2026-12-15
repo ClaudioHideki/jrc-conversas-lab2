@@ -80,7 +80,7 @@ class JrcContactCenter::SyntheticNotificationHistorySeed
 
   def prepare_recording!
     key = "synthetic-notification-#{SecureRandom.uuid}"
-    stamp = Time.current
+    stamp = 2.seconds.ago
     with_admin { create_call!(key, stamp) }
     @qualification = JrcContactCenter::Qualification.find_by!(account: @account, account_user: @operator, call_session: @call)
     create_record!(key, stamp)
