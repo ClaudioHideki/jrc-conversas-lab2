@@ -86,12 +86,19 @@ const receipt = (payload, replayed = false) => ({
 });
 const review = async () => {
   await flushPromises();
-  await wrapper.get('[data-ivr-restore-reason]').setValue('SYNTHETIC reviewed local purpose');
+  await wrapper
+    .get('[data-ivr-restore-reason]')
+    .setValue('SYNTHETIC reviewed local purpose');
   await wrapper.get('[data-ivr-restore-confirm]').setValue(true);
 };
 beforeEach(() => {
   vi.resetAllMocks();
-  user.value = { id: 9, accounts: [{ id: 1, role: 'agent', permissions: ['jrc_contact_center_configure'] }] };
+  user.value = {
+    id: 9,
+    accounts: [
+      { id: 1, role: 'agent', permissions: ['jrc_contact_center_configure'] },
+    ],
+  };
   API.configurationRecord.mockResolvedValue(data(version(2, 'current', 'b')));
   API.ivrVersion.mockResolvedValue(data(version(1, 'source', 'a')));
   API.restoreLocalIvrVersion.mockImplementation((account, id, body) =>
@@ -110,13 +117,19 @@ it('loads only authorized complete versions and requires reason plus explicit re
   expect(wrapper.text()).toContain('source');
   expect(API.restoreLocalIvrVersion).not.toHaveBeenCalled();
   expect(wrapper.get('[data-ivr-restore-save]').element.disabled).toBe(true);
-  await wrapper.get('[data-ivr-restore-reason]').setValue('SYNTHETIC reviewed local purpose');
+  await wrapper
+    .get('[data-ivr-restore-reason]')
+    .setValue('SYNTHETIC reviewed local purpose');
   expect(wrapper.get('[data-ivr-restore-save]').element.disabled).toBe(true);
   await wrapper.get('[data-ivr-restore-confirm]').setValue(true);
   await wrapper.get('[data-ivr-restore-save]').trigger('click');
   await flushPromises();
   expect(API.restoreLocalIvrVersion).toHaveBeenCalledTimes(1);
-  expect(wrapper.emitted('restored')[0][0].item).toMatchObject({ revision: 3, local_only: true, provider_applied: false });
+  expect(wrapper.emitted('restored')[0][0].item).toMatchObject({
+    revision: 3,
+    local_only: true,
+    provider_applied: false,
+  });
 });
 
 it('does not duplicate an in-flight write or overwrite the reviewed nonce', async () => {
@@ -135,13 +148,17 @@ it('does not duplicate an in-flight write or overwrite the reviewed nonce', asyn
 });
 
 it('preserves the frozen reviewed input after an uncertain response and rechecks only the same receipt explicitly', async () => {
-  API.restoreLocalIvrVersion.mockRejectedValueOnce(new Error('SYNTHETIC interrupted response'));
+  API.restoreLocalIvrVersion.mockRejectedValueOnce(
+    new Error('SYNTHETIC interrupted response')
+  );
   render();
   await review();
   await wrapper.get('[data-ivr-restore-save]').trigger('click');
   await flushPromises();
   const before = structuredClone(API.restoreLocalIvrVersion.mock.calls[0][2]);
-  expect(wrapper.get('[data-ivr-restore-reason]').element.value).toBe(before.justification);
+  expect(wrapper.get('[data-ivr-restore-reason]').element.value).toBe(
+    before.justification
+  );
   expect(wrapper.get('[data-ivr-restore-reason]').element.disabled).toBe(true);
   expect(API.restoreLocalIvrVersion).toHaveBeenCalledTimes(1);
   API.restoreLocalIvrVersion.mockImplementation((account, id, body) =>

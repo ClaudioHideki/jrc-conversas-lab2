@@ -105,31 +105,41 @@ const load = async (preserveReason = false) => {
 };
 const json = value => JSON.stringify(value, null, 2);
 const canSave = computed(() =>
-  Boolean(current.value && source.value && confirmed.value && !busy.value &&
-    !uncertain.value && reason.value.trim().length > 0 &&
-    reason.value.trim().length <= 2000)
+  Boolean(
+    current.value &&
+      source.value &&
+      confirmed.value &&
+      !busy.value &&
+      !uncertain.value &&
+      reason.value.trim().length > 0 &&
+      reason.value.trim().length <= 2000
+  )
 );
 const validReceipt = body => {
   const item = body?.item;
   const proof = body?.local_restoration;
-  return sameAccount(body) &&
+  return (
+    sameAccount(body) &&
     String(item?.id) === String(props.draftId) &&
     item.revision === pending.expected_revision + 1 &&
     token(item.integrity_sha256) &&
-    item.local_only === true && item.provider_applied === false &&
+    item.local_only === true &&
+    item.provider_applied === false &&
     item.status === 'draft' &&
     Number.isSafeInteger(body.latest_revision) &&
     body.latest_revision >= item.revision &&
     typeof body.replayed === 'boolean' &&
     proof?.schema_version === 1 &&
-    proof.local_only === true && proof.provider_applied === false &&
+    proof.local_only === true &&
+    proof.provider_applied === false &&
     typeof proof.source_version_id === 'string' &&
     /^[1-9][0-9]{0,18}$/.test(proof.source_version_id) &&
     proof.source_revision === pending.source_revision &&
     proof.source_sha256 === pending.source_sha256 &&
     proof.base_revision === pending.expected_revision &&
     proof.request_id === pending.request_id &&
-    proof.justification === pending.justification;
+    proof.justification === pending.justification
+  );
 };
 const save = async (retry = false) => {
   if (busy.value || (retry ? !uncertain.value || !pending : !canSave.value))
@@ -148,11 +158,15 @@ const save = async (retry = false) => {
   emit('busy', true);
   try {
     const response = await API.restoreLocalIvrVersion(
-      props.accountId, props.draftId, pending
+      props.accountId,
+      props.draftId,
+      pending
     );
     if (epoch !== generation) return;
-    if (!validReceipt(response.data) ||
-      response.status !== (response.data.replayed ? 200 : 201))
+    if (
+      !validReceipt(response.data) ||
+      response.status !== (response.data.replayed ? 200 : 201)
+    )
       throw new Error('Unconfirmed native restoration receipt');
     uncertain.value = false;
     emit('restored', response.data);
@@ -196,7 +210,9 @@ onBeforeUnmount(clear);
           <h4 class="font-medium">{{ labels.CURRENT }}</h4>
           <p class="break-words">{{ current.name }}</p>
           <div class="max-h-64 min-w-0 overflow-auto break-words text-xs">
-            <pre class="whitespace-pre-wrap">{{ json(current.definition) }}</pre>
+            <pre class="whitespace-pre-wrap">{{
+              json(current.definition)
+            }}</pre>
           </div>
         </section>
         <section class="min-w-0">

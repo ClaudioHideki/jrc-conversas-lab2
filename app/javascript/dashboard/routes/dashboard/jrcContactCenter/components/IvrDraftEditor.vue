@@ -222,8 +222,10 @@ const restored = async receipt => {
   await editor.load();
   if (!alive) return;
   restoreVersion.value = null;
-  notice.value = receipt.latest_revision > receipt.item.revision
-    ? 'RESTORE_SUPERSEDED' : 'RESTORE_PREPARED';
+  notice.value =
+    receipt.latest_revision > receipt.item.revision
+      ? 'RESTORE_SUPERSEDED'
+      : 'RESTORE_PREPARED';
   emit('saved');
 };
 const useVersion = async version => {
@@ -298,7 +300,9 @@ onBeforeUnmount(() => {
     width="5xl"
     contained
     :use-form="false"
-    :dismissible="!busy && !secondaryBusy && !dirty && !state.uncertain && !restoreVersion"
+    :dismissible="
+      !busy && !secondaryBusy && !dirty && !state.uncertain && !restoreVersion
+    "
     :close-on-click-outside="false"
     @close="emit('close')"
   >

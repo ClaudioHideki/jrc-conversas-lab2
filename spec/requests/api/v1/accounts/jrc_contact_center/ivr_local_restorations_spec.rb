@@ -34,7 +34,7 @@ RSpec.describe 'Authenticated local IVR restoration preparation', type: :request
     account.enable_features!('jrc_contact_center', 'custom_roles', 'audit_logs')
     source
     write_revision('SYNTHETIC current', 1, { 'schema_version' => 1, 'start' => 'terminal',
-                                           'nodes' => [{ 'id' => 'terminal', 'type' => 'end' }] }, id: draft.id)
+                                             'nodes' => [{ 'id' => 'terminal', 'type' => 'end' }] }, id: draft.id)
   end
 
   def write_revision(name, revision, graph, id: nil, request_id: SecureRandom.uuid)
@@ -90,13 +90,15 @@ RSpec.describe 'Authenticated local IVR restoration preparation', type: :request
       end
       yield if block_given?
     end
-    workers.each { |worker| worker.join(20) }
-    raise 'Native local restoration worker remained active' if workers.any?(&:alive?)
-
+    finish_restoration_workers!(workers)
     [Array.new(workers.length) { Timeout.timeout(8) { state[:results].pop } }, state[:pids]]
   ensure
-    workers&.each { |worker| worker.join(20) }
-    raise 'Native restoration worker did not finish safely' if workers&.any?(&:alive?)
+    finish_restoration_workers!(workers || [])
+  end
+
+  def finish_restoration_workers!(workers)
+    workers.each { |worker| worker.join(20) }
+    raise 'Native restoration worker did not finish safely' if workers.any?(&:alive?)
   end
 
   it 'creates a new native version and a redacted restoration audit without rewriting history or applying PBX state' do
@@ -255,5 +257,4 @@ RSpec.describe 'Authenticated local IVR restoration preparation', type: :request
     expect(counts).to eq(before)
     expect(draft.latest_version.revision).to eq(3)
   end
-
 end

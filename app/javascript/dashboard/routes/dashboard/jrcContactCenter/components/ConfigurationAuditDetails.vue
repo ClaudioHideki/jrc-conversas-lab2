@@ -184,14 +184,21 @@ const localRestoration = computed(() => {
     props.record.resource_type !== 'ivr_revision' ||
     props.record.operation !== 'copy' ||
     value?.schema_version !== 1 ||
-    value.local_only !== true || value.provider_applied !== false ||
-    !Number.isSafeInteger(value.source_revision) || value.source_revision <= 0 ||
-    !Number.isSafeInteger(value.base_revision) || value.base_revision <= value.source_revision ||
+    value.local_only !== true ||
+    value.provider_applied !== false ||
+    !Number.isSafeInteger(value.source_revision) ||
+    value.source_revision <= 0 ||
+    !Number.isSafeInteger(value.base_revision) ||
+    value.base_revision <= value.source_revision ||
     typeof value.source_version_id !== 'string' ||
     !/^[1-9][0-9]{0,18}$/.test(value.source_version_id) ||
-    typeof value.source_sha256 !== 'string' || !/^[0-9a-f]{64}$/.test(value.source_sha256) ||
-    typeof value.justification !== 'string' || !value.justification.trim() || value.justification.length > 2000
-  ) return null;
+    typeof value.source_sha256 !== 'string' ||
+    !/^[0-9a-f]{64}$/.test(value.source_sha256) ||
+    typeof value.justification !== 'string' ||
+    !value.justification.trim() ||
+    value.justification.length > 2000
+  )
+    return null;
   return value;
 });
 const fields = computed(() => [
@@ -342,17 +349,23 @@ const value = (entry, field = '') => {
         {{ t('JRC_CONTACT_CENTER.IVR_LOCAL_RESTORATION.AUDIT') }}
       </h4>
       <p>
-        {{ t('JRC_CONTACT_CENTER.IVR_LOCAL_RESTORATION.SOURCE_REFERENCE', {
-          revision: localRestoration.source_revision,
-        }) }}
+        {{
+          t('JRC_CONTACT_CENTER.IVR_LOCAL_RESTORATION.SOURCE_REFERENCE', {
+            revision: localRestoration.source_revision,
+          })
+        }}
       </p>
       <p>
-        {{ t('JRC_CONTACT_CENTER.IVR_LOCAL_RESTORATION.BASE_REFERENCE', {
-          revision: localRestoration.base_revision,
-        }) }}
+        {{
+          t('JRC_CONTACT_CENTER.IVR_LOCAL_RESTORATION.BASE_REFERENCE', {
+            revision: localRestoration.base_revision,
+          })
+        }}
       </p>
       <p class="break-all">{{ localRestoration.source_sha256 }}</p>
-      <p class="whitespace-pre-wrap break-words">{{ localRestoration.justification }}</p>
+      <p class="whitespace-pre-wrap break-words">
+        {{ localRestoration.justification }}
+      </p>
       <p class="text-xs text-n-slate-11">
         {{ t('JRC_CONTACT_CENTER.IVR_LOCAL_RESTORATION.HELP') }}
       </p>

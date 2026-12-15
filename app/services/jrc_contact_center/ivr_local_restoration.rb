@@ -4,7 +4,7 @@
 # native version. This never reverses or publishes the applied PBX state.
 class JrcContactCenter::IvrLocalRestoration
   FIELDS = %w[expected_revision justification request_id source_revision source_sha256].freeze
-  ERROR = 'invalid_ivr_local_restoration'.freeze
+  ERROR = 'invalid_ivr_local_restoration'
 
   def initialize(context:)
     @context = context.slice(:account, :account_user, :user)
@@ -34,11 +34,15 @@ class JrcContactCenter::IvrLocalRestoration
 
   def validated_input(value)
     valid = value.is_a?(Hash) && value.keys.sort == FIELDS
-    valid &&= valid_revisions?(value) && valid_reason?(value['justification']) && valid_sha?(value['source_sha256'])
-    valid &&= value['request_id'].is_a?(String) && value['request_id'].valid_encoding?
+    valid &&= valid_values?(value)
     raise JrcContactCenter::OperationError, ERROR unless valid
 
     value.merge('justification' => value.fetch('justification').strip, 'request_id' => value.fetch('request_id').downcase)
+  end
+
+  def valid_values?(value)
+    valid_revisions?(value) && valid_reason?(value['justification']) && valid_sha?(value['source_sha256']) &&
+      value['request_id'].is_a?(String) && value['request_id'].valid_encoding?
   end
 
   def valid_revisions?(value)
