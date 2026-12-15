@@ -66,7 +66,7 @@ export const isNativeRecordingListResponse = (response, browserUrl, accountId) =
 
 
 // Initial automation editor list, not its per-rule detail reload.
-// Query order is irrelevant, but account, origin and empty first-page scope are exact.
+// Query order is irrelevant, but account, origin and initial first-page scope are exact.
 export const isEndingRuleListResponse = (response, browserUrl, accountId) => {
   const account = String(accountId);
   if (!['string', 'number'].includes(typeof accountId) || !/^[1-9][0-9]*$/.test(account))
@@ -81,6 +81,6 @@ export const isEndingRuleListResponse = (response, browserUrl, accountId) => {
     response.request().method() === 'GET' &&
     Array.from(query.keys()).every(key => fields.includes(key)) &&
     fields.every(key => query.getAll(key).length <= 1) &&
-    (query.get('q') || '') === '' && (query.get('status') || '') === '' &&
+    (query.get('q') || '') === '' && query.get('status') === 'all' &&
     query.get('page') === '1' && query.get('per_page') === '10';
 };

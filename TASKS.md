@@ -3,6 +3,8 @@
 
 ## Em progresso (WIP)
 
+- [ ] **CC-CHROME-INITIAL-STATUS-20261214:** Corrigido o matcher da lista para o valor nativo `status=all`; regressão lê independentemente os quatro parâmetros reais do editor. Preservadas as 36 identidades, asserções de segurança, 20 linhas e limites de execução. CI 49421632604 ainda não aprovou o Chrome; nova validação agrupada pendente.
+
 - [ ] **CC-NICO-DOWNLOAD-FAILURE-20261210:** Corrigido o estado nativo de falhas SafeFetch dentro do lock por chamada, preservando os seis códigos públicos e sem requisição externa nos testes. Seis regressões preparadas; processador 17 casos e gate complementar 131. CI nativa e aceite ainda pendentes. [Causa e limites](docs/jrc_contact_center/nico_download_failure_candidate_20261210.json).
 
 - [ ] **CC-TIMED-TRANSCRIPT-BROWSER-20261207:** Ampliada a preparação da figura 20 com uma fonte temporal sintética separada e áudio de 90 segundos para conferir o salto real a 01:25, vinculado ao checksum. Preservadas as fontes sem tempos e os 308 casos existentes. Lógica de produção inalterada; novo aceite nativo e Chrome pendente. Gráfico de emoções por trecho e homologação externa do Nico permanecem separados. [Critérios e limites](docs/jrc_contact_center/timed_transcript_browser_candidate_20261207.json).

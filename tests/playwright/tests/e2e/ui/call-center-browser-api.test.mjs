@@ -327,11 +327,11 @@ test('native recording readiness rejects malformed account selectors', () => {
 const { isEndingRuleListResponse } = await import('./call-center-browser-api.mjs');
 const endingPage = 'http://127.0.0.1:5386/app/accounts/11/contact-center/control-desk/closures';
 const endingPath = '/api/v1/accounts/11/jrc_contact_center/acw_policy/ending_rules';
-const endingList = 'http://127.0.0.1:5386' + endingPath + '?q=&status=&page=1&per_page=10';
+const endingList = 'http://127.0.0.1:5386' + endingPath + '?q=&status=all&page=1&per_page=10';
 
 test('automation readiness matches the exact first list independently of query order', () => {
   assert.equal(isEndingRuleListResponse(nativeResponse(endingList), endingPage, 11), true);
-  const reordered = 'http://127.0.0.1:5386' + endingPath + '?per_page=10&page=1&status=&q=';
+  const reordered = 'http://127.0.0.1:5386' + endingPath + '?per_page=10&page=1&status=all&q=';
   assert.equal(isEndingRuleListResponse(nativeResponse(reordered), endingPage, 11), true);
 });
 
@@ -346,7 +346,8 @@ test('automation readiness rejects another page, size, search or status', () => 
     endingList.replace('page=1', 'page=2'),
     endingList.replace('per_page=10', 'per_page=1'),
     endingList.replace('q=&', 'q=SYNTHETIC&'),
-    endingList.replace('status=&', 'status=active&'),
+    endingList.replace('status=all&', 'status=active&'),
+    endingList.replace('status=all&', 'status=&'),
     'http://127.0.0.1:5386' + endingPath,
   ]) assert.equal(isEndingRuleListResponse(nativeResponse(url), endingPage, 11), false);
 });
@@ -386,6 +387,12 @@ test('automation readiness agrees with the actual native editor list producer', 
   assert.ok(start >= 0, 'Native editor list loader must exist');
   const match = source.slice(start).match(/API\.endingRules\(account, \{[\s\S]*?per_page: (\d+),/);
   assert.ok(match, 'Actual native page-size contract must be read independently');
-  const actual = 'http://127.0.0.1:5386' + endingPath + '?q=&status=&page=1&per_page=' + match[1];
-  assert.equal(isEndingRuleListResponse(nativeResponse(actual), endingPage, 11), true);
+  const q = source.match(/const q = ref\('([^']*)'\)/);
+  const status = source.match(/const status = ref\('([^']*)'\)/);
+  const page = source.match(/const page = ref\((\d+)\)/);
+  assert.ok(q && status && page, 'All actual native initial list values must be read independently');
+  const actual = new URL(endingPath, endingPage);
+  for (const [key, value] of Object.entries({ q: q[1], status: status[1], page: page[1], per_page: match[1] }))
+    actual.searchParams.set(key, value);
+  assert.equal(isEndingRuleListResponse(nativeResponse(actual.href), endingPage, 11), true);
 });

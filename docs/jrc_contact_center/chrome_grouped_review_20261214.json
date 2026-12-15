@@ -354,5 +354,20 @@
     "previous_308_cases_not_removed": true
   },
   "not_accepted_yet": true,
-  "nico_expectation_update": "New schema-three capability uses the existing parent dialog. The old unsupported-Nico assumption is replaced with an active-unavailable denial and a separate real inactive draft persistence/reload case; all previous CRM/SD/notification and privacy assertions remain."
+  "nico_expectation_update": "New schema-three capability uses the existing parent dialog. The old unsupported-Nico assumption is replaced with an active-unavailable denial and a separate real inactive draft persistence/reload case; all previous CRM/SD/notification and privacy assertions remain.",
+  "latest_confirmed_contract_fix": {
+    "failed_run": 49421632604,
+    "artifact_id": 16825890246,
+    "artifact_sha256": "25454d3b8ddc3b33d2107757e078f863491569646195ff6eeb8d6403740b80bf",
+    "root_cause": "Initial native editor status is 'all'; matcher incorrectly required empty status. Independent producer regression now reads q, status, page and per_page.",
+    "preserved": [
+      "36 matcher identities",
+      "response status and body assertions",
+      "20-row recordings assertion",
+      "180-second timeout",
+      "zero retries",
+      "full 316-case collection"
+    ],
+    "bounded_owned_list_response_diagnostic": true
+  }
 }

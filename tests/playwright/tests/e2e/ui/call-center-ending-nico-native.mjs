@@ -14,6 +14,13 @@ export async function verifyEndingNico(parent, info, target, foreignHeaders) {
   const errors = [];
   const forbidden = [];
   const screenshots = [];
+  const listResponses = [];
+  page.on('response', response => {
+    const url = new URL(response.url());
+    if (url.pathname !== endpoint || response.request().method() !== 'GET') return;
+    listResponses.push({ path: url.pathname, query: Object.fromEntries(url.searchParams), status: response.status() });
+    if (listResponses.length > 8) listResponses.shift();
+  });
   let stage = 'open';
   page.on('pageerror', error => errors.push(error.message));
   await page.route('**/*', route => {
@@ -123,7 +130,7 @@ export async function verifyEndingNico(parent, info, target, foreignHeaders) {
     const failure = '.codex/call-center-native-e2e/' + info.project.name + '-ending-nico-failure.png';
     await page.screenshot({ path: failure, fullPage: true }).catch(() => {});
     fs.writeFileSync('.codex/call-center-native-e2e/' + info.project.name + '-ending-nico-failure.json',
-      JSON.stringify({ sha: process.env.GITHUB_SHA, synthetic: true, stage, errors, forbidden, screenshot: failure }));
+      JSON.stringify({ sha: process.env.GITHUB_SHA, synthetic: true, stage, errors, forbidden, listResponses, screenshot: failure }));
     throw error;
   } finally {
     await page.close();
