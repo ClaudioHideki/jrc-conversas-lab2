@@ -1,3 +1,4 @@
+import { verifyNativeNotificationHistory } from './call-center-notification-history-native.mjs';
 import { verifyNativeRecordingTicket } from './call-center-recording-ticket-native.mjs';
 import { verifyNativeManualRecordingTask } from './call-center-recording-manual-task-native.mjs';
 import { verifyNativeRecordingPolicyDraft } from './call-center-recording-policy-draft-native.mjs';
@@ -125,4 +126,11 @@ test('native recording policy draft retains current unit authority, reviewed per
     session.recording_policy_targets[info.project.name],
     session.unit_id
   );
+});
+
+test('native notification history retains persisted delivery native owner visibility and chronological identity after reload', async ({ page }, info) => {
+  test.setTimeout(180000);
+  const other = Object.entries(session.notification_history_targets).find(([name]) => name !== info.project.name);
+  if (!other) throw new Error('Independent notification history account required');
+  await verifyNativeNotificationHistory(page, info, session.notification_history_targets[info.project.name], other[1].operator);
 });
