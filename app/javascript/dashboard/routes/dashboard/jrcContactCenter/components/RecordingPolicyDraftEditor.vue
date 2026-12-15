@@ -5,6 +5,8 @@ import { useMapGetter } from 'dashboard/composables/store';
 import API from 'dashboard/api/jrcContactCenter';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
+import RecordingPolicySetEditor from './RecordingPolicySetEditor.vue';
+import { checkedPolicySetResponse } from './recordingPolicySet';
 
 const props = defineProps({
   accountId: { type: [String, Number], required: true },
@@ -72,6 +74,7 @@ const authority = computed(() =>
 );
 const popup = ref(null);
 const active = ref(false);
+const advanced = ref(false);
 const unitId = ref('');
 const revision = ref('');
 const draft = ref(null);
@@ -105,6 +108,7 @@ const canSave = computed(
     allowed.value &&
     selectedUnit.value &&
     !busy.value &&
+    !advanced.value &&
     !reloadRequired.value &&
     /^[a-f0-9]{64}$/.test(revision.value) &&
     draft.value &&
@@ -123,6 +127,7 @@ const clear = () => {
   queueGeneration += 1;
   request?.abort();
   active.value = false;
+  advanced.value = false;
   unitId.value = '';
   revision.value = '';
   draft.value = null;
@@ -152,6 +157,8 @@ const checked = data => {
   )
     throw new Error('Invalid recording policy identity');
   const value = data.draft;
+  if (value?.schema_version === 3)
+    return checkedPolicySetResponse(data, props.accountId, unitId.value);
   if (
     value !== null &&
     (!value ||
@@ -196,6 +203,11 @@ const load = async () => {
     if (current !== generation) return;
     const data = checked(response.data);
     revision.value = data.revision;
+    if (data.draft?.schema_version === 3) {
+      draft.value = data.draft;
+      advanced.value = true;
+      return;
+    }
     draft.value = data.draft
       ? {
           ...data.draft,
@@ -367,7 +379,7 @@ onBeforeUnmount(clear);
     contained
     use-form
     :title="text('TITLE')"
-    :dismissible="!saving"
+    :dismissible="!saving && !advanced"
     @confirm="save"
     @close="clear"
   >
@@ -398,7 +410,7 @@ onBeforeUnmount(clear);
         <select
           v-model="unitId"
           class="mt-1 w-full min-w-0"
-          :disabled="busy"
+          :disabled="busy || advanced"
           data-recording-policy-unit
         >
           <option value="">{{ text('SELECT_UNIT') }}</option>
@@ -411,7 +423,7 @@ onBeforeUnmount(clear);
         {{ t('JRC_CONTACT_CENTER.COMMON.LOADING') }}
       </p>
       <fieldset
-        v-if="draft"
+        v-if="draft && !advanced"
         class="min-w-0 space-y-4"
         :disabled="busy || reloadRequired"
         @input="saved = false"
@@ -589,7 +601,26 @@ onBeforeUnmount(clear);
         </label>
       </fieldset>
       <Button
-        v-if="unitId"
+        v-if="draft && !advanced && !busy && !reloadRequired"
+        type="button"
+        variant="faded"
+        :label="t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.OPEN')"
+        data-open-recording-policy-set
+        @click="advanced = true"
+      />
+      <RecordingPolicySetEditor
+        v-if="draft && advanced"
+        :account-id="accountId"
+        :unit-id="unitId"
+        :unit-name="units.find(row => String(row.id) === unitId)?.name || unitId"
+        :revision="revision"
+        :initial-draft="draft"
+        @saved="revision = $event.revision; draft = $event.draft; emit('changed')"
+        @close="popup.close()"
+        @denied="denied"
+      />
+      <Button
+        v-if="unitId && !advanced"
         type="button"
         variant="faded"
         :label="text('RELOAD')"
@@ -599,7 +630,7 @@ onBeforeUnmount(clear);
       />
     </div>
     <template #footer>
-      <div class="flex w-full flex-wrap gap-3">
+      <div v-if="!advanced" class="flex w-full flex-wrap gap-3">
         <Button
           type="button"
           color="slate"

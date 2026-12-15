@@ -23,14 +23,14 @@ class JrcContactCenter::RecordingPolicyCriteria
   end
 
   def self.opaque_reference(value)
-    valid = value.is_a?(String) && value.valid_encoding? && value.present? && value.bytesize <= 200 && !value.include?("\0")
+    valid = value.is_a?(String) && value.valid_encoding? && value.present? && value.bytesize <= 200 && value.exclude?("\0")
     raise JrcContactCenter::OperationError, 'invalid_recording_policy_criteria' unless valid
 
     value
   end
 
   def self.matches?(criteria, context)
-    CATEGORIES.all? { |key| criteria.fetch(key).empty? || (criteria.fetch(key) & context.fetch(key)).any? }
+    CATEGORIES.all? { |key| criteria.fetch(key).empty? || criteria.fetch(key).intersect?(context.fetch(key)) }
   end
 
   def self.whole_unit?(criteria)

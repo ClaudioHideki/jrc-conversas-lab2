@@ -45,8 +45,13 @@ RSpec.describe 'Native recording policy sets keep unit authority and reviewed pr
   end
   let(:key) { JrcContactCenter::RecordingPolicyDraft::KEY }
   let(:base) { "/api/v1/accounts/#{account.id}/jrc_contact_center/unit_recording_policy_drafts" }
-  let(:path) { "#{base}/#{unit.id}" }
-  let(:criteria) { JrcContactCenter::RecordingPolicyCriteria::CATEGORIES.index_with { [] } }
+  def path
+    "#{base}/#{unit.id}"
+  end
+
+  def criteria
+    JrcContactCenter::RecordingPolicyCriteria::CATEGORIES.index_with { [] }
+  end
   let(:policy) do
     { 'id' => '11111111-1111-4111-8111-111111111111', 'name' => 'SYNTHETIC reviewed policy', 'priority' => 0,
       'active' => true, 'mode' => 'on_demand', 'notice' => 'SYNTHETIC private notice', 'retention_days' => nil,
@@ -57,9 +62,9 @@ RSpec.describe 'Native recording policy sets keep unit authority and reviewed pr
   before do
     account.enable_features!('jrc_contact_center', 'audit_logs', 'custom_roles')
     member.update!(custom_role: create(:custom_role, account: account,
-                                      permissions: %w[jrc_contact_center_view jrc_contact_center_configure jrc_contact_center_audit]))
+                                                     permissions: %w[jrc_contact_center_view jrc_contact_center_configure jrc_contact_center_audit]))
     account.jrc_crm_user_business_units.create!(user: actor, scope: 'BUSINESS_UNIT', company: company,
-                                               business_unit: business.first, active: true, structure_managed: true)
+                                                business_unit: business.first, active: true, structure_managed: true)
   end
 
   def input(value = definition)
@@ -84,7 +89,7 @@ RSpec.describe 'Native recording policy sets keep unit authority and reviewed pr
     expect(response.parsed_body).to include('persisted' => false, 'applied' => false, 'provider_state' => 'not_verified')
     expect(response.parsed_body.fetch('selection')).to include('selected_policy_id' => policy.fetch('id'), 'priority' => 0)
     expect(response.parsed_body.fetch('summary')).to include('priority_order' => 'lower_first', 'priority_ties' => 'blocked',
-                                                            'between_categories' => 'AND', 'within_category' => 'OR')
+                                                             'between_categories' => 'AND', 'within_category' => 'OR')
     expect([unit.reload.settings, Audited.audit_class.where(auditable: unit).count]).to eq(before)
     expect(JrcContactCenter::Command.where(account: account)).to be_empty
   end
@@ -98,13 +103,13 @@ RSpec.describe 'Native recording policy sets keep unit authority and reviewed pr
     expect(response.parsed_body.fetch('draft')).to eq(reviewed)
     expect(unit.reload.settings).to include('unrelated' => 'preserve', key => reviewed)
     get path, headers: headers
-    expect(response.parsed_body).to include('draft' => reviewed, 'criteria_state' => 'current')
-    expect(response.headers['Cache-Control']).to eq('private, no-store')
+    expect([response.parsed_body.slice('draft', 'criteria_state'), response.headers['Cache-Control']])
+      .to eq([{ 'draft' => reviewed, 'criteria_state' => 'current' }, 'private, no-store'])
     audit = Audited.audit_class.where(auditable: unit, action: 'update').last
     snapshot = audit.audited_changes.dig('attributes', 1, 'settings', key)
     expect(snapshot.fetch('policies').sole).to include('priority' => 0, 'notice_sha256' => Digest::SHA256.hexdigest(policy.fetch('notice')))
-    expect(audit.audited_changes.to_json).not_to include(policy.fetch('notice'))
-    expect(JrcContactCenter::Command.where(account: account)).to be_empty
+    expect([audit.audited_changes.to_json.include?(policy.fetch('notice')), JrcContactCenter::Command.where(account: account).count])
+      .to eq([false, 0])
   end
 
   it 'requires review and rejects a changed policy, reused token or stale native revision without a write' do
@@ -267,7 +272,7 @@ RSpec.describe 'Native recording policy sets keep unit authority and reviewed pr
     user = create(:user, :contact_center_eligible, account: account)
     account.account_users.find_by!(user: user).update!(custom_role: member.custom_role)
     account.jrc_crm_user_business_units.create!(user: user, scope: 'BUSINESS_UNIT', company: company,
-                                               business_unit: business.first, active: true, structure_managed: true)
+                                                business_unit: business.first, active: true, structure_managed: true)
     user
   end
 

@@ -9,8 +9,10 @@ class JrcContactCenter::RecordingPolicySetScope
     @definition = definition
     valid = unit.account_id == @account.id && definition['scope_snapshot'] == JrcContactCenter::RecordingPolicyDraft.scope_snapshot(unit)
     raise ActiveRecord::RecordNotFound unless valid
+
     @access = JrcContactCenter::AccessScope.new(user_context: context)
     raise Pundit::NotAuthorizedError unless @access.policy.configure?
+
     @access.units.find(unit.id)
   end
 
@@ -83,7 +85,7 @@ class JrcContactCenter::RecordingPolicySetScope
 
   def links
     @links ||= JrcContactCenter::TeamQueueLink.where(account: @account, team_id: selected_ids('team_ids'),
-                                                      queue_id: base_queues.select(:id)).order(:id).to_a
+                                                     queue_id: base_queues.select(:id)).order(:id).to_a
   end
 
   def queues
@@ -116,7 +118,7 @@ class JrcContactCenter::RecordingPolicySetScope
     @team_queue_eligibility ||= teams.to_h do |team|
       ids = links.select { |row| row.team_id == team.id }.map(&:queue_id)
       allowed = JrcContactCenter::TeamQueueScope.new(account: @account, team: team)
-                                              .eligible_queue_ids(base_queues.where(id: ids), unit: @unit)
+                                                .eligible_queue_ids(base_queues.where(id: ids), unit: @unit)
       [team.id, allowed]
     end
   end

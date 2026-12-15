@@ -94,7 +94,7 @@ RSpec.describe JrcContactCenter::RecordingPolicySetDefinition do
       candidate = JrcContactCenter::RecordingPolicyDraft.build(unit: unit, values: input.merge('policies' => [policy, lower]))
       selected = JrcContactCenter::RecordingPolicySelection.new(unit: unit, definition: candidate).call(context)
       expect(selected).to include('selected_policy_id' => lower.fetch('id'), 'priority' => -1, 'mode' => 'automatic',
-                                 'retention_days' => 21, 'applied' => false, 'provider_state' => 'not_verified')
+                                  'retention_days' => 21, 'applied' => false, 'provider_state' => 'not_verified')
       expect(selected.fetch('matching_policy_ids')).to eq([lower.fetch('id'), policy.fetch('id')])
     end
 

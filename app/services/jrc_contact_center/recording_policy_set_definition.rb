@@ -30,16 +30,25 @@ class JrcContactCenter::RecordingPolicySetDefinition
     provider = policies.any? { |row| JrcContactCenter::RecordingPolicyCriteria.provider_criteria?(row.fetch('criteria')) }
     raise JrcContactCenter::OperationError, 'recording_policy_catalog_unavailable' if provider
 
-    queue_ids = policies.flat_map { |row| row.fetch('criteria').fetch('queue_ids') }.map(&:to_i).uniq.sort
-    team_ids = policies.flat_map { |row| row.fetch('criteria').fetch('team_ids') }.map(&:to_i).uniq.sort
+    queue_ids = selected_reference_ids(policies, 'queue_ids')
+    team_ids = selected_reference_ids(policies, 'team_ids')
     unit.queues.where(account_id: unit.account_id).find(queue_ids)
-    teams = unit.account.teams.where(id: team_ids).order(:id).pluck(:id)
-    linked = JrcContactCenter::TeamQueueLink.where(account_id: unit.account_id, team_id: team_ids,
-                                                   queue_id: unit.queues.select(:id)).distinct.pluck(:team_id).sort
-    raise ActiveRecord::RecordNotFound unless teams == team_ids && linked == teams
+    raise ActiveRecord::RecordNotFound unless unit_team_references?(unit, team_ids)
 
     true
   end
+
+  def self.selected_reference_ids(policies, category)
+    policies.flat_map { |row| row.fetch('criteria').fetch(category) }.map(&:to_i).uniq.sort
+  end
+
+  def self.unit_team_references?(unit, team_ids)
+    teams = unit.account.teams.where(id: team_ids).order(:id).pluck(:id)
+    linked = JrcContactCenter::TeamQueueLink.where(account_id: unit.account_id, team_id: team_ids,
+                                                   queue_id: unit.queues.select(:id)).distinct.pluck(:team_id).sort
+    teams == team_ids && linked == teams
+  end
+  private_class_method :selected_reference_ids, :unit_team_references?
 
   def self.audit_snapshot(definition)
     entries = definition.fetch('policies').map do |policy|
@@ -90,7 +99,7 @@ class JrcContactCenter::RecordingPolicySetDefinition
 
   def valid_name?(value)
     value.is_a?(String) && value.valid_encoding? && value.strip.length.between?(1, 160) &&
-      value.bytesize <= 640 && !value.include?("\0")
+      value.bytesize <= 640 && value.exclude?("\0")
   end
 
   def valid_priority?(value)
@@ -99,7 +108,7 @@ class JrcContactCenter::RecordingPolicySetDefinition
 
   def base_attributes(value, criteria)
     notice = value['notice']
-    invalid! unless notice.is_a?(String) && notice.valid_encoding? && !notice.include?("\0")
+    invalid! unless notice.is_a?(String) && notice.valid_encoding? && notice.exclude?("\0")
 
     ids = criteria.fetch('queue_ids')
     legacy = value.slice('mode', 'notice', 'retention_days').merge(

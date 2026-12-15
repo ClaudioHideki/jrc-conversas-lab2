@@ -29,13 +29,16 @@ class JrcContactCenter::RecordingPolicySelection
 
   def matching(context)
     keys = ['unit_id', *JrcContactCenter::RecordingPolicyCriteria::CATEGORIES].sort
-    valid = context.is_a?(Hash) && context.keys.sort == keys && context['unit_id'] == @unit.id.to_s &&
-            JrcContactCenter::RecordingPolicyCriteria::CATEGORIES.all? { |key| context[key].is_a?(Array) }
+    valid = context.is_a?(Hash) && context.keys.sort == keys && context['unit_id'] == @unit.id.to_s && array_categories?(context)
     raise JrcContactCenter::OperationError, 'invalid_recording_policy_context' unless valid
 
     @definition.fetch('policies').select do |row|
       row.fetch('active') && JrcContactCenter::RecordingPolicyCriteria.matches?(row.fetch('criteria'), context)
     end
+  end
+
+  def array_categories?(context)
+    JrcContactCenter::RecordingPolicyCriteria::CATEGORIES.all? { |key| context[key].is_a?(Array) }
   end
 
   def conflict!

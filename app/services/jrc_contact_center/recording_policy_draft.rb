@@ -35,15 +35,19 @@ class JrcContactCenter::RecordingPolicyDraft
     value = unit.settings.fetch(KEY)
     return JrcContactCenter::RecordingPolicySetDefinition.stored(unit, value) if value.is_a?(Hash) && value['schema_version'] == 3
 
-    fields = value.is_a?(Hash) && SCHEMA_FIELDS[value['schema_version']]
-    valid = fields && value.keys.sort == (fields + %w[schema_version scope_snapshot]).sort
-    raise JrcContactCenter::OperationError, ERROR unless valid
+    raise JrcContactCenter::OperationError, ERROR unless valid_legacy_shape?(value)
 
     parsed = build(unit: unit, values: value.except('schema_version', 'scope_snapshot'))
     raise JrcContactCenter::OperationError, ERROR unless parsed == value
 
     parsed
   end
+
+  def self.valid_legacy_shape?(value)
+    fields = value.is_a?(Hash) && SCHEMA_FIELDS[value['schema_version']]
+    fields && value.keys.sort == (fields + %w[schema_version scope_snapshot]).sort
+  end
+  private_class_method :valid_legacy_shape?
 
   # Existing v1 snapshots remain readable. A new whole-unit write requires a
   # fresh explicit review; operational configuration permission is checked by its native controller.

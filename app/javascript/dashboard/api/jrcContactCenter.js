@@ -101,6 +101,23 @@ export default {
       { recording_policy_draft: draft, expected_revision: revision },
       { timeout: 20000 }
     ),
+  reviewRecordingPolicySet: (accountId, unitId, input, options = {}) =>
+    axios.post(
+      `${base(accountId)}/unit_recording_policy_drafts/${recordIdentity(unitId)}/review`,
+      input,
+      { signal: options.signal, timeout: 20000 }
+    ),
+  recordingPolicyCriteria: (accountId, unitId, params, options = {}) =>
+    axios.get(
+      `${base(accountId)}/unit_recording_policy_drafts/${recordIdentity(unitId)}/criteria`,
+      { params, signal: options.signal, timeout: 20000 }
+    ),
+  saveRecordingPolicySet: (accountId, unitId, input) =>
+    axios.patch(
+      `${base(accountId)}/unit_recording_policy_drafts/${recordIdentity(unitId)}`,
+      input,
+      { timeout: 20000 }
+    ),
   recordingRelationshipActivities: (accountId, id, page = 1, options = {}) =>
     axios.get(
       `${base(accountId)}/recordings/${recordIdentity(id)}/relationship_activities`,
