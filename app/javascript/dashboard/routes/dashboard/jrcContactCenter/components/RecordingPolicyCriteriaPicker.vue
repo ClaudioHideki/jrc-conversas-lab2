@@ -1,5 +1,5 @@
 <script setup>
-import { onBeforeUnmount, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import API from 'dashboard/api/jrcContactCenter';
 import Button from 'dashboard/components-next/button/Button.vue';
@@ -13,7 +13,64 @@ const props = defineProps({
 });
 const emit = defineEmits(['update:selected', 'denied']);
 const { t } = useI18n();
-const text = key => t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.' + key);
+const labels = computed(() => ({
+  OPEN: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.OPEN'),
+  SUMMARY: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.SUMMARY'),
+  PROVIDER_PENDING: t(
+    'JRC_CONTACT_CENTER.RECORDING_POLICY_SET.PROVIDER_PENDING'
+  ),
+  NAME: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.NAME'),
+  PRIORITY: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.PRIORITY'),
+  PRIORITY_HELP: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.PRIORITY_HELP'),
+  ACTIVE_LOCAL: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.ACTIVE_LOCAL'),
+  INACTIVE_LOCAL: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.INACTIVE_LOCAL'),
+  MODE: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.MODE'),
+  SELECT: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.SELECT'),
+  AUTOMATIC: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.AUTOMATIC'),
+  ON_DEMAND: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.ON_DEMAND'),
+  QUEUES: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.QUEUES'),
+  TEAMS: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.TEAMS'),
+  CATEGORY_OR: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.CATEGORY_OR'),
+  SEARCH: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.SEARCH'),
+  LOADING: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.LOADING'),
+  CATALOG_ERROR: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.CATALOG_ERROR'),
+  INELIGIBLE: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.INELIGIBLE'),
+  SELECTED: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.SELECTED'),
+  REFERENCE: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.REFERENCE'),
+  REMOVE: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.REMOVE'),
+  PREVIOUS: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.PREVIOUS'),
+  NEXT: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.NEXT'),
+  CONFIRM_WHOLE_UNIT: t(
+    'JRC_CONTACT_CENTER.RECORDING_POLICY_SET.CONFIRM_WHOLE_UNIT'
+  ),
+  NOTICE: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.NOTICE'),
+  RETENTION: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.RETENTION'),
+  RETENTION_HELP: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.RETENTION_HELP'),
+  REMOVE_POLICY: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.REMOVE_POLICY'),
+  CONFIRM_REMOVE: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.CONFIRM_REMOVE'),
+  CONFIRM: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.CONFIRM'),
+  CANCEL: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.CANCEL'),
+  ADD: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.ADD'),
+  PREVIEW_HELP: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.PREVIEW_HELP'),
+  REQUIRED: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.REQUIRED'),
+  REVIEWED: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.REVIEWED'),
+  SELECTED_POLICY: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.SELECTED_POLICY'),
+  NO_MATCH: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.NO_MATCH'),
+  LOCAL_ONLY: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.LOCAL_ONLY'),
+  CLOSE: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.CLOSE'),
+  REVIEW: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.REVIEW'),
+  SAVE: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.SAVE'),
+  CONFIRM_CLOSE: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.CONFIRM_CLOSE'),
+  PRIORITY_CONFLICT: t(
+    'JRC_CONTACT_CENTER.RECORDING_POLICY_SET.PRIORITY_CONFLICT'
+  ),
+  STALE: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.STALE'),
+  FAILED: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.FAILED'),
+  UNKNOWN_RESULT: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.UNKNOWN_RESULT'),
+  SAVED: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.SAVED'),
+  SEPARATOR: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.SEPARATOR'),
+}));
+const text = key => labels.value[key];
 const rows = ref([]);
 const query = ref('');
 const page = ref(1);
@@ -23,7 +80,8 @@ const failed = ref(false);
 let generation = 0;
 let request;
 const load = async () => {
-  const current = ++generation;
+  generation += 1;
+  const current = generation;
   request?.abort();
   request = new AbortController();
   rows.value = [];
@@ -90,7 +148,9 @@ onBeforeUnmount(() => {
 
 <template>
   <section class="min-w-0 space-y-2 rounded-lg border border-n-weak p-3">
-    <h4 class="font-medium">{{ text(category === 'queue_ids' ? 'QUEUES' : 'TEAMS') }}</h4>
+    <h4 class="font-medium">
+      {{ text(category === 'queue_ids' ? 'QUEUES' : 'TEAMS') }}
+    </h4>
     <p class="text-n-slate-11">{{ text('CATEGORY_OR') }}</p>
     <div class="flex min-w-0 flex-wrap gap-2">
       <input
@@ -100,38 +160,86 @@ onBeforeUnmount(() => {
         class="min-w-0 flex-1"
         :aria-label="text('SEARCH')"
         :disabled="disabled || loading"
-        @keydown.enter.prevent="page = 1; load()"
+        @keydown.enter.prevent="
+          page = 1;
+          load();
+        "
       />
-      <Button type="button" :label="text('SEARCH')" :disabled="disabled || loading" @click="page = 1; load()" />
+      <Button
+        type="button"
+        :label="text('SEARCH')"
+        :disabled="disabled || loading"
+        @click="
+          page = 1;
+          load();
+        "
+      />
     </div>
     <p v-if="loading" role="status">{{ text('LOADING') }}</p>
     <p v-if="failed" role="alert">{{ text('CATALOG_ERROR') }}</p>
-    <label v-for="row in rows" :key="row.id" class="flex min-w-0 items-start gap-2">
+    <label
+      v-for="row in rows"
+      :key="row.id"
+      class="flex min-w-0 items-start gap-2"
+    >
       <input
         type="checkbox"
         :checked="selected.includes(String(row.id))"
-        :disabled="disabled || (row.eligible === false && !selected.includes(String(row.id)))"
+        :disabled="
+          disabled ||
+          (row.eligible === false && !selected.includes(String(row.id)))
+        "
         @change="toggle(row, $event.target.checked)"
       />
       <span class="min-w-0 break-words">
         {{ row.name }}
-        <span v-if="row.eligible === false" class="text-n-slate-11"> — {{ text('INELIGIBLE') }}</span>
+        <span v-if="row.eligible === false" class="text-n-slate-11">
+          {{ text('SEPARATOR') }} {{ text('INELIGIBLE') }}</span
+        >
       </span>
     </label>
     <p>{{ text('SELECTED') }} {{ selected.length }}</p>
-    <div v-for="id in selected" :key="id" class="flex min-w-0 items-start justify-between gap-2">
-      <span class="min-w-0 break-words">{{ rows.find(row => String(row.id) === id)?.name || text('REFERENCE') + ' ' + id }}</span>
+    <div
+      v-for="id in selected"
+      :key="id"
+      class="flex min-w-0 items-start justify-between gap-2"
+    >
+      <span class="min-w-0 break-words">{{
+        rows.find(row => String(row.id) === id)?.name ||
+        text('REFERENCE') + ' ' + id
+      }}</span>
       <Button
         type="button"
         variant="faded"
         :label="text('REMOVE')"
         :disabled="disabled"
-        @click="emit('update:selected', selected.filter(value => value !== id))"
+        @click="
+          emit(
+            'update:selected',
+            selected.filter(value => value !== id)
+          )
+        "
       />
     </div>
     <div class="flex flex-wrap gap-2">
-      <Button type="button" :label="text('PREVIOUS')" :disabled="disabled || loading || page <= 1" @click="page -= 1; load()" />
-      <Button type="button" :label="text('NEXT')" :disabled="disabled || loading || page >= pages" @click="page += 1; load()" />
+      <Button
+        type="button"
+        :label="text('PREVIOUS')"
+        :disabled="disabled || loading || page <= 1"
+        @click="
+          page -= 1;
+          load();
+        "
+      />
+      <Button
+        type="button"
+        :label="text('NEXT')"
+        :disabled="disabled || loading || page >= pages"
+        @click="
+          page += 1;
+          load();
+        "
+      />
     </div>
   </section>
 </template>

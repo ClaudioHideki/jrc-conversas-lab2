@@ -612,10 +612,16 @@ onBeforeUnmount(clear);
         v-if="draft && advanced"
         :account-id="accountId"
         :unit-id="unitId"
-        :unit-name="units.find(row => String(row.id) === unitId)?.name || unitId"
+        :unit-name="
+          units.find(row => String(row.id) === unitId)?.name || unitId
+        "
         :revision="revision"
         :initial-draft="draft"
-        @saved="revision = $event.revision; draft = $event.draft; emit('changed')"
+        @saved="
+          revision = $event.revision;
+          draft = $event.draft;
+          emit('changed');
+        "
         @close="popup.close()"
         @denied="denied"
       />

@@ -3839,7 +3839,8 @@
       "STALE": "As permissões, referências ou a versão da unidade mudaram. Feche e consulte novamente antes de revisar.",
       "FAILED": "Não foi possível concluir a operação. O conteúdo foi preservado.",
       "UNKNOWN_RESULT": "Não foi possível confirmar o resultado do salvamento. Não repita sem fechar e consultar novamente a unidade.",
-      "SAVED": "Configuração local salva e conferida. Nenhuma alteração foi publicada no PABX."
+      "SAVED": "Configuração local salva e conferida. Nenhuma alteração foi publicada no PABX.",
+      "SEPARATOR": " — "
     }
   }
 }

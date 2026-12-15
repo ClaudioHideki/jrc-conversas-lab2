@@ -19,7 +19,8 @@ export const editablePolicySet = initial => {
       policies: initial.policies.map(row => ({
         ...JSON.parse(JSON.stringify(row)),
         priority: String(row.priority),
-        retention_days: row.retention_days === null ? '' : String(row.retention_days),
+        retention_days:
+          row.retention_days === null ? '' : String(row.retention_days),
         whole_unit_confirmed: false,
       })),
     };
@@ -40,7 +41,8 @@ export const newRecordingPolicy = initial => ({
       : String(initial.retention_days),
   criteria: {
     ...blankPolicyCriteria(),
-    queue_ids: initial?.queue_scope === 'selected_queues' ? [...initial.queue_ids] : [],
+    queue_ids:
+      initial?.queue_scope === 'selected_queues' ? [...initial.queue_ids] : [],
   },
   whole_unit_confirmed: false,
 });
@@ -72,7 +74,8 @@ export const policySetPayload = editable => {
       active: row.active,
       mode: row.mode,
       notice: row.notice,
-      retention_days: row.retention_days === '' ? null : Number(row.retention_days),
+      retention_days:
+        row.retention_days === '' ? null : Number(row.retention_days),
       criteria: Object.fromEntries(
         policyCategories.map(key => [key, [...row.criteria[key]].sort()])
       ),
@@ -81,7 +84,9 @@ export const policySetPayload = editable => {
   });
   return {
     schema_version: 3,
-    policies: policies.sort((a, b) => a.priority - b.priority || a.id.localeCompare(b.id)),
+    policies: policies.sort(
+      (a, b) => a.priority - b.priority || a.id.localeCompare(b.id)
+    ),
   };
 };
 
@@ -117,7 +122,8 @@ export const checkedPolicySetResponse = (data, accountId, unitId, payload) => {
     policies: data.draft.policies.map(row => ({
       ...row,
       priority: String(row.priority),
-      retention_days: row.retention_days === null ? '' : String(row.retention_days),
+      retention_days:
+        row.retention_days === null ? '' : String(row.retention_days),
     })),
   });
   if (payload && !samePolicySet(actual, payload))

@@ -141,12 +141,16 @@ class Api::V1::Accounts::JrcContactCenter::UnitRecordingPolicyDraftsController <
 
     values = ActiveSupport::JSON.decode(request.raw_post)
     fields = review ? %w[recording_policy_draft expected_revision preview_queue_id] : %w[recording_policy_draft expected_revision expected_context]
-    raise ArgumentError unless values.is_a?(Hash) && (values.keys - fields).empty? && values.key?('recording_policy_draft')
+    raise ArgumentError unless valid_document_fields?(values, fields)
 
     draft = values['recording_policy_draft']
     raise ArgumentError unless valid_context_field?(values, draft)
 
     values
+  end
+
+  def valid_document_fields?(values, fields)
+    values.is_a?(Hash) && (values.keys - fields).empty? && values.key?('recording_policy_draft')
   end
 
   def valid_context_field?(values, draft)

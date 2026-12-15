@@ -22,7 +22,64 @@ const props = defineProps({
 });
 const emit = defineEmits(['saved', 'close', 'denied']);
 const { t } = useI18n();
-const text = key => t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.' + key);
+const labels = computed(() => ({
+  OPEN: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.OPEN'),
+  SUMMARY: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.SUMMARY'),
+  PROVIDER_PENDING: t(
+    'JRC_CONTACT_CENTER.RECORDING_POLICY_SET.PROVIDER_PENDING'
+  ),
+  NAME: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.NAME'),
+  PRIORITY: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.PRIORITY'),
+  PRIORITY_HELP: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.PRIORITY_HELP'),
+  ACTIVE_LOCAL: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.ACTIVE_LOCAL'),
+  INACTIVE_LOCAL: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.INACTIVE_LOCAL'),
+  MODE: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.MODE'),
+  SELECT: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.SELECT'),
+  AUTOMATIC: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.AUTOMATIC'),
+  ON_DEMAND: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.ON_DEMAND'),
+  QUEUES: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.QUEUES'),
+  TEAMS: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.TEAMS'),
+  CATEGORY_OR: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.CATEGORY_OR'),
+  SEARCH: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.SEARCH'),
+  LOADING: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.LOADING'),
+  CATALOG_ERROR: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.CATALOG_ERROR'),
+  INELIGIBLE: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.INELIGIBLE'),
+  SELECTED: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.SELECTED'),
+  REFERENCE: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.REFERENCE'),
+  REMOVE: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.REMOVE'),
+  PREVIOUS: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.PREVIOUS'),
+  NEXT: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.NEXT'),
+  CONFIRM_WHOLE_UNIT: t(
+    'JRC_CONTACT_CENTER.RECORDING_POLICY_SET.CONFIRM_WHOLE_UNIT'
+  ),
+  NOTICE: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.NOTICE'),
+  RETENTION: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.RETENTION'),
+  RETENTION_HELP: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.RETENTION_HELP'),
+  REMOVE_POLICY: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.REMOVE_POLICY'),
+  CONFIRM_REMOVE: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.CONFIRM_REMOVE'),
+  CONFIRM: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.CONFIRM'),
+  CANCEL: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.CANCEL'),
+  ADD: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.ADD'),
+  PREVIEW_HELP: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.PREVIEW_HELP'),
+  REQUIRED: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.REQUIRED'),
+  REVIEWED: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.REVIEWED'),
+  SELECTED_POLICY: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.SELECTED_POLICY'),
+  NO_MATCH: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.NO_MATCH'),
+  LOCAL_ONLY: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.LOCAL_ONLY'),
+  CLOSE: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.CLOSE'),
+  REVIEW: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.REVIEW'),
+  SAVE: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.SAVE'),
+  CONFIRM_CLOSE: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.CONFIRM_CLOSE'),
+  PRIORITY_CONFLICT: t(
+    'JRC_CONTACT_CENTER.RECORDING_POLICY_SET.PRIORITY_CONFLICT'
+  ),
+  STALE: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.STALE'),
+  FAILED: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.FAILED'),
+  UNKNOWN_RESULT: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.UNKNOWN_RESULT'),
+  SAVED: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.SAVED'),
+  SEPARATOR: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.SEPARATOR'),
+}));
+const text = key => labels.value[key];
 const draft = ref(editablePolicySet(props.initialDraft));
 if (props.initialDraft?.schema_version !== 3)
   draft.value.policies.push(newRecordingPolicy(props.initialDraft));
@@ -39,7 +96,8 @@ let request;
 const payload = computed(() => {
   try {
     const value = policySetPayload(draft.value);
-    if (new TextEncoder().encode(JSON.stringify(value)).length > 14000) return null;
+    if (new TextEncoder().encode(JSON.stringify(value)).length > 14000)
+      return null;
     return value;
   } catch {
     return null;
@@ -70,14 +128,18 @@ const fail = failure => {
     return;
   }
   const code = failure?.response?.data?.error;
-  if (code === 'recording_policy_priority_conflict') error.value = 'PRIORITY_CONFLICT';
-  else if (code === 'recording_policy_catalog_unavailable') error.value = 'PROVIDER_PENDING';
-  else if ([409, 428].includes(failure?.response?.status)) error.value = 'STALE';
+  if (code === 'recording_policy_priority_conflict')
+    error.value = 'PRIORITY_CONFLICT';
+  else if (code === 'recording_policy_catalog_unavailable')
+    error.value = 'PROVIDER_PENDING';
+  else if ([409, 428].includes(failure?.response?.status))
+    error.value = 'STALE';
   else error.value = 'FAILED';
 };
 const prepare = async () => {
   if (!canReview.value) return;
-  const current = ++generation;
+  generation += 1;
+  const current = generation;
   const proposed = JSON.parse(JSON.stringify(payload.value));
   const selectedQueue = previewQueue.value;
   busy.value = true;
@@ -89,11 +151,20 @@ const prepare = async () => {
     const response = await API.reviewRecordingPolicySet(
       props.accountId,
       props.unitId,
-      { recording_policy_draft: proposed, expected_revision: props.revision, preview_queue_id: selectedQueue || null },
+      {
+        recording_policy_draft: proposed,
+        expected_revision: props.revision,
+        preview_queue_id: selectedQueue || null,
+      },
       { signal: request.signal }
     );
     if (current !== generation) return;
-    const data = checkedPolicySetResponse(response.data, props.accountId, props.unitId, proposed);
+    const data = checkedPolicySetResponse(
+      response.data,
+      props.accountId,
+      props.unitId,
+      proposed
+    );
     if (
       data.persisted !== false ||
       data.revision !== props.revision ||
@@ -109,11 +180,16 @@ const prepare = async () => {
     }
     if (
       selectedQueue &&
-      (data.selection?.applied !== false || data.selection?.provider_state !== 'not_verified')
+      (data.selection?.applied !== false ||
+        data.selection?.provider_state !== 'not_verified')
     ) {
       throw new Error('Invalid local policy preview');
     }
-    review.value = { payload: proposed, token: data.expected_context, selection: data.selection };
+    review.value = {
+      payload: proposed,
+      token: data.expected_context,
+      selection: data.selection,
+    };
   } catch (failure) {
     if (current === generation) fail(failure);
   } finally {
@@ -122,7 +198,8 @@ const prepare = async () => {
 };
 const save = async () => {
   if (!canSave.value) return;
-  const current = ++generation;
+  generation += 1;
+  const current = generation;
   const prepared = JSON.parse(JSON.stringify(review.value));
   busy.value = true;
   error.value = '';
@@ -130,10 +207,19 @@ const save = async () => {
     const response = await API.saveRecordingPolicySet(
       props.accountId,
       props.unitId,
-      { recording_policy_draft: prepared.payload, expected_revision: props.revision, expected_context: prepared.token }
+      {
+        recording_policy_draft: prepared.payload,
+        expected_revision: props.revision,
+        expected_context: prepared.token,
+      }
     );
     if (current !== generation) return;
-    const data = checkedPolicySetResponse(response.data, props.accountId, props.unitId, prepared.payload);
+    const data = checkedPolicySetResponse(
+      response.data,
+      props.accountId,
+      props.unitId,
+      prepared.payload
+    );
     draft.value = editablePolicySet(data.draft);
     review.value = null;
     saved.value = true;
@@ -158,10 +244,12 @@ onBeforeUnmount(() => {
 <template>
   <section class="min-w-0 space-y-4" data-recording-policy-set>
     <p class="break-words rounded-lg bg-n-blue-2 p-3 text-n-slate-11">
-      {{ text('SUMMARY') }} {{ unitName }}.
+      {{ text('SUMMARY') }} {{ unitName }}
     </p>
     <p class="break-words text-n-slate-11">{{ text('PROVIDER_PENDING') }}</p>
-    <p v-if="error" role="alert" class="break-words text-n-ruby-11">{{ text(error) }}</p>
+    <p v-if="error" role="alert" class="break-words text-n-ruby-11">
+      {{ text(error) }}
+    </p>
     <p v-if="saved" role="status" class="text-n-teal-11">{{ text('SAVED') }}</p>
     <fieldset :disabled="busy || unknownResult" class="min-w-0 space-y-4">
       <article
@@ -173,11 +261,22 @@ onBeforeUnmount(() => {
         <div class="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
           <label class="block min-w-0">
             <span class="block">{{ text('NAME') }}</span>
-            <input v-model="row.name" data-policy-name maxlength="160" class="mt-1 w-full min-w-0" />
+            <input
+              v-model="row.name"
+              data-policy-name
+              maxlength="160"
+              class="mt-1 w-full min-w-0"
+            />
           </label>
           <label class="block min-w-0">
             <span class="block">{{ text('PRIORITY') }}</span>
-            <input v-model="row.priority" data-policy-priority type="text" inputmode="numeric" class="mt-1 w-full min-w-0" />
+            <input
+              v-model="row.priority"
+              data-policy-priority
+              type="text"
+              inputmode="numeric"
+              class="mt-1 w-full min-w-0"
+            />
           </label>
         </div>
         <p class="break-words text-n-slate-11">{{ text('PRIORITY_HELP') }}</p>
@@ -187,7 +286,11 @@ onBeforeUnmount(() => {
         </label>
         <label class="block min-w-0">
           <span class="block">{{ text('MODE') }}</span>
-          <select v-model="row.mode" data-policy-mode class="mt-1 w-full min-w-0">
+          <select
+            v-model="row.mode"
+            data-policy-mode
+            class="mt-1 w-full min-w-0"
+          >
             <option value="">{{ text('SELECT') }}</option>
             <option value="automatic">{{ text('AUTOMATIC') }}</option>
             <option value="on_demand">{{ text('ON_DEMAND') }}</option>
@@ -207,28 +310,71 @@ onBeforeUnmount(() => {
           />
         </div>
         <label v-if="wholeUnitPolicy(row)" class="flex items-start gap-2">
-          <input v-model="row.whole_unit_confirmed" data-policy-confirm-unit type="checkbox" />
-          <span>{{ text('CONFIRM_WHOLE_UNIT') }} {{ unitName }}.</span>
+          <input
+            v-model="row.whole_unit_confirmed"
+            data-policy-confirm-unit
+            type="checkbox"
+          />
+          <span>{{ text('CONFIRM_WHOLE_UNIT') }} {{ unitName }}</span>
         </label>
         <label class="block min-w-0">
           <span class="block">{{ text('NOTICE') }}</span>
-          <textarea v-model="row.notice" maxlength="1000" rows="3" class="mt-1 w-full min-w-0" />
+          <textarea
+            v-model="row.notice"
+            maxlength="1000"
+            rows="3"
+            class="mt-1 w-full min-w-0"
+          />
         </label>
         <label class="block min-w-0">
           <span class="block">{{ text('RETENTION') }}</span>
-          <input v-model="row.retention_days" type="text" inputmode="numeric" class="mt-1 w-full min-w-0" />
-          <span class="block break-words text-n-slate-11">{{ text('RETENTION_HELP') }}</span>
+          <input
+            v-model="row.retention_days"
+            type="text"
+            inputmode="numeric"
+            class="mt-1 w-full min-w-0"
+          />
+          <span class="block break-words text-n-slate-11">{{
+            text('RETENTION_HELP')
+          }}</span>
         </label>
-        <Button type="button" variant="faded" :label="text('REMOVE_POLICY')" @click="removing = row.id" />
-        <div v-if="removing === row.id" class="space-y-2 rounded-lg border border-n-amber-6 p-3">
+        <Button
+          type="button"
+          variant="faded"
+          :label="text('REMOVE_POLICY')"
+          @click="removing = row.id"
+        />
+        <div
+          v-if="removing === row.id"
+          class="space-y-2 rounded-lg border border-n-amber-6 p-3"
+        >
           <p>{{ text('CONFIRM_REMOVE') }}</p>
           <div class="flex flex-wrap gap-2">
-            <Button type="button" :label="text('CONFIRM')" @click="draft.policies = draft.policies.filter(value => value.id !== row.id); removing = ''" />
-            <Button type="button" variant="faded" :label="text('CANCEL')" @click="removing = ''" />
+            <Button
+              type="button"
+              :label="text('CONFIRM')"
+              @click="
+                draft.policies = draft.policies.filter(
+                  value => value.id !== row.id
+                );
+                removing = '';
+              "
+            />
+            <Button
+              type="button"
+              variant="faded"
+              :label="text('CANCEL')"
+              @click="removing = ''"
+            />
           </div>
         </div>
       </article>
-      <Button type="button" variant="faded" :label="text('ADD')" @click="draft.policies.push(newRecordingPolicy())" />
+      <Button
+        type="button"
+        variant="faded"
+        :label="text('ADD')"
+        @click="draft.policies.push(newRecordingPolicy())"
+      />
       <RecordingPolicyCriteriaPicker
         :account-id="accountId"
         :unit-id="unitId"
@@ -240,30 +386,73 @@ onBeforeUnmount(() => {
       />
       <p class="break-words text-n-slate-11">{{ text('PREVIEW_HELP') }}</p>
     </fieldset>
-    <p v-if="!payload" class="break-words text-n-slate-11">{{ text('REQUIRED') }}</p>
-    <section v-if="review" class="min-w-0 space-y-2 rounded-lg border border-n-teal-6 p-3" data-recording-policy-set-review>
+    <p v-if="!payload" class="break-words text-n-slate-11">
+      {{ text('REQUIRED') }}
+    </p>
+    <section
+      v-if="review"
+      class="min-w-0 space-y-2 rounded-lg border border-n-teal-6 p-3"
+      data-recording-policy-set-review
+    >
       <h4 class="font-medium">{{ text('REVIEWED') }}</h4>
       <ul class="list-inside list-disc">
-        <li v-for="row in review.payload.policies" :key="row.id" class="break-words">
-          {{ row.name }} — {{ text('PRIORITY') }} {{ row.priority }} — {{ text(row.active ? 'ACTIVE_LOCAL' : 'INACTIVE_LOCAL') }}
+        <li
+          v-for="row in review.payload.policies"
+          :key="row.id"
+          class="break-words"
+        >
+          {{ row.name }} {{ text('SEPARATOR') }} {{ text('PRIORITY') }} {{ row.priority }} —
+          {{ text(row.active ? 'ACTIVE_LOCAL' : 'INACTIVE_LOCAL') }}
         </li>
       </ul>
       <p v-if="review.selection" class="break-words">
         {{ text('SELECTED_POLICY') }}
-        {{ review.payload.policies.find(row => row.id === review.selection.selected_policy_id)?.name || text('NO_MATCH') }}
+        {{
+          review.payload.policies.find(
+            row => row.id === review.selection.selected_policy_id
+          )?.name || text('NO_MATCH')
+        }}
       </p>
       <p>{{ text('LOCAL_ONLY') }}</p>
     </section>
     <div class="flex flex-wrap gap-2">
-      <Button type="button" variant="faded" :label="text('CLOSE')" :disabled="busy" @click="closing = true" />
-      <Button type="button" variant="faded" data-review-policy-set :label="text('REVIEW')" :disabled="!canReview" :is-loading="busy" @click="prepare" />
-      <Button type="button" data-save-policy-set :label="text('SAVE')" :disabled="!canSave" @click="save" />
+      <Button
+        type="button"
+        variant="faded"
+        :label="text('CLOSE')"
+        :disabled="busy"
+        @click="closing = true"
+      />
+      <Button
+        type="button"
+        variant="faded"
+        data-review-policy-set
+        :label="text('REVIEW')"
+        :disabled="!canReview"
+        :is-loading="busy"
+        @click="prepare"
+      />
+      <Button
+        type="button"
+        data-save-policy-set
+        :label="text('SAVE')"
+        :disabled="!canSave"
+        @click="save"
+      />
     </div>
-    <div v-if="closing" class="space-y-2 rounded-lg border border-n-amber-6 p-3">
+    <div
+      v-if="closing"
+      class="space-y-2 rounded-lg border border-n-amber-6 p-3"
+    >
       <p>{{ text('CONFIRM_CLOSE') }}</p>
       <div class="flex flex-wrap gap-2">
         <Button type="button" :label="text('CONFIRM')" @click="emit('close')" />
-        <Button type="button" variant="faded" :label="text('CANCEL')" @click="closing = false" />
+        <Button
+          type="button"
+          variant="faded"
+          :label="text('CANCEL')"
+          @click="closing = false"
+        />
       </div>
     </div>
   </section>

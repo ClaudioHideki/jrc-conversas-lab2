@@ -45,13 +45,6 @@ RSpec.describe 'Native recording policy sets keep unit authority and reviewed pr
   end
   let(:key) { JrcContactCenter::RecordingPolicyDraft::KEY }
   let(:base) { "/api/v1/accounts/#{account.id}/jrc_contact_center/unit_recording_policy_drafts" }
-  def path
-    "#{base}/#{unit.id}"
-  end
-
-  def criteria
-    JrcContactCenter::RecordingPolicyCriteria::CATEGORIES.index_with { [] }
-  end
   let(:policy) do
     { 'id' => '11111111-1111-4111-8111-111111111111', 'name' => 'SYNTHETIC reviewed policy', 'priority' => 0,
       'active' => true, 'mode' => 'on_demand', 'notice' => 'SYNTHETIC private notice', 'retention_days' => nil,
@@ -67,6 +60,13 @@ RSpec.describe 'Native recording policy sets keep unit authority and reviewed pr
                                                 business_unit: business.first, active: true, structure_managed: true)
   end
 
+  def path
+    "#{base}/#{unit.id}"
+  end
+
+  def criteria
+    JrcContactCenter::RecordingPolicyCriteria::CATEGORIES.index_with { [] }
+  end
   def input(value = definition)
     { recording_policy_draft: value, expected_revision: JrcContactCenter::ConfigurationRevision.token(unit.reload) }
   end
