@@ -1,3 +1,4 @@
+import { verifyNativeAudioOrdering } from './call-center-audio-ordering-native.mjs';
 import { verifyEndingNico } from './call-center-ending-nico-native.mjs';
 import { verifyNativeSpeechProviderConfiguration } from './call-center-speech-provider-native.mjs';
 import { verifyTeamQueueManagement } from './call-center-team-queue-navigation-native.mjs';
@@ -564,6 +565,11 @@ test('institutional audio folders native exact-version scanner and decoder histo
   );
   expect(persisted.status()).toBe(200);
   expect((await persisted.json()).meta.total).toBe(1);
+  const foreignAudio = Object.entries(session.pause_targets).find(
+    ([name]) => name !== info.project.name
+  )?.[1].audio_folders;
+  expect(foreignAudio).toBeTruthy();
+  await verifyNativeAudioOrdering(page, info, target, foreignAudio);
   fs.writeFileSync(
     `.codex/call-center-native-e2e/${info.project.name}-audio-technical-receipt.json`,
     JSON.stringify({

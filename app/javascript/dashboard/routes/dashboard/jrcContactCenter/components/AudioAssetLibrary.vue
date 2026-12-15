@@ -32,6 +32,7 @@ const filterIds = {
   purpose: `audio-purpose-${uid}`,
   format: `audio-format-${uid}`,
   size: `audio-size-${uid}`,
+  sort: `audio-sort-${uid}`,
   inspection: `audio-inspection-${uid}`,
   selection: `audio-selection-purpose-${uid}`,
 };
@@ -78,6 +79,9 @@ const labels = computed(() => ({
   SOURCE: t('JRC_CONTACT_CENTER.AUDIO_FILES.SOURCE'),
   CHECKSUM: t('JRC_CONTACT_CENTER.AUDIO_FILES.CHECKSUM'),
   PAGE_SIZE: t('JRC_CONTACT_CENTER.AUDIO_FILES.PAGE_SIZE'),
+  SORT_BY: t('JRC_CONTACT_CENTER.AUDIO_FILES.SORT_BY'),
+  NAME_ASC: t('JRC_CONTACT_CENTER.AUDIO_FILES.NAME_ASC'),
+  NAME_DESC: t('JRC_CONTACT_CENTER.AUDIO_FILES.NAME_DESC'),
   INVALID_FILE: t('JRC_CONTACT_CENTER.AUDIO_FILES.INVALID_FILE'),
   REVIEW: t('JRC_CONTACT_CENTER.AUDIO_FILES.REVIEW'),
   SAVE_ERROR: t('JRC_CONTACT_CENTER.AUDIO_FILES.SAVE_ERROR'),
@@ -194,6 +198,7 @@ const sourceFilter = ref('');
 const purposeFilter = ref('');
 const formatFilter = ref('');
 const inspectionFilter = ref('');
+const sortOrder = ref('name_asc');
 const inspectionStates = [
   { value: 'no_file', label: 'INSPECTION_NO_FILE' },
   { value: 'uninspected', label: 'INSPECTION_UNINSPECTED' },
@@ -379,6 +384,9 @@ const load = async () => {
         : {}),
       page: page.value,
       per_page: perPage.value,
+      ...(route.query.audio_file_sort
+        ? { sort: route.query.audio_file_sort }
+        : {}),
       ...(route.query.audio_file_source
         ? { source_kind: route.query.audio_file_source }
         : {}),
@@ -537,6 +545,12 @@ const openCopied = () => {
 };
 const applyFilters = () => {
   const values = { audio_file_q: q.value || undefined, audio_file_page: 1 };
+  if (
+    sortOrder.value !== 'name_asc' ||
+    route.query.audio_file_sort !== undefined
+  )
+    values.audio_file_sort =
+      sortOrder.value === 'name_asc' ? undefined : sortOrder.value;
   Object.entries({
     audio_file_source: sourceFilter.value,
     audio_file_purpose: purposeFilter.value,
@@ -554,6 +568,7 @@ const clearFilters = () => {
   purposeFilter.value = '';
   formatFilter.value = '';
   inspectionFilter.value = '';
+  sortOrder.value = 'name_asc';
   applyFilters();
 };
 const loadHistory = async () => {
@@ -605,6 +620,7 @@ watch(
     () => route.query.audio_file_purpose,
     () => route.query.audio_file_format,
     () => route.query.audio_file_inspection,
+    () => route.query.audio_file_sort,
     actorScope,
   ],
   () => {
@@ -615,6 +631,7 @@ watch(
     purposeFilter.value = route.query.audio_file_purpose || '';
     formatFilter.value = route.query.audio_file_format || '';
     inspectionFilter.value = route.query.audio_file_inspection || '';
+    sortOrder.value = route.query.audio_file_sort || 'name_asc';
     load();
   },
   { immediate: true }
@@ -722,6 +739,18 @@ onBeforeUnmount(() => {
           >
             {{ label(state.label) }}
           </option>
+        </select>
+      </div>
+      <div class="block min-w-0 max-w-full text-sm text-n-slate-12">
+        <label :for="filterIds.sort">{{ label('SORT_BY') }}</label>
+        <select
+          :id="filterIds.sort"
+          v-model="sortOrder"
+          data-audio-file-sort
+          class="mt-1 w-full max-w-full rounded-lg border border-n-weak bg-n-solid-1 p-2"
+        >
+          <option value="name_asc">{{ label('NAME_ASC') }}</option>
+          <option value="name_desc">{{ label('NAME_DESC') }}</option>
         </select>
       </div>
       <div class="block min-w-0 text-sm text-n-slate-12">

@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class Api::V1::Accounts::JrcContactCenter::AudioAssetsController < Api::V1::Accounts::JrcContactCenter::BaseController
+  ORDER_DIRECTIONS = { nil => :asc, '' => :asc, 'name_asc' => :asc, 'name_desc' => :desc }.freeze
+
   # This API has an explicit typed asset body; do not add a second inferred audio_asset root.
   wrap_parameters false
 
@@ -13,7 +15,7 @@ class Api::V1::Accounts::JrcContactCenter::AudioAssetsController < Api::V1::Acco
     records = library.assets.where(unit: unit)
     records = within_folder(records, unit)
     records = version_filtered(records)
-    payload = list_payload(search_records(records, fields: ['name']).order(:name, :id)) { |row| present(row) }
+    payload = list_payload(ordered_records(search_records(records, fields: ['name']))) { |row| present(row) }
     render json: payload.merge(max_upload_bytes: JrcContactCenter::AudioFileInput.max_bytes,
                                archive_limits: JrcContactCenter::AudioArchiveInput.limits,
                                move_limits: { max_entries: JrcContactCenter::AudioMoveInput::MAX_ENTRIES })
@@ -54,6 +56,13 @@ class Api::V1::Accounts::JrcContactCenter::AudioAssetsController < Api::V1::Acco
   end
 
   private
+
+  def ordered_records(records)
+    direction = ORDER_DIRECTIONS[params[:sort]]
+    raise JrcContactCenter::OperationError, 'invalid_institutional_audio' unless direction
+
+    records.order(name: direction, id: direction)
+  end
 
   def version_filtered(records)
     JrcContactCenter::AudioAssetFilters.new(records: records, source_kind: params[:source_kind], content_type: params[:content_type],
