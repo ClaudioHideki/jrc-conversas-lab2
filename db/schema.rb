@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_15_140000) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_15_170000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -1752,7 +1752,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_15_140000) do
 
   create_table "jrc_bemtevi_integrations", force: :cascade do |t|
     t.bigint "account_id", null: false
-    t.bigint "business_unit_id", null: false
+    t.bigint "business_unit_id"
     t.string "base_url", null: false
     t.text "token", null: false
     t.boolean "enabled", default: false, null: false
@@ -1763,7 +1763,10 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_15_140000) do
     t.datetime "synced_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "service_desk_unit_id"
+    t.index ["account_id", "service_desk_unit_id"], name: "idx_jrc_bemtevi_integrations_on_sd_unit", unique: true
     t.index ["account_id", "business_unit_id"], name: "index_jrc_bemtevi_integrations_on_scope", unique: true
+    t.check_constraint "(business_unit_id IS NULL) <> (service_desk_unit_id IS NULL)", name: "jrc_bemtevi_integrations_one_unit"
   end
 
   create_table "jrc_broker_connection_events", force: :cascade do |t|
@@ -7275,6 +7278,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_15_140000) do
   add_foreign_key "jrc_bemtevi_customers", "jrc_bemtevi_integrations", column: "integration_id", on_delete: :cascade
   add_foreign_key "jrc_bemtevi_integrations", "accounts", on_delete: :cascade
   add_foreign_key "jrc_bemtevi_integrations", "jrc_crm_business_units", column: "business_unit_id", on_delete: :cascade
+  add_foreign_key "jrc_bemtevi_integrations", "jrc_service_desk_units", column: ["account_id", "service_desk_unit_id"], primary_key: ["account_id", "id"], on_delete: :restrict
   add_foreign_key "jrc_broker_connection_events", "accounts", on_delete: :cascade
   add_foreign_key "jrc_broker_connection_events", "inboxes", on_delete: :cascade
   add_foreign_key "jrc_broker_connection_events", "users", on_delete: :nullify

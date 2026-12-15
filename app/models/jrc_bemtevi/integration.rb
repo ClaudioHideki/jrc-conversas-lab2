@@ -5,7 +5,8 @@ class JrcBemtevi::Integration < ApplicationRecord
   self.filter_attributes += [:token]
 
   belongs_to :account
-  belongs_to :business_unit, class_name: 'JrcCrm::BusinessUnit'
+  belongs_to :business_unit, class_name: 'JrcCrm::BusinessUnit', optional: true
+  belongs_to :service_desk_unit, class_name: 'JrcServiceDesk::Unit', optional: true
   has_many :customers, class_name: 'JrcBemtevi::Customer', dependent: :delete_all
 
   encrypts :token, support_unencrypted_data: false
@@ -13,13 +14,32 @@ class JrcBemtevi::Integration < ApplicationRecord
   normalizes :base_url, with: ->(value) { value.strip.delete_suffix('/') }
   validates :base_url, presence: true, length: { maximum: 512 }
   validates :token, format: { with: /\A[!-~]{1,256}\z/ }
-  validates :business_unit_id, uniqueness: { scope: :account_id }
+  validates :business_unit_id, :service_desk_unit_id, uniqueness: { scope: :account_id }, allow_nil: true
   validate :https_url
   validate :active_unit_belongs_to_account
   before_update :invalidate_previous_source
 
   def eligible?
-    account.active? && self.class.eligible_units(account).exists?(id: business_unit_id)
+    return false unless account&.active? && (business_unit_id.nil? ^ service_desk_unit_id.nil?)
+
+    if service_desk_unit_id
+      self.class.service_desk_scope?(account) && self.class.eligible_service_desk_units(account).exists?(id: service_desk_unit_id)
+    else
+      self.class.eligible_units(account).exists?(id: business_unit_id)
+    end
+  end
+
+  def unit
+    service_desk_unit || business_unit
+  end
+
+  def self.service_desk_scope?(account)
+    account.feature_enabled?(JrcServiceDesk::FEATURE_FLAG) && !account.jrc_crm_business_units.where.not(company_id: nil).exists?
+  end
+
+  def self.eligible_service_desk_units(account)
+    JrcServiceDesk::Unit.joins(:operator_company).where(account_id: account.id, active: true)
+                        .where(jrc_service_desk_operator_companies: { account_id: account.id, active: true })
   end
 
   def self.eligible_units(account)
@@ -36,9 +56,9 @@ class JrcBemtevi::Integration < ApplicationRecord
   end
 
   def active_unit_belongs_to_account
-    return if account && self.class.eligible_units(account).exists?(id: business_unit_id)
+    return if eligible?
 
-    errors.add(:business_unit, :invalid)
+    errors.add(:base, :invalid)
   end
 
   def invalidate_previous_source

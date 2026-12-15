@@ -9,8 +9,8 @@ class SuperAdmin::BemteviIntegrationsController < SuperAdmin::ApplicationControl
     @account = params[:account_id].present? ? @accounts.find(params[:account_id]) : @accounts.first
     return unless @account
 
-    @units = JrcBemtevi::Integration.eligible_units(@account).ordered
-    @unit = params[:business_unit_id].present? ? @units.find(params[:business_unit_id]) : @units.first
+    load_units
+    @unit = params[@unit_column].present? ? @units.find(params[@unit_column]) : @units.first
     return unless @unit
 
     @connection = connection
@@ -25,7 +25,7 @@ class SuperAdmin::BemteviIntegrationsController < SuperAdmin::ApplicationControl
   def save_configuration
     values = params.require(:bemtevi).permit(:base_url, :token, :enabled).to_h
     values.delete('token') if values['token'].blank?
-    row = @connection || scope.new(business_unit: @unit)
+    row = @connection || scope.new
     row.with_lock do
       row.update!(values)
     end
@@ -62,20 +62,39 @@ class SuperAdmin::BemteviIntegrationsController < SuperAdmin::ApplicationControl
 
   def selected_connection
     @account = Account.find(params[:account_id])
-    @unit = JrcBemtevi::Integration.eligible_units(@account).find(params[:business_unit_id])
+    load_units
+    @unit = @units.find(params[@unit_column])
     @connection = connection
   end
 
+  def load_units
+    integration = JrcBemtevi::Integration
+    if integration.service_desk_scope?(@account)
+      @unit_column = :service_desk_unit_id
+      @operator_association = :operator_company
+      @units = integration.eligible_service_desk_units(@account)
+    else
+      @unit_column = :business_unit_id
+      @operator_association = :operating_company
+      @units = integration.eligible_units(@account)
+    end
+    @units = @units.includes(@operator_association).order(:name, :id)
+  end
+
   def scope
-    JrcBemtevi::Integration.where(account_id: @account.id)
+    JrcBemtevi::Integration.where(unit_params)
   end
 
   def connection
-    scope.find_by(business_unit_id: @unit.id)
+    scope.first
   end
 
   def settings_path
-    super_admin_bemtevi_integrations_path(account_id: @account.id, business_unit_id: @unit.id)
+    super_admin_bemtevi_integrations_path(unit_params)
+  end
+
+  def unit_params
+    { account_id: @account.id, @unit_column => @unit.id }
   end
 
   def message(key, **options)

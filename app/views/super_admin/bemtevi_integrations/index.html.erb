@@ -14,13 +14,13 @@
     <%= form_with url: super_admin_bemtevi_integrations_path, method: :get, local: true, class: 'flex flex-wrap items-end gap-4' do %>
       <%= hidden_field_tag :account_id, @account.id %>
       <div>
-        <%= label_tag :business_unit_id, t("#{copy}.unit"), class: 'block text-sm font-semibold' %>
-        <%= select_tag :business_unit_id,
-                       options_for_select(@units.includes(:operating_company).map { |unit| ["#{unit.operating_company.name} / #{unit.name}", unit.id] }, @unit.id) %>
+        <%= label_tag @unit_column, t("#{copy}.unit"), class: 'block text-sm font-semibold' %>
+        <%= select_tag @unit_column,
+                       options_for_select(@units.map { |unit| ["#{unit.public_send(@operator_association).name} / #{unit.name}", unit.id] }, @unit.id) %>
       </div>
       <%= submit_tag t("#{copy}.select_unit"), class: 'button' %>
     <% end %>
-    <% scope = { account_id: @account.id, business_unit_id: @unit.id } %>
+    <% scope = { account_id: @account.id, @unit_column => @unit.id } %>
     <section class="rounded-lg border border-slate-200 bg-white p-5">
       <%= form_with scope: :bemtevi, url: save_configuration_super_admin_bemtevi_integrations_path(scope),
                     method: :patch, local: true, class: 'space-y-4' do |form| %>

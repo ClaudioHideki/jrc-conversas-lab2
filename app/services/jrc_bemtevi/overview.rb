@@ -12,12 +12,10 @@ class JrcBemtevi::Overview
   def call
     return [] unless @company.account_id == @account.id && @account.feature_enabled?('jrc_operator')
 
-    JrcOperator::Access.new(account: @account, user: @user).authorize!('read')
+    access = JrcOperator::Access.new(account: @account, user: @user)
+    access.authorize!('read')
     cnpj = JrcCustomers::TaxIdentifier.normalize(@company.tax_id)
-    coverage = JrcCrm::CorporateCoverage.new(account: @account, user: @user)
-    units = JrcBemtevi::Integration.eligible_units(@account).where(id: coverage.unit_ids)
-    integrations = JrcBemtevi::Integration.where(account_id: @account.id, enabled: true, business_unit_id: units.select(:id))
-                                          .includes(:business_unit)
+    integrations = visible_integrations(access)
     integrations.map { |connection| present(connection, cnpj) }
   rescue Pundit::NotAuthorizedError
     []
@@ -25,9 +23,25 @@ class JrcBemtevi::Overview
 
   private
 
+  def visible_integrations(access)
+    integration = JrcBemtevi::Integration
+    connections = integration.where(account_id: @account.id, enabled: true)
+    if integration.service_desk_scope?(@account)
+      context = JrcServiceDesk::OperationalContext.new(account: @account, user: @user, account_user: access.member!)
+      return connections.none unless context.native_operator?
+
+      connections.where(service_desk_unit_id: context.unit_scope.select(:id)).includes(:service_desk_unit)
+    else
+      coverage = JrcCrm::CorporateCoverage.new(account: @account, user: @user)
+      units = integration.eligible_units(@account).where(id: coverage.unit_ids)
+      connections.where(business_unit_id: units.select(:id)).includes(:business_unit)
+    end
+  end
+
   def present(connection, cnpj)
+    unit = connection.unit
     result = {
-      unit_id: connection.business_unit_id, unit: connection.business_unit.name, synced_at: connection.synced_at, sync_state: connection.sync_state,
+      unit_id: unit.id, unit: unit.name, synced_at: connection.synced_at, sync_state: connection.sync_state,
       stale: connection.synced_at.present? && (connection.synced_at < MAX_DATA_AGE.ago || connection.sync_state == 'failed')
     }
     return result.merge(link_state: 'unavailable') if connection.synced_at.blank?

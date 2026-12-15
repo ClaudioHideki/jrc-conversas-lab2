@@ -21,7 +21,7 @@ pt_BR:
       customer_name: "Cliente"
       previous: "Anterior"
       next: "Próxima"
-      no_units: "Esta conta precisa de uma unidade ativa com uma empresa operadora interna."
+      no_units: "Nenhuma unidade ativa com operadora ativa está disponível nesta conta."
       saved: "Configuração Bemtevi salva."
       queued: "Sincronização solicitada. Atualize esta página para acompanhar."
       not_queued: "A sincronização não foi iniciada. Verifique se a conexão está ativa ou se já há uma execução em andamento."

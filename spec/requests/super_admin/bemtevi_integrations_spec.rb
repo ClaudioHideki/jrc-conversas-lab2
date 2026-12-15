@@ -43,4 +43,23 @@ RSpec.describe 'Super Admin Bemtevi configuration', type: :request do
     end.to have_enqueued_job(JrcBemtevi::SynchronizeJob).with(connection.id, anything)
     expect(connection.reload.sync_state).to eq('queued')
   end
+
+  it 'lists and configures the existing Service Desk unit when the account has no corporate units' do
+    account.enable_features!('jrc_service_desk')
+    operator = JrcServiceDesk::OperatorCompany.create!(account: account, code: 'OP', name: 'Operator')
+    service_desk_unit = JrcServiceDesk::Unit.create!(account: account, operator_company: operator, code: 'SD', name: 'Support unit')
+    native_scope = { account_id: account.id, service_desk_unit_id: service_desk_unit.id }
+    sign_in(create(:super_admin), scope: :super_admin)
+    allow(ViteRuby.instance).to receive(:dev_server_running?).and_return(true)
+
+    get base, params: native_scope
+    expect(response).to have_http_status(:ok)
+    expect(response.body).to include('Operator / Support unit')
+
+    patch "#{base}/save_configuration", params: native_scope.merge(bemtevi: settings)
+    expect(response).to have_http_status(:redirect)
+    integration = JrcBemtevi::Integration.find_by!(native_scope)
+    expect(integration).to be_eligible
+    expect(integration.business_unit).to be_nil
+  end
 end

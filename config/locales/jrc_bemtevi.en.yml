@@ -21,7 +21,7 @@ en:
       customer_name: "Customer"
       previous: "Previous"
       next: "Next"
-      no_units: "This account needs an active unit with an internal operating company."
+      no_units: "This account has no active unit with an active operating company."
       saved: "Bemtevi configuration saved."
       queued: "Synchronization queued. Refresh this page to check progress."
       not_queued: "Synchronization could not start. Check whether the connection is enabled or a run is in progress."
