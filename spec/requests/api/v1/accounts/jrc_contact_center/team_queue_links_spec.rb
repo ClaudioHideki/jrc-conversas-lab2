@@ -24,6 +24,17 @@ RSpec.describe 'Explicit Call Center team queue links', type: :request do
     queue
   end
 
+  def create_unrelated_link_audit
+    other = create(:account)
+    other.enable_features!('jrc_contact_center', 'audit_logs')
+    unit = JrcContactCenter::Unit.create!(account: other, code: 'UNRELATED', name: 'SYNTHETIC unrelated unit', kind: 'sac')
+    queue = JrcContactCenter::Queue.create!(account: other, unit: unit, code: 'UNRELATED', name: 'SYNTHETIC unrelated queue')
+    team = create(:team, account: other)
+    JrcCrm::TeamScope.create!(account: other, team: team, scope: 'GROUP')
+    link = JrcContactCenter::TeamQueueLink.create!(account: other, team: team, queue: queue)
+    Audited.audit_class.where(auditable: link, action: 'create').sole
+  end
+
   it 'reads empty explicit links without inferring them from a shared agent or issuing commands' do
     team.add_members([actor.id])
     JrcContactCenter::QueueMembership.create!(account: account, account_user: member, queue: queue)
@@ -36,6 +47,7 @@ RSpec.describe 'Explicit Call Center team queue links', type: :request do
   end
 
   it 'saves an explicit association with audit and no membership, supervision or permission effects' do
+    create_unrelated_link_audit
     get endpoint, headers: headers
     revision = response.parsed_body.dig('item', 'revision')
     counts = [TeamMember.count, JrcContactCenter::QueueMembership.count, JrcContactCenter::TeamSupervision.count,
@@ -45,7 +57,9 @@ RSpec.describe 'Explicit Call Center team queue links', type: :request do
     expect(response.parsed_body.dig('item', 'queues').sole).to include('id' => queue.id.to_s, 'eligible' => true)
     expect([TeamMember.count, JrcContactCenter::QueueMembership.count, JrcContactCenter::TeamSupervision.count,
             JrcContactCenter::AccessGrant.count, JrcContactCenter::Command.count]).to eq(counts)
-    audit = Audited.audit_class.where(auditable_type: 'JrcContactCenter::TeamQueueLink', action: 'create').sole
+    expect { Audited.audit_class.where(auditable_type: 'JrcContactCenter::TeamQueueLink', action: 'create').sole }
+      .to raise_error(ActiveRecord::SoleRecordExceeded)
+    audit = Audited.audit_class.where(associated: account, auditable_type: 'JrcContactCenter::TeamQueueLink', action: 'create').sole
     expect(audit.user_id).to eq(actor.id)
     expect(audit.audited_changes.dig('cc_scope', 'after')).to include('account_id' => account.id.to_s, 'queue_id' => queue.id.to_s)
     get "/api/v1/accounts/#{account.id}/jrc_contact_center/administration/teams", headers: headers
