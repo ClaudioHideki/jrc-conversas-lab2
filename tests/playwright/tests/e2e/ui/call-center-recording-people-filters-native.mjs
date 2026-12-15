@@ -37,7 +37,7 @@ export async function verifyNativeRecordingPeopleFilters(
         )
       );
     });
-  const open = async auth => {
+  const open = async (auth, total) => {
     const page = await parent.context().newPage();
     pages.push(page);
     observeNativeChild(page);
@@ -66,7 +66,7 @@ export async function verifyNativeRecordingPeopleFilters(
     await openNativeRecordingList(page, {
       url: `/app/accounts/${account}/contact-center/gravacoes?native_navigation=1`,
       accountId: account,
-      total: 21,
+      total,
       rows: 20,
     });
     return page;
@@ -98,7 +98,7 @@ export async function verifyNativeRecordingPeopleFilters(
     return body;
   };
   try {
-    const operator = await open(target.operator);
+    const operator = await open(target.operator, 21);
     await expect(operator.locator('[data-recording-row]')).toHaveCount(20);
     await expect(operator.locator('[data-recording-team-filter]')).toHaveCount(
       0
@@ -200,7 +200,9 @@ export async function verifyNativeRecordingPeopleFilters(
     expect(denied.status()).toBe(401);
     expect(await denied.text()).not.toContain(source.team_name);
 
-    const admin = await open(target.administrator);
+    // The scoped agent sees unit A (21); the explicit GROUP administrator also
+    // sees the one unit B record. Applying the current team filter returns 21.
+    const admin = await open(target.administrator, 22);
     await expect(admin.locator('[data-recording-row]')).toHaveCount(20);
     await expect(admin.locator('[data-recording-team-filter]')).toBeVisible();
     await expect(admin.locator('[data-recording-team-filter] p')).toContainText(
