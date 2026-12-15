@@ -6,7 +6,7 @@ class JrcContactCenter::ConfigurationReview
   FIELDS = %w[expected_context impact_confirmed justification request_key].freeze
   UUID = /\A[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\z/
   TOKEN = /\A[0-9a-f]{64}\z/
-  ERROR = 'invalid_configuration_review'
+  ERROR = 'invalid_configuration_review'.freeze
 
   def initialize(account:, member:, audit_id:)
     @account = account
@@ -65,8 +65,7 @@ class JrcContactCenter::ConfigurationReview
 
   def current_review?(source, unit, context, audit)
     metadata = audit.audited_changes['configuration_review']
-    actor_matches = audit.user_type == 'User' && audit.user_id == @member.user_id
-    return false unless actor_matches && valid_metadata?(metadata) && metadata['actor_member_id'] == @member.id
+    return false unless review_actor?(audit, metadata)
 
     records = JrcContactCenter::ConfigurationAuditScope.new(context: context).call.where(auditable: source)
     base = records.find(metadata.fetch('base_audit_id'))
@@ -82,6 +81,11 @@ class JrcContactCenter::ConfigurationReview
   end
 
   private
+
+  def review_actor?(audit, metadata)
+    audit.user_type == 'User' && audit.user_id == @member.user_id &&
+      valid_metadata?(metadata) && metadata['actor_member_id'] == @member.id
+  end
 
   def valid_metadata?(value)
     value.is_a?(Hash) && metadata_header?(value) && metadata_digests?(value) &&
@@ -158,12 +162,16 @@ class JrcContactCenter::ConfigurationReview
     return false unless input.is_a?(Hash) && input.keys.sort == FIELDS
 
     input['impact_confirmed'] == true && valid_key?(input['request_key']) && valid_token?(input['expected_context']) &&
-      input['justification'].is_a?(String) && input['justification'].valid_encoding? && input['justification'].bytesize <= 8000
+      valid_input_reason?(input['justification'])
+  end
+
+  def valid_input_reason?(value)
+    value.is_a?(String) && value.valid_encoding? && value.bytesize <= 8000
   end
 
   def repeated(values)
     Audited.audit_class.where(associated: @account, user_type: 'User', user_id: @member.user_id,
-                             comment: JrcContactCenter::ConfigurationAudit::COMMENT)
+                              comment: JrcContactCenter::ConfigurationAudit::COMMENT)
            .where("audited_changes -> 'configuration_review' ->> 'request_key' = ?", values.fetch('request_key'))
            .where("audited_changes -> 'configuration_review' ->> 'actor_member_id' = ?", @member.id.to_s).order(:id).last
   end

@@ -29,11 +29,15 @@ watch(
   },
   { flush: 'sync' }
 );
-watch(page, () => {
-  generation += 1;
-  rows.value = [];
-  if (props.modelValue) emit('update:modelValue', '');
-}, { flush: 'sync' });
+watch(
+  page,
+  () => {
+    generation += 1;
+    rows.value = [];
+    if (props.modelValue) emit('update:modelValue', '');
+  },
+  { flush: 'sync' }
+);
 onBeforeUnmount(() => {
   generation += 1;
 });
@@ -55,7 +59,11 @@ watch(
       });
       if (current === generation) {
         const count = Number(result.headers['x-total-count']);
-        if (!Array.isArray(result.data) || !Number.isSafeInteger(count) || count < 0)
+        if (
+          !Array.isArray(result.data) ||
+          !Number.isSafeInteger(count) ||
+          count < 0
+        )
           throw new Error('Invalid authorized resource page');
         rows.value = result.data;
         total.value = count;
@@ -108,7 +116,10 @@ watch(
     >
       {{ t('JRC_APPROVALS.empty') }}
     </p>
-    <div v-if="!busy && !error" class="flex gap-2 text-xs">
+    <div
+      v-if="!busy && !error"
+      class="flex gap-2 text-xs"
+    >
       <button
         type="button"
         :disabled="page <= 1"

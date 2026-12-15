@@ -48,14 +48,18 @@ RSpec.describe 'Native configuration review concurrency and fresh authority', :a
     Thread.new do
       ApplicationRecord.connection_pool.with_connection do |connection|
         state[:ready] << connection.raw_connection.backend_pid
-        owner = Account.find(ids[0])
-        member = owner.account_users.find(ids[1])
-        result = JrcContactCenter::ConfigurationReview.new(account: owner, member: member, audit_id: ids[2]).create(attributes)
+        result = execute_review(ids, attributes)
         state[:results] << result
       end
     rescue StandardError => e
       state[:results] << e
     end
+  end
+
+  def execute_review(ids, attributes)
+    owner = Account.find(ids[0])
+    member = owner.account_users.find(ids[1])
+    JrcContactCenter::ConfigurationReview.new(account: owner, member: member, audit_id: ids[2]).create(attributes)
   end
 
   def wait_for_review_lock(state)

@@ -107,16 +107,20 @@ const decisionIntent = intent();
 const requestIntent = intent();
 const configurationReview = ref(null);
 const needsConfigurationReview = computed(() =>
-  ['contact_center.unit_configuration', 'contact_center.queue_configuration']
-    .includes(requestKey.value)
+  [
+    'contact_center.unit_configuration',
+    'contact_center.queue_configuration',
+  ].includes(requestKey.value)
 );
 const configurationReviewReady = computed(() =>
-  Boolean(configurationReview.value?.ready &&
-    configurationReview.value.authority === accessIdentity.value &&
-    String(configurationReview.value.accountId) === String(state.accountId) &&
-    configurationReview.value.memberId === state.context?.member_id &&
-    configurationReview.value.resourceKey === requestKey.value &&
-    String(configurationReview.value.resourceId) === String(resourceId.value))
+  Boolean(
+    configurationReview.value?.ready &&
+      configurationReview.value.authority === accessIdentity.value &&
+      String(configurationReview.value.accountId) === String(state.accountId) &&
+      configurationReview.value.memberId === state.context?.member_id &&
+      configurationReview.value.resourceKey === requestKey.value &&
+      String(configurationReview.value.resourceId) === String(resourceId.value)
+  )
 );
 
 const adjustmentIntent = intent();
@@ -569,8 +573,11 @@ const revokeOwn = async grantId => {
   }
 };
 const createRequest = async () => {
-  if (!canSubmit() ||
-    (needsConfigurationReview.value && !configurationReviewReady.value)) return;
+  if (
+    !canSubmit() ||
+    (needsConfigurationReview.value && !configurationReviewReady.value)
+  )
+    return;
   const context = captureView();
   const result = await run(api =>
     api.post('requests', {
@@ -1121,7 +1128,11 @@ const errorText = computed(() => {
                 :authority="accessIdentity"
               />
               <ConfigurationReviewPreparation
-                v-if="needsConfigurationReview && resourceId && state.context?.member_id"
+                v-if="
+                  needsConfigurationReview &&
+                  resourceId &&
+                  state.context?.member_id
+                "
                 :account-id="state.accountId"
                 :member-id="state.context.member_id"
                 :resource-id="resourceId"
@@ -1131,8 +1142,12 @@ const errorText = computed(() => {
               />
               <Button
                 type="submit"
-                :disabled="state.loading || !resourceId || !requestKey ||
-                  (needsConfigurationReview && !configurationReviewReady)"
+                :disabled="
+                  state.loading ||
+                  !resourceId ||
+                  !requestKey ||
+                  (needsConfigurationReview && !configurationReviewReady)
+                "
                 :label="t('JRC_APPROVALS.newRequest')"
               />
             </form>

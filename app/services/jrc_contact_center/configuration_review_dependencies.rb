@@ -44,8 +44,8 @@ class JrcContactCenter::ConfigurationReviewDependencies
     context = JrcContactCenter::IvrDraftAccess.new(context: @context)
     drafts = context.relation.where(unit_id: @unit.id)
     JrcContactCenter::IvrDraftVersion.where(account: @account, ivr_draft_id: drafts.select(:id))
-                                   .select('DISTINCT ON (ivr_draft_id) id, ivr_draft_id, revision')
-                                   .order(:ivr_draft_id, revision: :desc).map { |row| row.attributes.slice('id', 'ivr_draft_id', 'revision') }
+                                     .select('DISTINCT ON (ivr_draft_id) id, ivr_draft_id, revision')
+                                     .order(:ivr_draft_id, revision: :desc).map { |row| row.attributes.slice('id', 'ivr_draft_id', 'revision') }
   end
 
   def actor_state

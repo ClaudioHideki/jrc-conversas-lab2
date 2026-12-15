@@ -15,23 +15,30 @@ class JrcContactCenter::ConfigurationAuditPresenter
   def call(record)
     changes = record.audited_changes
     attributes = changes['attributes'] || role_attributes(changes)
-    actor_name = @actor_names[record.user_id] if record.user_type == 'User'
     payload = {
       id: record.id, native_resource_type: record.auditable_type,
       audit_sha256: JrcServiceDesk::CanonicalJson.digest(changes),
-      created_at: record.created_at, actor_id: record.user_id, actor_name: actor_name,
+      created_at: record.created_at, actor_id: record.user_id, actor_name: record.user_type == 'User' ? @actor_names[record.user_id] : nil,
       resource_type: JrcContactCenter::ConfigurationAuditQuery.resource_key(record),
       resource_id: record.auditable_id, operation: record.action, revision: record.version,
       correlation_id: record.request_uuid, before: attributes.first, after: attributes.last,
       scopes: changes['cc_scope'], omitted_fields: changes.fetch('omitted_fields', []), result: 'recorded_locally'
     }
-    if changes['manager_review'].is_a?(Hash)
-      payload[:manager_review] = changes['manager_review'].slice(*JrcContactCenter::TeamRosterWithdrawalReview::AUDIT_FIELDS)
-    end
-    payload.merge(copy_lineage(changes)).merge(review_context(changes))
+    payload.merge(audit_context(changes))
   end
 
   private
+
+  def audit_context(changes)
+    manager_review(changes).merge(copy_lineage(changes)).merge(review_context(changes))
+  end
+
+  def manager_review(changes)
+    value = changes['manager_review']
+    return {} unless value.is_a?(Hash)
+
+    { manager_review: value.slice(*JrcContactCenter::TeamRosterWithdrawalReview::AUDIT_FIELDS) }
+  end
 
   def review_context(changes)
     review = changes['configuration_review']

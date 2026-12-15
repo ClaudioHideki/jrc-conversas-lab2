@@ -84,26 +84,44 @@ const load = async () => {
     if (revision === generation) loading.value = false;
   }
 };
-const fieldName = key => {
-  const fields = [
-    'code',
-    'name',
-    'kind',
-    'status',
-    'timezone',
-    'parent_unit_id',
-    'settings',
-    'unit_id',
-    'service_kind',
-    'strategy',
-    'max_wait_seconds',
-    'active_from',
-    'active_until',
-  ];
-  return fields.includes(key)
-    ? t('JRC_APPROVALS.contactCenter.comparison.fields.' + key)
-    : key;
-};
+const fieldLabels = computed(() => ({
+  code: t('JRC_APPROVALS.contactCenter.comparison.fields.code'),
+  name: t('JRC_APPROVALS.contactCenter.comparison.fields.name'),
+  kind: t('JRC_APPROVALS.contactCenter.comparison.fields.kind'),
+  status: t('JRC_APPROVALS.contactCenter.comparison.fields.status'),
+  timezone: t('JRC_APPROVALS.contactCenter.comparison.fields.timezone'),
+  parent_unit_id: t(
+    'JRC_APPROVALS.contactCenter.comparison.fields.parent_unit_id'
+  ),
+  settings: t('JRC_APPROVALS.contactCenter.comparison.fields.settings'),
+  unit_id: t('JRC_APPROVALS.contactCenter.comparison.fields.unit_id'),
+  service_kind: t('JRC_APPROVALS.contactCenter.comparison.fields.service_kind'),
+  strategy: t('JRC_APPROVALS.contactCenter.comparison.fields.strategy'),
+  max_wait_seconds: t(
+    'JRC_APPROVALS.contactCenter.comparison.fields.max_wait_seconds'
+  ),
+  active_from: t('JRC_APPROVALS.contactCenter.comparison.fields.active_from'),
+  active_until: t('JRC_APPROVALS.contactCenter.comparison.fields.active_until'),
+}));
+const fieldName = key =>
+  Object.hasOwn(fieldLabels.value, key) ? fieldLabels.value[key] : key;
+const referenceLabels = computed(() => ({
+  queues: t('JRC_APPROVALS.contactCenter.reviewPreparation.queues'),
+  configured_memberships: t(
+    'JRC_APPROVALS.contactCenter.reviewPreparation.configured_memberships'
+  ),
+  team_queue_links: t(
+    'JRC_APPROVALS.contactCenter.reviewPreparation.team_queue_links'
+  ),
+  local_ivrs_in_unit: t(
+    'JRC_APPROVALS.contactCenter.reviewPreparation.local_ivrs_in_unit'
+  ),
+}));
+const errorMessage = computed(() =>
+  error.value === 'unavailable'
+    ? t('JRC_APPROVALS.contactCenter.comparison.unavailable')
+    : t('JRC_APPROVALS.contactCenter.comparison.mismatch')
+);
 const display = value =>
   value === undefined ? '—' : JSON.stringify(value, null, 2);
 watch(authority, load, { flush: 'sync', immediate: true });
@@ -130,23 +148,35 @@ onBeforeUnmount(clear);
       data-configuration-comparison-load
       @click="load"
     />
-    <p v-if="error" role="alert" class="break-words text-n-ruby-11">
-      {{ t('JRC_APPROVALS.contactCenter.comparison.' + error) }}
+    <p
+      v-if="error"
+      role="alert"
+      class="break-words text-n-ruby-11"
+    >
+      {{ errorMessage }}
     </p>
-    <section v-if="review" class="min-w-0 space-y-2"
-      data-configuration-review-summary>
+    <section
+      v-if="review"
+      class="min-w-0 space-y-2"
+      data-configuration-review-summary
+    >
       <h4 class="font-medium">
         {{ t('JRC_APPROVALS.contactCenter.reviewPreparation.reason') }}
       </h4>
-      <p class="whitespace-pre-wrap break-words text-sm">{{ review.justification }}</p>
+      <p class="whitespace-pre-wrap break-words text-sm">
+        {{ review.justification }}
+      </p>
       <h4 class="font-medium">
         {{ t('JRC_APPROVALS.contactCenter.reviewPreparation.impactTitle') }}
       </h4>
       <dl class="grid min-w-0 gap-2 text-xs sm:grid-cols-2">
-        <div v-for="reference in review.configuredReferences" :key="reference.key"
-          class="min-w-0">
+        <div
+          v-for="reference in review.configuredReferences"
+          :key="reference.key"
+          class="min-w-0"
+        >
           <dt class="break-words">
-            {{ t('JRC_APPROVALS.contactCenter.reviewPreparation.' + reference.key) }}
+            {{ referenceLabels[reference.key] }}
           </dt>
           <dd>{{ reference.count }}</dd>
         </div>
@@ -155,7 +185,10 @@ onBeforeUnmount(clear);
         {{ t('JRC_APPROVALS.contactCenter.reviewPreparation.providerUnknown') }}
       </p>
     </section>
-    <p v-if="rows && !rows.length" role="status">
+    <p
+      v-if="rows && !rows.length"
+      role="status"
+    >
       {{ t('JRC_APPROVALS.contactCenter.comparison.unchanged') }}
     </p>
     <div
@@ -176,7 +209,8 @@ onBeforeUnmount(clear);
             </h5>
             <pre
               class="mt-1 max-h-64 min-w-0 overflow-auto whitespace-pre-wrap break-words text-xs"
-            >{{ display(row.before) }}</pre>
+              >{{ display(row.before) }}</pre
+            >
           </section>
           <section class="min-w-0">
             <h5 class="text-xs font-medium text-n-slate-11">
@@ -184,7 +218,8 @@ onBeforeUnmount(clear);
             </h5>
             <pre
               class="mt-1 max-h-64 min-w-0 overflow-auto whitespace-pre-wrap break-words text-xs"
-            >{{ display(row.after) }}</pre>
+              >{{ display(row.after) }}</pre
+            >
           </section>
         </div>
       </article>

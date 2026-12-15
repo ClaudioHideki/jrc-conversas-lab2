@@ -139,7 +139,7 @@ RSpec.describe 'Authenticated local configuration review preparation', :approval
     other = create(:account)
     foreign = JrcContactCenter::Unit.create!(account: other, code: 'FOREIGN', name: 'SYNTHETIC denied review', kind: 'sac')
     audit = Audited.audit_class.find_by!(associated: other, auditable: foreign)
-    get url.sub(original.id.to_s + '/configuration_review', audit.id.to_s + '/configuration_review'), headers: headers
+    get url.sub("#{original.id}/configuration_review", "#{audit.id}/configuration_review"), headers: headers
     expect(response).to have_http_status(:not_found)
     expect(response.body).not_to include(foreign.name)
     get "/api/v1/accounts/#{other.id}/jrc_contact_center/configuration_audits/#{audit.id}/configuration_review", headers: headers

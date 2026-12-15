@@ -533,7 +533,8 @@
         "team_queue_links": "Vínculos de equipes com filas",
         "local_ivrs_in_unit": "Rascunhos locais de URA na unidade",
         "impactTitle": "Referências locais autorizadas",
-        "providerUnknown": "Estado aplicado no PABX: não verificado."
+        "providerUnknown": "Estado aplicado no PABX: não verificado.",
+        "source": "{unit} · {source}"
       }
     }
   }

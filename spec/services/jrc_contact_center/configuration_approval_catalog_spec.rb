@@ -39,7 +39,7 @@ RSpec.describe JrcContactCenter::ConfigurationApprovalCatalog, :approval_core do
         record
       end
       let(:request_service) { JrcApprovals::Requests.new(account: account, user: author.user) }
-      let(:source_review) do
+      def source_review
         record = Audited.audit_class.where(associated: account, auditable: source,
                                            comment: JrcContactCenter::ConfigurationAudit::COMMENT).order(:id).last!
         service = JrcContactCenter::ConfigurationReview.new(account: account, member: author, audit_id: record.id)
@@ -68,15 +68,16 @@ RSpec.describe JrcContactCenter::ConfigurationApprovalCatalog, :approval_core do
           snapshot: legacy, stage_plan: plan,
           input_digest: JrcApprovals::Ledger.digest('snapshot' => legacy, 'requester_id' => author.id),
           fingerprint: JrcApprovals::Ledger.digest('snapshot' => legacy, 'requester_id' => author.id,
-            'policy_digest' => version.digest, 'policy_version_id' => version.id, 'stage_plan' => plan),
+                                                   'policy_digest' => version.digest, 'policy_version_id' => version.id, 'stage_plan' => plan),
           expires_at: Time.current + version.definition.fetch('expires_in_seconds').seconds
         )
         JrcApprovals::Ledger.audit!(account: account, actor: author, event: 'request_created', key: "request:#{record.id}:created",
-          data: { fingerprint: record.fingerprint, state: record.state }, request_id: record.id, policy_version_id: version.id)
+                                    data: { fingerprint: record.fingerprint, state: record.state },
+                                    request_id: record.id, policy_version_id: version.id)
         original_audit = Audited.audit_class.find(legacy.fetch('values').fetch('audit_event_id'))
         expect(original_audit.audited_changes).not_to have_key('configuration_review')
         expect(request_service.create!(key: key, resource_id: source.id,
-          idempotency_key: 'synthetic-historical-local-review').sole.id).to eq(record.id)
+                                       idempotency_key: 'synthetic-historical-local-review').sole.id).to eq(record.id)
         approval_vote(scope, approver, record)
         expect(record.reload.state).to eq('approved')
         expect(record.snapshot).to eq(legacy)
@@ -115,7 +116,7 @@ RSpec.describe JrcContactCenter::ConfigurationApprovalCatalog, :approval_core do
         record = pending
         original = record.snapshot.deep_dup
         JrcContactCenter::QueueMembership.create!(account: account, queue: queue, account_user: approver,
-                                                   role: 'agent', priority: 1, active: true)
+                                                  role: 'agent', priority: 1, active: true)
         expect { approval_vote(scope, approver, record) }.to raise_error(JrcApprovals::Error, 'CONTEXT_STALE')
         expect(record.reload.snapshot).to eq(original)
         expect(record.decisions).to be_empty
@@ -219,7 +220,15 @@ RSpec.describe JrcContactCenter::ConfigurationApprovalCatalog, :approval_core do
             membership.update!(active: false)
           end
           expect(JrcApprovals::DecisionOptions.call(account: account, user: delegate.user, record: record)).to eq([])
-          expect { approval_vote(scope, delegate, record, delegation_id: grant.id) }.to raise_error(Pundit::NotAuthorizedError)
+          # With a prepared review, withdrawing a configured membership changes
+          # the sealed dependency fingerprint before native voter eligibility.
+          # Reject the exact stale-context error; never accept a generic failure.
+          if withdrawal == 'visibility'
+            expect { approval_vote(scope, delegate, record, delegation_id: grant.id) }
+              .to raise_error(JrcApprovals::Error, 'CONTEXT_STALE')
+          else
+            expect { approval_vote(scope, delegate, record, delegation_id: grant.id) }.to raise_error(Pundit::NotAuthorizedError)
+          end
           expect(record.reload.decisions).to be_empty
           expect(record.state).to eq('pending')
         end

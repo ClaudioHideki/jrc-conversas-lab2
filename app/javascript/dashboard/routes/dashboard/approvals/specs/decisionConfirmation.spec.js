@@ -1,5 +1,7 @@
 import { mount, flushPromises } from '@vue/test-utils';
 import { createI18n } from 'vue-i18n';
+import { createStore } from 'vuex';
+import API from 'dashboard/api/jrcContactCenter';
 import { expect, it, vi } from 'vitest';
 import locale from 'dashboard/i18n/locale/en/jrcApprovals.json';
 import Component from '../ApprovalDecisionDialog.vue';
@@ -47,6 +49,11 @@ const options = props => ({
   props,
   global: {
     plugins: [
+      createStore({
+        getters: {
+          getCurrentUser: () => ({ id: 91, accounts: [{ id: 17, role: 'agent' }] }),
+        },
+      }),
       createI18n({ legacy: false, locale: 'en', messages: { en: locale } }),
     ],
     stubs: { Dialog, Button },
@@ -257,7 +264,24 @@ it('shows a sealed local configuration receipt and withdraws confirmation when i
       provider_confirmed: false,
     },
   };
-  const config = options({ request, context: { account_id: 17, scopes: [] } });
+  const audit = vi.spyOn(API, 'configurationAudit').mockResolvedValue({
+    data: {
+      account_id: '17',
+      item: {
+        id: 29,
+        resource_id: 31,
+        native_resource_type: 'JrcContactCenter::Unit',
+        audit_sha256: 'a'.repeat(64),
+        before: { name: 'SYNTHETIC before' },
+        after: { name: 'SYNTHETIC after' },
+        result: 'recorded_locally',
+      },
+    },
+  });
+  const config = options({
+    request,
+    context: { account_id: 17, member_id: 3, scopes: [] },
+  });
   config.global.stubs.RouterLink = {
     props: ['to'],
     template: '<a><slot /></a>',
@@ -268,6 +292,16 @@ it('shows a sealed local configuration receipt and withdraws confirmation when i
   ).toContain('29');
   expect(wrapper.text()).toContain(
     locale.JRC_APPROVALS.contactCenter.localOnly
+  );
+  await flushPromises();
+  expect(audit).toHaveBeenCalledWith(17, 29, {
+    signal: expect.any(AbortSignal),
+  });
+  expect(wrapper.get('[data-configuration-comparison-values]').text()).toContain(
+    'SYNTHETIC before'
+  );
+  expect(wrapper.get('[data-configuration-comparison-values]').text()).toContain(
+    'SYNTHETIC after'
   );
   await wrapper.get('textarea').setValue('Reviewed exact local configuration');
   await wrapper
@@ -290,5 +324,9 @@ it('shows a sealed local configuration receipt and withdraws confirmation when i
       .find(button => button.text().startsWith('Approve')).element.disabled
   ).toBe(true);
   expect(wrapper.emitted('decide')).toBeUndefined();
+  expect(wrapper.find('[data-configuration-comparison-values]').exists()).toBe(
+    false
+  );
   wrapper.unmount();
+  audit.mockRestore();
 });

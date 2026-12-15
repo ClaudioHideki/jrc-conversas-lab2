@@ -1,8 +1,7 @@
 import { validConfigurationOrigin } from './configurationOriginPresentation';
 
 const objectOrNull = value =>
-  value === null ||
-  (typeof value === 'object' && !Array.isArray(value));
+  value === null || (typeof value === 'object' && !Array.isArray(value));
 
 export const configurationAuditEvidence = (data, request, accountId) => {
   const item = data?.item;
@@ -50,8 +49,8 @@ export const configurationReviewEvidence = item => {
     value.justification.length > 2000 ||
     value.impact?.provider_state !== 'not_verified' ||
     value.impact?.provider_applied !== false ||
-    counts.some(key =>
-      !Number.isSafeInteger(value.impact[key]) || value.impact[key] < 0
+    counts.some(
+      key => !Number.isSafeInteger(value.impact[key]) || value.impact[key] < 0
     )
   ) {
     throw new Error('Malformed local configuration review');
@@ -59,6 +58,9 @@ export const configurationReviewEvidence = item => {
   return {
     justification: value.justification,
     baseAuditId: value.base_audit_id,
-    configuredReferences: counts.map(key => ({ key, count: value.impact[key] })),
+    configuredReferences: counts.map(key => ({
+      key,
+      count: value.impact[key],
+    })),
   };
 };

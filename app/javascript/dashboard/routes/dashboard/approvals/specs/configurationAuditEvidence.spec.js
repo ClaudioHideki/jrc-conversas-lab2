@@ -1,19 +1,35 @@
 import { describe, expect, it } from 'vitest';
-import { configurationAuditEvidence, configurationReviewEvidence } from '../configurationAuditEvidence';
+import {
+  configurationAuditEvidence,
+  configurationReviewEvidence,
+} from '../configurationAuditEvidence';
 
 const request = () => ({
-  id: 20, resource_id: 4, resource_type: 'JrcContactCenter::Unit',
-  module_key: 'contact_center', event_key: 'unit_configuration',
-  origin: { kind: 'contact_center_configuration', audit_event_id: 29,
-    audit_sha256: 'a'.repeat(64), configuration_revision: 'b'.repeat(64),
-    local_only: true, provider_confirmed: false },
+  id: 20,
+  resource_id: 4,
+  resource_type: 'JrcContactCenter::Unit',
+  module_key: 'contact_center',
+  event_key: 'unit_configuration',
+  origin: {
+    kind: 'contact_center_configuration',
+    audit_event_id: 29,
+    audit_sha256: 'a'.repeat(64),
+    configuration_revision: 'b'.repeat(64),
+    local_only: true,
+    provider_confirmed: false,
+  },
 });
 const data = () => ({
   account_id: '1',
-  item: { id: 29, resource_id: 4, native_resource_type: 'JrcContactCenter::Unit',
-    audit_sha256: 'a'.repeat(64), result: 'recorded_locally',
+  item: {
+    id: 29,
+    resource_id: 4,
+    native_resource_type: 'JrcContactCenter::Unit',
+    audit_sha256: 'a'.repeat(64),
+    result: 'recorded_locally',
     before: { name: 'Antes', code: 'UNCHANGED', status: 'active' },
-    after: { name: 'Depois', code: 'UNCHANGED', timezone: 'UTC' } },
+    after: { name: 'Depois', code: 'UNCHANGED', timezone: 'UTC' },
+  },
 });
 describe('authorized physical audit bound to the immutable approval', () => {
   it('returns the exact changed values and preserves additions and removals', () => {
@@ -27,13 +43,17 @@ describe('authorized physical audit bound to the immutable approval', () => {
     { account_id: '2' },
     { item: { ...data().item, id: 30 } },
     { item: { ...data().item, resource_id: 5 } },
-    { item: { ...data().item, native_resource_type: 'JrcContactCenter::Queue' } },
+    {
+      item: { ...data().item, native_resource_type: 'JrcContactCenter::Queue' },
+    },
     { item: { ...data().item, audit_sha256: 'c'.repeat(64) } },
     { item: { ...data().item, result: 'provider_applied' } },
     { item: { ...data().item, before: [] } },
     { item: { ...data().item, after: undefined } },
   ])('rejects foreign, malformed, changed or unproven evidence %j', patch => {
-    expect(() => configurationAuditEvidence({ ...data(), ...patch }, request(), 1)).toThrow();
+    expect(() =>
+      configurationAuditEvidence({ ...data(), ...patch }, request(), 1)
+    ).toThrow();
   });
   it('handles actual creation without inventing prior values', () => {
     const value = data();
@@ -71,7 +91,9 @@ describe('native review metadata remains distinct from provider application', ()
     expect(configurationReviewEvidence({})).toBeNull();
   });
   it('returns the actual recorded reason and configured local reference counts', () => {
-    const review = configurationReviewEvidence({ configuration_review: value() });
+    const review = configurationReviewEvidence({
+      configuration_review: value(),
+    });
     expect(review.justification).toBe('SYNTHETIC explicit need');
     expect(review.configuredReferences).toEqual([
       { key: 'queues', count: 1 },
@@ -89,8 +111,10 @@ describe('native review metadata remains distinct from provider application', ()
     { impact: { ...value().impact, configured_memberships: '2' } },
     { impact: { ...value().impact, provider_state: 'applied' } },
   ])('refuses malformed or externally asserted metadata %j', patch => {
-    expect(() => configurationReviewEvidence({
-      configuration_review: { ...value(), ...patch },
-    })).toThrow();
+    expect(() =>
+      configurationReviewEvidence({
+        configuration_review: { ...value(), ...patch },
+      })
+    ).toThrow();
   });
 });

@@ -531,7 +531,8 @@
         "team_queue_links": "Team-to-queue links",
         "local_ivrs_in_unit": "Local IVR drafts in the unit",
         "impactTitle": "Authorized local references",
-        "providerUnknown": "PBX applied state: unverified."
+        "providerUnknown": "PBX applied state: unverified.",
+        "source": "{unit} · {source}"
       }
     }
   }
