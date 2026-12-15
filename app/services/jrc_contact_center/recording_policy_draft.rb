@@ -33,7 +33,9 @@ class JrcContactCenter::RecordingPolicyDraft
     return unless unit.settings.key?(KEY)
 
     value = unit.settings.fetch(KEY)
-    return JrcContactCenter::RecordingPolicySetDefinition.stored(unit, value) if value.is_a?(Hash) && JrcContactCenter::RecordingPolicySetDefinition.supported_version?(value['schema_version'])
+    if value.is_a?(Hash) && JrcContactCenter::RecordingPolicySetDefinition.supported_version?(value['schema_version'])
+      return JrcContactCenter::RecordingPolicySetDefinition.stored(unit, value)
+    end
 
     raise JrcContactCenter::OperationError, ERROR unless valid_legacy_shape?(value)
 
@@ -52,7 +54,9 @@ class JrcContactCenter::RecordingPolicyDraft
   # Existing v1 snapshots remain readable. A new whole-unit write requires a
   # fresh explicit review; operational configuration permission is checked by its native controller.
   def self.require_current_confirmation!(definition)
-    return JrcContactCenter::RecordingPolicySetDefinition.parse(definition.slice('schema_version', 'policies')) if JrcContactCenter::RecordingPolicySetDefinition.supported_version?(definition['schema_version'])
+    if JrcContactCenter::RecordingPolicySetDefinition.supported_version?(definition['schema_version'])
+      return JrcContactCenter::RecordingPolicySetDefinition.parse(definition.slice('schema_version', 'policies'))
+    end
     return unless definition.fetch('queue_scope') == 'unit'
     return if definition['whole_unit_confirmed'] == true
 
@@ -71,7 +75,9 @@ class JrcContactCenter::RecordingPolicyDraft
   end
 
   def self.audit_snapshot(definition)
-    return JrcContactCenter::RecordingPolicySetDefinition.audit_snapshot(definition) if JrcContactCenter::RecordingPolicySetDefinition.supported_version?(definition['schema_version'])
+    if JrcContactCenter::RecordingPolicySetDefinition.supported_version?(definition['schema_version'])
+      return JrcContactCenter::RecordingPolicySetDefinition.audit_snapshot(definition)
+    end
 
     definition.except('notice').merge('notice_present' => definition.fetch('notice').present?,
                                       'notice_sha256' => Digest::SHA256.hexdigest(definition.fetch('notice')))

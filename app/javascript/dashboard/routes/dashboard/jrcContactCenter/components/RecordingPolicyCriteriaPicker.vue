@@ -80,7 +80,11 @@ const labels = computed(() => ({
 }));
 const text = key => labels.value[key];
 const title = computed(() => {
-  const names = { queue_ids: 'QUEUES', team_ids: 'TEAMS', company_ids: 'COMPANIES' };
+  const names = {
+    queue_ids: 'QUEUES',
+    team_ids: 'TEAMS',
+    company_ids: 'COMPANIES',
+  };
   return text(names[props.category]);
 });
 

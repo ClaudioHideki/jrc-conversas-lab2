@@ -62,10 +62,27 @@ export const upgradeClientCompanyCriteria = editable => ({
   schema_version: 4,
   policies: editable.policies.map(row => ({
     ...JSON.parse(JSON.stringify(row)),
-    criteria: { ...row.criteria, company_ids: [...(row.criteria.company_ids || [])] },
+    criteria: {
+      ...row.criteria,
+      company_ids: [...(row.criteria.company_ids || [])],
+    },
     whole_unit_confirmed: false,
   })),
 });
+
+const canonical = value => {
+  if (Array.isArray(value)) return value.map(canonical);
+  if (value && typeof value === 'object')
+    return Object.fromEntries(
+      Object.keys(value)
+        .sort()
+        .map(key => [key, canonical(value[key])])
+    );
+  return value;
+};
+
+export const samePolicySet = (first, second) =>
+  JSON.stringify(canonical(first)) === JSON.stringify(canonical(second));
 
 export const policySetPayload = editable => {
   const version = editable.schema_version ?? 3;
@@ -73,7 +90,10 @@ export const policySetPayload = editable => {
   const categories = categoriesForPolicy(version);
   const policies = editable.policies.map(row => {
     if (
-      !samePolicySet(Object.keys(row.criteria).sort(), [...categories].sort()) ||
+      !samePolicySet(
+        Object.keys(row.criteria).sort(),
+        [...categories].sort()
+      ) ||
       !categories.every(key => Array.isArray(row.criteria[key])) ||
       !row.name.trim() ||
       row.name.trim().length > 160 ||
@@ -108,20 +128,6 @@ export const policySetPayload = editable => {
     ),
   };
 };
-
-const canonical = value => {
-  if (Array.isArray(value)) return value.map(canonical);
-  if (value && typeof value === 'object')
-    return Object.fromEntries(
-      Object.keys(value)
-        .sort()
-        .map(key => [key, canonical(value[key])])
-    );
-  return value;
-};
-
-export const samePolicySet = (first, second) =>
-  JSON.stringify(canonical(first)) === JSON.stringify(canonical(second));
 
 export const checkedPolicySetResponse = (data, accountId, unitId, payload) => {
   if (

@@ -411,7 +411,9 @@ onBeforeUnmount(() => {
         type="button"
         variant="faded"
         :label="text('ADD')"
-        @click="draft.policies.push(newRecordingPolicy(null, draft.schema_version))"
+        @click="
+          draft.policies.push(newRecordingPolicy(null, draft.schema_version))
+        "
       />
       <RecordingPolicyCriteriaPicker
         :account-id="accountId"

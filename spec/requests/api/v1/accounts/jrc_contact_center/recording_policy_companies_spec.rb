@@ -28,8 +28,8 @@ RSpec.describe 'Recording policies use current Cadastro Mestre client authority'
   before do
     account.enable_features!('jrc_contact_center', 'jrc_customer_master', 'custom_roles', 'audit_logs')
     member.update!(custom_role: create(:custom_role, account: account, permissions: %w[
-                                        jrc_contact_center_view jrc_contact_center_configure jrc_contact_center_audit contact_manage
-                                      ]))
+                                         jrc_contact_center_view jrc_contact_center_configure jrc_contact_center_audit contact_manage
+                                       ]))
     account.jrc_crm_user_business_units.create!(user: actor, scope: 'BUSINESS_UNIT', company: issuer,
                                                 business_unit: business, active: true, structure_managed: true)
   end
@@ -197,8 +197,9 @@ RSpec.describe 'Recording policies use current Cadastro Mestre client authority'
   end
 
   it 'rejects malformed catalog selectors without a server error or side effects' do
+    selector = { category: 'company_ids' }
     [{ page: '0' }, { page: '1e2' }, { q: ['SYNTHETIC'] }, { q: "SYNTHETIC\0" }, { category: 'call_types' }].each do |values|
-      get "#{path}/criteria", headers: headers, params: { category: 'company_ids' }.merge(values)
+      get "#{path}/criteria", headers: headers, params: selector.merge(values)
       expect(response).to have_http_status(:unprocessable_entity)
     end
     expect(unit.reload.settings).not_to have_key(key)

@@ -114,7 +114,11 @@ describe('Scoped native policy criterion picker', () => {
     API.recordingPolicyCriteria.mockResolvedValue(value);
     const wrapper = create({ category: 'company_ids' });
     await flushPromises();
-    expect(API.recordingPolicyCriteria.mock.calls[0][2]).toEqual({ page: 1, q: '', category: 'company_ids' });
+    expect(API.recordingPolicyCriteria.mock.calls[0][2]).toEqual({
+      page: 1,
+      q: '',
+      category: 'company_ids',
+    });
     expect(wrapper.get('h4').text()).toContain('COMPANIES');
     expect(wrapper.text()).toContain('SYNTHETIC allowed');
     await wrapper.get('input[type="checkbox"]').setValue(true);

@@ -359,6 +359,7 @@ RSpec.describe 'Native recording policy sets keep unit authority and reviewed pr
     expect(Audited.audit_class.where(auditable: unit).count).to eq(before)
     expect(unit.reload.settings).not_to have_key(key)
   end
+
   it 'revalidates client directory permission after a real blocked PostgreSQL writer resumes' do
     account.enable_features!('jrc_customer_master')
     member.custom_role.update!(permissions: member.custom_role.permissions + ['contact_manage'])

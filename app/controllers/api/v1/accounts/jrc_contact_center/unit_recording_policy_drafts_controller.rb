@@ -96,10 +96,11 @@ class Api::V1::Accounts::JrcContactCenter::UnitRecordingPolicyDraftsController <
     authorize_stored_policy!(unit)
     definition = JrcContactCenter::RecordingPolicyDraft.build(unit: unit, values: input.fetch('recording_policy_draft'))
     existing = JrcContactCenter::RecordingPolicyDraft.stored(unit)
-    previous = existing && existing.fetch('schema_version')
+    previous = existing&.fetch('schema_version')
     if JrcContactCenter::RecordingPolicySetDefinition.supported_version?(previous) && definition.fetch('schema_version') < previous
       raise JrcContactCenter::OperationError.new('recording_policy_downgrade_blocked', status: :conflict)
     end
+
     definition
   end
 
@@ -130,7 +131,8 @@ class Api::V1::Accounts::JrcContactCenter::UnitRecordingPolicyDraftsController <
     raise ArgumentError unless request.media_type == 'application/json' && request.raw_post.bytesize.between?(1, 16_384)
 
     values = ActiveSupport::JSON.decode(request.raw_post)
-    fields = review ? %w[recording_policy_draft expected_revision preview_queue_id preview_company_id] : %w[recording_policy_draft expected_revision expected_context]
+    fields = review ? %w[recording_policy_draft expected_revision preview_queue_id
+                         preview_company_id] : %w[recording_policy_draft expected_revision expected_context]
     raise ArgumentError unless valid_document_fields?(values, fields)
 
     draft = values['recording_policy_draft']
@@ -144,7 +146,9 @@ class Api::V1::Accounts::JrcContactCenter::UnitRecordingPolicyDraftsController <
   end
 
   def valid_context_field?(values, draft)
-    !values.key?('expected_context') || (draft.is_a?(Hash) && JrcContactCenter::RecordingPolicySetDefinition.supported_version?(draft['schema_version']))
+    return true unless values.key?('expected_context')
+
+    draft.is_a?(Hash) && JrcContactCenter::RecordingPolicySetDefinition.supported_version?(draft['schema_version'])
   end
 
   def private_response

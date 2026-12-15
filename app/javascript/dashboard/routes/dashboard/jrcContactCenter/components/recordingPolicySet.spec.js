@@ -147,8 +147,12 @@ describe('Native recording policy set boundary', () => {
     const old = { schema_version: 3, policies: [row()] };
     old.policies[0].criteria.company_ids = ['41'];
     expect(() => policySetPayload(old)).toThrow();
-    expect(() => policySetPayload({ schema_version: 4, policies: [row()] })).toThrow();
-    expect(() => policySetPayload({ schema_version: 5, policies: [] })).toThrow();
+    expect(() =>
+      policySetPayload({ schema_version: 4, policies: [row()] })
+    ).toThrow();
+    expect(() =>
+      policySetPayload({ schema_version: 5, policies: [] })
+    ).toThrow();
   });
 
   it('checks schema-four response identity and refuses an altered company selection', () => {

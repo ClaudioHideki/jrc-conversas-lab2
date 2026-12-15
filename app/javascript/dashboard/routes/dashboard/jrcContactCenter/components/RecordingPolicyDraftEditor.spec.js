@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { defineComponent, ref } from 'vue';
+import { defineComponent, h, ref, renderSlot } from 'vue';
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import API from 'dashboard/api/jrcContactCenter';
 import RecordingPolicyDraftEditor from './RecordingPolicyDraftEditor.vue';
@@ -17,12 +17,12 @@ vi.mock('dashboard/api/jrcContactCenter', () => ({
   },
 }));
 const Dialog = defineComponent({
-  emits: ['close', 'confirm'],
   props: {
     showCancelButton: { type: Boolean, default: true },
     showConfirmButton: { type: Boolean, default: true },
   },
-  setup(_props, { expose, emit }) {
+  emits: ['close', 'confirm'],
+  setup(props, { expose, emit, slots }) {
     const visible = ref(false);
     expose({
       open: () => {
@@ -33,10 +33,30 @@ const Dialog = defineComponent({
         emit('close');
       },
     });
-    return { visible, confirm: () => emit('confirm') };
+    return () =>
+      visible.value
+        ? h(
+            'form',
+            {
+              onSubmit: event => {
+                event.preventDefault();
+                emit('confirm');
+              },
+            },
+            [
+              renderSlot(slots, 'default'),
+              renderSlot(slots, 'footer', {}, () => [
+                props.showCancelButton
+                  ? h('button', { 'data-native-default-cancel': '' })
+                  : null,
+                props.showConfirmButton
+                  ? h('button', { 'data-native-default-confirm': '' })
+                  : null,
+              ]),
+            ]
+          )
+        : null;
   },
-  template:
-    '<form v-if="visible" @submit.prevent="confirm"><slot /><slot name="footer"><button v-if="showCancelButton" data-native-default-cancel>Cancel</button><button v-if="showConfirmButton" data-native-default-confirm>Confirm</button></slot></form>',
 });
 const policy = () => ({
   scope_snapshot: {

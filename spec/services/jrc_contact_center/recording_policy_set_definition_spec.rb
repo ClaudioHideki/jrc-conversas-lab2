@@ -174,7 +174,8 @@ RSpec.describe JrcContactCenter::RecordingPolicySetDefinition do
     end
 
     it 'rejects duplicate or malformed client identifiers without converting absent data into issuer criteria' do
-      [[%w[41 41], JrcContactCenter::OperationError], [[false], ArgumentError], [['-1'], ArgumentError], [['client'], ArgumentError]].each do |ids, error|
+      [[%w[41 41], JrcContactCenter::OperationError], [[false], ArgumentError], [['-1'], ArgumentError],
+       [['client'], ArgumentError]].each do |ids, error|
         row = client_policy.merge('criteria' => client_criteria.merge('company_ids' => ids))
         expect { described_class.parse(client_input.merge('policies' => [row])) }.to raise_error(error)
       end
