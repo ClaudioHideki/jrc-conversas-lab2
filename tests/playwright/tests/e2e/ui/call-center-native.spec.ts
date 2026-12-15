@@ -622,7 +622,7 @@ test('native infrastructure root navigation loads the existing settings without 
     if (!['GET', 'HEAD'].includes(request.method()))
       writes.push(request.method());
   });
-  await page.goto(base + '/pabx');
+  await page.goto(base + '/pabx?native_navigation=1');
   const link = page.locator('[data-native-pabx-settings]');
   await expect(link).toBeVisible();
   const loaded = page.waitForResponse(
@@ -707,7 +707,7 @@ test('native infrastructure root navigation loads the existing settings without 
 test('native infrastructure nonroot cannot open infrastructure controls through a forced route', async ({
   page,
 }, info) => {
-  await page.goto(base + '/pabx');
+  await page.goto(base + '/pabx?native_navigation=1');
   await expect(page.locator('[data-native-pabx-settings]')).toHaveCount(0);
   await page.goto(
     '/app/accounts/' + session.account_id + '/ramal/configuracao'
