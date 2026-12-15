@@ -178,6 +178,22 @@ const enumLabels = {
   email: t('JRC_CONTACT_CENTER.CONFIGURATION_AUDIT.EMAIL'),
   chat: t('JRC_CONTACT_CENTER.CONFIGURATION_AUDIT.CHAT'),
 };
+const localRestoration = computed(() => {
+  const value = props.record.ivr_local_restoration;
+  if (
+    props.record.resource_type !== 'ivr_revision' ||
+    props.record.operation !== 'copy' ||
+    value?.schema_version !== 1 ||
+    value.local_only !== true || value.provider_applied !== false ||
+    !Number.isSafeInteger(value.source_revision) || value.source_revision <= 0 ||
+    !Number.isSafeInteger(value.base_revision) || value.base_revision <= value.source_revision ||
+    typeof value.source_version_id !== 'string' ||
+    !/^[1-9][0-9]{0,18}$/.test(value.source_version_id) ||
+    typeof value.source_sha256 !== 'string' || !/^[0-9a-f]{64}$/.test(value.source_sha256) ||
+    typeof value.justification !== 'string' || !value.justification.trim() || value.justification.length > 2000
+  ) return null;
+  return value;
+});
 const fields = computed(() => [
   ...new Set([
     ...Object.keys(props.record.before || {}),
@@ -317,6 +333,33 @@ const value = (entry, field = '') => {
         </div>
       </section>
     </div>
+    <section
+      v-if="localRestoration"
+      class="min-w-0 space-y-2 rounded-lg border border-n-blue-6 p-3"
+      data-audited-ivr-local-restoration
+    >
+      <h4 class="font-medium">
+        {{ t('JRC_CONTACT_CENTER.IVR_LOCAL_RESTORATION.AUDIT') }}
+      </h4>
+      <p>
+        {{ t('JRC_CONTACT_CENTER.IVR_LOCAL_RESTORATION.SOURCE_REFERENCE', {
+          revision: localRestoration.source_revision,
+        }) }}
+      </p>
+      <p>
+        {{ t('JRC_CONTACT_CENTER.IVR_LOCAL_RESTORATION.BASE_REFERENCE', {
+          revision: localRestoration.base_revision,
+        }) }}
+      </p>
+      <p class="break-all">{{ localRestoration.source_sha256 }}</p>
+      <p class="whitespace-pre-wrap break-words">{{ localRestoration.justification }}</p>
+      <p class="text-xs text-n-slate-11">
+        {{ t('JRC_CONTACT_CENTER.IVR_LOCAL_RESTORATION.HELP') }}
+      </p>
+    </section>
+    <p v-else-if="record.ivr_local_restoration" role="alert">
+      {{ t('JRC_CONTACT_CENTER.IVR_LOCAL_RESTORATION.INVALID_PROOF') }}
+    </p>
     <section
       v-if="record.audio_copy"
       class="min-w-0 space-y-2 rounded-lg border border-n-blue-6 p-3 text-sm text-n-slate-12"

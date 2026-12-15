@@ -381,6 +381,10 @@ export default {
     id
       ? axios.patch(ivrPath(accountId, id), { ivr_draft: draft })
       : axios.post(`${base(accountId)}/ivr_drafts`, { ivr_draft: draft }),
+  restoreLocalIvrVersion: (accountId, id, restoration) =>
+    axios.post(`${ivrPath(accountId, id)}/local_restoration`, {
+      local_restoration: restoration,
+    }),
   ivrHistory: (accountId, id, page = 1) =>
     axios.get(`${ivrPath(accountId, id)}/versions`, { params: { page } }),
   ivrVersion: (accountId, id, revision) =>

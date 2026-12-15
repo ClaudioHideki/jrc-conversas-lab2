@@ -6,6 +6,7 @@ import API from 'dashboard/api/jrcContactCenter';
 import ConfigurationRevisionConflict from './ConfigurationRevisionConflict.vue';
 import IvrReferencePicker from './IvrReferencePicker.vue';
 import IvrFlowEditor from './IvrFlowEditor.vue';
+import IvrLocalRestoration from './IvrLocalRestoration.vue';
 import { useIvrDraftEditor } from '../composables/useIvrDraftEditor';
 import { IVR_BYTES_LIMIT } from '../helpers/ivrDraft';
 
@@ -22,6 +23,7 @@ const { draft, recordId, state, jsonText, jsonPending, revision, dirty, busy } =
 const dialog = ref(null);
 const tab = ref('BUILDER');
 const secondaryBusy = ref(false);
+const restoreVersion = ref(null);
 const discard = ref(false);
 const archive = ref(false);
 const notice = ref('');
@@ -69,7 +71,9 @@ const deny = () => {
   history.items = [];
 };
 const locked = computed(() => editor.locked.value || secondaryBusy.value);
-const canSave = computed(() => editor.canSave.value && !secondaryBusy.value);
+const canSave = computed(
+  () => editor.canSave.value && !secondaryBusy.value && !restoreVersion.value
+);
 const simulationFingerprint = () =>
   JSON.stringify([
     draft.value.unit_id,
@@ -117,6 +121,10 @@ let alive = true;
 let downloadUrl = null;
 const close = () => {
   if (busy.value || secondaryBusy.value) return;
+  if (restoreVersion.value) {
+    restoreVersion.value = null;
+    return;
+  }
   if (!discard.value && (dirty.value || state.uncertain)) {
     discard.value = true;
     return;
@@ -206,6 +214,18 @@ const loadHistory = async (page = 1) => {
     if (alive) history.loading = false;
   }
 };
+const prepareRestoration = version => {
+  if (locked.value || dirty.value || jsonPending.value) return;
+  restoreVersion.value = version.revision;
+};
+const restored = async receipt => {
+  await editor.load();
+  if (!alive) return;
+  restoreVersion.value = null;
+  notice.value = receipt.latest_revision > receipt.item.revision
+    ? 'RESTORE_SUPERSEDED' : 'RESTORE_PREPARED';
+  emit('saved');
+};
 const useVersion = async version => {
   if (locked.value || jsonPending.value) return;
   secondaryBusy.value = true;
@@ -278,7 +298,7 @@ onBeforeUnmount(() => {
     width="5xl"
     contained
     :use-form="false"
-    :dismissible="!busy && !secondaryBusy && !dirty && !state.uncertain"
+    :dismissible="!busy && !secondaryBusy && !dirty && !state.uncertain && !restoreVersion"
     :close-on-click-outside="false"
     @close="emit('close')"
   >
@@ -310,7 +330,16 @@ onBeforeUnmount(() => {
       >
         {{ text('RELOAD') }}
       </button>
-      <template v-if="state.loaded">
+      <IvrLocalRestoration
+        v-if="state.loaded && restoreVersion"
+        :account-id="accountId"
+        :draft-id="recordId"
+        :source-revision="restoreVersion"
+        @busy="secondaryBusy = $event"
+        @cancel="restoreVersion = null"
+        @restored="restored"
+      />
+      <template v-if="state.loaded && !restoreVersion">
         <fieldset :disabled="locked" class="grid min-w-0 gap-3 sm:grid-cols-2">
           <div class="min-w-0">
             <label
@@ -569,6 +598,16 @@ onBeforeUnmount(() => {
                 {{ text('LOAD_VERSION') }}
               </button>
               <button
+                v-if="row.revision < draft.revision"
+                type="button"
+                :disabled="locked || dirty || jsonPending"
+                class="rounded-lg border border-n-blue-6 px-3 py-2 text-n-blue-11"
+                data-ivr-prepare-restoration
+                @click="prepareRestoration(row)"
+              >
+                {{ text('PREPARE_LOCAL_RESTORATION') }}
+              </button>
+              <button
                 type="button"
                 :disabled="locked"
                 class="rounded-lg border border-n-weak px-3 py-2"
@@ -657,7 +696,7 @@ onBeforeUnmount(() => {
           {{ text('CLOSE') }}
         </button>
         <button
-          v-if="recordId && draft.status === 'draft'"
+          v-if="recordId && draft.status === 'draft' && !restoreVersion"
           type="button"
           :disabled="!canSave || dirty"
           class="rounded-lg border border-n-amber-6 px-3 py-2 text-sm text-n-amber-11"
@@ -666,7 +705,7 @@ onBeforeUnmount(() => {
           {{ text('ARCHIVE') }}
         </button>
         <button
-          v-if="state.uncertain"
+          v-if="state.uncertain && !restoreVersion"
           type="button"
           :disabled="busy || secondaryBusy"
           class="rounded-lg bg-n-brand px-3 py-2 text-sm text-white"
@@ -675,7 +714,7 @@ onBeforeUnmount(() => {
           {{ text('RETRY_SAVE') }}
         </button>
         <button
-          v-else
+          v-else-if="!restoreVersion"
           type="button"
           :disabled="!canSave"
           class="rounded-lg bg-n-brand px-3 py-2 text-sm font-medium text-white disabled:opacity-50"

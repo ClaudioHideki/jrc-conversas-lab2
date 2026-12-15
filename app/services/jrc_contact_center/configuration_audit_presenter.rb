@@ -2,6 +2,8 @@
 
 class JrcContactCenter::ConfigurationAuditPresenter
   REVIEW_FIELDS = %w[schema_version prepared_locally provider_applied base_audit_id actor_member_id justification impact].freeze
+  IVR_RESTORATION_FIELDS = %w[schema_version local_only provider_applied source_version_id source_revision source_sha256
+                              base_revision justification request_id].freeze
   IMPACT_FIELDS = %w[queues configured_memberships team_queue_links local_ivrs_in_unit provider_state provider_applied].freeze
 
   attr_reader :actors
@@ -30,7 +32,14 @@ class JrcContactCenter::ConfigurationAuditPresenter
   private
 
   def audit_context(changes)
-    manager_review(changes).merge(copy_lineage(changes)).merge(review_context(changes))
+    manager_review(changes).merge(copy_lineage(changes)).merge(review_context(changes)).merge(ivr_restoration(changes))
+  end
+
+  def ivr_restoration(changes)
+    value = changes['ivr_local_restoration']
+    return {} unless value.is_a?(Hash)
+
+    { ivr_local_restoration: value.slice(*IVR_RESTORATION_FIELDS) }
   end
 
   def manager_review(changes)

@@ -25,6 +25,14 @@ class Api::V1::Accounts::JrcContactCenter::IvrDraftsController < Api::V1::Accoun
     write_draft(id: draft.id)
   end
 
+  def local_restoration
+    result = JrcContactCenter::IvrLocalRestoration.new(context: pundit_user).call(id: params[:id], input: local_restoration_input)
+    render json: base_payload.merge(
+      item: present(result[:draft], result[:version]), replayed: result[:replayed],
+      latest_revision: result[:latest_revision], local_restoration: result[:local_restoration]
+    ), status: (result[:replayed] ? :ok : :created)
+  end
+
   def versions
     draft = draft_scope.find!(params[:id])
     relation = draft.versions.where(account: Current.account).order(revision: :desc)
@@ -66,6 +74,19 @@ class Api::V1::Accounts::JrcContactCenter::IvrDraftsController < Api::V1::Accoun
   end
 
   private
+
+  def local_restoration_input
+    invalid = request.media_type != 'application/json' || request.raw_post.bytesize > 16_384
+    raise JrcContactCenter::OperationError, 'invalid_ivr_local_restoration' if invalid
+
+    body = JSON.parse(request.raw_post)
+    valid = body.is_a?(Hash) && body.keys == ['local_restoration']
+    raise JrcContactCenter::OperationError, 'invalid_ivr_local_restoration' unless valid
+
+    body.fetch('local_restoration')
+  rescue JSON::ParserError, Encoding::CompatibilityError
+    raise JrcContactCenter::OperationError, 'invalid_ivr_local_restoration'
+  end
 
   def simulation_instant(request)
     value = request[:at]

@@ -2150,7 +2150,10 @@
       "RESTORE": "Salvar como nova revisão de rascunho",
       "MAP_TITLE": "Mapa local do fluxo",
       "MAP_HINT": "Destinos do rascunho atual. Edite os nós abaixo; este mapa não representa uma versão aplicada no PABX.",
-      "MAP_PENDING": "Destino pendente"
+      "MAP_PENDING": "Destino pendente",
+      "PREPARE_LOCAL_RESTORATION": "Preparar restauração local auditada",
+      "RESTORE_PREPARED": "Nova versão local registrada. Nenhuma configuração foi revertida ou publicada no PABX.",
+      "RESTORE_SUPERSEDED": "O recibo da versão local foi confirmado, mas já existe uma revisão posterior. O editor mostra o estado atual."
     },
     "RECENT_ACTIVITY": {
       "TITLE": "Atividade administrativa recente",
@@ -3765,6 +3768,27 @@
       "LIMIT_OR_INPUT": "A seleção excede o limite técnico ou não é válida. Revise os arquivos antes de tentar novamente.",
       "FAILED": "Não foi possível concluir o download. A seleção foi preservada; confira o acesso antes de tentar novamente.",
       "CALL_ROW": "{id} — {date}"
+    },
+    "IVR_LOCAL_RESTORATION": {
+      "TITLE": "Preparar nova versão local",
+      "HELP": "Reutilize uma versão completa e autorizada da URA. Esta ação cria outra versão local; não reverte nem publica o estado aplicado no PABX.",
+      "CURRENT": "Versão local atual",
+      "SOURCE": "Versão local de origem",
+      "JUSTIFICATION": "Justificativa",
+      "CONFIRM": "Revisei a comparação e confirmo a criação de outra versão local. O estado aplicado no PABX não foi verificado.",
+      "SAVE": "Registrar nova versão local",
+      "CANCEL": "Cancelar preparação",
+      "RELOAD": "Conferir novamente",
+      "UNCERTAIN": "A resposta não foi confirmada. Preserve esta revisão e consulte o mesmo recibo antes de tentar outra operação.",
+      "RETRY": "Conferir o mesmo recibo",
+      "ERROR": "Não foi possível preparar esta versão. Confira o estado atual e as permissões.",
+      "STALE": "A configuração ou a prova mudou. Recarregue e faça uma nova revisão.",
+      "DENIED": "Acesso à versão indisponível no escopo atual.",
+      "LOADING": "Carregando versões autorizadas",
+      "SOURCE_REFERENCE": "Versão de origem: {revision}",
+      "BASE_REFERENCE": "Revisão local antes da preparação: {revision}",
+      "AUDIT": "Preparação local auditada de versão de URA",
+      "INVALID_PROOF": "Não foi possível conferir a prova da preparação local."
     }
   }
 }

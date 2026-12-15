@@ -3,6 +3,8 @@
 
 ## Em progresso (WIP)
 
+- [ ] **CC-IVR-LOCAL-RESTORATION-20261214:** Candidata de preparação local de restauração a partir da versão nativa completa de URA: comparação, justificativa, confirmação, nova versão imutável, origem auditada, nonce idempotente e revisão esperada. Reutiliza IvrDraftWrite e os controles nativos; não restaura a partir da auditoria sanitizada e não publica/reverte no PABX. Preserva carregar/exportar versões e os fluxos existentes. Preparados 15 testes API/PostgreSQL (três corridas reais), sete Vue e extensão do detalhe de auditoria. Código em andamento, ainda sem execução de lint, Rails, Vue ou Chrome; não representa aceite dos requisitos.
+
 - [ ] **CC-REVIEW-ESCAPED-COMPARISON-20261215:** A QA 49434688068 preservou as 160 identidades Rails positivas (54 executadas, 106 comprovadamente inalteradas) e executou 258/258 Vue. RuboCop sem novas infrações; restaram três diretivas v-text proibidas pelo projeto. Substituídas por interpolação escapada e blocos de código curtos, mantendo exatamente o conteúdo, sem v-html, exclusões de lint ou aumento de timeout. Chrome ainda depende da aprovação do lint atual.
 
 - [ ] **CC-CONFIGURATION-REVIEW-NATIVE-20261215:** A QA 49432716159 comprovou 160/160 Rails e 258/258 Vue, zero falhas/pendências/erros externos. Oito apontamentos restantes de lint foram corrigidos preservando a mesma seleção de erro por cenário, todas as expectativas executadas e o texto seguro da comparação. O aceite Chrome continua pendente e o produto completo não está liberado.

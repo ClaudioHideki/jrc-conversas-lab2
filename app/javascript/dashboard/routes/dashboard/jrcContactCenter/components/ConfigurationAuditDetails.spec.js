@@ -209,3 +209,36 @@ describe('native ACW audit detail', () => {
     wrapper.unmount();
   });
 });
+
+it('presents the audited local IVR restoration reason and source digest without claiming an applied PBX reversal', async () => {
+  const proof = {
+    schema_version: 1,
+    local_only: true,
+    provider_applied: false,
+    source_version_id: '101',
+    source_revision: 1,
+    base_revision: 2,
+    source_sha256: 'a'.repeat(64),
+    justification: '<img src=x onerror=alert(1)> SYNTHETIC reviewed local version',
+  };
+  const wrapper = render({
+    resource_type: 'ivr_revision',
+    operation: 'copy',
+    ivr_local_restoration: proof,
+  });
+  const detail = wrapper.get('[data-audited-ivr-local-restoration]');
+  expect(detail.text()).toContain(proof.justification);
+  expect(detail.text()).toContain(proof.source_sha256);
+  expect(detail.find('img').exists()).toBe(false);
+  expect(detail.text()).toContain('JRC_CONTACT_CENTER.IVR_LOCAL_RESTORATION.HELP');
+  await wrapper.setProps({
+    record: {
+      resource_type: 'ivr_revision',
+      operation: 'copy',
+      ivr_local_restoration: { ...proof, provider_applied: true },
+    },
+  });
+  expect(wrapper.find('[data-audited-ivr-local-restoration]').exists()).toBe(false);
+  expect(wrapper.get('[role="alert"]').text()).toContain('JRC_CONTACT_CENTER.IVR_LOCAL_RESTORATION.INVALID_PROOF');
+  wrapper.unmount();
+});
