@@ -217,6 +217,7 @@ RSpec.describe 'Authenticated local IVR restoration preparation', type: :request
     expect(response.body).not_to include('SYNTHETIC source', 'SYNTHETIC current')
     expect(draft.versions.count).to eq(2)
   end
+
   it 'serializes duplicate restoration nonces across distinct real PostgreSQL backends into one version and audit' do
     results, pids = race_restorations([body, body])
     expect(results).to all(be_a(Hash))
