@@ -3,6 +3,7 @@
 class JrcBemtevi::Snapshot
   CLIENT_CODE = %w[cod_cliente codcliente cli_clientes_codcliente].freeze
   PLAN_CODE = %w[cod_plano codplano].freeze
+  VOIP_ACCOUNT_CODE = /\A[^\p{C}\p{Zl}\p{Zp}]+\z/
   ADDRESS_FIELDS = {
     street: %w[rua logradouro], number: %w[numero], complement: %w[complemento], district: %w[bairro],
     post_code: %w[cep], city: %w[cidade municipio], city_code: %w[cod_cidade codcidade],
@@ -15,13 +16,13 @@ class JrcBemtevi::Snapshot
   end
 
   def call
-    customers = indexed(@client.fetch(:customers), CLIENT_CODE) do |row|
+    customers = index_by_code(:customers, CLIENT_CODE) do |row|
       cnpj = JrcCustomers::TaxIdentifier.normalize(row['cpfcnpj'])
       { cnpj: cnpj && JrcCustomers::TaxIdentifier.cnpj_valid?(cnpj) ? cnpj : nil,
         name: field(row, %w[razaosocial nome nomefantasia]) }
     end
-    names = indexed(@client.fetch(:plans), PLAN_CODE) { |row| field(row, %w[nome descricao]) }
-    addresses = @client.fetch(:addresses).group_by { |row| required_code(row, CLIENT_CODE) }
+    names = index_by_code(:plans, PLAN_CODE) { |row| field(row, %w[nome descricao]) }
+    addresses = group_by_customer(:addresses)
     open_bills = bulk_open_bills
     customers.map do |code, identity|
       bills = open_bills ? open_bills.fetch(code, []) : customer_bills(:bills, code)
@@ -34,7 +35,7 @@ class JrcBemtevi::Snapshot
   private
 
   def bulk_open_bills
-    @client.fetch(:bills).group_by { |row| required_code(row, CLIENT_CODE) }
+    group_by_customer(:bills)
   rescue JrcBemtevi::Client::Error => e
     raise unless %w[response_too_large incomplete_response].include?(e.message)
 
@@ -42,29 +43,36 @@ class JrcBemtevi::Snapshot
   end
 
   def customer_bills(endpoint, code)
-    @client.fetch(endpoint, customer_code: code).each do |row|
-      raise JrcBemtevi::Client::Error, 'invalid_response' unless optional_code(row, CLIENT_CODE) == code
+    with_source(endpoint) do
+      @client.fetch(endpoint, customer_code: code).each do |row|
+        raise JrcBemtevi::Client::Error, 'invalid_response' unless optional_code(row, CLIENT_CODE) == code
+      end
     end
-  rescue JrcBemtevi::Client::Error => e
-    e.source ||= JrcBemtevi::Client.error_source(endpoint)
-    raise
   end
 
   def details(code, identity, names, addresses, bills, paid)
     { name: identity[:name],
-      emails: for_customer(:emails, code).filter_map { |row| field(row, %w[email]) }.uniq,
-      phones: for_customer(:phones, code).filter_map { |row| field(row, %w[numero celular telefone]) }.uniq,
+      emails: customer_fields(:emails, code, %w[email]),
+      phones: customer_fields(:phones, code, %w[numero celular telefone]),
       addresses: addresses.map { |row| ADDRESS_FIELDS.transform_values { |keys| field(row, keys) }.compact }.reject(&:empty?).uniq,
-      plans: for_customer(:subscriptions, code).map { |row| subscription(row, names) }.uniq,
+      plans: for_customer(:subscriptions, code) { |rows| rows.map { |row| subscription(row, names) }.uniq },
       bills: billing_documents(bills, paid, names), paid_bills_synced: true,
       voip_accounts: voip_accounts(code), support_records: support_records(code), radius_groups: radius_groups(code) }
   end
 
   def for_customer(endpoint, code)
-    @client.fetch(endpoint, customer_code: code).each do |row|
-      returned = optional_code(row, CLIENT_CODE)
-      raise JrcBemtevi::Client::Error, 'invalid_response' if returned && returned != code
+    with_source(endpoint) do
+      rows = @client.fetch(endpoint, customer_code: code)
+      rows.each do |row|
+        returned = optional_code(row, CLIENT_CODE)
+        raise JrcBemtevi::Client::Error, 'invalid_response' if returned && returned != code
+      end
+      yield rows
     end
+  end
+
+  def customer_fields(endpoint, code, keys)
+    for_customer(endpoint, code) { |rows| rows.filter_map { |row| field(row, keys) }.uniq }
   end
 
   def subscription(row, names)
@@ -77,23 +85,27 @@ class JrcBemtevi::Snapshot
   end
 
   def voip_accounts(code)
-    for_customer(:voip, code).filter_map do |row|
-      account_code = optional_code(row, %w[accountcode codconta])
-      { code: account_code, domain: field(row, %w[domain dominio]) } if account_code
-    end.uniq
+    for_customer(:voip, code) do |rows|
+      rows.filter_map do |row|
+        account_code = optional_code(row, %w[accountcode codconta], pattern: VOIP_ACCOUNT_CODE)
+        { code: account_code, domain: field(row, %w[domain dominio]) } if account_code
+      end.uniq
+    end
   end
 
   def support_records(code)
-    for_customer(:supports, code).map do |row|
-      { code: optional_code(row, %w[codsuporte cod_suporte]), title: field(row, %w[titulo]),
-        created_on: date(row, %w[datacadastro data_cadastro]) }.compact
-    end.reject(&:empty?).uniq
+    for_customer(:supports, code) do |rows|
+      rows.map do |row|
+        { code: optional_code(row, %w[codsuporte cod_suporte]), title: field(row, %w[titulo]),
+          created_on: date(row, %w[datacadastro data_cadastro]) }.compact
+      end.reject(&:empty?).uniq
+    end
   end
 
   def radius_groups(code)
     return unless @radius_agent_code
 
-    logins = for_customer(:logins, code).filter_map { |row| field(row, %w[login username]) }.uniq
+    logins = customer_fields(:logins, code, %w[login username])
     logins.flat_map do |login|
       @client.fetch(:radius_groups, radius_agent_code: @radius_agent_code, username: login)
              .filter_map { |row| field(row, %w[grupo]) }
@@ -102,8 +114,8 @@ class JrcBemtevi::Snapshot
 
   def billing_documents(open_rows, paid_rows, names)
     documents = {}
-    add_bills(documents, open_rows, 'open', names)
-    add_bills(documents, paid_rows, 'paid', names)
+    with_source(:bills) { add_bills(documents, open_rows, 'open', names) }
+    with_source(:paid_bills) { add_bills(documents, paid_rows, 'paid', names) }
     documents.values.sort_by { |bill| [bill[:due_on], bill[:code]] }
              .map { |bill| bill.merge(plans: bill[:plans].values) }
   end
@@ -119,14 +131,27 @@ class JrcBemtevi::Snapshot
     end
   end
 
-  def indexed(rows, keys)
-    rows.each_with_object({}) do |row, result|
-      key = required_code(row, keys)
-      value = yield row
-      raise JrcBemtevi::Client::Error, 'invalid_response' if result.key?(key) && result[key] != value
+  def index_by_code(endpoint, keys)
+    with_source(endpoint) do
+      @client.fetch(endpoint).each_with_object({}) do |row, result|
+        key = required_code(row, keys)
+        value = yield row
+        raise JrcBemtevi::Client::Error, 'invalid_response' if result.key?(key) && result[key] != value
 
-      result[key] = value
+        result[key] = value
+      end
     end
+  end
+
+  def group_by_customer(endpoint)
+    with_source(endpoint) { @client.fetch(endpoint).group_by { |row| required_code(row, CLIENT_CODE) } }
+  end
+
+  def with_source(endpoint)
+    yield
+  rescue JrcBemtevi::Client::Error => e
+    e.source ||= JrcBemtevi::Client.error_source(endpoint)
+    raise
   end
 
   def field(row, keys)
@@ -140,10 +165,10 @@ class JrcBemtevi::Snapshot
     nil
   end
 
-  def optional_code(row, keys)
+  def optional_code(row, keys, pattern: /\A[A-Za-z0-9_.\/-]{1,80}\z/)
     text = field(row, keys)&.sub(/\A(\d+)\.0+\z/, '\1')
     return if text.blank?
-    return text if /\A[A-Za-z0-9_.\/-]{1,80}\z/.match?(text)
+    return text if pattern.match?(text)
 
     raise JrcBemtevi::Client::Error, 'invalid_response'
   end

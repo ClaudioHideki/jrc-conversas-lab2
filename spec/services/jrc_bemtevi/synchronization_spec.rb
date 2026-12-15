@@ -120,6 +120,48 @@ RSpec.describe JrcBemtevi::Synchronization do
     expect(connection.customers.find_by!(customer_code: '110').details['bills']).to eq([])
   end
 
+  it 'identifies the paid billing route when a document has an invalid due date' do
+    allow(client).to receive(:fetch).with(:paid_bills, customer_code: '100').and_return([
+      { 'cod_cliente' => 100, 'codcobranca' => 80, 'datavencimento' => '2026-02-30', 'valorcobranca' => '12.50' }
+    ])
+
+    sync!
+
+    expect(connection.reload).to have_attributes(
+      sync_state: 'failed', sync_error: 'invalid_response', sync_error_source: '/cobrancas?abertas=0'
+    )
+    expect(connection.customers).to be_empty
+  end
+
+  it 'identifies the plan route when a subscription has an invalid price' do
+    allow(client).to receive(:fetch).with(:subscriptions, customer_code: '100').and_return([
+      { 'cod_plano' => 'P1', 'preco_cliente' => 'invalid' }
+    ])
+
+    sync!
+
+    expect(connection.reload).to have_attributes(
+      sync_state: 'failed', sync_error: 'invalid_response', sync_error_source: '/cliente/planos'
+    )
+  end
+
+  it 'publishes VoIP codes with display characters and excludes subscriber credentials' do
+    allow(client).to receive(:fetch).with(:voip, customer_code: '100').and_return([
+      { 'accountcode' => 'Filial São Paulo (01) #2', 'domain' => 'voice.example.test', 'username' => 'restricted' },
+      { 'codconta' => '001.0', 'domain' => 'voice.example.test' },
+      { 'accountcode' => 'Filial São Paulo (01) #2', 'domain' => 'voice.example.test' }
+    ])
+
+    sync!
+
+    expect(connection.reload).to have_attributes(sync_state: 'succeeded', sync_error: nil)
+    expect(connection.customers.count).to eq(11)
+    expect(connection.customers.find_by!(customer_code: '100').details['voip_accounts']).to contain_exactly(
+      { 'code' => 'Filial São Paulo (01) #2', 'domain' => 'voice.example.test' },
+      { 'code' => '001', 'domain' => 'voice.example.test' }
+    )
+  end
+
   it 'uses the configured Radius agent and publishes groups without saving subscriber logins' do
     connection.update!(radius_agent_code: 19)
     allow(client).to receive(:fetch).with(:logins, customer_code: '100')
