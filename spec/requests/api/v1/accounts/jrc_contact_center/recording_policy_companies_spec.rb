@@ -204,10 +204,10 @@ RSpec.describe 'Recording policies use current Cadastro Mestre client authority'
     end
     expect(unit.reload.settings).not_to have_key(key)
   end
-  it 'redacts protected client policy data consistently in audit detail, list and CSV after directory revocation' do
-    saved = save_reviewed
+
+  it 'redacts protected client policy detail after directory revocation while preserving its native digest' do
+    save_reviewed
     audit = Audited.audit_class.where(auditable: unit, action: 'update').last
-    original = audit.audited_changes.deep_dup
     audit_path = "/api/v1/accounts/#{account.id}/jrc_contact_center/configuration_audits"
     get "#{audit_path}/#{audit.id}", headers: headers
     expect(response).to have_http_status(:ok)
@@ -221,6 +221,14 @@ RSpec.describe 'Recording policies use current Cadastro Mestre client authority'
     expect(hidden.dig('after', 'settings')).not_to have_key(key)
     expect(hidden.fetch('omitted_fields')).to include("settings.#{key}")
     expect(response.body).not_to include(row.fetch('name'), row.fetch('notice'))
+  end
+
+  it 'redacts list and CSV without mutating stored policy or historical audit snapshots' do
+    saved = save_reviewed
+    audit = Audited.audit_class.where(auditable: unit, action: 'update').last
+    original = audit.audited_changes.deep_dup
+    audit_path = "/api/v1/accounts/#{account.id}/jrc_contact_center/configuration_audits"
+    member.custom_role.update!(permissions: (member.custom_role.permissions - ['contact_manage']) + ['jrc_contact_center_reports'])
     get audit_path, headers: headers, params: { resource_type: 'unit', page: '1' }
     expect(response).to have_http_status(:ok)
     listed = response.parsed_body.fetch('items').find { |item| item.fetch('id') == audit.id }

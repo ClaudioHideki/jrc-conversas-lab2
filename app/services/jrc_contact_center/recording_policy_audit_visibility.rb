@@ -33,11 +33,15 @@ class JrcContactCenter::RecordingPolicyAuditVisibility
     row.is_a?(Hash) && row['criteria'].is_a?(Hash) && row['criteria']['company_ids'].is_a?(Array)
   end
 
-  def accessible?(definition)
+  def company_ids(definition)
     rows = definition.fetch('policies')
-    return false unless rows.is_a?(Array) && rows.all? { |row| valid_row?(row) }
+    raise ArgumentError unless rows.is_a?(Array) && rows.all? { |row| valid_row?(row) }
 
-    ids = rows.flat_map { |row| row.fetch('criteria').fetch('company_ids') }.map { |id| JrcServiceDesk::Input.id(id) }.uniq
+    rows.flat_map { |row| row.fetch('criteria').fetch('company_ids') }.map { |id| JrcServiceDesk::Input.id(id) }.uniq
+  end
+
+  def accessible?(definition)
+    ids = company_ids(definition)
     return true if ids.empty?
     return false unless @context
 
