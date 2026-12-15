@@ -3,6 +3,8 @@
 
 ## Em progresso (WIP)
 
+- [ ] **CC-REVIEW-ESCAPED-COMPARISON-20261215:** A QA 49434688068 preservou as 160 identidades Rails positivas (54 executadas, 106 comprovadamente inalteradas) e executou 258/258 Vue. RuboCop sem novas infrações; restaram três diretivas v-text proibidas pelo projeto. Substituídas por interpolação escapada e blocos de código curtos, mantendo exatamente o conteúdo, sem v-html, exclusões de lint ou aumento de timeout. Chrome ainda depende da aprovação do lint atual.
+
 - [ ] **CC-CONFIGURATION-REVIEW-NATIVE-20261215:** A QA 49432716159 comprovou 160/160 Rails e 258/258 Vue, zero falhas/pendências/erros externos. Oito apontamentos restantes de lint foram corrigidos preservando a mesma seleção de erro por cenário, todas as expectativas executadas e o texto seguro da comparação. O aceite Chrome continua pendente e o produto completo não está liberado.
 
 - [ ] **CC-CONFIGURATION-REVIEW-QA-20261215:** A QA privada 49430266985 executou 160 Rails (158 aprovados, duas expectativas de revogação a corrigir) e 258 Vue (257 aprovados, uma fixture sem store). As três corridas PostgreSQL passaram. O contexto selado passa a ficar obsoleto quando o vínculo configurado muda; a expectativa agora exige exatamente CONTEXT_STALE nessa situação, mantendo a rejeição por permissão no cenário sem alteração de dependências e a ausência de votos/efeitos. A fixture de confirmação agora usa store e auditoria sintéticos válidos e exige a comparação antes/depois e sua retirada após troca da prova. Correções de lint preservam as regras e todos os testes; nova validação ainda pendente.

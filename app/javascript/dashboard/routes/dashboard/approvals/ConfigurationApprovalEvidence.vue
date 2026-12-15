@@ -207,19 +207,21 @@ onBeforeUnmount(clear);
             <h5 class="text-xs font-medium text-n-slate-11">
               {{ t('JRC_APPROVALS.contactCenter.comparison.before') }}
             </h5>
-            <pre
-              class="mt-1 max-h-64 min-w-0 overflow-auto whitespace-pre-wrap break-words text-xs"
-              v-text="display(row.before)"
-            />
+            <div
+              class="mt-1 max-h-64 min-w-0 overflow-auto break-words text-xs"
+            >
+              <pre class="whitespace-pre-wrap">{{ display(row.before) }}</pre>
+            </div>
           </section>
           <section class="min-w-0">
             <h5 class="text-xs font-medium text-n-slate-11">
               {{ t('JRC_APPROVALS.contactCenter.comparison.after') }}
             </h5>
-            <pre
-              class="mt-1 max-h-64 min-w-0 overflow-auto whitespace-pre-wrap break-words text-xs"
-              v-text="display(row.after)"
-            />
+            <div
+              class="mt-1 max-h-64 min-w-0 overflow-auto break-words text-xs"
+            >
+              <pre class="whitespace-pre-wrap">{{ display(row.after) }}</pre>
+            </div>
           </section>
         </div>
       </article>

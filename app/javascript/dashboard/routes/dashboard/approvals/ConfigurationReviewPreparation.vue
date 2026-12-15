@@ -232,6 +232,7 @@ const comparisonLabels = computed(() => ({
   after: t('JRC_APPROVALS.contactCenter.comparison.after'),
 }));
 const comparisonLabel = key => comparisonLabels.value[key];
+const json = value => JSON.stringify(value, null, 2);
 const sourceTitle = computed(() =>
   t('JRC_APPROVALS.contactCenter.reviewPreparation.source', {
     unit: preview.value?.unit_name || '',
@@ -276,10 +277,9 @@ onBeforeUnmount(clear);
           <h5 class="text-xs font-medium">
             {{ comparisonLabel(index === 0 ? 'before' : 'after') }}
           </h5>
-          <pre
-            class="max-h-64 min-w-0 overflow-auto whitespace-pre-wrap break-words text-xs"
-            v-text="JSON.stringify(value, null, 2)"
-          />
+          <div class="max-h-64 min-w-0 overflow-auto break-words text-xs">
+            <pre class="whitespace-pre-wrap">{{ json(value) }}</pre>
+          </div>
         </section>
       </div>
       <h5 class="text-sm font-medium">{{ label('impactTitle') }}</h5>
