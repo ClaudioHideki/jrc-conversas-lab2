@@ -4,6 +4,7 @@ import { expect } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import { openNativeRecordingList } from './call-center-native-recording-navigation.mjs';
+import { bindBrowserApiResponse } from './call-center-browser-api.mjs';
 import { measureLocatorTextContrast } from './call-center-text-contrast.mjs';
 
 // Actual route, native dialog/form, authenticated APIs and committed PostgreSQL.
@@ -13,6 +14,15 @@ export async function verifyNativeRecordingTicket(parent, info, target) {
   const account = String(target.account_id);
   const record = target.recordings.allowed;
   const origin = 'http://127.0.0.1:5387';
+  const observed = bindBrowserApiResponse(page, origin);
+  const detailReads = [];
+  page.on('response', response => {
+    const url = new URL(response.url());
+    if (response.request().method() !== 'GET' ||
+      !url.pathname.startsWith(`/api/v1/accounts/${account}/jrc_service_desk/tickets/`)) return;
+    detailReads.push({ path: url.pathname, status: response.status() });
+    if (detailReads.length > 8) detailReads.shift();
+  });
   const path = `/api/v1/accounts/${account}/jrc_service_desk/tickets`;
   const intakePath = `/api/v1/accounts/${account}/jrc_contact_center/recordings/${record.id}/ticket_intake`;
   const dark = info.project.name.endsWith('dark');
@@ -234,7 +244,15 @@ export async function verifyNativeRecordingTicket(parent, info, target) {
       page.getByTestId('open-created-ticket').click(),
     ]);
     await expect(page.getByText(title, { exact: true }).first()).toBeVisible();
+    const reloadedDetail = page.waitForResponse(response =>
+      observed(response, path + '/' + native.id, 'GET')
+    );
     await page.reload();
+    const browserReadback = await reloadedDetail;
+    expect(browserReadback.status()).toBe(200);
+    const browserTicket = (await browserReadback.json()).ticket;
+    expect(browserTicket.id).toBe(native.id);
+    expect(browserTicket.title).toBe(title);
     expect(new URL(page.url()).pathname).toBe(detailPath);
     await expect(page.getByText(title, { exact: true }).first()).toBeVisible();
     const readback = await parent.request.get(origin + path + '/' + native.id, {
@@ -312,6 +330,8 @@ export async function verifyNativeRecordingTicket(parent, info, target) {
           linked_native_ticket_page: linked,
           actual_link_navigation_after_create_and_reload: true,
           native_route_committed_before_reload: true,
+          native_detail_response_validated_before_reload_DOM: true,
+          native_browser_reload_status: browserReadback.status(),
           native_detail_path: detailPath,
           independent_readback_status: readback.status(),
           denied_linked_list_status: deniedList.status(),
@@ -336,6 +356,10 @@ export async function verifyNativeRecordingTicket(parent, info, target) {
       ) + '\n'
     );
   } catch (error) {
+    fs.writeFileSync(
+      `.codex/call-center-native-e2e/${info.project.name}-recording-native-ticket-failure.json`,
+      JSON.stringify({ sha: process.env.GITHUB_SHA, synthetic: true, detailReads, errors, prohibited })
+    );
     await page
       .screenshot({
         path: `.codex/call-center-native-e2e/${info.project.name}-recording-native-ticket-failure.png`,

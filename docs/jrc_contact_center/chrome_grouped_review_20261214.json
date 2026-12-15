@@ -369,5 +369,25 @@
       "full 316-case collection"
     ],
     "bounded_owned_list_response_diagnostic": true
+  },
+  "native_ticket_reload_fix": {
+    "run": 49428195649,
+    "artifact_id": 16827723304,
+    "artifact_sha256": "7905ab3ff2c97fc12ccb9aae5dbad29d7774b3fa01f5e20ca4fa6cdaa06e2572",
+    "screenshot_sha256": "d70729d2b8a2cdea637398e5d76924662087cd7c63e05099aa9c1fde64374743",
+    "observation": "The failure capture shows the native persisted ticket loaded after the five-second DOM assertion. Native TicketDetailView loads asynchronously after session authority readiness.",
+    "fix": "Before reload, observe the exact current browser origin/account/native ticket GET; require HTTP 200 and exact persisted id/title before unchanged DOM visibility assertion.",
+    "changed_product_behavior": false,
+    "DOM_assertion_timeout_ms": 5000,
+    "retries_added": 0,
+    "guard_controls_preserved": true
+  },
+  "grouped_reload_review": {
+    "entrypoint_paths_reviewed": 78,
+    "approach": "Inspect actual native loaders and request boundaries; change confirmed races only. Existing DOM-only waits are not automatically deemed functional failures.",
+    "native_CRM_detail": "already waits native detail GET and exact body before DOM",
+    "recording_navigation": "19 sites use shared exact cohort/body readiness",
+    "ticket_detail": "confirmed reload race corrected without altering product",
+    "all_316_Chrome_collected_not_executed": true
   }
 }

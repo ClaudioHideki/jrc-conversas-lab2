@@ -3,6 +3,8 @@
 
 ## Em progresso (WIP)
 
+- [ ] **CC-NATIVE-TICKET-RELOAD-20261215:** A CI 49428195649 capturou o detalhe nativo carregado após a asserção visual de cinco segundos. Acrescentada espera do GET do chamado no mesmo navegador/conta e validação de ID/título antes da asserção preservada. Sem aumento de timeout ou retries. A revisão conjunta mantém diferenças entre limites de navegação, consulta e renderização. Próxima QA agrupada inclui esse fluxo e a preparação nativa da revisão de configurações.
+
 - [ ] **CC-CONFIGURATION-REVIEW-20261214:** Implementação candidata da solicitação local com comparação antes/depois, justificativa e impacto das referências configuradas (D1-P0176-C01 e D2-P0313-C03). Reutiliza auditoria, origem e Central nativas, sem novo modelo ou permissão; não publica no PABX nem afirma impacto operacional externo. Revisão explícita exigida apenas para novas solicitações; pedidos e snapshots históricos preservados. Inclui proteção de troca de conta/perfil, idempotência e regressões PostgreSQL concorrentes. Código preparado; lint, testes nativos, Vue e Chrome ainda não aprovados.
 
 - [ ] **CC-CHROME-INITIAL-STATUS-20261214:** Corrigido o matcher da lista para o valor nativo `status=all`; regressão lê independentemente os quatro parâmetros reais do editor. Preservadas as 36 identidades, asserções de segurança, 20 linhas e limites de execução. CI 49421632604 ainda não aprovou o Chrome; nova validação agrupada pendente.
