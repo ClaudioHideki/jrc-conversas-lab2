@@ -3,6 +3,9 @@
 
 ## Em progresso (WIP)
 
+- [ ] **CC-RECORDING-PRIORITY-20261215:** Preparada extensão compatível das políticas nativas com critérios de fila/equipe, menor prioridade vencedora, bloqueio de empates, prévia e revisão contextual. Preserva v1/v2, permissões, unidade, auditoria redigida e CAS. Catálogos externos permanecem bloqueados. Testes direcionados e três disputas PostgreSQL preparados, ainda não executados; interface e Chrome pendentes. [Decisão e limites](docs/adr/20261215-recording-policy-priority-and-native-scope.md).
+
+
 - [ ] **CC-IVR-LOCAL-RESTORATION-20261214:** Candidata de preparação local de restauração a partir da versão nativa completa de URA: comparação, justificativa, confirmação, nova versão imutável, origem auditada, nonce idempotente e revisão esperada. Reutiliza IvrDraftWrite e os controles nativos; não restaura a partir da auditoria sanitizada e não publica/reverte no PABX. Preserva carregar/exportar versões e os fluxos existentes. Preparados 15 testes API/PostgreSQL (três corridas reais), sete Vue e extensão do detalhe de auditoria. Código em andamento, ainda sem execução de lint, Rails, Vue ou Chrome; não representa aceite dos requisitos.
 
 - [ ] **CC-REVIEW-ESCAPED-COMPARISON-20261215:** A QA 49434688068 preservou as 160 identidades Rails positivas (54 executadas, 106 comprovadamente inalteradas) e executou 258/258 Vue. RuboCop sem novas infrações; restaram três diretivas v-text proibidas pelo projeto. Substituídas por interpolação escapada e blocos de código curtos, mantendo exatamente o conteúdo, sem v-html, exclusões de lint ou aumento de timeout. Chrome ainda depende da aprovação do lint atual.

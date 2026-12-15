@@ -16,6 +16,17 @@ class JrcContactCenter::TeamQueueScope
     nil
   end
 
+  # Same eligibility as reason, bounded to an already authorized queue relation.
+  def eligible_queue_ids(relation, unit:)
+    valid = @team.account_id == @account.id && unit.account_id == @account.id && unit.status == 'active'
+    return [] unless valid && JrcContactCenter::TeamState.source_active?(account: @account, team_id: @team.id) && covered?(unit)
+
+    now = Time.current
+    relation.where(account_id: @account.id, unit_id: unit.id, status: 'active')
+            .where('active_from IS NULL OR active_from <= ?', now)
+            .where('active_until IS NULL OR active_until > ?', now).order(:id).pluck(:id)
+  end
+
   private
 
   def active_queue?(queue)

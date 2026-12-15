@@ -70,7 +70,10 @@ namespace :api, defaults: { format: 'json' } do
   namespace :v1 do
     resources :accounts, only: [] do
       namespace :jrc_contact_center, module: 'accounts/jrc_contact_center' do
-        resources :unit_recording_policy_drafts, only: %i[show update]
+        resources :unit_recording_policy_drafts, only: %i[show update] do
+          post :review, on: :member
+          get :criteria, on: :member
+        end
         resources :agent_state_histories, only: [:index]
         resources :audio_asset_moves, only: [:create]
         resources :audio_archives, only: [:create]

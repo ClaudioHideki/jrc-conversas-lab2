@@ -29,7 +29,11 @@ class JrcContactCenter::Unit < JrcContactCenter::ApplicationRecord
     raise JrcContactCenter::OperationError, 'recording_policy_requires_existing_unit' unless persisted? && settings.key?(key)
 
     definition = JrcContactCenter::RecordingPolicyDraft.stored(self)
-    JrcContactCenter::RecordingPolicyDraft.authorize_queues!(unit: self, definition: definition, scope: queues)
+    if definition['schema_version'] == 3
+      JrcContactCenter::RecordingPolicySetDefinition.validate_unit_references!(unit: self, definition: definition)
+    else
+      JrcContactCenter::RecordingPolicyDraft.authorize_queues!(unit: self, definition: definition, scope: queues)
+    end
   rescue JrcContactCenter::OperationError, ArgumentError, KeyError, ActiveRecord::RecordNotFound
     errors.add(:settings, JrcContactCenter::RecordingPolicyDraft::ERROR)
   end

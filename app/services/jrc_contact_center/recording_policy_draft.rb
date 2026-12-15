@@ -14,6 +14,8 @@ class JrcContactCenter::RecordingPolicyDraft
   ERROR = 'invalid_recording_policy_draft'
 
   def self.parse(values)
+    return JrcContactCenter::RecordingPolicySetDefinition.parse(values) if values.is_a?(Hash) && values.key?('schema_version')
+
     new(values).call
   end
 
@@ -31,6 +33,8 @@ class JrcContactCenter::RecordingPolicyDraft
     return unless unit.settings.key?(KEY)
 
     value = unit.settings.fetch(KEY)
+    return JrcContactCenter::RecordingPolicySetDefinition.stored(unit, value) if value.is_a?(Hash) && value['schema_version'] == 3
+
     fields = value.is_a?(Hash) && SCHEMA_FIELDS[value['schema_version']]
     valid = fields && value.keys.sort == (fields + %w[schema_version scope_snapshot]).sort
     raise JrcContactCenter::OperationError, ERROR unless valid
@@ -44,18 +48,27 @@ class JrcContactCenter::RecordingPolicyDraft
   # Existing v1 snapshots remain readable. A new whole-unit write requires a
   # fresh explicit review; operational configuration permission is checked by its native controller.
   def self.require_current_confirmation!(definition)
+    return JrcContactCenter::RecordingPolicySetDefinition.parse(definition.slice('schema_version', 'policies')) if definition['schema_version'] == 3
     return unless definition.fetch('queue_scope') == 'unit'
     return if definition['whole_unit_confirmed'] == true
 
     raise JrcContactCenter::OperationError.new('recording_policy_unit_confirmation_required', status: :unprocessable_entity)
   end
 
-  def self.authorize_queues!(unit:, definition:, scope:)
+  def self.authorize_queues!(unit:, definition:, scope:, context: nil)
+    if definition['schema_version'] == 3
+      raise Pundit::NotAuthorizedError unless context
+
+      return JrcContactCenter::RecordingPolicySetScope.new(unit: unit, context: context, definition: definition).authorize!
+    end
+
     scope.where(account_id: unit.account_id, unit_id: unit.id).find(definition.fetch('queue_ids'))
     true
   end
 
   def self.audit_snapshot(definition)
+    return JrcContactCenter::RecordingPolicySetDefinition.audit_snapshot(definition) if definition['schema_version'] == 3
+
     definition.except('notice').merge('notice_present' => definition.fetch('notice').present?,
                                       'notice_sha256' => Digest::SHA256.hexdigest(definition.fetch('notice')))
   end
