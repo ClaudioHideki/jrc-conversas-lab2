@@ -82,7 +82,48 @@ export async function verifyNativeRecordingContext(
   const historyButton = panel.locator('[data-open-linked-history]');
   await expect(historyButton).toBeVisible();
   await expect(historyButton).toBeEnabled();
+  const initialHistoryContrast = await measureTextContrast(historyButton);
+  const historyTransitionState = await historyButton.evaluate(element => {
+    const style = getComputedStyle(element);
+    return {
+      duration: style.transitionDuration,
+      property: style.transitionProperty,
+      animations: element.getAnimations().map(animation => ({
+        kind: animation.constructor.name,
+        state: animation.playState,
+      })),
+    };
+  });
+  await expect
+    .poll(
+      () =>
+        historyButton.evaluate(
+          element =>
+            element
+              .getAnimations()
+              .filter(
+                animation =>
+                  animation instanceof CSSTransition &&
+                  animation.playState === 'running'
+              ).length
+        ),
+      { message: 'Native button re-enable color transitions have completed' }
+    )
+    .toBe(0);
   const historyContrast = await measureTextContrast(historyButton);
+  fs.writeFileSync(
+    `.codex/call-center-native-e2e/${info.project.name}-history-button-transition.json`,
+    JSON.stringify({
+      sha: process.env.GITHUB_SHA,
+      project: info.project.name,
+      diagnostic_only_not_approval: true,
+      initial: initialHistoryContrast,
+      transitions: historyTransitionState,
+      settled: historyContrast,
+      animations_disabled: false,
+      contrast_threshold: 4.5,
+    })
+  );
   expect(historyContrast.ratio).toBeGreaterThanOrEqual(4.5);
   const timelinePath = `/api/v1/accounts/${target.account_id}/customers/contacts/${context.item.contact_id}/timeline`;
   const timelineResponse = page.waitForResponse(
@@ -166,6 +207,9 @@ export async function verifyNativeRecordingContext(
           native_panel_items_match_response: true,
           no_new_customer_module_route_or_grant: true,
           contrast: historyContrast,
+          first_post_close_contrast: initialHistoryContrast,
+          native_color_transition_state: historyTransitionState,
+          native_transitions_settled_before_measurement: true,
         },
         media_failure: mediaFailure,
         authorized_transcript_remained_visible_after_actual_blob_failure: true,
