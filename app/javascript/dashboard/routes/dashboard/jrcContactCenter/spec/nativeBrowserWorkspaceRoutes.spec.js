@@ -51,7 +51,10 @@ describe('native browser workspace route contracts', () => {
 
   it('retains native administrator permission checks for webphone settings', () => {
     expect(
-      validateLoggedInRoutes(resolve('ramal_settings'), actor(['administrator']))
+      validateLoggedInRoutes(
+        resolve('ramal_settings'),
+        actor(['administrator'])
+      )
     ).toBeNull();
     expect(
       validateLoggedInRoutes(
@@ -64,7 +67,9 @@ describe('native browser workspace route contracts', () => {
   it('denies an account that is absent from the current native membership', () => {
     expect(
       validateLoggedInRoutes(resolve('search'), {
-        accounts: [{ id: 59, status: 'active', permissions: ['administrator'] }],
+        accounts: [
+          { id: 59, status: 'active', permissions: ['administrator'] },
+        ],
       })
     ).toBe('app/login');
   });
