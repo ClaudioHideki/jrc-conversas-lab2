@@ -204,4 +204,31 @@ RSpec.describe 'Recording policies use current Cadastro Mestre client authority'
     end
     expect(unit.reload.settings).not_to have_key(key)
   end
+  it 'redacts protected client policy data consistently in audit detail, list and CSV after directory revocation' do
+    saved = save_reviewed
+    audit = Audited.audit_class.where(auditable: unit, action: 'update').last
+    original = audit.audited_changes.deep_dup
+    audit_path = "/api/v1/accounts/#{account.id}/jrc_contact_center/configuration_audits"
+    get "#{audit_path}/#{audit.id}", headers: headers
+    expect(response).to have_http_status(:ok)
+    visible = response.parsed_body.fetch('item')
+    expect(visible.dig('after', 'settings', key, 'policies').sole.dig('criteria', 'company_ids')).to eq([client.id.to_s])
+    member.custom_role.update!(permissions: (member.custom_role.permissions - ['contact_manage']) + ['jrc_contact_center_reports'])
+    get "#{audit_path}/#{audit.id}", headers: headers
+    expect(response).to have_http_status(:ok)
+    hidden = response.parsed_body.fetch('item')
+    expect(hidden.fetch('audit_sha256')).to eq(visible.fetch('audit_sha256'))
+    expect(hidden.dig('after', 'settings')).not_to have_key(key)
+    expect(hidden.fetch('omitted_fields')).to include("settings.#{key}")
+    expect(response.body).not_to include(row.fetch('name'), row.fetch('notice'))
+    get audit_path, headers: headers, params: { resource_type: 'unit', page: '1' }
+    expect(response).to have_http_status(:ok)
+    listed = response.parsed_body.fetch('items').find { |item| item.fetch('id') == audit.id }
+    expect(listed).not_to be_nil
+    expect(listed.dig('after', 'settings')).not_to have_key(key)
+    get "#{audit_path}/export", headers: headers, params: { resource_type: 'unit' }
+    expect(response).to have_http_status(:ok)
+    expect(response.body).not_to include(row.fetch('name'), row.fetch('notice'), 'company_ids')
+    expect([unit.reload.settings.fetch(key), audit.reload.audited_changes]).to eq([saved, original])
+  end
 end

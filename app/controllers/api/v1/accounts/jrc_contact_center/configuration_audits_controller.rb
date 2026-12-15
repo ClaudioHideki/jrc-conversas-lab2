@@ -10,7 +10,7 @@ class Api::V1::Accounts::JrcContactCenter::ConfigurationAuditsController < Api::
     query = JrcContactCenter::ConfigurationAuditQuery.new(context: pundit_user, params: params)
     params[:page] = 1 if params[:page].blank?
     records = query.call
-    presenter = JrcContactCenter::ConfigurationAuditPresenter.new(account: Current.account, records: records)
+    presenter = JrcContactCenter::ConfigurationAuditPresenter.new(account: Current.account, records: records, context: pundit_user)
     payload = list_payload(records) { |row| presenter.call(row) }
     payload[:actors] = presenter.actors
     payload[:window] = query.window
@@ -20,7 +20,7 @@ class Api::V1::Accounts::JrcContactCenter::ConfigurationAuditsController < Api::
   def show
     records = JrcContactCenter::ConfigurationAuditScope.new(context: pundit_user).call.where(id: params[:id])
     record = records.first!
-    presenter = JrcContactCenter::ConfigurationAuditPresenter.new(account: Current.account, records: records)
+    presenter = JrcContactCenter::ConfigurationAuditPresenter.new(account: Current.account, records: records, context: pundit_user)
     render json: base_payload.merge(item: presenter.call(record), timezone: Time.zone.tzinfo.identifier)
   end
 
@@ -30,7 +30,7 @@ class Api::V1::Accounts::JrcContactCenter::ConfigurationAuditsController < Api::
     rows = records.to_a
     raise JrcContactCenter::OperationError, 'audit_export_limit_exceeded' if rows.length > MAX_EXPORT_ROWS
 
-    presenter = JrcContactCenter::ConfigurationAuditPresenter.new(account: Current.account, records: records)
+    presenter = JrcContactCenter::ConfigurationAuditPresenter.new(account: Current.account, records: records, context: pundit_user)
     csv = JrcServiceDesk::OperationalCsv.generate(export_headers, rows.map { |row| export_values(presenter.call(row)) })
     response.headers['X-Content-SHA256'] = Digest::SHA256.hexdigest(csv)
     send_data csv, type: 'text/csv; charset=utf-8', filename: "call-center-auditoria-#{Date.current.iso8601}.csv"

@@ -8,7 +8,10 @@ class JrcContactCenter::ConfigurationAuditPresenter
 
   attr_reader :actors
 
-  def initialize(account:, records:)
+  def initialize(account:, records:, context: nil)
+    raise ActiveRecord::RecordNotFound if context && context.fetch(:account).id != account.id
+
+    @policy_visibility = JrcContactCenter::RecordingPolicyAuditVisibility.new(context: context)
     names = account.users.where(id: records.where(user_type: 'User').reselect(:user_id)).order(:id).pluck(:id, :name)
     @actor_names = names.to_h
     @actors = names.map { |id, name| { id: id, name: name } }
@@ -16,7 +19,7 @@ class JrcContactCenter::ConfigurationAuditPresenter
 
   def call(record)
     changes = record.audited_changes
-    attributes = changes['attributes'] || role_attributes(changes)
+    attributes, omitted = @policy_visibility.call(changes['attributes'] || role_attributes(changes))
     payload = {
       id: record.id, native_resource_type: record.auditable_type,
       audit_sha256: JrcServiceDesk::CanonicalJson.digest(changes),
@@ -24,7 +27,7 @@ class JrcContactCenter::ConfigurationAuditPresenter
       resource_type: JrcContactCenter::ConfigurationAuditQuery.resource_key(record),
       resource_id: record.auditable_id, operation: record.action, revision: record.version,
       correlation_id: record.request_uuid, before: attributes.first, after: attributes.last,
-      scopes: changes['cc_scope'], omitted_fields: changes.fetch('omitted_fields', []), result: 'recorded_locally'
+      scopes: changes['cc_scope'], omitted_fields: (changes.fetch('omitted_fields', []) + omitted).uniq, result: 'recorded_locally'
     }
     payload.merge(audit_context(changes))
   end

@@ -160,9 +160,10 @@ describe('Native recording policy set boundary', () => {
     candidate.policies[0].criteria.company_ids = ['41'];
     const actual = policySetPayload(candidate);
     const data = response();
-    data.draft = { ...data.draft, ...actual };
+    data.draft = JSON.parse(JSON.stringify({ ...data.draft, ...actual }));
     expect(checkedPolicySetResponse(data, '1', '7', actual)).toEqual(data);
     data.draft.policies[0].criteria.company_ids = ['42'];
+    expect(actual.policies[0].criteria.company_ids).toEqual(['41']);
     expect(() => checkedPolicySetResponse(data, '1', '7', actual)).toThrow();
   });
 });
