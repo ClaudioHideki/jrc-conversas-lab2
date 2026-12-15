@@ -1660,6 +1660,13 @@ Rails.application.routes.draw do
       end
       resources :sip_credentials, only: [:index, :update, :destroy], param: :user_id
       resources :video_conference_settings, only: [:index, :update, :destroy], param: :user_id
+      resources :bemtevi_integrations, only: :index do
+        collection do
+          patch :save_configuration
+          post :test_connection
+          post :synchronize
+        end
+      end
       resource :telephony_integration, only: :update do
         post :test_connection, on: :collection
       end

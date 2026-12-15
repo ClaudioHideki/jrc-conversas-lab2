@@ -14,6 +14,7 @@ import { useI18n } from 'vue-i18n';
 import CompanyEditorDialog from './components/CompanyEditorDialog.vue';
 import BackofficeContextPanel from './components/BackofficeContextPanel.vue';
 import CompanyAddresses from './components/CompanyAddresses.vue';
+import BemteviOverview from './components/BemteviOverview.vue';
 import CompanyContacts from './components/CompanyContacts.vue';
 import ContractRenewalCard from './components/ContractRenewalCard.vue';
 import AttendancePanel from './components/AttendancePanel.vue';
@@ -538,6 +539,10 @@ onBeforeUnmount(() => {
           <ContractRenewalCard
             v-if="overview.capabilities.contracts"
             :value="overview.contract_renewal"
+          />
+          <BemteviOverview
+            v-if="overview.bemtevi?.length"
+            :connections="overview.bemtevi"
           />
           <p class="mt-5 text-sm text-n-slate-10">{{ T.permissionsHelp }}</p>
         </template>

@@ -1,0 +1,131 @@
+# frozen_string_literal: true
+
+class JrcBemtevi::Snapshot
+  CLIENT_CODE = %w[cod_cliente codcliente cli_clientes_codcliente].freeze
+  PLAN_CODE = %w[cod_plano codplano].freeze
+  ADDRESS_FIELDS = {
+    street: %w[rua logradouro], number: %w[numero], complement: %w[complemento], district: %w[bairro],
+    post_code: %w[cep], city: %w[cidade municipio], city_code: %w[cod_cidade codcidade],
+    state: %w[uf estado], state_code: %w[cod_estado codestado]
+  }.freeze
+
+  def initialize(client)
+    @client = client
+  end
+
+  def call
+    customers = indexed(@client.fetch(:customers), CLIENT_CODE) do |row|
+      cnpj = JrcCustomers::TaxIdentifier.normalize(row['cpfcnpj'])
+      { cnpj: cnpj && JrcCustomers::TaxIdentifier.cnpj_valid?(cnpj) ? cnpj : nil,
+        name: field(row, %w[razaosocial nome nomefantasia]) }
+    end
+    names = indexed(@client.fetch(:plans), PLAN_CODE) { |row| field(row, %w[nome descricao]) }
+    addresses = @client.fetch(:addresses).group_by { |row| required_code(row, CLIENT_CODE) }
+    bills = @client.fetch(:bills).group_by { |row| required_code(row, CLIENT_CODE) }
+    customers.map do |code, identity|
+      { customer_code: code, cnpj: identity[:cnpj],
+        details: details(code, identity, names, addresses.fetch(code, []), bills.fetch(code, [])) }
+    end
+  end
+
+  private
+
+  def details(code, identity, names, addresses, bills)
+    { name: identity[:name],
+      emails: for_customer(:emails, code).filter_map { |row| field(row, %w[email]) }.uniq,
+      phones: for_customer(:phones, code).filter_map { |row| field(row, %w[numero celular telefone]) }.uniq,
+      addresses: addresses.map { |row| ADDRESS_FIELDS.transform_values { |keys| field(row, keys) }.compact }.reject(&:empty?).uniq,
+      plans: for_customer(:subscriptions, code).map { |row| subscription(row, names) }.uniq,
+      bills: open_bills(bills, names) }
+  end
+
+  def for_customer(endpoint, code)
+    @client.fetch(endpoint, customer_code: code).each do |row|
+      returned = optional_code(row, CLIENT_CODE)
+      raise JrcBemtevi::Client::Error, 'invalid_response' if returned && returned != code
+    end
+  end
+
+  def subscription(row, names)
+    code = required_code(row, PLAN_CODE)
+    { code: code, name: names[code] || field(row, %w[nome_plano]),
+      reference: optional_code(row, %w[cod_cobranca_cliente_plano codcobrancasclienteplanos]),
+      price_cents: money(row, %w[preco_cliente precocliente]),
+      activated_on: date(row, %w[data_ativacao dataativacao]),
+      deactivated_on: date(row, %w[data_desativacao datadesativacao]) }
+  end
+
+  def open_bills(rows, names)
+    documents = {}
+    rows.each do |row|
+      code = required_code(row, %w[codcobranca cod_cobranca])
+      due_on = date(row, %w[datavencimento data_vencimento], required: true)
+      amount = money(row, %w[valorcobranca valor_cobranca], required: true)
+      document = documents[[code, due_on, amount]] ||= { code: code, due_on: due_on, amount_cents: amount, plans: {} }
+      plan = optional_code(row, PLAN_CODE)
+      document[:plans][plan] = { code: plan, name: names[plan] } if plan
+    end
+    documents.values.sort_by { |bill| [bill[:due_on], bill[:code]] }
+             .map { |bill| bill.merge(plans: bill[:plans].values) }
+  end
+
+  def indexed(rows, keys)
+    rows.each_with_object({}) do |row, result|
+      key = required_code(row, keys)
+      value = yield row
+      raise JrcBemtevi::Client::Error, 'invalid_response' if result.key?(key) && result[key] != value
+
+      result[key] = value
+    end
+  end
+
+  def field(row, keys)
+    keys.each do |key|
+      value = row[key]
+      next unless value.is_a?(String) || value.is_a?(Numeric)
+
+      text = value.to_s.strip
+      return text.first(255) if text.present?
+    end
+    nil
+  end
+
+  def optional_code(row, keys)
+    text = field(row, keys)&.sub(/\A(\d+)\.0+\z/, '\1')
+    return if text.blank?
+    return text if /\A[A-Za-z0-9_.\/-]{1,80}\z/.match?(text)
+
+    raise JrcBemtevi::Client::Error, 'invalid_response'
+  end
+
+  def required_code(row, keys)
+    optional_code(row, keys) || raise(JrcBemtevi::Client::Error, 'invalid_response')
+  end
+
+  def money(row, keys, required: false)
+    text = field(row, keys)
+    return nil if text.nil? && !required
+
+    text = text.delete('.').tr(',', '.') if text&.match?(/\A-?\d{1,3}(?:\.\d{3})+,\d{1,2}\z/)
+    text = text.tr(',', '.') if text&.match?(/\A-?\d+,\d{1,2}\z/)
+    number = BigDecimal(text.to_s, exception: false)
+    cents = number && (number * 100)
+    return cents.to_i if cents&.finite? && cents.frac.zero? && cents.abs < 10**15
+
+    raise JrcBemtevi::Client::Error, 'invalid_response'
+  end
+
+  def date(row, keys, required: false)
+    text = field(row, keys)
+    return nil if !required && (text.nil? || text.casecmp?('none') || text.start_with?('0000-00-00'))
+
+    if text&.match?(/\A\d{4}-\d{2}-\d{2}(?:[T ].*)?\z/)
+      return Date.iso8601(text.first(10)).iso8601
+    end
+    return Date.strptime(text, '%d/%m/%Y').iso8601 if text&.match?(%r{\A\d{2}/\d{2}/\d{4}\z})
+
+    raise JrcBemtevi::Client::Error, 'invalid_response'
+  rescue Date::Error
+    raise JrcBemtevi::Client::Error, 'invalid_response', cause: nil
+  end
+end

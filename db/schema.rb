@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_14_120000) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_15_140000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -1733,6 +1733,37 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_14_120000) do
     t.index ["contract_id"], name: "index_jrc_backoffice_signer_rosters_on_contract_id"
     t.index ["created_by_id"], name: "index_jrc_backoffice_signer_rosters_on_created_by_id"
     t.check_constraint "revision > 0 AND (customer_mode::text = ANY (ARRAY['single'::character varying, 'joint'::character varying]::text[])) AND (issuer_mode::text = ANY (ARRAY['single'::character varying, 'joint'::character varying]::text[]))", name: "bo_signer_roster_modes"
+  end
+
+  create_table "jrc_bemtevi_customers", force: :cascade do |t|
+    t.bigint "integration_id", null: false
+    t.bigint "company_id"
+    t.string "customer_code", null: false
+    t.string "cnpj", limit: 14
+    t.string "link_state", null: false
+    t.jsonb "details", default: {}, null: false
+    t.uuid "run_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["integration_id", "cnpj"], name: "index_jrc_bemtevi_customers_on_cnpj"
+    t.index ["integration_id", "company_id"], name: "index_jrc_bemtevi_customers_on_company"
+    t.index ["integration_id", "customer_code"], name: "index_jrc_bemtevi_customers_on_code", unique: true
+  end
+
+  create_table "jrc_bemtevi_integrations", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "business_unit_id", null: false
+    t.string "base_url", null: false
+    t.text "token", null: false
+    t.boolean "enabled", default: false, null: false
+    t.string "sync_state", default: "idle", null: false
+    t.string "sync_error"
+    t.uuid "run_id"
+    t.datetime "requested_at"
+    t.datetime "synced_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "business_unit_id"], name: "index_jrc_bemtevi_integrations_on_scope", unique: true
   end
 
   create_table "jrc_broker_connection_events", force: :cascade do |t|
@@ -7240,6 +7271,10 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_14_120000) do
   add_foreign_key "jrc_backoffice_signer_rosters", "jrc_crm_contracts", column: "contract_id"
   add_foreign_key "jrc_backoffice_signer_rosters", "jrc_crm_contracts", column: ["account_id", "contract_id"], primary_key: ["account_id", "id"], name: "bo_signer_roster_contract_tenant"
   add_foreign_key "jrc_backoffice_signer_rosters", "users", column: "created_by_id"
+  add_foreign_key "jrc_bemtevi_customers", "companies", on_delete: :nullify
+  add_foreign_key "jrc_bemtevi_customers", "jrc_bemtevi_integrations", column: "integration_id", on_delete: :cascade
+  add_foreign_key "jrc_bemtevi_integrations", "accounts", on_delete: :cascade
+  add_foreign_key "jrc_bemtevi_integrations", "jrc_crm_business_units", column: "business_unit_id", on_delete: :cascade
   add_foreign_key "jrc_broker_connection_events", "accounts", on_delete: :cascade
   add_foreign_key "jrc_broker_connection_events", "inboxes", on_delete: :cascade
   add_foreign_key "jrc_broker_connection_events", "users", on_delete: :nullify

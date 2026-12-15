@@ -126,3 +126,13 @@ Não existe base de homologação neste momento. O identificador de busca será 
 
 Atenção ao solicitante: /usuario.php permite cod_usuario e paginação, mas não documenta filtro por empresa nem retorna COD_EMPRESA no schema Usuario. Portanto, sua resposta isolada não comprova vínculo empresarial. O vínculo deve ser configurado/confirmado administrativamente e validado pelo dry-run da abertura, que checa empresa e usuário. Não oferecer uma listagem global de usuários ao atendente ou ao modelo.
 
+
+## Visão 360 de clientes
+
+A conexão da Visão 360 é administrada no **Super Admin → Integração Bemtevi**. Selecione a conta e uma unidade ativa vinculada à empresa operadora interna, salve a URL HTTPS da API e o token da Ksys, e use **Testar conexão**. O teste consulta o catálogo e o formulário só indica se o token está configurado. O campo em branco conserva a credencial anterior. O banco guarda o token com a criptografia nativa do Rails.
+
+Ative a conexão da unidade e use **Sincronizar todos os clientes**. O Sidekiq executa a leitura na fila `low`. Atualize a página para acompanhar o estado, a última sincronização válida e a lista paginada de vínculos para revisão. Use uma credencial Bemtevi de leitura cuja base seja a da unidade selecionada. As permissões de consulta da Visão 360 usam as features `jrc_customer_master` e `jrc_operator`, o acesso ao Cadastro Mestre, a permissão `jrc_operator_read` e a cobertura empresarial vigente da unidade.
+
+A sincronização consulta `/cliente`, `/cliente/endereco` e `/planos` com corpo `{}`, consulta `/cliente/email`, `/cliente/celular` e `/cliente/planos` com `codcliente` na query e corpo `{}`, e usa `{"abertas":1}` em `/cobrancas`. O cabeçalho `token` é enviado pelo servidor. Uma resposta que declare paginação incompleta ou que não traga registros no formato conhecido é tratada como falha de atualização.
+
+O vínculo automático exige um CNPJ válido e único dos dois lados e uma empresa externa ativa já cadastrada. O código `cod_cliente` identifica o registro do Bemtevi. As cobranças são agrupadas por cliente, código do documento, vencimento e valor, preservando os planos associados. Os dados da última coleta completa ficam disponíveis se uma consulta falhar e são sinalizados como desatualizados após 24 horas. A troca da URL ou do token exige uma nova coleta válida antes de mostrar dados da conexão.

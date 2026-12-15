@@ -66,7 +66,13 @@ class Api::V1::Accounts::Customers::CompaniesController < Api::V1::Accounts::Cus
   end
 
   def overview
-    render json: context(company: @company).overview
+    payload = context(company: @company).overview
+    bemtevi = JrcBemtevi::Overview.new(account: Current.account, user: Current.user, company: @company).call
+    if bemtevi.present?
+      payload = payload.merge(bemtevi: bemtevi)
+      response.headers['Cache-Control'] = 'no-store'
+    end
+    render json: payload
   end
 
   def relationships
