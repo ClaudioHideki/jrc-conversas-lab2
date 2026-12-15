@@ -24,6 +24,7 @@ vi.mock('dashboard/api/jrcContactCenter', () => ({
     duplicateAudioAsset: vi.fn(),
     audioArchive: vi.fn(),
     audioUsages: vi.fn(),
+    audioQueueUsages: vi.fn(),
     updateAudioAsset: vi.fn(),
     receiveAudioAsset: vi.fn(),
     receiveAudioVersion: vi.fn(),
@@ -82,6 +83,32 @@ const fixture = (stubs = {}) =>
     props: { accountId: '1', unitId: '10', folderId: '', context },
     global: { stubs: { Dialog, AudioFolderPicker: true, ...stubs } },
   });
+const archiveFixture = async () => {
+  const item = structuredClone(row);
+  item.latest_version.technical_verification = { id: '100', ready: true };
+  API.audioAssets.mockResolvedValueOnce({
+    data: {
+      items: [item],
+      meta: { total: 1, pages: 1 },
+      max_upload_bytes: 1000,
+      archive_limits: { max_entries: 20, max_bytes: 1000 },
+    },
+  });
+  API.audioAsset.mockResolvedValueOnce({ data: { account_id: '1', item } });
+  API.audioUsages.mockResolvedValueOnce({
+    data: {
+      account_id: '1',
+      unit_id: '10',
+      audio_asset_id: '44',
+      coverage: 'current_local_ivr_drafts_only',
+      provider_configuration_verified: false,
+      meta: { total: 0 },
+    },
+  });
+  const wrapper = fixture();
+  await flushPromises();
+  return wrapper;
+};
 enableAutoUnmount(afterEach);
 beforeEach(() => {
   vi.clearAllMocks();
@@ -106,6 +133,16 @@ beforeEach(() => {
   });
   API.audioAsset.mockResolvedValue({
     data: { account_id: '1', item: structuredClone(row) },
+  });
+  API.audioQueueUsages.mockResolvedValue({
+    data: {
+      account_id: '1',
+      unit_id: '10',
+      audio_asset_id: '44',
+      coverage: 'current_local_queue_bindings_only',
+      provider_configuration_verified: false,
+      meta: { total: 0 },
+    },
   });
   API.updateAudioAsset.mockResolvedValue({
     data: { account_id: '1', item: row },
@@ -739,29 +776,7 @@ describe('unit scoped private audio metadata UI', () => {
   });
 
   it('reviews a pinned selected source in the native dialog without authorizing an automatic download', async () => {
-    const item = structuredClone(row);
-    item.latest_version.technical_verification = { id: '100', ready: true };
-    API.audioAssets.mockResolvedValueOnce({
-      data: {
-        items: [item],
-        meta: { total: 1, pages: 1 },
-        max_upload_bytes: 1000,
-        archive_limits: { max_entries: 20, max_bytes: 1000 },
-      },
-    });
-    API.audioAsset.mockResolvedValueOnce({ data: { account_id: '1', item } });
-    API.audioUsages.mockResolvedValueOnce({
-      data: {
-        account_id: '1',
-        unit_id: '10',
-        audio_asset_id: '44',
-        coverage: 'current_local_ivr_drafts_only',
-        provider_configuration_verified: false,
-        meta: { total: 0 },
-      },
-    });
-    const wrapper = fixture();
-    await flushPromises();
+    const wrapper = await archiveFixture();
     await wrapper.get('[data-audio-archive-select="44"]').setValue(true);
     expect(wrapper.get('[data-open-audio-archive]').element.disabled).toBe(
       false
@@ -774,6 +789,11 @@ describe('unit scoped private audio metadata UI', () => {
     expect(wrapper.get('[data-review-audio-archive]').element.disabled).toBe(
       false
     );
+    expect(API.audioQueueUsages).toHaveBeenCalledTimes(1);
+    expect(API.audioQueueUsages).toHaveBeenCalledWith('1', '44', {
+      page: 1,
+      per_page: 1,
+    });
     expect(wrapper.get('[data-audio-archive-dialog]').text()).toContain(
       row.latest_version.sha256
     );
@@ -788,6 +808,22 @@ describe('unit scoped private audio metadata UI', () => {
       context: { capabilities: { configure: false }, units: [] },
     });
     expect(wrapper.find('[data-audio-archive-dialog]').exists()).toBe(false);
+  });
+
+  it('withdraws the pinned selection when the current native queue-usage authority is denied', async () => {
+    const wrapper = await archiveFixture();
+    API.audioQueueUsages.mockRejectedValueOnce({
+      response: { status: 403 },
+    });
+    await wrapper.get('[data-audio-archive-select="44"]').setValue(true);
+    await wrapper.get('[data-open-audio-archive]').trigger('click');
+    await flushPromises();
+    expect(API.audioQueueUsages).toHaveBeenCalledTimes(1);
+    expect(wrapper.find('[data-audio-archive-dialog]').exists()).toBe(false);
+    expect(wrapper.find('[data-audio-asset="44"]').exists()).toBe(false);
+    expect(wrapper.text()).not.toContain(row.name);
+    expect(wrapper.emitted('denied')).toHaveLength(1);
+    expect(API.audioArchive).not.toHaveBeenCalled();
   });
 
   it('clears selected private metadata when native list navigation changes page or filter', async () => {
