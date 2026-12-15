@@ -194,8 +194,8 @@ onBeforeUnmount(() => {
       <span class="min-w-0 break-words">
         {{ row.name }}
         <span v-if="row.eligible === false" class="text-n-slate-11">
-          {{ text('SEPARATOR') }} {{ text('INELIGIBLE') }}</span
-        >
+          {{ text('SEPARATOR') }} {{ text('INELIGIBLE') }}
+        </span>
       </span>
     </label>
     <p>{{ text('SELECTED') }} {{ selected.length }}</p>

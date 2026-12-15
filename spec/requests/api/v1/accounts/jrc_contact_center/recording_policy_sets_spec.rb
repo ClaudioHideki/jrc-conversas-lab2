@@ -67,6 +67,7 @@ RSpec.describe 'Native recording policy sets keep unit authority and reviewed pr
   def criteria
     JrcContactCenter::RecordingPolicyCriteria::CATEGORIES.index_with { [] }
   end
+
   def input(value = definition)
     { recording_policy_draft: value, expected_revision: JrcContactCenter::ConfigurationRevision.token(unit.reload) }
   end

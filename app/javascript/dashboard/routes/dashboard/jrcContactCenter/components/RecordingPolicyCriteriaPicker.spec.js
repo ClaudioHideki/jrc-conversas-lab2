@@ -9,8 +9,7 @@ vi.mock('dashboard/api/jrcContactCenter', () => ({
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: key => key }) }));
 const Button = {
   props: ['label', 'disabled', 'type'],
-  template:
-    '<button :type="type" :disabled="disabled">{{ label }}</button>',
+  template: '<button :type="type" :disabled="disabled">{{ label }}</button>',
 };
 const page = (unit = '7', account = '1') => ({
   data: {
@@ -49,9 +48,11 @@ describe('Scoped native policy criterion picker', () => {
     const selected = [];
     const wrapper = create({ selected });
     await flushPromises();
-    expect(
-      API.recordingPolicyCriteria.mock.calls[0].slice(0, 3)
-    ).toEqual(['1', '7', { page: 1, q: '', category: 'team_ids' }]);
+    expect(API.recordingPolicyCriteria.mock.calls[0].slice(0, 3)).toEqual([
+      '1',
+      '7',
+      { page: 1, q: '', category: 'team_ids' },
+    ]);
     await wrapper.get('input[type="checkbox"]').setValue(true);
     expect(wrapper.emitted('update:selected')[0]).toEqual([['11']]);
     expect(selected).toEqual([]);

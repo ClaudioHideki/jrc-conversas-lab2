@@ -379,6 +379,7 @@ onBeforeUnmount(() => {
         :account-id="accountId"
         :unit-id="unitId"
         category="queue_ids"
+        data-recording-policy-preview
         :selected="previewQueue ? [previewQueue] : []"
         :disabled="busy || unknownResult"
         @update:selected="previewQueue = $event.at(-1) || ''"
@@ -401,7 +402,8 @@ onBeforeUnmount(() => {
           :key="row.id"
           class="break-words"
         >
-          {{ row.name }} {{ text('SEPARATOR') }} {{ text('PRIORITY') }} {{ row.priority }} —
+          {{ row.name }} {{ text('SEPARATOR') }} {{ text('PRIORITY') }}
+          {{ row.priority }} {{ text('SEPARATOR') }}
           {{ text(row.active ? 'ACTIVE_LOCAL' : 'INACTIVE_LOCAL') }}
         </li>
       </ul>
