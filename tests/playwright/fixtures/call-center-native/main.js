@@ -47,6 +47,12 @@ const localRecordingRoute = contactCenterRoutes[0].children.find(
 if (!localRecordingRoute)
   throw new Error('Native recording route missing from fixture source');
 
+const localPabxRoute = contactCenterRoutes[0].children.find(
+  route => route.name === 'jrc_contact_center_pabx'
+);
+if (!localPabxRoute)
+  throw new Error('Native PABX route missing from fixture source');
+
 window.chatwootConfig = {};
 window.axios = axios;
 Object.assign(
@@ -93,6 +99,10 @@ const router = createRouter({
           {
             ...localRecordingRoute,
             path: contactCenterRoutes[0].path + '/' + localRecordingRoute.path,
+          },
+          {
+            ...localPabxRoute,
+            path: contactCenterRoutes[0].path + '/' + localPabxRoute.path,
           },
           {
             path: '/app/accounts/:accountId/contact-center/control-desk',
@@ -219,6 +229,7 @@ router.beforeEach(async to => {
       'ramal_settings',
       'jrc_contact_center_ivr',
       'jrc_contact_center_recordings',
+      'jrc_contact_center_pabx',
       'jrc_approvals',
     ].includes(to.name) &&
     !String(to.name).startsWith('settings_teams_')
