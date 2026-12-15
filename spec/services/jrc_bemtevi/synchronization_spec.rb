@@ -29,7 +29,8 @@ RSpec.describe JrcBemtevi::Synchronization do
     end
     billing_rows.last['codplano'] = 'P3'
     allow(client).to receive(:fetch).with(:bills).and_return(billing_rows)
-    allow(client).to receive(:fetch).with(:paid_bills).and_return([
+    allow(client).to receive(:fetch).with(:paid_bills, customer_code: anything).and_return([])
+    allow(client).to receive(:fetch).with(:paid_bills, customer_code: '100').and_return([
       { 'cod_cliente' => 100, 'codcobranca' => 80, 'datavencimento' => '2026-11-18', 'valorcobranca' => '12.50' },
       billing_rows.first
     ])
@@ -46,6 +47,22 @@ RSpec.describe JrcBemtevi::Synchronization do
       { 'cod_plano' => 'P1', 'preco_cliente' => '10.50', 'data_ativacao' => '2026-10-02',
         'data_desativacao' => 'None', 'login' => 'restricted' }
     ])
+  end
+
+  it 'reads oversized open charges per customer and keeps paid and open documents set apart' do
+    allow(client).to receive(:fetch).with(:bills).and_raise(JrcBemtevi::Client::Error, 'response_too_large')
+    allow(client).to receive(:fetch).with(:bills, customer_code: anything).and_return([])
+    allow(client).to receive(:fetch).with(:bills, customer_code: '101').and_return([
+      { 'codcliente' => 101, 'codcobranca' => 99, 'datavencimento' => '2026-12-18', 'valorcobranca' => '54,90' }
+    ])
+
+    sync!
+    expect(connection.reload.sync_state).to eq('succeeded')
+    expect(client).to have_received(:fetch).with(:bills, customer_code: '110').once
+    expect(connection.customers.find_by!(customer_code: '101').details['bills']).to contain_exactly(
+      include('code' => '99', 'status' => 'open')
+    )
+    expect(connection.customers.find_by!(customer_code: '104').details['bills']).to eq([])
   end
 
   def sync!
@@ -88,6 +105,19 @@ RSpec.describe JrcBemtevi::Synchronization do
     expect(connection.reload).to have_attributes(sync_state: 'failed', sync_error: 'unavailable', synced_at: previous)
     expect(connection.sync_error_source).to eq('/cliente/planos')
     expect(connection.customers.order(:id).pluck(:details)).to eq(previous_rows)
+  end
+
+  it 'rejects a foreign billing document returned for a customer and preserves the previous snapshot' do
+    sync!
+    previous = connection.reload.synced_at
+    allow(client).to receive(:fetch).with(:paid_bills, customer_code: '110').and_return([
+      { 'cod_cliente' => 109, 'codcobranca' => 90, 'datavencimento' => '2026-11-01', 'valorcobranca' => '54,90' }
+    ])
+
+    sync!
+    expect(connection.reload).to have_attributes(sync_state: 'failed', sync_error: 'invalid_response', synced_at: previous)
+    expect(connection.sync_error_source).to eq('/cobrancas?abertas=0')
+    expect(connection.customers.find_by!(customer_code: '110').details['bills']).to eq([])
   end
 
   it 'uses the configured Radius agent and publishes groups without saving subscriber logins' do

@@ -22,15 +22,33 @@ class JrcBemtevi::Snapshot
     end
     names = indexed(@client.fetch(:plans), PLAN_CODE) { |row| field(row, %w[nome descricao]) }
     addresses = @client.fetch(:addresses).group_by { |row| required_code(row, CLIENT_CODE) }
-    bills = @client.fetch(:bills).group_by { |row| required_code(row, CLIENT_CODE) }
-    paid = @client.fetch(:paid_bills).group_by { |row| required_code(row, CLIENT_CODE) }
+    open_bills = bulk_open_bills
     customers.map do |code, identity|
+      bills = open_bills ? open_bills.fetch(code, []) : customer_bills(:bills, code)
+      paid = customer_bills(:paid_bills, code)
       { customer_code: code, cnpj: identity[:cnpj],
-        details: details(code, identity, names, addresses.fetch(code, []), bills.fetch(code, []), paid.fetch(code, [])) }
+        details: details(code, identity, names, addresses.fetch(code, []), bills, paid) }
     end
   end
 
   private
+
+  def bulk_open_bills
+    @client.fetch(:bills).group_by { |row| required_code(row, CLIENT_CODE) }
+  rescue JrcBemtevi::Client::Error => e
+    raise unless %w[response_too_large incomplete_response].include?(e.message)
+
+    nil
+  end
+
+  def customer_bills(endpoint, code)
+    @client.fetch(endpoint, customer_code: code).each do |row|
+      raise JrcBemtevi::Client::Error, 'invalid_response' unless optional_code(row, CLIENT_CODE) == code
+    end
+  rescue JrcBemtevi::Client::Error => e
+    e.source ||= JrcBemtevi::Client.error_source(endpoint)
+    raise
+  end
 
   def details(code, identity, names, addresses, bills, paid)
     { name: identity[:name],

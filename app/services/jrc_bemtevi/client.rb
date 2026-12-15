@@ -8,6 +8,7 @@ class JrcBemtevi::Client
   end
 
   CUSTOMER_ENDPOINTS = %i[emails phones subscriptions voip supports logins].freeze
+  BILLING_FILTERS = { bills: 1, paid_bills: 0 }.freeze
   PATHS = {
     customers: '/cliente', emails: '/cliente/email', phones: '/cliente/celular',
     addresses: '/cliente/endereco', subscriptions: '/cliente/planos', plans: '/planos', bills: '/cobrancas',
@@ -63,7 +64,7 @@ class JrcBemtevi::Client
     end
     parse_records(response, endpoint)
   rescue Error => e
-    e.source = PATHS[endpoint]
+    e.source = self.class.error_source(endpoint)
     raise
   rescue JSON::ParserError, EncodingError
     raise endpoint_error('invalid_response', endpoint), cause: nil
@@ -73,15 +74,20 @@ class JrcBemtevi::Client
     raise endpoint_error('unavailable', endpoint), cause: nil
   end
 
+  def self.error_source(endpoint)
+    return "/cobrancas?abertas=#{BILLING_FILTERS.fetch(endpoint)}" if BILLING_FILTERS.key?(endpoint)
+
+    PATHS[endpoint]
+  end
+
   private
 
   def endpoint_error(message, endpoint)
-    Error.new(message).tap { |error| error.source = PATHS[endpoint] }
+    Error.new(message).tap { |error| error.source = self.class.error_source(endpoint) }
   end
 
   def request_filters(endpoint, customer_code, radius_agent_code, username)
-    return [{}, { abertas: 1 }] if endpoint == :bills
-    return [{ abertas: 0 }, { abertas: 0 }] if endpoint == :paid_bills
+    return billing_filters(endpoint, customer_code) if BILLING_FILTERS.key?(endpoint)
     if endpoint == :radius_groups
       raise Error, 'invalid_configuration' if radius_agent_code.blank? || username.blank?
 
@@ -93,6 +99,17 @@ class JrcBemtevi::Client
     filter = { codcliente: customer_code }
     body = endpoint == :supports ? { codcliente: Integer(customer_code.to_s, 10, exception: false) || customer_code } : {}
     [filter, body]
+  end
+
+  def billing_filters(endpoint, customer_code)
+    status = { abertas: BILLING_FILTERS.fetch(endpoint) }
+    return [{}, status] if endpoint == :bills && customer_code.nil?
+
+    code = Integer(customer_code.to_s, 10, exception: false)
+    raise Error, 'invalid_response' unless code&.positive?
+
+    filter = { codcliente: code }.merge(status)
+    [filter, filter]
   end
 
   def read_response(response)
