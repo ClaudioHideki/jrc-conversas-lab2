@@ -131,8 +131,8 @@ class Api::V1::Accounts::JrcContactCenter::UnitRecordingPolicyDraftsController <
     raise ArgumentError unless request.media_type == 'application/json' && request.raw_post.bytesize.between?(1, 16_384)
 
     values = ActiveSupport::JSON.decode(request.raw_post)
-    fields = review ? %w[recording_policy_draft expected_revision preview_queue_id
-                         preview_company_id] : %w[recording_policy_draft expected_revision expected_context]
+    fields = %w[recording_policy_draft expected_revision]
+    fields += review ? %w[preview_queue_id preview_company_id] : %w[expected_context]
     raise ArgumentError unless valid_document_fields?(values, fields)
 
     draft = values['recording_policy_draft']
