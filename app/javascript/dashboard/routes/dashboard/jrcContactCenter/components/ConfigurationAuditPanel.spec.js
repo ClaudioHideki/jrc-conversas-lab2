@@ -109,7 +109,7 @@ describe('scoped administrative audit interface', () => {
     ['ivr_revision', 'JRC_CONTACT_CENTER.IVR_LOCAL_RESTORATION.AUDIT'],
     ['audio_version', 'JRC_CONTACT_CENTER.AUDIO_FILES.COPY'],
     ['queue', 'JRC_CONTACT_CENTER.CONFIGURATION_AUDIT.COPY'],
-  ])('identifies a native %s copy in both list and details', async (type, label) => {
+  ])('labels native %s copies in list and details', async (type, label) => {
     const record = { ...event, resource_type: type, operation: 'copy' };
     API.configurationAudits.mockResolvedValue(response([record]));
     API.configurationAudit.mockResolvedValue({
