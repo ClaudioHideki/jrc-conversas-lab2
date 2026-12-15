@@ -565,11 +565,27 @@ test('institutional audio folders native exact-version scanner and decoder histo
   );
   expect(persisted.status()).toBe(200);
   expect((await persisted.json()).meta.total).toBe(1);
-  const foreignAudio = Object.entries(session.pause_targets).find(
+  const orderingTarget = session.audio_ordering_targets[info.project.name];
+  const foreignAudio = Object.entries(session.audio_ordering_targets).find(
     ([name]) => name !== info.project.name
-  )?.[1].audio_folders;
+  )?.[1];
+  expect(orderingTarget).toBeTruthy();
   expect(foreignAudio).toBeTruthy();
-  await verifyNativeAudioOrdering(page, info, target, foreignAudio);
+  expect(String(orderingTarget.account_id)).not.toBe(String(target.account_id));
+  const originalAudioState = async () => {
+    const response = await page.request.get(`${own}/audio_assets`, {
+      headers: target.administrator,
+      params: { unit_id: target.unit_id },
+    });
+    expect(response.status()).toBe(200);
+    const value = await response.json();
+    return { total: value.meta.total, ids: value.items.map(item => item.id) };
+  };
+  const originalAudioBefore = await originalAudioState();
+  const parentURLBefore = page.url();
+  await verifyNativeAudioOrdering(page, info, orderingTarget, foreignAudio);
+  expect(page.url()).toBe(parentURLBefore);
+  expect(await originalAudioState()).toEqual(originalAudioBefore);
   fs.writeFileSync(
     `.codex/call-center-native-e2e/${info.project.name}-audio-technical-receipt.json`,
     JSON.stringify({

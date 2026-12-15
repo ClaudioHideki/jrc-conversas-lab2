@@ -26,11 +26,30 @@ async function verifyGeometry(library) {
         const label = cell.matches('label')
           ? cell
           : cell.querySelector('label');
-        return { cell: box(cell), control: box(field), label: box(label) };
+        return {
+          cell: box(cell),
+          control: box(field),
+          label: box(label),
+          selector: [...field.attributes]
+            .map(attribute => attribute.name)
+            .find(name => name.startsWith('data-audio-file-')),
+        };
       }),
     };
   });
-  expect(result.fields).toHaveLength(6);
+  const expectedControls = [
+    'data-audio-file-search',
+    'data-audio-file-purpose-filter',
+    'data-audio-file-source-filter',
+    'data-audio-file-format-filter',
+    'data-audio-file-inspection-filter',
+    'data-audio-file-sort',
+    'data-audio-file-size',
+  ];
+  expect(result.fields).toHaveLength(expectedControls.length);
+  expect(result.fields.map(field => field.selector).sort()).toEqual(
+    [...expectedControls].sort()
+  );
   for (const field of result.fields) {
     expect(field.control.width).toBeGreaterThanOrEqual(160);
     expect(field.label.right).toBeLessThanOrEqual(field.cell.right + 1);
