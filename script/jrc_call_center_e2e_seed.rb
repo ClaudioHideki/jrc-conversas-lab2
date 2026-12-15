@@ -212,6 +212,12 @@ session[:team_queue_navigation_targets] = access_targets.keys.index_with do |pro
   { account_id: account.id, team_id: target_team.id, team_name: target_team.name, unit_id: scoped_units.first.id,
     coverage: coverage.reload.attributes.slice('id', 'account_id', 'team_id', 'scope', 'company_id', 'business_unit_id') }
 end
+# Append independent ordering accounts after every original graph: original IDs and pages stay unchanged.
+ordering_projects = access_targets.keys.map { |project| "#{project}-audio-ordering" }
+ordering_targets = JrcContactCenter::SyntheticPauseSeed.call(projects: ordering_projects, scenarios: %w[audio_folders])
+session[:audio_ordering_targets] = access_targets.keys.index_with do |project|
+  ordering_targets.fetch("#{project}-audio-ordering").fetch('audio_folders')
+end
 # Auth material is ephemeral, mode 0600, excluded from uploaded evidence.
 File.write('/tmp/call-center-e2e-session.private', session.to_json, perm: 0o600)
 puts({ account_id: account.id, synthetic: true, provider_configured: false }.to_json)

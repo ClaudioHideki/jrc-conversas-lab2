@@ -173,4 +173,56 @@ RSpec.describe 'Private institutional audio receipts reuse native account and un
                                              .filter({ 'file' => upload, 'idempotency_key' => key, 'input_digest' => 'f' * 64 })
     expect(filtered).to eq('file' => '[FILTERED]', 'idempotency_key' => '[FILTERED]', 'input_digest' => '[FILTERED]')
   end
+
+  it 'orders native names in either direction with stable pagination when names are equal' do
+    first, second, last = ['SYNTHETIC A', 'SYNTHETIC A', 'SYNTHETIC Z'].map do |name|
+      JrcContactCenter::AudioAsset.create!(account: account, unit: unit, name: name)
+    end
+    get base, headers: headers, params: { unit_id: unit.id, per_page: 2 }
+    expect(response).to have_http_status(:ok)
+    expect(response.parsed_body.fetch('items').pluck('id')).to eq([first.id, second.id].map(&:to_s))
+    get base, headers: headers, params: { unit_id: unit.id, sort: 'name_desc', per_page: 2 }
+    expect(response).to have_http_status(:ok)
+    expect(response.parsed_body.fetch('items').pluck('id')).to eq([last.id, second.id].map(&:to_s))
+    get base, headers: headers, params: { unit_id: unit.id, sort: 'name_desc', per_page: 2, page: 2 }
+    expect(response).to have_http_status(:ok)
+    expect(response.parsed_body.fetch('items').pluck('id')).to eq([first.id.to_s])
+    expect(response.parsed_body.fetch('meta')).to include('total' => 3, 'page' => 2)
+  end
+
+  it 'rejects unsupported sort syntax and structured values without inventing a broader list' do
+    ['name desc, id', ['name_desc'], { value: 'name_desc' }].each do |value|
+      get base, headers: headers, params: { unit_id: unit.id, sort: value }
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.body).not_to include('signed_id', 'blob_id', 'service_url')
+    end
+    expect(JrcContactCenter::AudioAsset.where(account: account)).to be_empty
+  end
+
+  it 'keeps descending names within the current native account and authorized unit' do
+    visible = JrcContactCenter::AudioAsset.create!(account: account, unit: unit, name: 'SYNTHETIC visible')
+    hidden = JrcContactCenter::AudioAsset.create!(account: account, unit: units.last, name: 'SYNTHETIC hidden unit')
+    other = create(:account)
+    foreign_unit = JrcContactCenter::Unit.create!(account: other, code: 'FOREIGN', name: 'SYNTHETIC foreign', kind: 'sac')
+    foreign = JrcContactCenter::AudioAsset.create!(account: other, unit: foreign_unit, name: 'SYNTHETIC foreign audio')
+    get base, headers: headers, params: { unit_id: unit.id, sort: 'name_desc' }
+    expect(response).to have_http_status(:ok)
+    expect(response.parsed_body.fetch('items').pluck('id')).to eq([visible.id.to_s])
+    expect(response.body).not_to include(hidden.name, foreign.name)
+    [units.last.id, foreign_unit.id].each do |unit_id|
+      get base, headers: headers, params: { unit_id: unit_id, sort: 'name_desc' }
+      expect(response).to have_http_status(:not_found)
+      expect(response.body).not_to include(hidden.name, foreign.name)
+    end
+  end
+
+  it 'rechecks current configuration authority before returning an ordered page after withdrawal' do
+    item = JrcContactCenter::AudioAsset.create!(account: account, unit: unit, name: 'SYNTHETIC withdrawn audio')
+    get base, headers: headers, params: { unit_id: unit.id, sort: 'name_desc' }
+    expect(response).to have_http_status(:ok)
+    member.custom_role.update!(permissions: %w[jrc_contact_center_view jrc_contact_center_recordings_listen])
+    get base, headers: headers, params: { unit_id: unit.id, sort: 'name_desc' }
+    expect(response).to have_http_status(:unauthorized)
+    expect(response.body).not_to include(item.name)
+  end
 end

@@ -163,6 +163,134 @@ beforeEach(() => {
 });
 
 describe('unit scoped private audio metadata UI', () => {
+  it('restores the applied name order and includes it in the authorized native request', async () => {
+    mocks.route.query = {
+      audio_unit: '10',
+      audio_file_sort: 'name_desc',
+      audio_file_q: 'SYNTHETIC',
+      audio_file_page: 2,
+    };
+    const wrapper = fixture();
+    await flushPromises();
+    expect(wrapper.get('[data-audio-file-sort]').element.value).toBe(
+      'name_desc'
+    );
+    expect(API.audioAssets).toHaveBeenCalledWith(
+      '1',
+      expect.objectContaining({
+        unit_id: '10',
+        q: 'SYNTHETIC',
+        sort: 'name_desc',
+        page: 2,
+      })
+    );
+  });
+
+  it('applies a name order with the other filters and resets only list pagination', async () => {
+    mocks.route.query = {
+      audio_unit: '10',
+      audio_file_page: 2,
+      audio_file_source: 'user_upload',
+      unrelated: 'preserved',
+    };
+    const wrapper = fixture();
+    await flushPromises();
+    await wrapper.get('[data-audio-file-sort]').setValue('name_desc');
+    await wrapper.get('form').trigger('submit');
+    expect(mocks.replace).toHaveBeenCalledWith({
+      query: {
+        ...mocks.route.query,
+        audio_file_q: undefined,
+        audio_file_page: 1,
+        audio_file_source: 'user_upload',
+        audio_file_sort: 'name_desc',
+      },
+    });
+  });
+
+  it('clears the applied order back to the original ascending default without losing unit context', async () => {
+    mocks.route.query = {
+      audio_unit: '10',
+      audio_file_sort: 'name_desc',
+      audio_file_q: 'SYNTHETIC',
+      audio_file_page: 2,
+      unrelated: 'preserved',
+    };
+    const wrapper = fixture();
+    await flushPromises();
+    await wrapper.get('form').findAll('button')[1].trigger('click');
+    expect(mocks.replace).toHaveBeenLastCalledWith({
+      query: {
+        ...mocks.route.query,
+        audio_file_q: undefined,
+        audio_file_page: 1,
+        audio_file_sort: undefined,
+      },
+    });
+    expect(wrapper.get('[data-audio-file-sort]').element.value).toBe(
+      'name_asc'
+    );
+  });
+
+  it('does not let a delayed ascending response overwrite the newly applied descending list', async () => {
+    let finish;
+    API.audioAssets.mockImplementationOnce(
+      () =>
+        new Promise(resolve => {
+          finish = resolve;
+        })
+    );
+    const wrapper = fixture();
+    API.audioAssets.mockResolvedValueOnce({
+      data: {
+        items: [],
+        meta: { page: 1, pages: 0, total: 0 },
+        max_upload_bytes: 1000,
+      },
+    });
+    mocks.route.query.audio_file_sort = 'name_desc';
+    await flushPromises();
+    finish({
+      data: {
+        items: [structuredClone(row)],
+        meta: { page: 1, pages: 1, total: 1 },
+        max_upload_bytes: 1000,
+      },
+    });
+    await flushPromises();
+    expect(wrapper.find('[data-audio-asset="44"]').exists()).toBe(false);
+    expect(API.audioAssets).toHaveBeenLastCalledWith(
+      '1',
+      expect.objectContaining({ unit_id: '10', sort: 'name_desc' })
+    );
+  });
+
+  it('withdraws an ordered in-flight list when current configuration access disappears', async () => {
+    mocks.route.query.audio_file_sort = 'name_desc';
+    let finish;
+    API.audioAssets.mockImplementationOnce(
+      () =>
+        new Promise(resolve => {
+          finish = resolve;
+        })
+    );
+    const wrapper = fixture();
+    await wrapper.setProps({
+      context: { capabilities: { configure: false }, units: [] },
+    });
+    finish({
+      data: {
+        items: [structuredClone(row)],
+        meta: { page: 1, pages: 1, total: 1 },
+        max_upload_bytes: 1000,
+      },
+    });
+    await flushPromises();
+    expect(wrapper.find('[data-audio-asset="44"]').exists()).toBe(false);
+    expect(wrapper.find('[data-audio-file-sort]').exists()).toBe(false);
+    expect(API.audioAssets).toHaveBeenCalledTimes(1);
+  });
+
   it('retries a temporary list failure once with the applied filters and page intact', async () => {
     mocks.route.query = {
       audio_file_q: 'SYNTHETIC applied',
