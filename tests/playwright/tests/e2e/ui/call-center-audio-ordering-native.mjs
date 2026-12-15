@@ -93,9 +93,22 @@ export const verifyNativeAudioOrdering = async (
   expect(overflow).toBe(false);
   const screenshot = `.codex/call-center-native-e2e/${info.project.name}-audio-native-ordering.png`;
   await page.screenshot({ path: screenshot, fullPage: true });
+  const clearing = page.waitForResponse(response => {
+    const url = new URL(response.url());
+    return (
+      url.pathname === new URL(endpoint).pathname &&
+      !url.searchParams.get('sort') &&
+      !url.searchParams.get('q') &&
+      response.request().method() === 'GET'
+    );
+  });
   await library
     .getByRole('button', { name: 'Limpar busca de áudios', exact: true })
     .click();
+  const cleared = await clearing;
+  expect(cleared.status()).toBe(200);
+  const clearedIds = (await cleared.json()).items.map(item => String(item.id));
+  await expect.poll(ids).toEqual(clearedIds);
   await expect(order).toHaveValue('name_asc');
   await expect
     .poll(() => new URL(page.url()).searchParams.has('audio_file_sort'))
@@ -131,6 +144,7 @@ export const verifyNativeAudioOrdering = async (
         descending_ids: descending,
         persisted_after_reload: true,
         clear_restored_default: true,
+        cleared_native_rows_match: true,
         unit_preserved: true,
         operator_denied: denied.status(),
         foreign_account_denied: other.status(),
