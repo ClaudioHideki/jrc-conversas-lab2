@@ -278,8 +278,8 @@ onBeforeUnmount(clear);
           </h5>
           <pre
             class="max-h-64 min-w-0 overflow-auto whitespace-pre-wrap break-words text-xs"
-            >{{ JSON.stringify(value, null, 2) }}</pre
-          >
+            v-text="JSON.stringify(value, null, 2)"
+          />
         </section>
       </div>
       <h5 class="text-sm font-medium">{{ label('impactTitle') }}</h5>

@@ -39,6 +39,12 @@ RSpec.describe JrcContactCenter::ConfigurationApprovalCatalog, :approval_core do
         record
       end
       let(:request_service) { JrcApprovals::Requests.new(account: account, user: author.user) }
+      let(:pending) do
+        policy
+        source_review
+        request_service.create!(key: key, resource_id: source.id, idempotency_key: 'synthetic-review').sole
+      end
+
       def source_review
         record = Audited.audit_class.where(associated: account, auditable: source,
                                            comment: JrcContactCenter::ConfigurationAudit::COMMENT).order(:id).last!
@@ -46,11 +52,6 @@ RSpec.describe JrcContactCenter::ConfigurationApprovalCatalog, :approval_core do
         preview = service.preview
         service.create('expected_context' => preview.fetch('expected_context'), 'impact_confirmed' => true,
                        'justification' => 'SYNTHETIC explicit local review', 'request_key' => SecureRandom.uuid)
-      end
-      let(:pending) do
-        policy
-        source_review
-        request_service.create!(key: key, resource_id: source.id, idempotency_key: 'synthetic-review').sole
       end
 
       it 'preserves an already persisted legacy request without a review backfill or a changed snapshot' do
@@ -223,12 +224,8 @@ RSpec.describe JrcContactCenter::ConfigurationApprovalCatalog, :approval_core do
           # With a prepared review, withdrawing a configured membership changes
           # the sealed dependency fingerprint before native voter eligibility.
           # Reject the exact stale-context error; never accept a generic failure.
-          if withdrawal == 'visibility'
-            expect { approval_vote(scope, delegate, record, delegation_id: grant.id) }
-              .to raise_error(JrcApprovals::Error, 'CONTEXT_STALE')
-          else
-            expect { approval_vote(scope, delegate, record, delegation_id: grant.id) }.to raise_error(Pundit::NotAuthorizedError)
-          end
+          expected_error = withdrawal == 'visibility' ? [JrcApprovals::Error, 'CONTEXT_STALE'] : [Pundit::NotAuthorizedError]
+          expect { approval_vote(scope, delegate, record, delegation_id: grant.id) }.to raise_error(*expected_error)
           expect(record.reload.decisions).to be_empty
           expect(record.state).to eq('pending')
         end

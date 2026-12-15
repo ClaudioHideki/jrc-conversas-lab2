@@ -51,7 +51,10 @@ const options = props => ({
     plugins: [
       createStore({
         getters: {
-          getCurrentUser: () => ({ id: 91, accounts: [{ id: 17, role: 'agent' }] }),
+          getCurrentUser: () => ({
+            id: 91,
+            accounts: [{ id: 17, role: 'agent' }],
+          }),
         },
       }),
       createI18n({ legacy: false, locale: 'en', messages: { en: locale } }),
@@ -297,12 +300,12 @@ it('shows a sealed local configuration receipt and withdraws confirmation when i
   expect(audit).toHaveBeenCalledWith(17, 29, {
     signal: expect.any(AbortSignal),
   });
-  expect(wrapper.get('[data-configuration-comparison-values]').text()).toContain(
-    'SYNTHETIC before'
-  );
-  expect(wrapper.get('[data-configuration-comparison-values]').text()).toContain(
-    'SYNTHETIC after'
-  );
+  expect(
+    wrapper.get('[data-configuration-comparison-values]').text()
+  ).toContain('SYNTHETIC before');
+  expect(
+    wrapper.get('[data-configuration-comparison-values]').text()
+  ).toContain('SYNTHETIC after');
   await wrapper.get('textarea').setValue('Reviewed exact local configuration');
   await wrapper
     .findAll('button')

@@ -3,6 +3,8 @@
 
 ## Em progresso (WIP)
 
+- [ ] **CC-CONFIGURATION-REVIEW-NATIVE-20261215:** A QA 49432716159 comprovou 160/160 Rails e 258/258 Vue, zero falhas/pendências/erros externos. Oito apontamentos restantes de lint foram corrigidos preservando a mesma seleção de erro por cenário, todas as expectativas executadas e o texto seguro da comparação. O aceite Chrome continua pendente e o produto completo não está liberado.
+
 - [ ] **CC-CONFIGURATION-REVIEW-QA-20261215:** A QA privada 49430266985 executou 160 Rails (158 aprovados, duas expectativas de revogação a corrigir) e 258 Vue (257 aprovados, uma fixture sem store). As três corridas PostgreSQL passaram. O contexto selado passa a ficar obsoleto quando o vínculo configurado muda; a expectativa agora exige exatamente CONTEXT_STALE nessa situação, mantendo a rejeição por permissão no cenário sem alteração de dependências e a ausência de votos/efeitos. A fixture de confirmação agora usa store e auditoria sintéticos válidos e exige a comparação antes/depois e sua retirada após troca da prova. Correções de lint preservam as regras e todos os testes; nova validação ainda pendente.
 
 - [ ] **CC-NATIVE-TICKET-RELOAD-20261215:** A CI 49428195649 capturou o detalhe nativo carregado após a asserção visual de cinco segundos. Acrescentada espera do GET do chamado no mesmo navegador/conta e validação de ID/título antes da asserção preservada. Sem aumento de timeout ou retries. A revisão conjunta mantém diferenças entre limites de navegação, consulta e renderização. Próxima QA agrupada inclui esse fluxo e a preparação nativa da revisão de configurações.

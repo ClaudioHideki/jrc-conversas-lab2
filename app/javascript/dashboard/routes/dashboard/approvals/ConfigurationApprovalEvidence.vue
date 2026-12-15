@@ -209,8 +209,8 @@ onBeforeUnmount(clear);
             </h5>
             <pre
               class="mt-1 max-h-64 min-w-0 overflow-auto whitespace-pre-wrap break-words text-xs"
-              >{{ display(row.before) }}</pre
-            >
+              v-text="display(row.before)"
+            />
           </section>
           <section class="min-w-0">
             <h5 class="text-xs font-medium text-n-slate-11">
@@ -218,8 +218,8 @@ onBeforeUnmount(clear);
             </h5>
             <pre
               class="mt-1 max-h-64 min-w-0 overflow-auto whitespace-pre-wrap break-words text-xs"
-              >{{ display(row.after) }}</pre
-            >
+              v-text="display(row.after)"
+            />
           </section>
         </div>
       </article>
