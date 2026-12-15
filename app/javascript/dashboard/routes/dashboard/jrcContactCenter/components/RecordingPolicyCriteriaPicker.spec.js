@@ -14,6 +14,7 @@ const Button = {
 const page = (unit = '7', account = '1') => ({
   data: {
     account_id: account,
+    category: 'team_ids',
     items: [
       {
         id: '11',
@@ -105,6 +106,26 @@ describe('Scoped native policy criterion picker', () => {
     const wrapper = create();
     await flushPromises();
     expect(wrapper.emitted('denied')).toHaveLength(1);
+    expect(wrapper.find('input[type="checkbox"]').exists()).toBe(false);
+  });
+  it('uses the existing customer directory projection only for the explicit client category', async () => {
+    const value = page();
+    value.data.category = 'company_ids';
+    API.recordingPolicyCriteria.mockResolvedValue(value);
+    const wrapper = create({ category: 'company_ids' });
+    await flushPromises();
+    expect(API.recordingPolicyCriteria.mock.calls[0][2]).toEqual({ page: 1, q: '', category: 'company_ids' });
+    expect(wrapper.get('h4').text()).toContain('COMPANIES');
+    expect(wrapper.text()).toContain('SYNTHETIC allowed');
+    await wrapper.get('input[type="checkbox"]').setValue(true);
+    expect(wrapper.emitted('update:selected')[0]).toEqual([['11']]);
+  });
+
+  it('rejects a team result returned for a client lookup without rendering its names', async () => {
+    const wrapper = create({ category: 'company_ids' });
+    await flushPromises();
+    expect(wrapper.get('[role="alert"]').exists()).toBe(true);
+    expect(wrapper.text()).not.toContain('SYNTHETIC allowed');
     expect(wrapper.find('input[type="checkbox"]').exists()).toBe(false);
   });
 });

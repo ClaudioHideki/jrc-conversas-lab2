@@ -11,6 +11,7 @@ import {
   policySetPayload,
   samePolicySet,
   wholeUnitPolicy,
+  upgradeClientCompanyCriteria,
 } from './recordingPolicySet';
 
 const props = defineProps({
@@ -19,10 +20,19 @@ const props = defineProps({
   unitName: { type: String, required: true },
   revision: { type: String, required: true },
   initialDraft: { type: Object, default: null },
+  companyAllowed: { type: Boolean, default: false },
 });
 const emit = defineEmits(['saved', 'close', 'denied']);
 const { t } = useI18n();
 const labels = computed(() => ({
+  COMPANIES: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.COMPANIES'),
+  ENABLE_COMPANIES: t(
+    'JRC_CONTACT_CENTER.RECORDING_POLICY_SET.ENABLE_COMPANIES'
+  ),
+  COMPANY_ACCESS_REQUIRED: t(
+    'JRC_CONTACT_CENTER.RECORDING_POLICY_SET.COMPANY_ACCESS_REQUIRED'
+  ),
+  COMPANY_HELP: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.COMPANY_HELP'),
   OPEN: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.OPEN'),
   SUMMARY: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.SUMMARY'),
   PROVIDER_PENDING: t(
@@ -81,7 +91,7 @@ const labels = computed(() => ({
 }));
 const text = key => labels.value[key];
 const draft = ref(editablePolicySet(props.initialDraft));
-if (props.initialDraft?.schema_version !== 3)
+if (![3, 4].includes(props.initialDraft?.schema_version))
   draft.value.policies.push(newRecordingPolicy(props.initialDraft));
 const review = ref(null);
 const error = ref('');
@@ -91,6 +101,7 @@ const saved = ref(false);
 const closing = ref(false);
 const removing = ref('');
 const previewQueue = ref('');
+const previewCompany = ref('');
 let generation = 0;
 let request;
 const payload = computed(() => {
@@ -118,6 +129,7 @@ const invalidate = () => {
 };
 watch(draft, invalidate, { deep: true, flush: 'sync' });
 watch(previewQueue, invalidate, { flush: 'sync' });
+watch(previewCompany, invalidate, { flush: 'sync' });
 const changedCriteria = (row, category, values) => {
   row.whole_unit_confirmed = false;
   row.criteria[category] = values;
@@ -142,6 +154,7 @@ const prepare = async () => {
   const current = generation;
   const proposed = JSON.parse(JSON.stringify(payload.value));
   const selectedQueue = previewQueue.value;
+  const selectedCompany = previewCompany.value;
   busy.value = true;
   error.value = '';
   review.value = null;
@@ -155,6 +168,7 @@ const prepare = async () => {
         recording_policy_draft: proposed,
         expected_revision: props.revision,
         preview_queue_id: selectedQueue || null,
+        preview_company_id: selectedCompany || null,
       },
       { signal: request.signal }
     );
@@ -174,12 +188,14 @@ const prepare = async () => {
       data.summary?.between_categories !== 'AND' ||
       data.summary?.within_category !== 'OR' ||
       data.summary?.unit_id !== props.unitId ||
-      !samePolicySet(proposed, payload.value)
+      !samePolicySet(proposed, payload.value) ||
+      selectedQueue !== previewQueue.value ||
+      selectedCompany !== previewCompany.value
     ) {
       throw new Error('Invalid native policy review');
     }
     if (
-      selectedQueue &&
+      (selectedQueue || selectedCompany) &&
       (data.selection?.applied !== false ||
         data.selection?.provider_state !== 'not_verified')
     ) {
@@ -251,6 +267,18 @@ onBeforeUnmount(() => {
       {{ text(error) }}
     </p>
     <p v-if="saved" role="status" class="text-n-teal-11">{{ text('SAVED') }}</p>
+    <Button
+      v-if="draft.schema_version === 3"
+      type="button"
+      variant="faded"
+      :label="text('ENABLE_COMPANIES')"
+      :disabled="!companyAllowed || busy || unknownResult"
+      data-enable-policy-companies
+      @click="draft = upgradeClientCompanyCriteria(draft)"
+    />
+    <p v-if="!companyAllowed" class="break-words text-n-slate-11">
+      {{ text('COMPANY_ACCESS_REQUIRED') }}
+    </p>
     <fieldset :disabled="busy || unknownResult" class="min-w-0 space-y-4">
       <article
         v-for="row in draft.policies"
@@ -309,6 +337,16 @@ onBeforeUnmount(() => {
             @denied="emit('denied')"
           />
         </div>
+        <RecordingPolicyCriteriaPicker
+          v-if="draft.schema_version === 4 && companyAllowed"
+          :account-id="accountId"
+          :unit-id="unitId"
+          category="company_ids"
+          :selected="row.criteria.company_ids"
+          :disabled="busy || unknownResult"
+          @update:selected="changedCriteria(row, 'company_ids', $event)"
+          @denied="emit('denied')"
+        />
         <label v-if="wholeUnitPolicy(row)" class="flex items-start gap-2">
           <input
             v-model="row.whole_unit_confirmed"
@@ -373,7 +411,7 @@ onBeforeUnmount(() => {
         type="button"
         variant="faded"
         :label="text('ADD')"
-        @click="draft.policies.push(newRecordingPolicy())"
+        @click="draft.policies.push(newRecordingPolicy(null, draft.schema_version))"
       />
       <RecordingPolicyCriteriaPicker
         :account-id="accountId"
@@ -383,6 +421,17 @@ onBeforeUnmount(() => {
         :selected="previewQueue ? [previewQueue] : []"
         :disabled="busy || unknownResult"
         @update:selected="previewQueue = $event.at(-1) || ''"
+        @denied="emit('denied')"
+      />
+      <RecordingPolicyCriteriaPicker
+        v-if="draft.schema_version === 4 && companyAllowed"
+        :account-id="accountId"
+        :unit-id="unitId"
+        category="company_ids"
+        :selected="previewCompany ? [previewCompany] : []"
+        :disabled="busy || unknownResult"
+        data-recording-policy-preview-company
+        @update:selected="previewCompany = $event.at(-1) || ''"
         @denied="emit('denied')"
       />
       <p class="break-words text-n-slate-11">{{ text('PREVIEW_HELP') }}</p>

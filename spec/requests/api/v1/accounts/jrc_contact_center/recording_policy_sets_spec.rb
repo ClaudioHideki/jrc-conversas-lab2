@@ -359,4 +359,22 @@ RSpec.describe 'Native recording policy sets keep unit authority and reviewed pr
     expect(Audited.audit_class.where(auditable: unit).count).to eq(before)
     expect(unit.reload.settings).not_to have_key(key)
   end
+  it 'revalidates client directory permission after a real blocked PostgreSQL writer resumes' do
+    account.enable_features!('jrc_customer_master')
+    member.custom_role.update!(permissions: member.custom_role.permissions + ['contact_manage'])
+    client = account.master_companies.create!(name: 'SYNTHETIC concurrency client', relationship_type: 'customer')
+    value = { 'schema_version' => 4, 'policies' => [
+      policy.merge('criteria' => criteria.merge('company_ids' => [client.id.to_s]), 'whole_unit_confirmed' => false)
+    ] }
+    prepared = reviewed_session(actor, value)
+    before = Audited.audit_class.where(auditable: unit).count
+    results, = race_policies([prepared]) do
+      member.custom_role.update!(permissions: member.custom_role.permissions - ['contact_manage'])
+    end
+    expect(results.sole).to be_a(Array)
+    expect(results.sole.first).to eq(401)
+    expect(Audited.audit_class.where(auditable: unit).count).to eq(before)
+    expect(unit.reload.settings).not_to have_key(key)
+    expect(JrcContactCenter::Command.where(account: account)).to be_empty
+  end
 end

@@ -6,6 +6,7 @@ import {
   newRecordingPolicy,
   policySetPayload,
   samePolicySet,
+  upgradeClientCompanyCriteria,
 } from './recordingPolicySet';
 
 const row = () => ({
@@ -119,5 +120,45 @@ describe('Native recording policy set boundary', () => {
     const second = { policies: first.policies, schema_version: 3 };
     expect(samePolicySet(first, second)).toBe(true);
     expect(samePolicySet(first, { ...second, policies: [] })).toBe(false);
+  });
+  it('upgrades to client criteria only explicitly without mutating the stored schema-three document', () => {
+    const original = editablePolicySet(response().draft);
+    const snapshot = JSON.stringify(original);
+    const upgraded = upgradeClientCompanyCriteria(original);
+    expect(upgraded.schema_version).toBe(4);
+    expect(upgraded.policies[0].criteria.company_ids).toEqual([]);
+    expect(JSON.stringify(original)).toBe(snapshot);
+    expect(payload().schema_version).toBe(3);
+    expect(payload().policies[0].criteria).not.toHaveProperty('company_ids');
+  });
+
+  it('serializes client OR values as a separate AND category and never fills them from issuer IDs', () => {
+    const candidate = upgradeClientCompanyCriteria({ policies: [row()] });
+    candidate.policies[0].criteria.company_ids = ['42', '41'];
+    const actual = policySetPayload(candidate);
+    expect(actual.schema_version).toBe(4);
+    expect(actual.policies[0].criteria.company_ids).toEqual(['41', '42']);
+    expect(actual.policies[0].whole_unit_confirmed).toBe(false);
+    expect(actual.policies[0].criteria.queue_ids).toEqual([]);
+    expect(newRecordingPolicy(null, 4).criteria.company_ids).toEqual([]);
+  });
+
+  it('rejects implicit schema changes, missing client categories and unknown categories', () => {
+    const old = { schema_version: 3, policies: [row()] };
+    old.policies[0].criteria.company_ids = ['41'];
+    expect(() => policySetPayload(old)).toThrow();
+    expect(() => policySetPayload({ schema_version: 4, policies: [row()] })).toThrow();
+    expect(() => policySetPayload({ schema_version: 5, policies: [] })).toThrow();
+  });
+
+  it('checks schema-four response identity and refuses an altered company selection', () => {
+    const candidate = upgradeClientCompanyCriteria({ policies: [row()] });
+    candidate.policies[0].criteria.company_ids = ['41'];
+    const actual = policySetPayload(candidate);
+    const data = response();
+    data.draft = { ...data.draft, ...actual };
+    expect(checkedPolicySetResponse(data, '1', '7', actual)).toEqual(data);
+    data.draft.policies[0].criteria.company_ids = ['42'];
+    expect(() => checkedPolicySetResponse(data, '1', '7', actual)).toThrow();
   });
 });

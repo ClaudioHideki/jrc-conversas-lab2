@@ -75,6 +75,7 @@ const authority = computed(() =>
 const popup = ref(null);
 const active = ref(false);
 const advanced = ref(false);
+const companyAllowed = ref(false);
 const unitId = ref('');
 const revision = ref('');
 const draft = ref(null);
@@ -128,6 +129,7 @@ const clear = () => {
   request?.abort();
   active.value = false;
   advanced.value = false;
+  companyAllowed.value = false;
   unitId.value = '';
   revision.value = '';
   draft.value = null;
@@ -157,7 +159,7 @@ const checked = data => {
   )
     throw new Error('Invalid recording policy identity');
   const value = data.draft;
-  if (value?.schema_version === 3)
+  if ([3, 4].includes(value?.schema_version))
     return checkedPolicySetResponse(data, props.accountId, unitId.value);
   if (
     value !== null &&
@@ -203,7 +205,8 @@ const load = async () => {
     if (current !== generation) return;
     const data = checked(response.data);
     revision.value = data.revision;
-    if (data.draft?.schema_version === 3) {
+    companyAllowed.value = data.criteria_capabilities?.company_ids === true;
+    if ([3, 4].includes(data.draft?.schema_version)) {
       draft.value = data.draft;
       advanced.value = true;
       return;
@@ -380,6 +383,8 @@ onBeforeUnmount(clear);
     use-form
     :title="text('TITLE')"
     :dismissible="!saving && !advanced"
+    :show-cancel-button="!advanced"
+    :show-confirm-button="!advanced"
     @confirm="save"
     @close="clear"
   >
@@ -617,6 +622,7 @@ onBeforeUnmount(clear);
         "
         :revision="revision"
         :initial-draft="draft"
+        :company-allowed="companyAllowed"
         @saved="
           revision = $event.revision;
           draft = $event.draft;

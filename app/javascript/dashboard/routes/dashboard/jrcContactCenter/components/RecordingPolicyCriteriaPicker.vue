@@ -14,6 +14,14 @@ const props = defineProps({
 const emit = defineEmits(['update:selected', 'denied']);
 const { t } = useI18n();
 const labels = computed(() => ({
+  COMPANIES: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.COMPANIES'),
+  ENABLE_COMPANIES: t(
+    'JRC_CONTACT_CENTER.RECORDING_POLICY_SET.ENABLE_COMPANIES'
+  ),
+  COMPANY_ACCESS_REQUIRED: t(
+    'JRC_CONTACT_CENTER.RECORDING_POLICY_SET.COMPANY_ACCESS_REQUIRED'
+  ),
+  COMPANY_HELP: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.COMPANY_HELP'),
   OPEN: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.OPEN'),
   SUMMARY: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.SUMMARY'),
   PROVIDER_PENDING: t(
@@ -71,6 +79,11 @@ const labels = computed(() => ({
   SEPARATOR: t('JRC_CONTACT_CENTER.RECORDING_POLICY_SET.SEPARATOR'),
 }));
 const text = key => labels.value[key];
+const title = computed(() => {
+  const names = { queue_ids: 'QUEUES', team_ids: 'TEAMS', company_ids: 'COMPANIES' };
+  return text(names[props.category]);
+});
+
 const rows = ref([]);
 const query = ref('');
 const page = ref(1);
@@ -106,6 +119,7 @@ const load = async () => {
     const data = response.data;
     if (
       data.account_id !== String(props.accountId) ||
+      (props.category !== 'queue_ids' && data.category !== props.category) ||
       !Array.isArray(data.items) ||
       data.items.some(row => String(row.unit_id) !== props.unitId) ||
       data.meta?.page !== page.value ||
@@ -149,7 +163,7 @@ onBeforeUnmount(() => {
 <template>
   <section class="min-w-0 space-y-2 rounded-lg border border-n-weak p-3">
     <h4 class="font-medium">
-      {{ text(category === 'queue_ids' ? 'QUEUES' : 'TEAMS') }}
+      {{ title }}
     </h4>
     <p class="text-n-slate-11">{{ text('CATEGORY_OR') }}</p>
     <div class="flex min-w-0 flex-wrap gap-2">

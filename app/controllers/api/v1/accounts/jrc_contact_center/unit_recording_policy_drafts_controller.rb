@@ -26,7 +26,7 @@ class Api::V1::Accounts::JrcContactCenter::UnitRecordingPolicyDraftsController <
     input = policy_document(review: true)
     JrcContactCenter::AuthorityTransaction.call(account: Current.account, member: pundit_user.fetch(:account_user)) do
       unit, scope = reviewed_scope(input)
-      selection = input['preview_queue_id'].present? ? scope.selection(input['preview_queue_id']) : nil
+      selection = policy_selection(scope, input)
       render json: base_presentation(unit, scope.reviewed_definition).merge(
         expected_context: scope.review_token, summary: scope.summary, persisted: false, selection: selection
       )
@@ -36,11 +36,10 @@ class Api::V1::Accounts::JrcContactCenter::UnitRecordingPolicyDraftsController <
   def criteria
     authorize_contact_center!(:configure?)
     unit = contact_center_access.units.find(policy_unit_id)
-    teams = criteria_teams(unit)
-    page = params.fetch(:page, '1')
-    raise ArgumentError unless page.is_a?(String) && page.match?(/\A[1-9][0-9]{0,5}\z/)
-
-    render json: criteria_presentation(unit, teams, page.to_i)
+    payload = JrcContactCenter::RecordingPolicyCatalog.new(unit: unit, context: pundit_user).call(
+      category: params.fetch(:category, 'team_ids'), query: params.fetch(:q, ''), page: params.fetch(:page, '1')
+    )
+    render json: base_payload.merge(payload)
   end
 
   private
@@ -51,46 +50,29 @@ class Api::V1::Accounts::JrcContactCenter::UnitRecordingPolicyDraftsController <
 
     unit = access.units.find(policy_unit_id)
     JrcContactCenter::ConfigurationRevision.check!(unit, input['expected_revision'])
-    definition = JrcContactCenter::RecordingPolicyDraft.build(unit: unit, values: input.fetch('recording_policy_draft'))
-    raise ArgumentError unless definition['schema_version'] == 3
+    definition = build_authorized_definition(unit, input)
+    raise ArgumentError unless JrcContactCenter::RecordingPolicySetDefinition.supported_version?(definition['schema_version'])
 
     scope = policy_scope(unit, definition)
     scope.validate!
     [unit, scope]
   end
 
-  def criteria_presentation(unit, teams, page)
-    total = teams.count
-    rows = teams.offset((page - 1) * 20).limit(20).map { |team| team_choice(unit, team) }
-    base_payload.merge(unit_id: unit.id.to_s, category: 'team_ids', items: rows,
-                       meta: { total: total, page: page, per_page: 20, pages: (total.to_f / 20).ceil })
+  def policy_selection(scope, input)
+    return unless input['preview_queue_id'].present? || input['preview_company_id'].present?
+
+    scope.selection(input['preview_queue_id'], company_id: input['preview_company_id'])
   end
 
-  def criteria_query
-    query = params.fetch(:q, '')
-    raise ArgumentError unless query.is_a?(String) && query.valid_encoding? && query.length <= 100 && query.exclude?("\0")
+  def authorize_stored_policy!(unit)
+    stored = JrcContactCenter::RecordingPolicyDraft.stored(unit)
+    return unless stored
 
-    query
-  end
-
-  def criteria_teams(unit)
-    raise ArgumentError unless params.fetch(:category, 'team_ids') == 'team_ids'
-
-    query = criteria_query
-    ids = JrcContactCenter::TeamQueueLink.where(account: Current.account,
-                                                queue_id: contact_center_access.queues.where(unit_id: unit.id).select(:id)).select(:team_id)
-    teams = Current.account.teams.where(id: ids).order(:name, :id)
-    query.present? ? teams.where('teams.name ILIKE ?', "%#{ActiveRecord::Base.sanitize_sql_like(query)}%") : teams
-  end
-
-  def team_choice(unit, team)
-    links = JrcContactCenter::TeamQueueLink.where(account: Current.account, team: team).select(:queue_id)
-    now = Time.current
-    queue = contact_center_access.queues.where(unit_id: unit.id, id: links, status: 'active')
-                                 .where('active_from IS NULL OR active_from <= ?', now)
-                                 .where('active_until IS NULL OR active_until > ?', now).includes(:unit).first
-    reason = queue ? JrcContactCenter::TeamQueueScope.new(account: Current.account, team: team).reason(queue) : 'no_active_queue_link'
-    { id: team.id.to_s, name: team.name, unit_id: unit.id.to_s, eligible: reason.nil?, reason: reason }
+    if JrcContactCenter::RecordingPolicySetDefinition.supported_version?(stored['schema_version'])
+      policy_scope(unit, stored).authorize!
+    else
+      JrcContactCenter::RecordingPolicyDraft.authorize_queues!(unit: unit, definition: stored, scope: contact_center_access.queues)
+    end
   end
 
   def policy_scope(unit, definition)
@@ -98,19 +80,26 @@ class Api::V1::Accounts::JrcContactCenter::UnitRecordingPolicyDraftsController <
   end
 
   def reviewed_definition(unit, input)
-    definition = JrcContactCenter::RecordingPolicyDraft.build(unit: unit, values: input.fetch('recording_policy_draft'))
-    if definition['schema_version'] == 3
+    definition = build_authorized_definition(unit, input)
+    if JrcContactCenter::RecordingPolicySetDefinition.supported_version?(definition['schema_version'])
       scope = policy_scope(unit, definition)
       scope.validate!
       JrcContactCenter::ConfigurationRevision.check_token!(scope.review_token, input['expected_context'])
       return scope.reviewed_definition
     end
-    if JrcContactCenter::RecordingPolicyDraft.stored(unit)&.fetch('schema_version') == 3
-      raise JrcContactCenter::OperationError.new('recording_policy_downgrade_blocked', status: :conflict)
-    end
-
     JrcContactCenter::RecordingPolicyDraft.require_current_confirmation!(definition)
     JrcContactCenter::RecordingPolicyDraft.authorize_queues!(unit: unit, definition: definition, scope: contact_center_access.queues)
+    definition
+  end
+
+  def build_authorized_definition(unit, input)
+    authorize_stored_policy!(unit)
+    definition = JrcContactCenter::RecordingPolicyDraft.build(unit: unit, values: input.fetch('recording_policy_draft'))
+    existing = JrcContactCenter::RecordingPolicyDraft.stored(unit)
+    previous = existing && existing.fetch('schema_version')
+    if JrcContactCenter::RecordingPolicySetDefinition.supported_version?(previous) && definition.fetch('schema_version') < previous
+      raise JrcContactCenter::OperationError.new('recording_policy_downgrade_blocked', status: :conflict)
+    end
     definition
   end
 
@@ -120,7 +109,7 @@ class Api::V1::Accounts::JrcContactCenter::UnitRecordingPolicyDraftsController <
 
   def presentation(unit)
     definition = JrcContactCenter::RecordingPolicyDraft.stored(unit)
-    if definition && definition['schema_version'] == 3
+    if definition && JrcContactCenter::RecordingPolicySetDefinition.supported_version?(definition['schema_version'])
       scope = policy_scope(unit, definition)
       scope.authorize!
       state = definition.fetch('criteria_revision') == scope.reference_revision ? 'current' : 'review_required'
@@ -133,14 +122,15 @@ class Api::V1::Accounts::JrcContactCenter::UnitRecordingPolicyDraftsController <
   def base_presentation(unit, definition)
     base_payload.merge(unit_id: unit.id.to_s, unit_name: unit.name, time_zone: unit.timezone,
                        revision: JrcContactCenter::ConfigurationRevision.token(unit), draft: definition,
-                       applied: false, provider_state: 'not_verified')
+                       applied: false, provider_state: 'not_verified',
+                       criteria_capabilities: { company_ids: JrcContactCenter::RecordingPolicyCompanies.available?(pundit_user) })
   end
 
   def policy_document(review: false)
     raise ArgumentError unless request.media_type == 'application/json' && request.raw_post.bytesize.between?(1, 16_384)
 
     values = ActiveSupport::JSON.decode(request.raw_post)
-    fields = review ? %w[recording_policy_draft expected_revision preview_queue_id] : %w[recording_policy_draft expected_revision expected_context]
+    fields = review ? %w[recording_policy_draft expected_revision preview_queue_id preview_company_id] : %w[recording_policy_draft expected_revision expected_context]
     raise ArgumentError unless valid_document_fields?(values, fields)
 
     draft = values['recording_policy_draft']
@@ -154,7 +144,7 @@ class Api::V1::Accounts::JrcContactCenter::UnitRecordingPolicyDraftsController <
   end
 
   def valid_context_field?(values, draft)
-    !values.key?('expected_context') || (draft.is_a?(Hash) && draft['schema_version'] == 3)
+    !values.key?('expected_context') || (draft.is_a?(Hash) && JrcContactCenter::RecordingPolicySetDefinition.supported_version?(draft['schema_version']))
   end
 
   def private_response

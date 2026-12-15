@@ -18,6 +18,10 @@ vi.mock('dashboard/api/jrcContactCenter', () => ({
 }));
 const Dialog = defineComponent({
   emits: ['close', 'confirm'],
+  props: {
+    showCancelButton: { type: Boolean, default: true },
+    showConfirmButton: { type: Boolean, default: true },
+  },
   setup(_props, { expose, emit }) {
     const visible = ref(false);
     expose({
@@ -32,7 +36,7 @@ const Dialog = defineComponent({
     return { visible, confirm: () => emit('confirm') };
   },
   template:
-    '<form v-if="visible" @submit.prevent="confirm"><slot /><slot name="footer" /></form>',
+    '<form v-if="visible" @submit.prevent="confirm"><slot /><slot name="footer"><button v-if="showCancelButton" data-native-default-cancel>Cancel</button><button v-if="showConfirmButton" data-native-default-confirm>Confirm</button></slot></form>',
 });
 const policy = () => ({
   scope_snapshot: {
@@ -486,5 +490,18 @@ describe('explicit whole-unit recording review', () => {
     expect(
       wrapper.get('[data-save-recording-policy-draft]').element.disabled
     ).toBe(true);
+  });
+  it('removes the native default footer only in the advanced editor without a legacy confirmation path', async () => {
+    const wrapper = mountEditor();
+    await open(wrapper);
+    expect(wrapper.find('[data-native-default-confirm]').exists()).toBe(false);
+    await wrapper.get('[data-open-recording-policy-set]').trigger('click');
+    await flushPromises();
+    const dialog = wrapper.findComponent(Dialog);
+    expect(dialog.props('showConfirmButton')).toBe(false);
+    expect(dialog.props('showCancelButton')).toBe(false);
+    expect(wrapper.find('[data-native-default-confirm]').exists()).toBe(false);
+    expect(wrapper.find('[data-native-default-cancel]').exists()).toBe(false);
+    expect(API.updateUnitRecordingPolicyDraft).not.toHaveBeenCalled();
   });
 });

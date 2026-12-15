@@ -1710,3 +1710,13 @@ QA48542857409:265 Rails,131 Vue,8 Chrome e3 probes PostgreSQL verificados indepe
 - Match the initial list semantically while requiring the exact owned origin/account/path/GET, q/status empty, page 1 and the native editor's per_page 10; reject duplicates, foreign origins, filters and rule-specific detail reloads. Nine Node regressions preserve all existing 22 matcher cases, including an independent read of the native producer's actual page-size contract. Recordings continue to require their own 20-row page; the two lists are not conflated. No status/body, persistence, permission, overflow or theme assertion is removed; no timeout or retry added.
 
 - Before another CI, the joint source review caught that ending-rule lists use 10 rows (recordings use 20). Corrected the unexecuted matcher fixture and added a source-contract regression; no UI page size or 20-recording-row assertion was changed.
+
+
+## Control Desk — client recording criteria (2026-12-15)
+
+- [x] Preserve validated source 886dcc3c and private native proof 49547065904.
+- [x] Implement explicit client-company criteria using the existing Cadastro Mestre directory and native permissions; retain schemas 1/2/3.
+- [x] Prepare current-permission, scope, priority, schema compatibility and footer regressions, including an actual PostgreSQL revocation race.
+- [ ] Execute current-source lint, Rails and Vue; no prior proof approves changed runtime.
+- [ ] Validate native policy editor in four real Chrome modes with owned PostgreSQL and no mocked responses.
+- [ ] Reconcile proven acceptance into V8 without claiming external PABX application or whole-project completion.

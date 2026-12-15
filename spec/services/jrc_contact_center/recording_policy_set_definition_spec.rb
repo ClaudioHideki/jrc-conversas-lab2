@@ -130,4 +130,56 @@ RSpec.describe JrcContactCenter::RecordingPolicySetDefinition do
         .to raise_error(JrcContactCenter::OperationError, 'invalid_recording_policy_context')
     end
   end
+
+  describe 'explicit Cadastro Mestre client criteria without rewriting schema three' do
+    let(:client_criteria) { criteria.merge('company_ids' => %w[41 42]) }
+    let(:client_policy) { policy.merge('criteria' => client_criteria, 'whole_unit_confirmed' => false) }
+    let(:client_input) { { 'schema_version' => 4, 'policies' => [client_policy] } }
+    let(:client_definition) { JrcContactCenter::RecordingPolicyDraft.build(unit: unit, values: client_input) }
+
+    it 'keeps the historical schema-three document byte-equivalent and requires explicit schema-four categories' do
+      original = definition.merge('criteria_revision' => 'a' * 64)
+      unit.settings = { JrcContactCenter::RecordingPolicyDraft::KEY => original.deep_dup }
+      expect(JrcContactCenter::RecordingPolicyDraft.stored(unit).to_json).to eq(original.to_json)
+      expect(described_class.parse(client_input).fetch('policies').sole.fetch('criteria')).to eq(client_criteria)
+      expect { described_class.parse(input.merge('policies' => [client_policy])) }.to raise_error(JrcContactCenter::OperationError)
+      expect { described_class.parse(client_input.merge('policies' => [policy])) }.to raise_error(JrcContactCenter::OperationError)
+    end
+
+    it 'treats client-only selection as restricted and never asks for or supplies whole-unit consent' do
+      expect(described_class.parse(client_input).fetch('policies').sole.fetch('whole_unit_confirmed')).to be(false)
+      invalid = client_input.merge('policies' => [client_policy.merge('whole_unit_confirmed' => true)])
+      expect { described_class.parse(invalid) }.to raise_error(JrcContactCenter::OperationError)
+    end
+
+    it 'combines the client company with queue and team using AND while using OR inside client IDs' do
+      values = client_criteria.merge('queue_ids' => %w[11 12], 'team_ids' => ['17'])
+      candidate = JrcContactCenter::RecordingPolicyDraft.build(unit: unit, values: client_input.merge(
+        'policies' => [client_policy.merge('criteria' => values)]
+      ))
+      selector = JrcContactCenter::RecordingPolicySelection.new(unit: unit, definition: candidate)
+      current = values.merge('unit_id' => '7', 'queue_ids' => ['12'], 'company_ids' => ['42'])
+      expect(selector.call(current).fetch('selected_policy_id')).to eq(policy.fetch('id'))
+      %w[queue_ids team_ids company_ids].each do |category|
+        expect(selector.call(current.merge(category => [])).fetch('selected_policy_id')).to be_nil
+      end
+    end
+
+    it 'rejects multiple customer companies in one call and always retains the mandatory unit boundary' do
+      selector = JrcContactCenter::RecordingPolicySelection.new(unit: unit, definition: client_definition)
+      expect { selector.call(client_criteria.merge('unit_id' => '7')) }.to raise_error(JrcContactCenter::OperationError)
+      expect { selector.call(client_criteria.merge('unit_id' => '8', 'company_ids' => ['41'])) }
+        .to raise_error(JrcContactCenter::OperationError)
+      expect(selector.call(client_criteria.merge('unit_id' => '7', 'company_ids' => [])).fetch('selected_policy_id')).to be_nil
+    end
+
+    it 'rejects duplicate or malformed client identifiers without converting absent data into issuer criteria' do
+      [[%w[41 41], JrcContactCenter::OperationError], [[false], ArgumentError], [['-1'], ArgumentError], [['client'], ArgumentError]].each do |ids, error|
+        row = client_policy.merge('criteria' => client_criteria.merge('company_ids' => ids))
+        expect { described_class.parse(client_input.merge('policies' => [row])) }.to raise_error(error)
+      end
+      expect(client_definition.fetch('scope_snapshot').fetch('issuer_company_id')).to be_nil
+      expect(client_definition.fetch('policies').sole.fetch('criteria').fetch('company_ids')).to eq(%w[41 42])
+    end
+  end
 end

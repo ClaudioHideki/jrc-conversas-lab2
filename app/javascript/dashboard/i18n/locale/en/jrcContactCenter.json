@@ -3825,7 +3825,7 @@
       "CONFIRM": "Confirmar",
       "CANCEL": "Cancelar",
       "ADD": "Adicionar política",
-      "PREVIEW_HELP": "A seleção de fila acima é opcional e serve somente à prévia local, sem comando ao PABX.",
+      "PREVIEW_HELP": "Selecione opcionalmente uma fila e, quando disponível, uma empresa cliente para a prévia local. Nenhum comando é enviado ao PABX.",
       "REQUIRED": "Preencha nome, prioridade inteira e modo de cada política. Sem critérios adicionais, confirme a abrangência total da unidade.",
       "REVIEWED": "Configuração revisada",
       "SELECTED_POLICY": "Política selecionada na prévia:",
@@ -3840,7 +3840,11 @@
       "FAILED": "Não foi possível concluir a operação. O conteúdo foi preservado.",
       "UNKNOWN_RESULT": "Não foi possível confirmar o resultado do salvamento. Não repita sem fechar e consultar novamente a unidade.",
       "SAVED": "Configuração local salva e conferida. Nenhuma alteração foi publicada no PABX.",
-      "SEPARATOR": " — "
+      "SEPARATOR": " — ",
+      "COMPANIES": "Empresas clientes do Cadastro Mestre",
+      "ENABLE_COMPANIES": "Adicionar critério de empresa cliente",
+      "COMPANY_ACCESS_REQUIRED": "A seleção de empresas clientes exige acesso ao Cadastro Mestre. Os demais critérios continuam disponíveis.",
+      "COMPANY_HELP": "As empresas selecionadas são combinadas com OU. A unidade selecionada continua obrigatória."
     }
   }
 }

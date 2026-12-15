@@ -35,7 +35,7 @@ class JrcContactCenter::Unit < JrcContactCenter::ApplicationRecord
   end
 
   def validate_recording_references(definition)
-    if definition['schema_version'] == 3
+    if JrcContactCenter::RecordingPolicySetDefinition.supported_version?(definition['schema_version'])
       JrcContactCenter::RecordingPolicySetDefinition.validate_unit_references!(unit: self, definition: definition)
     else
       JrcContactCenter::RecordingPolicyDraft.authorize_queues!(unit: self, definition: definition, scope: queues)

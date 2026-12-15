@@ -6,16 +6,21 @@ export const policyCategories = [
   'call_types',
 ];
 
-export const blankPolicyCriteria = () =>
-  Object.fromEntries(policyCategories.map(key => [key, []]));
+export const clientPolicyCategories = [...policyCategories, 'company_ids'];
+
+export const categoriesForPolicy = (version = 3) =>
+  version === 4 ? clientPolicyCategories : policyCategories;
+
+export const blankPolicyCriteria = (version = 3) =>
+  Object.fromEntries(categoriesForPolicy(version).map(key => [key, []]));
 
 export const wholeUnitPolicy = row =>
-  policyCategories.every(key => row.criteria[key].length === 0);
+  Object.values(row.criteria).every(values => values.length === 0);
 
 export const editablePolicySet = initial => {
-  if (initial?.schema_version === 3) {
+  if ([3, 4].includes(initial?.schema_version)) {
     return {
-      schema_version: 3,
+      schema_version: initial.schema_version,
       policies: initial.policies.map(row => ({
         ...JSON.parse(JSON.stringify(row)),
         priority: String(row.priority),
@@ -28,7 +33,7 @@ export const editablePolicySet = initial => {
   return { schema_version: 3, policies: [] };
 };
 
-export const newRecordingPolicy = initial => ({
+export const newRecordingPolicy = (initial, version = 3) => ({
   id: crypto.randomUUID(),
   name: '',
   priority: '',
@@ -40,7 +45,7 @@ export const newRecordingPolicy = initial => ({
       ? ''
       : String(initial.retention_days),
   criteria: {
-    ...blankPolicyCriteria(),
+    ...blankPolicyCriteria(version),
     queue_ids:
       initial?.queue_scope === 'selected_queues' ? [...initial.queue_ids] : [],
   },
@@ -53,9 +58,23 @@ const integer = (value, positive = false) =>
   Number.isSafeInteger(Number(value)) &&
   (!positive || Number(value) > 0);
 
+export const upgradeClientCompanyCriteria = editable => ({
+  schema_version: 4,
+  policies: editable.policies.map(row => ({
+    ...JSON.parse(JSON.stringify(row)),
+    criteria: { ...row.criteria, company_ids: [...(row.criteria.company_ids || [])] },
+    whole_unit_confirmed: false,
+  })),
+});
+
 export const policySetPayload = editable => {
+  const version = editable.schema_version ?? 3;
+  if (![3, 4].includes(version)) throw new Error('Invalid policy schema');
+  const categories = categoriesForPolicy(version);
   const policies = editable.policies.map(row => {
     if (
+      !samePolicySet(Object.keys(row.criteria).sort(), [...categories].sort()) ||
+      !categories.every(key => Array.isArray(row.criteria[key])) ||
       !row.name.trim() ||
       row.name.trim().length > 160 ||
       !integer(row.priority) ||
@@ -77,13 +96,13 @@ export const policySetPayload = editable => {
       retention_days:
         row.retention_days === '' ? null : Number(row.retention_days),
       criteria: Object.fromEntries(
-        policyCategories.map(key => [key, [...row.criteria[key]].sort()])
+        categories.map(key => [key, [...row.criteria[key]].sort()])
       ),
       whole_unit_confirmed: row.whole_unit_confirmed,
     };
   });
   return {
-    schema_version: 3,
+    schema_version: version,
     policies: policies.sort(
       (a, b) => a.priority - b.priority || a.id.localeCompare(b.id)
     ),
@@ -111,7 +130,7 @@ export const checkedPolicySetResponse = (data, accountId, unitId, payload) => {
     data.applied !== false ||
     data.provider_state !== 'not_verified' ||
     !/^[a-f0-9]{64}$/.test(data.revision) ||
-    data.draft?.schema_version !== 3 ||
+    ![3, 4].includes(data.draft?.schema_version) ||
     data.draft.scope_snapshot?.account_id !== String(accountId) ||
     data.draft.scope_snapshot?.unit_id !== String(unitId) ||
     !/^[a-f0-9]{64}$/.test(data.draft.criteria_revision)
@@ -119,6 +138,7 @@ export const checkedPolicySetResponse = (data, accountId, unitId, payload) => {
     throw new Error('Invalid native policy identity');
   }
   const actual = policySetPayload({
+    schema_version: data.draft.schema_version,
     policies: data.draft.policies.map(row => ({
       ...row,
       priority: String(row.priority),

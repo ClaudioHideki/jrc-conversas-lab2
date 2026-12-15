@@ -1,12 +1,16 @@
 # frozen_string_literal: true
 
-# Explicit schema three on the existing unit setting. Historical v1/v2 remain readable.
+# Explicit versioned criteria on the existing unit setting. Historical v1/v2/v3 remain readable.
 class JrcContactCenter::RecordingPolicySetDefinition
   FIELDS = %w[active criteria id mode name notice priority retention_days whole_unit_confirmed].freeze
   ERROR = 'invalid_recording_policy_set'
 
   def self.parse(values)
     new(values).call
+  end
+
+  def self.supported_version?(value)
+    value.is_a?(Integer) && [3, 4].include?(value)
   end
 
   def self.stored(unit, value)
@@ -35,6 +39,7 @@ class JrcContactCenter::RecordingPolicySetDefinition
     unit.queues.where(account_id: unit.account_id).find(queue_ids)
     raise ActiveRecord::RecordNotFound unless unit_team_references?(unit, team_ids)
 
+    validate_company_references!(unit, definition)
     true
   end
 
@@ -48,7 +53,15 @@ class JrcContactCenter::RecordingPolicySetDefinition
                                                    queue_id: unit.queues.select(:id)).distinct.pluck(:team_id).sort
     teams == team_ids && linked == teams
   end
-  private_class_method :selected_reference_ids, :unit_team_references?
+
+  def self.validate_company_references!(unit, definition)
+    return if definition.fetch('schema_version') == 3
+
+    ids = selected_reference_ids(definition.fetch('policies'), 'company_ids')
+    JrcContactCenter::RecordingPolicyCompanies.validate_references!(unit.account, ids)
+  end
+
+  private_class_method :selected_reference_ids, :unit_team_references?, :validate_company_references!
 
   def self.audit_snapshot(definition)
     entries = definition.fetch('policies').map do |policy|
@@ -67,21 +80,21 @@ class JrcContactCenter::RecordingPolicySetDefinition
 
     policies = @values.fetch('policies').map { |row| policy(row) }
     invalid! unless policies.pluck('id').uniq.length == policies.length
-    { 'schema_version' => 3, 'policies' => policies.sort_by { |row| [row.fetch('priority'), row.fetch('id')] } }
+    { 'schema_version' => @values.fetch('schema_version'), 'policies' => policies.sort_by { |row| [row.fetch('priority'), row.fetch('id')] } }
   end
 
   private
 
   def valid_set?
     @values.is_a?(Hash) && @values.keys.sort == %w[policies schema_version] &&
-      @values['schema_version'].is_a?(Integer) && @values['schema_version'] == 3 && @values['policies'].is_a?(Array)
+      self.class.supported_version?(@values['schema_version']) && @values['policies'].is_a?(Array)
   end
 
   def policy(value)
     invalid! unless value.is_a?(Hash) && value.keys.sort == FIELDS
     invalid! unless valid_identity?(value) && [true, false].include?(value['active'])
 
-    criteria = JrcContactCenter::RecordingPolicyCriteria.parse(value.fetch('criteria'))
+    criteria = JrcContactCenter::RecordingPolicyCriteria.parse(value.fetch('criteria'), schema_version: @values.fetch('schema_version'))
     legacy = base_attributes(value, criteria)
     confirmation!(value, criteria)
     legacy.merge('id' => value.fetch('id').downcase, 'name' => value.fetch('name').strip,

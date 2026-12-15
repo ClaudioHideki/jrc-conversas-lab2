@@ -53,7 +53,7 @@ const response = input => ({
     scope_snapshot: { account_id: '1', unit_id: '7' },
   },
 });
-const create = () =>
+const create = (props = {}) =>
   mount(RecordingPolicySetEditor, {
     props: {
       accountId: '1',
@@ -61,6 +61,7 @@ const create = () =>
       unitName: 'SYNTHETIC unit',
       revision: 'a'.repeat(64),
       initialDraft: initial(),
+      ...props,
     },
     global: { stubs: { Button, RecordingPolicyCriteriaPicker: true } },
   });
@@ -191,6 +192,51 @@ describe('Reviewed native recording policy editor', () => {
     const wrapper = create();
     await prepare(wrapper);
     expect(wrapper.emitted('denied')).toHaveLength(1);
+    expect(API.saveRecordingPolicySet).not.toHaveBeenCalled();
+  });
+  it('does not grant directory access or upgrade the schema for a configure-only operator', async () => {
+    const wrapper = create();
+    expect(wrapper.get('[data-enable-policy-companies]').attributes('disabled')).toBeDefined();
+    await prepare(wrapper);
+    expect(API.reviewRecordingPolicySet.mock.calls[0][2].recording_policy_draft.schema_version).toBe(3);
+    expect(API.reviewRecordingPolicySet.mock.calls[0][2].recording_policy_draft.policies[0].criteria).not.toHaveProperty('company_ids');
+  });
+
+  it('requires an explicit client upgrade and invalidates prior consent before reviewing client criteria', async () => {
+    const wrapper = create({ companyAllowed: true });
+    await prepare(wrapper);
+    await wrapper.get('[data-enable-policy-companies]').trigger('click');
+    expect(wrapper.find('[data-recording-policy-set-review]').exists()).toBe(false);
+    expect(wrapper.get('[data-save-policy-set]').attributes('disabled')).toBeDefined();
+    const pickers = wrapper.findAllComponents({ name: 'RecordingPolicyCriteriaPicker' });
+    const clients = pickers.filter(picker => picker.props('category') === 'company_ids');
+    expect(clients).toHaveLength(2);
+    clients[0].vm.$emit('update:selected', ['41']);
+    await flushPromises();
+    await wrapper.get('[data-review-policy-set]').trigger('click');
+    await flushPromises();
+    const value = API.reviewRecordingPolicySet.mock.calls.at(-1)[2].recording_policy_draft;
+    expect(value.schema_version).toBe(4);
+    expect(value.policies[0]).toMatchObject({ criteria: { company_ids: ['41'] }, whole_unit_confirmed: false });
+  });
+
+  it('rejects a late preview whose selected customer changed while the request was pending', async () => {
+    const wrapper = create({ companyAllowed: true });
+    await wrapper.get('[data-enable-policy-companies]').trigger('click');
+    const pickers = wrapper.findAllComponents({ name: 'RecordingPolicyCriteriaPicker' });
+    const clients = pickers.filter(picker => picker.props('category') === 'company_ids');
+    clients[0].vm.$emit('update:selected', ['41']);
+    clients[1].vm.$emit('update:selected', ['41']);
+    await flushPromises();
+    let finish;
+    API.reviewRecordingPolicySet.mockImplementationOnce((_a, _u, input) => new Promise(resolve => {
+      finish = () => resolve({ data: { ...response(input), selection: { applied: false, provider_state: 'not_verified' } } });
+    }));
+    await wrapper.get('[data-review-policy-set]').trigger('click');
+    clients[1].vm.$emit('update:selected', ['42']);
+    finish();
+    await flushPromises();
+    expect(wrapper.get('[data-save-policy-set]').attributes('disabled')).toBeDefined();
     expect(API.saveRecordingPolicySet).not.toHaveBeenCalled();
   });
 });
