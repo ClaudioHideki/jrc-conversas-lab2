@@ -1,6 +1,7 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useRoute } from 'vue-router';
 import VideoConferenceSettingsAPI from 'dashboard/api/videoConferenceSettings';
 import {
   isValidVideoConferenceUrl,
@@ -8,6 +9,11 @@ import {
 } from 'dashboard/helper/videoConference';
 
 const { t } = useI18n();
+const route = useRoute();
+const useJrcMeet = computed(
+  () => window.location.hostname === 'jrcgrupo.jrcws.cloud' &&
+    route?.params.accountId === '1'
+);
 
 const isLoading = ref(true);
 const moderatorUrl = ref(null);
@@ -119,7 +125,13 @@ const copyValue = async (field, value) => {
   }
 };
 
-onMounted(loadConfiguration);
+watch(
+  useJrcMeet,
+  enabled => {
+    if (!enabled) loadConfiguration();
+  },
+  { immediate: true }
+);
 </script>
 
 <template>
@@ -135,11 +147,11 @@ onMounted(loadConfiguration);
           <h1 class="mt-2 text-3xl font-bold text-n-slate-12 lg:text-4xl">
             {{ t('VIDEO_CONFERENCE.TITLE') }}
           </h1>
-          <p class="mt-3 text-sm text-n-slate-11 lg:text-base">
+          <p v-if="!useJrcMeet" class="mt-3 text-sm text-n-slate-11 lg:text-base">
             {{ t('VIDEO_CONFERENCE.DESCRIPTION') }}
           </p>
           <span
-            v-if="!isLoading && isConfigured"
+            v-if="!useJrcMeet && !isLoading && isConfigured"
             class="mt-5 inline-flex items-center gap-2 rounded-full border border-n-teal-7 bg-n-teal-3 px-4 py-2 text-sm font-semibold text-n-teal-11"
           >
             <span class="size-2 rounded-full bg-n-teal-9" />
@@ -154,15 +166,28 @@ onMounted(loadConfiguration);
       </header>
 
       <p
-        v-if="fallbackMessage"
+        v-if="!useJrcMeet && fallbackMessage"
         class="mt-5 rounded-xl border border-n-amber-7 bg-n-amber-3 px-4 py-3 text-sm text-n-amber-11"
         data-testid="video-conference-message"
       >
         {{ fallbackMessage }}
       </p>
 
+      <div v-if="useJrcMeet" class="mt-5 rounded-2xl border border-n-weak bg-n-solid-2 p-6">
+        <a
+          href="https://meet2.jrcws.cloud/"
+          target="_blank"
+          rel="noopener noreferrer"
+          data-testid="open-jrc-meet"
+          class="inline-flex items-center gap-2 rounded-xl bg-n-blue-9 px-4 py-3 font-semibold text-white hover:bg-n-blue-10"
+        >
+          <span class="i-lucide-video size-5" aria-hidden="true" />
+          JRC Meet · {{ t('VIDEO_CONFERENCE.OPEN_NEW_TAB') }}
+        </a>
+      </div>
+
       <div
-        v-if="isLoading"
+        v-else-if="isLoading"
         class="mt-5 flex items-center gap-2 rounded-2xl border border-n-weak bg-n-solid-2 p-6 text-sm text-n-slate-11"
       >
         <span class="i-lucide-loader-2 size-5 animate-spin" />
