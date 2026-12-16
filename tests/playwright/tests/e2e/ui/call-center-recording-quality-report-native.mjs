@@ -6,6 +6,7 @@ import {
 import { verifyNativeQualityReadStates } from './call-center-quality-read-state-native.mjs';
 import { verifyNativeRecordingReportExport } from './call-center-recording-report-export-native.mjs';
 import { expect } from '@playwright/test';
+import { isNativeRecordingListResponse } from './call-center-browser-api.mjs';
 import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { measureLocatorTextContrast } from './call-center-text-contrast.mjs';
@@ -66,6 +67,23 @@ export async function verifyNativeRecordingQualityReport(
   };
   const read = (headers, params = {}) =>
     parent.request.get(`${api}/quality_report`, { headers, params });
+  // A route change starts a fresh authorized load. Await its exact cohort body
+  // before the unchanged DOM assertions; a prior empty/loading list is no proof.
+  const transition = async (expectedUrl, rows, total, action) => {
+    const received = page.waitForResponse(response =>
+      isNativeRecordingListResponse(response, expectedUrl, account)
+    );
+    await action();
+    const response = await received;
+    expect(response.status()).toBe(200);
+    const body = await response.json();
+    expect(String(body.account_id)).toBe(account);
+    expect(body.meta).toMatchObject({ page: 1, per_page: 20, total });
+    expect(body.items).toHaveLength(rows);
+    await expect(page.locator('[data-recording-row]')).toHaveCount(rows);
+  };
+  const qualityRoute = `http://127.0.0.1:5386/app/accounts/${account}/contact-center/gravacoes?native_navigation=1&recordings_mode=quality`;
+
   page.on('pageerror', error => errors.push(error.message));
   await page.route('**/*', route => {
     const request = route.request();
@@ -233,7 +251,12 @@ export async function verifyNativeRecordingQualityReport(
       '21 análises'
     );
     await capture('page2');
-    await summary.locator('[data-quality-filter="negativo"]').click();
+    await transition(
+      qualityRoute + '&recordings_sentiment=negativo',
+      0,
+      0,
+      () => summary.locator('[data-quality-filter="negativo"]').click()
+    );
     await expect(page.locator('[data-recording-row]')).toHaveCount(0);
     await expect(
       summary.locator('[data-quality-filter="negativo"]')
@@ -243,7 +266,9 @@ export async function verifyNativeRecordingQualityReport(
       '21 análises'
     );
     await capture('negative');
-    await summary.locator('[data-quality-filter="all"]').click();
+    await transition(qualityRoute, 20, 21, () =>
+      summary.locator('[data-quality-filter="all"]').click()
+    );
     await expect(page.locator('[data-recording-row]')).toHaveCount(20);
     await page
       .locator('[data-recordings-search]')
@@ -296,7 +321,7 @@ export async function verifyNativeRecordingQualityReport(
     );
     await expect(recordingsLink).toHaveAttribute('aria-current', 'page');
     await expect(qualityLink).toHaveAttribute('aria-current', 'false');
-    await qualityLink.click();
+    await transition(qualityRoute, 20, 21, () => qualityLink.click());
     await expect(summary).toBeVisible();
     await expect(page.locator('[data-recording-row]')).toHaveCount(20);
     expect(new URL(page.url()).searchParams.get('recordings_mode')).toBe(
@@ -309,7 +334,12 @@ export async function verifyNativeRecordingQualityReport(
     await openMenu();
     await expect(qualityLink).toHaveAttribute('aria-current', 'page');
     await expect(recordingsLink).toHaveAttribute('aria-current', 'false');
-    await recordingsLink.click();
+    await transition(
+      qualityRoute.replace('&recordings_mode=quality', ''),
+      20,
+      21,
+      () => recordingsLink.click()
+    );
     await expect(summary).toHaveCount(0);
     await expect(page.locator('[data-recording-row]')).toHaveCount(20);
     expect(new URL(page.url()).searchParams.get('recordings_mode')).toBeNull();

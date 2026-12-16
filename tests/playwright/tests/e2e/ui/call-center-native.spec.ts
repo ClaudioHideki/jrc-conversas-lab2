@@ -4030,6 +4030,21 @@ test('linked Customer Master preserves native permissions, persisted values and 
   const source = `http://127.0.0.1:5387/api/v1/accounts/${target.account_id}`;
   const callRoute = id =>
     `/app/accounts/${target.account_id}/contact-center/chamada/${id}?native_navigation=1`;
+  const openCall = async id => {
+    const expected = new URL(
+      `/api/v1/accounts/${target.account_id}/jrc_contact_center/call_sessions/${id}`,
+      'http://127.0.0.1:5386'
+    );
+    const loaded = page.waitForResponse(
+      response =>
+        response.request().method() === 'GET' &&
+        response.url() === expected.href
+    );
+    await page.goto(callRoute(id));
+    const response = await loaded;
+    expect(response.status()).toBe(200);
+    expect(String((await response.json()).item.id)).toBe(String(id));
+  };
   const profile = await page.request.get(
     'http://127.0.0.1:5387/api/v1/profile',
     { headers: target.operator }
@@ -4042,7 +4057,7 @@ test('linked Customer Master preserves native permissions, persisted values and 
   expect(membership.permissions).toContain('contact_manage');
   expect(membership.permissions).not.toContain('jrc_contact_center_administer');
   expect(membership.permissions).not.toContain('jrc_contact_center_configure');
-  await page.goto(callRoute(target.call_id));
+  await openCall(target.call_id);
   await expect(page.getByText('Falando', { exact: true })).toBeVisible();
   await expect(page.locator('[data-open-linked-master]')).toBeVisible();
   const draft = 'SYNTHETIC unsaved attendance ' + info.project.name;
@@ -4202,7 +4217,7 @@ test('linked Customer Master preserves native permissions, persisted values and 
     { headers: target.operator }
   );
   expect(deniedCall.status()).toBe(404);
-  await page.goto(callRoute(target.unlinked_call_id));
+  await openCall(target.unlinked_call_id);
   await expect(
     page.getByText('SYNTHETIC master contact 0', { exact: true }).first()
   ).toBeVisible();
@@ -4249,7 +4264,7 @@ test('linked Customer Master preserves native permissions, persisted values and 
   await page.screenshot({
     path: `.codex/call-center-native-e2e/${info.project.name}-hoya-unconfirmed-phone-candidate.png`,
   });
-  await page.goto(callRoute(target.call_id));
+  await openCall(target.call_id);
   await expect(page.locator('[data-customer-phone-candidate]')).toHaveCount(0);
   await page.locator('[data-open-linked-master]').click();
   await expect(dialog).toBeVisible();

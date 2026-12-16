@@ -396,3 +396,19 @@ test('automation readiness agrees with the actual native editor list producer', 
     actual.searchParams.set(key, value);
   assert.equal(isEndingRuleListResponse(nativeResponse(actual.href), endingPage, 11), true);
 });
+
+test('clearing a quality segment must await the full unfiltered native cohort', () => {
+  const page = nativePage + '&recordings_mode=quality';
+  const quality = nativeList.replace('/recordings?', '/recordings/quality_report?');
+  assert.equal(isNativeRecordingListResponse(nativeResponse(quality + '&sentiment=negativo'), page, '11'), false);
+  assert.equal(isNativeRecordingListResponse(nativeResponse(quality.replace('page=1', 'page=2')), page, '11'), false);
+  assert.equal(isNativeRecordingListResponse(nativeResponse(quality + '&sentiment='), page, '11'), true);
+});
+
+test('native sidebar quality navigation drops the previous search instead of accepting its stale result', () => {
+  const page = nativePage + '&recordings_mode=quality';
+  const quality = nativeList.replace('/recordings?', '/recordings/quality_report?');
+  assert.equal(isNativeRecordingListResponse(nativeResponse(quality + '&q=SYNTHETIC'), page, '11'), false);
+  assert.equal(isNativeRecordingListResponse(nativeResponse(quality), page, '11'), true);
+  assert.equal(isNativeRecordingListResponse(nativeResponse(quality), nativePage, '11'), false);
+});

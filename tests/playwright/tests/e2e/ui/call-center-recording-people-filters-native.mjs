@@ -205,7 +205,7 @@ export async function verifyNativeRecordingPeopleFilters(
     const admin = await open(target.administrator, 22);
     await expect(admin.locator('[data-recording-row]')).toHaveCount(20);
     await expect(admin.locator('[data-recording-team-filter]')).toBeVisible();
-    await expect(admin.locator('[data-recording-team-filter] p')).toContainText(
+    await expect(admin.locator('[data-recording-team-filter] > p')).toContainText(
       'vínculos atuais'
     );
     const teamSelect = admin.locator('[data-recording-team-filter] select');
@@ -235,7 +235,7 @@ export async function verifyNativeRecordingPeopleFilters(
     );
     expect(currentLinks).toEqual([source.queue_id]);
     const contrast = await measureLocatorTextContrast(
-      admin.locator('[data-recording-team-filter] p')
+      admin.locator('[data-recording-team-filter] > p')
     );
     expect(contrast.ratio).toBeGreaterThanOrEqual(4.5);
     await capture(admin, 'current-queue-team-and-last-attendant');
