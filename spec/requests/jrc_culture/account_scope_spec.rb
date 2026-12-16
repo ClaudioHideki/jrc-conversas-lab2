@@ -102,9 +102,55 @@ RSpec.describe 'Manual de Cultura in accounts without CRM structure', type: :req
     report = "#{api}/admin/report"
     get report, headers: admin_headers, params: { version_id: id, state: 'pending' }, as: :json
     expect(response.parsed_body.fetch('rows').size).to eq(1)
-    post "#{api}/versions/#{id}/confirm", headers: employee_headers, params: { grant_id: grant.id }, as: :json
+    post "#{api}/versions/#{id}/confirm", headers: employee_headers,
+                                         params: { grant_id: grant.id, signature_method: 'drawn' }, as: :json
+    expect(response).to have_http_status(:unprocessable_entity)
+    strokes = [[[10, 20], [80, 90]]]
+    post "#{api}/versions/#{id}/confirm", headers: employee_headers,
+                                         params: { grant_id: grant.id, signature_method: 'drawn', signature_strokes: strokes, save_signature: true }, as: :json
     expect(response).to have_http_status(:ok)
+    expect(response.parsed_body).to include('signature_method' => 'drawn')
     expect(response.parsed_body.fetch('confirmed_at')).to be_present
+    participation = JrcCulture::Participation.find_by!(version_id: id, grant: grant)
+    expect(participation.signature_strokes).to eq(strokes)
+
+    get "#{api}/signature", headers: employee_headers, as: :json
+    expect(response.parsed_body.fetch('strokes')).to eq(strokes)
+    get "#{api}/signature", headers: other_headers, as: :json
+    expect(response).to have_http_status(:not_found)
+
+    get "#{api}/confirmations/#{participation.id}/receipt", headers: employee_headers
+    expect(response).to have_http_status(:ok)
+    expect(response.media_type).to eq('application/pdf')
+    expect(response.headers.fetch('Content-Disposition')).to start_with('attachment')
+    expect(response.body).to start_with('%PDF')
+    get "#{api}/admin/confirmations/#{participation.id}/receipt", headers: admin_headers
+    expect(response).to have_http_status(:ok)
+    expect(response.headers.fetch('Content-Disposition')).to start_with('inline')
+    get "#{api}/admin/confirmations/#{participation.id}/receipt", headers: employee_headers
+    expect(response).to have_http_status(:not_found)
+    get "#{api}/confirmations/#{participation.id}/receipt", headers: other_headers
+    expect(response).to have_http_status(:not_found)
+
+    participation.version.update!(state: 'inactive')
+    next_version = participation.version.manual.versions.create!(
+      number: 2, title: 'Treinamento seguinte', state: 'published', published_at: Time.current
+    )
+    next_version.audiences.create!(unit_id: nil)
+    next_version.participations.create!(grant: grant)
+    post "#{api}/versions/#{next_version.id}/confirm", headers: employee_headers,
+                                                      params: { grant_id: grant.id, signature_method: 'saved' }, as: :json
+    expect(response).to have_http_status(:ok)
+    reused = next_version.participations.find_by!(grant: grant)
+    expect(reused.signature_strokes).to eq(strokes)
+
+    delete "#{api}/signature", headers: employee_headers, as: :json
+    expect(response).to have_http_status(:no_content)
+    expect(JrcCulture::SavedSignature.where(account_user: employee)).not_to exist
+    expect(participation.reload.signature_strokes).to eq(strokes)
+    expect(reused.reload.signature_strokes).to eq(strokes)
+    get "#{api}/confirmations/#{participation.id}/receipt", headers: employee_headers
+    expect(response).to have_http_status(:ok)
 
     get report, headers: admin_headers, params: { version_id: id, state: 'pending' }, as: :json
     expect(response.parsed_body.fetch('rows')).to be_empty

@@ -26,6 +26,14 @@ class JrcCulture::AdministrationController < JrcCulture::BaseController
     render json: JrcCulture::Report.new(access, report_filters).page
   end
 
+  def receipt
+    grants = JrcCulture::Grant.where(account: access.account, role: 'employee', unit_id: access.admin_unit_ids)
+    participation = JrcCulture::Participation.confirmed.find_by!(
+      id: params[:id], grant_id: grants.select(:id), version_id: access.admin_versions.select(:id)
+    )
+    send_receipt(participation, disposition: 'inline')
+  end
+
   def export
     rows = JrcCulture::Export.new(JrcCulture::Report.new(access, report_filters).export_rows)
     type = params[:type]

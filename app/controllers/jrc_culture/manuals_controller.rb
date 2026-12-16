@@ -5,6 +5,10 @@ class JrcCulture::ManualsController < JrcCulture::BaseController
     render json: { code: 'version_unavailable' }, status: :conflict
   end
 
+  rescue_from JrcCulture::Participations::InvalidSignature do
+    render json: { code: 'invalid_signature' }, status: :unprocessable_entity
+  end
+
   def index
     entries = access.own_participations.includes(version: { assets: :blob }, grant: { unit: :operating_company })
     entries = entries.where(version_id: access.visible_versions.select(:id)).order(version_id: :desc, id: :desc)
@@ -12,8 +16,32 @@ class JrcCulture::ManualsController < JrcCulture::BaseController
   end
 
   def confirm
-    row = JrcCulture::Participations.new(access).confirm!(version_id: params[:id], grant_id: params.require(:grant_id))
+    row = JrcCulture::Participations.new(access).confirm!(
+      version_id: params[:id], grant_id: params.require(:grant_id),
+      method: params.fetch(:signature_method, 'profile'), strokes: params[:signature_strokes],
+      save_signature: params[:save_signature] == true
+    )
     render json: participation_data(row)
+  end
+
+  def signature
+    raise Pundit::NotAuthorizedError unless access.employee_grants.exists?
+
+    no_store
+    render json: { strokes: JrcCulture::SavedSignature.find_by(account_user: access.member)&.strokes }
+  end
+
+  def remove_signature
+    raise Pundit::NotAuthorizedError unless access.employee_grants.exists?
+
+    access.account.with_lock('FOR NO KEY UPDATE') do
+      JrcCulture::SavedSignature.where(account_user: access.member).delete_all
+    end
+    head :no_content
+  end
+
+  def receipt
+    send_receipt(access.own_participations.confirmed.find(params[:id]))
   end
 
   def file
@@ -39,8 +67,9 @@ class JrcCulture::ManualsController < JrcCulture::BaseController
   def participation_data(row)
     unit = row.grant.unit
     company = unit&.operating_company&.name || access.account.name
-    version_data(row.version).merge(grant_id: row.grant_id, unit: unit&.name || JrcCulture::Access::ACCOUNT_SCOPE_LABEL,
+    version_data(row.version).merge(participation_id: row.id, grant_id: row.grant_id, unit: unit&.name || JrcCulture::Access::ACCOUNT_SCOPE_LABEL,
                                     company: company, current: row.version.state == 'published',
-                                    reading_due_on: reading_due_on(row.version), confirmed_at: row.confirmed_at)
+                                    reading_due_on: reading_due_on(row.version), confirmed_at: row.confirmed_at,
+                                    signature_method: row.signature_method, signer_name: row.signer_name)
   end
 end

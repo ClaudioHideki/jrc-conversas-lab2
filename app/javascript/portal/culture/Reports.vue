@@ -235,6 +235,8 @@ onMounted(() => load());
                   'version',
                   'state',
                   'timestamp',
+                  'signature_method',
+                  'receipt_title',
                 ]"
                 :key="header"
                 scope="col"
@@ -266,9 +268,27 @@ onMounted(() => load());
               <td class="whitespace-nowrap px-3 py-2">
                 {{ formatDate(entry.confirmed_at) }}
               </td>
+              <td class="px-3 py-2">
+                {{
+                  entry.signature_method
+                    ? t('signature_' + entry.signature_method)
+                    : t('no_info')
+                }}
+              </td>
+              <td class="px-3 py-2">
+                <a
+                  v-if="entry.confirmed_at"
+                  class="whitespace-nowrap font-semibold text-n-blue-11 underline"
+                  :href="`${base}/admin/confirmations/${entry.id}/receipt`"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {{ t('receipt_view') }}
+                </a>
+              </td>
             </tr>
             <tr v-if="!report.rows.length">
-              <td colspan="7" class="p-4 text-n-slate-11">{{ t('empty') }}</td>
+              <td colspan="9" class="p-4 text-n-slate-11">{{ t('empty') }}</td>
             </tr>
           </tbody>
         </table>

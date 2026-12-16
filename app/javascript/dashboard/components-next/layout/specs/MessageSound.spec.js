@@ -12,7 +12,7 @@ vi.mock('dashboard/helper/AudioAlerts/WindowVisibilityHelper', () => ({
 }));
 
 describe('DashboardAudioNotificationHelper', () => {
-  it('initializes the default tone, plays for an incoming message and respects mute', () => {
+  it('initializes the default tone, plays for an incoming message and respects mute', async () => {
     const load = vi.fn();
     const play = vi.fn().mockResolvedValue(undefined);
     const audio = vi.fn(function Audio() {
@@ -23,6 +23,10 @@ describe('DashboardAudioNotificationHelper', () => {
 
     try {
       const helper = new DashboardAudioNotificationHelper({});
+      helper.store.isMessageFromMyInbox = vi
+        .fn()
+        .mockResolvedValueOnce(false)
+        .mockResolvedValue(true);
       helper.store.hasConversationPermission = vi.fn(() => true);
       helper.store.isMessageFromCurrentConversation = vi.fn(() => false);
       helper.store.isMessageFromPendingConversation = vi.fn(() => false);
@@ -40,7 +44,9 @@ describe('DashboardAudioNotificationHelper', () => {
       });
       expect(audio).toHaveBeenCalledWith('/audio/dashboard/ding.mp3');
       expect(load).toHaveBeenCalledOnce();
-      helper.onNewMessage(message);
+      await helper.onNewMessage(message);
+      expect(play).not.toHaveBeenCalled();
+      await helper.onNewMessage(message);
       expect(play).toHaveBeenCalledOnce();
 
       helper.set({
@@ -48,7 +54,7 @@ describe('DashboardAudioNotificationHelper', () => {
         audioAlertType: 'none',
         alwaysPlayAudioAlert: true,
       });
-      helper.onNewMessage(message);
+      await helper.onNewMessage(message);
       expect(play).toHaveBeenCalledOnce();
     } finally {
       vi.unstubAllGlobals();

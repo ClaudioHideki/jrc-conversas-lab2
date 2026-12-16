@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue';
 import { useCultureTranslations } from './translations';
 import { filePath, formatDate, request } from './client';
 import ManualDocument from './ManualDocument.vue';
+import AwarenessSignature from './AwarenessSignature.vue';
 import groupBrand from './jrc-culture-group.jpg';
 
 const props = defineProps({
@@ -14,6 +15,7 @@ const props = defineProps({
 const emit = defineEmits(['changed', 'expired', 'changeView']);
 const { t } = useCultureTranslations();
 const selected = ref(null);
+const signatureDialog = ref(null);
 const selectedPdfId = ref(null);
 const videos = computed(
   () => selected.value?.files.filter(file => file.kind === 'mp4') ?? []
@@ -248,7 +250,12 @@ async function select(entry) {
   }
 }
 
-async function confirm() {
+function openSignature() {
+  error.value = '';
+  signatureDialog.value.open();
+}
+
+async function confirm(method, strokes, saveSignature) {
   const entry = selected.value;
   if (
     !entry ||
@@ -263,9 +270,15 @@ async function confirm() {
   try {
     const result = await request(`${props.base}/versions/${entry.id}/confirm`, {
       method: 'POST',
-      body: { grant_id: entry.grant_id },
+      body: {
+        grant_id: entry.grant_id,
+        signature_method: method,
+        signature_strokes: strokes,
+        ...(saveSignature ? { save_signature: true } : {}),
+      },
     });
     selected.value = result;
+    signatureDialog.value?.close();
     outcome.value = 'success';
     emit('changed');
   } catch (failure) {
@@ -278,6 +291,13 @@ async function confirm() {
 </script>
 
 <template>
+  <AwarenessSignature
+    ref="signatureDialog"
+    :base="base"
+    :busy="busy"
+    :error="error"
+    @sign="confirm"
+  />
   <section
     v-if="selected"
     class="grid min-w-0 gap-4"
@@ -406,6 +426,13 @@ async function confirm() {
         <p v-if="selected.confirmed_at" class="mt-3 font-medium text-n-teal-11">
           {{ t('confirmed') }} · {{ formatDate(selected.confirmed_at) }}
         </p>
+        <a
+          v-if="selected.confirmed_at && selected.participation_id"
+          class="mt-2 inline-flex font-semibold text-n-blue-11 underline"
+          :href="`${base}/confirmations/${selected.participation_id}/receipt`"
+        >
+          {{ t('receipt_download') }}
+        </a>
         <template v-else-if="selected.current">
           <p
             v-if="selected.reading_due_on"
@@ -432,7 +459,7 @@ async function confirm() {
           <button
             class="mt-4 min-h-11 w-full rounded-lg bg-blue-700 px-3 py-2.5 font-semibold text-white disabled:opacity-50"
             :disabled="busy || Boolean(contentStatus)"
-            @click="confirm"
+            @click="openSignature"
           >
             {{
               t(
