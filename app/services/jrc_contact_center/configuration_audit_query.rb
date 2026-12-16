@@ -11,6 +11,7 @@ class JrcContactCenter::ConfigurationAuditQuery
     'audio_synthesis_request' => 'JrcContactCenter::AudioSynthesisRequest',
     'audio_synthesis_version' => 'JrcContactCenter::AudioSynthesisVersion',
     'audio_folder' => 'JrcContactCenter::AudioFolder',
+    'audio_catalog_retirement' => 'JrcContactCenter::AudioCatalogRetirement',
     'audio_asset' => 'JrcContactCenter::AudioAsset', 'audio_version' => 'JrcContactCenter::AudioVersion',
     'audio_inspection' => 'JrcContactCenter::AudioInspection'
   }.freeze

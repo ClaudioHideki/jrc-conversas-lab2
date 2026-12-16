@@ -56,9 +56,22 @@ class JrcContactCenter::IvrDraftWrite
     else
       @scope.authorize_unchanged_scope!(draft, unit) if draft
       graph = JrcContactCenter::IvrGraph.new(input.definition, access: @scope.access, unit_id: unit.id, origin_draft_id: draft&.id)
+      validate_catalog_selections!(graph, previous)
       @audio_proofs = graph.audio_proofs
       @calendar_proofs = graph.calendar_proofs
     end
+  end
+
+  def validate_catalog_selections!(graph, previous)
+    nodes = previous&.status == 'draft' ? previous.definition.fetch('nodes').index_by { |node| node.fetch('id') } : {}
+    selections = graph.nodes.values.filter_map do |node|
+      next unless node['audio_reference']
+
+      { reference: node.fetch('audio_reference'), previous: nodes[node.fetch('id')]&.fetch('audio_reference', nil) }
+    end
+    return if selections.empty?
+
+    JrcContactCenter::AudioCatalogSelection.new(context: @context, unit_id: graph.unit_id).call(selections)
   end
 
   def replay!(version, input, id, unit_id)

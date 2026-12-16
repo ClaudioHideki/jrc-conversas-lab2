@@ -300,4 +300,62 @@ RSpec.describe 'Reviewed local queue audio references use native current scope a
     expect(response.body).not_to include(version.sha256)
     expect(audit.reload.audited_changes.dig('attributes', 1, 'settings', JrcContactCenter::QueueAudioBindingState::KEY)).to be_present
   end
+
+  def retire_current_queue_audio
+    asset = version.audio_asset
+    expected = JrcContactCenter::AudioAssetRevision.token(asset, version: version)
+    JrcContactCenter::AudioCatalogRetirements.new(context: context).call(asset_id: asset.id, expected: expected, reviewed: true)
+  end
+
+  it 'preserves the same current queue link and keeps a completed request idempotent after catalogue retirement' do
+    requested = input
+    patch base, headers: headers, params: { binding: requested }, as: :json
+    accepted = response.parsed_body
+    expect(response).to have_http_status(:ok)
+    retire_current_queue_audio
+    audit_count = Audited.audit_class.where(auditable: queue).count
+    patch base, headers: headers, params: { binding: requested }, as: :json
+    expect(response).to have_http_status(:ok)
+    expect(response.parsed_body).to eq(accepted)
+    expect(Audited.audit_class.where(auditable: queue).count).to eq(audit_count)
+    changed = requested.merge('queue_revision' => JrcContactCenter::ConfigurationRevision.token(queue.reload), 'idempotency_key' => SecureRandom.uuid)
+    patch base, headers: headers, params: { binding: changed }, as: :json
+    expect(response).to have_http_status(:ok)
+    expect(response.parsed_body.dig('item', 'binding', 'audio_reference')).to include(requested.fetch('audio_reference'))
+    expect(version.reload.blob.download).to eq(bytes)
+  end
+
+  it 'does not reuse an old queue reference to select a retired audio in a different queue' do
+    requested = input
+    patch base, headers: headers, params: { binding: requested }, as: :json
+    retire_current_queue_audio
+    other = JrcContactCenter::Queue.create!(account: account, unit: unit, code: 'SYNTHETIC-RETIRED-Q', name: 'SYNTHETIC different queue')
+    values = requested.merge('queue_id' => other.id.to_s, 'queue_revision' => JrcContactCenter::ConfigurationRevision.token(other),
+                             'idempotency_key' => SecureRandom.uuid)
+    patch base.sub("/#{queue.id}?", "/#{other.id}?"), headers: headers, params: { binding: values }, as: :json
+    expect(response).to have_http_status(:conflict)
+    expect(response.parsed_body.fetch('error')).to eq('institutional_audio_retired')
+    expect(other.reload.settings).not_to have_key(JrcContactCenter::QueueAudioBindingState::KEY)
+    expect(queue.reload.settings.fetch(JrcContactCenter::QueueAudioBindingState::KEY).fetch('audio_reference'))
+      .to include(requested.fetch('audio_reference'))
+    expect(JrcContactCenter::Command.where(account: account)).to be_empty
+  end
+
+  it 'can unlink a retired audio but cannot reactivate it from immutable audit history as a new selection' do
+    requested = input
+    patch base, headers: headers, params: { binding: requested }, as: :json
+    retire_current_queue_audio
+    removal = requested.merge('status' => 'unlinked', 'audio_reference' => nil,
+                              'queue_revision' => JrcContactCenter::ConfigurationRevision.token(queue.reload),
+                              'idempotency_key' => SecureRandom.uuid)
+    patch base, headers: headers, params: { binding: removal }, as: :json
+    expect(response).to have_http_status(:ok)
+    restoration = requested.merge('queue_revision' => JrcContactCenter::ConfigurationRevision.token(queue.reload),
+                                  'idempotency_key' => SecureRandom.uuid)
+    patch base, headers: headers, params: { binding: restoration }, as: :json
+    expect(response).to have_http_status(:conflict)
+    expect(response.parsed_body.fetch('error')).to eq('institutional_audio_retired')
+    expect(queue.reload.settings.fetch(JrcContactCenter::QueueAudioBindingState::KEY).fetch('status')).to eq('unlinked')
+    expect(version.reload.blob.download).to eq(bytes)
+  end
 end

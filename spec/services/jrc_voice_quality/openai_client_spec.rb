@@ -286,4 +286,53 @@ RSpec.describe JrcVoiceQuality::OpenaiClient do
       expect { client.analyze!(text) }.to raise_error(JrcVoiceQuality::AnalysisError) { |error| expect(error.code).to eq(:analysis_failed) }
     end
   end
+
+  describe 'optional original sentiment factors' do
+    let(:transcript) { 'SYNTHETIC Cliente: o prazo preocupa. Agente: entrega confirmada para sexta.' }
+    let(:factors) { [{ 'text' => 'SYNTHETIC prazo', 'evidence' => 'o prazo preocupa.', 'impact' => 'negativo' }] }
+
+    it 'uses the current account provider and existing request to ask for transcript-supported factors without temporal requirements' do
+      analysis = JrcVoiceQuality::LocalAnalyzer.new(transcript).call.merge('fatores_sentimento' => factors)
+      stub_request(:post, 'https://api.openai.com/v1/chat/completions')
+        .with(headers: { 'Authorization' => 'Bearer test-voice-account-key' }) do |request|
+          body = JSON.parse(request.body)
+          schema = body.fetch('response_format').fetch('json_schema').fetch('schema')
+          expect(schema.fetch('required')).to include('fatores_sentimento')
+          expect(schema.fetch('properties').fetch('fatores_sentimento').fetch('items').fetch('required'))
+            .to contain_exactly('text', 'evidence', 'impact')
+          expect(body.fetch('messages').first.fetch('content')).to include('citacao literal', 'nao causas comprovadas')
+          expect(body.fetch('messages').last.fetch('content')).to include(transcript)
+          true
+        end.to_return(status: 200, body: { model: 'synthetic-source-model', choices: [{ message: { content: analysis.to_json } }] }.to_json)
+
+      result = client.analyze!(transcript, call_id: 'synthetic-factor-call')
+      expect(result).not_to have_key(JrcVoiceQuality::SentimentFactors::KEY)
+      expect(result.fetch('texto_transcrito')).to eq(transcript)
+      expect(result.fetch('fatores_sentimento')).to eq(factors)
+    end
+
+    it 'does not let an unsupported factor invent evidence or prevent the original summary and quality result' do
+      analysis = JrcVoiceQuality::LocalAnalyzer.new(transcript).call
+      analysis['fatores_sentimento'] = [factors.sole.merge('evidence' => 'SYNTHETIC quote from another call')]
+      stub_request(:post, 'https://api.openai.com/v1/chat/completions')
+        .to_return(status: 200, body: { choices: [{ message: { content: analysis.to_json } }] }.to_json)
+
+      result = client.analyze!(transcript, call_id: 'synthetic-factor-call')
+      expect(result.fetch('resumo_conversa')).to eq(analysis.fetch('resumo_conversa'))
+      expect(result.fetch('texto_transcrito')).to eq(transcript)
+      expect(result.fetch('fatores_sentimento').sole.fetch('evidence')).to eq('SYNTHETIC quote from another call')
+      expect(result.fetch('nota_final')).to be_a(Integer)
+    end
+
+    it 'preserves provider compatibility when an old response omits factors without generating them from local quality points' do
+      analysis = JrcVoiceQuality::LocalAnalyzer.new(transcript).call
+      stub_request(:post, 'https://api.openai.com/v1/chat/completions')
+        .to_return(status: 200, body: { choices: [{ message: { content: analysis.to_json } }] }.to_json)
+
+      result = client.analyze!(transcript, call_id: 'synthetic-factor-call')
+      expect(result).not_to have_key('fatores_sentimento')
+      expect(result).not_to have_key(JrcVoiceQuality::SentimentFactors::KEY)
+      expect(result.fetch('resumo_conversa')).to eq(analysis.fetch('resumo_conversa'))
+    end
+  end
 end

@@ -56,7 +56,7 @@ class Api::V1::Accounts::JrcContactCenter::QualityReviewsController < Api::V1::A
   def render_original_analysis(record, call, snapshot)
     latest = revisions(record).order(revision: :desc).first
     render json: base_payload.merge(recording_id: record.id.to_s, source_sha256: snapshot.sha256, timezone: Time.zone.tzinfo.name,
-                                    original: JrcContactCenter::QualityReviewPresentation.original(snapshot),
+                                    original: JrcContactCenter::QualityReviewPresentation.original(snapshot, account_id: Current.account.id),
                                     revision: all_revisions(record).maximum(:revision) || 0,
                                     latest_review: present(latest), can_review: call.current_unit_id.present? && current_review_authority?)
   end

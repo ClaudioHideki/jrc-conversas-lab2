@@ -287,4 +287,77 @@ RSpec.describe 'Native recorded-call human quality reviews', :pabx do
     expect(processing_reader).to have_received(:call).once
     expect(JrcContactCenter::QualityReviewRevision.where(account: account)).to be_empty
   end
+
+  context 'with original transcript-supported sentiment factors' do
+    let(:factor) { { 'text' => 'SYNTHETIC confirmação de prazo', 'evidence' => 'original transcript', 'impact' => 'positivo' } }
+
+    before do
+      payload = analysis.fetch(:payload_completo)
+      payload['fatores_sentimento'] = [factor.deep_dup]
+      JrcVoiceQuality::SentimentFactors.attach!(analysis: payload, account_id: account.id,
+                                                call_id: record.external_unique_id, text: analysis.fetch(:texto_transcrito))
+    end
+
+    it 'returns the currently authorized estimates without raw quotes, transcript or credentials' do
+      original = analysis.deep_dup
+      digest = snapshot.sha256
+      get path, headers: headers, as: :json
+      expect(response).to have_http_status(:ok)
+      factors = response.parsed_body.fetch('original').fetch('sentiment_factors')
+      expect(factors).to include('state' => 'reported')
+      expect(factors.fetch('items').sole).to include('text' => factor.fetch('text'), 'impact' => 'positivo')
+      expect(factors.fetch('items').sole.keys).to contain_exactly('id', 'text', 'impact')
+      expect(response.body).not_to include('original transcript', 'evidence', record.recording_reference)
+      expect([analysis, snapshot.sha256]).to eq([original, digest])
+    end
+
+    it 'persists the same original estimates in the immutable human revision without rewriting provider data' do
+      original = analysis.deep_dup
+      get path, headers: headers, as: :json
+      expected = response.parsed_body.fetch('original').fetch('sentiment_factors')
+      post path, headers: headers, params: { quality_review: values }, as: :json
+      expect(response).to have_http_status(:ok)
+      row = JrcContactCenter::QualityReviewRevision.where(account: account).sole
+      expect(row.original_analysis.fetch('sentiment_factors')).to eq(expected)
+      analysis.fetch(:payload_completo).fetch('fatores_sentimento').sole['text'] = 'SYNTHETIC changed upstream inference'
+      get path, headers: headers, as: :json
+      expect(response.parsed_body.fetch('original').fetch('sentiment_factors').fetch('state')).to eq('unavailable')
+      expect(response.parsed_body.fetch('latest_review').fetch('original').fetch('sentiment_factors')).to eq(expected)
+      expect(row.reload.original_analysis.fetch('sentiment_factors')).to eq(expected)
+      expect(original.fetch(:payload_completo).fetch('fatores_sentimento').sole).to eq(factor)
+    end
+
+    it 'does not expose sealed estimates after current listening authority is revoked during source I/O' do
+      allow(provider).to receive(:find_analysis) do
+        role.update!(permissions: ['jrc_contact_center_view'])
+        analysis
+      end
+      get path, headers: headers, as: :json
+      expect(response).to have_http_status(:unauthorized)
+      expect(response.body).not_to include(factor.fetch('text'), 'sentiment_factors', 'original transcript')
+      expect(JrcContactCenter::QualityReviewRevision.where(account: account)).to be_empty
+    end
+
+    it 'does not use a different account factor binding or a malformed field to suppress the authorized original summary' do
+      analysis.fetch(:payload_completo).fetch(JrcVoiceQuality::SentimentFactors::KEY)['account_id'] = (account.id + 1).to_s
+      get path, headers: headers, as: :json
+      expect(response).to have_http_status(:ok)
+      original = response.parsed_body.fetch('original')
+      expect(original.fetch('sentiment_factors')).to eq('schema_version' => 1, 'state' => 'unavailable', 'items' => nil)
+      expect(original.fetch('resumo_conversa')).to eq(analysis.fetch(:resumo_conversa))
+      expect(response.body).not_to include(factor.fetch('text'))
+    end
+  end
+
+  it 'keeps legacy source fingerprints unchanged while explicitly distinguishing absent original factors' do
+    original = analysis.deep_dup
+    digest = snapshot.sha256
+    get path, headers: headers, as: :json
+    expect(response).to have_http_status(:ok)
+    expect(response.parsed_body.fetch('source_sha256')).to eq(digest)
+    expect(response.parsed_body.fetch('original').fetch('sentiment_factors'))
+      .to eq('schema_version' => 1, 'state' => 'not_reported', 'items' => nil)
+    expect([analysis, snapshot.sha256]).to eq([original, digest])
+    expect(analysis.fetch(:payload_completo)).not_to have_key(JrcVoiceQuality::SentimentFactors::KEY)
+  end
 end

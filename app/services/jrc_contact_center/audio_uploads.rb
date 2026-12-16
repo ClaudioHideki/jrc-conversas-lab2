@@ -113,6 +113,7 @@ class JrcContactCenter::AudioUploads
     request.origin&.check_revision!
     return unless asset
 
+    @access.require_catalog_asset!(asset)
     JrcContactCenter::AudioAssetRevision.check!(asset, version: @access.latest(asset), expected: request.expected)
   end
 

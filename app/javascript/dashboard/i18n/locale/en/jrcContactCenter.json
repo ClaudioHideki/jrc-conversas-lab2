@@ -2144,7 +2144,8 @@
         "ivr_unavailable_calendar": "Calendário indisponível no seu escopo. Revise a seleção.",
         "ivr_calendar_changed": "O catálogo mudou desde a seleção. Revise e selecione novamente o calendário antes de salvar.",
         "ivr_calendar_instant_required": "Informe data, hora e fuso válidos. Horários inexistentes ou ambíguos na mudança do horário de verão são recusados.",
-        "ivr_calendar_attestation_conflict": "Há uma inconsistência na comprovação histórica do calendário. A alteração não foi salva; revise a origem antes de tentar novamente."
+        "ivr_calendar_attestation_conflict": "Há uma inconsistência na comprovação histórica do calendário. A alteração não foi salva; revise a origem antes de tentar novamente.",
+        "institutional_audio_retired": "O áudio foi retirado do catálogo. Preserve o vínculo atual ou selecione outro áudio para um novo vínculo."
       },
       "AUDIT_REVISION": "Revisão de URA local",
       "REFERENCE_UNAVAILABLE": "Referência indisponível no escopo atual. Revise a seleção.",
@@ -2598,7 +2599,8 @@
       "INSPECTION_CHECKSUM": "Integridade divergente",
       "INSPECTION_FILTER_NOTE": "O resultado do scanner não libera prévia ou envio. A decodificação e a verificação de integridade continuam obrigatórias.",
       "INSPECTION_FILTER_UNAVAILABLE": "Scanner: indisponível",
-      "RECORD_NEW": "Gravar áudio"
+      "RECORD_NEW": "Gravar áudio",
+      "SOURCE_RETIRED": "Este áudio foi retirado do catálogo. Arquivos e vínculos anteriores permanecem disponíveis; selecione outro áudio para um novo uso."
     },
     "AUDIO_INSPECTIONS": {
       "TITLE": "Verificações técnicas desta versão",
@@ -3402,7 +3404,19 @@
         "UNIT": "Unidade operacional da chamada",
         "UNIT_ORIGIN": "Cadastro de unidades do Call Center",
         "UNIT_ACTIVE": "Unidade ativa",
-        "UNIT_INACTIVE": "Unidade inativa"
+        "UNIT_INACTIVE": "Unidade inativa",
+        "NICO_SUMMARY": "Resumo do NICO — Contexto",
+        "NICO_SUMMARY_ORIGIN": "Resumo original da análise desta gravação.",
+        "NICO_FACTORS": "Fatores do sentimento",
+        "NICO_FACTORS_NOT_REPORTED": "A análise original não informou fatores contextuais. Os temas identificados são apresentados separadamente.",
+        "CALL_SOURCE_METADATA": "Fonte da fila e do atendente: vínculo nativo da chamada. Esta consulta não informa a data de atualização nem o estado cadastral dessas duas fontes.",
+        "NICO_FACTORS_ORIGIN": "Estimativas originais da análise, sustentadas na transcrição desta chamada. Não representam causas comprovadas nem a nota de qualidade.",
+        "NICO_FACTORS_UNAVAILABLE": "Os fatores informados não puderam ser validados para esta chamada. O resumo e os demais dados permanecem independentes.",
+        "NICO_FACTORS_EMPTY": "A análise informou que não identificou fatores com suporte suficiente nesta transcrição.",
+        "FACTOR_POSITIVE": "Impacto positivo estimado",
+        "FACTOR_NEGATIVE": "Impacto negativo estimado",
+        "FACTOR_NEUTRAL": "Impacto neutro estimado",
+        "FACTOR_UNKNOWN": "Impacto não determinado"
       },
       "ACTIONS": {
         "TITLE": "Ações e histórico do atendimento",
@@ -3869,6 +3883,25 @@
       "ENABLE_COMPANIES": "Adicionar critério de empresa cliente",
       "COMPANY_ACCESS_REQUIRED": "A seleção de empresas clientes exige acesso ao Cadastro Mestre. Os demais critérios continuam disponíveis.",
       "COMPANY_HELP": "As empresas selecionadas são combinadas com OU. A unidade selecionada continua obrigatória."
+    },
+    "AUDIO_CATALOG_RETIREMENT": {
+      "OPEN": "Retirar do catálogo",
+      "TITLE": "Retirar áudio do catálogo",
+      "CONFIRM": "Confirmar retirada",
+      "EXPLANATION": "O áudio deixará de aparecer para novas seleções. Arquivos, versões, histórico e vínculos atuais serão preservados. Esta ação não modifica a configuração do PABX.",
+      "REVIEW": "Revisei os áudios identificados e confirmo a retirada somente deles do catálogo. Os arquivos e vínculos serão preservados.",
+      "ERROR": "Não foi possível consultar o áudio. Feche e abra novamente antes de confirmar.",
+      "CONFLICT": "O áudio mudou após a consulta. Feche e abra novamente para revisar o estado atual.",
+      "RECEIPT": "Não foi possível confirmar o resultado. Os arquivos foram preservados; consulte ou repita a mesma solicitação com segurança.",
+      "RETRY_SAME": "Verificar a mesma retirada",
+      "ALREADY_RETIRED": "Este áudio já foi retirado do catálogo. Seus arquivos e vínculos permanecem preservados.",
+      "STATE": "Situação no catálogo",
+      "ACTIVE": "Disponíveis para novos usos",
+      "RETIRED": "Retirados do catálogo",
+      "RETIRED_NOTICE": "Retirado do catálogo; arquivos e vínculos existentes preservados.",
+      "DEPENDENCIES": "Vínculos locais preservados: {ivr} URAs e {queues} filas.",
+      "DEPENDENCY_LIMIT": "Prévia dos primeiros cinco itens de cada origem autorizada; consulte a lista completa em Ver vínculos. Não confirma vínculos publicados no PABX. Todos os vínculos existentes e arquivos serão preservados.",
+      "OPEN_SELECTED": "Retirar selecionados do catálogo"
     }
   }
 }

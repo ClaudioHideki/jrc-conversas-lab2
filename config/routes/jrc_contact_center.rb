@@ -138,8 +138,10 @@ namespace :api, defaults: { format: 'json' } do
   namespace :v1 do
     resources :accounts, only: [] do
       namespace :jrc_contact_center, module: 'accounts/jrc_contact_center' do
+        resources :audio_catalog_retirements, only: [:create]
         resources :queue_audio_bindings, only: %i[show update]
         resources :audio_assets, only: [] do
+          resource :catalog_retirement, only: [:create], controller: 'audio_catalog_retirements'
           resource :queue_usages, only: [:show], controller: 'audio_queue_usages'
         end
       end

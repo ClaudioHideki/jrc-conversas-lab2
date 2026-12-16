@@ -1,3 +1,4 @@
+import { verifyNativeAudioRetirement } from './call-center-audio-retirement-native.mjs';
 import { verifyNativeAudioOrdering } from './call-center-audio-ordering-native.mjs';
 import { verifyEndingNico } from './call-center-ending-nico-native.mjs';
 import { verifyNativeSpeechProviderConfiguration } from './call-center-speech-provider-native.mjs';
@@ -11017,5 +11018,21 @@ test('native optional Nico ending draft persists without provider availability a
     info,
     session.pause_targets[info.project.name].ending_automations,
     other[1].ending_automations.administrator
+  );
+});
+
+test('catalogue-only audio retirement preserves native bytes versions and scoped history while preventing new selections', async ({
+  page,
+}, info) => {
+  test.setTimeout(180000);
+  const other = Object.entries(session.audio_ordering_targets).find(
+    ([name]) => name !== info.project.name
+  );
+  if (!other) throw new Error('Independent owned audio account required');
+  await verifyNativeAudioRetirement(
+    page,
+    info,
+    session.audio_ordering_targets[info.project.name],
+    other[1].administrator
   );
 });

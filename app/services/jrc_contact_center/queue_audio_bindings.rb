@@ -36,9 +36,16 @@ class JrcContactCenter::QueueAudioBindings
     return check_replay!(previous, digest) if previous && previous.fetch('id') == input.fetch('idempotency_key')
 
     JrcContactCenter::ConfigurationRevision.check!(record, input.fetch('queue_revision'))
+    check_catalog_selection!(record, reference, previous) if reference
     value = build(input, record, reference, digest)
     JrcContactCenter::QueueAudioBindingState.new(queue: record).validate!(value)
     record.update!(settings: record.settings.merge(JrcContactCenter::QueueAudioBindingState::KEY => value))
+  end
+
+  def check_catalog_selection!(record, reference, previous)
+    retained = previous && previous['status'] == 'linked' ? previous.fetch('audio_reference') : nil
+    selections = [{ reference: reference, previous: retained }]
+    JrcContactCenter::AudioCatalogSelection.new(context: @context, unit_id: record.unit_id).call(selections)
   end
 
   def check_replay!(previous, digest)

@@ -42,6 +42,9 @@ describe('authorized original analysis in the existing recording popup', () => {
     api.qualityReview.mockResolvedValue({ data });
     const wrapper = create();
     await flushPromises();
+    expect(wrapper.find('[data-original-review-scope-note]').exists()).toBe(
+      true
+    );
     expect(wrapper.get('[data-analysis-source-id]').text()).toBe(
       data.original.id
     );
@@ -472,3 +475,183 @@ describe('authorized original analysis in the existing recording popup', () => {
     );
   });
 });
+
+describe('compact original Nico analysis in the existing context tab', () => {
+  const context = () =>
+    mount(RecordingAnalysis, {
+      props: { accountId: '1', recordingId: '15', contextOnly: true },
+    });
+  it('reuses the exact authorized original summary and themes without rendering a second full analysis or a new action', async () => {
+    const wrapper = context();
+    await flushPromises();
+    expect(wrapper.find('[data-original-review-scope-note]').exists()).toBe(
+      false
+    );
+    expect(wrapper.text()).not.toContain(
+      'JRC_CONTACT_CENTER.QUALITY_REVIEW.IMMUTABLE_ORIGINAL'
+    );
+    expect(wrapper.get('[data-context-native-analysis-summary]').text()).toBe(
+      body().original.resumo_conversa
+    );
+    expect(
+      wrapper.get('[data-context-native-analysis-themes]').text()
+    ).toContain('SYNTHETIC theme');
+    expect(wrapper.find('img, button, input, form').exists()).toBe(false);
+    expect(wrapper.find('[data-analysis-original-score]').exists()).toBe(false);
+    expect(wrapper.find('[data-analysis-source-version]').exists()).toBe(false);
+    expect(api.qualityReview).toHaveBeenCalledTimes(1);
+    expect(api.qualityReview).toHaveBeenCalledWith('1', '15');
+  });
+  it('keeps causal factors unreported rather than inferring them from sentiment themes suggestions or a human correction', async () => {
+    const data = body();
+    data.original.sentimento_cliente = 'negativo';
+    data.original.themes = ['SYNTHETIC topic, not a causal factor'];
+    data.original.context_factors = [
+      'SYNTHETIC uncontracted data which must not be displayed',
+    ];
+    data.latest_review = {
+      values: {
+        adjusted_summary: 'SYNTHETIC human correction, not the original',
+      },
+    };
+    api.qualityReview.mockResolvedValueOnce({ data });
+    const wrapper = context();
+    await flushPromises();
+    expect(wrapper.get('[data-context-factors-not-reported]').text()).toContain(
+      'NICO_FACTORS_NOT_REPORTED'
+    );
+    expect(wrapper.text()).not.toContain('SYNTHETIC uncontracted');
+    expect(wrapper.text()).not.toContain('SYNTHETIC human correction');
+    expect(wrapper.get('[data-context-native-analysis-summary]').text()).toBe(
+      body().original.resumo_conversa
+    );
+  });
+  it('shows unknown for a missing summary and filters invalid themes without manufacturing a contextual explanation', async () => {
+    const data = body();
+    data.original.resumo_conversa = null;
+    data.original.themes = [false, {}, ' ', null];
+    api.qualityReview.mockResolvedValueOnce({ data });
+    const wrapper = context();
+    await flushPromises();
+    expect(
+      wrapper.get('[data-context-native-analysis-summary]').text()
+    ).toContain('UNKNOWN');
+    expect(wrapper.find('[data-context-native-analysis-themes]').exists()).toBe(
+      false
+    );
+    expect(wrapper.find('[data-analysis-latest-human]').exists()).toBe(false);
+  });
+  it.each([
+    [503, 'SOURCE_UNAVAILABLE'],
+    [403, 'DENIED'],
+  ])(
+    'preserves the existing explicit %s failure without displaying a source or fabricated summary',
+    async (status, state) => {
+      api.qualityReview.mockRejectedValueOnce({ response: { status } });
+      const wrapper = context();
+      await flushPromises();
+      expect(
+        wrapper.get('[data-analysis-state]').attributes('data-analysis-state')
+      ).toBe(state);
+      expect(
+        wrapper.find('[data-context-native-analysis-summary]').exists()
+      ).toBe(false);
+      expect(
+        wrapper.find('[data-context-native-analysis-themes]').exists()
+      ).toBe(false);
+      expect(wrapper.get('[data-recording-analysis-retry]').exists()).toBe(
+        true
+      );
+    }
+  );
+  it('withdraws the former summary as soon as the account changes and rejects the new denied read', async () => {
+    const wrapper = context();
+    await flushPromises();
+    expect(
+      wrapper.find('[data-context-native-analysis-summary]').exists()
+    ).toBe(true);
+    api.qualityReview.mockRejectedValueOnce({ response: { status: 403 } });
+    await wrapper.setProps({ accountId: '2' });
+    await flushPromises();
+    expect(
+      wrapper.find('[data-context-native-analysis-summary]').exists()
+    ).toBe(false);
+    expect(wrapper.text()).not.toContain('SYNTHETIC original');
+    expect(
+      wrapper.get('[data-analysis-state]').attributes('data-analysis-state')
+    ).toBe('DENIED');
+  });
+});
+
+describe.each([false, true])(
+  'same authorized original factors in compact context=%s',
+  contextOnly => {
+    it('renders transcript-supported estimates from the exact current source and never human-adjusted themes', async () => {
+      const data = body();
+      data.original.sentiment_factors = {
+        schema_version: 1,
+        state: 'reported',
+        items: [
+          {
+            id: 'b'.repeat(64),
+            text: 'SYNTHETIC explicit original factor',
+            impact: 'negativo',
+          },
+        ],
+      };
+      data.latest_review = {
+        source_sha256: data.source_sha256,
+        revision: 1,
+        values: {
+          adjusted_summary: 'SYNTHETIC human summary',
+          adjusted_themes: ['SYNTHETIC human theme'],
+        },
+      };
+      api.qualityReview.mockResolvedValue({ data });
+      const wrapper = mount(RecordingAnalysis, {
+        props: { accountId: '1', recordingId: '15', contextOnly },
+      });
+      await flushPromises();
+      expect(wrapper.get('[data-native-factor-text]').text()).toBe(
+        'SYNTHETIC explicit original factor'
+      );
+      expect(wrapper.get('[data-native-factor-impact]').text()).toContain(
+        'FACTOR_NEGATIVE'
+      );
+      expect(
+        wrapper.find('[data-recording-sentiment-factors]').text()
+      ).not.toContain('SYNTHETIC human theme');
+      expect(api.qualityReview).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps the original summary available independently of invalid factor metadata', async () => {
+      const data = body();
+      data.original.sentiment_factors = {
+        schema_version: 1,
+        state: 'reported',
+        items: [
+          {
+            id: 'foreign',
+            text: 'SYNTHETIC unsupported factor',
+            impact: 'positivo',
+          },
+        ],
+      };
+      api.qualityReview.mockResolvedValue({ data });
+      const wrapper = mount(RecordingAnalysis, {
+        props: { accountId: '1', recordingId: '15', contextOnly },
+      });
+      await flushPromises();
+      const summary = contextOnly
+        ? '[data-context-native-analysis-summary]'
+        : '[data-analysis-original-summary]';
+      expect(wrapper.get(summary).text()).toBe(data.original.resumo_conversa);
+      expect(
+        wrapper
+          .get('[data-recording-sentiment-factors]')
+          .attributes('data-factor-state')
+      ).toBe('unavailable');
+      expect(wrapper.find('[data-native-factor-text]').exists()).toBe(false);
+    });
+  }
+);

@@ -6,7 +6,7 @@ class JrcContactCenter::QualityReviewPresentation
                        resumo_conversa confianca_transcricao created_at alerta_supervisao motivo_alerta].freeze
   THEME_FIELDS = %w[assuntos_abordados temas_principais].freeze
 
-  def self.original(snapshot)
+  def self.original(snapshot, account_id: nil)
     payload = snapshot.data.fetch('payload_completo')
     model = JrcVoiceQuality::AnalysisProvenance.from_analysis(payload)
     confidence = payload['confianca_analise']
@@ -14,7 +14,10 @@ class JrcContactCenter::QualityReviewPresentation
       'model' => model, 'model_provenance' => model ? 'provider_response' : 'not_supplied_by_native_source', 'sentiment_confidence' => nil,
       'analysis_confidence' => %w[alta media baixa].include?(confidence) ? confidence : nil,
       'themes' => THEME_FIELDS.flat_map { |key| Array(payload[key]) }.select { |value| value.is_a?(String) }.uniq,
-      'recommendations' => snapshot.recommendations
+      'recommendations' => snapshot.recommendations,
+      'sentiment_factors' => JrcVoiceQuality::SentimentFactors.from_analysis(
+        analysis: payload, account_id: account_id, call_id: snapshot.data.fetch('call_id'), text: snapshot.data['texto_transcrito']
+      )
     )
   end
 

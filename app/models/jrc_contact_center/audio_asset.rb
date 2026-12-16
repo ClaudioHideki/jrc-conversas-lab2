@@ -11,6 +11,7 @@ class JrcContactCenter::AudioAsset < JrcContactCenter::ApplicationRecord
     select('DISTINCT ON (jrc_contact_center_audio_versions.audio_asset_id) jrc_contact_center_audio_versions.*')
       .order(:audio_asset_id, number: :desc)
   }, class_name: 'JrcContactCenter::AudioVersion', foreign_key: :audio_asset_id, inverse_of: :audio_asset, dependent: :restrict_with_error
+  has_one :catalog_retirement, class_name: 'JrcContactCenter::AudioCatalogRetirement', inverse_of: :audio_asset, dependent: :restrict_with_error
   attr_readonly :account_id, :unit_id
 
   validates :name, presence: true, length: { maximum: 120 }

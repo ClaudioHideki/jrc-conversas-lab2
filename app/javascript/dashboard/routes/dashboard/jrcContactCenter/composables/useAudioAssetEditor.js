@@ -54,6 +54,7 @@ export const useAudioAssetEditor = ({
         !saving.value &&
         !opening.value &&
         error.value !== 'COPY_SOURCE_NOT_READY' &&
+        error.value !== 'SOURCE_RETIRED' &&
         reviewed.value &&
         revision.canSave.value &&
         (mode.value === 'edit' ||
@@ -309,6 +310,11 @@ export const useAudioAssetEditor = ({
       if (version !== generation) return;
       if ([401, 403, 404].includes(failure?.response?.status)) onDenied();
       else if (
+        failure?.response?.data?.error === 'institutional_audio_retired'
+      ) {
+        submission.value = null;
+        error.value = 'SOURCE_RETIRED';
+      } else if (
         mode.value === 'copy' &&
         [
           'institutional_audio_not_verified',

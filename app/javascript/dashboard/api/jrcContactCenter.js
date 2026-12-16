@@ -337,6 +337,13 @@ export default {
       `${base(accountId)}/audio_assets/${recordIdentity(id)}/duplicate`,
       body
     ),
+  retireAudioAssets: (accountId, body) =>
+    axios.post(`${base(accountId)}/audio_catalog_retirements`, body),
+  retireAudioAsset: (accountId, id, body) =>
+    axios.post(
+      `${base(accountId)}/audio_assets/${recordIdentity(id)}/catalog_retirement`,
+      body
+    ),
   receiveAudioAsset: (accountId, body) =>
     axios.post(`${base(accountId)}/audio_assets`, body),
   updateAudioAsset: (accountId, id, asset, options = {}) =>

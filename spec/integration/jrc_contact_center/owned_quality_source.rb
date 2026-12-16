@@ -19,7 +19,7 @@ module SyntheticRecordedCallQuality
     return if %w[absent processando erro concluido].include?(state)
     raise JrcVoiceQuality::PersistenceError.new('SYNTHETIC source unavailable', code: :supabase_error) if state == 'unavailable'
 
-    source(record)
+    factor_source(source(record), account, record, state)
   end
 
   def self.owned_record(account_id, selector)
@@ -52,6 +52,19 @@ module SyntheticRecordedCallQuality
                                                   response: { 'model' => 'synthetic-provider-response-model' })
     end
     timed_source(result, record)
+  end
+
+  # Explicit owned upstream states only; native API authorization and persistence are untouched.
+  def self.factor_source(result, account, record, state)
+    return result unless %w[factors_reported factors_empty factors_invalid].include?(state)
+
+    payload = result.fetch('payload_completo')
+    rows = [{ 'text' => 'SYNTHETIC explicit original factor', 'evidence' => 'original transcript', 'impact' => 'positivo' }]
+    payload['fatores_sentimento'] = state == 'factors_empty' ? [] : rows
+    payload.fetch('fatores_sentimento').sole['evidence'] = 'SYNTHETIC foreign quote' if state == 'factors_invalid'
+    JrcVoiceQuality::SentimentFactors.attach!(analysis: payload, account_id: account.id, call_id: record.external_unique_id,
+                                              text: result.fetch('texto_transcrito'))
+    result
   end
 
   # One distinct owned source supplies explicit timings for its exact existing

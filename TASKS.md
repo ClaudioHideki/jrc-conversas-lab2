@@ -1720,3 +1720,19 @@ QA48542857409:265 Rails,131 Vue,8 Chrome e3 probes PostgreSQL verificados indepe
 - [ ] Execute current-source lint, Rails and Vue; no prior proof approves changed runtime.
 - [ ] Validate native policy editor in four real Chrome modes with owned PostgreSQL and no mocked responses.
 - [ ] Reconcile proven acceptance into V8 without claiming external PABX application or whole-project completion.
+
+## Control Desk — 16/12/2026 — catálogo de áudios e Contexto do NICO
+
+- [x] Implementar retirada individual e dos selecionados somente do catálogo, com revisão explícita, escopo atual, recibos imutáveis e preservação de arquivos, versões, histórico e vínculos.
+- [x] Preservar a elegibilidade de vínculos existentes sem permitir novas versões, cópias ou novas seleções de áudios retirados.
+- [x] Tratar localmente a disputa na primeira leitura do limite de upload, sem alterar o serviço global nem aumentar o limite configurado.
+- [x] Corrigir a busca dos retirados com nome e pasta, preservando a relação autorizada e comprovando a ambiguidade anterior no PostgreSQL.
+- [x] Exibir resumo original e fatores sustentados na transcrição no Contexto do NICO, mantendo fontes indisponíveis independentes do núcleo operacional.
+- [x] Registrar a decisão da figura 11: manter os direitos nativos e indicar ações sem controle próprio como indisponíveis, sem novas concessões.
+- [x] Validar as fontes deste incremento: 384 identidades Rails, 309 Vue e 44 Chrome afetadas (oito reexecutadas e 36 preservadas por fonte); desktop/celular e claro/escuro. Relatórios, capturas e recibos completos permanecem privados.
+- [x] Conferir no schema gerado os 360 conjuntos de colunas anteriores, 935 FKs, 206 CHECKs, quatro predicados de índices e 106 blocos de funções/gatilhos históricos. As 400 tabelas geradas incluem as migrations já existentes e o novo ledger prospectivo.
+- [ ] Validar a aplicação completa e a imagem Docker com pelo menos 8 GiB de RAM física efetivamente disponível e 3 GiB de disco; preservar as reservas de segurança.
+- [ ] Homologar contratos e capacidades externos do PABX e dos provedores de IA em ambiente expressamente autorizado; não inferir estados aplicados, ACKs ou referências publicadas.
+- [ ] Conciliar separadamente a evolução da main antes de uma futura integração. Esta branch não incorpora automaticamente os commits concorrentes da main.
+
+Os dois Word continuam complementares e a matriz única mantém 554 requisitos, 752 referências e 23 figuras. Esta validação dirigida não declara o projeto integralmente aceito, não publica imagem e não autoriza implantação.

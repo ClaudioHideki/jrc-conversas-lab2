@@ -1,3 +1,5 @@
+import { verifyNativeContextNico } from './call-center-context-nico-native.mjs';
+import { isBrowserApiResponse } from './call-center-browser-api.mjs';
 import { proveOwnedMediaFailure } from './call-center-owned-media-failure.mjs';
 import { expect } from '@playwright/test';
 import fs from 'node:fs';
@@ -20,8 +22,19 @@ export async function verifyNativeRecordingContext(
       `/api/v1/accounts/${target.account_id}/jrc_contact_center/call_sessions/`
     )
   );
+  const qualityPath = `/api/v1/accounts/${target.account_id}/jrc_contact_center/recordings/${target.recordings.allowed.id}/quality_review`;
+  const qualityRead = page.waitForResponse(item =>
+    isBrowserApiResponse(
+      item,
+      page.url(),
+      new URL(qualityPath, 'http://127.0.0.1:5387').href,
+      'GET'
+    )
+  );
   await page.locator('[data-recording-context-open]').click();
-  const response = await fetched;
+  const [response, qualityResponse] = await Promise.all([fetched, qualityRead]);
+  expect(qualityResponse.status()).toBe(200);
+  const quality = await qualityResponse.json();
   expect(response.status()).toBe(200);
   const context = await response.json();
   expect(String(context.account_id)).toBe(String(target.account_id));
@@ -47,6 +60,7 @@ export async function verifyNativeRecordingContext(
   await expect(panel.locator('[data-recording-context-company]')).toHaveText(
     context.item.customer.contacts[0].company.name
   );
+  await verifyNativeContextNico(page, info, target, panel, quality, context);
   const nativeUnit = context.item.customer.unit;
   expect(String(nativeUnit.id)).toBe(String(context.item.current_unit_id));
   expect(nativeUnit.name).toEqual(expect.any(String));

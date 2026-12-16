@@ -652,3 +652,22 @@ describe('institutional speech is saved only by its current native generation re
     expect(editor.file.value).toBeNull();
   });
 });
+
+it('preserves a rejected replacement draft and reports a retired catalogue source without an uncertain replay', async () => {
+  const { editor, file, review, onSaved } = fixture();
+  await editor.open('replace', source);
+  choose(editor, file);
+  review();
+  API.receiveAudioVersion.mockRejectedValueOnce({
+    response: { status: 409, data: { error: 'institutional_audio_retired' } },
+  });
+  await editor.save();
+  expect(editor.error.value).toBe('SOURCE_RETIRED');
+  expect(editor.submission.value).toBeNull();
+  expect(editor.file.value).toBe(file);
+  expect(editor.draft.value.name).toBe(source.name);
+  expect(editor.canSave.value).toBe(false);
+  expect(onSaved).not.toHaveBeenCalled();
+  await editor.save();
+  expect(API.receiveAudioVersion).toHaveBeenCalledOnce();
+});

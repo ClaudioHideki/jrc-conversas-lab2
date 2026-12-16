@@ -278,3 +278,18 @@ describe('local IVR editor persistence and safe retries', () => {
     expect(API.configurationRecord).not.toHaveBeenCalled();
   });
 });
+
+it('keeps a rejected retired-audio reference editable instead of entering uncertain-result retry lock', async () => {
+  API.saveIvrDraft.mockRejectedValueOnce({
+    response: { status: 409, data: { error: 'institutional_audio_retired' } },
+  });
+  const { editor } = mountEditor();
+  prepare(editor);
+  const before = JSON.parse(JSON.stringify(editor.draft.value.definition));
+  expect(await editor.save()).toBe(false);
+  expect(editor.state.uncertain).toBe(false);
+  expect(editor.state.error).toBe('institutional_audio_retired');
+  expect(editor.locked.value).toBe(false);
+  expect(editor.draft.value.definition).toEqual(before);
+  expect(API.saveIvrDraft).toHaveBeenCalledOnce();
+});

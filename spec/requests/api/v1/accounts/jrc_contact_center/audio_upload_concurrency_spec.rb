@@ -33,9 +33,14 @@ RSpec.describe 'Institutional private audio serializes uncertain native receipts
     2.times do |index|
       workers << Thread.new { execute_worker(identifiers, index, service_class) { |*arguments| yield(*arguments) } }
     end
-    2.times { Timeout.timeout(20) { arrived.pop } }
+    2.times { await_staged_receipt }
     2.times { release << true }
     Array.new(2) { Timeout.timeout(25) { results.pop } }
+  end
+
+  def await_staged_receipt
+    event = Timeout.timeout(20) { arrived.pop }
+    raise event if event.is_a?(StandardError)
   end
 
   def stage_barrier
@@ -55,6 +60,7 @@ RSpec.describe 'Institutional private audio serializes uncertain native receipts
       end
     end
   rescue StandardError => e
+    arrived << e
     results << e
   end
 
@@ -221,5 +227,114 @@ RSpec.describe 'Institutional private audio serializes uncertain native receipts
     expect(record.reload.folder_id).to be_nil
     expect(Audited.audit_class.where(auditable: record, action: 'update')).to be_empty
     expect(member.custom_role.reload.permissions).to eq(['jrc_contact_center_view'])
+  end
+
+  it 'serializes two reviewed catalogue retirements into one immutable receipt and one native audit' do
+    record = JrcContactCenter::AudioAsset.create!(account: account, unit: unit, name: 'SYNTHETIC concurrent catalogue retirement')
+    expected = JrcContactCenter::AudioAssetRevision.token(record, version: nil)
+    identifiers = { account: account.id, user: actor.id, account_user: member.id }
+    2.times do
+      workers << Thread.new do
+        ActiveRecord::Base.connection_pool.with_connection do
+          service = JrcContactCenter::AudioCatalogRetirements.new(context: worker_context(identifiers))
+          arrived << true
+          Timeout.timeout(15) { release.pop }
+          result = service.call(asset_id: record.id, expected: expected, reviewed: true)
+          results << [result.fetch(:retirement).id, result.fetch(:replayed)]
+        end
+      rescue StandardError => e
+        results << e
+      end
+    end
+    2.times { Timeout.timeout(20) { arrived.pop } }
+    2.times { release << true }
+    outcomes = Array.new(2) { Timeout.timeout(25) { results.pop } }
+    expect(outcomes.grep(StandardError)).to be_empty
+    expect(outcomes.map(&:first).uniq.length).to eq(1)
+    expect(outcomes.map(&:last).tally).to eq(false => 1, true => 1)
+    retirement = JrcContactCenter::AudioCatalogRetirement.where(account: account, audio_asset: record).sole
+    expect(Audited.audit_class.where(auditable: retirement, associated: account).count).to eq(1)
+    expect(JrcContactCenter::AudioVersion.where(audio_asset: record)).to be_empty
+  end
+
+  it 'revalidates configure authority after waiting for the real account mutex before catalogue retirement' do
+    record = JrcContactCenter::AudioAsset.create!(account: account, unit: unit, name: 'SYNTHETIC revoked catalogue retirement')
+    expected = JrcContactCenter::AudioAssetRevision.token(record, version: nil)
+    identifiers = { account: account.id, user: actor.id, account_user: member.id }
+    role_id = member.custom_role_id
+    workers << Thread.new do
+      ActiveRecord::Base.connection_pool.with_connection do
+        Account.find(identifiers.fetch(:account)).with_lock do
+          arrived << true
+          Timeout.timeout(15) { release.pop }
+          CustomRole.find(role_id).update!(permissions: ['jrc_contact_center_view'])
+        end
+      end
+    rescue StandardError => e
+      results << e
+    end
+    Timeout.timeout(10) { arrived.pop }
+    dispatch_catalogue_retirement(identifiers, record.id, expected)
+    pid = Timeout.timeout(10) { arrived.pop }
+    Timeout.timeout(8) do
+      loop do
+        sql = "SELECT EXISTS (SELECT 1 FROM pg_stat_activity WHERE pid = #{Integer(pid)} AND wait_event_type = 'Lock' " \
+              "AND query LIKE '%accounts%' AND query LIKE '%FOR UPDATE%')"
+        break if ActiveRecord::Base.connection.uncached { ActiveRecord::Base.connection.select_value(sql) }
+
+        sleep 0.02
+      end
+    end
+    release << true
+    outcomes = Timeout.timeout(25) { results.pop }
+    expect(outcomes).to be_a(Pundit::NotAuthorizedError)
+    expect(JrcContactCenter::AudioCatalogRetirement.where(account: account, audio_asset: record)).to be_empty
+    expect(record.reload).to be_persisted
+  end
+
+  def dispatch_catalogue_retirement(identifiers, asset_id, expected)
+    workers << Thread.new do
+      ActiveRecord::Base.connection_pool.with_connection do
+        service = JrcContactCenter::AudioCatalogRetirements.new(context: worker_context(identifiers))
+        arrived << ActiveRecord::Base.connection.select_value('SELECT pg_backend_pid()').to_i
+        results << service.call(asset_id: asset_id, expected: expected, reviewed: true)
+      end
+    rescue StandardError => e
+      results << e
+    end
+  end
+
+  it 'serializes simultaneous selected catalogue retirements into one receipt per identity and two audited replays' do
+    records = Array.new(2) do |index|
+      JrcContactCenter::AudioAsset.create!(account: account, unit: unit, name: "SYNTHETIC selected retirement #{index}")
+    end
+    requested = records.map do |record|
+      { 'audio_asset_id' => record.id.to_s, 'expected_revision' => JrcContactCenter::AudioAssetRevision.token(record, version: nil) }
+    end
+    identifiers = { account: account.id, user: actor.id, account_user: member.id }
+    unit_id = unit.id
+    2.times do
+      workers << Thread.new do
+        ActiveRecord::Base.connection_pool.with_connection do
+          service = JrcContactCenter::AudioCatalogRetirements.new(context: worker_context(identifiers))
+          arrived << true
+          Timeout.timeout(15) { release.pop }
+          result = service.call_many(unit_id: unit_id, items: requested, reviewed: true)
+          results << result.map { |row| [row.fetch(:retirement).id, row.fetch(:replayed)] }
+        end
+      rescue StandardError => e
+        results << e
+      end
+    end
+    2.times { Timeout.timeout(20) { arrived.pop } }
+    2.times { release << true }
+    outcomes = Array.new(2) { Timeout.timeout(25) { results.pop } }
+    expect(outcomes.grep(StandardError)).to be_empty
+    expect(outcomes.map { |rows| rows.map(&:first) }.uniq.length).to eq(1)
+    expect(outcomes.map { |rows| rows.map(&:last) }).to contain_exactly([false, false], [true, true])
+    retirements = JrcContactCenter::AudioCatalogRetirement.where(account: account)
+    expect(retirements.pluck(:audio_asset_id)).to match_array(records.map(&:id))
+    expect(Audited.audit_class.where(auditable: retirements, associated: account).count).to eq(2)
+    expect(JrcContactCenter::AudioVersion.where(account: account)).to be_empty
   end
 end

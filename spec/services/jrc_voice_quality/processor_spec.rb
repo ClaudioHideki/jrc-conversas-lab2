@@ -48,7 +48,7 @@ RSpec.describe JrcVoiceQuality::Processor do
     allow(supabase).to receive(:update_call_status!)
     allow(SafeFetch).to receive(:fetch).and_yield(download)
     allow(openai).to receive(:transcribe_with_timing!).and_return(text: text, timing: timing)
-    allow(openai).to receive(:analyze!).with(text).and_return(analysis)
+    allow(openai).to receive(:analyze!).with(text, timing: nil, call_id: call.fetch(:unique_id)).and_return(analysis)
     allow(openai).to receive(:analyze!).with(text, timing: timing, call_id: call.fetch(:unique_id)).and_return(analysis)
   end
 
@@ -211,6 +211,7 @@ RSpec.describe JrcVoiceQuality::Processor do
     expect(persisted.fetch('texto_transcrito')).to eq(text)
     expect(persisted).not_to have_key('transcription_timing')
     expect(persisted).not_to have_key('transcription_timing_unavailable')
+    expect(openai).to have_received(:analyze!).with(text, timing: nil, call_id: call.fetch(:unique_id)).once
     expect(supabase).to have_received(:save_analysis!).with(account_id: 42, chamada_id: 'synthetic-native-call-1', analysis: persisted)
   end
 
@@ -261,5 +262,29 @@ RSpec.describe JrcVoiceQuality::Processor do
     expect(supabase).not_to have_received(:save_analysis!)
     expect(JrcVoiceQuality::LocalAnalyzer).not_to have_received(:new)
     expect(supabase).to have_received(:update_call_status!).with(account_id: 42, chamada_id: 'synthetic-native-call-1', status: 'erro')
+  end
+
+  it 'binds supported factor estimates to the native account, exact call and original transcript before persistence' do
+    analysis['fatores_sentimento'] = [{ 'text' => 'SYNTHETIC greeting', 'evidence' => 'Bom dia.', 'impact' => 'positivo' }]
+    result = processor.call
+    payload = result.fetch(:analysis).fetch(:payload_completo)
+    factors = JrcVoiceQuality::SentimentFactors.from_analysis(
+      analysis: payload, account_id: account.id, call_id: call.fetch(:unique_id), text: text
+    )
+    expect(factors.fetch('items').sole).to include('text' => 'SYNTHETIC greeting', 'impact' => 'positivo')
+    expect(supabase).to have_received(:save_analysis!).with(account_id: 42, chamada_id: 'synthetic-native-call-1', analysis: payload)
+    expect(payload.fetch(JrcVoiceQuality::SentimentFactors::KEY)).to include('account_id' => '42', 'call_id' => 'synthetic-call-1')
+    expect(payload.fetch('texto_transcrito')).to eq(text)
+  end
+
+  it 'keeps valid summary and timing when unsupported oversized factor content is rejected' do
+    analysis['fatores_sentimento'] = [{ 'text' => 'x' * JrcContactCenter::QualityAnalysisSnapshot::MAX_BYTES,
+                                        'evidence' => 'SYNTHETIC foreign quote', 'impact' => 'positivo' }]
+    result = processor.call
+    payload = result.fetch(:analysis).fetch(:payload_completo)
+    expect(payload.fetch(JrcVoiceQuality::SentimentFactors::KEY).fetch('state')).to eq('invalid')
+    expect(payload).not_to have_key('fatores_sentimento')
+    expect(payload).to include('texto_transcrito' => text, 'transcription_timing' => timing, 'resumo_conversa' => 'Conversa sintética.')
+    expect(result.fetch(:mode)).to eq('openai')
   end
 end

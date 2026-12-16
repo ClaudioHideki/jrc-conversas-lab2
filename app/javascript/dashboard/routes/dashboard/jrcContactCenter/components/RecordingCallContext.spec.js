@@ -43,6 +43,15 @@ const render = (props = {}) =>
     global: {
       stubs: {
         LinkedContactMaster: true,
+        RecordingAnalysis: {
+          name: 'RecordingAnalysis',
+          props: {
+            accountId: { type: [String, Number], required: true },
+            recordingId: { type: [String, Number], required: true },
+            contextOnly: { type: Boolean, default: false },
+          },
+          template: '<div data-native-context-analysis-stub />',
+        },
         RecordingRelationshipAction: {
           name: 'RecordingRelationshipAction',
           emits: ['changed'],
@@ -530,4 +539,51 @@ describe('native authorized unit source metadata', () => {
       expect(wrapper.text()).not.toContain('2026-12-03T12:34:56Z');
     }
   );
+});
+
+describe('independent readonly Nico context composition', () => {
+  it('does not grant native customer data when a listener may read the compact analysis', async () => {
+    API.call.mockResolvedValue({ data: result() });
+    const wrapper = render({
+      recordingId: '15',
+      operationalContextAllowed: false,
+      analysisContextAllowed: true,
+    });
+    await flushPromises();
+    expect(
+      wrapper.getComponent({ name: 'RecordingAnalysis' }).props()
+    ).toMatchObject({
+      accountId: '1',
+      recordingId: '15',
+      contextOnly: true,
+    });
+    expect(API.call).not.toHaveBeenCalled();
+    expect(wrapper.find('[data-recording-context-contact]').exists()).toBe(
+      false
+    );
+    expect(
+      wrapper.findComponent({ name: 'LinkedContactMaster' }).exists()
+    ).toBe(false);
+    expect(wrapper.text()).toContain('RESTRICTED');
+  });
+  it('withdraws the Nico presentation independently without resetting the still-authorized native customer or its master', async () => {
+    API.call.mockResolvedValue({ data: result() });
+    const wrapper = render({ recordingId: '15', analysisContextAllowed: true });
+    await flushPromises();
+    const master = wrapper.getComponent({ name: 'LinkedContactMaster' });
+    expect(wrapper.findComponent({ name: 'RecordingAnalysis' }).exists()).toBe(
+      true
+    );
+    await wrapper.setProps({ analysisContextAllowed: false });
+    expect(wrapper.findComponent({ name: 'RecordingAnalysis' }).exists()).toBe(
+      false
+    );
+    expect(wrapper.get('[data-recording-context-contact]').text()).toBe(
+      'SYNTHETIC authorized contact'
+    );
+    expect(wrapper.getComponent({ name: 'LinkedContactMaster' }).vm).toBe(
+      master.vm
+    );
+    expect(API.call).toHaveBeenCalledTimes(1);
+  });
 });

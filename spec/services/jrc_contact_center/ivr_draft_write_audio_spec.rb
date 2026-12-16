@@ -103,4 +103,53 @@ RSpec.describe JrcContactCenter::IvrDraftWrite do
     expect(result.fetch(:version).definition).to eq(ivr_definition)
     expect(original.fetch(:version).reload.status).to eq('draft')
   end
+
+  def retire_pinned_audio
+    asset = audio_version.audio_asset
+    expected = JrcContactCenter::AudioAssetRevision.token(asset, version: audio_version)
+    JrcContactCenter::AudioCatalogRetirements.new(context: context).call(asset_id: asset.id, expected: expected, reviewed: true)
+  end
+
+  it 'preserves an exact existing IVR-node reference and historical reads after catalogue retirement' do
+    audio_proof
+    original = write_audio_draft
+    retire_pinned_audio
+    result = described_class.new(context: context).call(input: input_for(revision: 1), id: original.fetch(:draft).id)
+    expect(result.fetch(:version).definition).to eq(ivr_definition)
+    expect(original.fetch(:version).reload.definition).to eq(ivr_definition)
+    expect(JrcContactCenter::IvrGraph.new(ivr_definition, access: graph_access, unit_id: unit.id).authorized_copy.data).to eq(ivr_definition)
+    expect(audio_version.reload.blob.download).to eq(bytes)
+  end
+
+  it 'rejects a new draft or a different node using a retired audio without a partial revision' do
+    audio_proof
+    original = write_audio_draft
+    retire_pinned_audio
+    before = ledger_counts
+    expect { write_audio_draft }.to raise_error(JrcContactCenter::OperationError, 'institutional_audio_retired')
+    replacement = ivr_definition.deep_dup
+    replacement['start'] = 'new-entry'
+    replacement.fetch('nodes').first['id'] = 'new-entry'
+    expect do
+      described_class.new(context: context).call(input: input_for(definition: replacement, revision: 1), id: original.fetch(:draft).id)
+    end.to raise_error(JrcContactCenter::OperationError, 'institutional_audio_retired')
+    expect(ledger_counts).to eq(before)
+    expect(original.fetch(:draft).versions.count).to eq(1)
+  end
+
+  it 'allows unlinking the retired source but does not silently reactivate that old link in another revision' do
+    audio_proof
+    original = write_audio_draft
+    retire_pinned_audio
+    definition = ivr_definition.deep_dup
+    definition.fetch('nodes').first.delete('audio_reference')
+    result = described_class.new(context: context).call(input: input_for(definition: definition, revision: 1), id: original.fetch(:draft).id)
+    expect(result.fetch(:version).definition).to eq(definition)
+    expect do
+      described_class.new(context: context).call(input: input_for(revision: 2), id: original.fetch(:draft).id)
+    end.to raise_error(JrcContactCenter::OperationError, 'institutional_audio_retired')
+    expect(original.fetch(:draft).versions.count).to eq(2)
+    expect(original.fetch(:version).reload.definition).to eq(ivr_definition)
+    expect(audio_version.reload.blob.download).to eq(bytes)
+  end
 end

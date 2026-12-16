@@ -10,6 +10,7 @@ import { useI18n } from 'vue-i18n';
 import API from 'dashboard/api/jrcContactCenter';
 import LinkedContactMaster from './LinkedContactMaster.vue';
 import RecordingTicketAction from './RecordingTicketAction.vue';
+import RecordingAnalysis from './RecordingAnalysis.vue';
 
 const props = defineProps({
   accountId: { type: [String, Number], required: true },
@@ -17,6 +18,7 @@ const props = defineProps({
   callId: { type: String, required: true },
   recordingId: { type: [String, Number], default: null },
   operationalContextAllowed: { type: Boolean, default: false },
+  analysisContextAllowed: { type: Boolean, default: false },
   timezone: { type: String, default: '' },
 });
 const RecordingRelationshipAction = defineAsyncComponent(
@@ -176,6 +178,9 @@ onBeforeUnmount(() => {
       </button>
     </div>
     <template v-else-if="call">
+      <p class="text-xs text-n-slate-11" data-recording-context-call-source>
+        {{ t('JRC_CONTACT_CENTER.RECORDINGS.CONTEXT.CALL_SOURCE_METADATA') }}
+      </p>
       <dl class="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
         <div class="min-w-0">
           <dt class="text-xs text-n-slate-11">{{ text('QUEUE') }}</dt>
@@ -442,5 +447,13 @@ onBeforeUnmount(() => {
       />
       <p class="text-xs text-n-slate-11">{{ text('NATIVE_MASTER_LIMIT') }}</p>
     </template>
+    <RecordingAnalysis
+      v-if="analysisContextAllowed && recordingId"
+      :key="`nico-context-${accountId}-${recordingId}-${callSessionId}-${callId}`"
+      :account-id="accountId"
+      :recording-id="recordingId"
+      context-only
+      data-recording-context-nico
+    />
   </section>
 </template>

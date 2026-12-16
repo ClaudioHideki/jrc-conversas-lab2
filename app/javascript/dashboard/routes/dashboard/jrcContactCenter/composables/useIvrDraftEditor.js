@@ -188,6 +188,7 @@ export const useIvrDraftEditor = ({ accountId, initialId }) => {
         error?.response?.status === 409 &&
         [
           'ivr_audio_not_verified',
+          'institutional_audio_retired',
           'ivr_calendar_changed',
           'ivr_calendar_attestation_conflict',
         ].includes(error.response.data?.error)

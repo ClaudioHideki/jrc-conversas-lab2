@@ -82,12 +82,12 @@ class JrcVoiceQuality::OpenaiClient
   def analysis_request(transcript, timing)
     {
       model: analysis_model,
-      messages: [{ role: 'system', content: system_prompt },
+      messages: [{ role: 'system', content: system_prompt + JrcVoiceQuality::SentimentFactors.prompt },
                  { role: 'user', content: JrcVoiceQuality::SegmentSentiment.analysis_prompt(transcript, timing) }],
       response_format: {
         type: 'json_schema', json_schema: {
           name: 'analise_qualidade_pabx', strict: true,
-          schema: JrcVoiceQuality::SegmentSentiment.request_schema(analysis_schema, timing)
+          schema: JrcVoiceQuality::SegmentSentiment.request_schema(JrcVoiceQuality::SentimentFactors.supplement_schema(analysis_schema), timing)
         }
       }
     }

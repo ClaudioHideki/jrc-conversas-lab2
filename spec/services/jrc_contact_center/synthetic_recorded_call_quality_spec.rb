@@ -94,4 +94,39 @@ RSpec.describe SyntheticRecordedCallQuality do
     expect(JrcVoiceQuality::AnalysisMetricReader.ancestors).to eq(before)
     expect(JrcVoiceQuality::CallProcessingReader.ancestors).to eq(processing_before)
   end
+
+  it 'retains the legacy fixture byte content unless an explicit owned factor state was selected' do
+    record = TelephonyCallRecord.new(id: 1, external_unique_id: 'synthetic-recording-owned-allowed')
+    account = Account.new(id: 42)
+    legacy = described_class.source(record)
+    original = legacy.deep_dup
+    expect(described_class.factor_source(legacy, account, record, 'available')).to eq(original)
+    expect(legacy.fetch('payload_completo')).not_to have_key('fatores_sentimento')
+    expect(legacy).to eq(original)
+  end
+
+  it 'supplies explicit supported, empty and invalid upstream states without creating a review or changing the original text' do
+    record = TelephonyCallRecord.new(id: 1, external_unique_id: 'synthetic-recording-owned-allowed')
+    account = Account.new(id: 42)
+    states = { 'factors_reported' => 'reported', 'factors_empty' => 'reported', 'factors_invalid' => 'unavailable' }
+    states.each do |mode, state|
+      source = described_class.factor_source(described_class.source(record), account, record, mode)
+      factors = JrcVoiceQuality::SentimentFactors.from_analysis(
+        analysis: source.fetch('payload_completo'), account_id: account.id, call_id: record.external_unique_id, text: source.fetch('texto_transcrito')
+      )
+      expect(factors.fetch('state')).to eq(state)
+      expect(source.fetch('texto_transcrito')).to eq('SYNTHETIC original transcript never changed')
+    end
+    expect(JrcContactCenter::QualityReviewRevision.count).to eq(0)
+  end
+
+  it 'does not permit the new factor controls outside the exact owned recording environment' do
+    expect(Account).not_to receive(:find)
+    with_modified_env(GITHUB_ACTIONS: 'false') do
+      %w[factors_reported factors_empty factors_invalid].each do |mode|
+        expect { SyntheticRecordedCallQualityReadState.change(1, 1, mode) }
+          .to raise_error(RuntimeError, /Owned recording media boundary/)
+      end
+    end
+  end
 end

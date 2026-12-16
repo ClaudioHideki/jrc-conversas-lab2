@@ -60,7 +60,7 @@ class JrcContactCenter::QualityReviewWrite
     {
       recording: record, call_session: call, actor_account_user_id: @member.id, actor_user_id: @member.user_id,
       request_key: values.fetch('request_id'), source_sha256: snapshot.sha256,
-      original_analysis: JrcContactCenter::QualityReviewPresentation.original(snapshot),
+      original_analysis: JrcContactCenter::QualityReviewPresentation.original(snapshot, account_id: @account.id),
       scope_snapshot: scope_for(call), reviewed_values: values.except('request_id', 'expected_revision', 'expected_source_sha256'),
       created_at: Time.current
     }

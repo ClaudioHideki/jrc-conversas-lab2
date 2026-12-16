@@ -2,10 +2,12 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import ContactCenterAPI from 'dashboard/api/jrcContactCenter';
+import RecordingSentimentFactors from './RecordingSentimentFactors.vue';
 
 const props = defineProps({
   accountId: { type: [String, Number], required: true },
   recordingId: { type: [String, Number], required: true },
+  contextOnly: { type: Boolean, default: false },
 });
 const { t } = useI18n();
 const labels = computed(() => ({
@@ -74,6 +76,17 @@ const processingLabels = {
 };
 let generation = 0;
 const original = computed(() => source.value?.original || {});
+const contextSummary = computed(() => {
+  const value = original.value.resumo_conversa;
+  return typeof value === 'string' && value.trim() ? value : text('UNKNOWN');
+});
+const contextThemes = computed(() =>
+  Array.isArray(original.value.themes)
+    ? original.value.themes.filter(
+        value => typeof value === 'string' && value.trim()
+      )
+    : []
+);
 const sourceState = computed(() => {
   const value = original.value.status;
   return typeof value === 'string' && value.trim() ? value : text('UNKNOWN');
@@ -170,7 +183,13 @@ onBeforeUnmount(() => {
     class="min-w-0 space-y-4 rounded-lg border border-n-violet-6 bg-n-solid-1 p-4 text-n-slate-12"
     data-recording-original-analysis
   >
-    <p class="text-sm text-n-slate-11">{{ text('IMMUTABLE_ORIGINAL') }}</p>
+    <p
+      v-if="!contextOnly"
+      class="text-sm text-n-slate-11"
+      data-original-review-scope-note
+    >
+      {{ text('IMMUTABLE_ORIGINAL') }}
+    </p>
     <p v-if="loading" role="status">{{ text('LOADING') }}</p>
     <div v-else-if="error" class="space-y-3">
       <p
@@ -200,6 +219,44 @@ onBeforeUnmount(() => {
       >
         {{ text('RETRY') }}
       </button>
+    </div>
+    <div
+      v-else-if="source && contextOnly"
+      class="grid min-w-0 gap-4 lg:grid-cols-2"
+      data-recording-context-analysis
+    >
+      <section
+        class="min-w-0 space-y-2 rounded-lg border border-n-violet-6 bg-n-violet-2 p-3"
+      >
+        <h3 class="font-semibold text-n-violet-11">
+          {{ t('JRC_CONTACT_CENTER.RECORDINGS.CONTEXT.NICO_SUMMARY') }}
+        </h3>
+        <p
+          class="whitespace-pre-wrap break-words"
+          data-context-native-analysis-summary
+        >
+          {{ contextSummary }}
+        </p>
+        <p class="text-xs text-n-slate-11">
+          {{ t('JRC_CONTACT_CENTER.RECORDINGS.CONTEXT.NICO_SUMMARY_ORIGIN') }}
+        </p>
+      </section>
+      <section class="min-w-0 space-y-2 rounded-lg border border-n-weak p-3">
+        <RecordingSentimentFactors :value="original.sentiment_factors" />
+        <template v-if="contextThemes.length">
+          <h4 class="text-sm font-medium text-n-slate-11">
+            {{ text('ORIGINAL_THEMES') }}
+          </h4>
+          <ul
+            class="list-inside list-disc break-words"
+            data-context-native-analysis-themes
+          >
+            <li v-for="(theme, index) in contextThemes" :key="index">
+              {{ theme }}
+            </li>
+          </ul>
+        </template>
+      </section>
     </div>
     <template v-else-if="source">
       <dl class="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
@@ -307,6 +364,7 @@ onBeforeUnmount(() => {
         </ul>
         <p v-else class="text-n-slate-11">{{ text('UNKNOWN') }}</p>
       </div>
+      <RecordingSentimentFactors :value="original.sentiment_factors" />
       <div>
         <h3 class="font-semibold text-n-violet-11">
           {{ text('RECOMMENDATIONS') }}

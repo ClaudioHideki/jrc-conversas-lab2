@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import fs from 'node:fs';
 import { observeNativeCallContext } from './call-center-browser-api.mjs';
 
 const origin = 'http://127.0.0.1:5386';
@@ -111,4 +112,32 @@ test('rejects invalid selectors before registering any observer', () => {
     );
     assert.equal(fixture.pending.length, 0);
   }
+});
+
+test('geometry covers every native audio filter including catalogue state without discarding controls', () => {
+  const helper = fs.readFileSync(
+    new URL('./cc-audio-purpose.mjs', import.meta.url),
+    'utf8'
+  );
+  const library = fs.readFileSync(
+    new URL(
+      '../../../../../app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/AudioAssetLibrary.vue',
+      import.meta.url
+    ),
+    'utf8'
+  );
+  const form = library.split('data-audio-filter-form')[1].split('</form>')[0];
+  const actual = [...form.matchAll(/\bdata-audio-file-[a-z-]+\b/g)].map(
+    match => match[0]
+  );
+  const expected = [
+    ...helper
+      .split('const expectedControls = [')[1]
+      .split('];')[0]
+      .matchAll(/'(data-audio-file-[a-z-]+)'/g),
+  ].map(match => match[1]);
+  assert.equal(actual.length, new Set(actual).size);
+  assert.equal(expected.length, new Set(expected).size);
+  assert.ok(actual.includes('data-audio-file-catalog-state'));
+  assert.deepEqual([...expected].sort(), [...actual].sort());
 });

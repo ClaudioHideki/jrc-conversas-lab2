@@ -6,7 +6,9 @@ class JrcContactCenter::AudioLibraryPresenter
     fields = record.as_json(only: %i[name description purpose created_at updated_at])
     fields.merge('id' => record.id.to_s, 'unit_id' => record.unit_id.to_s, 'folder_id' => record.folder_id&.to_s,
                  'folder_name' => record.folder&.name, 'revision' => JrcContactCenter::AudioAssetRevision.token(record, version: latest),
-                 'latest_version' => latest && version(latest))
+                 'latest_version' => latest && version(latest),
+                 'catalog_state' => record.catalog_retirement ? 'retired' : 'active',
+                 'catalog_retired_at' => record.catalog_retirement&.created_at&.iso8601(6))
   end
 
   def self.version(record)

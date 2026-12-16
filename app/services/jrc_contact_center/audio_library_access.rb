@@ -41,7 +41,19 @@ class JrcContactCenter::AudioLibraryAccess
 
   def assets
     JrcContactCenter::AudioAsset.where(account: @account, unit_id: units.select(:id))
-                                .includes(:folder, latest_version: %i[created_by latest_inspection])
+                                .includes(:folder, :catalog_retirement, latest_version: %i[created_by latest_inspection])
+  end
+
+  def catalog_assets
+    assets.left_outer_joins(:catalog_retirement).where(jrc_contact_center_audio_catalog_retirements: { id: nil })
+  end
+
+  def require_catalog_asset!(record)
+    current = asset(record.id)
+    retired = JrcContactCenter::AudioCatalogRetirement.exists?(account: account, unit_id: current.unit_id, audio_asset_id: current.id)
+    raise JrcContactCenter::OperationError.new('institutional_audio_retired', status: :conflict) if retired
+
+    current
   end
 
   def asset(id)

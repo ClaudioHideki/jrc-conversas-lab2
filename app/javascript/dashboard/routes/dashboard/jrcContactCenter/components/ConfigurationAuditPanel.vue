@@ -68,6 +68,9 @@ const resourceLabels = {
   team_supervision: t('JRC_CONTACT_CENTER.TEAM_SUPERVISION.TITLE'),
   team_queue_link: t('JRC_CONTACT_CENTER_TEAMS.TITLE'),
   audio_folder: t('JRC_CONTACT_CENTER.AUDIO_FOLDERS.TITLE'),
+  audio_catalog_retirement: t(
+    'JRC_CONTACT_CENTER.AUDIO_CATALOG_RETIREMENT.TITLE'
+  ),
   audio_asset: t('JRC_CONTACT_CENTER.AUDIO_FILES.TITLE'),
   audio_version: t('JRC_CONTACT_CENTER.AUDIO_FILES.HISTORY'),
   audio_inspection: t('JRC_CONTACT_CENTER.AUDIO_INSPECTIONS.TITLE'),

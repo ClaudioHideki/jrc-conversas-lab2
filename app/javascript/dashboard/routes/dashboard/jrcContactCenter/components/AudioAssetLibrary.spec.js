@@ -6,6 +6,7 @@ import AudioAssetLibrary from './AudioAssetLibrary.vue';
 import AudioLibraryPreview from './AudioLibraryPreview.vue';
 import AudioInspectionHistory from './AudioInspectionHistory.vue';
 import AudioCaptureDraft from './AudioCaptureDraft.vue';
+import AudioCatalogRetirementDialog from './AudioCatalogRetirementDialog.vue';
 
 const mocks = vi.hoisted(() => ({ route: null, replace: vi.fn(), user: null }));
 vi.mock('vue-router', () => ({
@@ -81,7 +82,14 @@ const context = {
 const fixture = (stubs = {}) =>
   mount(AudioAssetLibrary, {
     props: { accountId: '1', unitId: '10', folderId: '', context },
-    global: { stubs: { Dialog, AudioFolderPicker: true, ...stubs } },
+    global: {
+      stubs: {
+        Dialog,
+        AudioFolderPicker: true,
+        AudioCatalogRetirementDialog: true,
+        ...stubs,
+      },
+    },
   });
 const archiveFixture = async () => {
   const item = structuredClone(row);
@@ -1848,4 +1856,173 @@ it('does not retain the opened direct recorder after a native operational unit s
   expect(wrapper.find('[role="dialog"]').exists()).toBe(false);
   expect(wrapper.findComponent(AudioCaptureDraft).exists()).toBe(false);
   expect(API.receiveAudioAsset).not.toHaveBeenCalled();
+});
+
+describe('catalogue-only retirement and preserved native audio history', () => {
+  it('offers the reviewed action only in the current authorized catalogue and refreshes after its receipt', async () => {
+    const wrapper = fixture();
+    await flushPromises();
+    expect(wrapper.findComponent(AudioCatalogRetirementDialog).exists()).toBe(
+      false
+    );
+    await wrapper.get('[data-retire-audio-asset="44"]').trigger('click');
+    const dialog = wrapper.getComponent(AudioCatalogRetirementDialog);
+    expect(dialog.props()).toEqual(
+      expect.objectContaining({
+        accountId: '1',
+        unitId: '10',
+        canManage: true,
+        asset: expect.objectContaining({ id: '44' }),
+      })
+    );
+    API.audioAssets.mockResolvedValueOnce({
+      data: {
+        items: [],
+        meta: { page: 1, pages: 0, total: 0 },
+        max_upload_bytes: 1000,
+      },
+    });
+    dialog.vm.$emit('saved', { ...row, catalog_state: 'retired' });
+    dialog.vm.$emit('close');
+    await flushPromises();
+    expect(API.audioAssets).toHaveBeenCalledTimes(2);
+    expect(wrapper.find('[data-audio-asset="44"]').exists()).toBe(false);
+    expect(wrapper.findComponent(AudioCatalogRetirementDialog).exists()).toBe(
+      false
+    );
+    expect(API.receiveAudioVersion).not.toHaveBeenCalled();
+  });
+
+  it('restores the retired catalogue filter through the existing URL and retains history without new-use actions', async () => {
+    mocks.route.query = {
+      audio_unit: '10',
+      audio_file_catalog_state: 'retired',
+    };
+    API.audioAssets.mockResolvedValueOnce({
+      data: {
+        items: [{ ...row, catalog_state: 'retired' }],
+        meta: { page: 1, pages: 1, total: 1 },
+        max_upload_bytes: 1000,
+      },
+    });
+    const wrapper = fixture();
+    await flushPromises();
+    expect(wrapper.get('[data-audio-file-catalog-state]').element.value).toBe(
+      'retired'
+    );
+    expect(API.audioAssets).toHaveBeenCalledWith(
+      '1',
+      expect.objectContaining({ unit_id: '10', catalog_state: 'retired' })
+    );
+    expect(wrapper.find('[data-audio-asset-history="44"]').exists()).toBe(true);
+    expect(wrapper.find('[data-preview-audio-asset="44"]').exists()).toBe(true);
+    ['edit', 'replace', 'copy', 'retire'].forEach(action => {
+      expect(
+        wrapper.find('[data-' + action + '-audio-asset="44"]').exists()
+      ).toBe(false);
+    });
+    expect(wrapper.find('[data-audio-catalog-retired]').exists()).toBe(true);
+  });
+
+  it('applies and clears the catalogue filter without dropping unrelated account or unit query context', async () => {
+    mocks.route.query = {
+      audio_unit: '10',
+      audio_file_page: 2,
+      keep: 'native context',
+    };
+    const wrapper = fixture();
+    await flushPromises();
+    await wrapper.get('[data-audio-file-catalog-state]').setValue('retired');
+    await wrapper.get('form').trigger('submit');
+    expect(mocks.replace).toHaveBeenLastCalledWith({
+      query: {
+        ...mocks.route.query,
+        audio_file_catalog_state: 'retired',
+        audio_file_q: undefined,
+        audio_file_page: 1,
+      },
+    });
+    mocks.route.query.audio_file_catalog_state = 'retired';
+    await flushPromises();
+    await wrapper.get('form').findAll('button')[1].trigger('click');
+    expect(mocks.replace).toHaveBeenLastCalledWith({
+      query: {
+        ...mocks.route.query,
+        audio_file_catalog_state: undefined,
+        audio_file_q: undefined,
+        audio_file_page: 1,
+      },
+    });
+    expect(wrapper.get('[data-audio-file-catalog-state]').element.value).toBe(
+      'active'
+    );
+  });
+
+  it('withdraws the reviewed retirement dialog when authority or the actor changes', async () => {
+    const wrapper = fixture();
+    await flushPromises();
+    await wrapper.get('[data-retire-audio-asset="44"]').trigger('click');
+    expect(wrapper.findComponent(AudioCatalogRetirementDialog).exists()).toBe(
+      true
+    );
+    await wrapper.setProps({
+      context: { capabilities: { configure: false }, units: [] },
+    });
+    await flushPromises();
+    expect(wrapper.findComponent(AudioCatalogRetirementDialog).exists()).toBe(
+      false
+    );
+    expect(wrapper.find('[data-retire-audio-asset="44"]').exists()).toBe(false);
+  });
+
+  it('uses the existing last-page correction when retirement removes the last visible catalogue row', async () => {
+    mocks.route.query = {
+      audio_unit: '10',
+      audio_file_page: 2,
+      keep: 'preserved',
+    };
+    const wrapper = fixture();
+    await flushPromises();
+    await wrapper.get('[data-retire-audio-asset="44"]').trigger('click');
+    API.audioAssets.mockResolvedValueOnce({
+      data: {
+        items: [],
+        meta: { page: 2, pages: 1, total: 20 },
+        max_upload_bytes: 1000,
+      },
+    });
+    wrapper.getComponent(AudioCatalogRetirementDialog).vm.$emit('saved');
+    await flushPromises();
+    expect(mocks.replace).toHaveBeenLastCalledWith({
+      query: { ...mocks.route.query, audio_file_page: 1 },
+    });
+  });
+});
+
+it('passes only the explicitly checked same-unit organization selection into the shared retirement review', async () => {
+  API.audioAssets.mockResolvedValueOnce({
+    data: {
+      items: [structuredClone(row)],
+      meta: { page: 1, pages: 1, total: 1 },
+      max_upload_bytes: 1000,
+      archive_limits: { max_entries: 20, max_bytes: 1000 },
+      move_limits: { max_entries: 20 },
+    },
+  });
+  const wrapper = fixture();
+  await flushPromises();
+  await wrapper.get('[data-audio-selection-purpose]').setValue('organize');
+  await flushPromises();
+  expect(
+    wrapper.get('[data-retire-selected-audio-assets]').element.disabled
+  ).toBe(true);
+  await wrapper.get('[data-audio-archive-select="44"]').setValue(true);
+  await wrapper.get('[data-retire-selected-audio-assets]').trigger('click');
+  const dialog = wrapper.getComponent(AudioCatalogRetirementDialog);
+  expect(dialog.props('asset')).toBeNull();
+  expect(dialog.props('selection')).toEqual([
+    expect.objectContaining({ assetId: '44' }),
+  ]);
+  expect(dialog.props('unitId')).toBe('10');
+  expect(API.receiveAudioVersion).not.toHaveBeenCalled();
 });

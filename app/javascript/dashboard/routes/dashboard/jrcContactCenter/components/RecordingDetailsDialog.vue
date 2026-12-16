@@ -494,6 +494,7 @@ onMounted(() => dialog.value.open());
         :call-id="item.unique_id"
         :timezone="timezone"
         :operational-context-allowed="capabilities.operate === true"
+        :analysis-context-allowed="capabilities.recordings_listen === true"
       />
       <section
         v-if="activeTab === 'actions'"

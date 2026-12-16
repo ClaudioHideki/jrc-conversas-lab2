@@ -468,3 +468,11 @@ QA48542857409:265 Rails,131 Vue,8 Chrome e3 probes PostgreSQL verificados indepe
 ## 2026-12-11 — Native voice-generation prerequisite
 
 Current-unit capability metadata is verified ata2c519da2a5ceee1b1a6c2ebda3d1b8e036f3f51:47/47 native Rails cases (12API +35reused regressions),104 independent source hashes, no new Ruby offenses; CI48655309555. Next internal work is durable generation/outcome, the operational synthesis wizard and authorized native preview/save with true synthesis provenance; then ending-specific Nico execution. Preserve manual upload/capture and all immutable historical audio. No whole-figure, image or external supplier acceptance is inferred. See docs/jrc_contact_center/unit_speech_metadata_native_verified_20261211.json; full release gates remain mandatory.
+
+## Control Desk — checkpoint de catálogo e Contexto, 16/12/2026
+
+A biblioteca existente passa a permitir retirada somente do catálogo, individual ou em lote revisado, preservando os arquivos e as referências anteriores. O Contexto reutiliza a análise original do NICO e separa indisponibilidade de IA da operação principal. A matriz de permissões preserva os direitos realmente oferecidos por cada módulo, incluindo Gerenciar agregado.
+
+O incremento possui validação nativa e Chrome dirigida, com reutilização comprovada das fontes que permaneceram iguais. O schema é o gerado no PostgreSQL sintético e mantém as estruturas históricas verificadas. O aceite dos dois Word, da aplicação completa e da imagem continua sujeito aos respectivos critérios: não é inferido pela quantidade de testes.
+
+Próximas condições: runner privado autorizado com pelo menos 8 GiB efetivamente livres para o build protegido; validação da aplicação completa na imagem; revisão individual das evidências na matriz; contratos autoritativos e homologação externa do PABX/provedores. A main, as alterações concorrentes e os ambientes existentes permanecem separados.

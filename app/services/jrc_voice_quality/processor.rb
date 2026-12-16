@@ -77,6 +77,7 @@ class JrcVoiceQuality::Processor
     transcript = transcription.fetch(:text)
     persist_transcription(transcript, registered_call_id)
     analysis, mode = analyze(transcript, transcription.fetch(:timing))
+    JrcVoiceQuality::SentimentFactors.attach!(analysis: analysis, account_id: @account.id, call_id: call_id, text: transcript)
     # Only the audio response supplies timing; analysis cannot manufacture it.
     JrcVoiceQuality::TranscriptionTiming.attach_to_analysis!(
       analysis: analysis, timing: transcription.fetch(:timing), call_id: call_id, text: transcript
@@ -112,7 +113,7 @@ class JrcVoiceQuality::Processor
   end
 
   def analyze(transcript, timing)
-    analysis = timing ? @openai.analyze!(transcript, timing: timing, call_id: call_id) : @openai.analyze!(transcript)
+    analysis = @openai.analyze!(transcript, timing: timing, call_id: call_id)
     [analysis, 'openai']
   rescue JrcVoiceQuality::AnalysisError => e
     Rails.logger.warn("[JRC Voice Quality] Falha na analise OpenAI; usando motor local: #{e.message}")

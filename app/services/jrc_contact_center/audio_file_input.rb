@@ -9,9 +9,21 @@ class JrcContactCenter::AudioFileInput
   attr_reader :file, :filename, :content_type, :byte_size, :sha256
 
   def self.max_bytes
-    limit = GlobalConfigService.load('MAXIMUM_FILE_UPLOAD_SIZE', 40).to_i
+    limit = configured_limit.to_i
     (limit.positive? ? limit : 40).megabytes
   end
+
+  def self.configured_limit
+    ApplicationRecord.transaction(requires_new: true) do
+      GlobalConfigService.load('MAXIMUM_FILE_UPLOAD_SIZE', 40)
+    end
+  rescue ActiveRecord::RecordNotUnique => e
+    config = ApplicationRecord.uncached { InstallationConfig.find_by(name: 'MAXIMUM_FILE_UPLOAD_SIZE') }
+    raise e unless config
+
+    config.value
+  end
+  private_class_method :configured_limit
 
   def initialize(file:)
     raise JrcContactCenter::OperationError, 'invalid_institutional_audio_file' unless file.is_a?(ActionDispatch::Http::UploadedFile)

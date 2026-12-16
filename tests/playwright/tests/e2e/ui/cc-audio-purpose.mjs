@@ -43,6 +43,7 @@ async function verifyGeometry(library) {
     'data-audio-file-source-filter',
     'data-audio-file-format-filter',
     'data-audio-file-inspection-filter',
+    'data-audio-file-catalog-state',
     'data-audio-file-sort',
     'data-audio-file-size',
   ];

@@ -12,7 +12,7 @@ class Api::V1::Accounts::JrcContactCenter::AudioAssetsController < Api::V1::Acco
   def index
     params[:page] = 1 if params[:page].blank?
     unit = library.unit(params.require(:unit_id))
-    records = library.assets.where(unit: unit)
+    records = catalog_records.where(unit: unit)
     records = within_folder(records, unit)
     records = version_filtered(records)
     payload = list_payload(ordered_records(search_records(records, fields: ['name']))) { |row| present(row) }
@@ -56,6 +56,16 @@ class Api::V1::Accounts::JrcContactCenter::AudioAssetsController < Api::V1::Acco
   end
 
   private
+
+  def catalog_records
+    case params[:catalog_state]
+    when nil, '', 'active' then library.catalog_assets
+    when 'retired'
+      retired = JrcContactCenter::AudioCatalogRetirement.where(account: library.account).select(:audio_asset_id)
+      library.assets.where(id: retired)
+    else raise JrcContactCenter::OperationError, 'invalid_institutional_audio'
+    end
+  end
 
   def ordered_records(records)
     direction = ORDER_DIRECTIONS[params[:sort]]

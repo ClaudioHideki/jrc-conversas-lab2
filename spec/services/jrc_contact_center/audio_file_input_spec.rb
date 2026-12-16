@@ -3,6 +3,29 @@ require 'rails_helper'
 RSpec.describe JrcContactCenter::AudioFileInput do
   include_context 'with an institutional audio receipt'
 
+  it 'uses the actual winning limit after a duplicate initialization and leaves the outer PostgreSQL transaction usable' do
+    record = InstallationConfig.find_or_initialize_by(name: 'MAXIMUM_FILE_UPLOAD_SIZE')
+    record.update!(value: 1, locked: false)
+    allow(GlobalConfigService).to receive(:load).with('MAXIMUM_FILE_UPLOAD_SIZE', 40) do
+      InstallationConfig.create!(name: 'MAXIMUM_FILE_UPLOAD_SIZE', value: 40, locked: false)
+    end
+
+    expect(described_class.max_bytes).to eq(1.megabyte)
+    expect(ApplicationRecord.connection.select_value('SELECT 1')).to eq(1)
+    expect(InstallationConfig.where(name: 'MAXIMUM_FILE_UPLOAD_SIZE').count).to eq(1)
+    expect(record.reload.value).to eq(1)
+    allow(upload).to receive(:size).and_return(1.megabyte + 1)
+    expect { described_class.new(file: upload) }.to raise_error(JrcContactCenter::OperationError, 'invalid_institutional_audio_file')
+  end
+
+  it 'does not mask a conflicting initialization when no actual winning limit can be read' do
+    conflict = ActiveRecord::RecordNotUnique.new('SYNTHETIC unavailable limit conflict')
+    allow(GlobalConfigService).to receive(:load).with('MAXIMUM_FILE_UPLOAD_SIZE', 40).and_raise(conflict)
+    allow(InstallationConfig).to receive(:find_by).with(name: 'MAXIMUM_FILE_UPLOAD_SIZE').and_return(nil)
+
+    expect { described_class.max_bytes }.to raise_error(ActiveRecord::RecordNotUnique) { |failure| expect(failure).to equal(conflict) }
+  end
+
   it 'detects the actual bytes instead of trusting the declared client MIME' do
     upload.content_type = 'application/pdf'
     input = described_class.new(file: upload)

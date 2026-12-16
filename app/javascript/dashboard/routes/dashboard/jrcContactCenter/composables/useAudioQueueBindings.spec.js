@@ -362,3 +362,20 @@ describe('local queue audio review uses the existing scoped catalog (synthetic c
     expect(state.model.canLink.value).toBe(false);
   });
 });
+
+it('keeps current links and requires a new review when the native catalogue rejects a retired new selection', async () => {
+  const { model, select } = await fixture();
+  await select();
+  API.saveQueueAudioBinding.mockRejectedValueOnce({
+    response: { status: 409, data: { error: 'institutional_audio_retired' } },
+  });
+  await model.submit('linked');
+  expect(model.error.value).toBe('CONFLICT');
+  expect(model.intent.value).toBeNull();
+  expect(model.reviewed.value).toBe(false);
+  expect(model.canRetry.value).toBe(false);
+  expect(model.canLink.value).toBe(false);
+  expect(API.saveQueueAudioBinding).toHaveBeenCalledOnce();
+  await model.submit('linked');
+  expect(API.saveQueueAudioBinding).toHaveBeenCalledOnce();
+});

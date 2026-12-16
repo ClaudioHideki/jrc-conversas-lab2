@@ -10,6 +10,7 @@ import ConfigurationRevisionConflict from './ConfigurationRevisionConflict.vue';
 import AudioFolderPicker from './AudioFolderPicker.vue';
 import AudioInspectionHistory from './AudioInspectionHistory.vue';
 import AudioLibraryPreview from './AudioLibraryPreview.vue';
+import AudioCatalogRetirementDialog from './AudioCatalogRetirementDialog.vue';
 import AudioCaptureDraft from './AudioCaptureDraft.vue';
 import AudioSynthesisDraft from './AudioSynthesisDraft.vue';
 import AudioIvrUsages from './AudioIvrUsages.vue';
@@ -59,6 +60,7 @@ const labels = computed(() => ({
   COPY_SOURCE_NOT_READY: t(
     'JRC_CONTACT_CENTER.AUDIO_FILES.COPY_SOURCE_NOT_READY'
   ),
+  SOURCE_RETIRED: t('JRC_CONTACT_CENTER.AUDIO_FILES.SOURCE_RETIRED'),
   SOURCE_ID: t('JRC_CONTACT_CENTER.AUDIO_FILES.SOURCE_ID'),
   SOURCE_VERSION_ID: t('JRC_CONTACT_CENTER.AUDIO_FILES.SOURCE_VERSION_ID'),
   HISTORY: t('JRC_CONTACT_CENTER.AUDIO_FILES.HISTORY'),
@@ -199,6 +201,9 @@ const purposeFilter = ref('');
 const formatFilter = ref('');
 const inspectionFilter = ref('');
 const sortOrder = ref('name_asc');
+const catalogState = ref('active');
+const retiringItem = ref(null);
+const retiringSelection = ref(null);
 const inspectionStates = [
   { value: 'no_file', label: 'INSPECTION_NO_FILE' },
   { value: 'uninspected', label: 'INSPECTION_UNINSPECTED' },
@@ -284,6 +289,8 @@ const clearHistory = () => {
   historyLoading.value = false;
 };
 const forget = () => {
+  retiringItem.value = null;
+  retiringSelection.value = null;
   previewItem.value = null;
   archive.close();
   archiveLimits.value = { max_entries: 0, max_bytes: 0 };
@@ -384,6 +391,9 @@ const load = async () => {
         : {}),
       page: page.value,
       per_page: perPage.value,
+      ...(route.query.audio_file_catalog_state
+        ? { catalog_state: route.query.audio_file_catalog_state }
+        : {}),
       ...(route.query.audio_file_sort
         ? { sort: route.query.audio_file_sort }
         : {}),
@@ -552,6 +562,7 @@ const applyFilters = () => {
     values.audio_file_sort =
       sortOrder.value === 'name_asc' ? undefined : sortOrder.value;
   Object.entries({
+    audio_file_catalog_state: catalogState.value === 'retired' ? 'retired' : '',
     audio_file_source: sourceFilter.value,
     audio_file_purpose: purposeFilter.value,
     audio_file_format: formatFilter.value,
@@ -569,6 +580,7 @@ const clearFilters = () => {
   formatFilter.value = '';
   inspectionFilter.value = '';
   sortOrder.value = 'name_asc';
+  catalogState.value = 'active';
   applyFilters();
 };
 const loadHistory = async () => {
@@ -621,6 +633,7 @@ watch(
     () => route.query.audio_file_format,
     () => route.query.audio_file_inspection,
     () => route.query.audio_file_sort,
+    () => route.query.audio_file_catalog_state,
     actorScope,
   ],
   () => {
@@ -632,6 +645,7 @@ watch(
     formatFilter.value = route.query.audio_file_format || '';
     inspectionFilter.value = route.query.audio_file_inspection || '';
     sortOrder.value = route.query.audio_file_sort || 'name_asc';
+    catalogState.value = route.query.audio_file_catalog_state || 'active';
     load();
   },
   { immediate: true }
@@ -648,6 +662,22 @@ onBeforeUnmount(() => {
     data-audio-asset-library
   >
     <h3 class="text-lg font-semibold text-n-slate-12">{{ label('TITLE') }}</h3>
+    <AudioCatalogRetirementDialog
+      v-if="(retiringItem || retiringSelection) && canManage"
+      :key="`${accountId}:${unitId}:${retiringItem?.id || 'selection'}`"
+      :account-id="accountId"
+      :unit-id="unitId"
+      :asset="retiringItem"
+      :selection="retiringSelection"
+      :can-manage="canManage"
+      :context-key="actorScope"
+      @close="
+        retiringItem = null;
+        retiringSelection = null;
+      "
+      @saved="load"
+      @denied="denied"
+    />
     <AudioLibraryPreview
       v-if="previewItem && canManage"
       :key="`${accountId}:${unitId}:${previewItem.id}`"
@@ -738,6 +768,24 @@ onBeforeUnmount(() => {
             :value="state.value"
           >
             {{ label(state.label) }}
+          </option>
+        </select>
+      </div>
+      <div class="block min-w-0 max-w-full text-sm text-n-slate-12">
+        <label :for="`audio-catalog-state-${uid}`">{{
+          t('JRC_CONTACT_CENTER.AUDIO_CATALOG_RETIREMENT.STATE')
+        }}</label>
+        <select
+          :id="`audio-catalog-state-${uid}`"
+          v-model="catalogState"
+          data-audio-file-catalog-state
+          class="mt-1 w-full max-w-full rounded-lg border border-n-weak bg-n-solid-1 p-2"
+        >
+          <option value="active">
+            {{ t('JRC_CONTACT_CENTER.AUDIO_CATALOG_RETIREMENT.ACTIVE') }}
+          </option>
+          <option value="retired">
+            {{ t('JRC_CONTACT_CENTER.AUDIO_CATALOG_RETIREMENT.RETIRED') }}
           </option>
         </select>
       </div>
@@ -947,6 +995,17 @@ onBeforeUnmount(() => {
                 >
                   {{ row.name }}
                 </button>
+                <p
+                  v-if="row.catalog_state === 'retired'"
+                  class="mt-1 break-words text-n-slate-11"
+                  data-audio-catalog-retired
+                >
+                  {{
+                    t(
+                      'JRC_CONTACT_CENTER.AUDIO_CATALOG_RETIREMENT.RETIRED_NOTICE'
+                    )
+                  }}
+                </p>
                 <p class="mt-1 break-words text-n-slate-11">
                   {{ row.folder_name || label('ROOT') }}
                 </p>
@@ -1024,6 +1083,7 @@ onBeforeUnmount(() => {
                     {{ t('JRC_CONTACT_CENTER.AUDIO_ROW_PREVIEW.OPEN') }}
                   </button>
                   <button
+                    v-if="row.catalog_state !== 'retired'"
                     type="button"
                     :disabled="saving || opening"
                     :data-edit-audio-asset="row.id"
@@ -1033,6 +1093,7 @@ onBeforeUnmount(() => {
                     {{ label('EDIT') }}
                   </button>
                   <button
+                    v-if="row.catalog_state !== 'retired'"
                     type="button"
                     :disabled="saving || opening"
                     :data-replace-audio-asset="row.id"
@@ -1042,6 +1103,7 @@ onBeforeUnmount(() => {
                     {{ label('REPLACE') }}
                   </button>
                   <button
+                    v-if="row.catalog_state !== 'retired'"
                     type="button"
                     :disabled="
                       saving ||
@@ -1053,6 +1115,16 @@ onBeforeUnmount(() => {
                     @click="editor.open('copy', row)"
                   >
                     {{ label('COPY') }}
+                  </button>
+                  <button
+                    v-if="row.catalog_state !== 'retired'"
+                    type="button"
+                    :disabled="saving || opening || loading"
+                    :data-retire-audio-asset="row.id"
+                    class="max-w-full break-words rounded-lg border border-n-ruby-6 px-2 py-2 text-n-ruby-11 disabled:opacity-40"
+                    @click="retiringItem = row"
+                  >
+                    {{ t('JRC_CONTACT_CENTER.AUDIO_CATALOG_RETIREMENT.OPEN') }}
                   </button>
                   <button
                     type="button"
@@ -1212,6 +1284,24 @@ onBeforeUnmount(() => {
           })
         }}
       </p>
+      <button
+        v-if="archive.organizing.value"
+        type="button"
+        :disabled="
+          !archive.items.value.length ||
+          archive.busy.value ||
+          loading ||
+          saving ||
+          opening
+        "
+        class="max-w-full break-words rounded-lg border border-n-ruby-6 px-3 py-2 text-n-ruby-11 disabled:opacity-40"
+        data-retire-selected-audio-assets
+        @click="
+          retiringSelection = archive.items.value.map(item => ({ ...item }))
+        "
+      >
+        {{ t('JRC_CONTACT_CENTER.AUDIO_CATALOG_RETIREMENT.OPEN_SELECTED') }}
+      </button>
       <button
         type="button"
         :disabled="

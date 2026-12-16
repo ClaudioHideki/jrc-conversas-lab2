@@ -37,6 +37,7 @@ class JrcContactCenter::AudioCopyOrigin
   end
 
   def check_revision!
+    @access.require_catalog_asset!(@asset)
     JrcContactCenter::AudioAssetRevision.check!(@asset, version: @access.latest(@asset), expected: @expected)
     proof = @access.inspections(@version).order(attempt: :desc).first
     JrcContactCenter::AudioVersionReadiness.check!(version: @version, proof: proof)

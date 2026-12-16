@@ -431,6 +431,7 @@ describe('authorized native recording details popup', () => {
       callSessionId: item.call_session_id,
       callId: item.unique_id,
       operationalContextAllowed: true,
+      analysisContextAllowed: true,
     });
     await wrapper.setProps({
       capabilities: { recordings_listen: true, operate: false },
