@@ -342,6 +342,9 @@ jobs:
         with:
           name: jrc-ag-image-${{ github.run_id }}-${{ github.run_attempt }}
           driver-opts: image=mirror.gcr.io/moby/buildkit:v0.33.1@sha256:98cc6a3fc46220d00f8224ae483f3274fc874e9be8d7dd1e2e2c5481209228b5
+          buildkitd-config-inline: |
+            [registry."docker.io"]
+              mirrors = ["mirror.gcr.io"]
 
       - name: Construir somente a imagem selecionada (inclui build frontend)
         if: github.ref_name != 'codex/lab2-ag-consolidada-20261110'
