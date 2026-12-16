@@ -9,7 +9,7 @@ const props = defineProps({
   canViewTickets: Boolean,
   canViewSla: Boolean,
 });
-const emit = defineEmits(['navigate']);
+const emit = defineEmits(['navigate', 'attention']);
 const { t, locale } = useI18n();
 const labels = computed(() => v2Labels(t));
 const label = key => t(`JRC_SERVICE_DESK.MANAGEMENT_OVERVIEW.${key}`);
@@ -334,10 +334,17 @@ const showAgent = row =>
       <Panel :title="label('attention')" icon="i-lucide-triangle-alert" compact>
         <div class="grid gap-2 text-xs">
           <component
-            :is="canViewSla && data.sla ? 'button' : 'div'"
-            :type="canViewSla && data.sla ? 'button' : undefined"
+            :is="canViewTickets && canViewSla && data.sla ? 'button' : 'div'"
+            :type="
+              canViewTickets && canViewSla && data.sla ? 'button' : undefined
+            "
             class="flex items-center gap-2 rounded-lg bg-n-ruby-3 p-2 text-start text-n-ruby-11"
-            @click="canViewSla && data.sla && emit('navigate', { name: 'sla' })"
+            @click="
+              canViewTickets &&
+                canViewSla &&
+                data.sla &&
+                emit('attention', 'breached')
+            "
           >
             <span
               class="i-lucide-clock-alert size-4 shrink-0"
@@ -352,19 +359,7 @@ const showAgent = row =>
             :is="canViewTickets ? 'button' : 'div'"
             :type="canViewTickets ? 'button' : undefined"
             class="flex items-center gap-2 rounded-lg bg-n-amber-3 p-2 text-start text-n-amber-11"
-            @click="
-              canViewTickets &&
-                emit('navigate', {
-                  name: 'tickets',
-                  query: {
-                    assignment: 'unassigned',
-                    phase: 'active',
-                    status_id: undefined,
-                    assignee_id: undefined,
-                    mine: undefined,
-                  },
-                })
-            "
+            @click="canViewTickets && emit('attention', 'unassigned')"
           >
             <span
               class="i-lucide-user-round-x size-4 shrink-0"

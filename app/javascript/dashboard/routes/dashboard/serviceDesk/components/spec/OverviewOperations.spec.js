@@ -95,4 +95,16 @@ describe('Overview uses measured backend data', () => {
     expect(attention.get('strong').text()).toBe('—');
     expect(attention.find('button').exists()).toBe(false);
   });
+
+  it('opens both attention lists without navigating away', async () => {
+    render({ canViewTickets: true, canViewSla: true });
+    const buttons = wrapper.findAll('section').at(-1).findAll('button');
+    await buttons[0].trigger('click');
+    await buttons[1].trigger('click');
+    expect(wrapper.emitted('attention')).toEqual([
+      ['breached'],
+      ['unassigned'],
+    ]);
+    expect(wrapper.emitted('navigate')).toBeUndefined();
+  });
 });

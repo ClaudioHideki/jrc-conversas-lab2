@@ -57,6 +57,8 @@ jobs:
         run: >-
           bundle exec rspec
           spec/services/jrc_bemtevi
+          spec/services/jrc_service_desk/supervision_agent_loads_spec.rb
+          spec/services/jrc_service_desk/r3_operational_clocks_spec.rb
           spec/requests/super_admin/bemtevi_integrations_spec.rb
           spec/requests/api/v1/accounts/bemtevi_overview_spec.rb
           spec/requests/api/v1/accounts/customers/native_sla_signals_spec.rb

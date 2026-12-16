@@ -129,14 +129,14 @@ describe('Service Desk presentation preserves operational authority', () => {
     expect(mocks.apply).not.toHaveBeenCalled();
   });
 
-  it('displays measured SLA averages in minutes while keeping the original counts', () => {
+  it('displays measured SLA averages in hours and minutes while keeping the original counts', () => {
     const sla = {
       observed_cycles: 8,
       running_breached: 2,
       completed_met: 3,
       completed_breached: 1,
       first_response_average_seconds: null,
-      attendance_average_seconds: 300,
+      attendance_average_seconds: 3900,
       resolution_average_seconds: 100.25,
     };
     const wrapper = mount(SupervisorPanel, {
@@ -153,9 +153,9 @@ describe('Service Desk presentation preserves operational authority', () => {
       .findAll('dl dd')
       .slice(-3);
     expect(firstResponse.text()).toBe('—');
-    expect(attendance.text()).toBe('5');
-    expect(resolution.text()).toBe('1,67');
-    expect(wrapper.text()).toContain('minutos úteis');
+    expect(attendance.text()).toBe('1 h 05 min');
+    expect(resolution.text()).toBe('0 h 02 min');
+    expect(wrapper.text()).toContain('horas úteis');
     expect(wrapper.text()).toContain('—');
     expect(wrapper.text()).not.toContain('%');
   });

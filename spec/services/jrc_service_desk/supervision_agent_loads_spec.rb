@@ -39,6 +39,19 @@ RSpec.describe JrcServiceDesk::SupervisionProjection, type: :service do
 
   before { sd_as_admin! }
 
+  it 'lists only active unassigned tickets in the filtered account and unit' do
+    expected = sd_ticket
+    sd_ticket(assignee_membership: assigned_member)
+    resolved = create(:jrc_sd_status, unit: sd_unit, initial: false, phase: 'resolved')
+    sd_ticket.update!(status: resolved)
+    create(:jrc_sd_ticket, unit: sd_foreign_unit)
+
+    results = JrcServiceDesk::TicketQuery.new(user_context: sd_context, parameters: { attention: 'unassigned', unit_id: sd_unit.id }).collection
+
+    expect(results[:items]).to contain_exactly(expected)
+    expect(results[:meta][:total]).to eq(1)
+  end
+
   it 'preserves active phase counts, assignee identity and the unassigned bucket' do
     member = assigned_member
     sd_ticket(assignee_membership: member)

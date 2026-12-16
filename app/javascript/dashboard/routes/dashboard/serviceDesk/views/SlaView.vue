@@ -59,6 +59,7 @@ defineExpose({ canExport, exportCsv });
     </header>
     <TicketFilters :query="filters" @apply="apply" />
     <LiveKpis
+      compact-cards
       :query="filters"
       @metric-filter="
         router.push({

@@ -22,6 +22,7 @@ const fields = new Set([
   'sort',
   'phase',
   'assignment',
+  'attention',
   'created_from',
   'created_to',
   ...idFields,

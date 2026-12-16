@@ -9,6 +9,7 @@ import Button from 'dashboard/components-next/button/Button.vue';
 const props = defineProps({
   query: { type: Object, default: () => ({}) },
   referenceLayout: Boolean,
+  compactCards: Boolean,
   supervision: { type: Object, default: null },
   breakdown: { type: Boolean, default: false },
   compact: { type: Boolean, default: false },
@@ -98,7 +99,7 @@ onBeforeUnmount(() => session.operations?.cancel(key));
       <KpiCard
         v-for="metric in metrics"
         :key="metric.name"
-        :compact="compact || referenceLayout"
+        :compact="compactCards || compact || referenceLayout"
         :label="t(`JRC_SERVICE_DESK.OPS.KPI.${metric.name}`)"
         :value="metric.value"
         :tone="

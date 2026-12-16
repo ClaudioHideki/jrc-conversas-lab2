@@ -1,11 +1,11 @@
 <script setup>
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { v2Labels } from '../helpers/v2Labels';
 import { useI18n } from 'vue-i18n';
 import Panel from './ServiceDeskPanel.vue';
 import MetricRing from './MetricRing.vue';
 import { tones, metricTones } from '../helpers/visualTheme';
-import { observedSlaAverages, secondsToMinutes } from '../helpers/observedSla';
+import { observedSlaAverages } from '../helpers/observedSla';
 const props = defineProps({
   data: { type: Object, default: null },
   compact: { type: Boolean, default: false },
@@ -16,11 +16,18 @@ const numberFormat = computed(
   () => new Intl.NumberFormat(locale.value.replaceAll('_', '-'))
 );
 const capacitySeparator = '/';
-const maximum = rows => Math.max(1, ...rows.map(row => row.count));
+const expandedEvolution = ref(false);
+const visibleRows = kind =>
+  kind === 'evolution' && !expandedEvolution.value
+    ? props.data[kind].slice(-7)
+    : props.data[kind];
 const metricValue = (key, value) => {
   if (value === null) return t('JRC_SERVICE_DESK.COMMON.no_value');
-  if (observedSlaAverages.includes(key))
-    return numberFormat.value.format(secondsToMinutes(value));
+  if (observedSlaAverages.includes(key)) {
+    const minutes = Math.round(value / 60);
+    const hours = numberFormat.value.format(Math.floor(minutes / 60));
+    return `${hours} h ${String(minutes % 60).padStart(2, '0')} min`;
+  }
   return Number(value.toFixed(2));
 };
 </script>
@@ -77,7 +84,15 @@ const metricValue = (key, value) => {
             class="rounded-xl p-3"
             :class="tones[metricTones[key] || 'iris'].soft"
           >
-            <dt class="text-xs font-medium">{{ labels.supervisor[key] }}</dt>
+            <dt class="text-xs font-medium">
+              {{
+                observedSlaAverages.includes(key)
+                  ? labels.supervisor[key]
+                      ?.replace('minutos', 'horas')
+                      .replace('minutes', 'hours')
+                  : labels.supervisor[key]
+              }}
+            </dt>
             <dd class="mt-2 text-xl font-bold tabular-nums">
               {{ metricValue(key, value) }}
             </dd>
@@ -120,30 +135,28 @@ const metricValue = (key, value) => {
             {{ t('JRC_SERVICE_DESK.COMMON.no_records') }}
           </p>
           <div
-            v-for="row in data[kind]"
+            v-for="row in visibleRows(kind)"
             :key="row.date || row.id || 'unassigned'"
-            class="mb-3 flex items-center justify-between gap-3 rounded-xl border border-n-weak bg-n-solid-2 p-3"
+            class="flex items-center justify-between gap-3 border-b border-n-weak py-1.5 last:border-0"
           >
-            <p class="text-sm w-28 shrink-0 break-words sm:w-36">
+            <p class="min-w-0 break-words text-sm">
               {{
                 row.date || row.name || t('JRC_SERVICE_DESK.COMMON.no_value')
               }}
             </p>
-            <MetricRing
-              :class="
-                kind === 'top_categories'
-                  ? 'text-n-iris-11'
-                  : kind === 'by_agent'
-                    ? 'text-n-teal-11'
-                    : 'text-n-blue-11'
-              "
-              :value="row.count"
-              :maximum="maximum(data[kind])"
-              :label="
-                row.date || row.name || t('JRC_SERVICE_DESK.COMMON.no_value')
-              "
-            />
+            <strong class="tabular-nums text-sm">{{
+              numberFormat.format(row.count)
+            }}</strong>
           </div>
+          <details
+            v-if="kind === 'evolution' && data[kind].length > 7"
+            class="mt-2 text-xs"
+            @toggle="expandedEvolution = $event.target.open"
+          >
+            <summary class="cursor-pointer text-n-blue-11">
+              {{ t('JRC_SERVICE_DESK.REDESIGN_LIST.daily_counts') }}
+            </summary>
+          </details>
         </Panel>
         <Panel :title="t('JRC_SERVICE_DESK.V2.capacity')">
           <p v-if="!data.capacity.length">

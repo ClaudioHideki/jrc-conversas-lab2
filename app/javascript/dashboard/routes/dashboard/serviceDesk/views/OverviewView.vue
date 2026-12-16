@@ -1,6 +1,6 @@
 <script setup>
 import { downloadCsv, metricRows } from '../helpers/csvExport';
-import { computed, onBeforeUnmount, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import Button from 'dashboard/components-next/button/Button.vue';
@@ -10,6 +10,7 @@ import TicketFilters from '../components/TicketFilters.vue';
 import Panel from '../components/ServiceDeskPanel.vue';
 import State from '../components/ServiceDeskState.vue';
 import TicketTable from '../components/TicketTable.vue';
+import PaginationFooter from 'dashboard/components-next/pagination/PaginationFooter.vue';
 import OverviewOperations from '../components/OverviewOperations.vue';
 import { ticketListContext } from '../helpers/ticketNavigation';
 import { metricQuery } from '../helpers/screenExperience.js';
@@ -22,6 +23,24 @@ const route = useRoute();
 const session = useServiceDesk();
 const key = 'overview:recent';
 const recent = computed(() => session.resource(key));
+const attentionKey = 'overview:attention';
+const attention = ref(null);
+const attentionPanel = ref(null);
+const attentionResult = computed(() => session.resource(attentionKey));
+const loadAttention = (kind, page = 1) => {
+  const opening = attention.value !== kind;
+  attention.value = kind;
+  if (opening)
+    nextTick(() =>
+      attentionPanel.value?.$el?.scrollIntoView?.({ block: 'nearest' })
+    );
+  const query = { ...route.query, attention: kind, page, per_page: 10 };
+  return session.load(attentionKey, 'tickets', query);
+};
+const closeAttention = () => {
+  attention.value = null;
+  session.resetResource(attentionKey);
+};
 const dashboardKey = 'overview:dashboard';
 const dashboard = computed(
   () =>
@@ -64,6 +83,7 @@ watch(
   () => {
     load();
     reloadDashboard();
+    closeAttention();
   },
   { immediate: true }
 );
@@ -77,6 +97,7 @@ watch(
 );
 onBeforeUnmount(() => {
   session.resetResource(key);
+  closeAttention();
   session.operations?.cancel(dashboardKey);
 });
 const go = (name, ticketId, filters = {}) => {
@@ -157,6 +178,7 @@ defineExpose({ canExport, exportCsv });
       :can-view-tickets="canRead(context, 'tickets')"
       :can-view-sla="canRead(context, 'sla')"
       @navigate="go($event.name, null, $event.query || {})"
+      @attention="loadAttention($event)"
     />
     <State
       v-else-if="
@@ -168,6 +190,49 @@ defineExpose({ canExport, exportCsv });
       retry
       @retry="reloadDashboard"
     />
+    <Panel
+      v-if="attention"
+      ref="attentionPanel"
+      class="mt-3"
+      :title="
+        t(
+          `JRC_SERVICE_DESK.MANAGEMENT_OVERVIEW.${attention === 'breached' ? 'breached_deadlines' : 'unassigned_active'}`
+        )
+      "
+      compact
+    >
+      <template #actions>
+        <Button
+          size="xs"
+          variant="ghost"
+          icon="i-lucide-x"
+          :label="t('JRC_SERVICE_DESK.COMMON.close')"
+          @click="closeAttention"
+        />
+      </template>
+      <template v-if="attentionResult.status === 'ready'">
+        <TicketTable
+          compact
+          :items="attentionResult.items"
+          @open="go('detail', $event)"
+          @preview="go('detail', $event)"
+        />
+        <PaginationFooter
+          v-if="attentionResult.meta?.total > 10"
+          :current-page="attentionResult.meta.page"
+          :total-items="attentionResult.meta.total"
+          :items-per-page="attentionResult.meta.per_page"
+          @update:current-page="loadAttention(attention, $event)"
+        />
+      </template>
+      <State
+        v-else
+        :status="attentionResult.status"
+        compact
+        retry
+        @retry="loadAttention(attention)"
+      />
+    </Panel>
     <div
       class="mt-3 grid items-start gap-3 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"
     >
