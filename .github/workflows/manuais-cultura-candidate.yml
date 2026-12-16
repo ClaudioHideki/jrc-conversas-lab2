@@ -1,0 +1,89 @@
+name: Manuais e cultura - validação e imagem candidata
+
+on:
+  push:
+    branches: [codex/manuais-cultura-20261216]
+
+permissions:
+  contents: read
+
+jobs:
+  culture-rails:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16@sha256:7b822b0aac60967beb1ea5e576b8602c94c300a157d187f385ae3e0da199b90a
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: synthetic_test_only
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 20
+      redis:
+        image: redis:7.4.0-alpine@sha256:c35af3bbcef51a62c8bae5a9a563c6f1b60d7ebaea4cb5a3ccbcc157580ae098
+        ports: ['6379:6379']
+    env:
+      RAILS_ENV: test
+      FRONTEND_URL: https://host.example.test
+      SECRET_KEY_BASE: synthetic_test_only_not_production
+      POSTGRES_HOST: 127.0.0.1
+      POSTGRES_DATABASE: jrc_culture_test
+      POSTGRES_USERNAME: postgres
+      POSTGRES_PASSWORD: synthetic_test_only
+      REDIS_URL: redis://127.0.0.1:6379/0
+      ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY: '11111111111111111111111111111111'
+      ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY: '22222222222222222222222222222222'
+      ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT: '33333333333333333333333333333333'
+      JRC_SKIP_TEST_SCHEMA_DUMP: 'true'
+      VITE_RUBY_AUTO_BUILD: 'false'
+      BUNDLE_FROZEN: 'true'
+      TZ: UTC
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Preparar dependências Rails
+        run: bash .github/scripts/jrc_ci_apt_setup.sh libpq-dev libvips libvips-dev
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.4.12'
+          bundler: 2.5.16
+          bundler-cache: true
+      - name: Exercitar migração no banco descartável
+        run: |
+          bundle exec rails db:create db:schema:load
+          bundle exec rails db:migrate:down VERSION=20261216150000
+          bundle exec rails db:migrate:up VERSION=20261216150000
+      - name: Validar publicações, permissões e ciência simultânea
+        run: bundle exec rspec spec/requests/jrc_culture --fail-if-no-examples
+
+  culture-frontend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      TZ: UTC
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - uses: pnpm/action-setup@v4
+        with:
+          run_install: false
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec vitest run app/javascript/portal/culture --maxWorkers=2 --minWorkers=1 --no-file-parallelism
+
+  candidate-image:
+    needs: [culture-rails, culture-frontend]
+    permissions:
+      actions: read
+      contents: read
+      packages: write
+    uses: ./.github/workflows/build-ghcr.yml
+    with:
+      component: app
+      source_sha: ${{ github.sha }}
+      base_sha: b08825272990fbef5220c5f9917935b9363cd87a
+      publish: true

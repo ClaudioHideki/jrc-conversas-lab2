@@ -15,13 +15,13 @@ class JrcCulture::Files
 
   PACKAGE_MAIN_PARTS = { 'xlsx' => 'xl/workbook.xml', 'pptx' => 'ppt/presentation.xml', 'docx' => 'word/document.xml' }.freeze
 
-  def self.upload!(file, kind:)
+  def self.upload!(file, kind:, preserve_filename: false)
     raise Invalid unless file.respond_to?(:tempfile) && file.size.between?(5, 15.megabytes)
 
     io = file.tempfile
     validate_type!(io, kind)
     blob = ActiveStorage::Blob.create_after_unfurling!(
-      io: io, filename: filename(file, kind), content_type: TYPES.fetch(kind),
+      io: io, filename: filename(file, kind, preserve_filename: preserve_filename), content_type: TYPES.fetch(kind),
       identify: false, metadata: { MARKER => true }
     )
     raise Invalid if blob.service.public?
@@ -54,8 +54,8 @@ class JrcCulture::Files
     Rails.logger.warn("jrc_culture_blob_cleanup_pending class=#{e.class.name}")
   end
 
-  def self.filename(file, kind)
-    return "manual-de-cultura.#{kind}" if kind == 'xlsx'
+  def self.filename(file, kind, preserve_filename:)
+    return "manual-de-cultura.#{kind}" if kind == 'xlsx' && !preserve_filename
 
     stem = ActiveStorage::Filename.new(file.original_filename.to_s).base
     "#{stem.truncate(180, omission: '').presence || 'manual-de-cultura'}.#{kind}"

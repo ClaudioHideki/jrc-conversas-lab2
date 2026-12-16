@@ -5,6 +5,7 @@ scope '/portal/manual-de-cultura', module: :jrc_culture, as: :jrc_culture do
   resource :session, only: %i[show create], controller: :sessions
   scope '/api/accounts/:account_id' do
     get '/manuals', to: 'manuals#index'
+    get '/versions/:id/content', to: 'manuals#content'
     post '/versions/:id/confirm', to: 'manuals#confirm'
     get '/versions/:id/files/:kind', to: 'manuals#file'
     scope '/admin' do
@@ -13,6 +14,7 @@ scope '/portal/manual-de-cultura', module: :jrc_culture, as: :jrc_culture do
       get '/export', to: 'administration#export'
       post '/versions', to: 'administration#create_version'
       post '/versions/:id/transition', to: 'administration#transition'
+      get '/versions/:id/content', to: 'administration#content'
       get '/versions/:id/files/:kind', to: 'administration#file'
       resources :roster, only: %i[index create destroy], controller: :roster do
         get :directory, on: :collection

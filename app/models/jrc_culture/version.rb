@@ -10,8 +10,12 @@ class JrcCulture::Version < ApplicationRecord
 
   validates :title, presence: true, length: { maximum: 150 }
   validates :description, length: { maximum: 4_000 }
+  validates :category, inclusion: { in: %w[manual procedure policy template] }
+  validates :document_code, length: { maximum: 50 }
+  validates :department, length: { maximum: 100 }
+  validates :content, length: { maximum: 50_000 }
   validates :state, inclusion: { in: %w[draft published inactive withdrawn] }
-  attr_readonly :manual_id, :number, :title, :description
+  attr_readonly :manual_id, :number, :title, :description, :category, :document_code, :department, :review_on, :content
 
   scope :published, -> { where(state: 'published') }
 end

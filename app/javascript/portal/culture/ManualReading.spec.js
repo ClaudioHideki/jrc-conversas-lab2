@@ -46,6 +46,29 @@ const render = props =>
 afterEach(() => vi.unstubAllGlobals());
 
 describe('Manual de Cultura reader', () => {
+  it('combines the document type and normalized search in the library', async () => {
+    const wrapper = render({
+      entries: [
+        current,
+        {
+          ...current,
+          id: 20,
+          title: 'Política de operações',
+          category: 'policy',
+          document_code: 'POL-01',
+        },
+      ],
+    });
+    await button(wrapper, 'Políticas e normas').trigger('click');
+    await wrapper.get('input[type="search"]').setValue('operacoes');
+    const library = wrapper.findAll('section').at(-1);
+    expect(library.text()).toContain('Política de operações');
+    expect(library.text()).not.toContain('Manual atual');
+    await wrapper.get('input[type="search"]').setValue('POL-01');
+    expect(library.text()).toContain('Política de operações');
+    wrapper.unmount();
+  });
+
   it('posts the shown version and bound grant once and confirms the persisted response', async () => {
     let finish;
     const fetcher = vi.fn(
@@ -56,7 +79,7 @@ describe('Manual de Cultura reader', () => {
     );
     vi.stubGlobal('fetch', fetcher);
     const wrapper = render();
-    await button(wrapper, 'Ler o manual').trigger('click');
+    await button(wrapper, 'Ler documento').trigger('click');
     expect(wrapper.getComponent(ManualDocument).props('src')).toBe(
       `${base}/versions/19/files/pdf`
     );
@@ -72,7 +95,7 @@ describe('Manual de Cultura reader', () => {
     expect(wrapper.get('img[alt="Grupo JRC"]').attributes('src')).toContain(
       'jrc-culture-group.jpg'
     );
-    const confirm = button(wrapper, 'Li e estou ciente');
+    const confirm = button(wrapper, 'Confirmo que recebi e li');
     await confirm.trigger('click');
     expect(confirm.attributes('disabled')).toBeDefined();
     await confirm.trigger('click');
@@ -105,7 +128,7 @@ describe('Manual de Cultura reader', () => {
     expect(wrapper.getComponent(ManualDocument).props('src')).toBe(
       `${base}/versions/18/files/pdf`
     );
-    expect(button(wrapper, 'Li e estou ciente')).toBeUndefined();
+    expect(button(wrapper, 'Confirmo que recebi e li')).toBeUndefined();
   });
 
   it('lists all files in a Word-only version without mounting the PDF viewer', async () => {
@@ -119,11 +142,11 @@ describe('Manual de Cultura reader', () => {
       },
     ];
     const wrapper = render({ entries });
-    await button(wrapper, 'Ler o manual').trigger('click');
+    await button(wrapper, 'Ler documento').trigger('click');
     expect(wrapper.findComponent(ManualDocument).exists()).toBe(false);
     expect(wrapper.get('a[href$="asset_id=21"]').text()).toBe('Manual.docx');
     expect(wrapper.get('a[href$="asset_id=22"]').text()).toBe('Anexo.docx');
-    expect(button(wrapper, 'Li e estou ciente')).toBeDefined();
+    expect(button(wrapper, 'Confirmo que recebi e li')).toBeDefined();
   });
 
   it('switches the reader between PDFs from the same version', async () => {
@@ -137,7 +160,7 @@ describe('Manual de Cultura reader', () => {
       },
     ];
     const wrapper = render({ entries });
-    await button(wrapper, 'Ler o manual').trigger('click');
+    await button(wrapper, 'Ler documento').trigger('click');
     expect(wrapper.getComponent(ManualDocument).props('src')).toBe(
       `${base}/versions/19/files/pdf?asset_id=21`
     );
@@ -157,8 +180,8 @@ describe('Manual de Cultura reader', () => {
       })
     );
     const wrapper = render();
-    await button(wrapper, 'Ler o manual').trigger('click');
-    await button(wrapper, 'Li e estou ciente').trigger('click');
+    await button(wrapper, 'Ler documento').trigger('click');
+    await button(wrapper, 'Confirmo que recebi e li').trigger('click');
     await flushPromises();
     expect(wrapper.find('[role="alert"]').text()).toContain('substituída');
     expect(wrapper.emitted('changed')).toBeUndefined();

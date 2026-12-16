@@ -37,6 +37,8 @@ class JrcCulture::BaseController < ApplicationController
     {
       id: version.id, manual_id: version.manual_id, number: version.number, title: version.title, description: version.description,
       published_at: version.published_at,
+      document_code: version.document_code, category: version.category, department: version.department, review_on: version.review_on,
+      has_content: version.content.present?,
       files: version.assets.sort_by(&:id).map { |asset| { id: asset.id, kind: asset.kind, filename: asset.blob.filename.to_s } }
     }
   end

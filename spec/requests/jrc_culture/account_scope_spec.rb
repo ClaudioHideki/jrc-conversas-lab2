@@ -49,6 +49,28 @@ RSpec.describe 'Manual de Cultura in accounts without CRM structure', type: :req
     JrcCulture::Version.find(id)
   end
 
+  it 'publishes written content directly and requires the readers to acknowledge the published version' do
+    grant!(admin, 'administrator')
+    grant = grant!(employee, 'employee')
+    post "#{api}/admin/versions", headers: admin_headers, params: {
+      title: 'Procedimento interno', unit_ids: ['account'], publish: true, category: 'procedure',
+      document_code: 'POP-01', department: 'Suporte', review_on: '2027-01-15', content: 'Leia este procedimento.'
+    }, as: :json
+
+    expect(response).to have_http_status(:created)
+    data = response.parsed_body
+    expect(data).to include('state' => 'published', 'category' => 'procedure', 'document_code' => 'POP-01', 'review_on' => '2027-01-15')
+    id = data.fetch('id')
+    get "#{api}/manuals", headers: employee_headers, as: :json
+    expect(response.parsed_body.fetch('entries')).to contain_exactly(include('id' => id, 'has_content' => true, 'confirmed_at' => nil))
+    get "#{api}/versions/#{id}/content", headers: employee_headers, as: :json
+    expect(response.parsed_body).to eq('content' => 'Leia este procedimento.')
+
+    post "#{api}/versions/#{id}/confirm", params: { grant_id: grant.id }, headers: employee_headers, as: :json
+    expect(response).to have_http_status(:ok)
+    expect(response.parsed_body.fetch('confirmed_at')).to be_present
+  end
+
   it 'requires an explicit Manual grant even for native administrators and accepts the dashboard session once granted' do
     get session, as: :json
     expect(response).to have_http_status(:unauthorized)

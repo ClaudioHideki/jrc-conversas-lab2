@@ -23,6 +23,11 @@ class JrcCulture::ManualsController < JrcCulture::BaseController
     protected_file(asset.blob, disposition: disposition)
   end
 
+  def content
+    version = access.visible_versions.find(params[:id])
+    render json: { content: version.content }
+  end
+
   private
 
   def participation_data(row)

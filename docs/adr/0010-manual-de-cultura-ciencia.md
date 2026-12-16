@@ -11,3 +11,9 @@ O público da versão corresponde às unidades selecionadas. A publicação asso
 A notificação fica na seção **Confirmações recentes** do próprio painel administrativo. Ela consulta as ciências persistidas sob o mesmo escopo do relatório. O fluxo usa o padrão de fato persistente das aprovações, sem compartilhar a fila de avisos comerciais ou enviar mensagens externas.
 
 PDF, PPTX e XLSX usam armazenamento privado e a verificação do scanner existente. Os arquivos só saem pelas rotas autorizadas do módulo. Os locators nativos do Active Storage não liberam os arquivos do Manual. A planilha é usada somente na administração e a aplicação da importação recalcula os vínculos selecionados a partir do original protegido.
+
+## Evolução em 16/12/2026
+
+**Manuais e cultura** apresenta os documentos vigentes em um catálogo com busca, tipos, unidades, pendências e data de revisão. Cada versão guarda os próprios dados de identificação e pode ter conteúdo em texto simples, arquivos protegidos ou ambos. Planilhas XLSX também podem compor uma publicação e passam pela mesma verificação dos outros formatos.
+
+O administrador pode salvar rascunho ou publicar diretamente. A publicação imediata cria a versão, aplica o público autorizado e registra os eventos na mesma transação. A vigência começa na publicação. Cada colaborador habilitado no público continua responsável por confirmar recebimento e leitura da versão. Registros anteriores permanecem no histórico.

@@ -11,6 +11,7 @@ const accounts = ref([]);
 const selected = ref(null);
 const entries = ref([]);
 const mode = ref('manual');
+const creating = ref(false);
 const status = ref('loading');
 const error = ref('');
 const dark = ref(
@@ -22,8 +23,8 @@ const account = computed(() =>
 const base = computed(() => (account.value ? apiRoot(account.value.id) : ''));
 const tabs = computed(() =>
   account.value?.administrator
-    ? ['manual', 'history', 'admin']
-    : ['manual', 'history']
+    ? ['manual', 'my_pendings', 'history', 'admin']
+    : ['manual', 'my_pendings', 'history']
 );
 
 function expired() {
@@ -50,6 +51,7 @@ async function refresh() {
 function choose(id) {
   selected.value = id;
   entries.value = [];
+  creating.value = false;
   mode.value =
     account.value?.administrator && !account.value.employee
       ? 'admin'
@@ -83,7 +85,7 @@ onMounted(load);
     >
       <header class="border-b border-n-weak bg-[#f1f7ff] dark:bg-n-solid-1">
         <div
-          class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6"
+          class="mx-auto flex max-w-[90rem] flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6"
         >
           <div class="flex items-center gap-3">
             <span
@@ -94,6 +96,17 @@ onMounted(load);
             <h1 class="text-lg font-bold sm:text-xl">{{ t('title') }}</h1>
           </div>
           <div class="flex flex-wrap items-center gap-2">
+            <button
+              v-if="account?.administrator"
+              type="button"
+              class="rounded-lg bg-blue-700 px-3 py-2 text-sm font-semibold text-white"
+              @click="
+                creating = true;
+                mode = 'admin';
+              "
+            >
+              {{ t('new_document') }}
+            </button>
             <select
               v-if="accounts.length > 1"
               :aria-label="t('account')"
@@ -115,7 +128,7 @@ onMounted(load);
           </div>
         </div>
       </header>
-      <main class="mx-auto max-w-6xl px-4 py-5 sm:px-6 sm:py-8">
+      <main class="mx-auto max-w-[90rem] px-4 py-5 sm:px-6">
         <div v-if="status === 'ready'" class="grid gap-5">
           <nav
             class="flex flex-wrap gap-2 border-b border-n-weak pb-3"
@@ -129,7 +142,10 @@ onMounted(load);
                 mode === tab ? 'bg-blue-700 text-white' : 'hover:bg-n-solid-3'
               "
               :aria-current="mode === tab ? 'page' : undefined"
-              @click="mode = tab"
+              @click="
+                creating = false;
+                mode = tab;
+              "
             >
               {{ t(tab) }}
             </button>
@@ -137,8 +153,11 @@ onMounted(load);
           <p v-if="error" class="text-n-ruby-11" role="alert">{{ t(error) }}</p>
           <Administration
             v-if="mode === 'admin'"
-            :key="base"
+            :key="`${base}:${creating}`"
             :base="base"
+            :create-document="creating"
+            @close-document="creating = false"
+            @changed="refresh"
             @expired="expired"
           />
           <ManualReading
@@ -147,6 +166,7 @@ onMounted(load);
             :base="base"
             :entries="entries"
             :history="mode === 'history'"
+            :pending-only="mode === 'my_pendings'"
             @changed="refresh"
             @expired="expired"
           />

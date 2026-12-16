@@ -7,10 +7,13 @@ import Publications from './Publications.vue';
 import Collaborators from './Collaborators.vue';
 import Imports from './Imports.vue';
 
-const props = defineProps({ base: { type: String, required: true } });
-const emit = defineEmits(['expired']);
+const props = defineProps({
+  base: { type: String, required: true },
+  createDocument: Boolean,
+});
+const emit = defineEmits(['expired', 'changed', 'close-document']);
 const { t } = useI18n();
-const section = ref('overview');
+const section = ref(props.createDocument ? 'publications' : 'overview');
 const setup = ref(null);
 const error = ref('');
 const sections = [
@@ -33,6 +36,11 @@ async function loadSetup() {
   }
 }
 onMounted(loadSetup);
+
+function refreshDocuments() {
+  loadSetup();
+  emit('changed');
+}
 </script>
 
 <template>
@@ -74,7 +82,9 @@ onMounted(loadSetup);
         :base="base"
         :setup="setup"
         :materials="section === 'materials'"
-        @changed="loadSetup"
+        :start-open="createDocument"
+        @changed="refreshDocuments"
+        @cancel="emit('close-document')"
         @expired="emit('expired')"
       />
       <Imports v-else :base="base" :setup="setup" @expired="emit('expired')" />

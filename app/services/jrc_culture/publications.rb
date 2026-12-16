@@ -7,25 +7,29 @@ class JrcCulture::Publications
     @access = access
   end
 
-  def create!(manual_id:, title:, description:, unit_ids:, pdf: nil, pptx: nil, docx: nil)
+  def create!(manual_id:, title:, description:, unit_ids:, pdf: nil, pptx: nil, docx: nil, xlsx: nil, details: {}, publish: false)
     @access.admin!
     scoped_unit_ids!(unit_ids)
     manual = find_manual!(manual_id) if manual_id.present?
-    files = { 'pdf' => pdf, 'pptx' => pptx, 'docx' => docx }.transform_values { |value| Array(value).compact_blank }
-    raise Invalid if files.values.all?(&:empty?)
+    files = { 'pdf' => pdf, 'pptx' => pptx, 'docx' => docx, 'xlsx' => xlsx }.transform_values { |value| Array(value).compact_blank }
+    raise Invalid if files.values.all?(&:empty?) && details[:content].blank?
 
     blobs = []
     files.each do |kind, uploads|
-      uploads.each { |file| blobs << [kind, JrcCulture::Files.upload!(file, kind: kind)] }
+      uploads.each { |file| blobs << [kind, JrcCulture::Files.upload!(file, kind: kind, preserve_filename: true)] }
     end
     @access.account.with_lock('FOR NO KEY UPDATE') do
       scopes = scoped_unit_ids!(unit_ids)
       manual = find_manual!(manual_id) if manual_id.present?
       manual ||= JrcCulture::Manual.create!(account: @access.account, name: title)
-      version = manual.versions.create!(number: manual.versions.maximum(:number).to_i + 1, title: title, description: description)
+      version = manual.versions.create!(details.merge(number: manual.versions.maximum(:number).to_i + 1, title: title, description: description))
       scopes.each { |unit_id| version.audiences.create!(unit_id: unit_id) }
       blobs.each { |kind, blob| version.assets.create!(kind: kind, blob: blob) }
       JrcCulture::Event.record!(@access, 'version_created', version)
+      if publish
+        version.update!(state: publish!(version))
+        JrcCulture::Event.record!(@access, 'version_publish', version)
+      end
       version
     end
   rescue StandardError
