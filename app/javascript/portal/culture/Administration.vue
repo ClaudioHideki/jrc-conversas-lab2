@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, ref } from 'vue';
+import { onMounted, ref, watch } from 'vue';
 import { useCultureTranslations } from './translations';
 import { request } from './client';
 import Reports from './Reports.vue';
@@ -10,8 +10,9 @@ import Imports from './Imports.vue';
 const props = defineProps({
   base: { type: String, required: true },
   createDocument: Boolean,
+  publicationRevision: { type: Number, default: 0 },
 });
-const emit = defineEmits(['expired', 'changed', 'close-document']);
+const emit = defineEmits(['expired', 'changed', 'closeDocument', 'busyChange']);
 const { t } = useCultureTranslations();
 const section = ref('overview');
 const setup = ref(null);
@@ -35,17 +36,28 @@ async function loadSetup() {
   }
 }
 onMounted(loadSetup);
+watch(() => props.publicationRevision, loadSetup);
 
 function refreshDocuments() {
-  loadSetup();
+  if (!props.createDocument) loadSetup();
   emit('changed');
 }
 </script>
 
 <template>
   <section class="grid gap-4">
-    <p v-if="error" class="text-n-ruby-11" role="alert">{{ t(error) }}</p>
-    <p v-else-if="!setup" role="status">{{ t('loading') }}</p>
+    <div v-if="error || !setup" class="flex items-center justify-between gap-3">
+      <p v-if="error" class="text-n-ruby-11" role="alert">{{ t(error) }}</p>
+      <p v-else role="status">{{ t('loading') }}</p>
+      <button
+        v-if="createDocument"
+        type="button"
+        class="rounded-lg border border-n-weak px-3 py-2 text-sm"
+        @click="emit('closeDocument')"
+      >
+        {{ t('cancel') }}
+      </button>
+    </div>
     <template v-else>
       <nav
         v-if="!createDocument"
@@ -71,12 +83,13 @@ function refreshDocuments() {
         :setup="setup"
         :start-open="createDocument"
         @changed="refreshDocuments"
-        @cancel="emit('close-document')"
+        @cancel="emit('closeDocument')"
+        @busy-change="emit('busyChange', $event)"
         @expired="emit('expired')"
       />
       <Reports
         v-else-if="['overview', 'confirmations', 'pendings'].includes(section)"
-        :key="section"
+        :key="`${section}:${publicationRevision}`"
         :base="base"
         :setup="setup"
         :section="section"

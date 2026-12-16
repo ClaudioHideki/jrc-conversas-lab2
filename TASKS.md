@@ -105,7 +105,7 @@ Nenhuma execução funcional é iniciada por este bootstrap. As frentes já em a
 
 - Manual de Cultura JRC: versões e público, ciência e histórico, gestão e importação protegida implementados em branch isolada. Homologação externa e publicação permanecem como etapas separadas. [Roteiro](docs/jrc_consolidation/manual-de-cultura-homologacao-20261123.md).
 - Manual de Cultura JRC em contas sem unidades vinculadas: habilitação por conta, sessão compartilhada e planilha protegida, validadas em ambiente local. [Decisão](docs/adr/0011-manual-de-cultura-escopo-da-conta.md).
-- Manuais e cultura: catálogo pesquisável, pendências individuais e publicação direta com arquivos protegidos ou texto. A ciência continua obrigatória por versão no público habilitado. [Decisão](docs/adr/0010-manual-de-cultura-ciencia.md).
+- Manuais e cultura: catálogo pesquisável, pendências individuais e publicação direta com arquivos protegidos ou texto pelo pop-up Adicionar novo documento. A ciência continua obrigatória por versão no público habilitado. [Decisão](docs/adr/0010-manual-de-cultura-ciencia.md).
 
 - [x] **QUICK-REPLIES-RELEASE-20261115:** Produto `5c3fb7f` corrigido, testado e implantado no Grupo JRC: CI 49/49, 404 Rails/504 Vue dirigidos, 13 Chrome e dois E2Es privados; API e Rails/Sidekiq conferidos. Aceite operacional WhatsApp/storage é parcial e a validação física foi adiada pelo usuário. Evidências: `docs/jrc_consolidation/quick_replies_whatsapp_release_20261115.md`.
 - [x] **RELEASE-20261114:** Base produtiva `55da80eb` preservada e consolidada na release `5c3fb7f`; imagem, versão, migrations e saúde verificadas em 15/11. Homologação física continua separada.

@@ -21,3 +21,5 @@ O administrador pode salvar rascunho ou publicar diretamente. A publicação ime
 No painel do JRC, o menu abre o catálogo da conta atual dentro da navegação existente. A tela Novo documento tem rota administrativa própria e exige o vínculo de administração do módulo. A empresa exibida no catálogo vem do vínculo autorizado da leitura. O prazo, quando informado, é contado da publicação e a ciência continua disponível após seu vencimento.
 
 A criação e o envio de documentos acontecem em Novo documento. Arquivos e materiais mantém os rascunhos, o histórico e as ações administrativas sobre as versões existentes.
+
+O botão Adicionar novo documento agora abre o formulário em um pop-up sobre o catálogo ou a administração, preservando a tela de origem. O endereço direto continua disponível para pessoas com permissão de publicação e abre o mesmo formulário.

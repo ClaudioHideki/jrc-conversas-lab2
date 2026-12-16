@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { useCultureTranslations } from './translations';
 import { apiRoot, request, session } from './client';
 import NativeLogin from './NativeLogin.vue';
@@ -19,6 +19,10 @@ const standaloneView = ref('catalog');
 const readingView = ref('manual');
 const status = ref('loading');
 const error = ref('');
+const documentOpen = ref(false);
+const documentDialog = ref(null);
+const documentBusy = ref(false);
+const publicationRevision = ref(0);
 const dark = ref(
   window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false
 );
@@ -30,9 +34,33 @@ const account = computed(() =>
   accounts.value.find(item => item.id === selected.value)
 );
 const base = computed(() => (account.value ? apiRoot(account.value.id) : ''));
-const showNavigation = computed(() => view.value !== 'new');
+const screen = computed(() => (view.value === 'new' ? 'catalog' : view.value));
+const canPublish = computed(
+  () => status.value === 'ready' && account.value?.administrator
+);
+const showDocument = computed(() => canPublish.value && documentOpen.value);
+
+watch(
+  showDocument,
+  open => {
+    if (open) documentDialog.value?.showModal();
+  },
+  { flush: 'post' }
+);
+
+function dismissDocument() {
+  documentDialog.value?.close();
+  documentOpen.value = false;
+  documentBusy.value = false;
+}
+
+watch([view, canPublish], ([currentView, allowed], [previousView]) => {
+  if (currentView === 'new' && allowed) documentOpen.value = true;
+  else if (previousView === 'new') dismissDocument();
+});
 
 function expired() {
+  dismissDocument();
   status.value = embedded.value ? 'expired' : 'login';
   accounts.value = [];
   selected.value = null;
@@ -54,6 +82,7 @@ async function refresh() {
 }
 
 function choose(id) {
+  dismissDocument();
   selected.value = id;
   entries.value = [];
   readingView.value = 'manual';
@@ -82,9 +111,19 @@ async function load() {
   }
 }
 
-function navigate(screen) {
-  if (embedded.value) emit('navigate', screen);
-  else standaloneView.value = screen;
+function navigate(nextView) {
+  if (embedded.value) emit('navigate', nextView);
+  else standaloneView.value = nextView;
+}
+
+function closeDocument() {
+  dismissDocument();
+  if (view.value === 'new') navigate('catalog');
+}
+
+function publicationChanged() {
+  publicationRevision.value += 1;
+  refresh();
 }
 
 onMounted(load);
@@ -103,10 +142,7 @@ onMounted(load);
     <main
       class="mx-auto grid w-full max-w-[100rem] min-w-0 gap-4 px-4 py-4 lg:px-6"
     >
-      <header
-        v-if="showNavigation"
-        class="flex flex-wrap items-center justify-between gap-3"
-      >
+      <header class="flex flex-wrap items-center justify-between gap-3">
         <div class="flex min-w-0 items-center gap-3">
           <span
             class="grid size-11 shrink-0 place-items-center rounded-lg bg-blue-700 text-white"
@@ -115,32 +151,34 @@ onMounted(load);
           </span>
           <div>
             <h1 class="text-xl font-bold leading-tight sm:text-2xl">
-              {{ t(view === 'catalog' ? 'title' : 'admin') }}
+              {{ t(screen === 'catalog' ? 'title' : 'admin') }}
             </h1>
-            <p v-if="view === 'catalog'" class="text-sm text-n-slate-11">
+            <p v-if="screen === 'catalog'" class="text-sm text-n-slate-11">
               {{ t('catalog_subtitle') }}
             </p>
           </div>
         </div>
         <div class="flex flex-wrap items-center gap-2">
-          <template v-if="account?.administrator">
+          <template v-if="canPublish">
             <button
               type="button"
               class="inline-flex items-center gap-2 rounded-lg border border-n-weak bg-n-solid-1 px-3 py-2 text-sm font-medium hover:bg-n-solid-3"
               @click="
-                navigate(view === 'catalog' ? 'administration' : 'catalog')
+                navigate(screen === 'catalog' ? 'administration' : 'catalog')
               "
             >
               <span class="i-lucide-settings size-4" aria-hidden="true" />
-              {{ t(view === 'catalog' ? 'admin' : 'manual') }}
+              {{ t(screen === 'catalog' ? 'admin' : 'manual') }}
             </button>
             <button
               type="button"
               class="inline-flex items-center gap-2 rounded-lg bg-blue-700 px-3 py-2 text-sm font-semibold text-white"
-              @click="navigate('new')"
+              aria-haspopup="dialog"
+              :aria-expanded="showDocument"
+              @click="documentOpen = true"
             >
               <span class="i-lucide-plus size-4" aria-hidden="true" />
-              {{ t('new_document') }}
+              {{ t('add_document') }}
             </button>
           </template>
           <select
@@ -167,41 +205,10 @@ onMounted(load);
       </header>
       <template v-if="status === 'ready'">
         <p v-if="error" class="text-n-ruby-11" role="alert">{{ t(error) }}</p>
-        <ManualReading
-          v-if="view === 'catalog'"
-          :base="base"
-          :entries="entries"
-          :history="readingView === 'history'"
-          :pending-only="readingView === 'my_pendings'"
-          @change-view="readingView = $event"
-          @changed="refresh"
-          @expired="expired"
-        />
-        <template v-else-if="account?.administrator">
-          <div
-            v-if="view === 'new'"
-            class="flex items-center gap-2 text-sm text-n-slate-11"
-          >
-            <button
-              type="button"
-              class="font-medium text-n-blue-11"
-              @click="navigate('catalog')"
-            >
-              {{ t('title') }}
-            </button>
-            <span class="i-lucide-chevron-right size-4" aria-hidden="true" />
-            {{ t('new_document') }}
-          </div>
-          <Administration
-            :key="`${base}:${view}`"
-            :base="base"
-            :create-document="view === 'new'"
-            @close-document="navigate('administration')"
-            @changed="refresh"
-            @expired="expired"
-          />
-        </template>
-        <div v-else class="grid justify-items-start gap-3">
+        <div
+          v-if="view !== 'catalog' && !canPublish"
+          class="grid justify-items-start gap-3"
+        >
           <p role="alert">{{ t('forbidden_admin') }}</p>
           <button
             type="button"
@@ -211,6 +218,40 @@ onMounted(load);
             {{ t('back') }}
           </button>
         </div>
+        <ManualReading
+          v-else-if="screen === 'catalog'"
+          :base="base"
+          :entries="entries"
+          :history="readingView === 'history'"
+          :pending-only="readingView === 'my_pendings'"
+          @change-view="readingView = $event"
+          @changed="refresh"
+          @expired="expired"
+        />
+        <Administration
+          v-else
+          :key="base"
+          :base="base"
+          :publication-revision="publicationRevision"
+          @changed="refresh"
+          @expired="expired"
+        />
+        <dialog
+          v-if="showDocument"
+          ref="documentDialog"
+          :aria-label="t('new_document')"
+          class="m-auto max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-6xl overflow-y-auto overscroll-contain rounded-xl border border-n-weak bg-n-solid-1 p-4 text-n-slate-12 shadow-xl backdrop:bg-black/50 sm:max-h-[calc(100dvh-3rem)] sm:w-[calc(100%-3rem)] sm:p-5"
+          @cancel.prevent="!documentBusy && closeDocument()"
+        >
+          <Administration
+            :base="base"
+            create-document
+            @close-document="closeDocument"
+            @busy-change="documentBusy = $event"
+            @changed="publicationChanged"
+            @expired="expired"
+          />
+        </dialog>
       </template>
       <NativeLogin v-else-if="status === 'login'" @authenticated="enter" />
       <div v-else class="grid justify-items-start gap-3" role="status">

@@ -8,7 +8,7 @@ const props = defineProps({
   setup: { type: Object, required: true },
   startOpen: Boolean,
 });
-const emit = defineEmits(['changed', 'expired', 'cancel']);
+const emit = defineEmits(['changed', 'expired', 'cancel', 'busyChange']);
 const { t } = useCultureTranslations();
 const busy = ref(false);
 const feedback = ref('');
@@ -96,16 +96,15 @@ function clearForm() {
 async function submit(path, body, form) {
   if (busy.value) return;
   busy.value = true;
+  emit('busyChange', true);
   error.value = false;
   feedback.value = '';
   try {
     await request(path, { method: 'POST', body });
-    if (form) {
-      clearForm();
-      emit('cancel');
-    }
-    feedback.value = 'saved';
+    if (form) clearForm();
+    else feedback.value = 'saved';
     emit('changed');
+    if (form) emit('cancel');
   } catch (failure) {
     if (failure.status === 401) emit('expired');
     else {
@@ -115,6 +114,7 @@ async function submit(path, body, form) {
     }
   } finally {
     busy.value = false;
+    emit('busyChange', false);
   }
 }
 
@@ -528,7 +528,12 @@ async function toggleContent(id) {
           </section>
         </div>
       </div>
-      <div class="flex flex-wrap justify-end gap-2 border-t border-n-weak pt-3">
+      <div
+        class="sticky -bottom-4 flex flex-wrap items-center justify-end gap-2 border-t border-n-weak bg-n-solid-1 py-3 sm:-bottom-5"
+      >
+        <p v-if="feedback" role="alert" class="mr-auto text-sm text-n-ruby-11">
+          {{ t(feedback) }}
+        </p>
         <button type="submit" value="draft" :class="button" :disabled="busy">
           {{ t(busy ? 'busy' : 'create_draft') }}
         </button>
@@ -544,7 +549,7 @@ async function toggleContent(id) {
     </form>
 
     <p
-      v-if="feedback"
+      v-if="!startOpen && feedback"
       :class="error ? 'text-n-ruby-11' : 'text-n-teal-11'"
       :role="error ? 'alert' : 'status'"
     >

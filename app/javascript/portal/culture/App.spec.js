@@ -86,6 +86,8 @@ describe('Manual de Cultura session entry', () => {
     await flushPromises();
 
     expect(wrapper.text()).toContain('publicação de documentos é reservada');
+    expect(wrapper.find('[aria-haspopup="dialog"]').exists()).toBe(false);
+    expect(wrapper.find('dialog').exists()).toBe(false);
     expect(fetcher.mock.calls.map(([url]) => url)).toEqual([
       `${portal}/session`,
       `${portal}/api/accounts/1/manuals`,
@@ -153,9 +155,47 @@ describe('Manual de Cultura session entry', () => {
     expect(
       buttons().some(button => button.text() === 'Publicações e versões')
     ).toBe(false);
-    expect(
-      buttons().filter(button => button.text() === 'Novo documento')
-    ).toHaveLength(1);
+    const add = wrapper.get('[aria-haspopup="dialog"]');
+    expect(add.text()).toBe('Adicionar novo documento');
+
+    const prototype = HTMLDialogElement.prototype;
+    const previous = Object.getOwnPropertyDescriptors(prototype);
+    const showModal = vi.fn();
+    const close = vi.fn();
+    Object.defineProperties(prototype, {
+      showModal: { configurable: true, value: showModal },
+      close: { configurable: true, value: close },
+    });
+    try {
+      await add.trigger('click');
+      await flushPromises();
+      expect(showModal).toHaveBeenCalledOnce();
+      const dialog = wrapper.get('dialog[aria-label="Novo documento"]');
+      expect(dialog.find('input[name=title]').exists()).toBe(true);
+      expect(wrapper.text()).toContain('Guia interno');
+
+      expect(wrapper.emitted('navigate')).toBeUndefined();
+
+      await dialog
+        .findAll('button')
+        .find(button => button.text() === 'Cancelar')
+        .trigger('click');
+      expect(close).toHaveBeenCalledOnce();
+      expect(wrapper.find('dialog').exists()).toBe(false);
+      expect(wrapper.text()).toContain('Guia interno');
+
+      await wrapper.setProps({ view: 'new' });
+      await flushPromises();
+      expect(wrapper.find('dialog').exists()).toBe(true);
+      await wrapper.setProps({ view: 'administration' });
+      expect(wrapper.find('dialog').exists()).toBe(false);
+    } finally {
+      ['showModal', 'close'].forEach(name => {
+        if (previous[name])
+          Object.defineProperty(prototype, name, previous[name]);
+        else Reflect.deleteProperty(prototype, name);
+      });
+    }
     wrapper.unmount();
   });
 
