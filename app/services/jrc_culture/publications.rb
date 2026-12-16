@@ -7,11 +7,11 @@ class JrcCulture::Publications
     @access = access
   end
 
-  def create!(manual_id:, title:, description:, unit_ids:, pdf: nil, pptx: nil, docx: nil, xlsx: nil, details: {}, publish: false)
+  def create!(manual_id:, title:, description:, unit_ids:, pdf: nil, pptx: nil, docx: nil, xlsx: nil, mp4: nil, details: {}, publish: false)
     @access.admin!
     scoped_unit_ids!(unit_ids)
     manual = find_manual!(manual_id) if manual_id.present?
-    files = { 'pdf' => pdf, 'pptx' => pptx, 'docx' => docx, 'xlsx' => xlsx }.transform_values { |value| Array(value).compact_blank }
+    files = { 'pdf' => pdf, 'pptx' => pptx, 'docx' => docx, 'xlsx' => xlsx, 'mp4' => mp4 }.transform_values { |value| Array(value).compact_blank }
     raise Invalid if files.values.all?(&:empty?) && details[:content].blank?
 
     blobs = []

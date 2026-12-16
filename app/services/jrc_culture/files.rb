@@ -10,7 +10,8 @@ class JrcCulture::Files
     'pdf' => 'application/pdf',
     'docx' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
     'pptx' => 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-    'xlsx' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    'xlsx' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    'mp4' => 'video/mp4'
   }.freeze
 
   PACKAGE_MAIN_PARTS = { 'xlsx' => 'xl/workbook.xml', 'pptx' => 'ppt/presentation.xml', 'docx' => 'word/document.xml' }.freeze
@@ -67,6 +68,15 @@ class JrcCulture::Files
     case kind
     when 'pdf'
       raise Invalid unless io.read(5) == '%PDF-'
+    when 'mp4'
+      header = io.read(16)
+      raise Invalid unless header&.bytesize == 16 && header.byteslice(4, 4) == 'ftyp'
+
+      size = header.unpack1('N')
+      raise Invalid unless size.between?(16, [4096, io.size].min) && ((size - 16) % 4).zero?
+
+      brands = [header.byteslice(8, 4), *io.read(size - 16).scan(/.{4}/m)]
+      raise Invalid if (brands & %w[isom iso2 iso4 iso5 iso6 mp41 mp42 avc1]).empty?
     when *PACKAGE_MAIN_PARTS.keys
       main = PACKAGE_MAIN_PARTS.fetch(kind)
       Zip::File.open(io.path) do |archive|

@@ -15,6 +15,15 @@ const emit = defineEmits(['changed', 'expired', 'changeView']);
 const { t } = useCultureTranslations();
 const selected = ref(null);
 const selectedPdfId = ref(null);
+const videos = computed(
+  () => selected.value?.files.filter(file => file.kind === 'mp4') ?? []
+);
+const confirmsVideoOnly = computed(
+  () =>
+    videos.value.length > 0 &&
+    !selected.value.has_content &&
+    selected.value.files.every(file => file.kind === 'mp4')
+);
 const pdfs = computed(
   () => selected.value?.files.filter(file => file.kind === 'pdf') ?? []
 );
@@ -54,6 +63,7 @@ const shortDate = new Intl.DateTimeFormat('pt-BR', {
 const fileBadges = {
   pdf: { label: 'PDF', tone: 'bg-n-ruby-9 text-white' },
   docx: { label: 'DOC', tone: 'bg-n-blue-9 text-white' },
+  mp4: { label: 'MP4', tone: 'bg-n-iris-9 text-white' },
   xlsx: { label: 'XLS', tone: 'bg-n-teal-9 text-white' },
   pptx: { label: 'PPT', tone: 'bg-n-amber-9 text-n-slate-12' },
   text: { label: 'TXT', tone: 'bg-n-blue-3 text-n-blue-11' },
@@ -320,7 +330,7 @@ async function confirm() {
             <a
               v-for="file in selected.files"
               :key="file.id ?? file.kind"
-              :href="url(selected, file, file.kind === 'pdf')"
+              :href="url(selected, file, ['pdf', 'mp4'].includes(file.kind))"
               class="break-all"
             >
               {{ file.filename || t(file.kind) }}
@@ -363,6 +373,25 @@ async function confirm() {
             </option>
           </select>
         </label>
+        <figure
+          v-for="video in videos"
+          :key="url(selected, video)"
+          class="grid gap-2 p-3"
+        >
+          <figcaption class="break-words text-sm font-medium">
+            {{ video.filename }}
+          </figcaption>
+          <video
+            :src="url(selected, video)"
+            :aria-label="video.filename"
+            class="aspect-video max-h-[65vh] w-full rounded-lg bg-black"
+            controls
+            playsinline
+            preload="none"
+          >
+            {{ t('video_unavailable') }}
+          </video>
+        </figure>
         <ManualDocument
           v-if="selectedPdf"
           :key="url(selected, selectedPdf)"
@@ -396,14 +425,26 @@ async function confirm() {
             {{ t('reading_pending') }}
           </p>
           <p class="mt-3 text-sm text-n-slate-11">
-            {{ t('reading_confirm_hint') }}
+            {{
+              t(videos.length ? 'video_confirm_hint' : 'reading_confirm_hint')
+            }}
           </p>
           <button
             class="mt-4 min-h-11 w-full rounded-lg bg-blue-700 px-3 py-2.5 font-semibold text-white disabled:opacity-50"
             :disabled="busy || Boolean(contentStatus)"
             @click="confirm"
           >
-            {{ t(busy ? 'busy' : 'confirm') }}
+            {{
+              t(
+                busy
+                  ? 'busy'
+                  : videos.length
+                    ? confirmsVideoOnly
+                      ? 'confirm_video'
+                      : 'confirm_video_and_content'
+                    : 'confirm'
+              )
+            }}
           </button>
         </template>
         <p v-if="outcome" class="mt-3 text-sm text-n-teal-11" role="status">

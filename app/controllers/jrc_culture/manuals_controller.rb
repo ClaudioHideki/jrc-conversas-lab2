@@ -19,7 +19,7 @@ class JrcCulture::ManualsController < JrcCulture::BaseController
   def file
     version = access.visible_versions.find(params[:id])
     asset = version_asset(version)
-    disposition = asset.kind == 'pdf' && params[:download] != '1' ? 'inline' : 'attachment'
+    disposition = %w[pdf mp4].include?(asset.kind) && params[:download] != '1' ? 'inline' : 'attachment'
     protected_file(asset.blob, disposition: disposition)
   end
 

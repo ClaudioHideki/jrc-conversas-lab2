@@ -52,6 +52,28 @@ class JrcCulture::BaseController < ApplicationController
   def protected_file(blob, disposition: 'attachment')
     bytes = JrcCulture::Files.download(blob)
     response.headers['X-Content-Type-Options'] = 'nosniff'
-    send_data bytes, filename: blob.filename.to_s, type: blob.content_type, disposition: disposition
+    if disposition == 'inline' && blob.content_type == 'video/mp4'
+      send_video(bytes, blob)
+    else
+      send_data bytes, filename: blob.filename.to_s, type: blob.content_type, disposition: disposition
+    end
+  end
+
+  def send_video(bytes, blob)
+    size = bytes.bytesize
+    response.headers['Accept-Ranges'] = 'bytes'
+    range_header = request.headers['Range']
+    options = { filename: blob.filename.to_s, type: 'video/mp4', disposition: 'inline' }
+    return send_data bytes, **options if range_header.blank?
+
+    ranges = Rack::Utils.get_byte_ranges(range_header, size)
+    unless ranges&.one?
+      response.headers['Content-Range'] = "bytes */#{size}"
+      return head :range_not_satisfiable
+    end
+
+    range = ranges.first
+    response.headers['Content-Range'] = "bytes #{range.begin}-#{range.end}/#{size}"
+    send_data bytes.byteslice(range), **options, status: :partial_content
   end
 end

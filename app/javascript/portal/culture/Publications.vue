@@ -59,7 +59,7 @@ const visibleUnits = computed(() =>
       fields.value.unitIds.includes(String(unit.id))
   )
 );
-const formats = ['pdf', 'pptx', 'docx', 'xlsx'];
+const formats = ['pdf', 'pptx', 'docx', 'xlsx', 'mp4'];
 const format = file => file.name.split('.').at(-1).toLowerCase();
 const actions = {
   draft: ['publish', 'withdraw'],
@@ -369,7 +369,7 @@ async function toggleContent(id) {
               <input
                 type="file"
                 multiple
-                accept=".pdf,.docx,.pptx,.xlsx"
+                accept=".pdf,.docx,.pptx,.xlsx,.mp4,video/mp4"
                 class="sr-only"
                 @change="
                   addFiles($event.target.files);

@@ -76,6 +76,42 @@ RSpec.describe 'Manual de Cultura in accounts without CRM structure', type: :req
     expect(response.parsed_body.fetch('confirmed_at')).to be_present
   end
 
+  it 'serves a protected MP4 range and moves the viewer from pending to confirmed for that version' do
+    clean_scanner
+    grant!(admin, 'administrator')
+    grant = grant!(employee, 'employee')
+    video = [20].pack('N') + "ftypisom\0\0\0\0mp42" + [8].pack('N') + 'mdat'
+    post "#{api}/admin/versions", headers: admin_headers, params: {
+      title: 'Vídeo interno', unit_ids: ['account'], publish: true,
+      mp4_files: [upload(video, 'treinamento.mp4', 'video/mp4')]
+    }
+    expect(response).to have_http_status(:created)
+    id = response.parsed_body.fetch('id')
+    expect(response.parsed_body.fetch('files')).to contain_exactly(include('kind' => 'mp4'))
+
+    other_headers = create(:account_user, account: account).user.create_new_auth_token
+    get "#{api}/versions/#{id}/files/mp4", headers: other_headers
+    expect(response).to have_http_status(:not_found)
+
+    get "#{api}/versions/#{id}/files/mp4", headers: employee_headers.merge('Range' => 'bytes=0-7')
+    expect(response).to have_http_status(:partial_content)
+    expect(response.media_type).to eq('video/mp4')
+    expect(response.headers.fetch('Content-Range')).to eq("bytes 0-7/#{video.bytesize}")
+    expect(response.body.b).to eq(video.byteslice(0, 8))
+
+    report = "#{api}/admin/report"
+    get report, headers: admin_headers, params: { version_id: id, state: 'pending' }, as: :json
+    expect(response.parsed_body.fetch('rows').size).to eq(1)
+    post "#{api}/versions/#{id}/confirm", headers: employee_headers, params: { grant_id: grant.id }, as: :json
+    expect(response).to have_http_status(:ok)
+    expect(response.parsed_body.fetch('confirmed_at')).to be_present
+
+    get report, headers: admin_headers, params: { version_id: id, state: 'pending' }, as: :json
+    expect(response.parsed_body.fetch('rows')).to be_empty
+    get report, headers: admin_headers, params: { version_id: id, state: 'confirmed' }, as: :json
+    expect(response.parsed_body.fetch('rows').size).to eq(1)
+  end
+
   it 'requires an explicit Manual grant even for native administrators and accepts the dashboard session once granted' do
     get session, as: :json
     expect(response).to have_http_status(:unauthorized)

@@ -40,12 +40,12 @@ class JrcCulture::AdministrationController < JrcCulture::BaseController
     details = params.permit(:document_code, :category, :department, :review_on, :content, :owner_name, :tags, :reading_days)
                     .to_h.symbolize_keys
     fields = params.permit(:manual_id, :title, :description, :pdf, :pptx, :docx, :publish,
-                           unit_ids: [], pdf_files: [], pptx_files: [], docx_files: [], xlsx_files: [])
+                           unit_ids: [], pdf_files: [], pptx_files: [], docx_files: [], xlsx_files: [], mp4_files: [])
     version = JrcCulture::Publications.new(access).create!(
       manual_id: fields[:manual_id], title: fields[:title], description: fields[:description].to_s,
       unit_ids: fields[:unit_ids], pdf: fields[:pdf_files] || fields[:pdf],
       pptx: fields[:pptx_files] || fields[:pptx], docx: fields[:docx_files] || fields[:docx], xlsx: fields[:xlsx_files],
-      details: details, publish: fields[:publish] == 'true' || fields[:publish] == true
+      mp4: fields[:mp4_files], details: details, publish: fields[:publish] == 'true' || fields[:publish] == true
     )
     render json: version_data(version).merge(state: version.state), status: :created
   end
