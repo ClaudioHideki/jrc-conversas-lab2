@@ -13,7 +13,10 @@ import {
 import { measureLocatorTextContrast as contrast } from './call-center-text-contrast.mjs';
 import { verifyAudioRowPreview } from './call-center-audio-row-native.mjs';
 import { verifyNativePauseCatalogEditor } from './call-center-pause-catalog-native.mjs';
-import { isBrowserApiResponse } from './call-center-browser-api.mjs';
+import {
+  isBrowserApiResponse,
+  observeNativeCallContext,
+} from './call-center-browser-api.mjs';
 import { verifyNativeQueueMembership } from './call-center-queue-membership-native.mjs';
 import { verifyAllScopePauseApproval } from './call-center-pause-approval-native.mjs';
 import { verifyEndingConfirmation } from './call-center-ending-confirmation-native.mjs';
@@ -4245,9 +4248,23 @@ test('linked Customer Master preserves native permissions, persisted values and 
   await page.screenshot({
     path: `.codex/call-center-native-e2e/${info.project.name}-phone-candidate-not-confirmed.png`,
   });
+  const hoyaLoaded = observeNativeCallContext(
+    page,
+    'http://127.0.0.1:5386',
+    target.account_id,
+    target.unlinked_call_id
+  );
   await page.goto(
     `/app/accounts/${target.account_id}/synthetic-hoya-acw/${target.unlinked_call_id}`
   );
+  const [hoyaContext, hoyaCall] = await hoyaLoaded;
+  expect(hoyaContext.status()).toBe(200);
+  expect(hoyaCall.status()).toBe(200);
+  const loadedHoya = await hoyaCall.json();
+  expect(String(loadedHoya.account_id)).toBe(String(target.account_id));
+  expect(String(loadedHoya.item.id)).toBe(String(target.unlinked_call_id));
+  expect(loadedHoya.item.contact_id).toBeNull();
+  expect(loadedHoya.item.customer.identity_source).toBe('phone_candidates');
   const hoya = page.getByTestId('hoya-inbox-workspace');
   await expect(hoya.locator('[data-hoya-phone-candidate]')).toContainText(
     'Possível correspondência pelo telefone'
@@ -4489,7 +4506,19 @@ test('linked Customer Master operating records remain visible in their native sc
   const target = session.customer_master_targets[info.project.name];
   const source = `http://127.0.0.1:5387/api/v1/accounts/${target.account_id}/jrc_contact_center`;
   const route = `/app/accounts/${target.account_id}/contact-center/chamada/${target.call_id}?native_navigation=1`;
+  const operatingLoaded = observeNativeCallContext(
+    page,
+    'http://127.0.0.1:5386',
+    target.account_id,
+    target.call_id
+  );
   await page.goto(route);
+  const [operatingContext, operatingCall] = await operatingLoaded;
+  expect(operatingContext.status()).toBe(200);
+  expect(operatingCall.status()).toBe(200);
+  const loadedOperating = await operatingCall.json();
+  expect(String(loadedOperating.account_id)).toBe(String(target.account_id));
+  expect(String(loadedOperating.item.id)).toBe(String(target.call_id));
   const uiOrigin = new URL(page.url()).origin;
   expect(uiOrigin).toBe('http://127.0.0.1:5386');
   const sourcePath = new URL(source).pathname;

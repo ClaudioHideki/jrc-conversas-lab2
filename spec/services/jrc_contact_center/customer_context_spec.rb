@@ -158,4 +158,64 @@ RSpec.describe JrcContactCenter::CustomerContext do
       expect(after).not_to eq(before)
     end
   end
+
+  context 'with the native authorized operational unit in a confirmed directory context' do
+    let(:unit) do
+      JrcContactCenter::Unit.create!(account: account, code: 'synthetic-context-unit', name: 'SYNTHETIC authorized source unit',
+                                     kind: 'sac', status: 'active', timezone: 'UTC')
+    end
+    let(:contact) { create(:contact, account: account, phone_number: phone) }
+    let(:call) do
+      JrcContactCenter::CallSession.create!(account: account, contact: contact, current_unit: unit, ani: phone, direction: 'inbound',
+                                            status: 'connected', provider: 'synthetic', correlation_id: SecureRandom.uuid, started_at: Time.current)
+    end
+
+    before do
+      account.enable_features!('jrc_contact_center', 'jrc_customer_master', 'custom_roles')
+      role = create(:custom_role, account: account,
+                                  permissions: %w[contact_manage jrc_contact_center_view jrc_contact_center_operate jrc_contact_center_configure])
+      context[:account_user].update!(role: :agent, custom_role: role)
+    end
+
+    it 'uses the authorized native unit name update time and actual inactive state without provider data' do
+      unit.update!(status: 'inactive', updated_at: Time.utc(2026, 12, 3, 12, 34, 56))
+      result = described_class.new(account: account, user_context: context).for_call(call)
+      expect(result[:directory]).to eq(contact_id: contact.id.to_s)
+      expect(result[:unit]).to eq(id: unit.id.to_s, name: unit.name, status: 'inactive', updated_at: '2026-12-03T12:34:56Z')
+    end
+
+    it 'does not expose another account unit even if a caller supplies an inconsistent unsaved source' do
+      other = JrcContactCenter::Unit.create!(account: other_account, code: 'foreign-context', name: 'SYNTHETIC foreign unit',
+                                             kind: 'sac', status: 'active', timezone: 'UTC')
+      call.current_unit_id = other.id
+      result = described_class.new(account: account, user_context: context).for_call(call)
+      expect(result[:directory]).to eq(contact_id: contact.id.to_s)
+      expect(result).not_to have_key(:unit)
+      expect(result.to_json).not_to include(other.name)
+    end
+
+    it 'does not promote a telephone candidate into a confirmed unit or directory association' do
+      call
+      unlinked = JrcContactCenter::CallSession.new(account: account, current_unit: unit, ani: phone, direction: 'inbound')
+      result = described_class.new(account: account, user_context: context).for_call(unlinked)
+      expect(result[:identity_source]).to eq('phone_candidates')
+      expect(result).not_to have_key(:directory)
+      expect(result).not_to have_key(:unit)
+    end
+
+    it 'rechecks current unit access while preserving a still-authorized contact and its call history' do
+      JrcContactCenter::CallLeg.create!(account: account, call_session: call, account_user: context[:account_user],
+                                        direction: 'inbound', status: 'connected', started_at: call.started_at)
+      service = described_class.new(account: account, user_context: context)
+      expect(service.for_call(call)[:unit]).to include(id: unit.id.to_s)
+      role = create(:custom_role, account: account, permissions: %w[contact_manage jrc_contact_center_view jrc_contact_center_operate])
+      context[:account_user].update!(role: :agent, custom_role: role)
+      result = service.for_call(call)
+      expect(result[:directory]).to eq(contact_id: contact.id.to_s)
+      expect(result[:contacts]).to contain_exactly(include(id: contact.id.to_s))
+      expect(result).not_to have_key(:unit)
+      expect(result.to_json).not_to include(unit.name)
+      expect(call.reload.contact_id).to eq(contact.id)
+    end
+  end
 end

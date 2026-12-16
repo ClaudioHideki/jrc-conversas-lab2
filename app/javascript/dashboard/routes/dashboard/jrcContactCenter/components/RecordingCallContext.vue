@@ -40,6 +40,7 @@ const labels = computed(() => ({
   AGENT: t('JRC_CONTACT_CENTER.ACW_OPERATION.AGENT'),
   CONTACT: t('JRC_CONTACT_CENTER.RECORDINGS.CONTEXT.CONTACT'),
   COMPANY: t('JRC_CONTACT_CENTER.RECORDINGS.CONTEXT.COMPANY'),
+  UNIT: t('JRC_CONTACT_CENTER.RECORDINGS.CONTEXT.UNIT'),
   UNKNOWN: t('JRC_CONTACT_CENTER.RECORDINGS.CONTEXT.UNKNOWN'),
   AMBIGUOUS: t('JRC_CONTACT_CENTER.RECORDINGS.CONTEXT.AMBIGUOUS'),
   UNLINKED: t('JRC_CONTACT_CENTER.RECORDINGS.CONTEXT.UNLINKED'),
@@ -68,6 +69,17 @@ const linked = computed(() => {
 const contact = computed(() =>
   linked.value ? customer.value.contacts[0] : null
 );
+const unit = computed(() => {
+  const value = customer.value?.unit;
+  return linked.value &&
+    String(customer.value.directory?.contact_id) ===
+      String(call.value.contact_id) &&
+    value?.id != null &&
+    call.value.current_unit_id != null &&
+    String(value.id) === String(call.value.current_unit_id)
+    ? value
+    : null;
+});
 const sourceTime = value => {
   if (
     typeof value !== 'string' ||
@@ -173,6 +185,54 @@ onBeforeUnmount(() => {
           <dt class="text-xs text-n-slate-11">{{ text('AGENT') }}</dt>
           <dd class="break-words" data-recording-context-agent>
             {{ call.attendant?.name || text('UNKNOWN') }}
+          </dd>
+        </div>
+        <div v-if="unit" class="min-w-0" data-recording-context-unit-origin>
+          <dt class="text-xs text-n-slate-11">{{ text('UNIT') }}</dt>
+          <dd class="break-words">
+            <span data-recording-context-unit>{{
+              unit.name || text('UNKNOWN')
+            }}</span>
+            <dl class="mt-1 space-y-1 text-xs text-n-slate-11">
+              <div class="flex min-w-0 flex-wrap gap-x-1">
+                <dt>{{ t('JRC_CONTACT_CENTER.RECORDINGS.CONTEXT.ORIGIN') }}</dt>
+                <dd class="break-words">
+                  {{ t('JRC_CONTACT_CENTER.RECORDINGS.CONTEXT.UNIT_ORIGIN') }}
+                </dd>
+              </div>
+              <div class="flex min-w-0 flex-wrap gap-x-1">
+                <dt>
+                  {{
+                    t('JRC_CONTACT_CENTER.RECORDINGS.CONTEXT.SOURCE_UPDATED')
+                  }}
+                </dt>
+                <dd class="break-words">
+                  <time
+                    v-if="sourceTime(unit.updated_at)"
+                    :datetime="unit.updated_at"
+                    data-recording-context-unit-updated
+                    >{{ sourceTime(unit.updated_at) }}</time
+                  >
+                  <span v-else>{{ text('UNKNOWN') }}</span>
+                </dd>
+              </div>
+              <div class="flex min-w-0 flex-wrap gap-x-1">
+                <dt>
+                  {{ t('JRC_CONTACT_CENTER.RECORDINGS.CONTEXT.SOURCE_STATUS') }}
+                </dt>
+                <dd class="break-words">
+                  {{
+                    unit.status === 'active'
+                      ? t('JRC_CONTACT_CENTER.RECORDINGS.CONTEXT.UNIT_ACTIVE')
+                      : unit.status === 'inactive'
+                        ? t(
+                            'JRC_CONTACT_CENTER.RECORDINGS.CONTEXT.UNIT_INACTIVE'
+                          )
+                        : text('UNKNOWN')
+                  }}
+                </dd>
+              </div>
+            </dl>
           </dd>
         </div>
         <div class="min-w-0">
@@ -328,6 +388,12 @@ onBeforeUnmount(() => {
           <ul class="list-disc space-y-1 pl-5">
             <li>
               {{ t('JRC_CONTACT_CENTER.RECORDINGS.CONTEXT.INDICATOR_CRM') }}
+            </li>
+            <li>
+              {{ t('JRC_CONTACT_CENTER.RECORDINGS.CONTEXT.INDICATOR_VALUES') }}
+            </li>
+            <li>
+              {{ t('JRC_CONTACT_CENTER.RECORDINGS.CONTEXT.INDICATOR_RENEWAL') }}
             </li>
             <li>
               {{ t('JRC_CONTACT_CENTER.RECORDINGS.CONTEXT.INDICATOR_SD') }}

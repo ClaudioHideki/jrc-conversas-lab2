@@ -3396,7 +3396,13 @@
         "INDICATOR_SD": "Service Desk: chamados em fases aberta ou aguardando; SLA conforme o relógio nativo vigente.",
         "INDICATOR_PROJECTS": "Projetos: planejados, ativos ou em pausa.",
         "NATIVE_MASTER_LIMIT": "Contratos, atendimentos e histórico continuam no Cliente 360º de origem, conforme suas permissões. Acesso a esta gravação não concede acesso ao cadastro.",
-        "FULL_HISTORY": "Ver histórico completo"
+        "FULL_HISTORY": "Ver histórico completo",
+        "INDICATOR_VALUES": "Valores de CRM: o valor em oportunidades soma os valores das oportunidades em aberto; o MRR soma as mensalidades dos contratos ativos ou em expiração autorizados.",
+        "INDICATOR_RENEWAL": "Renovação: próximo vencimento a partir de hoje, no fuso da conta. A janela de aviso usa os dias definidos em cada contrato; vencidos e contratos sem data são separados.",
+        "UNIT": "Unidade operacional da chamada",
+        "UNIT_ORIGIN": "Cadastro de unidades do Call Center",
+        "UNIT_ACTIVE": "Unidade ativa",
+        "UNIT_INACTIVE": "Unidade inativa"
       },
       "ACTIONS": {
         "TITLE": "Ações e histórico do atendimento",

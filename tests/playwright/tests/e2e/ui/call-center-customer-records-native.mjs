@@ -30,6 +30,48 @@ export async function verifyNativeCustomerRecords(page, info, target, ticket) {
     await page.screenshot({ path, fullPage: true });
     screenshots.push(path);
   };
+  const sourceEvidence = [];
+  const assertNativeMetadata = async (panel, payload, sourceName, label) => {
+    expect(payload.length).toBeGreaterThan(0);
+    for (const row of payload) {
+      expect(typeof row.updated_at).toBe('string');
+      expect(Number.isFinite(Date.parse(row.updated_at))).toBe(true);
+    }
+    const articles = panel.locator('article');
+    await expect(articles).toHaveCount(payload.length);
+    await expect(panel.locator('[data-native-record-source]')).toHaveCount(
+      payload.length
+    );
+    await expect(panel.locator('[data-native-record-source]')).toHaveText(
+      payload.map(() => 'Fonte do registro: ' + sourceName)
+    );
+    const times = panel.locator('[data-native-record-updated] time');
+    await expect(times).toHaveCount(payload.length);
+    expect(
+      await times.evaluateAll(elements =>
+        elements.map(element => element.getAttribute('datetime'))
+      )
+    ).toEqual(payload.map(row => row.updated_at));
+    const sourceLabel = panel.locator('[data-native-record-source]').first();
+    const updatedLabel = panel.locator('[data-native-record-updated]').first();
+    await sourceLabel.scrollIntoViewIfNeeded();
+    await expect(sourceLabel).toBeInViewport();
+    const sourceContrast = await measureLocatorTextContrast(sourceLabel);
+    expect(sourceContrast.ratio).toBeGreaterThanOrEqual(4.5);
+    await updatedLabel.scrollIntoViewIfNeeded();
+    await expect(updatedLabel).toBeInViewport();
+    const updatedContrast = await measureLocatorTextContrast(updatedLabel);
+    expect(updatedContrast.ratio).toBeGreaterThanOrEqual(4.5);
+    await capture(label);
+    sourceEvidence.push({
+      source: sourceName,
+      ids: payload.map(row => String(row.id)),
+      updated_at: payload.map(row => row.updated_at),
+      exact_authorized_response_matched: true,
+      source_contrast: sourceContrast,
+      updated_contrast: updatedContrast,
+    });
+  };
   await page.locator('[data-recording-context-open]').click();
   const host = page.locator('[data-recording-customer-records]');
   await expect(host).toBeVisible();
@@ -68,6 +110,12 @@ export async function verifyNativeCustomerRecords(page, info, target, ticket) {
   const href = await link.getAttribute('href');
   expect(href).toContain(`/app/accounts/${account}/crm/deals`);
   expect(href).toContain('dealId=');
+  await assertNativeMetadata(
+    native,
+    page1.payload,
+    'CRM',
+    'native-crm-source-update'
+  );
   await capture('native-crm-page-one');
   const nextResponse = waitFor(base + '/records', 'deals', 2);
   await native.getByRole('button').last().click();
@@ -92,6 +140,8 @@ export async function verifyNativeCustomerRecords(page, info, target, ticket) {
   expect(empty.meta.total).toBe(0);
   await expect(native.getByRole('link')).toHaveCount(0);
   await expect(native.getByRole('alert')).toHaveCount(0);
+  await expect(native.locator('[data-native-record-updated]')).toHaveCount(0);
+  await expect(native.locator('[data-native-record-source]')).toHaveCount(0);
   await capture('real-empty-native-contracts');
   expect(capabilities.projects).toBe(true);
   const projectsResponse = waitFor(base + '/records', 'projects', 1);
@@ -109,6 +159,12 @@ export async function verifyNativeCustomerRecords(page, info, target, ticket) {
   expect(projectPage.payload.map(row => String(row.id))).not.toContain(
     context.private_project_id
   );
+  await assertNativeMetadata(
+    native,
+    projectPage.payload,
+    'Projetos',
+    'native-project-source-update'
+  );
   await capture('native-authorized-private-project');
   const ticketResponse = waitFor(base + '/records', 'tickets', 1);
   await host.locator('[data-customer-records-tab="tickets"]').click();
@@ -121,6 +177,12 @@ export async function verifyNativeCustomerRecords(page, info, target, ticket) {
   await expect(
     native.getByRole('link').filter({ hasText: ticket.title })
   ).toBeVisible();
+  await assertNativeMetadata(
+    native,
+    ticketPage.payload,
+    'Service Desk',
+    'native-ticket-source-update'
+  );
   await capture('persisted-native-service-desk-ticket');
   const historyResponse = waitFor(base + '/timeline');
   await host.locator('[data-customer-records-tab="history"]').click();
@@ -253,6 +315,9 @@ export async function verifyNativeCustomerRecords(page, info, target, ticket) {
         actual_dark_theme: actualDark,
         actual_native_capabilities: capabilities,
         native_CRM_ids: ids,
+        native_source_updates: sourceEvidence,
+        source_metadata_uses_only_existing_authorized_record_fields: true,
+        empty_contracts_never_fabricate_source_dates: true,
         native_private_other_owner_omitted: true,
         actual_first_page: page1.meta,
         actual_second_page: page2.meta,

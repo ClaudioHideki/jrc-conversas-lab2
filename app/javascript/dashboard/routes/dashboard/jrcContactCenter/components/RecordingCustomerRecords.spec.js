@@ -57,7 +57,11 @@ const render = (props = {}) =>
       stubs: {
         RecordsPanel: {
           name: 'RecordsPanel',
-          props: ['contactId', 'kind'],
+          props: {
+            contactId: { type: [String, Number], default: null },
+            kind: { type: String, required: true },
+            showSourceMetadata: { type: Boolean, default: false },
+          },
           template:
             '<div data-native-records-stub>{{ kind }}:{{ contactId }}</div>',
         },
@@ -524,4 +528,16 @@ describe('recording context reuses current native customer modules', () => {
     expect(wrapper.get('[role="alert"]').text()).toContain('ERROR');
     expect(wrapper.find('[data-native-customer-records]').exists()).toBe(false);
   });
+});
+
+it('uses native authorized source metadata only after the current call and directory checks', async () => {
+  const wrapper = render();
+  expect(wrapper.findComponent({ name: 'RecordsPanel' }).exists()).toBe(false);
+  await load(wrapper);
+  expect(
+    wrapper.getComponent({ name: 'RecordsPanel' }).props('showSourceMetadata')
+  ).toBe(true);
+  native.canAccess.value = false;
+  await flushPromises();
+  expect(wrapper.findComponent({ name: 'RecordsPanel' }).exists()).toBe(false);
 });

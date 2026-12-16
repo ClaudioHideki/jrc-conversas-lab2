@@ -47,6 +47,28 @@ export async function verifyNativeRecordingContext(
   await expect(panel.locator('[data-recording-context-company]')).toHaveText(
     context.item.customer.contacts[0].company.name
   );
+  const nativeUnit = context.item.customer.unit;
+  expect(String(nativeUnit.id)).toBe(String(context.item.current_unit_id));
+  expect(nativeUnit.name).toEqual(expect.any(String));
+  expect(Number.isFinite(Date.parse(nativeUnit.updated_at))).toBe(true);
+  const unitOrigin = panel.locator('[data-recording-context-unit-origin]');
+  await expect(unitOrigin).toContainText('Cadastro de unidades do Call Center');
+  await expect(panel.locator('[data-recording-context-unit]')).toHaveText(
+    nativeUnit.name
+  );
+  await expect(
+    panel.locator('[data-recording-context-unit-updated]')
+  ).toHaveAttribute('datetime', nativeUnit.updated_at);
+  await expect(unitOrigin).toContainText(
+    nativeUnit.status === 'active' ? 'Unidade ativa' : 'Unidade inativa'
+  );
+  await unitOrigin.scrollIntoViewIfNeeded();
+  await expect(unitOrigin).toBeInViewport();
+  const unitContrast = await measureTextContrast(
+    unitOrigin.locator('dt').first()
+  );
+  expect(unitContrast.ratio).toBeGreaterThanOrEqual(4.5);
+  await capture(page, 'native-unit-source-update');
   const nativeContact = context.item.customer.contacts[0];
   expect(Number.isFinite(Date.parse(nativeContact.updated_at))).toBe(true);
   expect(Number.isFinite(Date.parse(nativeContact.company.updated_at))).toBe(
@@ -105,6 +127,12 @@ export async function verifyNativeRecordingContext(
     'Projetos: planejados, ativos ou em pausa'
   );
   await criteria.scrollIntoViewIfNeeded();
+  await expect(criteria).toContainText('o valor em oportunidades soma');
+  await expect(criteria).toContainText('o MRR soma as mensalidades');
+  await expect(criteria).toContainText('próximo vencimento a partir de hoje');
+  await expect(criteria).toContainText(
+    'A janela de aviso usa os dias definidos em cada contrato'
+  );
   const criteriaContrast = await measureTextContrast(
     criteria.locator('summary')
   );
@@ -238,6 +266,9 @@ export async function verifyNativeRecordingContext(
   await expect(denied.getByRole('alert')).toContainText('não está autorizado');
   await expect(denied.locator('[data-open-linked-master]')).toHaveCount(0);
   await expect(denied.locator('[data-recording-context-agent]')).toHaveCount(0);
+  await expect(
+    denied.locator('[data-recording-context-unit-origin]')
+  ).toHaveCount(0);
   await expect(denied.locator('[data-open-linked-history]')).toHaveCount(0);
   await expect(
     denied.locator('[data-recording-context-contact-origin]')
@@ -264,6 +295,9 @@ export async function verifyNativeRecordingContext(
         ),
         reused_existing_call_API: true,
         native_source_updates_match_authorized_response: true,
+        native_operational_unit_matches_authorized_source: true,
+        native_unit_scope_is_not_a_new_directory_or_configure_grant: true,
+        unit_source_contrast: unitContrast,
         native_company_state_not_inferred: true,
         native_indicator_scope_window_and_existing_state_criteria_visible: true,
         native_indicator_criteria_no_new_metric_formula: true,
@@ -294,6 +328,7 @@ export async function verifyNativeRecordingContext(
         no_new_customer_module_or_provider_operation: true,
         screenshots: [
           'native-call-context',
+          'native-unit-source-update',
           'native-contact-source-update',
           'native-company-source-update',
           'native-indicator-criteria',

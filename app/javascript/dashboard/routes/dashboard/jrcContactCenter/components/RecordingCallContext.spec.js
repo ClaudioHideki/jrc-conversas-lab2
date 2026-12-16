@@ -460,6 +460,8 @@ describe('native overview criteria disclosure', () => {
     expect(criteria.text()).toContain('INDICATOR_WINDOW');
     expect(criteria.text()).toContain('INDICATOR_AUTHORITY');
     expect(criteria.text()).toContain('INDICATOR_CRM');
+    expect(criteria.text()).toContain('INDICATOR_VALUES');
+    expect(criteria.text()).toContain('INDICATOR_RENEWAL');
     expect(criteria.text()).toContain('INDICATOR_SD');
     expect(criteria.text()).toContain('INDICATOR_PROJECTS');
     expect(API.call).toHaveBeenCalledTimes(1);
@@ -474,4 +476,58 @@ describe('native overview criteria disclosure', () => {
       wrapper.find('[data-recording-context-indicator-criteria]').exists()
     ).toBe(false);
   });
+});
+
+describe('native authorized unit source metadata', () => {
+  it('shows the exact authorized operational unit source timestamp and inactive status', async () => {
+    const data = result();
+    data.item.current_unit_id = '80';
+    data.item.customer.unit = {
+      id: '80',
+      name: 'SYNTHETIC native authorized unit',
+      status: 'inactive',
+      updated_at: '2026-12-03T12:34:56Z',
+    };
+    API.call.mockResolvedValue({ data });
+    const wrapper = render();
+    await flushPromises();
+    const source = wrapper.get('[data-recording-context-unit-origin]');
+    expect(source.text()).toContain('UNIT_ORIGIN');
+    expect(source.text()).toContain('UNIT_INACTIVE');
+    expect(wrapper.get('[data-recording-context-unit]').text()).toBe(
+      'SYNTHETIC native authorized unit'
+    );
+    expect(
+      wrapper
+        .get('[data-recording-context-unit-updated]')
+        .attributes('datetime')
+    ).toBe(data.item.customer.unit.updated_at);
+    expect(API.call).toHaveBeenCalledTimes(1);
+  });
+  it.each(['mismatched native unit', 'missing directory authority'])(
+    'does not expose unit metadata for %s',
+    async condition => {
+      const data = result();
+      data.item.current_unit_id = '80';
+      data.item.customer.unit = {
+        id: '80',
+        name: 'SYNTHETIC unit which must stay hidden',
+        status: 'active',
+        updated_at: '2026-12-03T12:34:56Z',
+      };
+      if (condition === 'mismatched native unit')
+        data.item.customer.unit.id = '81';
+      else data.item.customer.directory = null;
+      API.call.mockResolvedValue({ data });
+      const wrapper = render();
+      await flushPromises();
+      expect(
+        wrapper.find('[data-recording-context-unit-origin]').exists()
+      ).toBe(false);
+      expect(wrapper.text()).not.toContain(
+        'SYNTHETIC unit which must stay hidden'
+      );
+      expect(wrapper.text()).not.toContain('2026-12-03T12:34:56Z');
+    }
+  );
 });

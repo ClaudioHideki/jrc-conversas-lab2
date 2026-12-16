@@ -25,7 +25,7 @@ class JrcContactCenter::CustomerContext
   def for_call(call)
     raise ArgumentError, 'call account mismatch' unless call.account_id == @account.id
 
-    return linked_contact(call.contact_id) if call.contact_id
+    return linked_call_context(call) if call.contact_id
 
     result = by_phone(call.direction == 'outbound' ? call.dnis : call.ani)
     result.merge(status: identity_status(result), identity_source: result[:contacts].any? ? 'phone_candidates' : 'unidentified')
@@ -63,6 +63,25 @@ class JrcContactCenter::CustomerContext
 
   def unrestricted_native_member?(member, coverage)
     member.administrator? && member.custom_role_id.nil? && (!coverage.configured? || coverage.group?)
+  end
+
+  def linked_call_context(call)
+    customer = linked_contact(call.contact_id)
+    unit = directory_unit(call, customer)
+    unit ? customer.merge(unit: unit) : customer
+  end
+
+  def directory_unit(call, customer)
+    return unless customer[:directory] && call.current_unit_id
+
+    member = @account.account_users.find(@user_context.fetch(:account_user).id)
+    access = JrcContactCenter::AccessScope.new(user_context: @user_context.merge(account_user: member))
+    return unless access.policy.operate?
+
+    unit = access.units.find_by(id: call.current_unit_id)
+    return unless unit
+
+    { id: unit.id.to_s, name: unit.name, status: unit.status, updated_at: unit.updated_at&.iso8601 }
   end
 
   def linked_contact(id)

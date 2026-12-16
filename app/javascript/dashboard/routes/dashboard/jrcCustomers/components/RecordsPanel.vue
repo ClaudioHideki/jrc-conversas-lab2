@@ -2,12 +2,13 @@
 import { computed, ref, watch, onBeforeUnmount } from 'vue';
 import API from 'dashboard/api/jrcCustomers';
 import { useCustomerMaster } from '../useCustomerMaster';
-import { T, buttonClass, errorMessage } from '../copy';
+import { T, FIELD_LABELS, buttonClass, errorMessage } from '../copy';
 import { useCommercialLabels } from '../../crm/composables/useCommercialLabels';
 const props = defineProps({
   companyId: { type: [Number, String], default: null },
   contactId: { type: [Number, String], default: null },
   kind: { type: String, required: true },
+  showSourceMetadata: { type: Boolean, default: false },
 });
 const { accountId, identity, accountScopedRoute, date } = useCustomerMaster();
 const { statusLabel } = useCommercialLabels();
@@ -22,6 +23,15 @@ const commercialRecord = computed(() =>
     'follow_ups',
   ].includes(props.kind)
 );
+const recordSource = computed(() => {
+  if (commercialRecord.value) return T.recordSourceCRM;
+  if (props.kind === 'tickets') return T.recordSourceServiceDesk;
+  if (['projects', 'project_tasks'].includes(props.kind)) return T.projects;
+  return T.sourceNotInformed;
+});
+const validUpdatedAt = row =>
+  typeof row.updated_at === 'string' &&
+  Number.isFinite(Date.parse(row.updated_at));
 const recordStatus = row =>
   commercialRecord.value && row.status
     ? statusLabel(row.status)
@@ -165,6 +175,27 @@ onBeforeUnmount(() => {
           <p class="text-sm text-n-slate-11">
             {{ `${recordStatus(row)} / ${date(row.created_at)}` }}
           </p>
+          <template v-if="showSourceMetadata">
+            <p
+              class="break-words text-xs text-n-slate-11"
+              data-native-record-source
+            >
+              {{ T.recordSource }}: {{ recordSource }}
+            </p>
+            <p
+              class="break-words text-xs text-n-slate-11"
+              data-native-record-updated
+            >
+              {{ FIELD_LABELS.updated_at }}:
+              <time
+                v-if="validUpdatedAt(row)"
+                :datetime="row.updated_at"
+              >
+                {{ date(row.updated_at) }}
+              </time>
+              <span v-else>{{ T.sourceNotInformed }}</span>
+            </p>
+          </template>
           <p
             v-if="row.due_at"
             class="text-sm"

@@ -254,6 +254,7 @@ onBeforeUnmount(clear);
           :key="`${authority}-${selected}`"
           :contact-id="String(contactId)"
           :kind="selected"
+          show-source-metadata
         />
       </div>
     </template>
