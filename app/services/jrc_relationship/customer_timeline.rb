@@ -78,7 +78,7 @@ class JrcRelationship::CustomerTimeline
 
   def filter_native_results(rows, results, models)
     models.each do |model|
-      visible = result_origin(@context.records(model), 'resource_id')
+      visible = result_origin(@context.records(model, timeline_query: query), 'resource_id')
       rows = rows.where("NOT EXISTS (SELECT 1 FROM #{results} WHERE result.value ->> 'resource_type' = :resource_type " \
                         "AND NULLIF(result.value ->> 'resource_id', '') IS NOT NULL " \
                         "AND NOT EXISTS (#{visible}))", resource_type: model.name)

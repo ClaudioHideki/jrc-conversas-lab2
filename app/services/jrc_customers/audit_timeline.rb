@@ -37,10 +37,12 @@ class JrcCustomers::AuditTimeline
   def relationship_origins(context)
     origins = { 'JrcRelationship::Assignment' => context.assignments, 'JrcCrm::Activity' => @customer.activities }
     origins.merge!(@relationship_timeline.audit_origins) if @relationship_timeline
-    JrcRelationship::Workflow::MODELS.each_value { |model| origins[model.name] = context.records(model) }
+    JrcRelationship::Workflow::MODELS.each_value do |model|
+      origins[model.name] = context.records(model, timeline_query: @query)
+    end
     snapshots = JrcRelationship::HealthSnapshot.where(account_id: @account.id, viewer_id: @user.id,
                                                       assignment_id: @assignment.id, access_signature: context.access_signature)
-    origins['JrcRelationship::HealthSnapshot'] = JrcRelationship::SnapshotAccess.scope(context, snapshots)
+    origins['JrcRelationship::HealthSnapshot'] = JrcRelationship::SnapshotAccess.scope(context, snapshots, query: @query)
     origins
   end
 end

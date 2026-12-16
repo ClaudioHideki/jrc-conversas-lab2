@@ -36,6 +36,9 @@ export async function verifyNativeNotificationHistory(parent, info, target, fore
   const capture = async name => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     expect(await page.evaluate(() => document.documentElement.classList.contains('dark'))).toBe(dark);
+    const visibleEvent = page.locator(`[data-timeline-event="${source.event_id}"]`);
+    await visibleEvent.scrollIntoViewIfNeeded();
+    await expect(visibleEvent).toBeInViewport();
     const path = `.codex/call-center-native-e2e/${info.project.name}-native-notification-${name}.png`;
     await page.screenshot({ path, fullPage: true });
     screenshots.push(path);

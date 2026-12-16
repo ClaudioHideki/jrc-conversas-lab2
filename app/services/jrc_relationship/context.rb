@@ -33,7 +33,7 @@ class JrcRelationship::Context
     record
   end
 
-  def records(model, survey_action: 'response')
+  def records(model, survey_action: 'response', timeline_query: nil)
     relation = model.where(account_id: account.id, assignment_id: assignments.select(:id))
     relation = JrcRelationship::RecordVisibility.new(self).source_scope(model, relation, survey_action: survey_action)
     return relation.none if [JrcRelationship::Renewal, JrcRelationship::ExpansionSignal].include?(model) && !JrcOperations::Access.crm?(member)
@@ -60,7 +60,7 @@ class JrcRelationship::Context
       relation = relation.where.not(kind: %w[ticket recurring_ticket post_ticket]) unless visibility.service_desk?
     end
     if [JrcRelationship::Action, JrcRelationship::RiskCase].include?(model)
-      relation = JrcRelationship::SnapshotAccess.scope(self, relation, column: 'metadata', require_manifest: false)
+      relation = JrcRelationship::SnapshotAccess.scope(self, relation, column: 'metadata', require_manifest: false, query: timeline_query)
     end
     relation
   end

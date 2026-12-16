@@ -1,18 +1,25 @@
 # Historical scores remain readable after normal data updates. Every referenced
 # native source is reauthorized before a cached score or NICO result is returned.
 class JrcRelationship::SnapshotAccess
-  def self.scope(context, relation, column: 'signals', require_manifest: true)
+  def self.scope(context, relation, column: 'signals', require_manifest: true, query: nil)
     raise ArgumentError, 'Invalid evidence column' unless %w[signals metadata].include?(column)
     evidence = "#{relation.klass.table_name}.#{column}"
     original = relation
     relation = relation.where("#{evidence} ? '_source_ids'")
     sources(context).each do |key, native_scope|
-      sql = native_scope.reselect(native_scope.klass.arel_table[:id]).reorder(nil).to_sql
+      sql = source_ids_sql(native_scope, query)
       relation = relation.where("NOT EXISTS (SELECT 1 FROM jsonb_array_elements_text(COALESCE(#{evidence} #> '{_source_ids,#{key}}', '[]'::jsonb)) AS source_id(value) WHERE source_id.value::bigint NOT IN (#{sql}))")
     end
     relation = relation.or(original.where("NOT (#{evidence} ? '_source_ids')")) unless require_manifest
     column == 'signals' ? capability_scope(context, relation, evidence) : action_sla_scope(context, relation)
   end
+
+  def self.source_ids_sql(native_scope, query)
+    return query.ids(native_scope).to_sql if query
+
+    native_scope.reselect(native_scope.klass.arel_table[:id]).reorder(nil).to_sql
+  end
+  private_class_method :source_ids_sql
 
   # Empty source lists do not prove continued module access. A previously
   # available factor must not survive revocation just because it counted zero.
