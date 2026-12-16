@@ -95,8 +95,9 @@ class JrcContactCenter::SyntheticNotificationHistorySeed
   end
 
   def prepare_recording!
-    key = "synthetic-notification-#{SecureRandom.uuid}"
-    stamp = 2.seconds.ago
+    nonce = @account.settings.fetch(JrcContactCenter::SyntheticRecordingsSeed::MARKER).fetch('nonce')
+    key = "synthetic-recording-#{nonce}-notification-#{SecureRandom.uuid}"
+    stamp = Time.current
     with_admin { create_call!(key, stamp) }
     @qualification = JrcContactCenter::Qualification.find_by!(account: @account, account_user: @operator, call_session: @call)
     create_record!(key, stamp)
@@ -113,7 +114,7 @@ class JrcContactCenter::SyntheticNotificationHistorySeed
     )
     JrcContactCenter::CallLeg.create!(account: @account, call_session: @call, account_user: @operator, queue: @queue,
                                       direction: 'inbound', status: 'connected', started_at: stamp, answered_at: stamp)
-    @call.update!(status: 'ended', ended_at: stamp + 1.second)
+    @call.update!(status: 'ended', ended_at: Time.current)
   end
 
   def create_record!(key, stamp)
