@@ -75,7 +75,12 @@ jobs:
         with:
           run_install: false
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec vitest run app/javascript/portal/culture --maxWorkers=2 --minWorkers=1 --no-file-parallelism
+      - name: Validar catálogo, publicação e entrada pelo menu
+        run: >-
+          pnpm exec vitest run
+          app/javascript/portal/culture
+          app/javascript/dashboard/components-next/sidebar/specs/CultureManualNavigation.spec.js
+          --maxWorkers=2 --minWorkers=1 --no-file-parallelism
 
   candidate-image:
     needs: [culture-rails, culture-frontend]

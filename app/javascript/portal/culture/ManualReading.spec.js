@@ -61,7 +61,14 @@ describe('Manual de Cultura reader', () => {
     });
     await button(wrapper, 'Políticas e normas').trigger('click');
     await wrapper.get('input[type="search"]').setValue('operacoes');
-    const library = wrapper.findAll('section').at(-1);
+    const library = wrapper
+      .findAll('section')
+      .find(
+        item =>
+          item.element
+            .querySelector(':scope > header > h2')
+            ?.textContent.trim() === 'Documentos disponíveis'
+      );
     expect(library.text()).toContain('Política de operações');
     expect(library.text()).not.toContain('Manual atual');
     await wrapper.get('input[type="search"]').setValue('POL-01');
@@ -79,7 +86,7 @@ describe('Manual de Cultura reader', () => {
     );
     vi.stubGlobal('fetch', fetcher);
     const wrapper = render();
-    await button(wrapper, 'Ler documento').trigger('click');
+    await button(wrapper, 'Ler').trigger('click');
     expect(wrapper.getComponent(ManualDocument).props('src')).toBe(
       `${base}/versions/19/files/pdf`
     );
@@ -142,7 +149,7 @@ describe('Manual de Cultura reader', () => {
       },
     ];
     const wrapper = render({ entries });
-    await button(wrapper, 'Ler documento').trigger('click');
+    await button(wrapper, 'Ler').trigger('click');
     expect(wrapper.findComponent(ManualDocument).exists()).toBe(false);
     expect(wrapper.get('a[href$="asset_id=21"]').text()).toBe('Manual.docx');
     expect(wrapper.get('a[href$="asset_id=22"]').text()).toBe('Anexo.docx');
@@ -160,7 +167,7 @@ describe('Manual de Cultura reader', () => {
       },
     ];
     const wrapper = render({ entries });
-    await button(wrapper, 'Ler documento').trigger('click');
+    await button(wrapper, 'Ler').trigger('click');
     expect(wrapper.getComponent(ManualDocument).props('src')).toBe(
       `${base}/versions/19/files/pdf?asset_id=21`
     );
@@ -180,7 +187,7 @@ describe('Manual de Cultura reader', () => {
       })
     );
     const wrapper = render();
-    await button(wrapper, 'Ler documento').trigger('click');
+    await button(wrapper, 'Ler').trigger('click');
     await button(wrapper, 'Confirmo que recebi e li').trigger('click');
     await flushPromises();
     expect(wrapper.find('[role="alert"]').text()).toContain('substituída');

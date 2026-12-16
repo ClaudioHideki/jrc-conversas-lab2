@@ -1,6 +1,6 @@
 <script setup>
 import { onMounted, ref } from 'vue';
-import { useI18n } from 'vue-i18n';
+import { useCultureTranslations } from './translations';
 import { request } from './client';
 import Reports from './Reports.vue';
 import Publications from './Publications.vue';
@@ -12,8 +12,8 @@ const props = defineProps({
   createDocument: Boolean,
 });
 const emit = defineEmits(['expired', 'changed', 'close-document']);
-const { t } = useI18n();
-const section = ref(props.createDocument ? 'publications' : 'overview');
+const { t } = useCultureTranslations();
+const section = ref('overview');
 const setup = ref(null);
 const error = ref('');
 const sections = [
@@ -21,7 +21,6 @@ const sections = [
   'people',
   'confirmations',
   'pendings',
-  'publications',
   'materials',
   'imports',
 ];
@@ -45,11 +44,14 @@ function refreshDocuments() {
 
 <template>
   <section class="grid gap-4">
-    <h2 class="text-xl font-semibold">{{ t('admin') }}</h2>
     <p v-if="error" class="text-n-ruby-11" role="alert">{{ t(error) }}</p>
     <p v-else-if="!setup" role="status">{{ t('loading') }}</p>
     <template v-else>
-      <nav class="flex flex-wrap gap-2" :aria-label="t('admin')">
+      <nav
+        v-if="!createDocument"
+        class="flex flex-wrap gap-2"
+        :aria-label="t('admin')"
+      >
         <button
           v-for="item in sections"
           :key="item"
@@ -63,8 +65,17 @@ function refreshDocuments() {
           {{ t(item) }}
         </button>
       </nav>
+      <Publications
+        v-if="createDocument || section === 'materials'"
+        :base="base"
+        :setup="setup"
+        :start-open="createDocument"
+        @changed="refreshDocuments"
+        @cancel="emit('close-document')"
+        @expired="emit('expired')"
+      />
       <Reports
-        v-if="['overview', 'confirmations', 'pendings'].includes(section)"
+        v-else-if="['overview', 'confirmations', 'pendings'].includes(section)"
         :key="section"
         :base="base"
         :setup="setup"
@@ -75,16 +86,6 @@ function refreshDocuments() {
         v-else-if="section === 'people'"
         :base="base"
         :units="setup.units"
-        @expired="emit('expired')"
-      />
-      <Publications
-        v-else-if="['publications', 'materials'].includes(section)"
-        :base="base"
-        :setup="setup"
-        :materials="section === 'materials'"
-        :start-open="createDocument"
-        @changed="refreshDocuments"
-        @cancel="emit('close-document')"
         @expired="emit('expired')"
       />
       <Imports v-else :base="base" :setup="setup" @expired="emit('expired')" />

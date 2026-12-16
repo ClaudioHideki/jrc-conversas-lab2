@@ -1973,8 +1973,11 @@ const menuSections = computed(() => {
             <SidebarGroup v-else v-bind="item" />
           </template>
           <li v-if="section.name === 'learning'" class="list-none">
-            <a
-              :href="cultureManualLink.href"
+            <RouterLink
+              :to="accountScopedRoute(cultureManualLink.routeName)"
+              :class="{
+                'bg-white/15': String($route.name).startsWith('jrc_culture_'),
+              }"
               :aria-label="t('JRC_HOME.CULTURE_MANUAL')"
               :title="t('JRC_HOME.CULTURE_MANUAL')"
               class="flex h-10 items-center gap-2 rounded-xl px-2.5 text-sm font-medium text-sidebar-foreground hover:bg-white/10"
@@ -1986,7 +1989,7 @@ const menuSections = computed(() => {
               <span v-if="!isEffectivelyCollapsed">
                 {{ t('JRC_HOME.CULTURE_MANUAL') }}
               </span>
-            </a>
+            </RouterLink>
           </li>
         </ul>
       </section>

@@ -1,11 +1,11 @@
 <script setup>
 import { onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
-import { useI18n } from 'vue-i18n';
+import { useCultureTranslations } from './translations';
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 
 const props = defineProps({ src: { type: String, required: true } });
 const emit = defineEmits(['expired']);
-const { t } = useI18n();
+const { t } = useCultureTranslations();
 const frame = ref(null);
 const canvas = ref(null);
 const width = ref(0);

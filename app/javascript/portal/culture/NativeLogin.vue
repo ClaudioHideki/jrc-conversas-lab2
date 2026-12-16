@@ -1,10 +1,10 @@
 <script setup>
 import { ref } from 'vue';
-import { useI18n } from 'vue-i18n';
+import { useCultureTranslations } from './translations';
 import { signIn } from './client';
 
 const emit = defineEmits(['authenticated']);
-const { t } = useI18n();
+const { t } = useCultureTranslations();
 const email = ref('');
 const password = ref('');
 const code = ref('');

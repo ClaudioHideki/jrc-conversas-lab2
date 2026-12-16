@@ -1,6 +1,6 @@
 <script setup>
 import { onMounted, ref } from 'vue';
-import { useI18n } from 'vue-i18n';
+import { useCultureTranslations } from './translations';
 import { filterQuery, request } from './client';
 
 const props = defineProps({
@@ -8,7 +8,7 @@ const props = defineProps({
   units: { type: Array, required: true },
 });
 const emit = defineEmits(['expired']);
-const { t } = useI18n();
+const { t } = useCultureTranslations();
 const unitId = ref('');
 const memberId = ref('');
 const query = ref('');

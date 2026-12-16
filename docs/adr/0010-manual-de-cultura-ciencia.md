@@ -17,3 +17,7 @@ PDF, PPTX e XLSX usam armazenamento privado e a verificação do scanner existen
 **Manuais e cultura** apresenta os documentos vigentes em um catálogo com busca, tipos, unidades, pendências e data de revisão. Cada versão guarda os próprios dados de identificação e pode ter conteúdo em texto simples, arquivos protegidos ou ambos. Planilhas XLSX também podem compor uma publicação e passam pela mesma verificação dos outros formatos.
 
 O administrador pode salvar rascunho ou publicar diretamente. A publicação imediata cria a versão, aplica o público autorizado e registra os eventos na mesma transação. A vigência começa na publicação. Cada colaborador habilitado no público continua responsável por confirmar recebimento e leitura da versão. Registros anteriores permanecem no histórico.
+
+No painel do JRC, o menu abre o catálogo da conta atual dentro da navegação existente. A tela Novo documento tem rota administrativa própria e exige o vínculo de administração do módulo. A empresa exibida no catálogo vem do vínculo autorizado da leitura. O prazo, quando informado, é contado da publicação e a ciência continua disponível após seu vencimento.
+
+A criação e o envio de documentos acontecem em Novo documento. Arquivos e materiais mantém os rascunhos, o histórico e as ações administrativas sobre as versões existentes.

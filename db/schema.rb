@@ -3538,6 +3538,9 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_16_150000) do
     t.string "department", limit: 100
     t.date "review_on"
     t.text "content"
+    t.string "owner_name", limit: 120
+    t.string "tags", limit: 250
+    t.integer "reading_days"
     t.index ["manual_id", "number"], name: "index_jrc_culture_versions_on_manual_id_and_number", unique: true
     t.index ["manual_id"], name: "idx_culture_current_version", unique: true, where: "((state)::text = 'published'::text)"
     t.index ["manual_id"], name: "index_jrc_culture_versions_on_manual_id"

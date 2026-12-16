@@ -54,7 +54,8 @@ RSpec.describe 'Manual de Cultura in accounts without CRM structure', type: :req
     grant = grant!(employee, 'employee')
     post "#{api}/admin/versions", headers: admin_headers, params: {
       title: 'Procedimento interno', unit_ids: ['account'], publish: true, category: 'procedure',
-      document_code: 'POP-01', department: 'Suporte', review_on: '2027-01-15', content: 'Leia este procedimento.'
+      document_code: 'POP-01', department: 'Suporte', review_on: '2027-01-15', content: 'Leia este procedimento.',
+      owner_name: 'Responsável de teste', tags: 'suporte, atendimento', reading_days: 7
     }, as: :json
 
     expect(response).to have_http_status(:created)
@@ -62,7 +63,11 @@ RSpec.describe 'Manual de Cultura in accounts without CRM structure', type: :req
     expect(data).to include('state' => 'published', 'category' => 'procedure', 'document_code' => 'POP-01', 'review_on' => '2027-01-15')
     id = data.fetch('id')
     get "#{api}/manuals", headers: employee_headers, as: :json
-    expect(response.parsed_body.fetch('entries')).to contain_exactly(include('id' => id, 'has_content' => true, 'confirmed_at' => nil))
+    expect(response.parsed_body.fetch('entries')).to contain_exactly(include(
+      'id' => id, 'has_content' => true, 'confirmed_at' => nil, 'company' => account.name, 'reading_days' => 7,
+      'reading_due_on' => (Time.current.in_time_zone('America/Sao_Paulo').to_date + 7).iso8601,
+      'owner_name' => 'Responsável de teste', 'tags' => 'suporte, atendimento'
+    ))
     get "#{api}/versions/#{id}/content", headers: employee_headers, as: :json
     expect(response.parsed_body).to eq('content' => 'Leia este procedimento.')
 

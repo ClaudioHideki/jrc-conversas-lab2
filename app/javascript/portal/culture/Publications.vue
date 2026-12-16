@@ -1,25 +1,27 @@
 <script setup>
 import { computed, ref, shallowRef, watch } from 'vue';
-import { useI18n } from 'vue-i18n';
+import { useCultureTranslations } from './translations';
 import { filePath, request } from './client';
 
 const props = defineProps({
   base: { type: String, required: true },
   setup: { type: Object, required: true },
-  materials: Boolean,
   startOpen: Boolean,
 });
 const emit = defineEmits(['changed', 'expired', 'cancel']);
-const { t } = useI18n();
+const { t } = useCultureTranslations();
 const busy = ref(false);
 const feedback = ref('');
 const error = ref(false);
-const showForm = ref(props.startOpen);
 const mode = ref('files');
 const uploads = ref([]);
 const writing = ref('');
 const manualId = ref('');
 const preview = shallowRef(null);
+const operatingCompany = ref('');
+const companyOptions = computed(() => [
+  ...new Set(props.setup.units.map(unit => unit.company)),
+]);
 const selectedVersion = computed(() =>
   props.setup.versions.find(
     version => version.manual_id === Number(manualId.value)
@@ -35,16 +37,28 @@ function documentFields(version) {
     category: version?.category ?? 'manual',
     department: version?.department ?? '',
     description: version?.description ?? '',
-    reviewOn: '',
+    reviewOn: version?.review_on ?? '',
+    ownerName: version?.owner_name ?? '',
+    tags: version?.tags ?? '',
+    readingDays: version?.reading_days ?? '',
     unitIds: version ? version.unit_ids.map(String) : defaultUnits,
   };
 }
 
 const fields = ref(documentFields());
 watch(manualId, () => {
+  operatingCompany.value = '';
   fields.value = documentFields(selectedVersion.value);
 });
 
+const visibleUnits = computed(() =>
+  props.setup.units.filter(
+    unit =>
+      !operatingCompany.value ||
+      unit.company === operatingCompany.value ||
+      fields.value.unitIds.includes(String(unit.id))
+  )
+);
 const formats = ['pdf', 'pptx', 'docx', 'xlsx'];
 const format = file => file.name.split('.').at(-1).toLowerCase();
 const actions = {
@@ -63,9 +77,21 @@ const manualOptions = computed(() => {
     });
   return [...byManual.entries()];
 });
-const input = 'min-w-0 rounded-lg border border-n-weak bg-n-solid-2 px-3 py-2';
+const input =
+  'min-w-0 rounded-lg border border-n-weak bg-n-solid-1 px-2.5 py-1.5';
 const button =
   'rounded-lg border border-n-weak px-3 py-2 text-sm font-medium hover:bg-n-solid-3 disabled:opacity-50';
+
+function clearForm() {
+  operatingCompany.value = '';
+  fields.value = documentFields();
+  uploads.value = [];
+  writing.value = '';
+  manualId.value = '';
+  mode.value = 'files';
+  error.value = false;
+  feedback.value = '';
+}
 
 async function submit(path, body, form) {
   if (busy.value) return;
@@ -75,12 +101,8 @@ async function submit(path, body, form) {
   try {
     await request(path, { method: 'POST', body });
     if (form) {
-      fields.value = documentFields();
-      uploads.value = [];
-      writing.value = '';
-      manualId.value = '';
-      mode.value = 'files';
-      showForm.value = false;
+      clearForm();
+      emit('cancel');
     }
     feedback.value = 'saved';
     emit('changed');
@@ -97,20 +119,15 @@ async function submit(path, body, form) {
 }
 
 function cancelForm() {
-  fields.value = documentFields();
-  uploads.value = [];
-  writing.value = '';
-  manualId.value = '';
-  mode.value = 'files';
-  showForm.value = false;
-  error.value = false;
-  feedback.value = '';
+  clearForm();
   emit('cancel');
 }
 
 function createVersion(event) {
   const form = event.currentTarget;
   const body = new FormData(form);
+  body.delete('unit_ids[]');
+  fields.value.unitIds.forEach(id => body.append('unit_ids[]', id));
   if (!body.getAll('unit_ids[]').length) {
     error.value = true;
     feedback.value = 'select_audience';
@@ -171,24 +188,23 @@ async function toggleContent(id) {
 
 <template>
   <div class="grid gap-4">
-    <button
-      v-if="!materials && !showForm"
-      type="button"
-      :class="button"
-      class="justify-self-start text-n-blue-11"
-      @click="showForm = true"
-    >
-      {{ t('new_document') }}
-    </button>
-    <form
-      v-if="!materials && showForm"
-      class="grid gap-4"
-      @submit.prevent="createVersion"
-    >
+    <form v-if="startOpen" class="grid gap-4" @submit.prevent="createVersion">
       <header class="flex flex-wrap items-center justify-between gap-2">
-        <h3 class="text-xl font-semibold">
-          {{ t(manualId ? 'new_version' : 'new_document') }}
-        </h3>
+        <div class="flex items-center gap-3">
+          <span
+            class="grid size-11 shrink-0 place-items-center rounded-lg bg-blue-700 text-white"
+          >
+            <span class="i-lucide-file-plus-2 size-5" aria-hidden="true" />
+          </span>
+          <div>
+            <h1 class="text-2xl font-bold leading-tight">
+              {{ t(manualId ? 'new_version' : 'new_document') }}
+            </h1>
+            <p class="text-sm text-n-slate-11">
+              {{ t('new_document_subtitle') }}
+            </p>
+          </div>
+        </div>
         <button
           type="button"
           :class="button"
@@ -199,28 +215,19 @@ async function toggleContent(id) {
         </button>
       </header>
       <div
-        class="grid items-start gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"
+        class="grid items-start gap-3 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"
       >
         <div class="grid min-w-0 gap-3">
           <section
-            class="grid gap-3 rounded-xl border border-n-weak bg-n-solid-1 p-4 sm:grid-cols-2"
+            class="grid gap-x-3 gap-y-2 rounded-xl border border-n-weak bg-n-solid-1 p-3.5 sm:grid-cols-2"
           >
-            <h4 class="font-semibold sm:col-span-2">
+            <h2 class="flex items-center gap-2 font-semibold sm:col-span-2">
+              <span
+                class="i-lucide-info size-5 text-n-blue-11"
+                aria-hidden="true"
+              />
               {{ t('document_details') }}
-            </h4>
-            <label class="grid gap-1 text-sm sm:col-span-2">
-              {{ t('publication') }}
-              <select v-model="manualId" name="manual_id" :class="input">
-                <option value="">{{ t('new_manual') }}</option>
-                <option
-                  v-for="[id, title] in manualOptions"
-                  :key="id"
-                  :value="id"
-                >
-                  {{ title }}
-                </option>
-              </select>
-            </label>
+            </h2>
             <label class="grid gap-1 text-sm sm:col-span-2">
               {{ t('title_field') }}
               <input
@@ -252,12 +259,30 @@ async function toggleContent(id) {
                 </option>
               </select>
             </label>
-            <label class="grid gap-1 text-sm sm:col-span-2">
-              {{ t('sector') }}
+            <label class="grid gap-1 text-sm">
+              {{ t('company') }}
+              <select v-model="operatingCompany" :class="input">
+                <option value="">{{ t('all_companies') }}</option>
+                <option v-for="company in companyOptions" :key="company">
+                  {{ company }}
+                </option>
+              </select>
+            </label>
+            <label class="grid gap-1 text-sm">
+              {{ t('department') }}
               <input
                 name="department"
                 v-model="fields.department"
                 maxlength="100"
+                :class="input"
+              />
+            </label>
+            <label class="grid gap-1 text-sm sm:col-span-2">
+              {{ t('content_owner') }}
+              <input
+                v-model="fields.ownerName"
+                name="owner_name"
+                maxlength="120"
                 :class="input"
               />
             </label>
@@ -271,40 +296,74 @@ async function toggleContent(id) {
                 :class="input"
               />
             </label>
+            <label class="grid gap-1 text-sm sm:col-span-2">
+              {{ t('tags') }}
+              <input
+                v-model="fields.tags"
+                name="tags"
+                maxlength="250"
+                :placeholder="t('tag_hint')"
+                :class="input"
+              />
+            </label>
           </section>
           <section
-            class="grid min-w-0 gap-3 rounded-xl border border-n-weak bg-n-solid-1 p-4"
+            class="grid min-w-0 gap-2 rounded-xl border border-n-weak bg-n-solid-1 p-3.5"
           >
-            <h4 class="font-semibold">{{ t('document_content') }}</h4>
-            <div class="flex flex-wrap gap-2">
+            <h2 class="flex items-center gap-2 font-semibold">
+              <span
+                class="i-lucide-file-text size-5 text-n-blue-11"
+                aria-hidden="true"
+              />
+              {{ t('document_content') }}
+            </h2>
+            <div
+              class="grid grid-cols-2 gap-1 rounded-lg border border-n-weak p-0.5"
+            >
               <button
                 type="button"
                 :class="[
                   button,
-                  mode === 'files' && 'bg-n-blue-3 text-n-blue-11',
+                  mode === 'files' &&
+                    'border-transparent bg-blue-700 text-white hover:bg-blue-700',
                 ]"
                 :aria-pressed="mode === 'files'"
                 @click="mode = 'files'"
               >
+                <span
+                  class="i-lucide-upload mr-1 inline-block size-4 align-middle"
+                  aria-hidden="true"
+                />
                 {{ t('upload_content') }}
               </button>
               <button
                 type="button"
                 :class="[
                   button,
-                  mode === 'text' && 'bg-n-blue-3 text-n-blue-11',
+                  mode === 'text' &&
+                    'border-transparent bg-blue-700 text-white hover:bg-blue-700',
                 ]"
                 :aria-pressed="mode === 'text'"
                 @click="mode = 'text'"
               >
+                <span
+                  class="i-lucide-pencil-line mr-1 inline-block size-4 align-middle"
+                  aria-hidden="true"
+                />
                 {{ t('write_content') }}
               </button>
             </div>
             <label
               v-if="mode === 'files'"
-              class="grid cursor-pointer gap-2 rounded-lg border border-dashed border-n-blue-7 bg-n-blue-2 p-4 text-sm focus-within:ring-2 focus-within:ring-n-blue-9"
+              class="grid cursor-pointer justify-items-center gap-1 rounded-lg border border-dashed border-n-blue-7 bg-n-blue-2 p-3 text-center text-sm focus-within:ring-2 focus-within:ring-n-blue-9"
+              @dragover.prevent
+              @drop.prevent="addFiles($event.dataTransfer.files)"
             >
-              <span class="font-medium text-n-blue-11">{{
+              <span
+                class="i-lucide-upload size-5 text-n-blue-11"
+                aria-hidden="true"
+              />
+              <span class="font-semibold text-n-blue-11">{{
                 t('choose_files')
               }}</span>
               <input
@@ -353,11 +412,51 @@ async function toggleContent(id) {
         </div>
         <div class="grid min-w-0 gap-3">
           <section
-            class="grid gap-3 rounded-xl border border-n-weak bg-n-solid-1 p-4"
+            class="grid gap-2 rounded-xl border border-n-weak bg-n-solid-1 p-3.5"
           >
-            <h4 class="font-semibold">{{ t('version_and_review') }}</h4>
-            <p class="text-sm text-n-slate-11">{{ t('auto_version') }}</p>
-            <label class="grid gap-1 text-sm">
+            <h2 class="flex items-center gap-2 font-semibold">
+              <span
+                class="i-lucide-calendar-days size-5 text-n-blue-11"
+                aria-hidden="true"
+              />
+              {{ t('version_and_review') }}
+            </h2>
+            <label
+              class="grid items-center gap-1 text-sm sm:grid-cols-[minmax(0,1fr)_minmax(0,1.9fr)]"
+            >
+              {{ t('publication') }}
+              <select v-model="manualId" name="manual_id" :class="input">
+                <option value="">{{ t('new_manual') }}</option>
+                <option
+                  v-for="[id, title] in manualOptions"
+                  :key="id"
+                  :value="id"
+                >
+                  {{ title }}
+                </option>
+              </select>
+            </label>
+            <div
+              class="grid items-center gap-1 text-sm sm:grid-cols-[minmax(0,1fr)_minmax(0,1.9fr)]"
+            >
+              <span>{{ t('version') }}</span>
+              <span
+                class="rounded-lg border border-n-weak bg-n-solid-2 px-2.5 py-1.5"
+                >{{ t('auto_version') }}</span
+              >
+            </div>
+            <div
+              class="grid items-center gap-1 text-sm sm:grid-cols-[minmax(0,1fr)_minmax(0,1.9fr)]"
+            >
+              <span>{{ t('publication_start') }}</span>
+              <span
+                class="rounded-lg border border-n-weak bg-n-solid-2 px-2.5 py-1.5"
+                >{{ t('on_publication') }}</span
+              >
+            </div>
+            <label
+              class="grid items-center gap-1 text-sm sm:grid-cols-[minmax(0,1fr)_minmax(0,1.9fr)]"
+            >
               {{ t('review_on') }}
               <input
                 v-model="fields.reviewOn"
@@ -368,17 +467,23 @@ async function toggleContent(id) {
             </label>
           </section>
           <section
-            class="grid gap-3 rounded-xl border border-n-weak bg-n-solid-1 p-4"
+            class="grid gap-3 rounded-xl border border-n-weak bg-n-solid-1 p-3.5"
           >
-            <h4 class="font-semibold">
+            <h2 class="flex items-center gap-2 font-semibold">
+              <span
+                class="i-lucide-users size-5 text-n-blue-11"
+                aria-hidden="true"
+              />
               {{ t('audience_and_acknowledgment') }}
-            </h4>
-            <fieldset class="grid gap-2 text-sm">
-              <legend>{{ t('public') }}</legend>
+            </h2>
+            <fieldset
+              class="grid gap-1 rounded-lg border border-n-weak p-2 text-sm"
+            >
+              <legend class="px-1">{{ t('visibility') }}</legend>
               <label
-                v-for="unit in setup.units"
+                v-for="unit in visibleUnits"
                 :key="unit.id"
-                class="flex items-start gap-2"
+                class="flex items-start gap-2 p-1"
               >
                 <input
                   v-model="fields.unitIds"
@@ -389,13 +494,41 @@ async function toggleContent(id) {
                 <span>{{ unit.company }} · {{ unit.name }}</span>
               </label>
             </fieldset>
-            <p class="rounded-lg bg-n-blue-3 p-3 text-sm text-n-blue-11">
-              {{ t('mandatory_acknowledgment') }}
-            </p>
+            <div
+              class="flex items-start gap-2 rounded-lg bg-n-blue-2 p-2.5 text-sm text-n-blue-11"
+            >
+              <span
+                class="i-lucide-circle-check mt-0.5 size-5 shrink-0"
+                aria-hidden="true"
+              />
+              <div>
+                <p class="font-semibold">{{ t('read_acknowledgment') }}</p>
+                <p class="text-xs">{{ t('mandatory_acknowledgment') }}</p>
+              </div>
+            </div>
+            <label
+              class="grid items-center gap-1 text-sm sm:grid-cols-[minmax(0,1fr)_minmax(0,1.9fr)]"
+            >
+              {{ t('reading_deadline') }}
+              <select
+                v-model="fields.readingDays"
+                name="reading_days"
+                :class="input"
+              >
+                <option value="">{{ t('without_deadline') }}</option>
+                <option
+                  v-for="days in [3, 7, 15, 30]"
+                  :key="days"
+                  :value="days"
+                >
+                  {{ t('days_after_publication', { days }) }}
+                </option>
+              </select>
+            </label>
           </section>
         </div>
       </div>
-      <div class="flex flex-wrap justify-end gap-2">
+      <div class="flex flex-wrap justify-end gap-2 border-t border-n-weak pt-3">
         <button type="submit" value="draft" :class="button" :disabled="busy">
           {{ t(busy ? 'busy' : 'create_draft') }}
         </button>
@@ -418,13 +551,13 @@ async function toggleContent(id) {
       {{ t(feedback) }}
     </p>
     <p
-      v-if="!showForm && !setup.versions.length"
+      v-if="!startOpen && !setup.versions.length"
       class="rounded-xl border border-n-weak bg-n-solid-1 p-4 text-n-slate-11"
     >
       {{ t('empty') }}
     </p>
     <article
-      v-for="item in showForm ? [] : setup.versions"
+      v-for="item in startOpen ? [] : setup.versions"
       :key="item.id"
       class="grid gap-3 rounded-xl border border-n-weak bg-n-solid-1 p-4"
     >
@@ -466,7 +599,7 @@ async function toggleContent(id) {
           "
           >{{ file.filename || t(file.kind) }}</a
         >
-        <template v-if="!materials && item.manageable">
+        <template v-if="item.manageable">
           <button
             v-for="action in actions[item.state]"
             :key="action"

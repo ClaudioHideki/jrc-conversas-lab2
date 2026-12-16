@@ -37,7 +37,8 @@ class JrcCulture::AdministrationController < JrcCulture::BaseController
   end
 
   def create_version
-    details = params.permit(:document_code, :category, :department, :review_on, :content).to_h.symbolize_keys
+    details = params.permit(:document_code, :category, :department, :review_on, :content, :owner_name, :tags, :reading_days)
+                    .to_h.symbolize_keys
     fields = params.permit(:manual_id, :title, :description, :pdf, :pptx, :docx, :publish,
                            unit_ids: [], pdf_files: [], pptx_files: [], docx_files: [], xlsx_files: [])
     version = JrcCulture::Publications.new(access).create!(

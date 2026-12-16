@@ -1,6 +1,6 @@
 <script setup>
 import { ref, onMounted } from 'vue';
-import { useI18n } from 'vue-i18n';
+import { useCultureTranslations } from './translations';
 import { formatDate, request } from './client';
 
 const props = defineProps({
@@ -8,7 +8,7 @@ const props = defineProps({
   setup: { type: Object, required: true },
 });
 const emit = defineEmits(['expired']);
-const { t } = useI18n();
+const { t } = useCultureTranslations();
 const preview = ref(null);
 const runs = ref([]);
 const selected = ref([]);
