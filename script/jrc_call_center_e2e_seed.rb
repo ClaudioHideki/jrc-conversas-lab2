@@ -219,7 +219,7 @@ session[:audio_ordering_targets] = access_targets.keys.index_with do |project|
   ordering_targets.fetch("#{project}-audio-ordering").fetch('audio_folders')
 end
 require_relative 'jrc_call_center_notification_history_seed'
-if ENV['JRC_QA_NOTIFICATION_HISTORY_SEED'] == '1'
+unless ENV['JRC_QA_NOTIFICATION_HISTORY_SEED'] == '0'
   session[:notification_history_targets] = JrcContactCenter::SyntheticNotificationHistorySeed.call(projects: access_targets.keys)
 end
 # Auth material is ephemeral, mode 0600, excluded from uploaded evidence.
