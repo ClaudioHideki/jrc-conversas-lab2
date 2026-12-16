@@ -360,6 +360,107 @@ describe('authorized ending-rule list summaries', () => {
     expect(state.editor.save).not.toHaveBeenCalled();
     expect(state.editor.edit).not.toHaveBeenCalled();
   });
+  it('shows only known project priorities and the currently authorized Service Desk label', () => {
+    const row = list();
+    row.actions[0].parameters = { attributes: { priority: 'high' } };
+    row.actions.push({
+      kind: 'service_desk',
+      parameters: { attributes: { priority_id: '91' } },
+    });
+    state.editor.destinationPresentations.value = {
+      [row.code]: {
+        service_desk: {
+          priority: { id: '91', name: 'SYNTHETIC native priority' },
+        },
+      },
+    };
+    const original = JSON.stringify(row);
+    const wrapper = create();
+    expect(
+      wrapper.get('[data-ending-rule-summary-priority="project_task"]').text()
+    ).toContain('JRC_CONTACT_CENTER.ENDING_AUTOMATIONS.PRIORITIES.high');
+    expect(
+      wrapper.get('[data-ending-rule-summary-priority="service_desk"]').text()
+    ).toContain('SYNTHETIC native priority');
+    expect(JSON.stringify(row)).toBe(original);
+    expect(state.editor.save).not.toHaveBeenCalled();
+    expect(state.editor.edit).not.toHaveBeenCalled();
+  });
+
+  it('does not infer a Service Desk priority from an ID or unrelated private parameters', () => {
+    const row = list();
+    row.actions = [
+      {
+        kind: 'service_desk',
+        parameters: {
+          attributes: { priority_id: '91', title: 'SYNTHETIC private title' },
+        },
+      },
+    ];
+    const wrapper = create();
+    const summary = wrapper.get('[data-ending-rule-summary-priorities]');
+    expect(summary.text()).toBe(
+      'JRC_CONTACT_CENTER.ENDING_AUTOMATIONS.LIST_NO_PRIORITY'
+    );
+    expect(summary.text()).not.toContain('91');
+    expect(wrapper.text()).not.toContain('SYNTHETIC private title');
+    expect(state.editor.save).not.toHaveBeenCalled();
+  });
+
+  it('does not render arbitrary project priority values as native labels', () => {
+    const row = list();
+    row.actions[0].parameters = {
+      attributes: { priority: 'SYNTHETIC private value' },
+    };
+    const wrapper = create();
+    expect(wrapper.get('[data-ending-rule-summary-priorities]').text()).toBe(
+      'JRC_CONTACT_CENTER.ENDING_AUTOMATIONS.LIST_NO_PRIORITY'
+    );
+    expect(wrapper.text()).not.toContain('SYNTHETIC private value');
+  });
+
+  it('does not invent a shared priority for CRM, notifications or Nico', () => {
+    const row = list();
+    row.actions = ['crm', 'nico'].map(kind => ({ kind, parameters: {} }));
+    row.notify_owner = true;
+    const wrapper = create();
+    expect(wrapper.findAll('[data-ending-rule-summary-priority]')).toHaveLength(
+      0
+    );
+    expect(wrapper.get('[data-ending-rule-summary-priorities]').text()).toBe(
+      'JRC_CONTACT_CENTER.ENDING_AUTOMATIONS.LIST_NO_PRIORITY'
+    );
+    expect(state.editor.save).not.toHaveBeenCalled();
+  });
+
+  it('withdraws the Service Desk priority immediately when its native presentation is revoked', async () => {
+    const row = list();
+    row.actions = [{ kind: 'service_desk', parameters: {} }];
+    state.editor.destinationPresentations.value = {
+      [row.code]: {
+        service_desk: {
+          priority: { id: '91', name: 'SYNTHETIC withdrawn priority' },
+        },
+      },
+    };
+    const wrapper = create();
+    expect(wrapper.text()).toContain('SYNTHETIC withdrawn priority');
+    state.editor.destinationPresentations.value = {};
+    await wrapper.vm.$nextTick();
+    expect(
+      wrapper
+        .find('[data-ending-rule-summary-priority="service_desk"]')
+        .exists()
+    ).toBe(false);
+    expect(wrapper.text()).not.toContain('SYNTHETIC withdrawn priority');
+    state.editor.items.value = [];
+    await wrapper.vm.$nextTick();
+    expect(wrapper.find('[data-ending-rule-summary-priorities]').exists()).toBe(
+      false
+    );
+    expect(state.editor.save).not.toHaveBeenCalled();
+  });
+
   it('keeps exact outcome restrictions and the historical reason code without inventing a label', () => {
     const row = list();
     row.conditions.outcome_codes = ['SYNTHETIC_NO_ANSWER', 'SYNTHETIC_RETURN'];

@@ -3149,6 +3149,7 @@
       "LIST_DESTINATIONS": "Destinos configurados",
       "LIST_NO_DESTINATIONS": "Nenhum destino configurado",
       "LIST_NO_CONDITIONS": "Sem restrição por código de resultado",
+      "LIST_NO_PRIORITY": "Prioridade não informada nos dados autorizados",
       "NOTIFY_OWNER": "Notificar o responsável de cada registro",
       "NOTIFY_OWNER_POLICY": "Aviso interno para o responsável atual de cada destino concluído, com o acesso revalidado. A opção da nova versão vale para novas execuções; o histórico é preservado.",
       "NOTIFICATION_OPEN_FAILED": "Não foi possível abrir esta notificação. Atualize a lista e confira seu acesso ao registro.",

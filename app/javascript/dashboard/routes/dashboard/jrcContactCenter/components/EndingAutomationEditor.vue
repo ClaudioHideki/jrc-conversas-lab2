@@ -240,6 +240,21 @@ const reasonName = code =>
   reasons.value.find(reason => reason.code === code)?.name || code;
 const ruleDestinations = row =>
   row.actions.filter(action => destinations.includes(action.kind));
+const rulePriorities = row =>
+  ruleDestinations(row).flatMap(action => {
+    if (action.kind === 'project_task') {
+      const priority = action.parameters?.attributes?.priority;
+      return ['low', 'medium', 'high', 'urgent'].includes(priority)
+        ? [{ kind: action.kind, name: text(`PRIORITIES.${priority}`) }]
+        : [];
+    }
+    const priority =
+      action.kind === 'service_desk' &&
+      destinationPresentations.value[row.code]?.service_desk?.priority?.name;
+    return typeof priority === 'string' && priority.trim()
+      ? [{ kind: action.kind, name: priority }]
+      : [];
+  });
 </script>
 
 <template>
@@ -733,6 +748,25 @@ const ruleDestinations = row =>
                 >
                   {{ text('LIST_NO_DESTINATIONS') }}
                 </div>
+              </dd>
+            </div>
+            <div class="min-w-0">
+              <dt class="text-xs text-n-slate-11">{{ text('PRIORITY') }}</dt>
+              <dd
+                class="space-y-1 break-words"
+                data-ending-rule-summary-priorities
+              >
+                <p
+                  v-for="priority in rulePriorities(row)"
+                  :key="priority.kind"
+                  :data-ending-rule-summary-priority="priority.kind"
+                >
+                  {{ text(`DESTINATIONS.${priority.kind}`) }}
+                  {{ text('SEPARATOR') }} {{ priority.name }}
+                </p>
+                <span v-if="!rulePriorities(row).length">
+                  {{ text('LIST_NO_PRIORITY') }}
+                </span>
               </dd>
             </div>
             <div class="min-w-0">

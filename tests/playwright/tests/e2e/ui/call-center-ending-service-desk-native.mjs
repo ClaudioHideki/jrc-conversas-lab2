@@ -145,6 +145,12 @@ export async function verifyEndingServiceDesk(
   await form
     .locator('[data-ending-sd-lookup="priorities"] select')
     .selectOption(target.service_desk_priority_id);
+  const configuredPriorityName = (
+    await form
+      .locator('[data-ending-sd-lookup="priorities"] select option:checked')
+      .innerText()
+  ).trim();
+  expect(configuredPriorityName.length).toBeGreaterThan(0);
   await expect(form.locator('[data-ending-service-desk-apply]')).toBeDisabled();
   await capture('fields', form.locator('[data-ending-service-desk-title]'));
   await form.locator('[data-ending-service-desk-reviewed]').check();
@@ -178,6 +184,20 @@ export async function verifyEndingServiceDesk(
   await expect(editor.locator('[data-ending-rule-entry]')).toContainText(
     'SYNTHETIC reviewed native SD rule'
   );
+  const authorizedList = await page.request.get(endpoint, {
+    headers: target.administrator,
+  });
+  expect(authorizedList.status()).toBe(200);
+  const authorizedPresentation = (await authorizedList.json())
+    .destination_presentations.SYNTHETIC_SD_BROWSER.service_desk.priority;
+  expect(authorizedPresentation.name).toBe(configuredPriorityName);
+  const nativePriority = editor.locator(
+    '[data-ending-rule-summary-priority="service_desk"]'
+  );
+  await expect(nativePriority).toContainText(configuredPriorityName);
+  const [priorityContrast] = await nativePriority.evaluate(measureTextContrast);
+  expect(priorityContrast.ratio).toBeGreaterThanOrEqual(4.5);
+  await capture('priority-reloaded', nativePriority);
   await editor.locator('[data-ending-rule-edit]').click();
   await editor
     .locator('[data-ending-configure-destination="service_desk"]')
@@ -246,6 +266,8 @@ export async function verifyEndingServiceDesk(
       actual_dark_theme: dark,
       theme_asserted_in_browser: true,
       native_lookup_and_catalogue_used: true,
+      native_priority_summary_matches_current_authorized_presentation: true,
+      native_priority_summary_contrast: priorityContrast,
       review_without_automatic_save: true,
       persist_and_edit_status: [200, 200],
       foreign_status: foreign.status(),

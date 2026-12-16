@@ -239,6 +239,13 @@ export async function verifyEndingEditor(parent, info, target, foreignHeaders) {
   await expect(
     listSummary.locator('[data-ending-rule-summary-mode]')
   ).toHaveText('Exigir confirmação do agente antes de executar');
+  await expect(
+    listSummary.locator('[data-ending-rule-summary-priority="project_task"]')
+  ).toHaveText('Tarefas de Projetos · Normal');
+  const [priorityContrast] = await listSummary
+    .locator('[data-ending-rule-summary-priority="project_task"]')
+    .evaluate(measureTextContrast);
+  expect(priorityContrast.ratio).toBeGreaterThanOrEqual(4.5);
   await expect(listSummary).not.toContainText(
     'SYNTHETIC private persisted title'
   );
@@ -386,6 +393,8 @@ export async function verifyEndingEditor(parent, info, target, foreignHeaders) {
       initial_save: 200,
       persisted_mode: 'agent_confirmation',
       native_authorized_rule_list_summary_visible: true,
+      native_project_priority_saved_and_reloaded: true,
+      native_priority_summary_contrast: priorityContrast,
       private_parameters_not_rendered_in_list: true,
       list_summary_screenshot: listSummaryScreenshot,
       list_summary_contrast: listSummaryContrast,
