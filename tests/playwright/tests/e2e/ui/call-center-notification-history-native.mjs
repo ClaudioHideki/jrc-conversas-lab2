@@ -56,7 +56,22 @@ export async function verifyNativeNotificationHistory(parent, info, target, fore
     await page.locator('[data-recording-actions-open]').click();
     const response = await read;
     expect(response.status()).toBe(200);
-    return response.json();
+    const body = await response.json();
+    await expect(page.locator('[data-timeline-source][aria-busy="true"]')).toHaveCount(0);
+    return body;
+  };
+  const chronologicalHistory = async () => {
+    const rows = await page.locator('[data-timeline-events] > [data-timeline-event]').evaluateAll(elements => elements.map(element => ({
+      id: element.getAttribute('data-timeline-event'),
+      occurred_at: element.querySelector(':scope > time')?.getAttribute('datetime'),
+    })));
+    expect(rows.length).toBeGreaterThan(1);
+    expect(new Set(rows.map(row => row.id)).size).toBe(rows.length);
+    const timestamps = rows.map(row => Date.parse(row.occurred_at));
+    expect(timestamps.every(Number.isFinite)).toBe(true);
+    expect(timestamps).toEqual([...timestamps].sort((a, b) => b - a));
+    expect(rows).toContainEqual({ id: source.event_id, occurred_at: source.occurred_at });
+    return rows;
   };
   try {
     const response = await nativeRead(target.operator);
@@ -106,9 +121,11 @@ export async function verifyNativeNotificationHistory(parent, info, target, fore
     await expect(page.locator('[data-recording-action-timeline]')).not.toContainText(target.manual_task_destination.hidden_project_name);
     const contrast = await measureLocatorTextContrast(row.locator('h4'));
     expect(contrast.ratio).toBeGreaterThanOrEqual(4.5);
+    const chronology = await chronologicalHistory();
     await capture('persisted-history');
     expect((await show(true)).items).toEqual(body.items);
     await expect(row.locator('[data-timeline-notification-event]')).toHaveText(copy.DELIVERED);
+    expect(await chronologicalHistory()).toEqual(chronology);
     await capture('reloaded-history');
     const after = await nativeRead(target.operator);
     expect((await after.json()).items).toEqual(body.items);
@@ -120,7 +137,7 @@ export async function verifyNativeNotificationHistory(parent, info, target, fore
       foreign_status: foreign.status(), viewer_status: viewer.status(), exact_native_history_after_reload: true,
       native_services_and_current_authority: true, native_ACW_independent: true,
       broker_worker_acceptance: false, external_provider_homologated: false,
-      actual_dark: dark, contrast, screenshots, no_browser_writes: true,
+      actual_dark: dark, contrast, screenshots, chronological_native_events: chronology, no_browser_writes: true,
       whole_Part1_accepted: false,
     }, null, 2) + '\n');
   } finally {

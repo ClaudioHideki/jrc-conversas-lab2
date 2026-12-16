@@ -35,33 +35,49 @@ class JrcContactCenter::SyntheticNotificationHistorySeed
   private
 
   def verify_owned_scope!
-    config = ApplicationRecord.connection_db_config
-    owned = Rails.env.test? && ENV['GITHUB_ACTIONS'] == 'true' && ENV['RUNNER_ENVIRONMENT'] == 'github-hosted' &&
-            config.configuration_hash[:host] == '127.0.0.1' && ENV['REDIS_URL'] == 'redis://127.0.0.1:6379/15' &&
-            config.database == 'jrc_sd_bc_portal_concurrency_20261025_test' &&
-            ApplicationRecord.connection.current_database == config.database
-    raise 'Exclusive native notification history fixture required' unless owned && !ApplicationRecord.connection.transaction_open?
+    verify_owned_runtime!
+    verify_owned_database!
     raise 'Fresh owned notification account required' unless @account.name == "SYNTHETIC pause #{@project}-notification-history-recordings"
+
     raise 'Original synthetic agent required' unless @operator.agent? && @operator.user_id.to_s == @target.dig(:manual_task_destination, :assignee_id)
   end
 
-  def with_admin(&block)
-    JrcServiceDesk::NativeExecutionContext.with(account: @account, account_user: @admin, user: @admin.user, &block)
+  def verify_owned_runtime!
+    expected = { 'GITHUB_ACTIONS' => 'true', 'RUNNER_ENVIRONMENT' => 'github-hosted', 'REDIS_URL' => 'redis://127.0.0.1:6379/15' }
+    owned = Rails.env.test? && expected.all? { |key, value| ENV[key] == value }
+    raise 'Exclusive native notification runtime required' unless owned
+  end
+
+  def verify_owned_database!
+    config = ApplicationRecord.connection_db_config
+    owned = config.configuration_hash[:host] == '127.0.0.1' && config.database == 'jrc_sd_bc_portal_concurrency_20261025_test' &&
+            ApplicationRecord.connection.current_database == config.database && !ApplicationRecord.connection.transaction_open?
+    raise 'Exclusive native notification database required' unless owned
+  end
+
+  def with_admin(&)
+    JrcServiceDesk::NativeExecutionContext.with(account: @account, account_user: @admin, user: @admin.user, &)
   end
 
   def prepare_rule!
     with_admin do
       policy = JrcContactCenter::AcwPolicy.new(account: @account)
       reason = { code: CODE, name: 'SYNTHETIC notification history', category: 'SYNTHETIC', description: '', order: 0, active: true }
-      policy.update!({ voice: 180, whatsapp: 180 }, voice_reason_catalog: [reason], voice_reason_required_queue_ids: [@queue.id.to_s],
-                                                    voice_reason_confirmation: true, expected_revision: policy.revision)
+      policy.update!(
+        { voice: 180, whatsapp: 180 },
+        voice_reason_catalog: [reason], voice_reason_required_queue_ids: [@queue.id.to_s],
+        voice_reason_confirmation: true, expected_revision: policy.revision
+      )
       @account.reload
-      JrcContactCenter::EndingActions::ConfigureRule.new(account: @account, member: @admin, input: rule,
-                                                        expected_revision: JrcContactCenter::AcwPolicy.new(account: @account).revision).call
+      JrcContactCenter::EndingActions::ConfigureRule.new(
+        account: @account, member: @admin, input: rule,
+        expected_revision: JrcContactCenter::AcwPolicy.new(account: @account).revision
+      ).call
       @account.reload
-      JrcContactCenter::EndingActions::ActivateRule.new(account: @account, member: @admin, rule_code: CODE,
-                                                       request_key: SecureRandom.uuid,
-                                                       expected_revision: JrcContactCenter::AcwPolicy.new(account: @account).revision).call
+      JrcContactCenter::EndingActions::ActivateRule.new(
+        account: @account, member: @admin, rule_code: CODE, request_key: SecureRandom.uuid,
+        expected_revision: JrcContactCenter::AcwPolicy.new(account: @account).revision
+      ).call
     end
   end
 
@@ -90,10 +106,11 @@ class JrcContactCenter::SyntheticNotificationHistorySeed
   end
 
   def create_call!(key, stamp)
-    @call = JrcContactCenter::CallSession.create!(account: @account, provider: Pabx::Settings::PROVIDER,
-                                                 external_session_id: key, correlation_id: key, direction: 'inbound',
-                                                 status: 'connected', started_at: stamp, answered_at: stamp,
-                                                 current_unit: @queue.unit, current_queue: @queue)
+    @call = JrcContactCenter::CallSession.create!(
+      account: @account, provider: Pabx::Settings::PROVIDER, external_session_id: key, correlation_id: key,
+      direction: 'inbound', status: 'connected', started_at: stamp, answered_at: stamp,
+      current_unit: @queue.unit, current_queue: @queue
+    )
     JrcContactCenter::CallLeg.create!(account: @account, call_session: @call, account_user: @operator, queue: @queue,
                                       direction: 'inbound', status: 'connected', started_at: stamp, answered_at: stamp)
     @call.update!(status: 'ended', ended_at: stamp + 1.second)
@@ -128,8 +145,10 @@ class JrcContactCenter::SyntheticNotificationHistorySeed
     )
     origin = JrcContactCenter::EndingActionOrigin.find_by!(account: @account, source_qualification_id: @qualification.id)
     choice = JrcContactCenter::EndingActions::ManualDestinationPreview.new(account: @account, member: @operator, origin: origin).call.sole
-    review = { 'confirmed' => true, 'expected_readiness_id' => choice.fetch('readiness_id'),
-               'expected_version_id' => choice.fetch('version_id'), 'expected_rule_sha256' => choice.fetch('rule_sha256') }
+    review = {
+      'confirmed' => true, 'expected_readiness_id' => choice.fetch('readiness_id'),
+      'expected_version_id' => choice.fetch('version_id'), 'expected_rule_sha256' => choice.fetch('rule_sha256')
+    }
     @attempt = JrcContactCenter::EndingActions::RequestManualDestination.new(
       account: @account, member: @operator, qualification_id: @qualification.id, origin_id: origin.id,
       rule_code: CODE, destination_kind: 'project_task', request_key: SecureRandom.uuid, review: review
@@ -138,11 +157,14 @@ class JrcContactCenter::SyntheticNotificationHistorySeed
 
   def verify_idempotence!
     raise 'Actual native notification delivery required' unless @delivery.reload.state == 'delivered'
+
     notice = Notification.find(@delivery.notification_id)
     raise 'Only the native destination owner may receive this notice' unless notice.user_id == @operator.user_id
+
     JrcContactCenter::EndingActions::ExecuteDestinationAttempt.new(account: @account, attempt_id: @attempt.id).call
     JrcContactCenter::EndingActions::ExecuteNativeNotification.new(account: @account, delivery_id: @delivery.id).call
     raise 'A replay created another native effect' unless native_effect_counts == [1, 1, 1]
+
     raise 'History preparation must preserve independent ACW' unless @qualification.reload.completed_at.nil?
   end
 
