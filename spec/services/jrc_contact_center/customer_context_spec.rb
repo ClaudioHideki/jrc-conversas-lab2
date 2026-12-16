@@ -115,4 +115,47 @@ RSpec.describe JrcContactCenter::CustomerContext do
       expect(call.reload.contact_id).to eq(contact.id)
     end
   end
+
+  context 'with source metadata from the currently authorized native records' do
+    it 'returns the real contact and company update times and company active state' do
+      company = account.master_companies.create!(name: 'SYNTHETIC source company', customer_code: 'EMP-000010', active: false)
+      contact = create(:contact, account: account, company_id: company.id, phone_number: phone)
+      contact.update!(updated_at: Time.utc(2026, 12, 1, 12, 34, 56))
+      company.update!(updated_at: Time.utc(2026, 11, 30, 20, 10, 0))
+      call = JrcContactCenter::CallSession.new(account: account, contact: contact)
+      result = described_class.new(account: account, user_context: context).for_call(call)
+      expect(result[:identity_source]).to eq('call_contact_link')
+      expect(result[:contacts]).to contain_exactly(include(updated_at: '2026-12-01T12:34:56Z',
+                                                           company: include(updated_at: '2026-11-30T20:10:00Z', active: false)))
+    end
+
+    it 'does not invent company metadata when the linked contact has no company' do
+      contact = create(:contact, account: account, phone_number: phone)
+      call = JrcContactCenter::CallSession.new(account: account, contact: contact)
+      row = described_class.new(account: account, user_context: context).for_call(call).fetch(:contacts).sole
+      expect(row[:updated_at]).to eq(contact.updated_at.iso8601)
+      expect(row[:company]).to be_nil
+    end
+
+    it 'does not return timestamps or state from an inaccessible foreign account contact' do
+      company = other_account.master_companies.create!(name: 'SYNTHETIC foreign source company', customer_code: 'EMP-000011')
+      contact = create(:contact, account: other_account, company_id: company.id, phone_number: phone)
+      call = JrcContactCenter::CallSession.new(account: account, contact_id: contact.id)
+      result = described_class.new(account: account, user_context: context).for_call(call)
+      expect(result[:status]).to eq('unavailable')
+      expect(result[:contacts]).to be_empty
+      expect(result.to_json).not_to include(company.name, contact.updated_at.iso8601)
+    end
+
+    it 'requeries current source timestamps rather than caching an earlier authorized projection' do
+      contact = create(:contact, account: account, phone_number: phone)
+      call = JrcContactCenter::CallSession.new(account: account, contact: contact)
+      service = described_class.new(account: account, user_context: context)
+      before = service.for_call(call).fetch(:contacts).sole.fetch(:updated_at)
+      contact.update!(updated_at: Time.utc(2026, 12, 2, 1, 2, 3))
+      after = service.for_call(call).fetch(:contacts).sole.fetch(:updated_at)
+      expect(after).to eq('2026-12-02T01:02:03Z')
+      expect(after).not_to eq(before)
+    end
+  end
 end

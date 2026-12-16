@@ -47,6 +47,69 @@ export async function verifyNativeRecordingContext(
   await expect(panel.locator('[data-recording-context-company]')).toHaveText(
     context.item.customer.contacts[0].company.name
   );
+  const nativeContact = context.item.customer.contacts[0];
+  expect(Number.isFinite(Date.parse(nativeContact.updated_at))).toBe(true);
+  expect(Number.isFinite(Date.parse(nativeContact.company.updated_at))).toBe(
+    true
+  );
+  const contactOrigin = panel.locator(
+    '[data-recording-context-contact-origin]'
+  );
+  const companyOrigin = panel.locator(
+    '[data-recording-context-company-origin]'
+  );
+  await expect(contactOrigin).toContainText('Cadastro de contatos');
+  await expect(contactOrigin).toContainText(
+    'Identidade confirmada pelo vínculo da chamada'
+  );
+  await expect(companyOrigin).toContainText('Cadastro Mestre — Empresas');
+  await expect(
+    panel.locator('[data-recording-context-contact-updated]')
+  ).toHaveAttribute('datetime', nativeContact.updated_at);
+  await expect(
+    panel.locator('[data-recording-context-company-updated]')
+  ).toHaveAttribute('datetime', nativeContact.company.updated_at);
+  if (typeof nativeContact.company.active === 'boolean')
+    await expect(companyOrigin).toContainText(
+      nativeContact.company.active ? 'Empresa ativa' : 'Empresa inativa'
+    );
+  else await expect(companyOrigin).toContainText('Não informado pela origem');
+  await contactOrigin.scrollIntoViewIfNeeded();
+  await expect(contactOrigin).toBeInViewport();
+  const contactOriginContrast = await measureTextContrast(
+    contactOrigin.locator('dt').first()
+  );
+  expect(contactOriginContrast.ratio).toBeGreaterThanOrEqual(4.5);
+  await capture(page, 'native-contact-source-update');
+  await companyOrigin.scrollIntoViewIfNeeded();
+  await expect(companyOrigin).toBeInViewport();
+  const companyOriginContrast = await measureTextContrast(
+    companyOrigin.locator('dt').first()
+  );
+  expect(companyOriginContrast.ratio).toBeGreaterThanOrEqual(4.5);
+  await capture(page, 'native-company-source-update');
+  const criteria = panel.locator('[data-recording-context-indicator-criteria]');
+  await expect(criteria).toBeVisible();
+  await criteria.locator('summary').click();
+  await expect(criteria).toContainText(
+    'Sem recorte adicional de datas nesta consulta'
+  );
+  await expect(criteria).toContainText(
+    'Uma fonte sem acesso permanece indisponível'
+  );
+  await expect(criteria).toContainText('oportunidades em aberto');
+  await expect(criteria).toContainText(
+    'chamados em fases aberta ou aguardando'
+  );
+  await expect(criteria).toContainText(
+    'Projetos: planejados, ativos ou em pausa'
+  );
+  await criteria.scrollIntoViewIfNeeded();
+  const criteriaContrast = await measureTextContrast(
+    criteria.locator('summary')
+  );
+  expect(criteriaContrast.ratio).toBeGreaterThanOrEqual(4.5);
+  await capture(page, 'native-indicator-criteria');
   const contrast = await measureTextContrast(
     panel.locator('[data-recording-context-contact]')
   );
@@ -176,6 +239,12 @@ export async function verifyNativeRecordingContext(
   await expect(denied.locator('[data-open-linked-master]')).toHaveCount(0);
   await expect(denied.locator('[data-recording-context-agent]')).toHaveCount(0);
   await expect(denied.locator('[data-open-linked-history]')).toHaveCount(0);
+  await expect(
+    denied.locator('[data-recording-context-contact-origin]')
+  ).toHaveCount(0);
+  await expect(
+    denied.locator('[data-recording-context-company-origin]')
+  ).toHaveCount(0);
   await expect(denied).not.toContainText('SYNTHETIC linked recording customer');
   expect(reads).toEqual([]);
   await capture(listener, 'native-call-context-restricted');
@@ -194,6 +263,14 @@ export async function verifyNativeRecordingContext(
           document.documentElement.classList.contains('dark')
         ),
         reused_existing_call_API: true,
+        native_source_updates_match_authorized_response: true,
+        native_company_state_not_inferred: true,
+        native_indicator_scope_window_and_existing_state_criteria_visible: true,
+        native_indicator_criteria_no_new_metric_formula: true,
+        indicator_criteria_contrast: criteriaContrast,
+        source_updates_not_rendered_to_listener_without_operate: true,
+        contact_source_contrast: contactOriginContrast,
+        company_source_contrast: companyOriginContrast,
         native_attendant_matches_authorized_source: true,
         no_attendant_lookup_for_listener_without_operate: true,
         explicit_native_call_contact_link_verified: true,
@@ -217,6 +294,9 @@ export async function verifyNativeRecordingContext(
         no_new_customer_module_or_provider_operation: true,
         screenshots: [
           'native-call-context',
+          'native-contact-source-update',
+          'native-company-source-update',
+          'native-indicator-criteria',
           'existing-native-customer-master',
           'existing-native-customer-history',
           'transcript-after-real-media-resource-failure',

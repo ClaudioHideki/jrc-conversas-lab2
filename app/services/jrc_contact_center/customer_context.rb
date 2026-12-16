@@ -120,7 +120,9 @@ class JrcContactCenter::CustomerContext
       id: contact.id.to_s,
       name: contact.name,
       phone_number: contact.phone_number,
-      company: company && { id: company.id.to_s, name: company.name, customer_code: company.customer_code }
+      updated_at: contact.updated_at&.iso8601,
+      company: company && { id: company.id.to_s, name: company.name, customer_code: company.customer_code,
+                            updated_at: company.updated_at&.iso8601, active: company.active }
     }
   end
 end

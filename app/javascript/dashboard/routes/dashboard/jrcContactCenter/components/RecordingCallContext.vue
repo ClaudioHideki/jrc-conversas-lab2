@@ -17,6 +17,7 @@ const props = defineProps({
   callId: { type: String, required: true },
   recordingId: { type: [String, Number], default: null },
   operationalContextAllowed: { type: Boolean, default: false },
+  timezone: { type: String, default: '' },
 });
 const RecordingRelationshipAction = defineAsyncComponent(
   () => import('./RecordingRelationshipAction.vue')
@@ -27,7 +28,7 @@ const RecordingCustomerRecords = defineAsyncComponent(
 const RecordingCustomerLink = defineAsyncComponent(
   () => import('./RecordingCustomerLink.vue')
 );
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const labels = computed(() => ({
   TITLE: t('JRC_CONTACT_CENTER.RECORDINGS.CONTEXT.TITLE'),
   SOURCE: t('JRC_CONTACT_CENTER.RECORDINGS.CONTEXT.SOURCE'),
@@ -67,6 +68,28 @@ const linked = computed(() => {
 const contact = computed(() =>
   linked.value ? customer.value.contacts[0] : null
 );
+const sourceTime = value => {
+  if (
+    typeof value !== 'string' ||
+    !value ||
+    !Number.isFinite(Date.parse(value))
+  )
+    return null;
+  if (!props.timezone) return value;
+  try {
+    return new Intl.DateTimeFormat(
+      (locale?.value || 'pt-BR').replaceAll('_', '-'),
+      {
+        timeZone: props.timezone,
+        dateStyle: 'short',
+        timeStyle: 'short',
+      }
+    ).format(new Date(value));
+  } catch (failure) {
+    if (failure instanceof RangeError) return value;
+    throw failure;
+  }
+};
 const state = computed(() => {
   if (customer.value?.status === 'restricted') return 'RESTRICTED';
   if (customer.value?.ambiguous) return 'AMBIGUOUS';
@@ -157,11 +180,107 @@ onBeforeUnmount(() => {
           <dd class="break-words" data-recording-context-contact>
             {{ contact?.name || text('UNKNOWN') }}
           </dd>
+          <dd
+            v-if="contact"
+            class="mt-2 space-y-1 text-xs text-n-slate-11"
+            data-recording-context-contact-origin
+          >
+            <dl class="space-y-1">
+              <div class="flex min-w-0 flex-wrap gap-x-1">
+                <dt>{{ t('JRC_CONTACT_CENTER.RECORDINGS.CONTEXT.ORIGIN') }}</dt>
+                <dd class="break-words">
+                  {{
+                    t('JRC_CONTACT_CENTER.RECORDINGS.CONTEXT.CONTACT_ORIGIN')
+                  }}
+                </dd>
+              </div>
+              <div class="flex min-w-0 flex-wrap gap-x-1">
+                <dt>
+                  {{
+                    t('JRC_CONTACT_CENTER.RECORDINGS.CONTEXT.SOURCE_UPDATED')
+                  }}
+                </dt>
+                <dd class="break-words">
+                  <time
+                    v-if="sourceTime(contact.updated_at)"
+                    :datetime="contact.updated_at"
+                    data-recording-context-contact-updated
+                  >
+                    {{ sourceTime(contact.updated_at) }}
+                  </time>
+                  <span v-else>{{ text('UNKNOWN') }}</span>
+                </dd>
+              </div>
+              <div class="flex min-w-0 flex-wrap gap-x-1">
+                <dt>
+                  {{ t('JRC_CONTACT_CENTER.RECORDINGS.CONTEXT.SOURCE_STATUS') }}
+                </dt>
+                <dd class="break-words">
+                  {{
+                    customer.identity_source === 'call_contact_link'
+                      ? t(
+                          'JRC_CONTACT_CENTER.RECORDINGS.CONTEXT.CONFIRMED_LINK'
+                        )
+                      : text('UNKNOWN')
+                  }}
+                </dd>
+              </div>
+            </dl>
+          </dd>
         </div>
         <div class="min-w-0">
           <dt class="text-xs text-n-slate-11">{{ text('COMPANY') }}</dt>
           <dd class="break-words" data-recording-context-company>
             {{ contact?.company?.name || text('UNKNOWN') }}
+          </dd>
+          <dd
+            v-if="contact?.company"
+            class="mt-2 space-y-1 text-xs text-n-slate-11"
+            data-recording-context-company-origin
+          >
+            <dl class="space-y-1">
+              <div class="flex min-w-0 flex-wrap gap-x-1">
+                <dt>{{ t('JRC_CONTACT_CENTER.RECORDINGS.CONTEXT.ORIGIN') }}</dt>
+                <dd class="break-words">
+                  {{
+                    t('JRC_CONTACT_CENTER.RECORDINGS.CONTEXT.COMPANY_ORIGIN')
+                  }}
+                </dd>
+              </div>
+              <div class="flex min-w-0 flex-wrap gap-x-1">
+                <dt>
+                  {{
+                    t('JRC_CONTACT_CENTER.RECORDINGS.CONTEXT.SOURCE_UPDATED')
+                  }}
+                </dt>
+                <dd class="break-words">
+                  <time
+                    v-if="sourceTime(contact.company.updated_at)"
+                    :datetime="contact.company.updated_at"
+                    data-recording-context-company-updated
+                  >
+                    {{ sourceTime(contact.company.updated_at) }}
+                  </time>
+                  <span v-else>{{ text('UNKNOWN') }}</span>
+                </dd>
+              </div>
+              <div class="flex min-w-0 flex-wrap gap-x-1">
+                <dt>
+                  {{ t('JRC_CONTACT_CENTER.RECORDINGS.CONTEXT.SOURCE_STATUS') }}
+                </dt>
+                <dd class="break-words">
+                  {{
+                    typeof contact.company.active === 'boolean'
+                      ? t(
+                          contact.company.active
+                            ? 'JRC_CONTACT_CENTER.RECORDINGS.CONTEXT.COMPANY_ACTIVE'
+                            : 'JRC_CONTACT_CENTER.RECORDINGS.CONTEXT.COMPANY_INACTIVE'
+                        )
+                      : text('UNKNOWN')
+                  }}
+                </dd>
+              </div>
+            </dl>
           </dd>
         </div>
       </dl>
@@ -188,6 +307,39 @@ onBeforeUnmount(() => {
         show-history
         @updated="load"
       />
+      <details
+        v-if="
+          linked &&
+          String(customer.directory?.contact_id) === String(call.contact_id)
+        "
+        class="min-w-0 rounded-lg border border-n-weak p-3 text-sm"
+        data-recording-context-indicator-criteria
+      >
+        <summary class="cursor-pointer font-medium">
+          {{ t('JRC_CONTACT_CENTER.RECORDINGS.CONTEXT.INDICATOR_CRITERIA') }}
+        </summary>
+        <div class="mt-2 space-y-2 break-words">
+          <p>
+            {{ t('JRC_CONTACT_CENTER.RECORDINGS.CONTEXT.INDICATOR_WINDOW') }}
+          </p>
+          <p>
+            {{ t('JRC_CONTACT_CENTER.RECORDINGS.CONTEXT.INDICATOR_AUTHORITY') }}
+          </p>
+          <ul class="list-disc space-y-1 pl-5">
+            <li>
+              {{ t('JRC_CONTACT_CENTER.RECORDINGS.CONTEXT.INDICATOR_CRM') }}
+            </li>
+            <li>
+              {{ t('JRC_CONTACT_CENTER.RECORDINGS.CONTEXT.INDICATOR_SD') }}
+            </li>
+            <li>
+              {{
+                t('JRC_CONTACT_CENTER.RECORDINGS.CONTEXT.INDICATOR_PROJECTS')
+              }}
+            </li>
+          </ul>
+        </div>
+      </details>
       <RecordingCustomerRecords
         v-if="
           linked &&

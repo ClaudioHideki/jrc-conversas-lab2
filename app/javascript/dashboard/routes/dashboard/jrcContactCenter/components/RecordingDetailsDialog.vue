@@ -492,6 +492,7 @@ onMounted(() => dialog.value.open());
         :recording-id="item.id"
         :call-session-id="item.call_session_id"
         :call-id="item.unique_id"
+        :timezone="timezone"
         :operational-context-allowed="capabilities.operate === true"
       />
       <section

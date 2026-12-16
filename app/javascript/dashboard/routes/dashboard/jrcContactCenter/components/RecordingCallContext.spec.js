@@ -3,7 +3,9 @@ import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import API from 'dashboard/api/jrcContactCenter';
 import RecordingCallContext from './RecordingCallContext.vue';
 
-vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: key => key }) }));
+vi.mock('vue-i18n', () => ({
+  useI18n: () => ({ t: key => key, locale: { value: 'pt_BR' } }),
+}));
 vi.mock('dashboard/api/jrcContactCenter', () => ({
   default: { call: vi.fn() },
 }));
@@ -337,5 +339,139 @@ it('never offers the manual flow as a replacement for an existing explicit call 
     callId: result().item.external_session_id,
     contactId: '2',
     enabled: true,
+  });
+});
+
+describe('authorized source update metadata without fabricated dates', () => {
+  const current = () => {
+    const data = result();
+    data.item.customer.identity_source = 'call_contact_link';
+    data.item.customer.contacts[0].updated_at = '2026-12-01T12:34:56Z';
+    data.item.customer.contacts[0].company.updated_at = '2026-11-30T20:10:00Z';
+    data.item.customer.contacts[0].company.active = false;
+    return data;
+  };
+  it('shows only native source timestamps, confirmed link and the actual company state', async () => {
+    API.call.mockResolvedValue({ data: current() });
+    const wrapper = render();
+    await flushPromises();
+    expect(
+      wrapper
+        .get('[data-recording-context-contact-updated]')
+        .attributes('datetime')
+    ).toBe('2026-12-01T12:34:56Z');
+    expect(wrapper.get('[data-recording-context-contact-updated]').text()).toBe(
+      '2026-12-01T12:34:56Z'
+    );
+    expect(
+      wrapper
+        .get('[data-recording-context-company-updated]')
+        .attributes('datetime')
+    ).toBe('2026-11-30T20:10:00Z');
+    expect(
+      wrapper.get('[data-recording-context-contact-origin]').text()
+    ).toContain('CONFIRMED_LINK');
+    expect(
+      wrapper.get('[data-recording-context-company-origin]').text()
+    ).toContain('COMPANY_INACTIVE');
+    expect(API.call).toHaveBeenCalledTimes(1);
+  });
+  it('uses the explicitly supplied native account zone and preserves the exact ISO source', async () => {
+    API.call.mockResolvedValue({ data: current() });
+    const wrapper = render({ timezone: 'America/Sao_Paulo' });
+    await flushPromises();
+    expect(
+      wrapper
+        .get('[data-recording-context-contact-updated]')
+        .attributes('datetime')
+    ).toBe('2026-12-01T12:34:56Z');
+    expect(
+      wrapper.get('[data-recording-context-contact-updated]').text()
+    ).toContain('09:34');
+    await wrapper.setProps({ timezone: 'SYNTHETIC/Unknown' });
+    expect(wrapper.get('[data-recording-context-contact-updated]').text()).toBe(
+      '2026-12-01T12:34:56Z'
+    );
+  });
+  it('does not replace missing or malformed dates and company state with a current time or active label', async () => {
+    const data = current();
+    data.item.customer.contacts[0].updated_at = 'SYNTHETIC invalid timestamp';
+    delete data.item.customer.contacts[0].company.updated_at;
+    delete data.item.customer.contacts[0].company.active;
+    API.call.mockResolvedValue({ data });
+    const wrapper = render();
+    await flushPromises();
+    expect(
+      wrapper.find('[data-recording-context-contact-updated]').exists()
+    ).toBe(false);
+    expect(
+      wrapper.find('[data-recording-context-company-updated]').exists()
+    ).toBe(false);
+    expect(
+      wrapper.get('[data-recording-context-company-origin]').text()
+    ).toContain('UNKNOWN');
+    expect(wrapper.text()).not.toContain('SYNTHETIC invalid timestamp');
+    expect(wrapper.text()).not.toContain('COMPANY_ACTIVE');
+  });
+  it('withdraws source metadata with the current authority and does not disclose telephone candidate metadata', async () => {
+    API.call.mockResolvedValueOnce({ data: current() });
+    const wrapper = render();
+    await flushPromises();
+    await wrapper.setProps({ operationalContextAllowed: false });
+    expect(
+      wrapper.find('[data-recording-context-contact-origin]').exists()
+    ).toBe(false);
+    expect(wrapper.text()).not.toContain('2026-12-01');
+    const candidate = current();
+    candidate.item.contact_id = null;
+    candidate.item.customer.identity_source = 'phone_candidates';
+    API.call.mockResolvedValueOnce({ data: candidate });
+    await wrapper.setProps({ operationalContextAllowed: true });
+    await flushPromises();
+    expect(
+      wrapper.find('[data-recording-context-contact-origin]').exists()
+    ).toBe(false);
+    expect(
+      wrapper.find('[data-recording-context-company-origin]').exists()
+    ).toBe(false);
+    expect(wrapper.text()).not.toContain('2026-11-30');
+  });
+  it('never assigns a source state or timestamp to an absent company', async () => {
+    const data = current();
+    data.item.customer.contacts[0].company = null;
+    API.call.mockResolvedValue({ data });
+    const wrapper = render();
+    await flushPromises();
+    expect(
+      wrapper.find('[data-recording-context-company-origin]').exists()
+    ).toBe(false);
+    expect(
+      wrapper.find('[data-recording-context-contact-updated]').exists()
+    ).toBe(true);
+  });
+});
+
+describe('native overview criteria disclosure', () => {
+  it('explains native scope, period and status criteria without another API or recalculating metrics', async () => {
+    API.call.mockResolvedValue({ data: result() });
+    const wrapper = render();
+    await flushPromises();
+    const criteria = wrapper.get('[data-recording-context-indicator-criteria]');
+    expect(criteria.text()).toContain('INDICATOR_WINDOW');
+    expect(criteria.text()).toContain('INDICATOR_AUTHORITY');
+    expect(criteria.text()).toContain('INDICATOR_CRM');
+    expect(criteria.text()).toContain('INDICATOR_SD');
+    expect(criteria.text()).toContain('INDICATOR_PROJECTS');
+    expect(API.call).toHaveBeenCalledTimes(1);
+  });
+  it('keeps criteria attached only to the exact available native directory identity', async () => {
+    const data = result();
+    data.item.customer.directory.contact_id = '99';
+    API.call.mockResolvedValue({ data });
+    const wrapper = render();
+    await flushPromises();
+    expect(
+      wrapper.find('[data-recording-context-indicator-criteria]').exists()
+    ).toBe(false);
   });
 });
