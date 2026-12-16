@@ -494,6 +494,16 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Carregar dependencias usadas no smoke pelo espelho
+        if: inputs.component == 'app' && github.ref_name == 'codex/grupo-jrc-meet-on-culture-20261216'
+        run: |
+          postgres=mirror.gcr.io/pgvector/pgvector@sha256:e6d8e5e37ceb25639628e11ca011b90ff6f2b7beb9c2698b2575f3b0038a4c30
+          redis=mirror.gcr.io/library/redis@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+          docker pull --platform linux/amd64 "$postgres"
+          docker pull --platform linux/amd64 "$redis"
+          docker tag "$postgres" pgvector/pgvector:pg16
+          docker tag "$redis" redis:7.4-alpine
+
       - name: Smoke do artefato exato com app, worker e transporte falso
         if: inputs.component == 'app'
         run: |
