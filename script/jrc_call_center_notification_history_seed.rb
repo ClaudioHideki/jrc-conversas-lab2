@@ -140,7 +140,8 @@ class JrcContactCenter::SyntheticNotificationHistorySeed
 
   def confirm_and_request!
     JrcContactCenter::ConfirmEndingReason.new(account: @account, member: @operator).call(
-      @qualification, attributes: { reason_code: CODE },
+      @qualification,
+      attributes: { reason_code: CODE },
       expected_revision: JrcContactCenter::QualificationDraftRevision.token(@qualification), request_key: SecureRandom.uuid
     )
     origin = JrcContactCenter::EndingActionOrigin.find_by!(account: @account, source_qualification_id: @qualification.id)
