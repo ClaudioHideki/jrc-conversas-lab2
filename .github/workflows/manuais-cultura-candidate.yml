@@ -52,8 +52,10 @@ jobs:
       - name: Exercitar migração no banco descartável
         run: |
           bundle exec rails db:create db:schema:load
+          bundle exec rails db:migrate:down VERSION=20261216160000
           bundle exec rails db:migrate:down VERSION=20261216150000
           bundle exec rails db:migrate:up VERSION=20261216150000
+          bundle exec rails db:migrate:up VERSION=20261216160000
       - name: Validar publicações, permissões e ciência simultânea
         run: |
           bundle exec rspec spec/requests/jrc_culture --format progress --format json --out /tmp/manuais-cultura-rspec.json
