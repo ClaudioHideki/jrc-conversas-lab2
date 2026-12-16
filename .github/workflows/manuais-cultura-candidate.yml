@@ -18,7 +18,7 @@ jobs:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: synthetic_test_only
         ports: ['5432:5432']
-        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 20
+        options: --health-cmd "pg_isready -U postgres -d postgres" --health-interval 5s --health-timeout 5s --health-retries 20
       redis:
         image: redis:7.4.0-alpine@sha256:c35af3bbcef51a62c8bae5a9a563c6f1b60d7ebaea4cb5a3ccbcc157580ae098
         ports: ['6379:6379']
@@ -55,7 +55,9 @@ jobs:
           bundle exec rails db:migrate:down VERSION=20261216150000
           bundle exec rails db:migrate:up VERSION=20261216150000
       - name: Validar publicações, permissões e ciência simultânea
-        run: bundle exec rspec spec/requests/jrc_culture --fail-if-no-examples
+        run: |
+          bundle exec rspec spec/requests/jrc_culture --format progress --format json --out /tmp/manuais-cultura-rspec.json
+          ruby -rjson -e 'summary = JSON.parse(File.read(ARGV.fetch(0))).fetch("summary"); abort "Falha na suíte de Manuais e cultura" unless summary.fetch("example_count").positive? && %w[failure_count pending_count errors_outside_of_examples_count].all? { |key| summary.fetch(key).zero? }' /tmp/manuais-cultura-rspec.json
 
   culture-frontend:
     runs-on: ubuntu-24.04
