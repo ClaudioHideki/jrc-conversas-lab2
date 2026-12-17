@@ -46,7 +46,7 @@ class JrcCulture::Export
     name = row[:collaborator] || "Usuário #{row[:user_id]}"
     confirmed = row[:confirmed_at]
     timestamp = confirmed&.in_time_zone(JrcCulture::Report::TIMEZONE)&.strftime('%d/%m/%Y %H:%M')
-    signature = { 'profile' => 'Nome do perfil', 'drawn' => 'Assinatura desenhada' }[row[:signature_method]]
+    signature = { 'profile' => 'Nome do perfil', 'drawn' => 'Assinatura desenhada', 'photo' => 'Foto com documento' }[row[:signature_method]]
     [name, row[:company], row[:unit], row[:department], row[:title], row[:version].to_s,
      confirmed ? 'Ciência registrada' : 'Pendente', timestamp.to_s, signature.to_s]
   end

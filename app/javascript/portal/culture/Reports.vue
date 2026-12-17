@@ -23,6 +23,7 @@ const state = computed(
   () => ({ confirmations: 'confirmed', pendings: 'pending' })[props.section]
 );
 const report = ref(null);
+const reportTable = ref(null);
 const error = ref('');
 const busy = ref(false);
 const input = 'min-w-0 rounded-lg border border-n-weak bg-n-solid-2 px-3 py-2';
@@ -48,6 +49,7 @@ async function load(page = 1) {
   error.value = '';
   try {
     report.value = await request(`${props.base}/admin/report?${query(page)}`);
+    if (reportTable.value) reportTable.value.scrollTop = 0;
   } catch (failure) {
     if (failure.status === 401) emit('expired');
     else error.value = 'error';
@@ -222,9 +224,37 @@ onMounted(() => load());
           </p>
         </section>
       </div>
-      <div class="overflow-x-auto rounded-xl border border-n-weak bg-n-solid-1">
+      <nav
+        :aria-label="t('report_pagination')"
+        class="flex flex-wrap items-center justify-end gap-2 text-sm"
+      >
+        <button
+          type="button"
+          class="rounded-lg border border-n-weak px-3 py-2 font-medium disabled:opacity-50"
+          :disabled="report.page === 1 || busy"
+          @click="load(report.page - 1)"
+        >
+          {{ t('previous') }}
+        </button>
+        <span>{{ t('pages', report) }}</span>
+        <button
+          type="button"
+          class="rounded-lg border border-n-weak px-3 py-2 font-medium disabled:opacity-50"
+          :disabled="report.page === report.pages || busy"
+          @click="load(report.page + 1)"
+        >
+          {{ t('next') }}
+        </button>
+      </nav>
+      <div
+        ref="reportTable"
+        role="region"
+        :aria-label="t('report_results')"
+        tabindex="0"
+        class="max-h-[min(28rem,55vh)] overflow-auto rounded-xl border border-n-weak bg-n-solid-1"
+      >
         <table class="w-full text-left text-sm">
-          <thead class="bg-n-solid-3">
+          <thead class="sticky top-0 z-[1] bg-n-solid-3">
             <tr>
               <th
                 v-for="header in [
@@ -235,7 +265,7 @@ onMounted(() => load());
                   'version',
                   'state',
                   'timestamp',
-                  'signature_method',
+                  'evidence_report',
                   'receipt_title',
                 ]"
                 :key="header"
@@ -271,7 +301,12 @@ onMounted(() => load());
               <td class="px-3 py-2">
                 {{
                   entry.signature_method
-                    ? t('signature_' + entry.signature_method)
+                    ? t(
+                        entry.has_document_photo &&
+                          entry.signature_method === 'drawn'
+                          ? 'evidence_both'
+                          : 'signature_' + entry.signature_method
+                      )
                     : t('no_info')
                 }}
               </td>
@@ -292,26 +327,6 @@ onMounted(() => load());
             </tr>
           </tbody>
         </table>
-      </div>
-      <div
-        v-if="report.pages > 1"
-        class="flex flex-wrap items-center gap-2 text-sm"
-      >
-        <button
-          :class="buttons"
-          :disabled="report.page === 1 || busy"
-          @click="load(report.page - 1)"
-        >
-          {{ t('previous') }}
-        </button>
-        <span>{{ t('pages', report) }}</span>
-        <button
-          :class="buttons"
-          :disabled="report.page === report.pages || busy"
-          @click="load(report.page + 1)"
-        >
-          {{ t('next') }}
-        </button>
       </div>
     </template>
   </div>

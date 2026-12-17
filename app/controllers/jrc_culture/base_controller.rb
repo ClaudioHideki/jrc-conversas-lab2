@@ -46,7 +46,7 @@ class JrcCulture::BaseController < ApplicationController
       published_at: version.published_at,
       document_code: version.document_code, category: version.category, department: version.department, review_on: version.review_on,
       owner_name: version.owner_name, tags: version.tags, reading_days: version.reading_days,
-      has_content: version.content.present?,
+      has_content: version.content.present?, evidence_mode: version.evidence_mode,
       files: version.assets.sort_by(&:id).map { |asset| { id: asset.id, kind: asset.kind, filename: asset.blob.filename.to_s } }
     }
   end

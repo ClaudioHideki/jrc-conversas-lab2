@@ -5,6 +5,7 @@ import { useCultureTranslations } from './translations';
 
 const props = defineProps({
   base: { type: String, required: true },
+  evidenceMode: { type: String, default: 'signature' },
   busy: Boolean,
   error: { type: String, default: '' },
 });
@@ -13,6 +14,15 @@ const emit = defineEmits(['sign']);
 const { t } = useCultureTranslations();
 const dialog = ref(null);
 const method = ref('profile');
+const photo = ref(null);
+const photoRequired = computed(() =>
+  ['photo', 'both'].includes(props.evidenceMode)
+);
+function choosePhoto(event) {
+  const file = event.target.files[0];
+  photo.value = file?.size <= 5 * 1024 * 1024 ? file : null;
+  if (!photo.value) event.target.value = '';
+}
 const strokes = ref([]);
 const activePointer = ref(null);
 const saveSignature = ref(false);
@@ -41,10 +51,12 @@ const totalPoints = computed(() =>
 );
 const ready = computed(
   () =>
-    method.value === 'profile' ||
-    (method.value === 'saved' && !!saved.value && !loadingSaved.value) ||
-    (method.value === 'drawn' &&
-      strokes.value.some(stroke => stroke.length > 1))
+    (!photoRequired.value || !!photo.value) &&
+    (method.value === 'photo' ||
+      method.value === 'profile' ||
+      (method.value === 'saved' && !!saved.value && !loadingSaved.value) ||
+      (method.value === 'drawn' &&
+        strokes.value.some(stroke => stroke.length > 1)))
 );
 
 function clear() {
@@ -53,7 +65,11 @@ function clear() {
 }
 
 function open() {
-  method.value = 'profile';
+  const photoInput = dialog.value.querySelector('input[type=file]');
+  if (photoInput) photoInput.value = '';
+  photo.value = null;
+  method.value =
+    { photo: 'photo', both: 'drawn' }[props.evidenceMode] || 'profile';
   saveSignature.value = false;
   saved.value = null;
   savedError.value = false;
@@ -113,7 +129,8 @@ function submit() {
     'sign',
     method.value,
     drawn ? completed : undefined,
-    drawn && saveSignature.value
+    drawn && saveSignature.value,
+    photo.value
   );
 }
 </script>
@@ -131,9 +148,25 @@ function submit() {
         </h2>
         <p class="text-sm text-n-slate-11">{{ t('signature_hint') }}</p>
       </header>
-      <fieldset class="flex flex-wrap gap-4" :disabled="busy">
+      <label v-if="photoRequired" class="grid gap-1 text-sm">
+        {{ t('evidence_photo') }}
+        <input
+          type="file"
+          accept="image/jpeg,image/png"
+          :disabled="busy"
+          @change="choosePhoto"
+        />
+        <span class="text-n-slate-11">{{
+          photo?.name || t('evidence_photo_help')
+        }}</span>
+      </label>
+      <fieldset
+        v-if="evidenceMode !== 'photo'"
+        class="flex flex-wrap gap-4"
+        :disabled="busy"
+      >
         <legend class="sr-only">{{ t('signature_method') }}</legend>
-        <label class="flex items-center gap-2">
+        <label v-if="evidenceMode !== 'both'" class="flex items-center gap-2">
           <input v-model="method" type="radio" value="profile" />
           {{ t('signature_profile') }}
         </label>

@@ -40,6 +40,7 @@ function documentFields(version) {
     reviewOn: version?.review_on ?? '',
     ownerName: version?.owner_name ?? '',
     tags: version?.tags ?? '',
+    evidenceMode: version?.evidence_mode || 'signature',
     readingDays: version?.reading_days ?? '',
     unitIds: version ? version.unit_ids.map(String) : defaultUnits,
   };
@@ -506,6 +507,18 @@ async function toggleContent(id) {
                 <p class="text-xs">{{ t('mandatory_acknowledgment') }}</p>
               </div>
             </div>
+            <label class="grid gap-1 text-sm">
+              {{ t('evidence_mode') }}
+              <select
+                v-model="fields.evidenceMode"
+                name="evidence_mode"
+                class="rounded-lg border border-n-weak bg-n-solid-1 px-3 py-2"
+              >
+                <option value="signature">{{ t('evidence_signature') }}</option>
+                <option value="photo">{{ t('evidence_photo') }}</option>
+                <option value="both">{{ t('evidence_both') }}</option>
+              </select>
+            </label>
             <label
               class="grid items-center gap-1 text-sm sm:grid-cols-[minmax(0,1fr)_minmax(0,1.9fr)]"
             >

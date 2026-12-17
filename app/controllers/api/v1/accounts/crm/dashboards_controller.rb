@@ -12,7 +12,12 @@ module Api
               pipeline_id: params[:pipeline_id],
               owner_id: crm_admin? ? params[:owner_id] : Current.user.id,
               start_date: start_date,
-              end_date: end_date
+              end_date: end_date,
+              dashboard_scope: {
+                deals: customer_segment_scope(visible_to_current_user(crm_scope.jrc_crm_deals)),
+                leads: customer_segment_scope(visible_to_current_user(crm_scope.jrc_crm_leads)),
+                activities: customer_segment_scope(visible_to_current_user(crm_scope.jrc_crm_activities, owner_column: :user_id))
+              }
             ).call
 
             render json: metrics

@@ -18,7 +18,8 @@ class JrcCulture::Participations
     @access = access
   end
 
-  def confirm!(version_id:, grant_id:, method: 'profile', strokes: nil, save_signature: false)
+  def confirm!(version_id:, grant_id:, method: 'profile', strokes: nil, save_signature: false, document_photo: nil)
+    photo_blob = nil
     @access.account.with_lock('FOR NO KEY UPDATE') do
       grant = @access.employee_grants.find(grant_id)
       version = @access.version_scope.find(version_id)
@@ -27,13 +28,23 @@ class JrcCulture::Participations
 
       raise VersionUnavailable unless version.state == 'published'
 
+      photo_required = version.evidence_mode.in?(%w[photo both])
+      raise InvalidSignature if photo_required != document_photo.present?
+      raise InvalidSignature if version.evidence_mode == 'both' && !method.in?(%w[drawn saved])
+
+      if version.evidence_mode == 'photo'
+        method = 'photo'
+      elsif method == 'photo'
+        raise InvalidSignature
+      end
       if method == 'saved'
         strokes = JrcCulture::SavedSignature.find_by(account_user: @access.member)&.strokes
         method = 'drawn'
         save_signature = false
       end
       signature = signature_strokes(method, strokes)
-      participation.update!(confirmed_at: Time.current, signature_method: method,
+      photo_blob = JrcCulture::Files.upload_document_photo!(document_photo) if photo_required
+      participation.update!(document_photo_blob: photo_blob, confirmed_at: Time.current, signature_method: method,
                             signer_name: @access.user.name, signature_strokes: signature)
       if signature && save_signature
         saved = JrcCulture::SavedSignature.find_or_initialize_by(account_user: @access.member)
@@ -42,12 +53,15 @@ class JrcCulture::Participations
       JrcCulture::Event.record!(@access, 'awareness_confirmed', participation)
       participation
     end
+  rescue StandardError
+    JrcCulture::Files.discard_unowned(photo_blob)
+    raise
   end
 
   private
 
   def signature_strokes(method, strokes)
-    return nil if method == 'profile'
+    return nil if method.in?(%w[profile photo])
 
     unless method == 'drawn' && strokes.is_a?(Array) && strokes.size.between?(1, 80) &&
            strokes.all? { |stroke| stroke.is_a?(Array) && stroke.size >= 2 } &&

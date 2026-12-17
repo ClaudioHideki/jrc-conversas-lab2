@@ -52,6 +52,7 @@ jobs:
       - name: Exercitar migração no banco descartável
         run: |
           bundle exec rails db:create db:schema:load
+          bundle exec rails db:migrate:down VERSION=20261217110000
           bundle exec rails db:migrate:down VERSION=20261216180000
           bundle exec rails db:migrate:down VERSION=20261216170000
           bundle exec rails db:migrate:down VERSION=20261216160000
@@ -60,9 +61,10 @@ jobs:
           bundle exec rails db:migrate:up VERSION=20261216160000
           bundle exec rails db:migrate:up VERSION=20261216170000
           bundle exec rails db:migrate:up VERSION=20261216180000
-      - name: Validar publicações, permissões e ciência simultânea
+          bundle exec rails db:migrate:up VERSION=20261217110000
+      - name: Validar documentos, ciência e indicadores do CRM
         run: |
-          bundle exec rspec spec/requests/jrc_culture --format progress --format json --out /tmp/manuais-cultura-rspec.json
+          bundle exec rspec spec/requests/jrc_culture spec/requests/api/v1/accounts/crm/funnel_report_spec.rb --format progress --format json --out /tmp/manuais-cultura-rspec.json
           ruby -rjson -e 'summary = JSON.parse(File.read(ARGV.fetch(0))).fetch("summary"); abort "Falha na suíte de Manuais e cultura" unless summary.fetch("example_count").positive? && %w[failure_count pending_count errors_outside_of_examples_count].all? { |key| summary.fetch(key).zero? }' /tmp/manuais-cultura-rspec.json
 
   culture-frontend:
