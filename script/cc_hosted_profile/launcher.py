@@ -10,9 +10,10 @@ import subprocess
 import sys
 import tempfile
 import time
+from access_review import environment_policy, normalized_review, token_receipt
 import urllib.request
 from policy import Denied, clean_child_environment, require, relative_path, repository, sha, unique_json, validate_control, validate_private_destination
-from transport import Client, archive, prepare_evidence, private_tree, read_path, read_worker, recover_artifact
+from transport import Client, PublicReadOnly, revoke_installation_token, archive, prepare_evidence, private_tree, read_path, read_worker, recover_artifact
 
 PUBLIC = "ClaudioHideki/jrc-conversas-lab2"
 REFERENCE = "06cadd75e9804f7aa38a8594146650d36d3ad837"
@@ -128,18 +129,34 @@ def run():
     private_id = int(os.environ["CC_PRIVATE_REPOSITORY_ID"])
     reader_token = os.environ["CC_PRIVATE_READ_TOKEN"]
     writer_token = os.environ["CC_ARCHIVE_WRITE_TOKEN"]
-    reader, writer = Client(reader_token), Client(writer_token)
+    require(os.environ["MODE"] == "pilot", "E_MODE")
+    public = PublicReadOnly()
+    env_path = "repos/" + PUBLIC + "/environments/control-desk-private-evidence"
+    environment_policy(normalized_review(public.request("GET", env_path)),
+                       public.request("GET", env_path + "/deployment-branch-policies"),
+                       int(os.environ["CC_REQUIRED_REVIEWER_ID"]))
+    token_receipt(unique_json(os.environ["CC_READ_TOKEN_RECEIPT"]), reader_token,
+                  private_repo, private_id, "reader", time.time())
+    reader = Client(reader_token, private_repo, "reader")
+    reader.verify_repository(private_repo, private_id)
     tree = private_tree(reader, private_repo, private_id, private_sha)
     control = unique_json(read_path(reader, private_repo, tree, "profiles/hosted_public/control.json"))
     validate_control(control, os.environ, private_repo, private_sha)
     # Initial activation is deliberately limited; browser/image require a later reviewed handler.
-    require(os.environ["MODE"] in {"pilot", "native"}, "E_MODE")
+    require(os.environ["MODE"] == "pilot", "E_MODE")
     evidence = control["evidence"]
+    require(not control.get("proofs"), "E_PILOT_SCOPE")
+    require(control["worker"]["timeout_seconds"] <= 120, "E_PILOT_SCOPE")
+    token_receipt(unique_json(os.environ["CC_WRITE_TOKEN_RECEIPT"]), writer_token,
+                  evidence["repository"], evidence["repository_id"], "writer", time.time())
+    prefix = "control-desk/" + os.environ["GITHUB_RUN_ID"] + "/" + os.environ["GITHUB_RUN_ATTEMPT"]
+    writer = Client(writer_token, evidence["repository"], "writer", prefix, evidence["base_commit"])
+    writer.verify_repository(evidence["repository"], evidence["repository_id"])
     validate_private_destination(writer.request("GET", "repos/" + evidence["repository"]),
                                  evidence["repository"], evidence["repository_id"])
     private_tree(writer, evidence["repository"], evidence["repository_id"], sha(evidence["base_commit"]))
     require(control["synthetic_only"] is True and control["external_operations"] is False, "E_CONTROL")
-    public_refs(control, reader)
+    public_refs(control, public)
     worker = read_worker(reader, private_repo, tree, control["worker"]["files"])
     root = Path(tempfile.mkdtemp(prefix="cc-owned-profile-", dir=os.environ["RUNNER_TEMP"]))
     os.chmod(root, 0o700)
@@ -189,7 +206,7 @@ def run():
     except Exception:
         completed = False
         files["validation.txt"] = b"E_REPORT_VALIDATION"
-    public_refs(control, reader)
+    public_refs(control, public)
     files = prepare_evidence(files, [reader_token, writer_token])
     identity = {"execution_repository": PUBLIC, "profile_sha": os.environ["GITHUB_SHA"],
                 "product_sha": control["product"]["sha"], "worker_sha": private_sha,
@@ -203,9 +220,23 @@ def run():
     require(completed, "E_WORKER")
 
 
+def authorized_run(body=None):
+    require_hosted(os.environ)
+    require(os.environ["GITHUB_REF"] == "refs/heads/codex/control-desk-private-evidence-pilot", "E_CONTEXT")
+    tokens = [os.environ["CC_PRIVATE_READ_TOKEN"], os.environ["CC_ARCHIVE_WRITE_TOKEN"]]
+    try:
+        (body or run)()
+    finally:
+        # Attempt both revocations even if one fails. Hard runner cancellation
+        # still requires the issuer's external revocation runbook.
+        revoked = [revoke_installation_token(token) for token in tokens]
+        require(all(revoked), "E_TOKEN_REVOCATION")
+        print("CC_PRIVATE_CREDENTIALS_INVALIDATED")
+
+
 if __name__ == "__main__":
     try:
-        run()
+        authorized_run()
         print("CC_PRIVATE_PROFILE_PASSED")
     except Exception:
         print("CC_PRIVATE_PROFILE_FAILED", file=sys.stderr)

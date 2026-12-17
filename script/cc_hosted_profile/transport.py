@@ -8,6 +8,8 @@ import urllib.parse
 import urllib.request
 from policy import Denied, sanitize, evidence_manifest, relative_path, repository, require, sha, unique_json, validate_private_destination, verify_recovery
 
+from access_review import RequestScope, installation_repositories
+
 API = "https://api.github.com/"
 MAX_REPLY = 30 * 1024 ** 2
 
@@ -18,14 +20,16 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 
 
 class Client:
-    def __init__(self, token):
+    def __init__(self, token, repo, role="reader", prefix=None, base_commit=None):
         require(isinstance(token, str) and len(token) >= 20, "E_CREDENTIAL")
         self._token = token
+        self.scope = RequestScope(repo, role, prefix, base_commit)
 
     def __repr__(self):
         return "<PrivateClient>"
 
     def request(self, method, path, payload=None):
+        self.scope.check(method, path, payload)
         require(method in {"GET", "POST"}, "E_HTTP")
         require(isinstance(path, str) and path.startswith("repos/") and ".." not in path
                 and not any(x in path for x in ("?", "#", "\\", "\x00")), "E_HTTP")
@@ -45,6 +49,67 @@ class Client:
             raise
         except Exception:
             raise Denied("E_HTTP") from None
+
+
+    def verify_repository(self, repo, expected_id):
+        # This endpoint reports token-visible repositories, without requiring
+        # administrative access or creating any object.
+        request = urllib.request.Request(
+            API + "installation/repositories?per_page=100",
+            headers={"Authorization": "Bearer " + self._token, "Accept": "application/vnd.github+json"},
+        )
+        try:
+            with urllib.request.build_opener(NoRedirect).open(request, timeout=30) as response:
+                raw = response.read(1024 ** 2 + 1)
+            require(len(raw) <= 1024 ** 2, "E_TOKEN_SCOPE")
+            installation_repositories(unique_json(raw), repo, expected_id)
+        except Denied:
+            raise
+        except Exception:
+            raise Denied("E_TOKEN_SCOPE") from None
+
+
+class PublicReadOnly:
+    def request(self, method, path, payload=None):
+        root = "repos/ClaudioHideki/jrc-conversas-lab2/"
+        require(method == "GET" and payload is None and path.startswith(root), "E_PUBLIC_HTTP")
+        relative = path[len(root):]
+        require(re.fullmatch(r"git/ref/heads/(?:main|codex/[A-Za-z0-9_./-]+)", relative) is not None
+                or relative in {"environments/control-desk-private-evidence",
+                                "environments/control-desk-private-evidence/deployment-branch-policies"},
+                "E_PUBLIC_HTTP")
+        require(".." not in relative, "E_PUBLIC_HTTP")
+        request = urllib.request.Request(API + path, headers={"Accept": "application/vnd.github+json"})
+        try:
+            with urllib.request.build_opener(NoRedirect).open(request, timeout=30) as response:
+                raw = response.read(1024 ** 2 + 1)
+            require(len(raw) <= 1024 ** 2, "E_PUBLIC_HTTP")
+            return unique_json(raw)
+        except Denied:
+            raise
+        except Exception:
+            raise Denied("E_PUBLIC_HTTP") from None
+
+
+def revoke_installation_token(token):
+    # Dedicated endpoint only. No generic DELETE capability is added.
+    if not isinstance(token, str) or not token.startswith("ghs_"):
+        return False
+    headers = {"Authorization": "Bearer " + token, "Accept": "application/vnd.github+json"}
+    opener = urllib.request.build_opener(NoRedirect)
+    try:
+        request = urllib.request.Request(API + "installation/token", method="DELETE", headers=headers)
+        with opener.open(request, timeout=30) as response:
+            if response.status != 204:
+                return False
+        probe = urllib.request.Request(API + "installation/repositories?per_page=1", headers=headers)
+        try:
+            opener.open(probe, timeout=30)
+            return False
+        except urllib.error.HTTPError as error:
+            return error.code == 401
+    except Exception:
+        return False
 
 
 def blob_oid(body):

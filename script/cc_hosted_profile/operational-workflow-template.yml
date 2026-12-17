@@ -1,0 +1,53 @@
+# INACTIVE TEMPLATE: publish only after private access and pilot approval.
+name: Control Desk - private evidence route pilot
+
+on:
+  workflow_dispatch:
+    inputs:
+      expected_profile_sha:
+        description: Exact approved infrastructure SHA
+        type: string
+        required: true
+      expected_product_sha:
+        description: Exact public product-parent SHA; pilot does not test the product
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: control-desk-private-evidence-exclusive
+  cancel-in-progress: false
+
+jobs:
+  pilot:
+    if: github.repository == 'ClaudioHideki/jrc-conversas-lab2' && github.ref == 'refs/heads/codex/control-desk-private-evidence-pilot'
+    environment:
+      name: control-desk-private-evidence
+      deployment: false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: script/cc_hosted_profile
+      - name: Isolated controlled validation
+        shell: bash
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'
+          MODE: pilot
+          CC_REQUIRED_REVIEWER_ID: '286651795'
+          EXPECTED_PROFILE_SHA: ${{ inputs.expected_profile_sha }}
+          EXPECTED_PRODUCT_SHA: ${{ inputs.expected_product_sha }}
+          CC_PRIVATE_REPOSITORY: ${{ secrets.CC_PRIVATE_REPOSITORY }}
+          CC_PRIVATE_REPOSITORY_ID: ${{ secrets.CC_PRIVATE_REPOSITORY_ID }}
+          CC_PRIVATE_SHA: ${{ secrets.CC_PRIVATE_SHA }}
+          CC_PRIVATE_READ_TOKEN: ${{ secrets.CC_PRIVATE_READ_TOKEN }}
+          CC_ARCHIVE_WRITE_TOKEN: ${{ secrets.CC_ARCHIVE_WRITE_TOKEN }}
+          CC_READ_TOKEN_RECEIPT: ${{ secrets.CC_READ_TOKEN_RECEIPT }}
+          CC_WRITE_TOKEN_RECEIPT: ${{ secrets.CC_WRITE_TOKEN_RECEIPT }}
+        run: python3 -B script/cc_hosted_profile/launcher.py

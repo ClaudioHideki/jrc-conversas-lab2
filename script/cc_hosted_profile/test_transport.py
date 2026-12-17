@@ -186,15 +186,15 @@ class TransferTests(unittest.TestCase):
         self.assertEqual(result["rspec.json"], b'{"examples":16,"failures":0}')
 
     def test_token_repr_is_constant(self):
-        self.assertEqual(repr(transport.Client("synthetic-token-placeholder")), "<PrivateClient>")
+        self.assertEqual(repr(transport.Client("synthetic-token-placeholder", REPO)), "<PrivateClient>")
 
     def test_unsupported_http_method_rejected(self):
         with self.assertRaises(transport.Denied):
-            transport.Client("synthetic-token-placeholder").request("PATCH", "repos/" + REPO)
+            transport.Client("synthetic-token-placeholder", REPO).request("PATCH", "repos/" + REPO)
 
     def test_http_path_escape_rejected(self):
         with self.assertRaises(transport.Denied):
-            transport.Client("synthetic-token-placeholder").request("GET", "repos/" + REPO + "?outside=true")
+            transport.Client("synthetic-token-placeholder", REPO).request("GET", "repos/" + REPO + "?outside=true")
 
 
 class ArtifactTests(unittest.TestCase):
