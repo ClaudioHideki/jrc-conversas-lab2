@@ -122,16 +122,22 @@ jobs:
             exit 1
           fi
       - name: Reload proven schema only into the four owned synthetic databases
+        id: databases
         run: python3 -B "$GITHUB_WORKSPACE/infrastructure/script/control_desk_visual/native_validation.py" database
       - name: Lint, original migrations and current composition guards
+        if: ${{ !cancelled() && steps.databases.outcome == 'success' }}
         run: python3 -B "$GITHUB_WORKSPACE/infrastructure/script/control_desk_visual/native_validation.py" lint
       - name: Native Control Desk, voice, permission and module regressions
+        if: ${{ !cancelled() && steps.databases.outcome == 'success' }}
         run: python3 -B "$GITHUB_WORKSPACE/infrastructure/script/control_desk_visual/native_validation.py" core
       - name: Actual PostgreSQL contention and audio receipt regressions
+        if: ${{ !cancelled() && steps.databases.outcome == 'success' }}
         run: python3 -B "$GITHUB_WORKSPACE/infrastructure/script/control_desk_visual/native_validation.py" concurrency
       - name: Published Meet, Cultura, Bemtevi, surveys and internal module integration
+        if: ${{ !cancelled() && steps.databases.outcome == 'success' }}
         run: python3 -B "$GITHUB_WORKSPACE/infrastructure/script/control_desk_visual/native_validation.py" main
       - name: Vue for Control Desk and the concurrent public module changes
+        if: ${{ !cancelled() && steps.databases.outcome == 'success' }}
         run: python3 -B "$GITHUB_WORKSPACE/infrastructure/script/control_desk_visual/native_validation.py" vue
       - name: Require every positive report without failures, pending or outside errors
         run: python3 -B "$GITHUB_WORKSPACE/infrastructure/script/control_desk_visual/native_validation.py" finish

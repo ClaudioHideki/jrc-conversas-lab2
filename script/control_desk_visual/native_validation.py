@@ -50,6 +50,12 @@ def rspec(name, arguments, *, db=DB, expected=None):
     assert len({r["id"] for r in report["examples"]}) == len(report["examples"])
     assert all(summary[key] == 0 for key in ("failure_count", "pending_count", "errors_outside_of_examples_count"))
     assert all(row["status"] == "passed" for row in report["examples"])
+    if name == "core-rspec":
+        assert sum(e['file_path'].endswith('/native_main_privacy_spec.rb') for e in report['examples']) == 16
+    for target in args:
+        if not target.startswith('spec/'): continue
+        assert any(row["file_path"].removeprefix("./") == target or row["file_path"].removeprefix("./").startswith(target + "/")
+                   for row in report["examples"]), "Missing native path: " + target
     if expected is not None: assert summary["example_count"] == expected
 
 def vue(name, arguments):
@@ -62,6 +68,10 @@ def vue(name, arguments):
     assert all(row["status"] == "passed" for row in report["testResults"])
     assert all(case["status"] == "passed" and not case.get("failureMessages")
                for row in report["testResults"] for case in row["assertionResults"])
+    assert sum(len(f["assertionResults"]) for f in report["testResults"]) == report["numPassedTests"]
+    for target in args:
+        if not target.startswith("app/"): continue
+        assert any(f["name"].endswith(target) or (target + "/") in f["name"] for f in report["testResults"]), "Missing Vue path: " + target
     text = (OUT / (name + ".log")).read_text()
     assert not re.search(r"Unhandled (?:Errors|Rejection|Exception)", text)
 
@@ -74,7 +84,7 @@ def identity():
     assert re.fullmatch("[0-9a-f]{40}", os.environ["SOURCE_SHA"])
     assert os.environ["EXPECTED_INFRA_SHA"] == os.environ["GITHUB_SHA"]
     assert git("rev-parse", "HEAD") == os.environ["SOURCE_SHA"] and not git("status", "--porcelain")
-    generated = git("diff", "--name-only", "5f175405bd39c8ceb0aacb4f318ea494040e84a6", "HEAD").splitlines()
+    generated = git("diff", "--name-only", "397484633661032550b5b30e5092f9a0a41fc9f4", "HEAD").splitlines()
     assert "db/schema.rb" in generated and set(generated).issubset({"db/schema.rb", "config/jrc_flow_ownership_guards.json", "deploy/jrc/MODULE-COMPOSITION-MANIFEST.json"}), "Unreviewed functional source change"
     assert os.environ["POSTGRES_HOST"] == "127.0.0.1" and os.environ["REDIS_URL"] == "redis://127.0.0.1:6379/15"
     assert not os.environ.get("DATABASE_URL") and not os.environ.get("RAILS_MASTER_KEY")
@@ -158,6 +168,6 @@ if __name__ == "__main__":
     try: phase(sys.argv[1])
     except Exception as error:
         OUT.mkdir(exist_ok=True)
-        write("failure.json", {"phase": sys.argv[1], "type": type(error).__name__, "message": str(error)})
+        write("failure-" + sys.argv[1] + ".json", {"phase": sys.argv[1], "type": type(error).__name__, "message": str(error)})
         print("Native validation failed; retrieve restricted diagnostics.", file=sys.stderr)
         sys.exit(1)
