@@ -193,7 +193,17 @@ end
 require_relative 'jrc_call_center_customer_master_seed'
 session[:customer_master_targets] = JrcContactCenter::SyntheticCustomerMasterSeed.call(projects: access_targets.keys)
 require_relative 'jrc_call_center_pause_seed'
-session[:pause_targets] = JrcContactCenter::SyntheticPauseSeed.call(projects: access_targets.keys)
+# The eight browser journeys also need an independent public queue for the owned worker.
+scenarios = JrcContactCenter::SyntheticPauseSeed::SCENARIOS
+if ENV['JRC_CC_VISUAL_JOURNEYS'] == 'true'
+  raise 'Visual journey runner required' unless ENV['GITHUB_REPOSITORY'] == 'ClaudioHideki/jrc-conversas-lab2' &&
+                                                ENV['GITHUB_REF_NAME'] == 'codex/control-desk-visual-browser-ci-20261217' &&
+                                                ENV['GITHUB_EVENT_NAME'] == 'workflow_dispatch' && ENV['GITHUB_RUN_ATTEMPT'] == '1' &&
+                                                ENV.fetch('SOURCE_SHA') == ENV.fetch('GITHUB_SHA')
+
+  scenarios = %w[speech_settings team_withdrawal hoya_forms approval ending_operational]
+end
+session[:pause_targets] = JrcContactCenter::SyntheticPauseSeed.call(projects: access_targets.keys, scenarios: scenarios)
 # Independent existing IVR account graph; only local policy intent, no provider configuration.
 session[:recording_policy_targets] = JrcContactCenter::SyntheticIvrSeed.call(projects: access_targets.keys)
 session[:recording_policy_targets].each_value do |target|

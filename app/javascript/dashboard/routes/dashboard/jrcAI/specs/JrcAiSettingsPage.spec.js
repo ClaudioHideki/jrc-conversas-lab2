@@ -51,6 +51,15 @@ describe('AI provider actions', () => {
     vi.restoreAllMocks();
   });
 
+  it('loads Brazilian labels for native audio queues and synthesis', () => {
+    expect(ptBR.JRC_CONTACT_CENTER_AUDIO_QUEUES.TITLE).toBe(
+      'Vínculos locais com filas'
+    );
+    expect(ptBR.JRC_CONTACT_CENTER_SYNTHESIS.TITLE).toBe(
+      'Gerar mensagem com o NICO'
+    );
+  });
+
   it.each([false, true])(
     'keeps localized labels and the hero foreground with dark=%s',
     async dark => {
