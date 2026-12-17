@@ -38,6 +38,7 @@ jobs:
       EXPECTED_INFRA_SHA: ${{ inputs.expected_sha }}
       RAILS_ENV: test
       JRC_CC_VISUAL_JOURNEYS: 'true'
+      JRC_QA_NOTIFICATION_HISTORY_SEED: '0'
       POSTGRES_HOST: 127.0.0.1
       POSTGRES_PORT: '5432'
       POSTGRES_USERNAME: postgres
