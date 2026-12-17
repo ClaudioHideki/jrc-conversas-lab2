@@ -141,7 +141,18 @@ def main():
     assert "signature_strokes" in (SOURCE / "config/initializers/filter_parameter_logging.rb").read_text()
     assert "ivr_draft" in (SOURCE / "config/initializers/filter_parameter_logging.rb").read_text()
     for path in value("diff", "--name-only", MAIN, RELEASE).splitlines():
-        assert (SOURCE / path).read_bytes() == git("show", RELEASE + ":" + path).stdout, "Published Meet update lost: " + path
+        current = (SOURCE / path).read_bytes()
+        if path == "config/routes.rb":
+            # This file also contains Control Desk routes. Preserve both route sets,
+            # rather than rejecting every legitimate addition to a shared file.
+            published_routes = git("show", RELEASE + ":" + path).stdout.decode()
+            marker = "          resources :jrc_meetings, only: [:index, :create, :update, :destroy] do"
+            start = published_routes.index(marker)
+            required = published_routes[start:published_routes.index("          end", start) + len("          end")]
+            assert required.encode() in current, "Published Meet CRUD/start routes lost"
+            assert b"draw :jrc_contact_center" in current, "Control Desk routes lost"
+        else:
+            assert current == git("show", RELEASE + ":" + path).stdout, "Published Meet update lost: " + path
     adr = SOURCE / "docs/adr/20261217-control-desk-published-image-consolidation.md"
     adr.write_text("# Control Desk and latest published image\n\n"
         "Candidate parents: Control Desk " + PRODUCT + " and published product " + RELEASE + ". "
