@@ -1,117 +1,40 @@
-name: Control Desk native consolidated schema preparation
+name: Control Desk restricted diagnostics transport check
 on:
   workflow_dispatch:
     inputs:
       expected_sha:
         type: string
         required: true
-        description: Exact reviewed infrastructure SHA
 permissions:
   contents: read
 concurrency:
   group: control-desk-visual-validation
   cancel-in-progress: false
 jobs:
-  native_preparation:
-    if: github.repository == 'ClaudioHideki/jrc-conversas-lab2'
+  transport:
     runs-on: ubuntu-24.04
-    timeout-minutes: 70
+    timeout-minutes: 10
     permissions:
       contents: write
-    services:
-      postgres:
-        image: pgvector/pgvector:pg16@sha256:7b822b0aac60967beb1ea5e576b8602c94c300a157d187f385ae3e0da199b90a
-        env:
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: disposable-test-only
-        ports: ['5432:5432']
-        options: --health-cmd "pg_isready -U postgres -d postgres" --health-interval 5s --health-timeout 5s --health-retries 12
-      redis:
-        image: redis:7.4.0-alpine@sha256:c35af3bbcef51a62c8bae5a9a563c6f1b60d7ebaea4cb5a3ccbcc157580ae098
-        ports: ['6379:6379']
     env:
       SOURCE_SHA: 5f175405bd39c8ceb0aacb4f318ea494040e84a6
       EXPECTED_INFRA_SHA: ${{ inputs.expected_sha }}
-      RAILS_ENV: test
-      POSTGRES_HOST: 127.0.0.1
-      POSTGRES_PORT: '5432'
-      POSTGRES_USERNAME: postgres
-      POSTGRES_PASSWORD: disposable-test-only
-      POSTGRES_DATABASE: jrc_cd_visual_fresh_20261217_test
-      DB_POOL_SIZE: '10'
-      REDIS_URL: redis://127.0.0.1:6379/15
-      FRONTEND_URL: http://127.0.0.1:5386
-      SECRET_KEY_BASE: isolated-visual-test-only-not-an-installation-secret
-      ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY: '11111111111111111111111111111111'
-      ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY: '22222222222222222222222222222222'
-      ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT: '33333333333333333333333333333333'
-      BUNDLE_FROZEN: 'true'
-      TZ: UTC
-    defaults:
-      run:
-        shell: bash
-        working-directory: product
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-          path: infrastructure
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          ref: 5f175405bd39c8ceb0aacb4f318ea494040e84a6
-          fetch-depth: 0
-          persist-credentials: false
-          path: product
-      - name: Validate immutable infrastructure, scripts and capacity
+      - name: Prepare only synthetic bounded transport data
         run: |
           set -euo pipefail
           test "$GITHUB_SHA" = "$EXPECTED_INFRA_SHA"
           test "$GITHUB_RUN_ATTEMPT" = 1
-          test "$RUNNER_ENVIRONMENT" = github-hosted
-          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
-          test -z "$(git status --porcelain)"
           mkdir -m 700 "$RUNNER_TEMP/cc-visual-preparation"
-          archive="$RUNNER_TEMP/actionlint.tar.gz"
-          curl --proto '=https' --proto-redir '=https' --location --fail --silent --show-error --connect-timeout 10 --max-time 60 --output "$archive" 'https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz'
-          printf '%s  %s\n' '8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8' "$archive" | sha256sum -c -
-          mkdir "$RUNNER_TEMP/actionlint"
-          tar -xzf "$archive" -C "$RUNNER_TEMP/actionlint" actionlint
-          "$RUNNER_TEMP/actionlint/actionlint" "$GITHUB_WORKSPACE/infrastructure/.github/workflows/teste-runner.yml"
-          python3 -B -c 'import ast,pathlib; [ast.parse(p.read_text()) for p in pathlib.Path("../infrastructure/script/control_desk_visual").glob("*.py")]'
-          bash -n .github/scripts/jrc_ci_apt_setup.sh
-          python3 -B -c 'import pathlib,shutil,json; ram=int(next(x.split()[1] for x in pathlib.Path("/proc/meminfo").read_text().splitlines() if x.startswith("MemAvailable:")))*1024; disk=shutil.disk_usage(".").free; print(json.dumps(dict(available_RAM_bytes=ram,available_disk_bytes=disk))); assert ram>=8*1024**3 and disk>=3*1024**3'
-      - name: Signed HTTPS Ubuntu dependencies in the disposable runner
-        run: |
-          set -euo pipefail
-          if ! bash .github/scripts/jrc_ci_apt_setup.sh libpq-dev libvips libvips-dev fonts-dejavu-core postgresql-client poppler-utils ffmpeg libclamav12 > "$RUNNER_TEMP/cc-visual-preparation/apt.log" 2>&1; then
-            echo "Verified APT preparation failed; retrieve restricted diagnostics." >&2
-            exit 1
-          fi
-      - uses: ruby/setup-ruby@v1
-        with:
-          ruby-version: '3.4.12'
-          bundler: 2.5.16
-          bundler-cache: true
-          working-directory: product
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
-        with:
-          node-version-file: product/.nvmrc
-      - name: Real installation, populated upgrade, idempotence, schema and authorization
-        id: native
-        env:
-          OWNED_POSTGRES_ID: ${{ job.services.postgres.id }}
-          OWNED_REDIS_ID: ${{ job.services.redis.id }}
-        run: python3 -B "$GITHUB_WORKSPACE/infrastructure/script/control_desk_visual/prepare_native.py"
-      - name: Commit only the generated proven product schema and manifests
-        id: checkpoint
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: python3 -B "$GITHUB_WORKSPACE/infrastructure/script/control_desk_visual/checkpoint_schema.py"
-      - name: Preserve synthetic reports only in the restricted draft and verify recovery
-        if: always()
-        id: evidence
+          printf '%s\n' '{"synthetic":true,"transport_only":true}' > "$RUNNER_TEMP/cc-visual-preparation/transport.json"
+          printf '%s\n' 'Synthetic transport only; never include this temporary file.' > "$RUNNER_TEMP/cc-visual-preparation/owned.tmp"
+          python3 -B -c 'import ast,pathlib; ast.parse(pathlib.Path("script/control_desk_visual/upload_private.py").read_text())'
+      - name: Verify private diagnostic storage and authenticated recovery
         env:
           GH_TOKEN: ${{ github.token }}
           EVIDENCE_JOB_STATUS: ${{ job.status }}
-        run: python3 -B "$GITHUB_WORKSPACE/infrastructure/script/control_desk_visual/upload_private.py" preparation
+        run: python3 -B script/control_desk_visual/upload_private.py preparation
