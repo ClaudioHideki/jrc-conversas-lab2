@@ -30,13 +30,13 @@ RSpec.describe 'Native recording metadata CSV with current authority and unchang
   end
 
   it 'exports only authorized native metadata with matching identity, digest and redacted read audit' do
-    integration.update!(pabx_username: 'SYNTHETIC-private-export-username')
+    expect(integration.pabx_username).to be_present
     get path, headers: headers
     expect(response).to have_http_status(:ok)
     observed = %w[X-Jrc-Recording-Account X-Jrc-Recording-Count X-Content-SHA256].map { |key| response.headers[key] }
     expected_headers = [account.id.to_s, '1', Digest::SHA256.hexdigest(response.body)]
     expect([observed, rows.drop(1).map(&:first)]).to eq([expected_headers, [record.id.to_s]])
-    expect(response.body).not_to include(record.recording_reference, 'synthetic-password', 'SYNTHETIC-private-export-username')
+    expect(response.body).not_to include(record.recording_reference, 'synthetic-password', integration.pabx_username)
     audit = Audited.audit_class.where(auditable: account, action: 'read').last
     expect(audit.audited_changes).to include(
       'operation' => 'export', 'format' => 'csv', 'record_ids' => [record.id.to_s],
@@ -44,6 +44,15 @@ RSpec.describe 'Native recording metadata CSV with current authority and unchang
     )
     source_state = [JrcContactCenter::Command.where(account: account).count, source_call.reload.status]
     expect([audit.user_id, audit.request_uuid.present?, source_state]).to eq([actor.id, true, [0, 'ended']])
+
+    integration.update!(pabx_username: 'SYNTHETIC-private-export-username')
+    expect(account.sip_credentials.find_by!(user: actor).history_enabled?).to be(false)
+    get path, headers: headers
+    expect(response).to have_http_status(:service_unavailable)
+    expect(response.parsed_body.fetch('error')).to eq('recording_export_unavailable')
+    expect(response.headers['X-Content-SHA256']).to be_nil
+    expect(response.body).not_to include(record.recording_reference, 'synthetic-password', integration.pabx_username)
+    expect(Audited.audit_class.where(auditable: account, action: 'read').order(:id).ids).to eq([audit.id])
     expect(Pabx::Provider).not_to have_received(:new)
     expect(JrcVoiceQuality::SupabaseClient).not_to have_received(:new)
   end

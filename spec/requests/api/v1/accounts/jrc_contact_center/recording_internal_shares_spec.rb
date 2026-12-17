@@ -149,10 +149,14 @@ RSpec.describe 'Authenticated internal recording links', :pabx, type: :request d
 
   it 'rejects a stale deep link before auditing or disclosing metadata and denies a revoked recipient' do
     path = "/api/v1/accounts/#{account.id}/jrc_contact_center/recordings/#{record.id}"
+    audits = Audited.audit_class.where(comment: 'jrc_contact_center_recording_access_v1')
+    before_ids = audits.order(:id).ids
+    expect(audits.where(auditable: record)).to be_empty
     get path, headers: headers, params: { call_session_id: (source_call.id + 1).to_s }
     expect(response).to have_http_status(:conflict)
     expect(response.parsed_body).not_to have_key('item')
-    expect(Audited.audit_class.where(comment: 'jrc_contact_center_recording_access_v1')).to be_empty
+    expect(audits.order(:id).ids).to eq(before_ids)
+    expect(audits.where(auditable: record)).to be_empty
     role.update!(permissions: rights - ['jrc_contact_center_recordings_view'])
     get path, headers: headers, params: { call_session_id: source_call.id.to_s }
     expect(response).to have_http_status(:unauthorized)
