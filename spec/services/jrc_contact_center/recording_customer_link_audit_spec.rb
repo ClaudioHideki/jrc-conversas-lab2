@@ -62,7 +62,7 @@ RSpec.describe JrcContactCenter::RecordingCustomerLinkAudit, :pabx do
 
   it 'does not use a historical recording right when the personal native SIP association is disabled' do
     target = link_audit
-    SipCredential.where(account: account, user: actor).find_each { |credential| credential.update!(enabled: false) }
+    SipCredential.where(account: account, user: actor).find_each { |credential| credential.update!(enabled: false, history_enabled: false) }
     expect(protected_native_list).not_to include(target)
     expect(protected_native_list).to include(ordinary)
   end

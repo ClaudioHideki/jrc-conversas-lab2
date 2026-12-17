@@ -115,7 +115,7 @@ RSpec.describe 'Native recorded-call human quality reviews', :pabx do
   end
 
   it 'reports an unavailable native personal recording source without consulting Nico or exposing a provider exception' do
-    account.sip_credentials.find_by!(user: actor).update!(enabled: false)
+    account.sip_credentials.find_by!(user: actor).update!(enabled: false, history_enabled: false)
     expect(provider).not_to receive(:find_analysis)
     get path, headers: headers, as: :json
     expect(response).to have_http_status(:service_unavailable)

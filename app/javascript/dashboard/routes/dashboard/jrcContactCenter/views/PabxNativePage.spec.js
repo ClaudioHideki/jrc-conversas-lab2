@@ -3,6 +3,7 @@ import { nextTick, reactive, ref } from 'vue';
 import { flushPromises, mount } from '@vue/test-utils';
 import API from 'dashboard/api/jrcContactCenter';
 import { routes } from '../routes';
+import PabxMonitorPage from './PabxMonitorPage.vue';
 import PabxNativePage from './PabxNativePage.vue';
 
 const mocks = vi.hoisted(() => ({
@@ -200,8 +201,12 @@ it('shows only server-authorized native destinations and never infers superadmin
   mocks.actor.value.accounts[0].role = 'administrator';
   await render();
   const links = wrapper.findAllComponents({ name: 'RouterLink' });
-  expect(links).toHaveLength(2);
-  expect(links.map(link => link.props('to'))).toEqual(
+  expect(links).toHaveLength(3);
+  expect(links[0].props('to')).toEqual({
+    name: 'jrc_contact_center_pabx',
+    params: { accountId: '1' },
+  });
+  expect(links.slice(1).map(link => link.props('to'))).toEqual(
     ['extensions', 'queues'].map(section => ({
       name: 'jrc_contact_center_admin_section',
       params: { accountId: '1', section },
@@ -308,7 +313,7 @@ it('leaves presence-only refreshes outside the authorization epoch', async () =>
   await flushPromises();
   expect(API.operationalHealth).toHaveBeenCalledTimes(1);
 });
-it('keeps the same protected route and uses the new native page rather than the illustrative catalog', async () => {
+it('protects the monitor and native configuration routes', async () => {
   const route = routes[0].children.find(
     item => item.name === 'jrc_contact_center_pabx'
   );
@@ -318,5 +323,11 @@ it('keeps the same protected route and uses the new native page rather than the 
   ]);
   expect(route.meta.featureFlag).toBe('jrc_contact_center');
   expect(route.props).toBeUndefined();
-  expect((await route.component()).default).toBe(PabxNativePage);
+  expect((await route.component()).default).toBe(PabxMonitorPage);
+  const settings = routes[0].children.find(
+    item => item.name === 'jrc_contact_center_pabx_configuration'
+  );
+  expect(settings.meta).toEqual(route.meta);
+  expect(settings.props).toBeUndefined();
+  expect((await settings.component()).default).toBe(PabxNativePage);
 });

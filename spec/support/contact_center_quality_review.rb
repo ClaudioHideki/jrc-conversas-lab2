@@ -15,7 +15,8 @@ RSpec.shared_context 'with native authorized quality review source' do
   end
   let(:queue) { JrcContactCenter::Queue.create!(account: account, unit: unit, code: 'A', name: 'SYNTHETIC quality queue') }
   let(:integration) do
-    create(:telephony_integration, account: account, pabx_settings: pabx_settings(recording_lookup: 'link', sync_enabled: false),
+    create(:telephony_integration, account: account, pabx_settings: pabx_settings(recording_lookup: 'link', sync_enabled: false,
+                                                                base_url: "https://pbx-#{account.id}.example.test"),
                                    pabx_username: 'synthetic-quality', pabx_password: 'synthetic-password')
   end
   let(:source_call) do
@@ -43,7 +44,9 @@ RSpec.shared_context 'with native authorized quality review source' do
     account.enable_features!('jrc_contact_center', 'custom_roles')
     member.update!(role: :agent, custom_role: role)
     integration
-    create(:sip_credential, account: account, user: actor, enabled: true, extension: '1410', call_history_extension: '1410')
+    member.update!(created_at: 91.days.ago)
+    create(:sip_credential, account: account, user: actor, enabled: true, extension: '1410',
+                            call_history_extension: '1410', history_authorized_at: 90.days.ago)
     account.jrc_crm_user_business_units.create!(user: actor, scope: 'BUSINESS_UNIT', company: company, business_unit: business,
                                                 active: true, structure_managed: true)
     JrcContactCenter::QueueMembership.create!(account: account, queue: queue, account_user: member)
@@ -59,7 +62,7 @@ RSpec.shared_context 'with native authorized quality review source' do
   def reassign_native_quality_member!
     replacement = create(:user, :contact_center_eligible, account: create(:account))
     member.update!(user: replacement)
-    create(:sip_credential, account: account, user: replacement, enabled: true, extension: '1410', call_history_extension: '1410')
+    account.sip_credentials.find_by!(user: actor).update!(user: replacement, history_authorized_at: 90.days.ago)
     account.jrc_crm_user_business_units.create!(user: replacement, scope: 'BUSINESS_UNIT', company: company, business_unit: business,
                                                 active: true, structure_managed: true)
     expect_reassigned_quality_member_authorized!(replacement)

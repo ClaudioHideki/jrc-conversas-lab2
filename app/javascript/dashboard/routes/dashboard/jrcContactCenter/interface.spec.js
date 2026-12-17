@@ -18,6 +18,7 @@ const expectedScreens = [
   'jrc_contact_center_ivr',
   'jrc_contact_center_order_lookup',
   'jrc_contact_center_pabx',
+  'jrc_contact_center_pabx_configuration',
   'jrc_contact_center_recordings',
   'jrc_contact_center_reports',
   'jrc_contact_center_surveys',

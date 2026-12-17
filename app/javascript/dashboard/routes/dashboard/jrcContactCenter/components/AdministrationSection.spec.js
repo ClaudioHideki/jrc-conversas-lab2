@@ -1514,7 +1514,7 @@ describe('native PABX observation destination from the existing administrative c
     expect(
       wrapper.getComponent('[data-native-pabx-observations-link]').props('to')
     ).toEqual({
-      name: 'jrc_contact_center_pabx',
+      name: 'jrc_contact_center_pabx_configuration',
       params: { accountId: '1' },
       query: { preserved: 'native-proof' },
     });

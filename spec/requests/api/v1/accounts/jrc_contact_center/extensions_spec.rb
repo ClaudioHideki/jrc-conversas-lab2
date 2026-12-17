@@ -4,8 +4,8 @@ require 'rails_helper'
 
 RSpec.describe 'Call Center extensions', type: :request do
   let(:account) { create(:account) }
-  let(:supervisor) { create(:user, account: account, role: :administrator) }
-  let(:agent) { create(:user, account: account, role: :agent) }
+  let(:supervisor) { create(:user, :contact_center_eligible, account: account, role: :administrator) }
+  let(:agent) { create(:user, :contact_center_eligible, account: account, role: :agent) }
   let(:member) { account.account_users.find_by!(user: agent) }
   let(:supervisor_member) { account.account_users.find_by!(user: supervisor) }
   let(:unit) { JrcContactCenter::Unit.create!(account: account, code: 'SAC', name: 'SAC', kind: 'sac') }
@@ -15,6 +15,7 @@ RSpec.describe 'Call Center extensions', type: :request do
 
   before do
     account.enable_features!('jrc_contact_center')
+    account.jrc_crm_user_business_units.create!(user: supervisor, scope: 'GROUP', structure_managed: true)
     create(:telephony_integration, account: account)
     create(:sip_credential, account: account, user: agent, history_enabled: true)
     JrcContactCenter::QueueMembership.create!(account: account, queue: queue, account_user: member, role: 'agent')
@@ -22,7 +23,7 @@ RSpec.describe 'Call Center extensions', type: :request do
   end
 
   it 'lists only the agents in the supervisors active queues and denies ordinary agents' do
-    other_agent = create(:user, account: account, role: :agent)
+    other_agent = create(:user, :contact_center_eligible, account: account, role: :agent)
     other_queue = JrcContactCenter::Queue.create!(account: account, unit: unit, code: 'Q2', name: 'Fila 2')
     JrcContactCenter::QueueMembership.create!(account: account, queue: other_queue,
                                              account_user: account.account_users.find_by!(user: other_agent))

@@ -19,7 +19,8 @@ RSpec.describe 'Control Desk recordings through both native scoped domains', :pa
   end
   let(:queue) { JrcContactCenter::Queue.create!(account: account, unit: unit, code: 'A', name: 'SYNTHETIC recording queue') }
   let(:integration) do
-    create(:telephony_integration, account: account, pabx_settings: pabx_settings(recording_lookup: 'link', sync_enabled: false),
+    create(:telephony_integration, account: account, pabx_settings: pabx_settings(recording_lookup: 'link', sync_enabled: false,
+                                                                base_url: "https://pbx-#{account.id}.example.test"),
                                    pabx_username: 'synthetic-user', pabx_password: 'synthetic-password')
   end
   let(:source_call) do
@@ -45,7 +46,9 @@ RSpec.describe 'Control Desk recordings through both native scoped domains', :pa
     account.enable_features!('jrc_contact_center', 'custom_roles', 'audit_logs')
     member.update!(role: :agent, custom_role: role)
     integration
-    create(:sip_credential, account: account, user: actor, enabled: true, extension: '1410', call_history_extension: '1410')
+    member.update!(created_at: 91.days.ago)
+    create(:sip_credential, account: account, user: actor, enabled: true, extension: '1410',
+                            call_history_extension: '1410', history_authorized_at: 90.days.ago)
     account.jrc_crm_user_business_units.create!(user: actor, scope: 'BUSINESS_UNIT', company: company, business_unit: business,
                                                 active: true, structure_managed: true)
     JrcContactCenter::QueueMembership.create!(account: account, queue: queue, account_user: member)
@@ -403,7 +406,7 @@ RSpec.describe 'Control Desk recordings through both native scoped domains', :pa
       recording_audit = Audited.audit_class.where(auditable: record, comment: JrcContactCenter::RecordingAudit::COMMENTS).sole
       ordinary = Audited.audit_class.create!(auditable: account, associated: account, user: actor, action: 'read',
                                              comment: 'synthetic ordinary audit', audited_changes: { 'operation' => 'view' })
-      account.sip_credentials.find_by!(user: actor).update!(enabled: false)
+      account.sip_credentials.find_by!(user: actor).update!(enabled: false, history_enabled: false)
       context = { account: account, account_user: member.reload, user: actor }
       scope = JrcContactCenter::ConfigurationAuditScope.protect_native_list(Audited.audit_class.where(associated: account), context)
       expect(scope.pluck(:id)).to include(ordinary.id)

@@ -230,7 +230,7 @@ RSpec.describe 'Consolidated native telephony authority boundaries', type: :requ
     [first_member, second_member]
   end
 
-  def during_roster_read(mutation, &request)
+  def during_roster_read(mutation, &)
     observed = false
     observer = lambda do |*event|
       sql = event.last.fetch(:sql)
@@ -240,7 +240,7 @@ RSpec.describe 'Consolidated native telephony authority boundaries', type: :requ
       observed = true
       mutation.call
     end
-    ActiveSupport::Notifications.subscribed(observer, 'sql.active_record', &request)
+    ActiveSupport::Notifications.subscribed(observer, 'sql.active_record', &)
     observed
   end
 
@@ -295,7 +295,7 @@ RSpec.describe 'Consolidated native telephony authority boundaries', type: :requ
       allow(Pabx::Client).to receive(:new).and_raise('Synthetic metadata must never contact the provider')
     end
 
-    def during_stored_read(mutation, &request)
+    def during_stored_read(mutation, &)
       observed = false
       observer = lambda do |*event|
         sql = event.last.fetch(:sql)
@@ -304,7 +304,7 @@ RSpec.describe 'Consolidated native telephony authority boundaries', type: :requ
         observed = true
         mutation.call
       end
-      ActiveSupport::Notifications.subscribed(observer, 'sql.active_record', &request)
+      ActiveSupport::Notifications.subscribed(observer, 'sql.active_record', &)
       observed
     end
 

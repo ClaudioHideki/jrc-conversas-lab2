@@ -180,7 +180,7 @@ RSpec.describe 'Explicit initial customer linkage from a native recording', :pab
 
   it 'reports unavailable native recording access without returning a successful preview or partially linking a contact' do
     original = input
-    account.sip_credentials.where(user: actor).find_each { |credential| credential.update!(enabled: false) }
+    account.sip_credentials.where(user: actor).find_each { |credential| credential.update!(enabled: false, history_enabled: false) }
     get path, headers: actor.create_new_auth_token
     expect(response).to have_http_status(:service_unavailable)
     expect(response.parsed_body).to eq('error' => 'recording_contact_link_source_unavailable')

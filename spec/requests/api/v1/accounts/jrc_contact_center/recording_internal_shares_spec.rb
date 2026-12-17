@@ -28,9 +28,12 @@ RSpec.describe 'Authenticated internal recording links', :pabx, type: :request d
   before do
     account.enable_features!('jrc_contact_center', 'custom_roles', 'audit_logs')
     member.update!(role: :agent, custom_role: role)
-    create(:telephony_integration, account: account, pabx_settings: pabx_settings(recording_lookup: 'link', sync_enabled: false),
+    create(:telephony_integration, account: account, pabx_settings: pabx_settings(recording_lookup: 'link', sync_enabled: false,
+                                                                base_url: "https://pbx-#{account.id}.example.test"),
                                    pabx_username: 'synthetic-user', pabx_password: 'synthetic-password')
-    create(:sip_credential, account: account, user: actor, enabled: true, extension: '1410', call_history_extension: '1410')
+    member.update!(created_at: 91.days.ago)
+    create(:sip_credential, account: account, user: actor, enabled: true, extension: '1410',
+                            call_history_extension: '1410', history_authorized_at: 90.days.ago)
     JrcContactCenter::QueueMembership.create!(account: account, queue: queue, account_user: member)
     JrcContactCenter::CallLeg.create!(account: account, call_session: source_call, account_user: member, queue: queue,
                                       direction: 'inbound', status: 'ended', started_at: source_call.started_at, ended_at: source_call.ended_at)

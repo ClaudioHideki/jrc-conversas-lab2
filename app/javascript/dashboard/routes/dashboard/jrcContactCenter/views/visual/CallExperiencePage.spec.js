@@ -1,10 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { reactive } from 'vue';
+import { reactive, ref } from 'vue';
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import API from 'dashboard/api/jrcContactCenter';
 import CallExperiencePage from './CallExperiencePage.vue';
 
 const mocks = vi.hoisted(() => ({ route: null }));
+vi.mock('dashboard/composables/store', () => ({
+  useMapGetter: () => ref({ id: 3, accounts: [{ id: 1, role: 'agent' }] }),
+}));
 vi.mock('vue-router', () => ({ useRoute: () => mocks.route }));
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: key => key }) }));
 vi.mock('dashboard/api/jrcContactCenter', () => ({

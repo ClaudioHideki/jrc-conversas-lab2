@@ -138,7 +138,7 @@ RSpec.describe 'Automatic Service Desk survey delivery' do
     expect(survey.reload).to have_attributes(status: 'blocked', failure_code: 'channel_unavailable')
   end
 
-  it 'allows a unit to waive individual consent while honoring any recorded opt-out' do
+  it 'retains the legacy unit flag but enforces individual consent and recorded opt-outs' do
     sd_contact.update!(custom_attributes: {})
     publish!
     expect(evaluate(close!(sd_ticket)).reason).to eq('consent_missing')
@@ -146,7 +146,12 @@ RSpec.describe 'Automatic Service Desk survey delivery' do
     allow(JrcServiceDesk::Unit).to receive(:find_by).and_call_original
     allow(JrcServiceDesk::Unit).to receive(:find_by).with(id: 1, account_id: 1, name: 'JRC', active: true).and_return(sd_unit)
     EnableDirectSurveysForJrcUnit.new.up
-    expect(settings.present).to include(channel: 'auto', require_contact_consent: false)
+    rule = EnableDirectSurveysForJrcUnit::SurveyRule.find_by!(account_id: sd_account.id, automatic_unit_id: sd_unit.id, active: true)
+    expect(rule.settings.dig('automatic_service_desk', 'require_contact_consent')).to be(false)
+    expect(settings.present).to include(channel: 'auto', require_contact_consent: true)
+    expect(evaluate(close!(sd_ticket)).reason).to eq('consent_missing')
+
+    sd_contact.update!(custom_attributes: { 'survey_consent' => true })
     survey = evaluate(close!(sd_ticket)).survey
     expect(dispatch(survey).inbox_id).to eq(inbox.id)
 

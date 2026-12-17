@@ -15,6 +15,9 @@ const state = vi.hoisted(() => ({
   initiating: null,
   route: null,
 }));
+vi.mock('dashboard/composables/store', () => ({
+  useMapGetter: () => ref({ id: 3, accounts: [{ id: 1, role: 'agent' }] }),
+}));
 vi.mock('vue-router', () => ({ useRoute: () => state.route }));
 vi.mock('vue-i18n', () => ({
   useI18n: () => ({ t: key => key, locale: ref('pt_BR') }),

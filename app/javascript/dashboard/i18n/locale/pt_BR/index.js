@@ -8,6 +8,7 @@ import voiceV4 from './voiceV4.json';
 // This existing catalogue already contains the Portuguese operational labels.
 // Register it explicitly instead of depending on the English fallback locale.
 import jrcContactCenter from '../en/jrcContactCenter.json';
+import jrcContactCenterSpeech from './jrcContactCenterSpeech.json';
 import jrcContactCenterNavigation from './jrcContactCenter.json';
 import jrcNico from './jrcNico.json';
 import jrcNicoHelpdesk from './jrcNicoHelpdesk.json';
@@ -64,6 +65,7 @@ import relationshipSurveyModels from './relationshipSurveyModels.json';
 
 const localizedContactCenter = {
   ...jrcContactCenter,
+  ...jrcContactCenterSpeech,
   JRC_CONTACT_CENTER: {
     ...jrcContactCenter.JRC_CONTACT_CENTER,
     NATIVE_PABX: {

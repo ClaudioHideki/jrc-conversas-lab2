@@ -23,7 +23,8 @@ RSpec.shared_context 'with native ending Nico destination' do
                                     'actions' => [native, { 'kind' => 'nico', 'parameters' => {} }])
   end
   let(:integration) do
-    create(:telephony_integration, account: account, pabx_settings: pabx_settings(recording_lookup: 'link', sync_enabled: false),
+    create(:telephony_integration, account: account, pabx_settings: pabx_settings(recording_lookup: 'link', sync_enabled: false,
+                                                                base_url: "https://pbx-#{account.id}.example.test"),
                                    pabx_username: 'synthetic-ending-nico', pabx_password: 'synthetic-password')
   end
   let(:source_call) do
@@ -101,7 +102,9 @@ RSpec.shared_context 'with native ending Nico destination' do
     member.update!(role: :agent, custom_role: role,
                    jrc_projects_permissions: member.jrc_projects_permissions.merge('projects.project.view' => true, 'projects.task.create' => true))
     integration
-    create(:sip_credential, account: account, user: actor, enabled: true, extension: '1410', call_history_extension: '1410')
+    member.update!(created_at: 91.days.ago)
+    create(:sip_credential, account: account, user: actor, enabled: true, extension: '1410',
+                            call_history_extension: '1410', history_authorized_at: 90.days.ago)
     record
     allow(JrcVoiceQuality::SupabaseClient).to receive(:new).and_return(supabase)
     allow(JrcVoiceQuality::OpenaiClient).to receive(:new).with(account: account).and_return(openai)

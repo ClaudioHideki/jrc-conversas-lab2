@@ -219,7 +219,7 @@ describe('existing native team editors', () => {
     const wrapper = render(OrganizationalStructureSettings);
     await flushPromises();
     await wrapper
-      .findAll('[aria-label="CRM.ORGANIZATION.REMOVE_MEMBER"]')[1]
+      .findAll('[aria-label="CRM.ORGANIZATION_LAYOUT.TEAM.REMOVE_LABEL"]')[1]
       .trigger('click');
     await flushPromises();
     expect(teamsAPI.updateAgents).toHaveBeenCalledTimes(1);
@@ -248,7 +248,7 @@ describe('existing native team editors', () => {
     const wrapper = render(OrganizationalStructureSettings);
     await flushPromises();
     await wrapper
-      .findAll('[aria-label="CRM.ORGANIZATION.REMOVE_MEMBER"]')[1]
+      .findAll('[aria-label="CRM.ORGANIZATION_LAYOUT.TEAM.REMOVE_LABEL"]')[1]
       .trigger('click');
     await flushPromises();
     const cancel = wrapper
