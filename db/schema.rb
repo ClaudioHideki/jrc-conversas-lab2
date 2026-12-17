@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_16_180000) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_17_110000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -3523,6 +3523,8 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_16_180000) do
     t.string "signature_method"
     t.string "signer_name"
     t.jsonb "signature_strokes"
+    t.bigint "document_photo_blob_id"
+    t.index ["document_photo_blob_id"], name: "idx_culture_participation_photo"
     t.index ["version_id", "grant_id"], name: "idx_culture_participation_identity", unique: true
     t.index ["version_id"], name: "index_jrc_culture_participations_on_version_id"
   end
@@ -3552,6 +3554,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_16_180000) do
     t.string "owner_name", limit: 120
     t.string "tags", limit: 250
     t.integer "reading_days"
+    t.string "evidence_mode", default: "signature", null: false
     t.index ["manual_id", "number"], name: "index_jrc_culture_versions_on_manual_id_and_number", unique: true
     t.index ["manual_id"], name: "idx_culture_current_version", unique: true, where: "((state)::text = 'published'::text)"
     t.index ["manual_id"], name: "index_jrc_culture_versions_on_manual_id"
@@ -7560,6 +7563,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_16_180000) do
   add_foreign_key "jrc_culture_imports", "active_storage_blobs", column: "blob_id"
   add_foreign_key "jrc_culture_imports", "jrc_crm_business_units", column: "unit_id"
   add_foreign_key "jrc_culture_manuals", "accounts"
+  add_foreign_key "jrc_culture_participations", "active_storage_blobs", column: "document_photo_blob_id"
   add_foreign_key "jrc_culture_participations", "jrc_culture_grants", column: "grant_id"
   add_foreign_key "jrc_culture_participations", "jrc_culture_versions", column: "version_id"
   add_foreign_key "jrc_culture_saved_signatures", "account_users", on_delete: :cascade

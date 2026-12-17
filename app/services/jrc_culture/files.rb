@@ -1,12 +1,14 @@
 # frozen_string_literal: true
 
 require 'zip'
+require 'vips'
 
 class JrcCulture::Files
   class Invalid < StandardError; end
 
   MARKER = 'jrc_culture_private'
   TYPES = {
+    'jpeg' => 'image/jpeg',
     'pdf' => 'application/pdf',
     'docx' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
     'pptx' => 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
@@ -38,6 +40,32 @@ class JrcCulture::Files
     raise
   end
 
+  def self.upload_document_photo!(file)
+    raise Invalid unless file.respond_to?(:tempfile) && file.size.between?(8, 5.megabytes)
+
+    bytes = file.tempfile.read
+    image = if bytes.start_with?("\xFF\xD8\xFF".b)
+              Vips::Image.jpegload_buffer(bytes, fail_on: :error)
+            elsif bytes.start_with?("\x89PNG\r\n\x1A\n".b)
+              Vips::Image.pngload_buffer(bytes, fail_on: :error)
+            else
+              raise Invalid
+            end
+    raise Invalid if image.width * image.height > 30_000_000
+
+    image = image.autorot
+    scale = [1600.0 / [image.width, image.height].max, 1.0].min
+    image = image.resize(scale) if scale < 1
+    image = image.flatten if image.has_alpha?
+    Tempfile.create(['foto-documento', '.jpeg'], binmode: true) do |io|
+      io.write(image.jpegsave_buffer(Q: 88, strip: true))
+      io.rewind
+      upload!(ActionDispatch::Http::UploadedFile.new(tempfile: io, filename: 'foto-documento.jpeg'), kind: 'jpeg')
+    end
+  rescue Vips::Error
+    raise Invalid
+  end
+
   def self.download(blob)
     raise Invalid unless blob.metadata[MARKER] == true && !blob.service.public?
 
@@ -48,7 +76,8 @@ class JrcCulture::Files
 
   def self.discard_unowned(blob)
     return unless blob&.persisted? && blob.metadata[MARKER] == true
-    return if JrcCulture::Asset.exists?(blob_id: blob.id) || JrcCulture::Import.exists?(blob_id: blob.id)
+    return if JrcCulture::Asset.exists?(blob_id: blob.id) || JrcCulture::Import.exists?(blob_id: blob.id) ||
+              JrcCulture::Participation.exists?(document_photo_blob_id: blob.id)
 
     blob.purge
   rescue StandardError => e
@@ -66,6 +95,8 @@ class JrcCulture::Files
   def self.validate_type!(io, kind)
     io.rewind
     case kind
+    when 'jpeg'
+      raise Invalid unless io.read(3) == "\xFF\xD8\xFF".b
     when 'pdf'
       raise Invalid unless io.read(5) == '%PDF-'
     when 'mp4'

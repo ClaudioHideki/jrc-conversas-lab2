@@ -255,7 +255,7 @@ function openSignature() {
   signatureDialog.value.open();
 }
 
-async function confirm(method, strokes, saveSignature) {
+async function confirm(method, strokes, saveSignature, photo) {
   const entry = selected.value;
   if (
     !entry ||
@@ -268,14 +268,28 @@ async function confirm(method, strokes, saveSignature) {
   busy.value = true;
   error.value = '';
   try {
+    const fields = {
+      grant_id: entry.grant_id,
+      signature_method: method,
+      signature_strokes: strokes,
+      ...(saveSignature ? { save_signature: true } : {}),
+    };
+    let body = fields;
+    if (photo) {
+      body = new FormData();
+      Object.entries(fields).forEach(([key, value]) => {
+        if (value !== undefined) {
+          body.append(
+            key,
+            key === 'signature_strokes' ? JSON.stringify(value) : value
+          );
+        }
+      });
+      body.append('document_photo', photo);
+    }
     const result = await request(`${props.base}/versions/${entry.id}/confirm`, {
       method: 'POST',
-      body: {
-        grant_id: entry.grant_id,
-        signature_method: method,
-        signature_strokes: strokes,
-        ...(saveSignature ? { save_signature: true } : {}),
-      },
+      body,
     });
     selected.value = result;
     signatureDialog.value?.close();
@@ -294,6 +308,7 @@ async function confirm(method, strokes, saveSignature) {
   <AwarenessSignature
     ref="signatureDialog"
     :base="base"
+    :evidence-mode="selected?.evidence_mode"
     :busy="busy"
     :error="error"
     @sign="confirm"

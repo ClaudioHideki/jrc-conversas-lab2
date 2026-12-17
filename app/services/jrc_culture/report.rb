@@ -98,7 +98,7 @@ class JrcCulture::Report
   def present(row)
     grant = row.grant
     data = { id: row.id, collaborator: row.signer_name || grant.account_user&.user&.name, user_id: grant.user_key, department: row.department,
-             version: row.version.number, title: row.version.title, confirmed_at: row.confirmed_at, signature_method: row.signature_method }
+             version: row.version.number, title: row.version.title, confirmed_at: row.confirmed_at, signature_method: row.signature_method, has_document_photo: row.document_photo_blob_id.present? }
     unit = grant.unit
     data.merge(scope_labels(unit&.company_id, unit&.operating_company&.name, unit&.id, unit&.name))
   end

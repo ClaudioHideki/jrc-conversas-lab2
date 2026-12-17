@@ -16,9 +16,10 @@ class JrcCulture::Version < ApplicationRecord
   validates :content, length: { maximum: 50_000 }
   validates :owner_name, length: { maximum: 120 }
   validates :tags, length: { maximum: 250 }
+  validates :evidence_mode, inclusion: { in: %w[signature photo both] }
   validates :reading_days, numericality: { only_integer: true, greater_than: 0, less_than_or_equal_to: 365 }, allow_nil: true
   validates :state, inclusion: { in: %w[draft published inactive withdrawn] }
-  attr_readonly :manual_id, :number, :title, :description, :category, :document_code, :department, :review_on, :content, :owner_name, :tags, :reading_days
+  attr_readonly :manual_id, :number, :title, :description, :category, :document_code, :department, :review_on, :content, :owner_name, :tags, :reading_days, :evidence_mode
 
   scope :published, -> { where(state: 'published') }
 end

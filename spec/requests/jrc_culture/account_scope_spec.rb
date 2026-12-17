@@ -158,6 +158,35 @@ RSpec.describe 'Manual de Cultura in accounts without CRM structure', type: :req
     expect(response.parsed_body.fetch('rows').size).to eq(1)
   end
 
+  it 'requires the configured evidence and renders the private photo with the signed receipt' do
+    clean_scanner
+    grant!(admin, 'administrator')
+    grant = grant!(employee, 'employee')
+    post "#{api}/admin/versions", headers: admin_headers, params: {
+      title: 'Treinamento com evidências', unit_ids: ['account'], publish: true,
+      evidence_mode: 'both', pdf_files: [upload(pdf, 'manual.pdf', 'application/pdf')]
+    }
+    expect(response).to have_http_status(:created)
+    id = response.parsed_body.fetch('id')
+    expect(response.parsed_body.fetch('evidence_mode')).to eq('both')
+    strokes = [[[10, 20], [80, 90]]]
+    post "#{api}/versions/#{id}/confirm", headers: employee_headers,
+                                         params: { grant_id: grant.id, signature_method: 'drawn', signature_strokes: strokes }, as: :json
+    expect(response).to have_http_status(:unprocessable_entity)
+    jpeg = Vips::Image.black(32, 32).jpegsave_buffer
+    post "#{api}/versions/#{id}/confirm", headers: employee_headers, params: {
+      grant_id: grant.id, signature_method: 'drawn', signature_strokes: strokes.to_json,
+      document_photo: upload(jpeg, 'evidencia.jpg', 'image/jpeg')
+    }
+    expect(response).to have_http_status(:ok)
+    row = JrcCulture::Participation.find_by!(version_id: id, grant: grant)
+    expect(row.document_photo_blob.metadata).to include(JrcCulture::Files::MARKER => true)
+    expect(row.signature_strokes).to eq(strokes)
+    get "#{api}/confirmations/#{row.id}/receipt", headers: employee_headers
+    expect(response).to have_http_status(:ok)
+    expect(response.body).to include('/Subtype /Image')
+  end
+
   it 'requires an explicit Manual grant even for native administrators and accepts the dashboard session once granted' do
     get session, as: :json
     expect(response).to have_http_status(:unauthorized)

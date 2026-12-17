@@ -18,8 +18,8 @@ class JrcCulture::ManualsController < JrcCulture::BaseController
   def confirm
     row = JrcCulture::Participations.new(access).confirm!(
       version_id: params[:id], grant_id: params.require(:grant_id),
-      method: params.fetch(:signature_method, 'profile'), strokes: params[:signature_strokes],
-      save_signature: params[:save_signature] == true
+      method: params.fetch(:signature_method, 'profile'), strokes: submitted_strokes,
+      save_signature: [true, 'true'].include?(params[:save_signature]), document_photo: params[:document_photo]
     )
     render json: participation_data(row)
   end
@@ -57,6 +57,17 @@ class JrcCulture::ManualsController < JrcCulture::BaseController
   end
 
   private
+
+  def submitted_strokes
+    strokes = params[:signature_strokes]
+    return strokes unless strokes.is_a?(String)
+
+    raise JrcCulture::Participations::InvalidSignature if strokes.bytesize > 30_000
+
+    JSON.parse(strokes)
+  rescue JSON::ParserError
+    raise JrcCulture::Participations::InvalidSignature
+  end
 
   def reading_due_on(version)
     return unless version.reading_days && version.published_at

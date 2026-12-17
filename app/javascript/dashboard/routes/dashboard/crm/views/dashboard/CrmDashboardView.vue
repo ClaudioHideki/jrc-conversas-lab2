@@ -10,10 +10,8 @@ const { formatBRL } = useCrmMetrics();
 const metrics = computed(() => store.getters['jrcCrm/dashboard/metrics'] || {});
 const isLoading = computed(() => store.getters['jrcCrm/dashboard/isLoading']);
 const stages = computed(() => metrics.value.funnel_stages || []);
-const pipelineValue = computed(
-  () =>
-    Number(metrics.value.pipeline_value_cents || 0) ||
-    stages.value.reduce((sum, stage) => sum + Number(stage.value_cents || 0), 0)
+const pipelineValue = computed(() =>
+  Number(metrics.value.pipeline_value_cents ?? 0)
 );
 const weightedValue = computed(() =>
   Number(metrics.value.weighted_value_cents || 0)
@@ -23,15 +21,18 @@ const conversion = computed(() => Number(metrics.value.conversion_rate || 0));
 const maxStageCount = computed(() =>
   Math.max(...stages.value.map(stage => Number(stage.deals_count || 0)), 1)
 );
+const totalFunnelValue = computed(() =>
+  stages.value.reduce((sum, stage) => sum + Number(stage.value_cents || 0), 0)
+);
 const totalFunnelDeals = computed(() =>
   stages.value.reduce((sum, stage) => sum + Number(stage.deals_count || 0), 0)
 );
 
 const cards = computed(() => [
   {
-    label: 'Leads novos',
+    label: 'Leads na etapa Novo',
     value: metrics.value.new_leads_count ?? metrics.value.leads_count ?? 0,
-    helper: 'Base comercial atual',
+    helper: 'Leads com status Novo',
     icon: 'i-lucide-users-round',
     accent: 'border-blue-200 bg-blue-50 text-blue-600',
   },
@@ -84,7 +85,7 @@ const stagePalette = [
 
 const stageWidth = stage => {
   const count = Number(stage.deals_count || 0);
-  return `${Math.max(10, (count / maxStageCount.value) * 100)}%`;
+  return `${(count / maxStageCount.value) * 100}%`;
 };
 
 onMounted(() => store.dispatch('jrcCrm/dashboard/fetchMetrics'));
@@ -187,7 +188,8 @@ onMounted(() => store.dispatch('jrcCrm/dashboard/fetchMetrics'));
                   Funil de vendas
                 </h3>
                 <p class="mt-1 text-xs text-n-slate-11">
-                  Quantidade e valor por etapa do pipeline.
+                  Carteira aberta atual e negócios encerrados nos últimos 30
+                  dias, por etapa.
                 </p>
               </div>
               <RouterLink
@@ -241,7 +243,7 @@ onMounted(() => store.dispatch('jrcCrm/dashboard/fetchMetrics'));
                 >
                 <span class="font-bold text-n-slate-12"
                   >{{ totalFunnelDeals }} oportunidades ·
-                  {{ formatBRL(pipelineValue) }}</span
+                  {{ formatBRL(totalFunnelValue) }}</span
                 >
               </div>
             </div>
