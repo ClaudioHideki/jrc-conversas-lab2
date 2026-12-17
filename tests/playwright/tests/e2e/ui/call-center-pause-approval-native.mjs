@@ -190,10 +190,13 @@ export async function verifyAllScopePauseApproval(parent, info, target) {
     expect(filteredRequestIds.map(String).sort()).toEqual(
       expectedRequestIds.map(String).sort()
     );
-    for (const requestId of expectedRequestIds)
-      await expect(
-        ownPage.locator(`[data-approval-request="${requestId}"]`)
-      ).toContainText('Call Center');
+    for (const requestId of expectedRequestIds) {
+      const open = ownPage.locator(`[data-approval-request="${requestId}"]`);
+      await expect(open).toBeVisible();
+      const row = ownPage.getByRole('row').filter({ has: open });
+      await expect(row).toHaveCount(1);
+      await expect(row).toContainText('Call Center');
+    }
     await expect(ownPage.getByRole('status')).toHaveCount(0);
     await capture(ownPage, 'own-request');
     await ownPage.close();

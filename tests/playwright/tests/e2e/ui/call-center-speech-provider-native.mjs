@@ -170,7 +170,9 @@ export async function verifyNativeSpeechProviderConfiguration(
     expect((await save(dialog)).status()).toBe(200);
     await expect(dialog).toBeHidden();
     const first = await read();
+    expect(initial.settings.usage_policy).toBe('provider');
     expect(first.settings).toEqual({
+      usage_policy: 'provider',
       preserved: { synthetic: true },
       institutional_speech: {
         enabled: true,
@@ -235,6 +237,7 @@ export async function verifyNativeSpeechProviderConfiguration(
       adapter: 'openai_speech_v1',
       model: 'tts-1',
     });
+    expect(final.settings.usage_policy).toBe(initial.settings.usage_policy);
     expect(final.settings.preserved).toEqual({ synthetic: true });
     expect(final.api_key_configured).toBe(false);
 

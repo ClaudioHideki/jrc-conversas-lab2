@@ -5,7 +5,8 @@ import { measureLocatorTextContrast } from './call-center-text-contrast.mjs';
 
 // Extends the existing four native nonroot scenarios; no provider mock or command.
 export async function verifyNativePabxReadiness(page, info, session) {
-  const route = `/app/accounts/${session.account_id}/contact-center/pabx`;
+  const monitor = `/app/accounts/${session.account_id}/contact-center/pabx`;
+  const route = monitor + '/configuracao';
   const api = `/api/v1/accounts/${session.account_id}/jrc_contact_center`;
   const writes = [];
   const onRequest = request => {
@@ -49,6 +50,10 @@ export async function verifyNativePabxReadiness(page, info, session) {
   expect(health.contract_version).toBe(1);
   const root = page.locator('[data-native-pabx-page]');
   await expect(root).toBeVisible();
+  await expect(root.locator('[data-pabx-monitor-link]')).toHaveAttribute(
+    'href',
+    monitor
+  );
   await expect(
     root.getByRole('heading', {
       name: 'Configurações do PABX JRC',
