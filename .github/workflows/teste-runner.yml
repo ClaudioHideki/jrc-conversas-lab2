@@ -104,6 +104,14 @@ jobs:
           fi
       - name: Diagnose independent Ruby and JavaScript checks without running Rails tests
         run: python3 -B "$GITHUB_WORKSPACE/infrastructure/script/control_desk_visual/static_checks.py"
+      - name: Check bounded diagnostic file sizes
+        if: always()
+        run: |
+          python3 -B - <<'PY'
+          import os, pathlib
+          files = (pathlib.Path(os.environ['RUNNER_TEMP'])/'cc-visual-native').glob('*')
+          print([(f.name, f.stat().st_size) for f in files if f.stat().st_size > 1048576 and f.suffix in ('.log','.json')])
+          PY
       - name: Preserve current synthetic diagnostics privately and verify recovery
         if: always()
         env:

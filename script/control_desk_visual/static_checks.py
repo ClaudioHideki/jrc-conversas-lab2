@@ -34,7 +34,24 @@ def javascript():
     js = git("diff", "--name-only", "--diff-filter=ACMR", "a24adc6dd8bb660f955b76cce0172ae1638deee2", "HEAD", "--", "app/javascript").splitlines()
     js = [p for p in js if p.endswith((".js", ".vue"))]
     assert js
-    run("eslint", ["pnpm", "exec", "eslint", "--format", "json", "--output-file", str(OUT/"eslint.json"), *js])
+    import hashlib
+    raw = OUT.parent/"eslint-full.private"
+    assert not raw.exists()
+    try:
+        run("eslint", ["pnpm", "exec", "eslint", "--format", "json", "--output-file", str(raw), *js])
+    finally:
+        if raw.is_file() and not raw.is_symlink():
+            data = raw.read_bytes()
+            report = json.loads(data)
+            summary = []
+            for row in report:
+                path = row["filePath"]
+                assert path.startswith(str(PRODUCT)+"/")
+                summary.append(dict(filePath=path, errorCount=row["errorCount"], warningCount=row["warningCount"],
+                                    messages=[{key:m.get(key) for key in ("ruleId","severity","line","column","endLine","endColumn","messageId")}
+                                              for m in row["messages"]]))
+            write("eslint-source-hash.json",dict(sha256=hashlib.sha256(data).hexdigest(),bytes=len(data),files=len(summary)))
+            (OUT/"eslint.json").write_text(json.dumps(summary,separators=(",",":")))
 
 def ruby_lint():
     files = git("diff", "--name-only", "--diff-filter=ACMR", "a24adc6dd8bb660f955b76cce0172ae1638deee2", "HEAD", "--", "*.rb").splitlines()
