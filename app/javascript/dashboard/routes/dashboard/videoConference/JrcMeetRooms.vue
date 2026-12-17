@@ -17,7 +17,9 @@ const rooms = ref([]);
 const roomName = ref('');
 const requirePin = ref(true);
 const pin = ref('');
-const allowGuestStart = ref(false);
+const editing = ref(null);
+const removing = ref(null);
+const nameField = ref(null);
 const loading = ref(true);
 const creating = ref(false);
 const starting = ref(null);
@@ -29,6 +31,7 @@ let pendingCreation;
 const showError = (failure, fallback) => {
   const code = failure?.response?.data?.code;
   const messages = {
+    LIVE_SESSION_EXISTS: t('VIDEO_CONFERENCE.MEET.BUSY'),
     ROOM_QUOTA: t('VIDEO_CONFERENCE.MEET.QUOTA'),
     CONCURRENT_SESSION_QUOTA: t('VIDEO_CONFERENCE.MEET.CAPACITY'),
     SESSION_RECONCILING: t('VIDEO_CONFERENCE.MEET.PREPARING'),
@@ -51,15 +54,65 @@ const loadRooms = async () => {
   }
 };
 
-const createRoom = async () => {
+const setEditor = room => {
+  editing.value = room;
+  removing.value = null;
+  roomName.value = room?.room_name ?? '';
+  requirePin.value = room?.code_required ?? true;
+  pin.value = '';
+  error.value = '';
+  pendingCreation = null;
+  if (room) nameField.value?.focus();
+};
+
+const removeRoom = async room => {
+  if (creating.value || removing.value !== room.meeting_id) return;
+  creating.value = true;
+  error.value = '';
+  try {
+    await JrcMeetingsAPI.removeRoom(props.accountId, room.meeting_id);
+    rooms.value = rooms.value.filter(
+      item => item.meeting_id !== room.meeting_id
+    );
+    if (editing.value?.meeting_id === room.meeting_id) setEditor(null);
+    removing.value = null;
+  } catch (failure) {
+    showError(failure, t('VIDEO_CONFERENCE.MEET.CHANGE_ERROR'));
+  } finally {
+    creating.value = false;
+  }
+};
+
+const saveRoom = async () => {
   if (creating.value) return;
   creating.value = true;
   error.value = '';
   const fields = {
     room_name: roomName.value.trim(),
     access_code: requirePin.value ? pin.value : '',
-    allow_guest_start: allowGuestStart.value,
   };
+  if (editing.value) {
+    const id = editing.value.meeting_id;
+    if (requirePin.value && !pin.value && editing.value.code_required) {
+      delete fields.access_code;
+    }
+    try {
+      const { data } = await JrcMeetingsAPI.updateRoom(
+        props.accountId,
+        id,
+        fields
+      );
+      rooms.value = rooms.value.map(room =>
+        room.meeting_id === id ? { ...room, ...data } : room
+      );
+      setEditor(null);
+    } catch (failure) {
+      showError(failure, t('VIDEO_CONFERENCE.MEET.CHANGE_ERROR'));
+    } finally {
+      creating.value = false;
+    }
+    return;
+  }
   const fingerprint = JSON.stringify(fields);
   if (pendingCreation?.fingerprint !== fingerprint) {
     pendingCreation = { fingerprint, id: crypto.randomUUID() };
@@ -68,6 +121,7 @@ const createRoom = async () => {
   try {
     const { data } = await JrcMeetingsAPI.createMeeting(props.accountId, {
       ...fields,
+      allow_guest_start: true,
       request_id: pendingCreation.id,
     });
     rooms.value = [
@@ -137,14 +191,19 @@ onMounted(loadRooms);
   >
     <form
       class="space-y-4 rounded-2xl border border-n-weak bg-n-solid-2 p-5"
-      @submit.prevent="createRoom"
+      @submit.prevent="saveRoom"
     >
       <h2 class="text-lg font-semibold text-n-slate-12">
-        {{ t('VIDEO_CONFERENCE.MEET.CREATE') }}
+        {{
+          editing
+            ? t('VIDEO_CONFERENCE.MEET.EDIT_TITLE')
+            : t('VIDEO_CONFERENCE.MEET.CREATE')
+        }}
       </h2>
       <label class="block space-y-1">
         <span>{{ t('VIDEO_CONFERENCE.MEET.ROOM_NAME') }}</span>
         <input
+          ref="nameField"
           v-model="roomName"
           autocomplete="off"
           required
@@ -169,10 +228,14 @@ onMounted(loadRooms);
         {{ t('VIDEO_CONFERENCE.MEET.NO_PIN_HELP') }}
       </p>
       <label v-else class="block space-y-1">
-        <span>{{ t('VIDEO_CONFERENCE.MEET.PIN') }}</span>
+        <span>{{
+          editing?.code_required
+            ? t('VIDEO_CONFERENCE.MEET.KEEP')
+            : t('VIDEO_CONFERENCE.MEET.PIN')
+        }}</span>
         <input
           v-model="pin"
-          required
+          :required="!editing?.code_required"
           type="password"
           inputmode="numeric"
           autocomplete="new-password"
@@ -184,17 +247,15 @@ onMounted(loadRooms);
           class="w-full rounded-lg border border-n-weak bg-n-solid-1 px-3 py-2"
         />
       </label>
-      <label class="block space-y-1">
-        <span>{{ t('VIDEO_CONFERENCE.MEET.GUEST_ACCESS') }}</span>
-        <select
-          v-model="allowGuestStart"
-          :disabled="creating"
-          class="w-full rounded-lg border border-n-weak bg-n-solid-1 px-3 py-2"
-        >
-          <option :value="false">{{ t('VIDEO_CONFERENCE.MEET.WAIT') }}</option>
-          <option :value="true">{{ t('VIDEO_CONFERENCE.MEET.ALLOW') }}</option>
-        </select>
-      </label>
+      <p class="text-sm text-n-slate-11">
+        {{ t('VIDEO_CONFERENCE.MEET.HELP') }}
+      </p>
+      <p
+        v-if="editing && !editing.allow_guest_start"
+        class="text-sm text-n-amber-11"
+      >
+        {{ t('VIDEO_CONFERENCE.MEET.LEGACY') }}
+      </p>
       <button
         type="submit"
         :disabled="creating || loading"
@@ -202,9 +263,20 @@ onMounted(loadRooms);
       >
         {{
           creating
-            ? t('VIDEO_CONFERENCE.MEET.CREATING')
-            : t('VIDEO_CONFERENCE.MEET.CREATE')
+            ? t('VIDEO_CONFERENCE.MEET.SAVING')
+            : editing
+              ? t('VIDEO_CONFERENCE.MEET.SAVE')
+              : t('VIDEO_CONFERENCE.MEET.CREATE')
         }}
+      </button>
+      <button
+        v-if="editing"
+        type="button"
+        :disabled="creating"
+        class="ms-3 text-sm"
+        @click="setEditor(null)"
+      >
+        {{ t('VIDEO_CONFERENCE.MEET.CANCEL') }}
       </button>
     </form>
     <div class="rounded-2xl border border-n-weak bg-n-solid-2 p-5">
@@ -228,28 +300,48 @@ onMounted(loadRooms);
       <p v-else-if="!rooms.length && !error">
         {{ t('VIDEO_CONFERENCE.MEET.EMPTY') }}
       </p>
-      <ul v-else class="divide-y divide-n-weak">
+      <ul v-else class="list-none divide-y divide-n-weak">
         <li v-for="room in rooms" :key="room.meeting_id" class="space-y-2 py-3">
           <h3 class="break-words font-semibold text-n-slate-12">
             {{ room.room_name }}
           </h3>
           <p class="text-sm text-n-slate-11">
             {{
-              room.allow_guest_start
-                ? t('VIDEO_CONFERENCE.MEET.ALLOW')
-                : t('VIDEO_CONFERENCE.MEET.WAIT')
-            }}
-            ·
-            {{
               room.code_required
                 ? t('VIDEO_CONFERENCE.MEET.WITH_PIN')
                 : t('VIDEO_CONFERENCE.MEET.WITHOUT_PIN')
             }}
           </p>
-          <div class="flex flex-wrap gap-2">
+          <div
+            v-if="removing === room.meeting_id"
+            class="space-y-3 rounded-lg bg-n-solid-1 p-3"
+            role="alert"
+          >
+            <p>
+              {{ t('VIDEO_CONFERENCE.MEET.WARNING', { name: room.room_name }) }}
+            </p>
             <button
               type="button"
-              :disabled="Boolean(starting)"
+              :disabled="creating"
+              data-testid="confirm-remove"
+              class="rounded-lg bg-n-ruby-9 px-3 py-2 text-white"
+              @click="removeRoom(room)"
+            >
+              {{ t('VIDEO_CONFERENCE.MEET.CONFIRM') }}
+            </button>
+            <button
+              type="button"
+              :disabled="creating"
+              class="ms-3"
+              @click="removing = null"
+            >
+              {{ t('VIDEO_CONFERENCE.MEET.CANCEL') }}
+            </button>
+          </div>
+          <div v-else class="flex flex-wrap gap-2">
+            <button
+              type="button"
+              :disabled="creating || Boolean(starting)"
               data-testid="meet-enter"
               class="rounded-lg bg-n-blue-9 px-3 py-2 text-sm font-semibold text-white hover:bg-n-blue-10 disabled:opacity-50"
               @click="enterRoom(room)"
@@ -271,6 +363,24 @@ onMounted(loadRooms);
                   ? t('VIDEO_CONFERENCE.MEET.COPIED')
                   : t('VIDEO_CONFERENCE.MEET.COPY')
               }}
+            </button>
+            <button
+              type="button"
+              :disabled="creating || Boolean(starting)"
+              data-testid="meet-edit"
+              class="rounded-lg border border-n-weak px-3 py-2 text-sm font-semibold"
+              @click="setEditor(room)"
+            >
+              {{ t('VIDEO_CONFERENCE.MEET.EDIT') }}
+            </button>
+            <button
+              type="button"
+              :disabled="creating || Boolean(starting)"
+              data-testid="meet-remove"
+              class="rounded-lg px-3 py-2 text-sm font-semibold text-n-ruby-11"
+              @click="removing = room.meeting_id"
+            >
+              {{ t('VIDEO_CONFERENCE.MEET.REMOVE') }}
             </button>
             <input
               readonly

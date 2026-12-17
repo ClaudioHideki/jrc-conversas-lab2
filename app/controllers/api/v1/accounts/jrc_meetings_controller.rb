@@ -17,6 +17,25 @@ class Api::V1::Accounts::JrcMeetingsController < Api::V1::Accounts::BaseControll
     render json: meet.create(input.to_h.symbolize_keys), status: :created
   end
 
+  def update
+    return render json: { code: 'INVALID_ID' }, status: :bad_request unless uuid?(params[:id])
+
+    input = params.permit(:room_name, :access_code)
+    name = input[:room_name]
+    return render json: { code: 'INVALID_INPUT' }, status: :bad_request unless name.is_a?(String) && name.strip.size.between?(2, 120)
+    if params.key?(:access_code) && !(input[:access_code].is_a?(String) && input[:access_code].match?(/\A(?:[0-9]{4,12})?\z/))
+      return render json: { code: 'INVALID_INPUT' }, status: :bad_request
+    end
+
+    render json: meet.update(params[:id], input.to_h.symbolize_keys)
+  end
+
+  def destroy
+    return render json: { code: 'INVALID_ID' }, status: :bad_request unless uuid?(params[:id])
+
+    render json: meet.archive(params[:id])
+  end
+
   def start
     id = params[:id].to_s
     return render json: { code: 'INVALID_ID' }, status: :bad_request unless uuid?(id)

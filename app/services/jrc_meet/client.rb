@@ -42,6 +42,14 @@ class JrcMeet::Client
     exchange(Net::HTTP::Post, PATH, @context.merge(actor: @actor, **attributes))
   end
 
+  def update(id, attributes)
+    exchange(Net::HTTP::Post, "#{PATH}/#{id}/update", @context.merge(actor: @actor, **attributes))
+  end
+
+  def archive(id)
+    exchange(Net::HTTP::Post, "#{PATH}/#{id}/archive", @context.merge(actor: @actor))
+  end
+
   def start(id)
     exchange(Net::HTTP::Post, "#{PATH}/#{id}/start", @context.merge(actor: @actor))
   end

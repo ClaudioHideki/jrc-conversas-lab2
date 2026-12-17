@@ -8,6 +8,8 @@ vi.mock('dashboard/api/jrcMeetings', () => ({
     list: vi.fn(),
     createMeeting: vi.fn(),
     start: vi.fn(),
+    updateRoom: vi.fn(),
+    removeRoom: vi.fn(),
   },
 }));
 
@@ -50,7 +52,7 @@ describe('JrcMeetRooms', () => {
       expect.objectContaining({
         room_name: meeting.room_name,
         access_code: '123456',
-        allow_guest_start: false,
+        allow_guest_start: true,
         request_id: expect.any(String),
       })
     );
@@ -60,23 +62,58 @@ describe('JrcMeetRooms', () => {
     expect(navigator.clipboard.writeText).toHaveBeenCalledWith(
       wrapper.get('input[readonly]').element.value
     );
-    expect(navigator.clipboard.writeText).toHaveBeenCalledWith(meeting.guest_url);
+    expect(navigator.clipboard.writeText).toHaveBeenCalledWith(
+      meeting.guest_url
+    );
   });
 
-  it.each([false, true])('clears a previously typed PIN when disabled (guest start %s)', async allow => {
+  it('clears PIN when disabled and skips host waiting', async () => {
     const wrapper = await mountRooms();
     JrcMeetingsAPI.createMeeting.mockResolvedValue({ data: meeting });
-    await wrapper.get('[data-testid="meet-room-name"]').setValue(meeting.room_name);
+    await wrapper
+      .get('[data-testid="meet-room-name"]')
+      .setValue(meeting.room_name);
     await wrapper.get('[data-testid="meet-room-pin"]').setValue('1234');
     await wrapper.get('[data-testid="meet-require-pin"]').setValue(false);
     expect(wrapper.find('[data-testid="meet-room-pin"]').exists()).toBe(false);
-    await wrapper.get('select').setValue(String(allow));
+    expect(wrapper.find('select').exists()).toBe(false);
     await wrapper.get('form').trigger('submit');
     await flushPromises();
     expect(JrcMeetingsAPI.createMeeting).toHaveBeenCalledWith(
       '1',
-      expect.objectContaining({ access_code: '', allow_guest_start: allow })
+      expect.objectContaining({ access_code: '', allow_guest_start: true })
     );
+  });
+
+  it('keeps PIN on rename and confirms removal of only the selected room', async () => {
+    const other = { ...meeting, meeting_id: 'other', room_name: 'Other' };
+    JrcMeetingsAPI.list.mockResolvedValue({
+      data: { items: [{ ...meeting, code_required: true }, other] },
+    });
+    JrcMeetingsAPI.updateRoom.mockResolvedValue({
+      data: { room_name: 'Edited' },
+    });
+    const wrapper = await mountRooms();
+    await wrapper.findAll('[data-testid="meet-edit"]')[0].trigger('click');
+    await wrapper.get('[data-testid="meet-room-name"]').setValue('Edited');
+    await wrapper.get('form').trigger('submit');
+    await flushPromises();
+    expect(JrcMeetingsAPI.updateRoom).toHaveBeenCalledWith(
+      '1',
+      meeting.meeting_id,
+      { room_name: 'Edited' }
+    );
+    expect(JrcMeetingsAPI.createMeeting).not.toHaveBeenCalled();
+    await wrapper.findAll('[data-testid="meet-remove"]')[0].trigger('click');
+    expect(JrcMeetingsAPI.removeRoom).not.toHaveBeenCalled();
+    await wrapper.get('[data-testid="confirm-remove"]').trigger('click');
+    await flushPromises();
+    expect(JrcMeetingsAPI.removeRoom).toHaveBeenCalledWith(
+      '1',
+      meeting.meeting_id
+    );
+    expect(wrapper.text()).toContain('Other');
+    expect(wrapper.text()).not.toContain('Edited');
   });
 
   it('copies exactly the selected room URL when switching rooms', async () => {
@@ -85,7 +122,9 @@ describe('JrcMeetRooms', () => {
       meeting_id: 'meeting-2',
       guest_url: 'https://meet.example.test/join/other--token_0',
     };
-    JrcMeetingsAPI.list.mockResolvedValue({ data: { items: [meeting, other] } });
+    JrcMeetingsAPI.list.mockResolvedValue({
+      data: { items: [meeting, other] },
+    });
     const wrapper = await mountRooms();
     const buttons = wrapper.findAll('[data-testid="meet-copy"]');
     for (const index of [1, 0, 1]) {
