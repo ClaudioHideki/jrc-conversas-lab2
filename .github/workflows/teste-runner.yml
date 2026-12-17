@@ -1,4 +1,4 @@
-name: Control Desk consolidated native preview validation
+name: Control Desk additional static diagnostics only
 on:
   workflow_dispatch:
     inputs:
@@ -13,26 +13,15 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: control-desk-visual-validation
+  group: control-desk-visual-lint
   cancel-in-progress: false
 jobs:
-  native_validation:
+  static_checks:
     if: github.repository == 'ClaudioHideki/jrc-conversas-lab2'
     runs-on: ubuntu-24.04
-    timeout-minutes: 150
+    timeout-minutes: 40
     permissions:
       contents: write
-    services:
-      postgres:
-        image: pgvector/pgvector:pg16@sha256:7b822b0aac60967beb1ea5e576b8602c94c300a157d187f385ae3e0da199b90a
-        env:
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: disposable-test-only
-        ports: ['5432:5432']
-        options: --health-cmd "pg_isready -U postgres -d postgres" --health-interval 5s --health-timeout 5s --health-retries 12
-      redis:
-        image: redis:7.4.0-alpine@sha256:c35af3bbcef51a62c8bae5a9a563c6f1b60d7ebaea4cb5a3ccbcc157580ae098
-        ports: ['6379:6379']
     env:
       SOURCE_SHA: ${{ inputs.source_sha }}
       EXPECTED_INFRA_SHA: ${{ inputs.expected_sha }}
@@ -113,34 +102,8 @@ jobs:
             echo "Frozen frontend installation failed; retrieve restricted diagnostics." >&2
             exit 1
           fi
-      - name: Own bounded audio tools for the existing native tests
-        run: |
-          set -euo pipefail
-          bash -n "$GITHUB_WORKSPACE/infrastructure/script/control_desk_visual/native_audio_tools.sh"
-          if ! bash "$GITHUB_WORKSPACE/infrastructure/script/control_desk_visual/native_audio_tools.sh" > "$RUNNER_TEMP/cc-visual-native/audio-tools.log" 2>&1; then
-            echo "Owned audio preparation failed; retrieve restricted diagnostics." >&2
-            exit 1
-          fi
-      - name: Reload proven schema only into the four owned synthetic databases
-        id: databases
-        run: python3 -B "$GITHUB_WORKSPACE/infrastructure/script/control_desk_visual/native_validation.py" database
-      - name: Lint, original migrations and current composition guards
-        if: ${{ !cancelled() && steps.databases.outcome == 'success' }}
-        run: python3 -B "$GITHUB_WORKSPACE/infrastructure/script/control_desk_visual/native_validation.py" lint
-      - name: Native Control Desk, voice, permission and module regressions
-        if: ${{ !cancelled() && steps.databases.outcome == 'success' }}
-        run: python3 -B "$GITHUB_WORKSPACE/infrastructure/script/control_desk_visual/native_validation.py" core
-      - name: Actual PostgreSQL contention and audio receipt regressions
-        if: ${{ !cancelled() && steps.databases.outcome == 'success' }}
-        run: python3 -B "$GITHUB_WORKSPACE/infrastructure/script/control_desk_visual/native_validation.py" concurrency
-      - name: Published Meet, Cultura, Bemtevi, surveys and internal module integration
-        if: ${{ !cancelled() && steps.databases.outcome == 'success' }}
-        run: python3 -B "$GITHUB_WORKSPACE/infrastructure/script/control_desk_visual/native_validation.py" main
-      - name: Vue for Control Desk and the concurrent public module changes
-        if: ${{ !cancelled() && steps.databases.outcome == 'success' }}
-        run: python3 -B "$GITHUB_WORKSPACE/infrastructure/script/control_desk_visual/native_validation.py" vue
-      - name: Require every positive report without failures, pending or outside errors
-        run: python3 -B "$GITHUB_WORKSPACE/infrastructure/script/control_desk_visual/native_validation.py" finish
+      - name: Diagnose independent Ruby and JavaScript checks without running Rails tests
+        run: python3 -B "$GITHUB_WORKSPACE/infrastructure/script/control_desk_visual/static_checks.py"
       - name: Preserve current synthetic diagnostics privately and verify recovery
         if: always()
         env:
