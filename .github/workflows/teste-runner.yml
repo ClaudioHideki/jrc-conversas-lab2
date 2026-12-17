@@ -1,10 +1,58 @@
-﻿name: Teste Runner
+name: Control Desk - public-safe preparation only
 
 on:
   workflow_dispatch:
+    inputs:
+      expected_profile_sha:
+        description: Exact preparation commit; no native tests or build
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: control-desk-public-preparation
+  cancel-in-progress: false
 
 jobs:
-  teste:
-    runs-on: ubuntu-latest
+  prepare:
+    if: github.repository == 'ClaudioHideki/jrc-conversas-lab2' && github.ref == 'refs/heads/codex/control-desk-ci-preparation-20261217'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      EXPECTED_PROFILE_SHA: ${{ inputs.expected_profile_sha }}
     steps:
-      - run: echo "Runner funcionando!"
+      - name: Check exact preparation identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_EVENT_NAME" = workflow_dispatch
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "$GITHUB_SHA" = "$EXPECTED_PROFILE_SHA"
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ inputs.expected_profile_sha }}
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout: |
+            script/cc_hosted_profile
+            .github/workflows/teste-runner.yml
+          sparse-checkout-cone-mode: false
+      - name: Validate synthetic policy and source syntax
+        shell: bash
+        run: bash script/cc_hosted_profile/prepare.sh
+      - name: Validate workflow with pinned actionlint
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl --fail --silent --show-error --location --connect-timeout 10 --max-time 90 --output actionlint.tar.gz https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
+          printf '%s  %s\n' 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8 actionlint.tar.gz | sha256sum --check --status
+          tar -xzf actionlint.tar.gz actionlint
+          ./actionlint "$GITHUB_WORKSPACE/.github/workflows/teste-runner.yml"
+      - name: Sample effective capacity using the preserved guards
+        shell: bash
+        run: python3 -B script/cc_hosted_profile/preparation_check.py --expected-sha "$EXPECTED_PROFILE_SHA"
