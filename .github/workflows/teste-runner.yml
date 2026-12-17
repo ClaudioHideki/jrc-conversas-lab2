@@ -1,4 +1,4 @@
-name: Control Desk focused diagnostic only
+name: Control Desk consolidated browser preview verification
 on:
   workflow_dispatch:
     inputs:
@@ -16,10 +16,10 @@ concurrency:
   group: control-desk-visual-validation
   cancel-in-progress: false
 jobs:
-  native_validation:
+  browser_validation:
     if: github.repository == 'ClaudioHideki/jrc-conversas-lab2'
     runs-on: ubuntu-24.04
-    timeout-minutes: 150
+    timeout-minutes: 75
     permissions:
       contents: write
     services:
@@ -37,6 +37,7 @@ jobs:
       SOURCE_SHA: ${{ inputs.source_sha }}
       EXPECTED_INFRA_SHA: ${{ inputs.expected_sha }}
       RAILS_ENV: test
+      JRC_CC_VISUAL_JOURNEYS: 'true'
       POSTGRES_HOST: 127.0.0.1
       POSTGRES_PORT: '5432'
       POSTGRES_USERNAME: postgres
@@ -106,6 +107,9 @@ jobs:
         with:
           run_install: false
           package_json_file: product/package.json
+      - name: Confirm effective host and process memory before regressions
+        run: |
+          node --input-type=module -e 'import {sampleResources,resourceReason} from "./script/jrc_vite_build.mjs"; const s=sampleResources(process.cwd()); console.log(JSON.stringify(s)); const reason=resourceReason(s,true); if(reason)throw new Error(reason)'
       - name: Frozen public frontend dependencies
         run: |
           set -euo pipefail
@@ -121,59 +125,12 @@ jobs:
             echo "Owned audio preparation failed; retrieve restricted diagnostics." >&2
             exit 1
           fi
-      - name: Reload proven schema only into the four owned synthetic databases
-        id: databases
-        run: python3 -B "$GITHUB_WORKSPACE/infrastructure/script/control_desk_visual/native_validation.py" database
-      - name: Lint, original migrations and current composition guards
-        if: ${{ !cancelled() && steps.databases.outcome == 'success' }}
-        id: lint_checks
-        run: python3 -B "$GITHUB_WORKSPACE/infrastructure/script/control_desk_visual/native_validation.py" lint
-      - name: Preserve the restricted lint diagnostic on failure
-        if: ${{ !cancelled() && steps.lint_checks.outcome == 'failure' }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-          EVIDENCE_JOB_STATUS: failure
-        run: python3 -B "$GITHUB_WORKSPACE/infrastructure/script/control_desk_visual/upload_private.py" diagnostic-lint
-      - name: Native Control Desk, voice, permission and module regressions
-        if: ${{ !cancelled() && steps.databases.outcome == 'success' }}
-        id: core_checks
-        run: python3 -B "$GITHUB_WORKSPACE/infrastructure/script/control_desk_visual/native_validation.py" core
-      - name: Preserve the restricted core diagnostic on failure
-        if: ${{ !cancelled() && steps.core_checks.outcome == 'failure' }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-          EVIDENCE_JOB_STATUS: failure
-        run: python3 -B "$GITHUB_WORKSPACE/infrastructure/script/control_desk_visual/upload_private.py" diagnostic-core
-      - name: Actual PostgreSQL contention and audio receipt regressions
-        if: ${{ !cancelled() && steps.databases.outcome == 'success' }}
-        id: concurrency_checks
-        run: python3 -B "$GITHUB_WORKSPACE/infrastructure/script/control_desk_visual/native_validation.py" concurrency
-      - name: Preserve the restricted concurrency diagnostic on failure
-        if: ${{ !cancelled() && steps.concurrency_checks.outcome == 'failure' }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-          EVIDENCE_JOB_STATUS: failure
-        run: python3 -B "$GITHUB_WORKSPACE/infrastructure/script/control_desk_visual/upload_private.py" diagnostic-concurrency
-      - name: Published Meet, Cultura, Bemtevi, surveys and internal module integration
-        if: ${{ !cancelled() && steps.databases.outcome == 'success' }}
-        id: main_checks
-        run: python3 -B "$GITHUB_WORKSPACE/infrastructure/script/control_desk_visual/native_validation.py" main
-      - name: Preserve the restricted main diagnostic on failure
-        if: ${{ !cancelled() && steps.main_checks.outcome == 'failure' }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-          EVIDENCE_JOB_STATUS: failure
-        run: python3 -B "$GITHUB_WORKSPACE/infrastructure/script/control_desk_visual/upload_private.py" diagnostic-main
-      - name: Vue for Control Desk and the concurrent public module changes
-        if: ${{ !cancelled() && steps.databases.outcome == 'success' }}
-        id: vue_checks
-        run: python3 -B "$GITHUB_WORKSPACE/infrastructure/script/control_desk_visual/native_validation.py" vue
-      - name: Preserve the restricted vue diagnostic on failure
-        if: ${{ !cancelled() && steps.vue_checks.outcome == 'failure' }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-          EVIDENCE_JOB_STATUS: failure
-        run: python3 -B "$GITHUB_WORKSPACE/infrastructure/script/control_desk_visual/upload_private.py" diagnostic-vue
+      - name: Guarded real assets and disposable candidate schema
+        run: python3 -B "$GITHUB_WORKSPACE/infrastructure/script/control_desk_visual/browser_preview.py" prepare
+      - name: Synthetic local Rails and isolated Vite preview
+        run: python3 -B "$GITHUB_WORKSPACE/infrastructure/script/control_desk_visual/browser_preview.py" serve
+      - name: Verify Chrome bootstrap and four desktop and mobile profiles
+        run: python3 -B "$GITHUB_WORKSPACE/infrastructure/script/control_desk_visual/browser_preview.py" test
       - name: Preserve current synthetic diagnostics privately and verify recovery
         if: always()
         env:

@@ -5,7 +5,7 @@ test "${GITHUB_ACTIONS:-}" = true
 test "${RUNNER_ENVIRONMENT:-}" = github-hosted
 test "${GITHUB_REPOSITORY:-}" = ClaudioHideki/jrc-conversas-lab2
 case "${GITHUB_REF_NAME:-}" in
-  codex/call-center-control-desk-20261116|codex/control-desk-homologacao-20261202|codex/control-desk-visual-validation-ci-20261217) ;;
+  codex/call-center-control-desk-20261116|codex/control-desk-homologacao-20261202|codex/control-desk-visual-validation-ci-20261217|codex/control-desk-visual-browser-ci-20261217) ;;
   *) echo "Unexpected audio test branch" >&2; exit 1 ;;
 esac
 test "${RAILS_ENV:-}" = test
