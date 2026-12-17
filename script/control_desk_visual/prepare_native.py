@@ -145,6 +145,6 @@ if __name__ == "__main__":
     try: run()
     except Exception as error:
         if OUT.exists():
-            write("failure.json", {"error_type": type(error).__name__, "message": str(error)})
+            write("failure.json", {"error_type": type(error).__name__, "message": str(error), "source": __import__("traceback").format_exc()})
         print("Native preparation failed; preserve restricted diagnostics.", file=sys.stderr)
         sys.exit(1)

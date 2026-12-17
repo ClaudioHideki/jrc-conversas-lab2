@@ -64,7 +64,9 @@ def main():
     total = 0
     for file in sorted(root.rglob("*")):
         if not file.is_file(): continue
-        assert not file.is_symlink() and file.suffix in (".json", ".log", ".rb", ".txt", ".png")
+        assert not file.is_symlink()
+        if file.suffix not in (".json", ".log", ".rb", ".txt", ".png"):
+            continue  # Do not archive database/cache/atomic-temporary files.
         relative = file.relative_to(root).as_posix()
         assert not relative.startswith(("/", ".")) and ".." not in Path(relative).parts
         raw = file.read_bytes()
@@ -112,5 +114,7 @@ def main():
 if __name__ == "__main__":
     try: main()
     except Exception as error:
-        print("Restricted evidence preservation failed: " + type(error).__name__, file=sys.stderr)
+        import traceback
+        line = traceback.extract_tb(error.__traceback__)[-1].lineno
+        print("Restricted evidence preservation failed: " + type(error).__name__ + " at verifier line " + str(line), file=sys.stderr)
         sys.exit(1)
