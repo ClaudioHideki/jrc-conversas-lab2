@@ -23,6 +23,9 @@ RSpec.describe 'Native recording metadata CSV with current authority and unchang
     other
   end
 
+  # Use a private sentinel distinct from the public call key before granting history.
+  prepend_before { integration.update!(pabx_username: 'SYNTHETIC-private-export-username') }
+
   before do
     account.enable_features!('audit_logs')
     allow(Pabx::Provider).to receive(:new).and_raise('External PABX forbidden in owned CSV tests')
@@ -30,7 +33,7 @@ RSpec.describe 'Native recording metadata CSV with current authority and unchang
   end
 
   it 'exports only authorized native metadata with matching identity, digest and redacted read audit' do
-    expect(integration.pabx_username).to be_present
+    expect(integration.pabx_username).to eq('SYNTHETIC-private-export-username')
     get path, headers: headers
     expect(response).to have_http_status(:ok)
     observed = %w[X-Jrc-Recording-Account X-Jrc-Recording-Count X-Content-SHA256].map { |key| response.headers[key] }
@@ -45,7 +48,7 @@ RSpec.describe 'Native recording metadata CSV with current authority and unchang
     source_state = [JrcContactCenter::Command.where(account: account).count, source_call.reload.status]
     expect([audit.user_id, audit.request_uuid.present?, source_state]).to eq([actor.id, true, [0, 'ended']])
 
-    integration.update!(pabx_username: 'SYNTHETIC-private-export-username')
+    integration.update!(pabx_username: 'SYNTHETIC-replaced-export-username')
     expect(account.sip_credentials.find_by!(user: actor).history_enabled?).to be(false)
     get path, headers: headers
     expect(response).to have_http_status(:service_unavailable)
