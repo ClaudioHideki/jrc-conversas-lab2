@@ -1,5 +1,5 @@
 """Run exact-source preview gates; keep all detailed reports restricted."""
-import importlib.util, json, os, re, shlex, subprocess, sys
+import hashlib, importlib.util, json, os, re, shlex, subprocess, sys
 from pathlib import Path
 
 ROOT = Path(os.environ["GITHUB_WORKSPACE"])
@@ -20,7 +20,7 @@ def write(name, data):
 def run(name, args, *, db=DB, input=None, allowed=(0,), env_extra=None):
     environment = os.environ.copy()
     environment.pop("GH_TOKEN", None)
-    environment.update(GITHUB_SHA=os.environ["SOURCE_SHA"], GITHUB_WORKSPACE=str(PRODUCT),
+    environment.update(PRODUCT_SHA=os.environ["SOURCE_SHA"], GITHUB_SHA=os.environ["SOURCE_SHA"], GITHUB_WORKSPACE=str(PRODUCT),
                        EXPECTED_INFRASTRUCTURE_SHA=os.environ["EXPECTED_INFRA_SHA"],
                        POSTGRES_DATABASE=db, BUNDLE_GEMFILE=str(PRODUCT / "Gemfile"),
                        SCHEMA=str(OUT / (db + "-schema.rb")))
@@ -85,8 +85,8 @@ def identity():
     assert os.environ["EXPECTED_INFRA_SHA"] == os.environ["GITHUB_SHA"]
     assert git("rev-parse", "HEAD") == os.environ["SOURCE_SHA"] and not git("status", "--porcelain")
     schema_source = "13b4cb950176192d0c07ee430d07aa907651a604"
-    approved = ["app/controllers/api/v1/accounts/call_history_controller.rb","app/controllers/api/v1/accounts/jrc_contact_center/supervisor_controller.rb","app/javascript/dashboard/i18n/locale/pt_BR/index.js","app/javascript/dashboard/routes/dashboard/crm/views/settings/OrganizationalStructureSettings.vue","app/javascript/dashboard/routes/dashboard/inbox/InboxVoicePanel.spec.js","app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/AdministrationSection.spec.js","app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/NativeTeamEditors.spec.js","app/javascript/dashboard/routes/dashboard/jrcContactCenter/interface.spec.js","app/javascript/dashboard/routes/dashboard/jrcContactCenter/views/PabxNativePage.spec.js","app/javascript/dashboard/routes/dashboard/jrcContactCenter/views/visual/CallExperiencePage.spec.js","app/javascript/dashboard/routes/dashboard/videoConference/JrcMeetRooms.spec.js","spec/requests/api/v1/accounts/jrc_contact_center/extensions_spec.rb","spec/requests/api/v1/accounts/jrc_contact_center/native_main_privacy_spec.rb","spec/requests/api/v1/accounts/jrc_contact_center/quality_reviews_spec.rb","spec/requests/api/v1/accounts/jrc_contact_center/recording_customer_links_spec.rb","spec/requests/api/v1/accounts/jrc_contact_center/recording_internal_shares_spec.rb","spec/requests/api/v1/accounts/jrc_contact_center/recordings_spec.rb","spec/requests/api/v1/accounts/pabx_spec.rb","spec/services/jrc_contact_center/recording_customer_link_audit_spec.rb","spec/services/jrc_relationship/automatic_service_desk_surveys_spec.rb","spec/support/contact_center_ending_nico.rb","spec/support/contact_center_quality_review.rb","spec/support/contact_center_recording_archives.rb"]
-    assert git("rev-parse","HEAD") == "18baddf7ba865f218f88d48aaf97f53d08996d55"
+    approved = ["app/controllers/api/v1/accounts/call_history_controller.rb","app/controllers/api/v1/accounts/jrc_contact_center/supervisor_controller.rb","app/javascript/dashboard/i18n/locale/pt_BR/index.js","app/javascript/dashboard/routes/dashboard/crm/views/settings/OrganizationalStructureSettings.vue","app/javascript/dashboard/routes/dashboard/inbox/InboxVoicePanel.spec.js","app/javascript/dashboard/routes/dashboard/jrcAI/specs/JrcAiSettingsPage.spec.js","app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/AdministrationSection.spec.js","app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/NativeTeamEditors.spec.js","app/javascript/dashboard/routes/dashboard/jrcContactCenter/interface.spec.js","app/javascript/dashboard/routes/dashboard/jrcContactCenter/views/PabxNativePage.spec.js","app/javascript/dashboard/routes/dashboard/jrcContactCenter/views/visual/CallExperiencePage.spec.js","app/javascript/dashboard/routes/dashboard/videoConference/JrcMeetRooms.spec.js","script/jrc_call_center_e2e_seed.rb","spec/requests/api/v1/accounts/jrc_contact_center/extensions_spec.rb","spec/requests/api/v1/accounts/jrc_contact_center/native_main_privacy_spec.rb","spec/requests/api/v1/accounts/jrc_contact_center/quality_reviews_spec.rb","spec/requests/api/v1/accounts/jrc_contact_center/recording_customer_links_spec.rb","spec/requests/api/v1/accounts/jrc_contact_center/recording_internal_shares_spec.rb","spec/requests/api/v1/accounts/jrc_contact_center/recordings_spec.rb","spec/requests/api/v1/accounts/pabx_spec.rb","spec/services/jrc_contact_center/recording_customer_link_audit_spec.rb","spec/services/jrc_relationship/automatic_service_desk_surveys_spec.rb","spec/support/contact_center_ending_nico.rb","spec/support/contact_center_quality_review.rb","spec/support/contact_center_recording_archives.rb"]
+    assert git("rev-parse","HEAD") == "f6748668e1fbdc1a4188575bb734606dd0275547"
     assert git("diff", "--no-renames", "--name-only", schema_source, "HEAD").splitlines() == approved
     subprocess.run(["git","merge-base","--is-ancestor",schema_source,"HEAD"],cwd=PRODUCT,check=True,capture_output=True)
     generated = git("diff", "--name-only", "397484633661032550b5b30e5092f9a0a41fc9f4", schema_source).splitlines()
@@ -177,15 +177,22 @@ def phase(name):
         vue("core-vitest", PLAN["core_vue"])
         vue("consolidated-vitest", PLAN["additional_vue"])
     elif name == "finish":
-        raise RuntimeError("Diagnostic only")
         required = ["core-rspec", "concurrency-rspec", "main-integration-rspec", "culture-concurrency-rspec", "approvals-backoffice-rspec",
                     "core-vitest", "consolidated-vitest", "ruby-lint", "eslint", "migration-guards", "migration-source-identity",
                     "ownership-manifest", "ownership-manifest-tests"]
         for report in required:
             assert json.loads((OUT / (report + "-exit.json")).read_text())["exit"] == 0, report
+        def roster(names, count, digest):
+            cases=[row["id"] for n in names for row in json.loads((OUT/(n+".json")).read_text())["examples"]]
+            assert len(cases)==len(set(cases))==count, "Unexpected native inventory"
+            assert hashlib.sha256("\n".join(sorted(cases)).encode()).hexdigest()==digest, "Native example IDs changed"
+        roster(required[:2],4407,"222000a47354c6815de568d77b5e9b0e230f2402030884348b48c51512acb882")
+        roster(required[2:3],119,"334bfded91d8414b75c99f4f5a4ab7392bf9847b1bd0b224fd652319a9d716af")
+        assert json.loads((OUT/"core-vitest.json").read_text())["numPassedTests"]>=3180
         assert not git("status", "--porcelain")
-        write("native-summary.json", {"source_sha": os.environ["SOURCE_SHA"], "infrastructure_sha": os.environ["GITHUB_SHA"],
-              "passed": True, "required_results": required, "native_report_names": required[:5], "vue_report_names": required[5:7],
+        assert all((PRODUCT/name).exists() for name in PLAN["pending_authorization_rspec"])
+        write("public-regression-only.json", {"source_sha": os.environ["SOURCE_SHA"], "infrastructure_sha": os.environ["GITHUB_SHA"],
+              "protected_tests_pending": 5, "eligible_for_image": False, "required_results": required, "native_report_names": required[:5], "vue_report_names": required[5:7],
               "plan": PLAN, "external_provider_homologation": False, "image_built": False})
     else: raise RuntimeError("Unknown phase")
     print("Exact-source native phase completed; detailed evidence is restricted.")
