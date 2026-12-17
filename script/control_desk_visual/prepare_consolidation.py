@@ -85,6 +85,43 @@ def main():
         monitor["MONITOR"] = label
         target.write_text(json.dumps(body, ensure_ascii=False, indent=2) + "\n")
         git("add", "--", path)
+
+    # These are conflicts between two already-public test files, not private QA overlays.
+    expected_tests = {
+        "app/javascript/dashboard/routes/dashboard/crm/helpers/spec/creationFlows.spec.js": 9,
+        "app/javascript/dashboard/routes/dashboard/inbox/HoyaInboxWorkspace.spec.js": 1,
+        "app/javascript/dashboard/routes/dashboard/jrcAI/specs/JrcAiSettingsPage.spec.js": 2,
+    }
+    actual_tests = set(value("diff", "--name-only", "--diff-filter=U").splitlines())
+    assert actual_tests == set(expected_tests), "Unreviewed conflict remains"
+    for path, expected_count in expected_tests.items():
+        target = SOURCE / path
+        body = target.read_text()
+        matches = list(MARKER.finditer(body))
+        assert len(matches) == expected_count
+        index = 0
+        def resolve_test(match):
+            nonlocal index
+            current = index
+            index += 1
+            ours, theirs = match[1], match[2]
+            if "creationFlows.spec.js" in path:
+                # Keep contact/agent setup; adopt the current published product's tabs,
+                # scoped selectors and post-save navigation contract.
+                return ours if current == 0 else theirs
+            if "HoyaInboxWorkspace.spec.js" in path:
+                assert "onBeforeRouteLeave" in ours and "accountId" in theirs
+                return ours.replace("useRoute: () => ({ query: {} }),",
+                                    "useRoute: () => ({ params: { accountId: '1' }, query: {} }),")
+            if current == 0:
+                return ours + theirs
+            # Both branches added independent NICO tests at the same insertion.
+            # Close the former block and retain every test from the latter block.
+            return ours + "  });\n\n" + theirs
+        target.write_text(MARKER.sub(resolve_test, body))
+        assert index == expected_count
+        git("add", "--", path)
+
     remaining = value("diff", "--name-only", "--diff-filter=U").splitlines()
     if remaining:
         for path in remaining:
@@ -92,6 +129,8 @@ def main():
             print(json.dumps({"unresolved_public_path": path, "hunks": [m.group(0) for m in MARKER.finditer(text)]}, ensure_ascii=False))
         raise AssertionError("Concurrent conflicts need explicit source review; no candidate pushed")
     assert not value("diff", "--name-only", "--diff-filter=U")
+    for path in expected_tests:
+        subprocess.run(["node", "--check", str(SOURCE / path)], check=True)
     migration_paths = sorted(p.relative_to(SOURCE).as_posix() for p in (SOURCE / "db/migrate").glob("*.rb"))
     versions = [Path(p).name[:14] for p in migration_paths]
     assert len(versions) == len(set(versions)), "Migration version collision"
