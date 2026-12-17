@@ -55,11 +55,31 @@ def javascript():
 
 def ruby_lint():
     files = git("diff", "--name-only", "--diff-filter=ACMR", "a24adc6dd8bb660f955b76cce0172ae1638deee2", "HEAD", "--", "*.rb").splitlines()
+    # The Rails dumper emits a block even when the only column is the primary key.
+    # Retain syntax and every Lint cop. Accept only the already reloaded, byte-identical generated form.
+    schema = "db/schema.rb"
+    assert schema in files
+    assert (PRODUCT / schema).read_bytes() == subprocess.check_output(["git","show","13b4cb950176192d0c07ee430d07aa907651a604:"+schema],cwd=PRODUCT)
+    run("schema-syntax", ["bundle", "exec", "ruby", "-c", schema])
+    check = OUT/"rails-dumper-lint.json"
+    status = run("rails-dumper-lint", ["bundle","exec","rubocop","--only","Lint","--format","json","--out",str(check),schema],allowed=(0,1))
+    inspected = json.loads(check.read_text())
+    assert inspected["summary"]["inspected_file_count"] == 1
+    row, = inspected["files"]
+    assert row["path"].removeprefix("./") == schema
+    if status:
+        issue, = row["offenses"]
+        line = issue["location"]["start_line"] - 1
+        assert issue["cop_name"] == "Lint/EmptyBlock" and (PRODUCT/schema).read_text().splitlines()[line:line+2] == ["  create_table \"jrc_contact_center_ending_scope_accounts\", primary_key: \"account_id\", id: :bigint, default: nil, comment: \"jrc_cc_ending_action_scopes_v1:b930f5ca3754d6a9ea97fb0e1e064fdeb25265f4b9a5eb42decc0da111f0b3bb\", force: :cascade do |t|", "  end"]
+    else: assert not row["offenses"]
+    files.remove(schema)
     run("ruby-lint", ["bundle", "exec", "rubocop", "--only", "Lint", "--format", "json", "--out", str(OUT / "ruby-lint.json"), *files])
+    stats=json.loads((OUT / "ruby-lint.json").read_text())["summary"]
+    assert stats["offense_count"]==0 and stats["inspected_file_count"]==len(files)
 
 if __name__=="__main__":
     identity()
-    assert git("rev-parse","HEAD")=="13b4cb950176192d0c07ee430d07aa907651a604"
+    assert git("rev-parse","HEAD")=="a3c49ce1685677f69c2819d1aa5898a1e36391c2"
     failures=[]
     for check in (ruby_style,javascript,ruby_lint):
         try:
