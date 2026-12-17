@@ -1,4 +1,4 @@
-name: Control Desk public-source consolidation preparation
+name: Control Desk restricted image storage preflight
 on:
   workflow_dispatch:
     inputs:
@@ -9,13 +9,13 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: control-desk-visual-preparation
+  group: control-desk-visual-storage-preflight
   cancel-in-progress: false
 jobs:
-  consolidate:
+  restricted_storage:
     if: github.repository == 'ClaudioHideki/jrc-conversas-lab2'
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 10
     permissions:
       contents: write
     env:
@@ -25,9 +25,7 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-          path: infrastructure
-      - name: Validate workflow and scripts before preparing product
-        shell: bash
+      - name: Validate exact infrastructure, workflow and capacity
         run: |
           set -euo pipefail
           test "$GITHUB_SHA" = "$EXPECTED_INFRA_SHA"
@@ -38,21 +36,10 @@ jobs:
           printf '%s  %s\n' '8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8' "$archive" | sha256sum -c -
           mkdir "$RUNNER_TEMP/actionlint"
           tar -xzf "$archive" -C "$RUNNER_TEMP/actionlint" actionlint
-          "$RUNNER_TEMP/actionlint/actionlint" infrastructure/.github/workflows/teste-runner.yml
-          python3 -B -c 'import ast,pathlib; [ast.parse(p.read_text()) for p in pathlib.Path("infrastructure/script/control_desk_visual").glob("*.py")]'
-          free -b
-          df -B1 "$RUNNER_TEMP"
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          ref: 02a7230c6ce5903d12386a7d98e19e9a7827eee6
-          fetch-depth: 0
-          persist-credentials: false
-          path: product
-      - name: Native Git merge preserving published functionality
-        id: prepare
-        run: python3 -B infrastructure/script/control_desk_visual/prepare_consolidation.py
-      - name: Publish only the new isolated product branch
+          "$RUNNER_TEMP/actionlint/actionlint" .github/workflows/teste-runner.yml
+          python3 -B -c 'import ast,pathlib; ast.parse(pathlib.Path("script/control_desk_visual/check_draft_storage.py").read_text())'
+          python3 -B -c 'import pathlib,shutil,json; ram=int(next(x.split()[1] for x in pathlib.Path("/proc/meminfo").read_text().splitlines() if x.startswith("MemAvailable:")))*1024; disk=shutil.disk_usage(".").free; print(json.dumps(dict(available_RAM_bytes=ram,available_disk_bytes=disk))); assert ram>=8*1024**3 and disk>=3*1024**3'
+      - name: Verify restricted draft, authenticated recovery and SHA-256
         env:
           GH_TOKEN: ${{ github.token }}
-          EXPECTED_PRODUCT: ${{ steps.prepare.outputs.product_sha }}
-        run: python3 -B infrastructure/script/control_desk_visual/push_candidate.py
+        run: python3 -B script/control_desk_visual/check_draft_storage.py
