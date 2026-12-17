@@ -73,6 +73,7 @@ elsif mode == 'probe'
   enum_checks = []
   enums.each do |(table, name), (field, values)|
     current = constraints.find { |row| row['table_name'] == table && row['name'] == name }
+    next if current.nil? && ENV['CC_DATABASE_BASELINE'] == '1'
     raise 'Reviewed validated enum is missing' unless current && current['kind'] == 'c' && current['validated'] == true
     whole = values.map { |value| "#{connection.quote(value)}::character varying" }.join(', ')
     each = values.map { |value| "#{connection.quote(value)}::character varying::text" }.join(', ')

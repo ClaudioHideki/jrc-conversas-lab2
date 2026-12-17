@@ -40,7 +40,8 @@ def rails(name, root, db, *args, extra=None):
 def probe(name, root, db, mode="probe", snapshot=None):
     target = snapshot or str(OUT / (name + ".json"))
     rails(name, root, db, "runner", str(INFRA / "script/control_desk_visual/database_structure.rb"),
-          extra={"CC_DATABASE_MODE": mode, "CC_DATABASE_SNAPSHOT": target})
+          extra={"CC_DATABASE_MODE": mode, "CC_DATABASE_SNAPSHOT": target,
+                 "CC_DATABASE_BASELINE": "1" if name.endswith("-before") and root in (ROOT / "bootstrap-base", ROOT / "bootstrap-published") else "0"})
     return json.loads(Path(target).read_text())
 
 def identity():
