@@ -32,8 +32,6 @@ jobs:
     env:
       SOURCE_SHA: 5f175405bd39c8ceb0aacb4f318ea494040e84a6
       EXPECTED_INFRA_SHA: ${{ inputs.expected_sha }}
-      OWNED_POSTGRES_ID: ${{ job.services.postgres.id }}
-      OWNED_REDIS_ID: ${{ job.services.redis.id }}
       RAILS_ENV: test
       POSTGRES_HOST: 127.0.0.1
       POSTGRES_PORT: '5432'
@@ -101,6 +99,9 @@ jobs:
           node-version-file: product/.nvmrc
       - name: Real installation, populated upgrade, idempotence, schema and authorization
         id: native
+        env:
+          OWNED_POSTGRES_ID: ${{ job.services.postgres.id }}
+          OWNED_REDIS_ID: ${{ job.services.redis.id }}
         run: python3 -B "$GITHUB_WORKSPACE/infrastructure/script/control_desk_visual/prepare_native.py"
       - name: Commit only the generated proven product schema and manifests
         id: checkpoint
