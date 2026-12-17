@@ -4,7 +4,7 @@ from pathlib import Path
 from schema_equivalence import canonical
 
 REPO = "ClaudioHideki/jrc-conversas-lab2"
-SOURCE_SHA = "5f175405bd39c8ceb0aacb4f318ea494040e84a6"
+SOURCE_SHA = "397484633661032550b5b30e5092f9a0a41fc9f4"
 PUBLISHED = "0da15be236ba43fcfc01ec0f65877321bcf0a38d"
 MAIN = "e372e2392fe6b936c7404b926df6b70689ac3b65"
 CONTROL_DESK = "02a7230c6ce5903d12386a7d98e19e9a7827eee6"

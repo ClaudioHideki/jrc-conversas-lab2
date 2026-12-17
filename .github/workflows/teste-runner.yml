@@ -30,7 +30,7 @@ jobs:
         image: redis:7.4.0-alpine@sha256:c35af3bbcef51a62c8bae5a9a563c6f1b60d7ebaea4cb5a3ccbcc157580ae098
         ports: ['6379:6379']
     env:
-      SOURCE_SHA: 5f175405bd39c8ceb0aacb4f318ea494040e84a6
+      SOURCE_SHA: 397484633661032550b5b30e5092f9a0a41fc9f4
       EXPECTED_INFRA_SHA: ${{ inputs.expected_sha }}
       RAILS_ENV: test
       POSTGRES_HOST: 127.0.0.1
@@ -59,7 +59,7 @@ jobs:
           path: infrastructure
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: 5f175405bd39c8ceb0aacb4f318ea494040e84a6
+          ref: 397484633661032550b5b30e5092f9a0a41fc9f4
           fetch-depth: 0
           persist-credentials: false
           path: product

@@ -7,7 +7,7 @@ PRODUCT = ROOT / "product"
 OUT = Path(os.environ["RUNNER_TEMP"]) / "cc-visual-preparation"
 REPO = "ClaudioHideki/jrc-conversas-lab2"
 BRANCH = "codex/control-desk-visual-consolidada-20261217"
-OLD = "5f175405bd39c8ceb0aacb4f318ea494040e84a6"
+OLD = "397484633661032550b5b30e5092f9a0a41fc9f4"
 MAIN = "e372e2392fe6b936c7404b926df6b70689ac3b65"
 headers = {"Authorization": "Bearer " + os.environ["GH_TOKEN"], "Accept": "application/vnd.github+json"}
 
