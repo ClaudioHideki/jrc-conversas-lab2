@@ -25,7 +25,7 @@ RSpec.describe 'Account provider institutional speech configuration', type: :req
     expect(response).to have_http_status(:ok)
     expected = %w[id provider_type name base_url default_model fast_model advanced_model monthly_token_limit
                   monthly_budget_cents active default_provider status last_validated_at last_error settings created_at updated_at
-                  api_key_configured masked_api_key openai_compatible speech_capabilities]
+                  api_key_configured masked_api_key openai_compatible runtime_supported provider_observation speech_capabilities]
     expect(response.parsed_body.keys.sort).to eq(expected.sort)
     capabilities = response.parsed_body.fetch('speech_capabilities')
     expect(capabilities).to include('configuration_available' => true, 'external_capability_homologated' => false)
@@ -209,7 +209,8 @@ RSpec.describe 'Account provider institutional speech configuration', type: :req
     path = "/api/v1/accounts/#{account.id}/jrc_ai/providers/#{provider.id}"
     patch path, headers: headers, params: { provider: { settings: { usage_policy: 'provider' } } }, as: :json
     expect(response).to have_http_status(:ok)
-    expect(provider.reload.settings).to eq('usage_policy' => 'provider', 'institutional_speech' => approved)
+    expect(provider.reload.settings).to eq('preserved' => { 'enabled' => true }, 'usage_policy' => 'provider',
+                                           'institutional_speech' => approved)
     patch path, headers: headers, params: { provider: { settings: provider.settings.merge('additional' => 'SYNTHETIC unchanged voice') } },
                 as: :json
     expect(response).to have_http_status(:ok)
@@ -266,5 +267,43 @@ RSpec.describe 'Account provider institutional speech configuration', type: :req
           headers: headers, params: payload, as: :json
     expect(response).to have_http_status(:not_found)
     expect(foreign.reload.settings).not_to have_key('institutional_speech')
+  end
+
+  it 'keeps the live model catalogue as a public authorized action alongside reviewed speech settings' do
+    patch endpoint, headers: headers, params: payload, as: :json
+    approved = provider.reload.settings
+    catalogue = { models: [{ id: provider.default_model, name: 'SYNTHETIC confirmed model' }] }
+    allow(JrcAi::ModelCatalogue).to receive(:fetch).and_return(catalogue)
+    post "/api/v1/accounts/#{account.id}/jrc_ai/providers/model_catalogue",
+         headers: headers, params: { id: provider.id, provider: { name: provider.name } }, as: :json
+    expect(response).to have_http_status(:ok)
+    expect(response.parsed_body.fetch('models').sole.fetch('id')).to eq(provider.default_model)
+    expect(provider.reload.settings).to eq(approved)
+    expect(response.body).not_to include(provider.api_key)
+  end
+
+  it 'validates confirmed models through the current account provider without replacing the voice namespace' do
+    patch endpoint, headers: headers, params: payload, as: :json
+    approved = provider.reload.settings
+    catalogue = { models: [{ id: provider.default_model }] }
+    allow(JrcAi::ModelCatalogue).to receive(:fetch).with(instance_of(JrcAi::Provider)).and_return(catalogue)
+    post "/api/v1/accounts/#{account.id}/jrc_ai/providers/#{provider.id}/validate_configuration", headers: headers
+    expect(response).to have_http_status(:ok)
+    expect(response.parsed_body).to include('live_test_performed' => true, 'inference_performed' => false)
+    expect(provider.reload.status).to eq('configured')
+    expect(provider.settings).to eq(approved)
+  end
+
+  it 'revalidates current administrator rights after a model catalogue read' do
+    allow(JrcAi::ModelCatalogue).to receive(:fetch) do
+      member.update!(role: :agent)
+      { models: [{ id: provider.default_model }] }
+    end
+    post "/api/v1/accounts/#{account.id}/jrc_ai/providers/model_catalogue",
+         headers: headers, params: { id: provider.id, provider: { name: provider.name } }, as: :json
+    expect(JrcAi::ModelCatalogue).to have_received(:fetch).once
+    expect(member.reload.role).to eq('agent')
+    expect(response).to have_http_status(:unauthorized)
+    expect(response.body).not_to include(provider.default_model, provider.api_key)
   end
 end
