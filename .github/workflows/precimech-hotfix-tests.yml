@@ -27,7 +27,7 @@ jobs:
     timeout-minutes: 30
     services:
       postgres:
-        image: ${{ github.ref_name == 'codex/grupo-jrc-meet-on-culture-20261216' && 'mirror.gcr.io/pgvector/pgvector:pg16@sha256:7b822b0aac60967beb1ea5e576b8602c94c300a157d187f385ae3e0da199b90a' || 'pgvector/pgvector:pg16@sha256:7b822b0aac60967beb1ea5e576b8602c94c300a157d187f385ae3e0da199b90a' }}
+        image: ${{ (startsWith(github.ref_name, 'codex/jrc-meet-agente-') || github.ref_name == 'codex/grupo-jrc-meet-on-culture-20261216') && 'mirror.gcr.io/pgvector/pgvector:pg16@sha256:7b822b0aac60967beb1ea5e576b8602c94c300a157d187f385ae3e0da199b90a' || 'pgvector/pgvector:pg16@sha256:7b822b0aac60967beb1ea5e576b8602c94c300a157d187f385ae3e0da199b90a' }}
         env:
           POSTGRES_DB: precimech_hotfix_test
           POSTGRES_USER: postgres
@@ -37,7 +37,7 @@ jobs:
           --health-cmd "pg_isready -U postgres -d precimech_hotfix_test"
           --health-interval 5s --health-timeout 5s --health-retries 20
       redis:
-        image: ${{ github.ref_name == 'codex/grupo-jrc-meet-on-culture-20261216' && 'mirror.gcr.io/library/redis:7.4.0-alpine@sha256:c35af3bbcef51a62c8bae5a9a563c6f1b60d7ebaea4cb5a3ccbcc157580ae098' || 'redis:7.4.0-alpine@sha256:c35af3bbcef51a62c8bae5a9a563c6f1b60d7ebaea4cb5a3ccbcc157580ae098' }}
+        image: ${{ (startsWith(github.ref_name, 'codex/jrc-meet-agente-') || github.ref_name == 'codex/grupo-jrc-meet-on-culture-20261216') && 'mirror.gcr.io/library/redis:7.4.0-alpine@sha256:c35af3bbcef51a62c8bae5a9a563c6f1b60d7ebaea4cb5a3ccbcc157580ae098' || 'redis:7.4.0-alpine@sha256:c35af3bbcef51a62c8bae5a9a563c6f1b60d7ebaea4cb5a3ccbcc157580ae098' }}
         ports: ['6379:6379']
     env:
       RAILS_ENV: test
@@ -92,6 +92,12 @@ jobs:
           spec/jobs/send_reply_job_spec.rb
           spec/services/pabx/provider_spec.rb
           --format progress --format json --out /tmp/whatsapp-native.json
+      - name: Verify JRC Meet requests and legacy video settings
+        if: startsWith(github.ref_name, 'codex/jrc-meet-agente-')
+        run: >-
+          bundle exec rspec
+          spec/requests/api/v1/accounts/jrc_meetings_spec.rb
+          spec/requests/api/v1/accounts/video_conference_settings_spec.rb
       - name: Require positive zero-error native report
         run: >-
           ruby -rjson -e 'ARGV.each { |path| s=JSON.parse(File.read(path)).fetch("summary"); abort "Empty, failed or pending native gate: #{path}" unless s.fetch("example_count").positive? && s.fetch("failure_count").zero? && s.fetch("pending_count").zero? && s.fetch("errors_outside_of_examples_count").zero? }' /tmp/whatsapp-native.json

@@ -1,7 +1,7 @@
 name: Grupo JRC - Videoconferência
 on:
   push:
-    branches: [codex/grupo-jrc-meet-on-culture-20261216]
+    branches: [codex/grupo-jrc-meet-on-culture-20261216, codex/jrc-meet-agente-20261217]
 permissions:
   contents: read
 jobs:
@@ -18,7 +18,7 @@ jobs:
         with:
           run_install: false
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec vitest run app/javascript/dashboard/routes/dashboard/videoConference/VideoConferencePage.spec.js --maxWorkers=2 --minWorkers=1 --no-file-parallelism
+      - run: pnpm exec vitest run app/javascript/dashboard/routes/dashboard/videoConference/VideoConferencePage.spec.js app/javascript/dashboard/routes/dashboard/videoConference/JrcMeetRooms.spec.js --maxWorkers=2 --minWorkers=1 --no-file-parallelism
   candidate-image:
     needs: video-conference
     permissions:
@@ -29,5 +29,5 @@ jobs:
     with:
       component: app
       source_sha: ${{ github.sha }}
-      base_sha: 48362057ac51e526c0d9a174e65fb54e0a2660c8
+      base_sha: 12bf844c8163e7d3dc2e93c72f77ac59579609a4
       publish: true

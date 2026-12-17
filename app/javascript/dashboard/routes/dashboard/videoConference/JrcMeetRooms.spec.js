@@ -1,0 +1,83 @@
+import { flushPromises, mount } from '@vue/test-utils';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import JrcMeetingsAPI from 'dashboard/api/jrcMeetings';
+import JrcMeetRooms from './JrcMeetRooms.vue';
+
+vi.mock('dashboard/api/jrcMeetings', () => ({
+  default: {
+    list: vi.fn(),
+    createMeeting: vi.fn(),
+    start: vi.fn(),
+  },
+}));
+
+const meeting = {
+  meeting_id: 'meeting-1',
+  room_name: 'Reunião com cliente',
+  guest_url: 'https://meet.example.test/join/guest-token',
+  allow_guest_start: false,
+};
+const mountRooms = async () => {
+  const wrapper = mount(JrcMeetRooms, { props: { accountId: '1' } });
+  await flushPromises();
+  return wrapper;
+};
+
+describe('JrcMeetRooms', () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    vi.resetAllMocks();
+    JrcMeetingsAPI.list.mockResolvedValue({ data: { items: [] } });
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: vi.fn().mockResolvedValue(undefined) },
+    });
+  });
+
+  it('creates a PIN-protected room and copies the guest invitation before starting', async () => {
+    const wrapper = await mountRooms();
+    JrcMeetingsAPI.createMeeting.mockResolvedValue({ data: meeting });
+
+    await wrapper
+      .get('[data-testid="meet-room-name"]')
+      .setValue(meeting.room_name);
+    await wrapper.get('[data-testid="meet-room-pin"]').setValue('123456');
+    await wrapper.get('form').trigger('submit');
+    await flushPromises();
+
+    expect(JrcMeetingsAPI.createMeeting).toHaveBeenCalledWith(
+      '1',
+      expect.objectContaining({
+        room_name: meeting.room_name,
+        access_code: '123456',
+        allow_guest_start: false,
+        request_id: expect.any(String),
+      })
+    );
+    expect(JrcMeetingsAPI.start).not.toHaveBeenCalled();
+
+    await wrapper.get('[data-testid="meet-copy"]').trigger('click');
+    const copied = navigator.clipboard.writeText.mock.calls[0][0];
+    expect(copied).toContain(meeting.guest_url);
+    expect(copied).toContain('123456');
+  });
+
+  it('starts with the agent session in a newly opened tab', async () => {
+    JrcMeetingsAPI.list.mockResolvedValue({ data: { items: [meeting] } });
+    const url =
+      'https://meet.example.test/engine/?access_token=moderator-token';
+    JrcMeetingsAPI.start.mockResolvedValue({ data: { moderator_url: url } });
+    const tab = { opener: {}, location: { replace: vi.fn() }, close: vi.fn() };
+    const open = vi.spyOn(window, 'open').mockReturnValue(tab);
+    const wrapper = await mountRooms();
+
+    await wrapper.get('[data-testid="meet-enter"]').trigger('click');
+    await flushPromises();
+
+    expect(open).toHaveBeenCalledWith('', '_blank');
+    expect(JrcMeetingsAPI.start).toHaveBeenCalledWith('1', meeting.meeting_id);
+    expect(tab.opener).toBeNull();
+    expect(tab.location.replace).toHaveBeenCalledWith(url);
+    expect(wrapper.text()).toContain(meeting.room_name);
+  });
+});

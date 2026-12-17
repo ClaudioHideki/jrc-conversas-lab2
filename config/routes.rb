@@ -298,6 +298,9 @@ Rails.application.routes.draw do
           resources :sip_credentials, only: [:index, :update, :destroy], param: :user_id do
             get :me, on: :collection
           end
+          resources :jrc_meetings, only: [:index, :create] do
+            post :start, on: :member
+          end
           resources :video_conference_settings, only: [:index, :update, :destroy], param: :user_id do
             get :me, on: :collection
           end

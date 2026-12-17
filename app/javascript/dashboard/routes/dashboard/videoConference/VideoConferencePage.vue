@@ -3,16 +3,25 @@ import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
 import VideoConferenceSettingsAPI from 'dashboard/api/videoConferenceSettings';
+import JrcMeetRooms from './JrcMeetRooms.vue';
+import videoConferenceMessages from 'dashboard/i18n/locale/en/videoConference.json';
 import {
   isValidVideoConferenceUrl,
   openVideoConferencePopup,
 } from 'dashboard/helper/videoConference';
 
-const { t } = useI18n();
+const { t } = useI18n({
+  useScope: 'local',
+  fallbackLocale: 'en',
+  messages: { en: videoConferenceMessages },
+});
 const route = useRoute();
-const useJrcMeet = computed(
-  () => window.location.hostname === 'jrcgrupo.jrcws.cloud' &&
-    route?.params.accountId === '1'
+const accountId = computed(() => String(route?.params.accountId || ''));
+const useJrcMeet = ref(false);
+const showMeetLink = computed(
+  () =>
+    window.location.hostname === 'jrcgrupo.jrcws.cloud' &&
+    accountId.value === '1'
 );
 
 const isLoading = ref(true);
@@ -35,21 +44,26 @@ const hasSpectatorUrl = computed(() =>
 );
 
 const loadConfiguration = async () => {
+  const requestedAccount = accountId.value;
+  useJrcMeet.value = false;
   isLoading.value = true;
   fallbackMessage.value = null;
   try {
     const { data } = await VideoConferenceSettingsAPI.getMine();
+    if (requestedAccount !== accountId.value) return;
+    useJrcMeet.value = data.meet_enabled === true;
     moderatorUrl.value = data.moderator_url || null;
     spectatorUrl.value = data.spectator_url || null;
     moderatorPassword.value = data.moderator_password || null;
     spectatorPassword.value = data.spectator_password || null;
   } catch {
+    if (requestedAccount !== accountId.value) return;
     moderatorUrl.value = null;
     spectatorUrl.value = null;
     moderatorPassword.value = null;
     spectatorPassword.value = null;
   } finally {
-    isLoading.value = false;
+    if (requestedAccount === accountId.value) isLoading.value = false;
   }
 };
 
@@ -125,13 +139,7 @@ const copyValue = async (field, value) => {
   }
 };
 
-watch(
-  useJrcMeet,
-  enabled => {
-    if (!enabled) loadConfiguration();
-  },
-  { immediate: true }
-);
+watch(accountId, loadConfiguration, { immediate: true });
 </script>
 
 <template>
@@ -147,7 +155,10 @@ watch(
           <h1 class="mt-2 text-3xl font-bold text-n-slate-12 lg:text-4xl">
             {{ t('VIDEO_CONFERENCE.TITLE') }}
           </h1>
-          <p v-if="!useJrcMeet" class="mt-3 text-sm text-n-slate-11 lg:text-base">
+          <p
+            v-if="!useJrcMeet"
+            class="mt-3 text-sm text-n-slate-11 lg:text-base"
+          >
             {{ t('VIDEO_CONFERENCE.DESCRIPTION') }}
           </p>
           <span
@@ -173,7 +184,16 @@ watch(
         {{ fallbackMessage }}
       </p>
 
-      <div v-if="useJrcMeet" class="mt-5 rounded-2xl border border-n-weak bg-n-solid-2 p-6">
+      <JrcMeetRooms
+        v-if="useJrcMeet"
+        :key="accountId"
+        :account-id="accountId"
+      />
+
+      <div
+        v-else-if="!isLoading && showMeetLink"
+        class="mt-5 rounded-2xl border border-n-weak bg-n-solid-2 p-6"
+      >
         <a
           href="https://meet2.jrcws.cloud/"
           target="_blank"
@@ -182,7 +202,7 @@ watch(
           class="inline-flex items-center gap-2 rounded-xl bg-n-blue-9 px-4 py-3 font-semibold text-white hover:bg-n-blue-10"
         >
           <span class="i-lucide-video size-5" aria-hidden="true" />
-          JRC Meet · {{ t('VIDEO_CONFERENCE.OPEN_NEW_TAB') }}
+          {{ t('VIDEO_CONFERENCE.MEET_PORTAL') }}
         </a>
       </div>
 
