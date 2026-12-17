@@ -121,6 +121,9 @@ RSpec.describe 'Integrated Service Desk assignment, clocks and indicators', type
     get "#{base}/dashboard", headers: headers
     expect(response.parsed_body.fetch('dashboard').slice('total', 'active', 'phases')).to eq(
       'total' => 1, 'active' => 0, 'phases' => { 'open' => 0, 'waiting' => 0, 'resolved' => 0, 'closed' => 1, 'cancelled' => 0 })
+    expect(response.parsed_body.dig('dashboard', 'supervision', 'evolution')).to include(
+      { 'date' => '2026-10-23', 'count' => 1, 'resolved' => 1 }
+    )
     expect(ticket.ticket_events.where(event_type: 'ticket_transferred').count).to eq(1)
   end
 
@@ -229,13 +232,14 @@ RSpec.describe 'Integrated Service Desk assignment, clocks and indicators', type
     expect(response.parsed_body.dig('closure_options', 0, 'steps', 1, 'requirements', 'note')).to be(false)
   end
 
-  it 'keeps missing historical snapshots blocked, permits explicit authorized registration and never mutates on GET' do
+  it 'offers manual closure with missing snapshots, permits authorized registration and never mutates on GET' do
     policy = JrcServiceDesk::PublishOperationalRulesService.new(user_context: sd_context)
     current = JrcServiceDesk::OperationalRuleVersion.current(account_id: sd_account.id, unit_id: sd_unit.id, kind: 'sla_selection')
     policy.call(unit_id: sd_unit.id, kind: 'sla_selection', definition: current.definition, enabled: false, expected_version: 1)
     ticket = create_and_reread
     get "#{base}/tickets/#{ticket.id}/lifecycle", headers: headers
-    expect(response.parsed_body['unavailable_reason']).to eq('calendar_snapshot_required')
+    expect(response.parsed_body['unavailable_reason']).to be_nil
+    expect(response.parsed_body.fetch('closure_options').sole.fetch('steps').pluck('action')).to eq(%w[resolve close])
     expect(ticket.sla_cycles.count).to eq(0)
     travel 30.minutes
     JrcServiceDesk::RecordSlaSnapshotService.new(user_context: sd_context).call(ticket_id: ticket.id,
@@ -281,7 +285,7 @@ RSpec.describe 'Integrated Service Desk assignment, clocks and indicators', type
         parameters: { created_from: '2026-10-23', created_to: '2026-10-23', per_page: 1 })
       expect(data[:total]).to eq(1)
       expect(data.dig(:supervision, :timezone)).to eq('UTC')
-      expect(data.dig(:supervision, :evolution)).to eq([{ date: '2026-10-23', count: 1 }])
+      expect(data.dig(:supervision, :evolution)).to eq([{ date: '2026-10-23', count: 1, resolved: 0 }])
       expect(data.dig(:supervision, :top_categories)).to eq([{ id: category.id.to_s, name: category.name, count: 1 }])
     end
   end

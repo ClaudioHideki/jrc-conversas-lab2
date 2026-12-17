@@ -2,12 +2,16 @@
 
 # Native local change/asset records, distinct from incidents and CRM products.
 class JrcServiceDesk::OperationalResource < JrcServiceDesk::UnitRecord
+  ASSET_STATUSES = %w[in_use available stock reserved maintenance defective missing stolen inactive unusable disposed].freeze
   STATES = { 'change' => %w[requested planned approved in_progress completed cancelled],
              'asset' => %w[active inactive retired] }.transform_values(&:freeze).freeze
   belongs_to :created_by_membership, class_name: 'JrcServiceDesk::UnitMembership'
   belongs_to :owner_membership, class_name: 'JrcServiceDesk::UnitMembership', optional: true
   belongs_to :company, class_name: 'JrcCustomers::Company', optional: true
   belongs_to :approval, class_name: 'JrcServiceDesk::TicketApproval', optional: true
+  belongs_to :asset_category, class_name: 'JrcServiceDesk::AssetCategory', optional: true
+  belongs_to :asset_import_batch, class_name: 'JrcServiceDesk::AssetImportBatch', optional: true
+  has_many_attached :asset_files
   has_many :resource_ticket_links, class_name: 'JrcServiceDesk::ResourceTicketLink', dependent: :restrict_with_error
   has_many :active_resource_ticket_links, -> { active }, class_name: 'JrcServiceDesk::ResourceTicketLink'
   has_many :tickets, through: :active_resource_ticket_links, source: :ticket
@@ -17,13 +21,15 @@ class JrcServiceDesk::OperationalResource < JrcServiceDesk::UnitRecord
   validates :priority, inclusion: { in: %w[low normal high critical] }
   validates :idempotency_key, presence: true, uniqueness: { scope: %i[account_id unit_id created_by_membership_id] }
   validates :request_fingerprint, format: { with: /\A[a-f0-9]{64}\z/ }
+  validates :physical_quantity, numericality: { only_integer: true, in: 0..1_000_000 }
+  validates :operational_status, inclusion: { in: ASSET_STATUSES }, allow_nil: true
   validate :operational_integrity
   validate :history_is_append_only
 
   protected
 
   def ownership_columns
-    super + %i[resource_kind created_by_membership_id idempotency_key request_fingerprint code]
+    super + %i[resource_kind created_by_membership_id idempotency_key request_fingerprint code asset_import_batch_id]
   end
 
   private
@@ -31,6 +37,12 @@ class JrcServiceDesk::OperationalResource < JrcServiceDesk::UnitRecord
   def operational_integrity
     %i[created_by_membership owner_membership approval].each { |key| validate_unit_reference(key) }
     validate_account_reference(:company)
+    validate_unit_reference(:asset_category)
+    validate_unit_reference(:asset_import_batch)
+    if resource_kind != 'asset' && (asset_category || operational_status || physical_quantity != 1 || custom_values.present?)
+      errors.add(:asset_category, 'is only valid for an asset')
+    end
+    errors.add(:physical_quantity, 'must be one for individual assets') if asset_category&.tracking == 'individual' && physical_quantity != 1
     errors.add(:state, 'must match the resource kind') unless STATES.fetch(resource_kind, []).include?(state)
     errors.add(:details, 'must be an explicit object') unless details.is_a?(Hash)
     errors.add(:approval, 'is only valid for a change') if approval && resource_kind != 'change'

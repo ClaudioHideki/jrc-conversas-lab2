@@ -14,7 +14,8 @@ RSpec.describe 'PABX stored CDR HTTP scope', :pabx, type: :request do
   end
   before do
     integration
-    create(:sip_credential, account: account, user: user, extension: '1410', call_history_extension: '1410')
+    account.account_users.find_by!(user: user).update!(created_at: 3.months.ago)
+    create(:sip_credential, account: account, user: user, extension: '1410', call_history_extension: '1410', history_authorized_at: 2.months.ago)
     expect(Pabx::Client).not_to receive(:new)
   end
 
@@ -23,6 +24,7 @@ RSpec.describe 'PABX stored CDR HTTP scope', :pabx, type: :request do
     TelephonyCallRecord.create!(attributes.merge(account: create(:account)))
     TelephonyCallRecord.create!(attributes.merge(external_tenant: '12'))
     TelephonyCallRecord.create!(attributes.merge(extension: '9999', external_unique_id: 'other-extension'))
+    TelephonyCallRecord.create!(attributes.merge(started_at: 4.months.ago, external_unique_id: 'previous-owner'))
     get path, params: { extension: '9999' }, headers: user.create_new_auth_token
     expect(response).to have_http_status(:ok)
     expect(response.parsed_body['calls'].pluck('id')).to eq([allowed.id])

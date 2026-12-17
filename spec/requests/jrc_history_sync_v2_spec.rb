@@ -122,7 +122,7 @@ RSpec.describe 'Broker history synchronization V2', type: :request do
     expect(Digest::SHA256.hexdigest(intent.message.attachments.first.file.download)).to eq(descriptor.fetch(:sha256))
   end
 
-  it 'shows proven resolved history in a member personal inbox even when remote routing is unavailable, preserving exclusive queues' do
+  it 'shows proven history to a bound member across routing modes while preserving write restrictions' do
     create(:inbox_member, inbox: inbox, user: agent)
     input = bootstrap
     post "#{base}/bootstrap", params: input, headers: headers, as: :json
@@ -138,7 +138,19 @@ RSpec.describe 'Broker history synchronization V2', type: :request do
                       inbox.id.to_s => { 'visibility' => 'assigned_only', 'supervisor_ids' => [admin.id] }
                     } } })
     get url, params: { assignee_type: 'me', inbox_scope: 'member', status: 'all' }, headers: agent.create_new_auth_token
+    expect(response.parsed_body.dig('data', 'payload').pluck('id')).to include(historical_id)
+    row = account.conversations.find_by!(display_id: historical_id)
+    policy = ConversationPolicy.new({ account: account, user: agent, account_user: account.account_users.find_by!(user: agent) }, row)
+    expect(policy.read?).to be(true)
+    expect(policy.show?).to be(false)
+    binding = JrcBrokerInboxBinding.find_by!(account: account, inbox: inbox)
+    binding.update!(instance_id: SecureRandom.uuid)
+    expect(policy.read?).to be(false)
+    expect(Conversations::PermissionFilterService.new(account.conversations, agent, account).for_read).not_to exist(id: row.id)
+    account.update!(custom_attributes: {})
+    get url, params: { assignee_type: 'me', inbox_scope: 'member', status: 'all' }, headers: agent.create_new_auth_token
     expect(response.parsed_body.dig('data', 'payload').pluck('id')).not_to include(historical_id)
+    expect(policy.read?).to be(false)
   end
 
   it 'revokes personal history proof after a receipt is deleted without depending on model callbacks' do

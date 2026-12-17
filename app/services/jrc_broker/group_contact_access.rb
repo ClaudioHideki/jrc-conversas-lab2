@@ -5,14 +5,15 @@ class JrcBroker::GroupContactAccess
     @user = user
   end
 
-  def restrict(contacts)
+  def restrict(contacts, for_read: false)
     membership = @account.account_users.find_by(user_id: @user.id) if @user.is_a?(User)
     return contacts if membership&.administrator? && membership.custom_role_id.nil?
 
     normal = excluding_groups(contacts)
     return normal unless membership && @user.is_a?(User)
 
-    visible = Conversations::PermissionFilterService.new(@account.conversations, @user, @account).perform.select(:contact_id)
+    permissions = Conversations::PermissionFilterService.new(@account.conversations, @user, @account)
+    visible = (for_read ? permissions.for_read : permissions.perform).select(:contact_id)
     normal.or(contacts.where(id: visible))
   end
 

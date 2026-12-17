@@ -5,7 +5,10 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import Panel from './ServiceDeskPanel.vue';
 import TicketProtocol from './TicketProtocol.vue';
 
-const props = defineProps({ ticket: { type: Object, required: true } });
+const props = defineProps({
+  ticket: { type: Object, required: true },
+  closeLabel: { type: Boolean, default: false },
+});
 const emit = defineEmits(['open', 'list', 'createAnother']);
 const { t } = useI18n();
 const fields = computed(() => [
@@ -73,7 +76,11 @@ const fields = computed(() => [
         @click="emit('open', ticket.id)"
       />
       <Button
-        :label="t('JRC_SERVICE_DESK.SCREENS.tickets')"
+        :label="
+          closeLabel
+            ? t('JRC_SERVICE_DESK.COMMON.close')
+            : t('JRC_SERVICE_DESK.SCREENS.tickets')
+        "
         variant="outline"
         @click="emit('list')"
       />

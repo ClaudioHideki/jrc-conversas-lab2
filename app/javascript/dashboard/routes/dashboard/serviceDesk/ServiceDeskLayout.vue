@@ -31,10 +31,17 @@ const primaryKeys = [
   'assignees',
   'reports',
 ];
+const showOverview = computed(() =>
+  screenAccessible(
+    state.context,
+    SERVICE_DESK_ROUTES.find(item => item.key === 'overview')
+  )
+);
 const primaryEntries = computed(() =>
   primaryKeys
     .map(key => SERVICE_DESK_ROUTES.find(item => item.key === key))
     .filter(item => screenAccessible(state.context, item))
+    .filter(item => item.key !== 'tickets' || !showOverview.value)
     .map(item => ({
       ...item,
       label: screenLabels.value[item.key],
@@ -46,6 +53,14 @@ const groupLabels = computed(() => ({
   management: t('JRC_SERVICE_DESK.GROUPS.management'),
 }));
 const activeScreen = computed(() => route.meta.serviceDeskScreen || 'overview');
+const managementOverview = computed(
+  () => activeScreen.value === 'overview' && state.status === 'ready'
+);
+const activeNavigationKey = computed(() =>
+  activeScreen.value === 'tickets' && showOverview.value
+    ? 'overview'
+    : activeScreen.value
+);
 const entries = group =>
   SERVICE_DESK_ROUTES.filter(
     item =>
@@ -130,13 +145,18 @@ const blocked = computed(() =>
 <template>
   <div
     class="jrc-service-desk-root flex flex-1 min-w-0 min-h-0 !flex-col"
-    :class="crmControlClasses"
+    :class="[crmControlClasses, activeScreen === 'assets' && 'h-full']"
     data-testid="jrc-service-desk"
   >
     <template v-if="enabled">
       <main
         :key="`${accountId}:${userId}`"
-        class="flex-1 min-h-0 min-w-0 overflow-auto bg-gradient-to-br from-blue-100/80 via-sky-50/70 to-indigo-100/70 p-4 dark:from-n-solid-1 dark:via-n-solid-2 dark:to-n-solid-1 xl:p-5"
+        class="min-h-0 min-w-0 flex-1 overflow-auto p-4 xl:p-5"
+        :class="
+          managementOverview
+            ? 'bg-n-solid-1'
+            : 'bg-gradient-to-br from-blue-100/80 via-sky-50/70 to-indigo-100/70 dark:from-n-solid-1 dark:via-n-solid-2 dark:to-n-solid-1'
+        "
       >
         <Button
           v-if="blocked && route.query.customer_segment_id"
@@ -147,20 +167,45 @@ const blocked = computed(() =>
           @click="clearCustomerSegment"
         />
         <Breadcrumb
-          v-if="state.status === 'ready'"
+          v-if="state.status === 'ready' && !managementOverview"
           :items="breadcrumbs"
           @click="item => item.route && router.push(item.route)"
         />
+        <header
+          v-if="managementOverview"
+          class="mb-3 flex flex-wrap items-center justify-between gap-3"
+        >
+          <div>
+            <h2 class="m-0 text-xl font-bold text-n-slate-12">
+              {{ t('JRC_SERVICE_DESK.MODULE') }}
+            </h2>
+            <p class="m-0 text-sm text-n-slate-11">
+              {{ t('JRC_SERVICE_DESK.MANAGEMENT_OVERVIEW.subtitle') }}
+            </p>
+          </div>
+          <Button
+            v-if="
+              state.context?.units.some(
+                unit => unit.permissions.create_ticket === true
+              )
+            "
+            :label="t('JRC_SERVICE_DESK.COMMON.open_structure')"
+            icon="i-lucide-plus"
+            size="sm"
+            @click="router.push(to('new'))"
+          />
+        </header>
         <ModuleTabs
           v-if="
             state.status === 'ready' &&
             !['detail', 'edit', 'new'].includes(activeScreen)
           "
           class="mb-4"
+          :compact="managementOverview"
           :label="t('JRC_SERVICE_DESK.REDESIGN_LIST.navigation')"
           :items="navigationItems"
           :groups="navigationGroups"
-          :active-key="activeScreen"
+          :active-key="activeNavigationKey"
         />
         <div
           v-if="state.status !== 'ready' && !blocked"
@@ -181,12 +226,20 @@ const blocked = computed(() =>
           v-if="session.operations.state.notice"
           :status="session.operations.state.notice"
         />
-        <ServiceDeskState
-          v-if="blocked"
-          :status="state.status"
-          retry
-          @retry="session.retry()"
-        />
+        <template v-if="blocked">
+          <ServiceDeskState
+            :status="state.status"
+            retry
+            @retry="session.retry()"
+          />
+          <Button
+            v-if="activeScreen !== 'new'"
+            class="mx-auto mt-4"
+            :label="t('JRC_SERVICE_DESK.SCREENS.new')"
+            icon="i-lucide-plus"
+            @click="router.push(to('new'))"
+          />
+        </template>
         <ServiceDeskState
           v-else-if="state.status !== 'ready'"
           :status="state.status"

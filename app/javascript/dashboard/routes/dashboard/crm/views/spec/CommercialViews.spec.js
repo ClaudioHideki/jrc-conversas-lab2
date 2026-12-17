@@ -19,6 +19,7 @@ const mocks = vi.hoisted(() => {
   });
   return {
     orders: api(),
+    operationalOrders: api(),
     contracts: api(),
     templates: api(),
     goals: api(),
@@ -28,6 +29,7 @@ const mocks = vi.hoisted(() => {
     invoices: api(),
     catalog: api(),
     push: vi.fn(),
+    currentRole: vi.fn(),
   };
 });
 
@@ -39,7 +41,7 @@ vi.mock('vuex', () => ({
   useStore: () => ({
     getters: {
       getCurrentUser: { id: 1 },
-      getCurrentRole: 'administrator',
+      getCurrentRole: mocks.currentRole() || 'administrator',
     },
   }),
 }));
@@ -52,6 +54,7 @@ vi.mock('dashboard/api/crm/deals', () => ({ default: mocks.catalog }));
 vi.mock('dashboard/api/crm/proposals', () => ({ default: mocks.catalog }));
 vi.mock('dashboard/api/crm/commercialCycle', () => ({
   salesOrdersAPI: mocks.orders,
+  backofficeOrdersAPI: mocks.operationalOrders,
   contractsAPI: mocks.contracts,
   contractTemplatesAPI: mocks.templates,
   goalsAPI: mocks.goals,
@@ -72,6 +75,16 @@ describe('Commercial screens on an Account without commercial records', () => {
         });
       });
     });
+  });
+
+  it('uses Backoffice orders for an agent and hides commercial creation', async () => {
+    mocks.currentRole.mockReturnValue('agent');
+    const wrapper = mount(SalesOrdersView, { props: { backoffice: true } });
+    await flushPromises();
+    expect(mocks.operationalOrders.list).toHaveBeenCalled();
+    expect(mocks.orders.list).not.toHaveBeenCalled();
+    expect(wrapper.text()).not.toContain('Novo pedido');
+    wrapper.unmount();
   });
 
   it('sends the selected Account team when publishing a goal', async () => {

@@ -49,8 +49,22 @@ const fetchConversationById = async () => {
   isConversationLoading.value = true;
   isConversationFailed.value = false;
   try {
-    if (!conversationById.value(conversationId.value)) {
-      await store.dispatch('getConversation', conversationId.value);
+    const cached = conversationById.value(conversationId.value);
+    const inbox =
+      cached && store.getters['inboxes/getInboxById']?.(cached.inbox_id);
+    if (
+      !cached ||
+      inbox?.jrc_broker_bound ||
+      typeof cached.broker_read_only === 'boolean'
+    ) {
+      const verified = await store.dispatch(
+        'getConversation',
+        conversationId.value
+      );
+      if (cached && !verified) {
+        if (version === generation) isConversationFailed.value = true;
+        return;
+      }
     }
     if (version !== generation) return;
     const conversation = conversationById.value(conversationId.value);
@@ -78,11 +92,15 @@ onMounted(async () => {
 </script>
 
 <template>
-  <main class="h-full min-w-0 flex-1 bg-n-background">
+  <main class="flex min-h-0 min-w-0 flex-1 flex-col bg-n-background">
     <div v-if="showEmptyState" class="flex h-full w-full">
       <InboxEmptyState />
     </div>
-    <div v-else class="h-full" :class="embedded ? 'p-0' : 'p-0 lg:p-3 lg:pl-0'">
+    <div
+      v-else
+      class="min-h-0 flex-1"
+      :class="embedded ? 'p-0' : 'p-0 lg:p-3 lg:pl-0'"
+    >
       <div
         v-if="isConversationLoading"
         class="grid h-full place-items-center rounded-2xl border border-n-weak bg-n-solid-1"

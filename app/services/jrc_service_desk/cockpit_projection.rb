@@ -50,12 +50,23 @@ class JrcServiceDesk::CockpitProjection
   def conversations
     return [] unless @policy.view_conversations?
 
+    identities = JrcServiceDesk::ReplyIdentity.active.where(account_id: @ticket.account_id, unit_id: @ticket.unit_id,
+                                                           ticket_id: @ticket.id).index_by(&:inbox_id)
     @ticket.ticket_conversations.includes(conversation: :inbox).filter_map do |link|
       next unless JrcServiceDesk::TicketConversationPolicy.new(@context.to_h, link).show?
 
-      { id: link.conversation_id.to_s, display_id: link.conversation.display_id.to_s,
-        channel: JrcServiceDesk::NotificationEngine.channel(link.conversation.inbox),
-        customer_recipient: link.conversation.contact_id == @ticket.requester_id }
+      conversation = link.conversation
+      channel = JrcServiceDesk::ConversationReplyService.channel(conversation.inbox)
+      identity = identities[conversation.inbox_id]
+      requester = if identity
+                    JrcServiceDesk::ReplyIdentityRoute.permits?(identity, @ticket, conversation, @context)
+                  else
+                    conversation.contact_id == @ticket.requester_id
+                  end
+      { id: link.conversation_id.to_s, display_id: conversation.display_id.to_s,
+        channel: channel, customer_recipient: !!requester, inbox_id: requester && channel ? conversation.inbox_id.to_s : nil,
+        reply_identity_confirmed: !!(identity && requester),
+        can_reply: requester && channel == 'whatsapp' && conversation.can_reply? }
     end
   end
 

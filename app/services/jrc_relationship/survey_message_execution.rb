@@ -109,7 +109,8 @@ class JrcRelationship::SurveyMessageExecution
   end
 
   def self.schedule_retry(survey)
-    return unless survey.attempts < survey.rule_snapshot.dig('settings', 'max_attempts').to_i && survey.expires_at > Time.current
+    return if survey.automatic_service_desk? || survey.closed_for_response?
+    return unless survey.attempts < survey.rule_snapshot.dig('settings', 'max_attempts').to_i
     return if survey.metadata['retry_scheduled_attempt'] == survey.attempts
 
     survey.update!(metadata: survey.metadata.merge('retry_scheduled_attempt' => survey.attempts))
@@ -174,7 +175,7 @@ class JrcRelationship::SurveyMessageExecution
     return 'channel_access_revoked' unless ConversationPolicy.new(context.to_h, allowed).show?
     return 'message_payload_changed' unless @survey.metadata['message_payload_digest'] == self.class.payload_digest(@message)
     return 'template_access_revoked' unless JrcRelationship::SurveyWhatsappTemplate.valid_message?(@survey, @message)
-    return 'survey_expired' if @survey.responded_at || @survey.expires_at <= Time.current
+    return 'survey_expired' if @survey.closed_for_response?
 
     nil
   rescue Pundit::NotAuthorizedError, ActiveRecord::RecordNotFound
@@ -182,7 +183,7 @@ class JrcRelationship::SurveyMessageExecution
   end
 
   def authorized_channel?(execution, allowed)
-    return false unless allowed&.id == @message.conversation_id && ConversationPolicy.new(execution.context.to_h, allowed).show?
+    return false unless allowed&.id == @message.conversation_id && execution.conversation_allowed?(allowed)
 
     sealed_link = @message.content_attributes['relationship_survey_link']
     if sealed_link.present?

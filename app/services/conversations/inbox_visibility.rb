@@ -36,6 +36,24 @@ class Conversations::InboxVisibility
     member.present? && member_inbox_ids.include?(inbox_id)
   end
 
+  # Reading the history of a bound inbox is independent of assignment and write permissions.
+  def broker_member_inbox_ids
+    return [] unless @user.is_a?(User) && member
+
+    @broker_member_inbox_ids ||= JrcBrokerInboxBinding.enabled_for_account(@account).where(inbox_id: member_inbox_ids).pluck(:inbox_id)
+  end
+
+  def broker_member_read_scope(scope, inbox_ids = broker_member_inbox_ids)
+    bound = scope.where(conversations: { account_id: @account.id, inbox_id: inbox_ids })
+    native = bound.where("conversations.additional_attributes->>'jrc_broker_historical' IS DISTINCT FROM 'true'")
+    native.or(bound.where(conversations: { id: JrcBrokerHistoryReceipt.current_chats(@account).select(:conversation_id) }))
+  end
+
+  def self.current_broker_history?(conversation)
+    conversation.additional_attributes&.fetch('jrc_broker_historical', false).to_s != 'true' ||
+      JrcBrokerHistoryReceipt.current_chats(conversation.account).exists?(conversation_id: conversation.id)
+  end
+
   def supervised_inbox_ids
     @supervised_inbox_ids ||= exclusive_inbox_ids.select do |id|
       policy = JrcHumanAssignment::Policy.connection_for(@account, id)

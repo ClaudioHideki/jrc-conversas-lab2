@@ -13,6 +13,7 @@ const props = defineProps({
   unitId: { type: String, default: '' },
   disabled: { type: Boolean, default: false },
   compact: Boolean,
+  collapsibleSearch: Boolean,
   currentName: { type: String, default: '' },
   currentPhone: { type: String, default: '' },
   teamId: { type: String, default: '' },
@@ -33,7 +34,10 @@ const props = defineProps({
 const emit = defineEmits(['update:modelValue', 'selected']);
 const { t } = useI18n();
 const session = useServiceDesk();
-const key = `lookup:${getCurrentInstance().uid}`;
+const { uid } = getCurrentInstance();
+const key = `lookup:${uid}`;
+const searchId = `lookup-search-${uid}`;
+const searchOpen = ref(false);
 const search = ref('');
 const page = ref(1);
 let timer;
@@ -44,6 +48,14 @@ const allowed = computed(
     !!props.unitId &&
     session.state.status === 'ready' &&
     canRead(session.state.context, props.resource)
+);
+const showSearch = computed(
+  () =>
+    allowed.value &&
+    (!props.compact ||
+      result.value.meta?.total > 20 ||
+      search.value ||
+      searchOpen.value)
 );
 const availableItems = computed(() =>
   result.value.items.filter(
@@ -127,6 +139,7 @@ watch(
   ],
   () => {
     clearTimeout(timer);
+    searchOpen.value = false;
     page.value = 1;
     search.value = '';
     session.resetResource(key);
@@ -148,7 +161,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="sd-lookup">
+  <div class="sd-lookup" :class="collapsibleSearch && 'relative'">
     <label class="sd-label">
       <span>
         {{ label }}
@@ -160,6 +173,19 @@ onBeforeUnmount(() => {
         @update:model-value="choose"
       />
     </label>
+    <button
+      v-if="collapsibleSearch && showSearch"
+      type="button"
+      :aria-controls="searchOpen ? searchId : undefined"
+      :aria-expanded="searchOpen"
+      :aria-label="`${label}: ${t('JRC_SERVICE_DESK.COMMON.search_options')}`"
+      :title="t('JRC_SERVICE_DESK.COMMON.search_options')"
+      class="absolute end-0 top-0 flex min-h-5 items-center gap-1 rounded px-1 text-xs text-n-blue-11 hover:bg-n-blue-3 focus-visible:ring-2 focus-visible:ring-n-blue-9"
+      @click="searchOpen = !searchOpen"
+    >
+      <span class="i-lucide-search size-3 shrink-0" aria-hidden="true" />
+      {{ t('JRC_SERVICE_DESK.COMMON.search') }}
+    </button>
     <p
       v-if="selectedPhone"
       class="m-0 flex items-center gap-2 text-sm text-n-slate-11"
@@ -167,14 +193,53 @@ onBeforeUnmount(() => {
       <span class="i-lucide-phone size-4" aria-hidden="true" />
       <span>{{ selectedPhone }}</span>
     </p>
-    <Input
-      v-if="allowed && (!compact || result.meta?.total > 20 || search)"
-      v-model="search"
-      size="sm"
-      :aria-label="`${label}: ${t('JRC_SERVICE_DESK.COMMON.search_options')}`"
-      :placeholder="t('JRC_SERVICE_DESK.COMMON.search_options')"
-      maxlength="200"
-    />
+    <div
+      v-if="!collapsibleSearch || (searchOpen && allowed)"
+      :id="collapsibleSearch ? searchId : undefined"
+      :class="
+        collapsibleSearch
+          ? 'absolute inset-x-0 top-full z-30 mt-1 grid min-w-44 gap-2 rounded-lg border border-n-strong bg-n-solid-1 p-2 shadow-lg'
+          : 'contents'
+      "
+    >
+      <Input
+        v-if="showSearch"
+        v-model="search"
+        size="sm"
+        :autofocus="collapsibleSearch"
+        :aria-label="`${label}: ${t('JRC_SERVICE_DESK.COMMON.search_options')}`"
+        :placeholder="t('JRC_SERVICE_DESK.COMMON.search_options')"
+        maxlength="200"
+        @keydown.enter="collapsibleSearch && $event.preventDefault()"
+      />
+      <div
+        v-if="result.meta && result.meta.total > 20"
+        class="flex items-center justify-between gap-1"
+      >
+        <Button
+          size="xs"
+          variant="ghost"
+          :label="t('JRC_SERVICE_DESK.COMMON.previous')"
+          :disabled="page === 1"
+          @click="page -= 1"
+        />
+        <span class="text-xs text-n-slate-11">
+          {{
+            t('JRC_SERVICE_DESK.COMMON.option_page', {
+              page,
+              pages: Math.ceil(result.meta.total / 20),
+            })
+          }}
+        </span>
+        <Button
+          size="xs"
+          variant="ghost"
+          :label="t('JRC_SERVICE_DESK.COMMON.next')"
+          :disabled="page * 20 >= result.meta.total"
+          @click="page += 1"
+        />
+      </div>
+    </div>
     <p v-if="!allowed" class="m-0 text-xs text-n-slate-11">
       {{ t('JRC_SERVICE_DESK.OPS.lookup_disabled') }}
     </p>
@@ -192,32 +257,5 @@ onBeforeUnmount(() => {
           : t(`JRC_SERVICE_DESK.STATES.${result.status}`)
       }}
     </p>
-    <div
-      v-if="result.meta && result.meta.total > 20"
-      class="flex items-center justify-between gap-1"
-    >
-      <Button
-        size="xs"
-        variant="ghost"
-        :label="t('JRC_SERVICE_DESK.COMMON.previous')"
-        :disabled="page === 1"
-        @click="page -= 1"
-      />
-      <span class="text-xs text-n-slate-11">
-        {{
-          t('JRC_SERVICE_DESK.COMMON.option_page', {
-            page,
-            pages: Math.ceil(result.meta.total / 20),
-          })
-        }}
-      </span>
-      <Button
-        size="xs"
-        variant="ghost"
-        :label="t('JRC_SERVICE_DESK.COMMON.next')"
-        :disabled="page * 20 >= result.meta.total"
-        @click="page += 1"
-      />
-    </div>
   </div>
 </template>

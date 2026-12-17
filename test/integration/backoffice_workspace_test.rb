@@ -65,10 +65,11 @@ class BackofficeWorkspaceIntegrationTest < Minitest::Test
     assert_equal([@request.id], @api.response.parsed_body['data'].map { |row| row['id'] })
     @api.get "#{@url}/workspace", params: { owner_id: @admin.id, user_id: @admin.id }, headers: @agent.create_new_auth_token
     assert_equal 200, @api.response.status
+    assert_equal [@request.id], @api.response.parsed_body['data'].pluck('id')
+    @api.get "#{@url}/workspace", params: { view: 'mine', user_id: @admin.id }, headers: @agent.create_new_auth_token
     assert_empty @api.response.parsed_body['data']
-    assert_empty @api.response.parsed_body.dig('options', 'owners')
     @api.get "#{@url}/#{@request.id}", headers: @agent.create_new_auth_token
-    assert_equal 404, @api.response.status
+    assert_equal 200, @api.response.status
   end
 
   def test_sorting_and_combined_filters_run_in_sql_and_escape_search_wildcards
@@ -178,6 +179,8 @@ class BackofficeWorkspaceIntegrationTest < Minitest::Test
     @api.get "#{@url}/workspace", params: { company_id: foreign_company.id }, headers: @headers
     assert_empty @api.response.parsed_body['data']
     @api.get "#{@url}/workspace", params: { company_id: company.id }, headers: @agent.create_new_auth_token
+    assert_equal [@request.id, second.id].sort, @api.response.parsed_body['data'].pluck('id').sort
+    @api.get "#{@url}/workspace", params: { company_id: foreign_company.id }, headers: @agent.create_new_auth_token
     assert_empty @api.response.parsed_body['data']
     orders_url = "/api/v1/accounts/#{@account.id}/crm/sales_orders"
     @api.get orders_url, params: { company_id: company.id }, headers: @headers
@@ -220,17 +223,17 @@ class BackofficeWorkspaceIntegrationTest < Minitest::Test
     assert_equal 1800, body.dig('summary', 'observed', 'first_action_seconds')
     assert_nil body.dig('summary', 'observed', 'completion_seconds')
     @api.get "#{@url}/workspace", params: { view: 'overview', owner_id: @admin.id }, headers: @agent.create_new_auth_token
-    assert_equal 0, @api.response.parsed_body.dig('summary', 'total')
+    assert_equal 1, @api.response.parsed_body.dig('summary', 'total')
     assert_empty @api.response.parsed_body.dig('dashboard', 'mine')
     assert_equal other.owner_id, @agent.id
   end
 
-  def test_detail_context_uses_native_workflow_and_does_not_grant_origin_module_access
+  def test_detail_context_exposes_the_shared_order_and_native_workflow
     @request.update_columns(owner_id: @agent.id)
     @api.get "#{@url}/#{@request.id}", headers: @agent.create_new_auth_token
     assert_equal 200, @api.response.status
     body = @api.response.parsed_body
-    assert_equal false, body.dig('commercial', 'order_accessible')
+    assert_equal true, body.dig('commercial', 'order_accessible')
     assert_equal @admin.name, body.dig('commercial', 'owner', 'name')
     assert_nil body.dig('commercial', 'deal')
     assert_includes body['workflow_stages'], 'analysis'

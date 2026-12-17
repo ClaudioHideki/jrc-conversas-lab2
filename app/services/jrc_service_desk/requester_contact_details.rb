@@ -11,13 +11,18 @@ class JrcServiceDesk::RequesterContactDetails
   end
 
   def self.notification_recipient(contact, channel)
-    values = call(contact)
-    value = values[channel == 'email' ? 'email' : 'phone_number']
+    value = call(contact).fetch(address_field(channel))
     return if value.blank?
 
-    matches = JrcCustomers::IdentityResolver.new(account: contact.account).call(
-      email: channel == 'email' ? value : nil, phone: channel == 'email' ? nil : value, country: 'BR'
-    )
-    value if matches.where.not(id: contact.id).empty?
+    value unless shared_address?(contact, channel, value)
+  end
+
+  def self.address_field(channel)
+    channel == 'email' ? 'email' : 'phone_number'
+  end
+
+  def self.shared_address?(contact, channel, address)
+    lookup = channel == 'email' ? { email: address } : { phone: address }
+    JrcCustomers::IdentityResolver.new(account: contact.account).call(**lookup, exclude_id: contact.id, country: 'BR').exists?
   end
 end

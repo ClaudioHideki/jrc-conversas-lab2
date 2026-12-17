@@ -126,3 +126,45 @@ Não existe base de homologação neste momento. O identificador de busca será 
 
 Atenção ao solicitante: /usuario.php permite cod_usuario e paginação, mas não documenta filtro por empresa nem retorna COD_EMPRESA no schema Usuario. Portanto, sua resposta isolada não comprova vínculo empresarial. O vínculo deve ser configurado/confirmado administrativamente e validado pelo dry-run da abertura, que checa empresa e usuário. Não oferecer uma listagem global de usuários ao atendente ou ao modelo.
 
+
+## Visão 360 de clientes
+
+A conexão da Visão 360 é administrada no **Super Admin → Integração Bemtevi**. Selecione a conta e uma unidade ativa vinculada a uma operadora ativa. Nas contas com estrutura empresarial, a lista utiliza as unidades empresariais do CRM. Nas contas sem essa estrutura, a lista utiliza as unidades existentes do Service Desk, quando o módulo está habilitado. Salve a URL HTTPS da API e o token da Ksys e use **Testar conexão**. O teste consulta o catálogo e o formulário só indica se o token está configurado. O campo em branco conserva a credencial anterior. O banco guarda o token com a criptografia nativa do Rails.
+
+Ative a conexão da unidade e use **Sincronizar todos os clientes**. O Sidekiq executa a leitura na fila `low`. Atualize a página para acompanhar o estado, a última sincronização válida e a lista paginada de vínculos para revisão. Use uma credencial Bemtevi de leitura cuja base seja a da unidade selecionada. A Visão 360 exige acesso ao Cadastro Mestre e a permissão `jrc_operator_read`. O acesso por unidade usa a cobertura empresarial ou, na ausência de estrutura empresarial, o acesso nativo ao Service Desk e à unidade selecionada. Se a conta passar a usar a estrutura empresarial, configure a integração na unidade do CRM para voltar a exibir os dados do Bemtevi.
+
+A sincronização consulta `/cliente`, `/cliente/endereco` e `/planos` com corpo `{}`, consulta `/cliente/email`, `/cliente/celular` e `/cliente/planos` com `codcliente` na query e corpo `{}`, e usa `{"abertas":1}` em `/cobrancas`. O cabeçalho `token` é enviado pelo servidor. Uma resposta que declare paginação incompleta ou que não traga registros no formato conhecido é tratada como falha de atualização.
+
+Se um registro falhar na validação durante a sincronização, o Super Admin mostra a rota de origem. Para `/cobrancas`, o filtro na rota distingue cobranças abertas de pagas. O diagnóstico registra somente a rota e o código de erro. A última sincronização válida continua disponível.
+
+O código da conta retornado por `/cliente/voip` é um campo de exibição e aceita texto imprimível de uma linha, incluindo espaços, acentos e pontuação. A sincronização persiste somente o código e o domínio da conta VoIP.
+
+O vínculo automático exige um CNPJ válido e único dos dois lados e uma empresa externa ativa já cadastrada. O código `cod_cliente` identifica o registro do Bemtevi. As cobranças são agrupadas por cliente, código do documento, vencimento e valor, preservando os planos associados. Os dados da última coleta completa ficam disponíveis se uma consulta falhar e são sinalizados como desatualizados após 24 horas. A troca da URL ou do token exige uma nova coleta válida antes de mostrar dados da conexão.
+
+A consulta de cobranças pagas usa `abertas=0` e filtra pelo código de cada cliente. A consulta de cobranças em aberto usa o filtro por cliente quando a resposta geral ultrapassa o limite de tamanho ou indica paginação incompleta. As cobranças vencidas são as que continuam em aberto após a data de vencimento no fuso da conta. A Visão 360 também mostra o código e domínio das contas VoIP de `/cliente/voip` e o código, título e data dos registros de `/suportes` consultados por cliente. Quando o código do agente externo Radius é configurado, o sistema usa `/planos/login` como chave transitória para consultar `/radiosGrupo` e armazena somente os nomes dos grupos. Erros de acesso, erros desconhecidos e respostas incompletas em uma consulta individual preservam a última coleta válida. Respostas explicitamente vazias e as mensagens conhecidas de ausência são aceitas.
+
+O Super Admin pode habilitar a coleta a cada 24 horas. O agendador verifica os vencimentos a cada 15 minutos e retenta falhas transitórias após uma hora. O botão **Reprocessar sincronização completa** refaz a coleta integral com a mesma proteção contra execuções duplicadas.
+
+### Atualização manual pelo Dokploy
+
+1. Use a tag publicada na chave `image` dos serviços Rails e Sidekiq. Atualize os dois serviços com a mesma revisão pelo Dokploy.
+2. No terminal do container Rails, confirme as migrações e aplique as pendentes. A configuração existente de URL e token permanece no banco.
+
+   ```sh
+   cd /app
+   RAILS_ENV=production bundle exec rails db:migrate:status
+   RAILS_ENV=production bundle exec rails db:migrate
+   ```
+
+3. No **Super Admin → Integração Bemtevi**, selecione a conta e a unidade. Execute **Testar conexão**, confira o código do agente Radius se aplicável e clique em **Sincronizar todos os clientes** ou **Reprocessar sincronização completa**. Para enfileirar pelo terminal do container Rails, use o ID da configuração Bemtevi:
+
+   ```sh
+   cd /app
+   BEMTEVI_ID=1 RAILS_ENV=production bundle exec rails runner - <<'RUBY'
+   integration = JrcBemtevi::Integration.find_by!(id: ENV.fetch('BEMTEVI_ID'), account_id: 1)
+   queued = JrcBemtevi::Synchronization.new(integration).enqueue!
+   puts "Enfileirada: #{queued} | Estado: #{integration.reload.sync_state}"
+   RUBY
+   ```
+
+4. Acompanhe até o estado **Sincronização concluída** e os totais de clientes e vínculos no Super Admin. Abra o nome de uma empresa vinculada em **Clientes → Empresas** e confira os dados na **Visão 360**.

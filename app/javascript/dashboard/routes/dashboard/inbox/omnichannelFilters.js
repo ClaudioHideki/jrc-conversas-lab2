@@ -10,7 +10,8 @@ export const matchesAssigneeFilter = (
   filter,
   currentUserId,
   sharedInboxIds = [],
-  personalInboxView = false
+  personalInboxView = false,
+  brokerMemberInboxIds = []
 ) => {
   const { assignee, assignee_type: assigneeType } = conversation.meta || {};
   if (
@@ -18,6 +19,7 @@ export const matchesAssigneeFilter = (
     (filter === ASSIGNEE_FILTERS.ME && personalInboxView)
   ) {
     return (
+      brokerMemberInboxIds.includes(Number(conversation.inbox_id)) ||
       matchesAssigneeFilter(conversation, ASSIGNEE_FILTERS.ME, currentUserId) ||
       (assigneeType !== 'AgentBot' &&
         sharedInboxIds.some(id => Number(id) === Number(conversation.inbox_id)))

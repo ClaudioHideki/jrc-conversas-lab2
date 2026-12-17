@@ -49,6 +49,8 @@ env_args=(-e RAILS_ENV=production -e NODE_ENV=production -e SECRET_KEY_BASE -e A
   -e RAILS_LOG_TO_STDOUT=true -e LOG_LEVEL=warn)
 lock_before=$(docker run --rm --network none --entrypoint sha256sum "$image" /app/Gemfile.lock)
 docker run --rm --network none --entrypoint bundle "$image" check
+# Chatwoot Init uses the same artifact and the disposable database only.
+docker run --rm --network "$network" "${env_args[@]}" --entrypoint bundle "$image" exec rails db:chatwoot_prepare
 # Actual image entrypoint and default bundle install. Internal network prevents dependency downloads; checksum detects lockfile drift.
 docker run -d --name "$app" --network "$network" "${env_args[@]}" \
   --entrypoint docker/entrypoints/rails.sh "$image" \

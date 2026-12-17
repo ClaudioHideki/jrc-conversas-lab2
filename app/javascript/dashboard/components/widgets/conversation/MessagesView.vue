@@ -430,10 +430,11 @@ export default {
     },
 
     makeMessagesRead() {
+      if (this.currentChat.broker_read_only) return;
       this.$store.dispatch('markMessagesRead', { id: this.currentChat.id });
     },
     async handleMessageRetry(message) {
-      if (!message) return;
+      if (!message || this.currentChat.broker_read_only) return;
       const payload = useSnakeCase(message);
       await this.$store.dispatch('sendMessageWithData', payload);
     },
@@ -450,11 +451,11 @@ export default {
 <template>
   <div
     ref="messagesViewRef"
-    class="flex flex-col justify-between flex-grow h-full min-w-0 m-0"
+    class="flex min-h-0 flex-col justify-between flex-grow h-full min-w-0 m-0"
   >
     <div ref="topBannerRef">
       <Banner
-        v-if="!currentChat.can_reply"
+        v-if="!currentChat.broker_read_only && !currentChat.can_reply"
         color-scheme="alert"
         class="mx-2 mt-2 overflow-hidden rounded-lg"
         :banner-message="replyWindowBannerMessage"
@@ -470,7 +471,7 @@ export default {
     </div>
     <MessageList
       ref="conversationPanelRef"
-      class="conversation-panel flex-shrink flex-grow basis-px flex flex-col overflow-y-auto relative h-full m-0 pb-4"
+      class="conversation-panel min-h-0 flex-shrink flex-grow basis-px flex flex-col overflow-y-auto relative h-full m-0 pb-4"
       :current-user-id="currentUserId"
       :first-unread-id="unReadMessages[0]?.id"
       :is-an-email-channel="isAnEmailChannel"
@@ -502,7 +503,7 @@ export default {
       </template>
       <template #after>
         <ConversationLabelSuggestion
-          v-if="shouldShowLabelSuggestions"
+          v-if="shouldShowLabelSuggestions && !currentChat.broker_read_only"
           :suggested-labels="labelSuggestions"
           :chat-labels="currentChat.labels"
           :conversation-id="currentChat.id"
@@ -525,7 +526,14 @@ export default {
           />
         </div>
       </div>
+      <p
+        v-if="currentChat.broker_read_only"
+        class="py-3 text-center text-sm text-n-slate-11"
+      >
+        {{ $t('CONVERSATION.BROKER_MEMBER_READ_ONLY') }}
+      </p>
       <ResizableEditorWrapper
+        v-else
         ref="resizableEditorWrapperRef"
         :container-height="Math.max(0, containerHeight - topBannerHeight)"
       >

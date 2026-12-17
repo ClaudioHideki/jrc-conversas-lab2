@@ -5,8 +5,11 @@ const proposalsAPI = new ApiClient('crm/proposals', { accountScoped: true });
 proposalsAPI.list = params => axios.get(proposalsAPI.url, { params });
 proposalsAPI.creationOptions = () =>
   axios.get(proposalsAPI.url + '/creation_options');
-proposalsAPI.sendProposal = (id, channel = 'auto') =>
-  axios.post(`${proposalsAPI.url}/${id}/send_proposal`, { channel });
+proposalsAPI.sendProposal = (id, channel, idempotencyKey) =>
+  axios.post(`${proposalsAPI.url}/${id}/send_proposal`, {
+    channel: channel ?? 'auto',
+    idempotency_key: idempotencyKey,
+  });
 proposalsAPI.sendToRecipient = (id, delivery, idempotencyKey) =>
   axios.post(`${proposalsAPI.url}/${id}/send_proposal`, {
     channel: 'whatsapp',

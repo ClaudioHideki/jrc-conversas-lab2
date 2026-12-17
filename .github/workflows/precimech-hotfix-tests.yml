@@ -27,7 +27,7 @@ jobs:
     timeout-minutes: 30
     services:
       postgres:
-        image: pgvector/pgvector:pg16@sha256:7b822b0aac60967beb1ea5e576b8602c94c300a157d187f385ae3e0da199b90a
+        image: mirror.gcr.io/pgvector/pgvector:pg16@sha256:7b822b0aac60967beb1ea5e576b8602c94c300a157d187f385ae3e0da199b90a
         env:
           POSTGRES_DB: precimech_hotfix_test
           POSTGRES_USER: postgres
@@ -37,7 +37,7 @@ jobs:
           --health-cmd "pg_isready -U postgres -d precimech_hotfix_test"
           --health-interval 5s --health-timeout 5s --health-retries 20
       redis:
-        image: redis:7.4.0-alpine@sha256:c35af3bbcef51a62c8bae5a9a563c6f1b60d7ebaea4cb5a3ccbcc157580ae098
+        image: mirror.gcr.io/library/redis:7.4.0-alpine@sha256:c35af3bbcef51a62c8bae5a9a563c6f1b60d7ebaea4cb5a3ccbcc157580ae098
         ports: ['6379:6379']
     env:
       RAILS_ENV: test
@@ -72,6 +72,8 @@ jobs:
           bundler: 2.5.16
           bundler-cache: true
       - name: Prepare disposable test schema
+        env:
+          JRC_SKIP_TEST_SCHEMA_DUMP: ${{ github.ref_name == 'codex/caixa-atendimento-humano-20261130' }}
         run: |
           bundle exec rails db:create db:schema:load
           SCHEMA="$RUNNER_TEMP/precimech-test-schema.rb" bundle exec rails db:migrate
@@ -82,21 +84,47 @@ jobs:
           spec/controllers/api/v1/accounts/conversations/whatsapp_eligible_retry_spec.rb
           spec/controllers/api/v1/accounts/conversations/whatsapp_batch_spec.rb
           spec/controllers/api/v1/accounts/conversations/messages_controller_spec.rb
+          spec/models/jrc_broker_webhook_obligation_spec.rb
           spec/services/whatsapp/send_on_whatsapp_service_spec.rb
           spec/services/whatsapp/providers/whatsapp_cloud_service_spec.rb
           spec/services/whatsapp/oneoff_campaign_service_spec.rb
           spec/services/whatsapp/incoming_message_whatsapp_cloud_service_spec.rb
           spec/jobs/send_reply_job_spec.rb
+          spec/services/pabx/provider_spec.rb
           --format progress --format json --out /tmp/whatsapp-native.json
+      - name: Verify JRC Meet requests and legacy video settings
+        if: startsWith(github.ref_name, 'codex/jrc-meet-agente-')
+        run: >-
+          bundle exec rspec
+          spec/requests/api/v1/accounts/jrc_meetings_spec.rb
+          spec/requests/api/v1/accounts/video_conference_settings_spec.rb
       - name: Require positive zero-error native report
         run: >-
           ruby -rjson -e 'ARGV.each { |path| s=JSON.parse(File.read(path)).fetch("summary"); abort "Empty, failed or pending native gate: #{path}" unless s.fetch("example_count").positive? && s.fetch("failure_count").zero? && s.fetch("pending_count").zero? && s.fetch("errors_outside_of_examples_count").zero? }' /tmp/whatsapp-native.json
+      - name: Service Desk inline replies and native inbox permissions
+        if: github.ref_name == 'codex/crm-dialogos-estaveis-20261202'
+        run: >-
+          bundle exec rspec
+          spec/controllers/api/v1/accounts/contacts_controller_spec.rb
+          spec/services/contacts/contactable_inboxes_service_spec.rb
+          spec/requests/api/v1/accounts/jrc_service_desk/conversation_replies_spec.rb
+          spec/requests/api/v1/accounts/jrc_service_desk/v2_cockpit_spec.rb
+          spec/requests/api/v1/accounts/jrc_service_desk/r2_communication_spec.rb
+          spec/requests/api/v1/accounts/broker_member_conversations_spec.rb
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
           name: whatsapp-native-${{ github.sha }}
           path: /tmp/whatsapp-native.json
           if-no-files-found: error
+      - name: Automatic Service Desk surveys
+        if: github.ref_name == 'codex/pesquisas-service-desk-20261208'
+        run: >-
+          bundle exec rspec
+          spec/services/jrc_relationship/automatic_service_desk_surveys_spec.rb
+          spec/services/jrc_relationship/survey_models_delivery_spec.rb
+          spec/services/jrc_relationship/survey_engine_shared_surveys_spec.rb
+          spec/requests/api/v1/accounts/relationship/survey_reports_spec.rb
       - name: Ensure source remains clean
         run: git diff --exit-code
   frontend:
@@ -114,14 +142,29 @@ jobs:
         with:
           run_install: false
       - run: pnpm install --frozen-lockfile
-      - name: Retry store and component regressions
+      - name: WhatsApp delivery and inbox reconnect regressions
         run: >-
           pnpm exec vitest run
           app/javascript/dashboard/store/modules/specs/conversations/actions.spec.js
           app/javascript/dashboard/store/modules/specs/conversations/whatsappRetry.spec.js
           app/javascript/dashboard/components-next/message/specs/MessageError.spec.js
+          app/javascript/dashboard/routes/dashboard/inbox/InboxList.spec.js
+          app/javascript/dashboard/routes/dashboard/inbox/specs/InboxList.spec.js
+          app/javascript/dashboard/routes/dashboard/inbox/InboxView.spec.js
+          app/javascript/dashboard/routes/dashboard/inbox/InboxConversationTools.spec.js
+          app/javascript/dashboard/helper/specs/ReconnectService.spec.js
+          app/javascript/dashboard/store/modules/specs/conversations/listLoading.spec.js
+          app/javascript/dashboard/store/modules/conversations/specs/accessRevocation.spec.js
           --maxWorkers=2 --no-file-parallelism
           --reporter=default --reporter=json --outputFile=/tmp/whatsapp-ui-results.json
+      - name: Service Desk reply status and live updates
+        if: github.ref_name == 'codex/crm-dialogos-estaveis-20261202'
+        run: >-
+          pnpm exec vitest run
+          app/javascript/dashboard/helper/specs/actionCable.spec.js
+          app/javascript/dashboard/routes/dashboard/serviceDesk/components/spec/TicketCockpitConversation.spec.js
+          app/javascript/dashboard/routes/dashboard/serviceDesk/components/spec/TicketTimelineEditing.spec.js
+          --maxWorkers=2 --no-file-parallelism
       - name: Lint dos arquivos frontend do retry
         run: >-
           pnpm exec eslint
@@ -130,6 +173,15 @@ jobs:
           app/javascript/dashboard/store/modules/conversations/actions.js
           app/javascript/dashboard/components-next/message/specs/MessageError.spec.js
           app/javascript/dashboard/store/modules/specs/conversations/whatsappRetry.spec.js
+
+      - name: Service Desk survey settings and dashboard
+        if: github.ref_name == 'codex/pesquisas-service-desk-20261208'
+        run: >-
+          pnpm exec vitest run
+          app/javascript/dashboard/routes/dashboard/serviceDesk/__tests__/automaticSurveySettings.spec.js
+          app/javascript/dashboard/routes/dashboard/serviceDesk/__tests__/nativeSurveyScope.spec.js
+          app/javascript/dashboard/routes/dashboard/serviceDesk/components/spec/ReportFiles.spec.js
+          --maxWorkers=2 --no-file-parallelism
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()

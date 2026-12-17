@@ -1,0 +1,81 @@
+name: Bemtevi - Visão 360 e imagem candidata
+
+on:
+  push:
+    branches: [codex/bemtevi-visao-360-20261215]
+
+permissions:
+  contents: read
+
+jobs:
+  bemtevi-rails:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16@sha256:7b822b0aac60967beb1ea5e576b8602c94c300a157d187f385ae3e0da199b90a
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: synthetic_test_only
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 20
+      redis:
+        image: redis:7.4.0-alpine@sha256:c35af3bbcef51a62c8bae5a9a563c6f1b60d7ebaea4cb5a3ccbcc157580ae098
+        ports: ['6379:6379']
+    env:
+      RAILS_ENV: test
+      FRONTEND_URL: https://host.example.test
+      SECRET_KEY_BASE: synthetic_test_only_not_production
+      POSTGRES_HOST: 127.0.0.1
+      POSTGRES_DATABASE: jrc_bemtevi_test
+      POSTGRES_USERNAME: postgres
+      POSTGRES_PASSWORD: synthetic_test_only
+      REDIS_URL: redis://127.0.0.1:6379/0
+      ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY: '11111111111111111111111111111111'
+      ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY: '22222222222222222222222222222222'
+      ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT: '33333333333333333333333333333333'
+      VITE_RUBY_AUTO_BUILD: 'false'
+      BUNDLE_FROZEN: 'true'
+      TZ: UTC
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install Ruby dependencies from Ubuntu
+        run: |
+          apt_sources=(-o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=-)
+          sudo apt-get "${apt_sources[@]}" -o APT::Update::Error-Mode=any update
+          sudo apt-get "${apt_sources[@]}" install -y --no-install-recommends libpq-dev libvips libvips-dev
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.4.12'
+          bundler: 2.5.16
+          bundler-cache: true
+      - name: Prepare isolated test database
+        run: bundle exec rails db:create db:schema:load
+      - name: Test Bemtevi synchronization, credentials and customer visibility
+        run: >-
+          bundle exec rspec
+          spec/services/jrc_bemtevi
+          spec/services/jrc_service_desk/supervision_agent_loads_spec.rb
+          spec/services/jrc_service_desk/r3_operational_clocks_spec.rb
+          spec/requests/super_admin/bemtevi_integrations_spec.rb
+          spec/requests/api/v1/accounts/bemtevi_overview_spec.rb
+          spec/requests/api/v1/accounts/customers/native_sla_signals_spec.rb
+          spec/requests/api/v1/accounts/customers/backoffice_segment_filter_spec.rb
+          spec/requests/api/v1/accounts/customers/company_contact_context_spec.rb
+          spec/requests/api/v1/accounts/jrc_operator_spec.rb
+          spec/services/jrc_customers/customer360_relationship_map_spec.rb
+
+  candidate-image:
+    needs: bemtevi-rails
+    permissions:
+      actions: read
+      contents: read
+      packages: write
+    uses: ./.github/workflows/build-ghcr.yml
+    with:
+      component: app
+      source_sha: ${{ github.sha }}
+      base_sha: '1acf551d1f357ee8a02422647390b4fc7cededd7'
+      publish: true

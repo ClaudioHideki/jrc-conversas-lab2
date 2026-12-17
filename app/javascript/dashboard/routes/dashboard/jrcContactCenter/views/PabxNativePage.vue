@@ -240,6 +240,13 @@ onBeforeUnmount(() => {
         {{ t('JRC_CONTACT_CENTER.NATIVE_PABX.BOUNDARY') }}
       </p>
     </header>
+    <RouterLink
+      :to="{ name: 'jrc_contact_center_pabx', params: { accountId } }"
+      class="inline-flex min-h-9 items-center rounded-lg border border-n-blue-6 px-3 py-2 text-sm text-n-blue-11"
+      data-pabx-monitor-link
+    >
+      {{ t('JRC_CONTACT_CENTER.NATIVE_PABX.MONITOR') }}
+    </RouterLink>
     <nav
       class="flex min-w-0 max-w-full gap-2 overflow-x-auto pb-2"
       :aria-label="t('JRC_CONTACT_CENTER.NATIVE_PABX.TABS')"

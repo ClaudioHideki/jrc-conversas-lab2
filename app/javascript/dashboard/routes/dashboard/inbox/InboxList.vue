@@ -41,6 +41,7 @@ const personalInboxView = computed(() =>
 );
 const sharedScope = ref({ enabled: false, inbox_ids: [] });
 const memberInboxIds = ref([]);
+const brokerMemberInboxIds = ref([]);
 const admittedSharedConversations = ref(new Set());
 const historicalInboxIds = ref([]);
 const historicalProofRevisions = ref({});
@@ -170,6 +171,11 @@ const acceptSharedScope = scope => {
   memberInboxIds.value = Array.isArray(scope?.member_inbox_ids)
     ? scope.member_inbox_ids.filter(id => Number.isSafeInteger(id) && id > 0)
     : [];
+  brokerMemberInboxIds.value = Array.isArray(scope?.broker_member_inbox_ids)
+    ? scope.broker_member_inbox_ids.filter(id =>
+        memberInboxIds.value.includes(id)
+      )
+    : [];
   historicalInboxIds.value = Array.isArray(scope?.historical_inbox_ids)
     ? scope.historical_inbox_ids.filter(id => memberInboxIds.value.includes(id))
     : [];
@@ -192,8 +198,9 @@ const acceptSharedScope = scope => {
       .value({ status: statusFilter.value })
       .filter(
         conversation =>
-          conversation.status === 'resolved' &&
-          conversation.meta?.assignee_type !== 'AgentBot' &&
+          (brokerMemberInboxIds.value.includes(conversation.inbox_id) ||
+            (conversation.status === 'resolved' &&
+              conversation.meta?.assignee_type !== 'AgentBot')) &&
           historicalInboxIds.value.includes(conversation.inbox_id) &&
           nextProofs[conversation.inbox_id] &&
           (historicalIds.includes(conversation.id) ||
@@ -297,7 +304,14 @@ const conversations = computed(() => {
     .filter(
       conversation =>
         !personalInboxView.value ||
-        memberInboxIds.value.includes(Number(conversation.inbox_id))
+        (memberInboxIds.value.includes(Number(conversation.inbox_id)) &&
+          (!brokerMemberInboxIds.value.includes(
+            Number(conversation.inbox_id)
+          ) ||
+            !conversation.additional_attributes?.jrc_broker_historical ||
+            admittedHistoricalConversations.value.has(
+              historicalIdentity(conversation)
+            )))
     )
     .filter(conversation =>
       matchesAssigneeFilter(
@@ -316,7 +330,8 @@ const conversations = computed(() => {
             ? historicalInboxIds.value
             : []),
         ],
-        personalInboxView.value
+        personalInboxView.value,
+        brokerMemberInboxIds.value
       )
     );
 
@@ -407,11 +422,25 @@ const fetchConversations = async ({ reset = false } = {}) => {
     ) {
       acceptSharedScope(data?.meta?.shared_scope);
     }
+    return data;
   } finally {
     if (generation === accountGeneration) {
       listRequests.value -= 1;
       if (!listRequests.value && sharingDirty) refreshSharedScope();
     }
+  }
+};
+
+const restoreConversationPages = async (lastPage, generation) => {
+  const data = await fetchConversations();
+  if (
+    data &&
+    generation === accountGeneration &&
+    page.value < lastPage &&
+    !hasEndReached.value(assigneeFilter.value)
+  ) {
+    page.value += 1;
+    await restoreConversationPages(lastPage, generation);
   }
 };
 
@@ -517,7 +546,7 @@ const openVoiceCall = call => {
 };
 
 const loadMore = async () => {
-  if (!canLoadMore.value || listRequests.value) return;
+  if (isInitializing.value || !canLoadMore.value || listRequests.value) return;
   page.value += 1;
   await fetchConversations();
 };
@@ -564,7 +593,9 @@ onMounted(() => {
 
 watch(
   [
+    () => store.state.conversations?.accessVersion,
     accountId,
+    () => currentUser.value?.id,
     () => route.query.assignee,
     () => route.query.status,
     canManageAssignments,
@@ -572,7 +603,12 @@ watch(
     () => accountPermissions.value.join(','),
     hasContactCenter,
   ],
-  async () => {
+  async ([, ...scope], [, ...previousScope]) => {
+    // Revocation purges cached rows. Re-read the pages the agent had loaded
+    // only when the account, identity and filters still describe the same view.
+    const lastPage = scope.every((value, i) => value === previousScope[i])
+      ? page.value
+      : 1;
     accountGeneration += 1;
     listRequests.value = 0;
     sharingGeneration += 1;
@@ -582,14 +618,16 @@ watch(
     voiceGeneration += 1;
     page.value = 1;
     statusFilter.value = resolveStatus(route.query.status);
-    // Invalidate the previous request key and end marker before awaiting routing metadata.
-    store.dispatch('updateChatListFilters', conversationFilters.value);
+    // Another dashboard can leave team, label or inbox filters in the store.
+    // Replace that query before loading this workspace's authorized rows.
+    store.dispatch('setChatListFilters', conversationFilters.value);
     store.dispatch('conversationPage/reset');
     voiceCalls.value = [];
     contactCenterContext.value = null;
     voiceError.value = false;
     sharedScope.value = { enabled: false, inbox_ids: [] };
     memberInboxIds.value = [];
+    brokerMemberInboxIds.value = [];
     admittedSharedConversations.value = new Set();
     historicalInboxIds.value = [];
     historicalProofRevisions.value = {};
@@ -620,7 +658,7 @@ watch(
       : 'all';
 
     await Promise.all([
-      fetchConversations({ reset: true }).finally(() => {
+      restoreConversationPages(lastPage, version).finally(() => {
         if (version === accountGeneration) isInitializing.value = false;
       }),
       fetchVoiceCalls(),

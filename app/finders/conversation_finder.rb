@@ -139,7 +139,7 @@ class ConversationFinder
       @conversations,
       current_user,
       current_account
-    ).perform
+    ).for_read
     filter_by_conversation_type if params[:conversation_type]
     @conversations
   end

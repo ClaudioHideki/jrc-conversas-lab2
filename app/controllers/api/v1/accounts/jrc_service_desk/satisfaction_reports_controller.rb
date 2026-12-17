@@ -9,6 +9,7 @@ class Api::V1::Accounts::JrcServiceDesk::SatisfactionReportsController < Api::V1
 
     render json: base_payload.merge(unit_id: query.unit.id.to_s, timezone: query.timezone, filters: query.filters,
                                     summary: query.summary, distribution: query.distribution, services: query.services,
+                                    breakdowns: query.breakdowns, deliveries: query.deliveries,
                                     items: query.responses(limit: 25, offset: (page - 1) * 25),
                                     meta: { page: page, per_page: 25, total: query.answered.count })
   end

@@ -1,13 +1,28 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useRoute } from 'vue-router';
 import VideoConferenceSettingsAPI from 'dashboard/api/videoConferenceSettings';
+import JrcMeetRooms from './JrcMeetRooms.vue';
+import videoConferenceMessages from 'dashboard/i18n/locale/en/videoConference.json';
 import {
   isValidVideoConferenceUrl,
   openVideoConferencePopup,
 } from 'dashboard/helper/videoConference';
 
-const { t } = useI18n();
+const { t } = useI18n({
+  useScope: 'local',
+  fallbackLocale: 'en',
+  messages: { en: videoConferenceMessages },
+});
+const route = useRoute();
+const accountId = computed(() => String(route?.params.accountId || ''));
+const useJrcMeet = ref(false);
+const showMeetLink = computed(
+  () =>
+    window.location.hostname === 'jrcgrupo.jrcws.cloud' &&
+    accountId.value === '1'
+);
 
 const isLoading = ref(true);
 const moderatorUrl = ref(null);
@@ -29,21 +44,26 @@ const hasSpectatorUrl = computed(() =>
 );
 
 const loadConfiguration = async () => {
+  const requestedAccount = accountId.value;
+  useJrcMeet.value = false;
   isLoading.value = true;
   fallbackMessage.value = null;
   try {
     const { data } = await VideoConferenceSettingsAPI.getMine();
+    if (requestedAccount !== accountId.value) return;
+    useJrcMeet.value = data.meet_enabled === true;
     moderatorUrl.value = data.moderator_url || null;
     spectatorUrl.value = data.spectator_url || null;
     moderatorPassword.value = data.moderator_password || null;
     spectatorPassword.value = data.spectator_password || null;
   } catch {
+    if (requestedAccount !== accountId.value) return;
     moderatorUrl.value = null;
     spectatorUrl.value = null;
     moderatorPassword.value = null;
     spectatorPassword.value = null;
   } finally {
-    isLoading.value = false;
+    if (requestedAccount === accountId.value) isLoading.value = false;
   }
 };
 
@@ -119,7 +139,7 @@ const copyValue = async (field, value) => {
   }
 };
 
-onMounted(loadConfiguration);
+watch(accountId, loadConfiguration, { immediate: true });
 </script>
 
 <template>
@@ -135,11 +155,14 @@ onMounted(loadConfiguration);
           <h1 class="mt-2 text-3xl font-bold text-n-slate-12 lg:text-4xl">
             {{ t('VIDEO_CONFERENCE.TITLE') }}
           </h1>
-          <p class="mt-3 text-sm text-n-slate-11 lg:text-base">
+          <p
+            v-if="!useJrcMeet"
+            class="mt-3 text-sm text-n-slate-11 lg:text-base"
+          >
             {{ t('VIDEO_CONFERENCE.DESCRIPTION') }}
           </p>
           <span
-            v-if="!isLoading && isConfigured"
+            v-if="!useJrcMeet && !isLoading && isConfigured"
             class="mt-5 inline-flex items-center gap-2 rounded-full border border-n-teal-7 bg-n-teal-3 px-4 py-2 text-sm font-semibold text-n-teal-11"
           >
             <span class="size-2 rounded-full bg-n-teal-9" />
@@ -154,15 +177,37 @@ onMounted(loadConfiguration);
       </header>
 
       <p
-        v-if="fallbackMessage"
+        v-if="!useJrcMeet && fallbackMessage"
         class="mt-5 rounded-xl border border-n-amber-7 bg-n-amber-3 px-4 py-3 text-sm text-n-amber-11"
         data-testid="video-conference-message"
       >
         {{ fallbackMessage }}
       </p>
 
+      <JrcMeetRooms
+        v-if="useJrcMeet"
+        :key="accountId"
+        :account-id="accountId"
+      />
+
       <div
-        v-if="isLoading"
+        v-else-if="!isLoading && showMeetLink"
+        class="mt-5 rounded-2xl border border-n-weak bg-n-solid-2 p-6"
+      >
+        <a
+          href="https://meet2.jrcws.cloud/"
+          target="_blank"
+          rel="noopener noreferrer"
+          data-testid="open-jrc-meet"
+          class="inline-flex items-center gap-2 rounded-xl bg-n-blue-9 px-4 py-3 font-semibold text-white hover:bg-n-blue-10"
+        >
+          <span class="i-lucide-video size-5" aria-hidden="true" />
+          {{ t('VIDEO_CONFERENCE.MEET_PORTAL') }}
+        </a>
+      </div>
+
+      <div
+        v-else-if="isLoading"
         class="mt-5 flex items-center gap-2 rounded-2xl border border-n-weak bg-n-solid-2 p-6 text-sm text-n-slate-11"
       >
         <span class="i-lucide-loader-2 size-5 animate-spin" />

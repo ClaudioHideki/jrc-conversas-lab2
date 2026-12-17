@@ -1,6 +1,13 @@
 <script setup>
 /* eslint-disable vue/no-bare-strings-in-template */
-import { computed, onMounted, reactive, ref, watch } from 'vue';
+import {
+  computed,
+  defineAsyncComponent,
+  onMounted,
+  reactive,
+  ref,
+  watch,
+} from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useFormDraft } from '../../helpers/useFormDraft';
 import { useStore } from 'vuex';
@@ -16,12 +23,16 @@ import {
 import productsAPI from 'dashboard/api/crm/products';
 import { useAlert } from 'dashboard/composables';
 import { useI18n } from 'vue-i18n';
+const ProposalsIndex = defineAsyncComponent(
+  () => import('../proposals/ProposalsIndex.vue')
+);
 const { t } = useI18n();
 
 const route = useRoute();
 const router = useRouter();
 const store = useStore();
 const step = ref(1);
+const proposalRequest = ref(null);
 const saving = ref(false);
 const products = ref([]);
 const proposals = ref([]);
@@ -422,12 +433,7 @@ const clearProposal = () => {
 };
 const viewAttentionProposal = () => {
   const id = proposalState.value?.attention_proposal?.id;
-  if (id)
-    router.push({
-      name: 'crm_proposals',
-      params: { accountId: route.params.accountId },
-      query: { proposalId: id },
-    });
+  if (id) proposalRequest.value = { proposalId: id };
 };
 const canNext = computed(() => {
   if (step.value === 1) return !!form.contact_id && !!form.owner_id;
@@ -1843,5 +1849,10 @@ onMounted(async () => {
         </button>
       </div>
     </footer>
+    <ProposalsIndex
+      v-if="proposalRequest"
+      :request="proposalRequest"
+      @close="proposalRequest = null"
+    />
   </div>
 </template>

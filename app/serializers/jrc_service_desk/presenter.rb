@@ -27,6 +27,8 @@ class JrcServiceDesk::Presenter
     'first_response_recorded' => %w[message_id conversation_id clock_id cycle_id achieved_at snapshot_id],
     'first_response_observed' => %w[message_id conversation_id achieved_at],
     'conversation_linked' => %w[conversation_id link_id],
+    'reply_identity_confirmed' => %w[identity_id recipient_id inbox_id channel conversation_id origin],
+    'reply_identity_revoked' => %w[identity_id recipient_id inbox_id channel conversation_id origin],
     'sla_snapshot_recorded' => %w[snapshot_id version], 'creation_context_recorded' => [],
     'lifecycle_policy_bound' => %w[policy_version_id version digest],
     'lifecycle_transitioned' => %w[transition_id action from_status_id to_status_id policy_version_id policy_version cycle_id closing_reason]

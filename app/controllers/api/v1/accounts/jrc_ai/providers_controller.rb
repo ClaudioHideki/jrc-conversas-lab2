@@ -19,6 +19,7 @@ module Api
           def create
             provider_write do
               provider = Current.account.jrc_ai_providers.new(provider_params)
+              provider.settings = { 'usage_policy' => 'provider' }.merge(provider.settings)
               provider.created_by = Current.user
               if provider.save
                 render json: serialize(provider), status: :created
@@ -47,7 +48,8 @@ module Api
 
           def validate_configuration
             provider_write do
-              error = validation_error(@provider)
+              error = validation_error(@provider) || confirmed_models_error
+              ensure_native_ai_administrator!
               if error.present?
                 @provider.update!(status: 'error', last_error: error, last_validated_at: Time.current)
                 render json: serialize(@provider).merge(message: error), status: :unprocessable_entity
@@ -56,8 +58,8 @@ module Api
 
               @provider.update!(status: 'configured', last_error: nil, last_validated_at: Time.current)
               render json: serialize(@provider).merge(
-                message: 'Configuracao validada localmente. A autenticacao real sera confirmada na primeira chamada de IA.',
-                live_test_performed: false
+                message: 'Chave e modelos confirmados pela API. A geração será verificada na próxima chamada do NICO.',
+                live_test_performed: true, inference_performed: false
               )
             end
           end
@@ -78,7 +80,40 @@ module Api
             render json: serialize(@provider)
           end
 
+          def model_catalogue
+            provider = catalogue_provider
+            catalogue = ::JrcAi::ModelCatalogue.fetch(provider)
+            ensure_native_ai_administrator!
+            render json: catalogue
+          rescue ::JrcAi::ModelCatalogue::Error => e
+            render json: { message: e.message }, status: :unprocessable_entity
+          end
+
           private
+
+          def confirmed_models_error
+            catalogue = ::JrcAi::ModelCatalogue.fetch(@provider)
+            ids = catalogue[:models].pluck(:id)
+            return if [@provider.default_model, @provider.fast_model, @provider.advanced_model].compact.all? { |id| ids.include?(id) }
+
+            'Selecione modelos disponíveis no catálogo deste provedor.'
+          rescue ::JrcAi::ModelCatalogue::Error => e
+            e.message
+          end
+
+          def catalogue_provider
+            provider = params[:id].present? ? Current.account.jrc_ai_providers.find(params[:id]) : Current.account.jrc_ai_providers.new
+            attributes = provider_params(provider).to_h
+            validate_catalogue_provider_change!(provider, attributes)
+            attributes.delete('api_key') if attributes['api_key'].blank?
+            provider.assign_attributes(attributes)
+            provider
+          end
+
+          def validate_catalogue_provider_change!(provider, attributes)
+            changed = provider.persisted? && attributes.key?('provider_type') && provider.provider_type != attributes['provider_type']
+            raise ::JrcAi::ModelCatalogue::Error, 'Informe a chave do novo provedor.' if changed && attributes['api_key'].blank?
+          end
 
           def ensure_native_ai_administrator!
             Current.account_user&.reload
@@ -124,7 +159,7 @@ module Api
             @provider = Current.account.jrc_ai_providers.find(params[:id])
           end
 
-          def provider_params
+          def provider_params(existing_provider = @provider)
             permitted = params.require(:provider).permit(
               :provider_type, :name, :api_key, :base_url, :default_model,
               :fast_model, :advanced_model, :monthly_token_limit,
@@ -132,7 +167,8 @@ module Api
             )
             return permitted unless permitted.key?(:settings)
 
-            permitted[:settings] = ::JrcAi::SpeechSynthesis::ProviderSettings.general_settings(@provider, permitted[:settings].to_h)
+            settings = (existing_provider&.settings || {}).merge(permitted[:settings].to_h.except('provider_observation'))
+            permitted[:settings] = ::JrcAi::SpeechSynthesis::ProviderSettings.general_settings(existing_provider, settings)
             permitted
           end
 
@@ -150,6 +186,9 @@ module Api
             provider.slice(*fields).symbolize_keys.merge(
               api_key_configured: provider.api_key_configured?, masked_api_key: provider.masked_api_key,
               openai_compatible: provider.openai_compatible?,
+              runtime_supported: provider.runtime_supported?,
+              settings: provider.settings.except('provider_observation'),
+              provider_observation: provider.settings['provider_observation'],
               speech_capabilities: ::JrcAi::SpeechSynthesis::ProviderSettings.capabilities(provider)
             )
           end

@@ -8,10 +8,14 @@ import RequestDetail from '../RequestDetail.vue';
 import locale from 'dashboard/i18n/locale/en/jrcApprovals.json';
 import { approvalClient } from 'dashboard/api/approvals';
 
-const navigation = vi.hoisted(() => ({ route: null, push: vi.fn() }));
+const navigation = vi.hoisted(() => ({
+  route: null,
+  push: vi.fn(),
+  resolve: vi.fn(),
+}));
 vi.mock('vue-router', () => ({
   useRoute: () => navigation.route,
-  useRouter: () => ({ push: navigation.push }),
+  useRouter: () => ({ push: navigation.push, resolve: navigation.resolve }),
 }));
 vi.mock('dashboard/api/approvals', () => ({ approvalClient: vi.fn() }));
 const Button = {
@@ -284,6 +288,12 @@ it('renders pending catalog drafts without inventing a selection and localizes f
   navigation.route.params.screen = 'policies';
   navigation.route.params.id = undefined;
   navigation.route.fullPath = '/app/accounts/1/approvals/policies';
+  const filteredPath = `${navigation.route.fullPath}?page=1&state=draft`;
+  navigation.resolve.mockReturnValue({ fullPath: filteredPath });
+  navigation.push.mockImplementationOnce(({ query }) => {
+    navigation.route.query = query;
+    navigation.route.fullPath = filteredPath;
+  });
   const policy = {
     id: 9,
     name: 'Synthetic imported draft',
@@ -325,4 +335,37 @@ it('renders pending catalog drafts without inventing a selection and localizes f
     'policies',
     expect.objectContaining({ state: 'draft' })
   );
+});
+
+it('keeps the native approval event value in the localized request dialog', async () => {
+  navigation.route.params.id = undefined;
+  navigation.route.fullPath = '/app/accounts/1/approvals/inbox';
+  api.get.mockImplementation(path =>
+    Promise.resolve(
+      path === 'context'
+        ? {
+            data: {
+              ...context(),
+              scopes: [
+                { ...context().scopes[0], capabilities: ['request_create'] },
+              ],
+            },
+          }
+        : nativeResponse(path, source())
+    )
+  );
+  await render();
+  await wrapper
+    .findAll('button')
+    .find(
+      button =>
+        button.text() === locale.JRC_APPROVALS.workspace.newRequestAction
+    )
+    .trigger('click');
+  const type = document.querySelector(
+    'dialog[aria-label="Request approval"] select'
+  );
+  expect(
+    type.querySelector('option[value="crm.proposal_send"]').textContent.trim()
+  ).toBe(locale.JRC_APPROVALS.catalogEvents.crm_proposal_send);
 });

@@ -123,7 +123,7 @@ class JrcRelationship::RecordPresentation
     attrs['delivery_status'] = if record.responded_at
                                  'responded'
                                else
-                                 record.expires_at <= Time.current ? 'expired' : record.status
+                                 record.deadline_passed? ? 'expired' : record.status
                                end
     attrs['channel'] = record.metadata['sent_channel'] || 'public_link'
     attrs['source_links'] = JrcRelationship::SurveyLinks.new(@context, record).call

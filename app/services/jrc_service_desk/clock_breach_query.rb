@@ -4,8 +4,12 @@
 # alone does not consume extra business seconds. Uses the same engine as detail.
 class JrcServiceDesk::ClockBreachQuery
   def self.count(clocks, now: Time.current)
+    running_breaches(clocks, now: now).size
+  end
+
+  def self.running_breaches(clocks, now: Time.current)
     clocks.where(state: 'running').where('due_at < ?', now)
-          .includes(sla_cycle: %i[sla_snapshot lifecycle_policy_version]).count do |clock|
+          .includes(sla_cycle: %i[sla_snapshot lifecycle_policy_version]).select do |clock|
       JrcServiceDesk::ClockProjection.new(clock, now: now).call[:breached]
     end
   end

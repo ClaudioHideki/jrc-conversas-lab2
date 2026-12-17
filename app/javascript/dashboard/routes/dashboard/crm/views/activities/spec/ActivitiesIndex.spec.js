@@ -71,7 +71,7 @@ it('preserves semantic colors/count badges, highlights selection and applies/cle
   wrapper.unmount();
 });
 
-it('opens native editing and rescheduling while explaining unavailable channel execution and preserving completion', async () => {
+it('edits or completes an overdue activity directly from its row', async () => {
   useRoute.mockReturnValue({ params: { accountId: '1' }, query: {} });
   useRouter.mockReturnValue({ push: vi.fn() });
   dealsAPI.list.mockResolvedValue({ data: [] });
@@ -96,7 +96,8 @@ it('opens native editing and rescheduling while explaining unavailable channel e
   await flushPromises();
 
   const unavailableButtons = wrapper.findAll('button[aria-describedby]');
-  expect(unavailableButtons).toHaveLength(2);
+  expect(unavailableButtons).toHaveLength(1);
+  expect(wrapper.findAll('tbody button')).toHaveLength(2);
   await Promise.all(
     unavailableButtons.map(async button => {
       expect(button.element.disabled).toBe(true);

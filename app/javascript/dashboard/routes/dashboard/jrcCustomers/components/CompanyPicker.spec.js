@@ -102,6 +102,35 @@ describe('Official company lookup backend pagination', () => {
     expect(wrapper.text()).toContain('Empresa atual');
     expect(wrapper.text()).not.toContain('Empresa antiga');
   });
+  it('hides search for a selected company and restores it when cleared', async () => {
+    const company = { id: 258, name: 'Empresa teste' };
+    mocks.companies.mockResolvedValue({
+      data: { payload: [company], meta: { total: 1 } },
+    });
+    mocks.company.mockResolvedValue({ data: { payload: company } });
+    wrapper = mount(CompanyPicker, {
+      props: { hideSearchWhenSelected: true },
+    });
+
+    await button(T.search).trigger('click');
+    await flushPromises();
+    const result = wrapper
+      .findAll('button')
+      .find(node => node.text().includes(company.name));
+    await result.trigger('click');
+    expect(wrapper.emitted('update:modelValue').at(-1)).toEqual([258]);
+
+    await wrapper.setProps({ modelValue: 258 });
+    expect(wrapper.find('input').exists()).toBe(false);
+    await flushPromises();
+    expect(wrapper.text()).toContain(company.name);
+
+    await button(T.clear).trigger('click');
+    expect(wrapper.emitted('update:modelValue').at(-1)).toEqual([null]);
+    await wrapper.setProps({ modelValue: null });
+    expect(wrapper.find('input').exists()).toBe(true);
+  });
+
   it('does not expose companies without directory permission', () => {
     mocks.access.value = false;
     wrapper = mount(CompanyPicker);

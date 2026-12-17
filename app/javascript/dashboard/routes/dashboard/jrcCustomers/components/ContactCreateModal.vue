@@ -9,6 +9,7 @@ import { useFormDraft } from '../../crm/helpers/useFormDraft';
 
 const props = defineProps({
   companyId: { type: [Number, String], default: null },
+  teleportTo: { type: [String, Object], default: 'body' },
 });
 const emit = defineEmits(['close', 'created']);
 const { t } = useI18n();
@@ -95,7 +96,7 @@ const save = async () => {
 </script>
 
 <template>
-  <Teleport to="body">
+  <Teleport :to="teleportTo">
     <div
       v-if="active"
       class="fixed inset-0 z-[90] flex items-center justify-center bg-black/55 p-4"

@@ -4,8 +4,8 @@ import { useI18n } from 'vue-i18n';
 import Input from 'dashboard/components-next/input/Input.vue';
 import Select from 'dashboard/components-next/select/Select.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
-import SegmentFilterPicker from 'dashboard/routes/dashboard/jrcCustomers/components/SegmentFilterPicker.vue';
-import { useCustomerMaster } from 'dashboard/routes/dashboard/jrcCustomers/useCustomerMaster';
+import CompanyPicker from 'dashboard/routes/dashboard/jrcCustomers/components/CompanyPicker.vue';
+import { canRead } from '../helpers/access';
 import ScopeBar from './ScopeBar.vue';
 import LookupSelect from './LookupSelect.vue';
 import { useServiceDesk } from '../composables/useServiceDesk';
@@ -14,18 +14,11 @@ import { readSavedFilters, writeSavedFilters } from '../helpers/savedFilters';
 const props = defineProps({
   query: { type: Object, default: () => ({}) },
   compact: Boolean,
+  overview: Boolean,
 });
 const emit = defineEmits(['apply']);
 const { t } = useI18n();
 const session = useServiceDesk();
-const { canAccess } = useCustomerMaster();
-const canSegment = computed(
-  () =>
-    canAccess.value &&
-    session.state.context?.effective_permissions?.includes(
-      'jrc_service_desk_customers_view'
-    )
-);
 const draft = reactive({
   q: '',
   unit_id: '',
@@ -43,8 +36,17 @@ const draft = reactive({
   created_from: '',
   created_to: '',
   customer_segment_id: '',
+  customer_company_id: '',
 });
 const expanded = ref(false);
+const dashboardLabel = key => t(`JRC_SERVICE_DESK.MANAGEMENT_OVERVIEW.${key}`);
+const showCustomer = computed(
+  () =>
+    canRead(session.state.context, 'requesters') &&
+    session.state.context?.effective_permissions?.includes(
+      'jrc_service_desk_customers_view'
+    )
+);
 const savingFilter = ref(false);
 const saved = ref([]);
 const selectedFilter = ref('');
@@ -123,10 +125,6 @@ const clear = () => {
   selectedFilter.value = '';
   apply();
 };
-const clearSegment = () => {
-  draft.customer_segment_id = '';
-  apply();
-};
 const saveFilter = () => {
   if (!canSave.value || !filterName.value.trim()) return;
   try {
@@ -174,11 +172,80 @@ const removeSaved = () => {
 
 <template>
   <form
-    class="mb-4 grid gap-3 rounded-xl border border-n-weak bg-n-solid-1 p-3"
+    class="grid rounded-xl border border-n-weak bg-n-solid-1"
+    :class="[
+      overview
+        ? 'mb-3 gap-2 !border-blue-200 !bg-blue-50/70 p-2 dark:!border-n-blue-6 dark:!bg-n-blue-2'
+        : 'mb-4 gap-3 p-3',
+      overview && !expanded && '2xl:grid-cols-[minmax(0,1fr)_auto]',
+    ]"
     @submit.prevent="apply"
   >
-    <div class="flex flex-wrap items-end gap-2">
-      <div class="min-w-0 flex-1 basis-56">
+    <ScopeBar
+      v-if="overview"
+      compact
+      class="2xl:col-span-full [&_select]:!h-8"
+      v-model:operator-id="draft.operator_company_id"
+      :unit-id="draft.unit_id"
+      @update:unit-id="updateUnit"
+    />
+    <div
+      v-if="overview"
+      class="grid min-w-0 items-start gap-2 md:grid-cols-2 xl:grid-cols-[1.45fr_1.35fr_1fr_1fr] [&_.sd-label]:!gap-1 [&_.sd-lookup]:!gap-1 [&_.sd-lookup>p]:leading-tight [&_select]:!h-8 [&_select]:!py-1"
+    >
+      <div
+        class="grid min-w-0 grid-cols-2 gap-2 [&_label]:!mb-0 [&_label]:!text-xs [&_label]:!leading-4"
+      >
+        <Input
+          size="sm"
+          v-model="draft.created_from"
+          type="date"
+          :label="t('JRC_SERVICE_DESK.REDESIGN_LIST.created_from')"
+          :max="draft.created_to || undefined"
+        />
+        <Input
+          size="sm"
+          v-model="draft.created_to"
+          type="date"
+          :label="t('JRC_SERVICE_DESK.REDESIGN_LIST.created_to')"
+          :min="draft.created_from || undefined"
+        />
+      </div>
+      <div v-if="showCustomer" class="min-w-0">
+        <p class="mb-1 text-xs font-medium text-n-slate-11">
+          {{ dashboardLabel('customer') }}
+        </p>
+        <CompanyPicker
+          class="[&_input]:!mt-0 [&_input]:!h-8 [&_input]:!py-1 [&_input+button]:!h-8 [&_input+button]:!py-1"
+          :model-value="draft.customer_company_id || null"
+          @update:model-value="
+            draft.customer_company_id = $event ? String($event) : ''
+          "
+        />
+      </div>
+      <LookupSelect
+        v-model="draft.category_id"
+        resource="categories"
+        :unit-id="draft.unit_id"
+        :label="t('JRC_SERVICE_DESK.FIELDS.category')"
+        compact
+        collapsible-search
+      />
+      <LookupSelect
+        v-model="draft.assignee_id"
+        resource="assignees"
+        :unit-id="draft.unit_id"
+        :team-id="draft.team_id"
+        :label="t('JRC_SERVICE_DESK.FIELDS.assignee')"
+        compact
+        collapsible-search
+      />
+    </div>
+    <div
+      class="flex flex-wrap items-end gap-2"
+      :class="overview && !expanded && '2xl:self-start 2xl:pt-5'"
+    >
+      <div v-if="!overview || expanded" class="min-w-0 flex-1 basis-56">
         <Input
           v-model="draft.q"
           :label="compact ? undefined : t('JRC_SERVICE_DESK.COMMON.search')"
@@ -187,7 +254,7 @@ const removeSaved = () => {
           maxlength="200"
         />
       </div>
-      <label class="sd-label min-w-40">
+      <label v-if="!overview || expanded" class="sd-label min-w-40">
         <span v-if="!compact">{{ t('JRC_SERVICE_DESK.FILTERS.sort') }}</span>
         <Select
           v-model="draft.sort"
@@ -205,7 +272,11 @@ const removeSaved = () => {
       <Button
         type="submit"
         icon="i-lucide-search"
-        :label="t('JRC_SERVICE_DESK.COMMON.apply')"
+        :label="
+          overview
+            ? dashboardLabel('filter')
+            : t('JRC_SERVICE_DESK.COMMON.apply')
+        "
         size="sm"
       />
       <Button
@@ -229,7 +300,7 @@ const removeSaved = () => {
     </div>
     <div
       v-if="draft.phase || draft.assignment"
-      class="flex flex-wrap gap-2 text-xs"
+      class="col-span-full flex flex-wrap gap-2 text-xs"
     >
       <span
         v-if="draft.phase"
@@ -242,31 +313,9 @@ const removeSaved = () => {
         >{{ t('JRC_SERVICE_DESK.EXPERIENCE.unassigned_visible') }}</span
       >
     </div>
-    <section
-      v-if="canSegment || draft.customer_segment_id"
-      class="rounded-xl border border-n-violet-6 bg-n-violet-2 p-3"
-      :aria-label="t('CRM.CORPORATE_SEGMENTS.FILTER_LABEL')"
-    >
-      <h3 class="mb-2 text-sm font-semibold">
-        {{ t('CRM.CORPORATE_SEGMENTS.FILTER_LABEL') }}
-      </h3>
-      <SegmentFilterPicker
-        v-if="canSegment"
-        v-model="draft.customer_segment_id"
-        module-key="service_desk"
-      />
-      <Button
-        v-else
-        type="button"
-        variant="outline"
-        color="slate"
-        :label="t('CRM.CORPORATE_SEGMENTS.CLEAR_FILTER')"
-        size="sm"
-        @click="clearSegment"
-      />
-    </section>
     <template v-if="expanded">
       <ScopeBar
+        v-if="!overview"
         v-model:operator-id="draft.operator_company_id"
         :unit-id="draft.unit_id"
         @update:unit-id="updateUnit"
@@ -285,6 +334,7 @@ const removeSaved = () => {
           :label="t('JRC_SERVICE_DESK.FIELDS.priority')"
         />
         <LookupSelect
+          v-if="!overview"
           v-model="draft.category_id"
           resource="categories"
           :unit-id="draft.unit_id"
@@ -304,6 +354,7 @@ const removeSaved = () => {
           @update:model-value="draft.assignee_id = ''"
         />
         <LookupSelect
+          v-if="!overview"
           v-model="draft.assignee_id"
           resource="assignees"
           :unit-id="draft.unit_id"
@@ -334,12 +385,14 @@ const removeSaved = () => {
           />
         </label>
         <Input
+          v-if="!overview"
           v-model="draft.created_from"
           type="date"
           :label="t('JRC_SERVICE_DESK.REDESIGN_LIST.created_from')"
           :max="draft.created_to || undefined"
         />
         <Input
+          v-if="!overview"
           v-model="draft.created_to"
           type="date"
           :label="t('JRC_SERVICE_DESK.REDESIGN_LIST.created_to')"
@@ -386,7 +439,10 @@ const removeSaved = () => {
         {{ t('JRC_SERVICE_DESK.REDESIGN_LIST.local_filters') }}
       </p>
     </div>
-    <div v-if="savingFilter" class="flex flex-wrap items-end gap-2">
+    <div
+      v-if="savingFilter"
+      class="col-span-full flex flex-wrap items-end gap-2"
+    >
       <div class="min-w-0 flex-1">
         <Input
           v-model="filterName"
@@ -409,7 +465,11 @@ const removeSaved = () => {
         @click="savingFilter = false"
       />
     </div>
-    <p v-if="notice" role="status" class="m-0 text-xs text-n-slate-11">
+    <p
+      v-if="notice"
+      role="status"
+      class="col-span-full m-0 text-xs text-n-slate-11"
+    >
       {{ t(`JRC_SERVICE_DESK.REDESIGN_LIST.${notice}`) }}
     </p>
   </form>

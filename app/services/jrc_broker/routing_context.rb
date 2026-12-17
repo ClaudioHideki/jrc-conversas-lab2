@@ -1,6 +1,7 @@
 require 'time'
 
 class JrcBroker::RoutingContext
+  READ_BUDGET_SECONDS = 1
   TUPLE_FIELDS = %w[id account_id inbox_id integration_id instance_id channel_id registration_id registration_revision].freeze
 
   def initialize(account:, user:, bindings:)
@@ -20,8 +21,9 @@ class JrcBroker::RoutingContext
     return {} unless tuples.all? { |_, tuple| tuple['account_id'] == @account.id }
 
     started_at = Time.current
-    client = JrcBroker::Context.new(account: @account, user: @user, release_connection: true).client
-    raw = client.routing_context(@bindings.map(&:integration_id).uniq.sort)
+    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + READ_BUDGET_SECONDS
+    client = JrcBroker::Context.new(account: @account, user: @user, release_connection: true, context_deadline: deadline).client
+    raw = client.routing_context(@bindings.map(&:integration_id).uniq.sort, deadline: deadline)
     return {} unless valid_response?(raw, integration, started_at)
     return {} unless integration.reload.attributes.slice(*snapshot.keys) == snapshot
     return {} unless current_tuples(tuples) == tuples.sort_by { |model, tuple| [model.name, tuple['id']] }

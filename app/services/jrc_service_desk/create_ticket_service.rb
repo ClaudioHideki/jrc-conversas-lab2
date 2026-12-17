@@ -18,11 +18,14 @@ class JrcServiceDesk::CreateTicketService < JrcServiceDesk::BaseService
         internal_request = true
         JrcServiceDesk::EmployeeAccess.verify_service!(context, unit.id, service_id)
       end
-      fields = internal_request ? %w[title description service_fields] : creation_fields
+      fields = internal_request ? %w[title description service_fields assignee_account_user_id] : creation_fields
       values = JrcServiceDesk::Input.attributes(attributes, fields)
       normalized = (FIELDS - CLASSIFICATION_FIELDS).index_with { |name| values[name] }
       normalized.merge!(values.slice(*CLASSIFICATION_FIELDS))
-      normalized.merge!(JrcServiceDesk::InternalIntake.defaults!(unit, context)) if internal_request
+      if internal_request
+        normalized.merge!(JrcServiceDesk::InternalIntake.defaults!(unit, context,
+          assignee_account_user_id: values['assignee_account_user_id']))
+      end
       normalized['title'] = text(normalized['title'])
       normalized['description'] = text(normalized['description'], nullable: true)
       IDS.each { |name| normalized[name] = JrcServiceDesk::Input.id(normalized[name]) unless normalized[name].nil? }
@@ -43,7 +46,7 @@ class JrcServiceDesk::CreateTicketService < JrcServiceDesk::BaseService
 
       raise Pundit::NotAuthorizedError unless context.capability?(:tickets_create)
 
-      if normalized.values_at('assignee_account_user_id', 'queue_id', 'team_id').any?
+      if !internal_request && normalized.values_at('assignee_account_user_id', 'queue_id', 'team_id').any?
         raise Pundit::NotAuthorizedError unless context.capability?(:tickets_assign)
       end
       existing = JrcServiceDesk::Ticket.find_by(account_id: context.account.id, unit_id: unit.id,
@@ -58,8 +61,12 @@ class JrcServiceDesk::CreateTicketService < JrcServiceDesk::BaseService
       end
 
       requester = Contact.where(account_id: context.account.id).find(JrcServiceDesk::Input.id(normalized['requester_id']))
-      authorize!(requester, :show?)
-      JrcServiceDesk::RequesterDirectory.new(context).validate!(requester, company_id: normalized['company_id'])
+      if internal_request
+        JrcServiceDesk::InternalIntake.validate_identity!(context, requester)
+      else
+        authorize!(requester, :show?)
+        JrcServiceDesk::RequesterDirectory.new(context).validate!(requester, company_id: normalized['company_id'])
+      end
       apply_company_route!(unit, requester, values, normalized) if origin_channel == 'manual' && !internal_request
       service, queue = catalogue_references(service_id, normalized, unit, internal_request: internal_request)
       ticket = JrcServiceDesk::Ticket.new(
@@ -68,12 +75,12 @@ class JrcServiceDesk::CreateTicketService < JrcServiceDesk::BaseService
         priority: reference(JrcServiceDesk::Priority, normalized['priority_id'], unit),
         category: reference(JrcServiceDesk::Category, normalized['category_id'], unit), queue: queue,
         team: native_team(normalized['team_id'] || queue&.team_id),
-        assignee_membership: assignee(normalized['assignee_account_user_id'], unit),
+        assignee_membership: internal_request ? nil : assignee(normalized['assignee_account_user_id'], unit),
         created_by_membership: actor_membership, origin_channel: origin_channel, opened_at: Time.current,
         idempotency_key: key, request_fingerprint: fingerprint
       )
       if internal_request
-        JrcServiceDesk::InternalIntake.apply!(ticket)
+        JrcServiceDesk::InternalIntake.apply!(ticket, account_user_id: normalized['assignee_account_user_id'])
         ticket.assignee_membership = assignee(ticket.assignee_membership.account_user_id, unit)
         values.merge!('queue_id' => ticket.queue_id, 'team_id' => ticket.team_id,
                       'assignee_account_user_id' => ticket.assignee_membership.account_user_id)
@@ -91,10 +98,10 @@ class JrcServiceDesk::CreateTicketService < JrcServiceDesk::BaseService
       authorize!(ticket, :create?)
       ticket.save!
       if internal_request
-        _, _, observer = JrcServiceDesk::InternalIntake.destinations(unit)
-        observer_context = JrcServiceDesk::OperationalContext.new(account: unit.account, user: observer.account_user.user, account_user: observer.account_user)
-        Pundit.authorize(observer_context.to_h, ticket, :show?)
-        append_event!(ticket, 'resource_updated', 'internal_request' => true, 'observer_account_user_id' => observer.account_user_id)
+        observer = JrcServiceDesk::InternalIntake.observer_for(ticket)
+        data = { 'internal_request' => true }
+        data['observer_account_user_id'] = observer.account_user_id if observer
+        append_event!(ticket, 'resource_updated', data)
       end
       intake.record_actions!
       intake.record_sla!
@@ -135,7 +142,9 @@ class JrcServiceDesk::CreateTicketService < JrcServiceDesk::BaseService
 
   def catalogue_references(service_id, normalized, unit, internal_request: false)
     service = reference(JrcServiceDesk::Service, service_id, unit)
-    queue = reference(JrcServiceDesk::Queue, normalized['queue_id'] || service&.default_queue_id, unit)
+    queue_id = normalized['queue_id']
+    queue_id ||= service&.default_queue_id unless internal_request
+    queue = reference(JrcServiceDesk::Queue, queue_id, unit)
     raise Pundit::NotAuthorizedError if queue && !internal_request && !context.capability?(:tickets_assign)
 
     normalized['priority_id'] ||= service&.default_priority_id

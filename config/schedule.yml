@@ -4,6 +4,11 @@ whatsapp_retry_recovery_job:
   queue: scheduled_jobs
 
 # https://github.com/ondrejbartas/sidekiq-cron
+jrc_live_media_recovery_job:
+  cron: '* * * * *'
+  class: 'JrcBroker::LiveIngressMediaSchedulerJob'
+  queue: scheduled_jobs
+
 jrc_history_media_recovery_job:
   cron: '* * * * *'
   class: 'JrcBroker::HistorySyncMediaSchedulerJob'
@@ -168,6 +173,11 @@ jrc_service_desk_approval_deadline_job:
 pabx_cdr_sync_job:
   cron: '* * * * *'
   class: 'Pabx::ScheduleJob'
+  queue: scheduled_jobs
+
+jrc_bemtevi_schedule_job:
+  cron: '*/15 * * * *'
+  class: 'JrcBemtevi::ScheduleJob'
   queue: scheduled_jobs
 
 jrc_flow_native_installation_renew_job:

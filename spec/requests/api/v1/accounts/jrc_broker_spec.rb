@@ -266,6 +266,45 @@ RSpec.describe 'JRC Broker account control', type: :request do
     expect(a_request(:get, "#{remote}/context")).not_to have_been_made
   end
 
+  describe 'creating a human inbox' do
+    let(:headers) { admin.create_new_auth_token.merge('Idempotency-Key' => 'synthetic-human-setup') }
+    let(:body) { { name: 'Human support', source: { kind: 'EXISTING', instanceId: instance_id }, replaceExistingWebhook: false } }
+
+    it 'requires a selected agent from the account before contacting the Broker' do
+      post "#{prefix}/onboarding", headers: headers, params: body.merge(agentIds: []), as: :json
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(a_request(:post, "#{remote}/onboarding")).not_to have_been_made
+    end
+
+    it 'rejects mixed lists containing agents outside the account or a pending invitation' do
+      [create(:user, account: create(:account)), create(:user, account: account, skip_confirmation: false)].each do |ineligible|
+        post "#{prefix}/onboarding", headers: headers, params: body.merge(agentIds: [agent.id, ineligible.id]), as: :json
+        expect(response).to have_http_status(:forbidden)
+      end
+      expect(a_request(:post, "#{remote}/onboarding")).not_to have_been_made
+    end
+
+    it 'forwards eligible agents and the original idempotency key' do
+      request_body = body.merge(agentIds: [agent.id], humanAttendance: true)
+      request = stub_request(:post, "#{remote}/onboarding").with(body: request_body, headers: { 'Idempotency-Key' => 'synthetic-human-setup' })
+                .to_return(status: 202, body: { operationId: SecureRandom.uuid, state: 'PENDING' }.to_json)
+      2.times do
+        post "#{prefix}/onboarding", headers: headers, params: request_body, as: :json
+        expect(response).to have_http_status(:accepted)
+      end
+      expect(request).to have_been_requested.twice
+    end
+
+    it 'preserves the existing member list when linking a pre-existing inbox' do
+      existing = body.merge(inboxId: inbox.id, agentIds: [])
+      request = stub_request(:post, "#{remote}/onboarding").with(body: existing)
+                .to_return(status: 202, body: { operationId: SecureRandom.uuid, state: 'PENDING' }.to_json)
+      post "#{prefix}/onboarding", headers: headers, params: existing, as: :json
+      expect(response).to have_http_status(:accepted)
+      expect(request).to have_been_requested.once
+    end
+  end
+
   it 'fails closed on revoked remote credentials without including the remote body' do
     stub_request(:get, "#{remote}/context").to_return(status: 403, body: 'private remote secret')
     get "#{inbox_url}/status", headers: admin.create_new_auth_token

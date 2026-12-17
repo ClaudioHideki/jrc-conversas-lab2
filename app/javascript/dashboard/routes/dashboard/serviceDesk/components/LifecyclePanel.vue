@@ -74,6 +74,11 @@ const solutionHistory = computed(() =>
         (item.solution || ['resolve', 'close', 'reopen'].includes(item.action)))
   )
 );
+const latestSolution = computed(() =>
+  state.data?.history.find(
+    item => item.solution && ['resolve', 'close'].includes(item.action)
+  )
+);
 const evidence = ref('');
 const pendingCommand = ref(null);
 const fields = reactive({});
@@ -179,6 +184,9 @@ const submit = async () => {
       rule_key: rule.value.key,
       expected_lock_version: state.data.lock_version,
       expected_policy_version_id: state.data.policy.id,
+      ...(['resolve', 'close'].includes(rule.value.action)
+        ? { operational_closure: true }
+        : {}),
       note: note.value,
       solution: isSolution.value
         ? [
@@ -246,7 +254,29 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
+  <template v-if="mode === 'summary'">
+    <State
+      v-if="state.status !== 'ready'"
+      :status="state.status"
+      retry
+      compact
+      @retry="load"
+    />
+    <section
+      v-else-if="latestSolution"
+      class="rounded-xl bg-n-teal-2 p-4 text-n-teal-11"
+    >
+      <h2 class="flex items-center gap-2 font-semibold">
+        <span class="i-lucide-circle-check size-5" aria-hidden="true" />
+        {{ t('JRC_SERVICE_DESK.FIELDS.solution') }}
+      </h2>
+      <p class="mt-2 whitespace-pre-wrap break-words text-sm">
+        {{ latestSolution.solution }}
+      </p>
+    </section>
+  </template>
   <Panel
+    v-else
     :title="
       t(
         isSolution

@@ -10,7 +10,9 @@ class JrcRelationship::SurveyDelivery
     @template_content = content
     delivery = authorized_delivery(conversation_id)
     conversation = delivery[:conversation]
-    raise Pundit::NotAuthorizedError unless ConversationPolicy.new(@context.to_h, conversation).show?
+    unless @survey.automatic_service_desk? || ConversationPolicy.new(@context.to_h, conversation).show?
+      raise Pundit::NotAuthorizedError
+    end
 
     apply_configured_template(conversation) if configured_template
     validate_channel!(conversation)
@@ -31,11 +33,16 @@ class JrcRelationship::SurveyDelivery
   def authorized_delivery(conversation_id)
     if @survey.source_type.present?
       execution = JrcRelationship::SurveyExecutionContext.new(@survey)
-      raise Pundit::NotAuthorizedError if execution.blocker || @survey.execution_member_id != @context.member.id
+      authorized = if @survey.automatic_service_desk?
+                     @context.is_a?(JrcRelationship::AutomaticServiceDeskSurvey) && @context.rule.id == @survey.rule_id
+                   else
+                     @survey.execution_member_id == @context.member.id
+                   end
+      raise Pundit::NotAuthorizedError if !authorized || execution.blocker
 
-      source = execution.origin.source
+      source = @survey.automatic_service_desk? ? execution.context.ticket : execution.origin.source
       allowed = execution.conversation
-      raise Pundit::NotAuthorizedError unless allowed && allowed.id == conversation_id.to_i
+      raise Pundit::NotAuthorizedError unless allowed && allowed.id == conversation_id.to_i && execution.conversation_allowed?(allowed)
 
       { conversation: allowed, source: source }
     else
@@ -66,7 +73,7 @@ class JrcRelationship::SurveyDelivery
   end
 
   def deliver_locked(conversation, channel, source)
-    raise ArgumentError, 'Survey expired or already answered' if @survey.responded_at || @survey.expires_at <= Time.current
+    raise ArgumentError, 'Survey expired or already answered' if @survey.closed_for_response?
 
     previous = previous_message(conversation)
     return previous if previous
@@ -128,6 +135,7 @@ class JrcRelationship::SurveyDelivery
   def link_message_params(conversation, channel)
     params = { content: link_content, message_type: 'outgoing',
                content_attributes: { relationship_survey_id: @survey.id } }
+    params[:content_attributes][:service_desk_automatic_survey] = true if @survey.automatic_service_desk?
     if @template_params.present?
       params[:template_params] = @template_params
       params[:content_attributes].merge!(relationship_survey_link: survey_url, relationship_survey_link_origin: @base_url)
@@ -163,7 +171,7 @@ class JrcRelationship::SurveyDelivery
   def message_metadata(message, channel)
     @survey.metadata.merge('sent_message_id' => message.id, 'sent_conversation_id' => message.conversation_id,
                            'survey_link_url' => survey_url, 'survey_link_origin' => @base_url,
-                           'sent_channel' => channel, 'queued_at' => Time.current.iso8601, 'sent_by_id' => @context.user.id,
+                           'sent_channel' => channel, 'queued_at' => Time.current.iso8601, 'sent_by_id' => @context.user&.id,
                            'message_payload_digest' => JrcRelationship::SurveyMessageExecution.payload_digest(message))
   end
 end

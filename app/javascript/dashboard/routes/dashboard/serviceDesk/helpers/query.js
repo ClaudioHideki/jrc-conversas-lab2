@@ -11,6 +11,7 @@ const idFields = [
   'team_id',
   'company_id',
   'customer_segment_id',
+  'customer_company_id',
 ];
 const fields = new Set([
   'q',
@@ -21,6 +22,7 @@ const fields = new Set([
   'sort',
   'phase',
   'assignment',
+  'attention',
   'created_from',
   'created_to',
   ...idFields,
@@ -40,10 +42,10 @@ export function normalizeQuery(query = {}, resource = null) {
       throw new QueryError('Unknown filter');
     if (value === '' || value === undefined || value === null) return;
     if (
-      key === 'customer_segment_id' &&
+      ['customer_segment_id', 'customer_company_id'].includes(key) &&
       ![null, 'tickets', 'dashboard', 'reports'].includes(resource)
     )
-      throw new QueryError('Customer segments require a ticket query');
+      throw new QueryError('Customer filters require a ticket query');
     if (!scalar(value)) throw new QueryError('Invalid filter');
     if (idFields.includes(key) || key === 'team_id') {
       const parsed = canonicalId(value);
@@ -81,6 +83,8 @@ export function normalizeQuery(query = {}, resource = null) {
           'resolved',
           'closed',
           'cancelled',
+          'finished',
+          'archived',
         ].includes(value)
       )
         throw new QueryError('Invalid phase');

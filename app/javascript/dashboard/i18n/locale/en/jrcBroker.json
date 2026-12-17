@@ -33,6 +33,7 @@
       "KEEP_TITLE": "Keep existing settings",
       "RECENT_OPERATIONS": "Recent setup operations ({count})",
       "NO_AGENTS": "No agents selected",
+      "REQUIRE_AGENT": "Select at least one agent from this account to receive conversations in this inbox.",
       "SELECT_PROVIDER": "Select a connection service",
       "REVIEW_HELP": "Check the details below. Setup starts only when you confirm. Pairing requires a separate explicit action.",
       "BACK": "Back",

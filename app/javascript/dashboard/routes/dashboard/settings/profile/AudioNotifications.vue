@@ -28,8 +28,9 @@ const i18nKeyPrefix = 'PROFILE_SETTINGS.FORM.AUDIO_NOTIFICATIONS_SECTION';
 const initializeNotificationUISettings = newUISettings => {
   const updatedUISettings = camelcaseKeys(newUISettings);
 
-  audioAlert.value = updatedUISettings.enableAudioAlerts;
-  playAudioWhenTabIsInactive.value = !updatedUISettings.alwaysPlayAudioAlert;
+  audioAlert.value = updatedUISettings.enableAudioAlerts || 'all';
+  playAudioWhenTabIsInactive.value =
+    updatedUISettings.alwaysPlayAudioAlert === false;
   alertIfUnreadConversationExist.value =
     updatedUISettings.alertIfUnreadAssignedConversationExist;
   audioAlertConditions.value = [

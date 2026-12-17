@@ -1,4 +1,5 @@
 class Api::V1::Accounts::Customers::CompaniesController < Api::V1::Accounts::Customers::BaseController
+  before_action :authorize_admin!, only: :destroy
   before_action :set_company, except: [:index, :create, :duplicates]
 
   def index
@@ -11,7 +12,16 @@ class Api::V1::Accounts::Customers::CompaniesController < Api::V1::Accounts::Cus
       members = JrcCustomers::SegmentMembers.new(account: Current.account, actor: Current.user, taxonomy: taxonomy)
       scope = scope.where(id: members.companies.reselect(:id))
     end
-    records, meta = page_scope(corporate_companies(scope))
+    visible = corporate_companies(scope)
+    visible = visible.reorder(name: :desc, id: :desc) if params[:sort] == '-name'
+    records, meta = page_scope(visible)
+    if params[:directory] == 'true'
+      directory = corporate_companies
+      meta[:directory] = {
+        total: directory.count, customers: directory.where(relationship_type: 'customer', active: true).count,
+        prospects: directory.where(relationship_type: 'prospect').count, unassigned: directory.where(owner_id: nil).count
+      }
+    end
     render json: { payload: serializer.companies(records.to_a), meta: meta }
   end
 
@@ -38,6 +48,16 @@ class Api::V1::Accounts::Customers::CompaniesController < Api::V1::Accounts::Cus
     render json: { payload: serializer.company(@company) }
   end
 
+  def destroy
+    values = params.permit(:confirm, :revision)
+    raise ActionController::BadRequest, 'Confirmation and revision are required' unless values[:confirm] == true && values[:revision].present?
+
+    JrcCustomers::CompanyWriter.new(account: Current.account, actor: Current.user).destroy!(company: @company, expected_revision: values[:revision])
+    head :no_content
+  rescue ActiveRecord::InvalidForeignKey, ActiveRecord::DeleteRestrictionError
+    render json: { code: 'COMPANY_IN_USE' }, status: :conflict
+  end
+
   def duplicates
     normalized = JrcCustomers::TaxIdentifier.normalize(params[:tax_id])
     scope = normalized.present? ? corporate_companies.where(tax_id: normalized) : corporate_companies.none
@@ -46,7 +66,13 @@ class Api::V1::Accounts::Customers::CompaniesController < Api::V1::Accounts::Cus
   end
 
   def overview
-    render json: context(company: @company).overview
+    payload = context(company: @company).overview
+    bemtevi = JrcBemtevi::Overview.new(account: Current.account, user: Current.user, company: @company).call
+    if bemtevi.present?
+      payload = payload.merge(bemtevi: bemtevi)
+      response.headers['Cache-Control'] = 'no-store'
+    end
+    render json: payload
   end
 
   def relationships

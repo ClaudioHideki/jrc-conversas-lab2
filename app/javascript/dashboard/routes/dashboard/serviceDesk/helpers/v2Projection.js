@@ -195,6 +195,7 @@ export function decodeSupervision(value, context) {
         : {}),
       name: row.name === null ? null : text(row.name),
       count: count(row.count),
+      ...(row.finished === undefined ? {} : { finished: count(row.finished) }),
     })),
     capacity: rows('capacity', row => {
       check(['available', 'unavailable', 'paused'].includes(row.availability));
@@ -209,13 +210,28 @@ export function decodeSupervision(value, context) {
     }),
     evolution: rows('evolution', row => {
       check(/^\d{4}-\d{2}-\d{2}$/.test(row.date));
-      return { date: row.date, count: count(row.count) };
+      return {
+        date: row.date,
+        count: count(row.count),
+        ...(row.resolved === undefined
+          ? {}
+          : { resolved: count(row.resolved) }),
+      };
     }),
     top_categories: rows('top_categories', row => ({
       id: row.id === null ? null : id(row.id),
       name: row.name === null ? null : text(row.name),
       count: count(row.count),
     })),
+    ...(value.top_customers == null
+      ? {}
+      : {
+          top_customers: rows('top_customers', row => ({
+            id: id(row.id),
+            name: text(row.name),
+            count: count(row.count),
+          })),
+        }),
     tasks:
       value.tasks === null
         ? null

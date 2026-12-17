@@ -4,6 +4,7 @@ import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import SatisfactionDashboard from '../components/SatisfactionDashboard.vue';
 import SurveyModelsManager from '../surveys/SurveyModelsManager.vue';
+import AutomaticSurveySettings from '../surveys/AutomaticSurveySettings.vue';
 import ModulePage from '../../jrcRelationship/ModulePage.vue';
 import ScopeBar from '../components/ScopeBar.vue';
 import State from '../components/ServiceDeskState.vue';
@@ -14,6 +15,12 @@ const session = useServiceDesk();
 const tab = ref('overview');
 const unitId = ref('');
 const operatorId = ref('');
+const canConfigure = computed(
+  () => session.state.context?.capabilities?.surveys?.configure === true
+);
+const advanced = computed(
+  () => session.state.context?.capabilities?.surveys?.advanced !== false
+);
 const allowed = computed(
   () =>
     session.state.status === 'ready' &&
@@ -34,10 +41,11 @@ watch(
   [() => session.state.context, () => session.state.status],
   () => {
     tab.value = 'overview';
-    unitId.value = '';
-    operatorId.value = '';
+    const units = allowed.value ? session.state.context.units : [];
+    unitId.value = units.length === 1 ? units[0].id : '';
+    operatorId.value = units.length === 1 ? units[0].operator_company.id : '';
   },
-  { flush: 'sync' }
+  { flush: 'sync', immediate: true }
 );
 </script>
 
@@ -82,6 +90,7 @@ watch(
         {{ t('JRC_SERVICE_DESK.SATISFACTION.overview') }}
       </button>
       <button
+        v-if="advanced"
         type="button"
         :class="surveyClasses('sv-button')"
         :aria-selected="tab === 'results'"
@@ -90,22 +99,38 @@ watch(
         {{ t('JRC_SERVICE_DESK.SATISFACTION.responses_tab') }}
       </button>
       <button
+        v-if="canConfigure"
+        type="button"
+        :class="surveyClasses('sv-button')"
+        :aria-selected="tab === 'automatic'"
+        @click="tab = 'automatic'"
+      >
+        {{ t('JRC_SERVICE_DESK.AUTOMATIC_SURVEY.title') }}
+      </button>
+      <button
+        v-if="advanced"
         type="button"
         :class="surveyClasses('sv-button')"
         :aria-selected="tab === 'models'"
         @click="tab = 'models'"
       >
-        {{ t('JRC_SERVICE_DESK.SATISFACTION.models_rules') }}
+        {{ t('JRC_SERVICE_DESK.AUTOMATIC_SURVEY.advanced') }}
       </button>
     </nav>
     <SatisfactionDashboard
       v-if="selected && tab === 'overview'"
       :key="identity"
       :unit-id="selected.id"
+      :show-advanced="advanced"
       @responses="tab = 'results'"
     />
+    <AutomaticSurveySettings
+      v-if="selected && canConfigure && tab === 'automatic'"
+      :key="identity"
+      :unit-id="selected.id"
+    />
     <SurveyModelsManager
-      v-if="selected && tab === 'models'"
+      v-if="selected && advanced && tab === 'models'"
       :key="identity"
       :account-id="session.state.context.account_id"
       :unit="selected"

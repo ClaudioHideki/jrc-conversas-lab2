@@ -4,7 +4,8 @@ class Api::V1::Accounts::ConversationsController < Api::V1::Accounts::BaseContro
   include HmacConcern
 
   before_action :conversation, except: [:index, :meta, :search, :create, :filter]
-  before_action :inbox, :contact, :contact_inbox, only: [:create]
+  before_action :inbox, :contact, only: [:create]
+  before_action :contact_inbox, only: [:create], unless: :service_desk_reply?
 
   ATTACHMENT_RESULTS_PER_PAGE = 100
 
@@ -13,6 +14,7 @@ class Api::V1::Accounts::ConversationsController < Api::V1::Accounts::BaseContro
     @conversations = result[:conversations]
     @conversations_count = result[:count]
     @shared_scope = result[:shared_scope]
+    set_broker_read_permissions(@conversations)
   end
 
   def meta
@@ -25,6 +27,7 @@ class Api::V1::Accounts::ConversationsController < Api::V1::Accounts::BaseContro
     result = conversation_finder.perform
     @conversations = result[:conversations]
     @conversations_count = result[:count]
+    set_broker_read_permissions(@conversations)
   end
 
   def attachments
@@ -36,12 +39,16 @@ class Api::V1::Accounts::ConversationsController < Api::V1::Accounts::BaseContro
                                 .per(ATTACHMENT_RESULTS_PER_PAGE)
   end
 
-  def show; end
+  def show
+    set_broker_read_permissions([@conversation])
+  end
 
   def create
+    return create_service_desk_reply if service_desk_reply?
+
     ActiveRecord::Base.transaction do
       @conversation = ConversationBuilder.new(params: params, contact_inbox: @contact_inbox).perform
-      authorize @conversation, :show? if exclusive_inbox?
+      authorize @conversation, :show? if exclusive_inbox? || JrcBrokerInboxBinding.enabled_for_account(Current.account).exists?(inbox_id: @conversation.inbox_id)
       Messages::MessageBuilder.new(Current.user, @conversation, params[:message]).perform if params[:message].present?
     end
   end
@@ -54,6 +61,7 @@ class Api::V1::Accounts::ConversationsController < Api::V1::Accounts::BaseContro
     result = ::Conversations::FilterService.new(params.permit!, current_user, current_account).perform
     @conversations = result[:conversations]
     @conversations_count = result[:count]
+    set_broker_read_permissions(@conversations)
   rescue CustomExceptions::CustomFilter::InvalidAttribute,
          CustomExceptions::CustomFilter::InvalidOperator,
          CustomExceptions::CustomFilter::InvalidQueryOperator,
@@ -127,8 +135,11 @@ class Api::V1::Accounts::ConversationsController < Api::V1::Accounts::BaseContro
   end
 
   def unread
-    last_incoming_message = @conversation.messages.incoming.last
-    last_seen_at = last_incoming_message.created_at - 1.second if last_incoming_message.present?
+    clock = Message.publication_clock_arel
+    last_incoming_message = @conversation.messages.incoming
+                                         .select(Message.arel_table[Arel.star], clock.as('unread_cursor_clock'))
+                                         .reorder(Arel.sql('unread_cursor_clock DESC'), Message.arel_table[:id].desc).first
+    last_seen_at = last_incoming_message['unread_cursor_clock'] - 1.second if last_incoming_message.present?
     update_last_seen_on_conversation(last_seen_at, true)
   end
 
@@ -196,7 +207,30 @@ class Api::V1::Accounts::ConversationsController < Api::V1::Accounts::BaseContro
 
   def conversation
     @conversation ||= Current.account.conversations.find_by!(display_id: params[:id])
-    authorize @conversation, :show?
+    authorize @conversation, %w[show attachments].include?(action_name) ? :read? : :show?
+  end
+
+  def set_broker_read_permissions(conversations)
+    ids = Conversations::InboxVisibility.new(account: Current.account, user: Current.user).broker_member_inbox_ids
+    return if ids.empty?
+
+    rows = conversations.select { |record| ids.include?(record.inbox_id) }.map(&:id)
+    return if rows.empty?
+
+    authorized = Conversations::PermissionFilterService.new(Current.account.conversations.where(id: rows), Current.user, Current.account).perform.pluck(:id)
+    @broker_read_only = rows.index_with { |id| !authorized.include?(id) }
+  end
+
+  def service_desk_reply?
+    params.key?(:service_desk_ticket_id)
+  end
+
+  def create_service_desk_reply
+    @conversation = JrcServiceDesk::ConversationReplyService.new(user_context: pundit_user).call(
+      ticket_id: params[:service_desk_ticket_id], inbox: @inbox, contact: @contact, params: params
+    )
+  rescue JrcServiceDesk::ConversationReplyError => e
+    render json: { code: e.message }, status: :unprocessable_entity
   end
 
   def inbox

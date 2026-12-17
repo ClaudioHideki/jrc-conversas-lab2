@@ -9,13 +9,22 @@ class JrcServiceDesk::OperationalResourceService < JrcServiceDesk::BaseService
 
   def create(unit_id:, attributes:, idempotency_key:)
     values = JrcServiceDesk::OperationalResourceInput.call(attributes, creating: true)
-    key = JrcServiceDesk::Input.request_key(idempotency_key)
-    fingerprint = JrcServiceDesk::CanonicalJson.digest(JrcServiceDesk::RecordedChanges.call(values))
     with_unit(unit_id) do |unit|
-      existing_resource(unit, key, fingerprint) || create_resource(unit, values, key, fingerprint)
+      create_idempotently(unit, values, idempotency_key)
     end
   end
 
+  def create_import_batch(batch:, rows:)
+    with_unit(batch.unit_id) do |unit|
+      raise Pundit::NotAuthorizedError unless context.administrator? && batch.account_id == unit.account_id
+
+      rows.each do |row|
+        values = JrcServiceDesk::OperationalResourceInput.call(row.fetch(:values), creating: true)
+        values['details'] = values.fetch('details', {}).merge('import_origin' => row.fetch(:provenance))
+        create_idempotently(unit, values, row.fetch(:key), asset_import_batch: batch)
+      end
+    end
+  end
   def update(unit_id:, resource_id:, attributes:, expected_lock_version:)
     values = JrcServiceDesk::OperationalResourceInput.call(attributes, creating: false)
     with_resource(unit_id, resource_id, :update?) do |row, unit|
@@ -46,6 +55,31 @@ class JrcServiceDesk::OperationalResourceService < JrcServiceDesk::BaseService
     end
   end
 
+  def move_stock(unit_id:, resource_id:, attributes:, expected_lock_version:, idempotency_key:)
+    values = JrcServiceDesk::Input.attributes(attributes, %w[direction quantity reason])
+    direction, quantity, reason = values.values_at('direction', 'quantity', 'reason')
+    key = JrcServiceDesk::Input.request_key(idempotency_key)
+    raise ArgumentError unless %w[entry exit].include?(direction) && quantity.is_a?(Integer) && quantity.between?(1, 1_000_000) &&
+                               reason.is_a?(String) && reason.strip.present? && reason.size <= 400
+
+    with_resource(unit_id, resource_id, :update?) do |row, _unit|
+      movement = row.history.find { |event| event['action'] == 'stock_moved' && event['request_key'] == key }
+      if movement
+        raise JrcServiceDesk::IdempotencyConflict unless movement['attributes'].slice(*values.keys) == values
+
+        next row
+      end
+      verify_version!(row, expected_lock_version)
+      raise ArgumentError, 'Asset does not accept quantity movements' if row.resource_kind != 'asset' || row.state == 'retired' ||
+                                                                         !%w[quantity both].include?(row.asset_category&.tracking)
+
+      balance = row.physical_quantity + (direction == 'entry' ? quantity : -quantity)
+      change = entry('stock_moved', values.merge('before' => row.physical_quantity, 'after' => balance)).merge('request_key' => key)
+      row.update!(physical_quantity: balance, history: row.history + [change])
+      row
+    end
+  end
+
   def unlink(unit_id:, resource_id:, ticket_id:, expected_lock_version:)
     with_resource(unit_id, resource_id, :update?) do |row, _unit|
       verify_version!(row, expected_lock_version)
@@ -59,6 +93,12 @@ class JrcServiceDesk::OperationalResourceService < JrcServiceDesk::BaseService
 
   private
 
+  def create_idempotently(unit, values, idempotency_key, asset_import_batch: nil)
+    key = JrcServiceDesk::Input.request_key(idempotency_key)
+    fingerprint = JrcServiceDesk::CanonicalJson.digest(JrcServiceDesk::RecordedChanges.call(values))
+    existing_resource(unit, key, fingerprint) || create_resource(unit, values, key, fingerprint, asset_import_batch: asset_import_batch)
+  end
+
   def existing_resource(unit, key, fingerprint)
     row = JrcServiceDesk::OperationalResource.find_by(account: context.account, unit: unit,
                                                       created_by_membership: actor_membership, idempotency_key: key)
@@ -70,9 +110,10 @@ class JrcServiceDesk::OperationalResourceService < JrcServiceDesk::BaseService
     row
   end
 
-  def create_resource(unit, values, key, fingerprint)
+  def create_resource(unit, values, key, fingerprint, asset_import_batch:)
     row = JrcServiceDesk::OperationalResource.new(account: context.account, unit: unit,
-                                                  created_by_membership: actor_membership, idempotency_key: key, request_fingerprint: fingerprint)
+                                                  created_by_membership: actor_membership, idempotency_key: key, request_fingerprint: fingerprint,
+                                                  asset_import_batch: asset_import_batch)
     authorize!(row, :create?)
     initial = values['resource_kind'] == 'asset' ? 'active' : 'requested'
     raise ArgumentError, 'Resources must begin in their native initial state' if values['state'] && values['state'] != initial
@@ -93,10 +134,53 @@ class JrcServiceDesk::OperationalResourceService < JrcServiceDesk::BaseService
   end
 
   def assign_attributes(row, unit, values)
-    row.assign_attributes(values.except('owner_account_user_id', 'company_id', 'approval_id', 'ticket_ids'))
+    attributes = values.except('owner_account_user_id', 'company_id', 'approval_id', 'ticket_ids', 'custom_values', 'asset_category_id')
+    if row.persisted? && values.key?('operational_status') && row.operational_status != values['operational_status']
+      allowed = row.asset_category&.status_transitions&.fetch(row.operational_status, nil)
+      raise ArgumentError, 'Asset status transition is not allowed' if allowed && !allowed.include?(values['operational_status'])
+    end
+    assign_inventory(row, unit, values) if (values.keys & %w[asset_category_id custom_values operational_status physical_quantity]).any?
+    if row.persisted? && row.resource_kind == 'asset' && attributes.key?('details')
+      attributes['details'] = row.details.slice(*JrcServiceDesk::OperationalResourceInput::INVENTORY_DETAILS, 'import_origin').merge(attributes['details'])
+    end
+    row.assign_attributes(attributes)
     row.owner_membership = assignee(values['owner_account_user_id'], unit) if values.key?('owner_account_user_id')
     row.company = company(values['company_id']) if values.key?('company_id')
     row.approval = approval(values['approval_id'], unit) if values.key?('approval_id')
+  end
+
+  def assign_inventory(row, unit, values)
+    raise ArgumentError unless (values['resource_kind'] || row.resource_kind) == 'asset'
+    if row.persisted? && row.asset_category && values.key?('physical_quantity') && values['physical_quantity'] != row.physical_quantity
+      raise ArgumentError, 'Use the stock movement operation to change the asset balance'
+    end
+
+    if values.key?('asset_category_id')
+      id = values['asset_category_id']
+      if id.to_s != row.asset_category_id.to_s
+        raise ArgumentError, 'Asset category cannot be changed while it contains values' if row.custom_values.present?
+
+        row.asset_category = unit.asset_categories.where(account_id: context.account.id, active: true).find(JrcServiceDesk::Input.id(id)) if id
+        row.asset_category = nil unless id
+      end
+    end
+    return unless values.key?('custom_values') || row.new_record? || row.asset_category_id_changed?
+
+    definitions = row.asset_category&.field_definitions || []
+    changes = values.fetch('custom_values', {})
+    fields = JrcServiceDesk::AssetFields.new(definitions)
+    row.custom_values = fields.merge(row.custom_values, changes, creating: row.new_record? || row.asset_category_id_changed?)
+    definitions.each do |field|
+      key = field.fetch('key')
+      next if changes[key].blank?
+
+      case field['type']
+      when 'user_reference' then assignee(changes[key], unit)
+      when 'company_reference' then company(changes[key])
+      when 'team_reference' then native_team(changes[key])
+      when 'unit_reference' then context.unit_scope.find(JrcServiceDesk::Input.id(changes[key]))
+      end
+    end
   end
 
   def company(value)

@@ -50,6 +50,7 @@
       "KEEP_TITLE": "Manter a configuração existente",
       "RECENT_OPERATIONS": "Operações recentes ({count})",
       "NO_AGENTS": "Nenhum agente selecionado",
+      "REQUIRE_AGENT": "Selecione pelo menos um agente desta empresa para receber as conversas da caixa.",
       "SELECT_PROVIDER": "Selecione o serviço de conexão",
       "REVIEW_HELP": "Confira os dados abaixo. O cadastro só começa ao confirmar. O pareamento exige uma ação explícita separada.",
       "BACK": "Voltar",

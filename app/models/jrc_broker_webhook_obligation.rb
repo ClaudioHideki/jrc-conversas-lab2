@@ -9,10 +9,43 @@ class JrcBrokerWebhookObligation < ApplicationRecord
     channel = message.inbox.channel
     return unless binding && channel.is_a?(Channel::Api) && channel.webhook_url.present?
 
-    create!(**campaign_identity(message), account_id: message.account_id, message_id: message.id, inbox_id: message.inbox_id, binding_id: binding.id,
-                                          integration_id: binding.integration_id, instance_id: binding.instance_id, url: channel.webhook_url,
-                                          available_at: Time.current, payload: message.webhook_data.merge(event: 'message_created'))
+    identity = campaign_identity(message).fetch(:delivery_id) { SecureRandom.uuid }
+    mark_pending!(message, binding, identity)
+    create!(delivery_id: identity, account_id: message.account_id, message_id: message.id, inbox_id: message.inbox_id, binding_id: binding.id,
+            integration_id: binding.integration_id, instance_id: binding.instance_id, url: channel.webhook_url,
+            available_at: Time.current, payload: callback_payload(message))
   end
+
+  def self.callback_payload(message)
+    payload = message.webhook_data.merge(event: 'message_created')
+    # The Broker compares the intent with the persisted message on a second read.
+    payload[:content] = message.content if human_reply?(message)
+    # A newly inserted conversation can still have a cached nil display_id
+    # until Rails reads back the value allocated by PostgreSQL.
+    payload[:conversation][:id] ||= Conversation.where(id: message.conversation_id, account_id: message.account_id, inbox_id: message.inbox_id)
+                                                .pick(:display_id)
+    payload
+  end
+  private_class_method :callback_payload
+
+  def self.human_reply?(message)
+    return false unless message.outgoing? && !message.private? && message.sender_type == 'User' && message.sender_id
+
+    attributes = message.content_attributes
+    additional = message.additional_attributes
+    attributes['automation_rule_id'].nil? && attributes['jrc_broker_message_id'].nil? && !attributes['external_echo'] &&
+      attributes['jrc_broker_historical'].to_s != 'true' && additional['jrc_broker_historical'].to_s != 'true' &&
+      additional['campaign_id'].nil? && additional['jrc_campaign_broker'] != true
+  end
+  private_class_method :human_reply?
+
+  def self.mark_pending!(message, binding, identity)
+    outbound = { 'version' => 1, 'state' => 'PENDING', 'intent_id' => identity,
+                 'integration_id' => binding.integration_id, 'inbox_id' => message.inbox_id }
+    # This runs in the message creation transaction, before message_created is dispatched.
+    message.update_columns(content_attributes: message.content_attributes.to_h.merge('jrc_broker_outbound' => outbound)) # rubocop:disable Rails/SkipsModelValidations
+  end
+  private_class_method :mark_pending!
 
   def self.campaign_identity(message)
     return {} unless message.additional_attributes['jrc_campaign_broker'] == true

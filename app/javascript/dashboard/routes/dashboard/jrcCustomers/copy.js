@@ -258,3 +258,55 @@ export function errorMessage(error) {
     details || (typeof data?.error === 'string' ? data.error : T.requestFailed)
   );
 }
+
+export const BEMTEVI = Object.freeze({
+  title: 'Bemtevi',
+  waiting: 'Nenhuma sincronização concluída.',
+  syncedAt: time => `Última sincronização válida em ${time}`,
+  stale: 'Os dados exibidos podem estar desatualizados.',
+  failed: 'Falha na consulta ao Bemtevi. Os dados ainda estão indisponíveis.',
+  failedPrevious:
+    'Falha na atualização. Exibindo a última sincronização válida.',
+  customerCode: 'Código Bemtevi',
+  customerName: 'Cliente no Bemtevi',
+  taxId: 'CNPJ',
+  emails: 'E-mails',
+  phones: 'Telefones',
+  addresses: 'Endereços',
+  empty: 'Nenhum registro retornado.',
+  cityCode: code => `Município ${code}`,
+  stateCode: code => `UF ${code}`,
+  plans: 'Planos',
+  noPlans: 'Nenhum vínculo de plano retornado.',
+  bills: 'Cobranças',
+  noBills: 'Nenhuma cobrança aberta.',
+  noBillingHistory: 'Nenhuma cobrança retornada.',
+  extendedPending: 'Dados disponíveis após uma nova sincronização completa.',
+  billTotal: (count, total) => `${count} documentos · Total em aberto ${total}`,
+  billStatus: 'Situação',
+  billStates: { open: 'Em aberto', overdue: 'Vencida', paid: 'Paga' },
+  voip: 'Contas VoIP',
+  support: 'Suporte',
+  radius: 'Grupos Radius',
+  radiusNotConfigured: 'Agente Radius ainda não configurado.',
+  supportRecord: entry =>
+    [entry.code && `#${entry.code}`, entry.title].filter(Boolean).join(' · '),
+  voipAccount: account =>
+    [account.code, account.domain].filter(Boolean).join(' · '),
+  billPlan: (code, name) => `${code} · ${name}`,
+  code: 'Código',
+  name: 'Nome',
+  price: 'Preço informado',
+  activation: 'Ativação',
+  deactivation: 'Desativação',
+  due: 'Vencimento',
+  amount: 'Valor',
+  states: {
+    queued: 'Sincronização na fila.',
+    running: 'Sincronização em andamento.',
+  },
+  links: {
+    review: 'O vínculo desta empresa precisa de revisão no Super Admin.',
+    not_linked: 'Esta empresa ainda não tem vínculo com o Bemtevi.',
+  },
+});

@@ -32,7 +32,7 @@ class Api::V1::Accounts::JrcBrokerController < Api::V1::Accounts::BaseController
                    connections: connections.select { |value| inbox_ids.include?(value['inboxId']) }
                                            .map { |value| value.slice('integrationId', 'inboxId', 'name') },
                    instances: data.fetch('instances').map { |value| value.slice('id', 'name', 'status') },
-                   agents: Current.account.users.select(:id, :name).map { |user| { id: user.id, name: user.name } } }
+                   agents: onboarding_agents.select(:id, :name).map { |user| { id: user.id, name: user.name } } }
   end
 
   def assignment_policy
@@ -125,9 +125,10 @@ class Api::V1::Accounts::JrcBrokerController < Api::V1::Accounts::BaseController
   end
 
   def create_onboarding
-    input = body!('name', 'source', 'inboxId', 'agentIds', 'replaceExistingWebhook')
+    input = body!('name', 'source', 'inboxId', 'agentIds', 'replaceExistingWebhook', 'humanAttendance')
     Current.account.inboxes.find(input['inboxId']) if input['inboxId']
     key = idempotency_key!
+    validate_onboarding_agents!(input)
     result = broker.client.start_onboarding(input, key: key)
     render json: JrcBroker::Response.operation(result), status: :accepted
   end
@@ -182,6 +183,27 @@ class Api::V1::Accounts::JrcBrokerController < Api::V1::Accounts::BaseController
   end
 
   private
+
+  def onboarding_agents
+    Current.account.users.where.not(confirmed_at: nil)
+  end
+
+  def validate_onboarding_agents!(input)
+    ids = input['agentIds']
+    JrcBroker::Grants.validate_ids!(ids)
+    if input.key?('humanAttendance') && (input['humanAttendance'] != true || input['inboxId'])
+      raise JrcBroker::Client::Error.new('JRC_BROKER_INVALID_REQUEST', status: 400)
+    end
+    if ids.empty?
+      return if input['inboxId']
+
+      raise JrcBroker::Client::Error.new('JRC_BROKER_ONBOARDING_AGENT_REQUIRED', status: 422)
+    end
+
+    return if (ids - onboarding_agents.where(id: ids).pluck(:id)).empty?
+
+    raise JrcBroker::Client::Error.new('JRC_BROKER_FORBIDDEN', status: 403)
+  end
 
   def binding
     @binding ||= JrcBrokerInboxBinding.find_by!(account_id: Current.account.id, inbox_id: Current.account.inboxes.find(params[:inbox_id]).id)

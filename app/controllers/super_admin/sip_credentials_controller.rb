@@ -68,6 +68,6 @@ class SuperAdmin::SipCredentialsController < SuperAdmin::ApplicationController
   end
 
   def credential_params
-    params.require(:sip_credential).permit(:wss_server, :sip_domain, :extension, :call_history_extension, :username, :password, :enabled)
+    params.require(:sip_credential).permit(:wss_server, :sip_domain, :extension, :call_history_extension, :username, :password, :enabled, :history_enabled)
   end
 end

@@ -16,6 +16,7 @@ class JrcServiceDesk::TicketQuery
     authorized = Pundit.policy_scope!(context.to_h, JrcServiceDesk::Ticket)
     @relation = scope ? authorized.where(id: scope.select(:id)) : authorized
     apply_filters!
+    apply_attention! if @parameters['attention']
   end
 
   def collection
@@ -27,6 +28,24 @@ class JrcServiceDesk::TicketQuery
   end
 
   private
+
+  def apply_attention!
+    raise Pundit::NotAuthorizedError unless context.capability?(:dashboard_view)
+
+    @relation = context.supervision_access.scope(relation, permission: 'dashboard_view')
+    if parameters['attention'] == 'unassigned'
+      @relation = relation.joins(:status).where(assignee_membership_id: nil, jrc_service_desk_ticket_statuses: { phase: %w[open waiting] })
+      return
+    end
+
+    raise Pundit::NotAuthorizedError unless context.capability?(:sla_view)
+
+    visible = context.supervision_access.scope(relation, permission: 'sla_view')
+    latest_cycles = JrcServiceDesk::SlaCycle.where(account_id: context.account.id, ticket_id: visible.select(:id))
+                                          .group(:ticket_id).maximum(:id).values
+    clocks = JrcServiceDesk::SlaClock.where(account_id: context.account.id, sla_cycle_id: latest_cycles)
+    @relation = relation.where(id: JrcServiceDesk::ClockBreachQuery.running_breaches(clocks).map(&:ticket_id).uniq)
+  end
 
   def apply_filters!
     units = context.view_unit_scope
@@ -40,6 +59,7 @@ class JrcServiceDesk::TicketQuery
       units = units.where(id: parameters['unit_id'])
     end
     @relation = relation.where(unit_id: units.select(:id))
+    apply_customer_company!
     apply_customer_segment!
     if parameters['team_id']
       team = Team.where(account_id: context.account.id).find(parameters['team_id'])
@@ -70,7 +90,8 @@ class JrcServiceDesk::TicketQuery
     end
     @relation = relation.where(assignee_membership_id: nil) if parameters['assignment'] == 'unassigned'
     if parameters['phase']
-      phases = parameters['phase'] == 'active' ? %w[open waiting] : [parameters['phase']]
+      phases = { 'active' => %w[open waiting], 'finished' => %w[resolved closed],
+                 'archived' => %w[resolved closed cancelled] }.fetch(parameters['phase'], [parameters['phase']])
       @relation = relation.joins(:status).where(jrc_service_desk_ticket_statuses: { phase: phases })
     end
     @relation = relation.where(origin_channel: parameters['source']) if parameters['source']
@@ -82,6 +103,18 @@ class JrcServiceDesk::TicketQuery
     number = JrcServiceDesk::TicketSearch.identifier(q)
     match = match.or(relation.where(id: number)) if number
     @relation = match
+  end
+
+  def apply_customer_company!
+    return unless parameters['customer_company_id']
+    raise Pundit::NotAuthorizedError unless context.capability?(:customers_view)
+
+    raise Pundit::NotAuthorizedError unless JrcCustomers::DirectoryPolicy.new(context.to_h, :directory).access?
+
+    company_id = parameters['customer_company_id']
+    JrcCustomers::Company.where(account_id: context.account.id).find(company_id)
+    visible = JrcServiceDesk::TicketPolicy::Scope.new(context.to_h, JrcServiceDesk::Ticket).resolve_for('customers_view')
+    @relation = relation.where(id: visible.select(:id), company_id: company_id)
   end
 
   def apply_customer_segment!

@@ -1,4 +1,9 @@
 import AudioNotificationStore from '../AudioNotificationStore';
+import ConversationAPI from 'dashboard/api/conversations';
+
+vi.mock('dashboard/api/conversations', () => ({
+  default: { sharedContext: vi.fn() },
+}));
 import {
   ROLES,
   CONVERSATION_PERMISSIONS,
@@ -24,6 +29,33 @@ describe('AudioNotificationStore', () => {
       },
     };
     audioNotificationStore = new AudioNotificationStore(store);
+  });
+
+  it('allows only inbox memberships from the current account', async () => {
+    ConversationAPI.sharedContext.mockResolvedValue({
+      data: {
+        meta: { shared_scope: { member_inbox_ids: [8], inbox_ids: [8] } },
+      },
+    });
+    await expect(
+      audioNotificationStore.isMessageFromMyInbox({
+        account_id: 1,
+        inbox_id: 8,
+      })
+    ).resolves.toBe(true);
+    await expect(
+      audioNotificationStore.isMessageFromMyInbox({
+        account_id: 1,
+        inbox_id: 9,
+      })
+    ).resolves.toBe(false);
+    await expect(
+      audioNotificationStore.isMessageFromMyInbox({
+        account_id: 2,
+        inbox_id: 8,
+      })
+    ).resolves.toBe(false);
+    expect(ConversationAPI.sharedContext).toHaveBeenCalledWith(1, 'member');
   });
 
   describe('hasUnreadConversation', () => {

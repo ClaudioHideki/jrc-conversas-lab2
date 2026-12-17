@@ -119,6 +119,38 @@ it('opts into the native dialog only for a caller that requests it', () => {
   expect(wrapper.findComponent(Popover).props('nativeDialog')).toBe(true);
 });
 
+it('preselects an inline requester and linked inbox and keeps the editor mounted after sending', async () => {
+  const inbox = { id: 18, channelType: 'Channel::Whatsapp' };
+  const recipient = { id: '11', name: 'Customer' };
+  const result = { id: 42 };
+  fetchContactableInboxes.mockResolvedValueOnce([inbox]);
+  wrapper = mount(ComposeConversation, {
+    props: {
+      contactId: recipient.id,
+      inlineContact: recipient,
+      linkedConversation: { inbox_id: '18', can_reply: true },
+      submitHandler: vi.fn().mockResolvedValue(result),
+    },
+    global: { stubs: { Popover, ComposeNewConversationForm: true } },
+  });
+  await flushPromises();
+  expect(wrapper.findComponent(Popover).exists()).toBe(false);
+  expect(form().props('inline')).toBe(true);
+  expect(form().props('selectedContact')).toMatchObject(recipient);
+  expect(form().props('targetInbox')).toMatchObject(inbox);
+  expect(form().props('canReply')).toBe(true);
+  form().props('formState').message = 'Reply in the ticket';
+  form().vm.$emit('createConversation', {
+    payload: { contactId: 11, inboxId: 18 },
+    isFromWhatsApp: false,
+  });
+  await flushPromises();
+  expect(form().props('formState').message).toBe('');
+  expect(form().props('targetInbox')).toMatchObject(inbox);
+  expect(wrapper.emitted('submitted')).toEqual([[result]]);
+  expect(hide).not.toHaveBeenCalled();
+});
+
 it('opens a native child dialog and closes only that child on cancel', async () => {
   const originalShow = HTMLDialogElement.prototype.showModal;
   const originalClose = HTMLDialogElement.prototype.close;

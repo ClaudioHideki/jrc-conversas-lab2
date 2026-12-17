@@ -15,6 +15,7 @@ Rails.application.routes.draw do
   }, via: [:get, :post]
 
   draw :jrc_requester_portal
+  draw :jrc_culture
 
   post 'resend_confirmation', to: 'auth/resend_confirmations#create'
 
@@ -180,11 +181,23 @@ Rails.application.routes.draw do
             get 'intake_options', to: 'operational_rules#intake_options'
             get 'operational_reports', to: 'operational_reports#show'
             get 'operational_reports/export', to: 'operational_reports#export'
+            get 'managerial_reports', to: 'managerial_reports#show'
+            get 'managerial_reports/options', to: 'managerial_reports#options'
+            resources :managerial_report_exports, only: [:index, :create] do
+              get :download, on: :member
+            end
             resources :report_exports, only: [:index, :create] do
               get :download, on: :member
             end
             get 'satisfaction_reports', to: 'satisfaction_reports#show'
             get 'satisfaction_reports/export', to: 'satisfaction_reports#export'
+            get 'automatic_surveys/:unit_id', to: 'automatic_surveys#show'
+            patch 'automatic_surveys/:unit_id', to: 'automatic_surveys#update'
+            get 'automatic_surveys/:unit_id/company_policy/:company_id', to: 'automatic_surveys#company_policy'
+            patch 'automatic_surveys/:unit_id/company_policy/:company_id', to: 'automatic_surveys#update_company_policy'
+            get 'automatic_surveys/:unit_id/links', to: 'automatic_surveys#links'
+            delete 'automatic_surveys/:unit_id/links/:survey_id', to: 'automatic_surveys#revoke_link'
+            post 'automatic_surveys/:unit_id/links/:survey_id/retry', to: 'automatic_surveys#retry_link'
             get 'recurrence_suggestions', to: 'incident_batches#suggestions'
             post 'incidents/:incident_id/batch_preview', to: 'incident_batches#preview'
             post 'incidents/:incident_id/batches', to: 'incident_batches#create'
@@ -217,10 +230,23 @@ Rails.application.routes.draw do
             get 'resources', to: 'resources#index'
             post 'resources', to: 'resources#create'
             get 'resources/export', to: 'resources#export'
+            get 'resources/categories', to: 'asset_categories#index'
+            post 'resources/categories', to: 'asset_categories#create'
+            patch 'resources/categories/:category_id', to: 'asset_categories#update'
+            post 'resources/import/preview', to: 'asset_imports#preview'
+            post 'resources/import/jrc', to: 'asset_imports#import_jrc'
+            post 'resources/import/confirm', to: 'asset_imports#confirm'
+            post 'resources/import/review', to: 'asset_imports#review'
+            get 'resources/import/batches', to: 'asset_imports#batches'
+            post 'resources/import/batches/:batch_id/reverse', to: 'asset_imports#reverse'
             get 'resources/:resource_id', to: 'resources#show'
             patch 'resources/:resource_id', to: 'resources#update'
             delete 'resources/:resource_id', to: 'resources#destroy'
             post 'resources/:resource_id/tickets', to: 'resources#link_tickets'
+            post 'resources/:resource_id/stock_movements', to: 'resources#move_stock'
+            get 'resources/:resource_id/asset_files', to: 'asset_files#index'
+            post 'resources/:resource_id/asset_files', to: 'asset_files#create'
+            get 'resources/:resource_id/asset_files/:attachment_id', to: 'asset_files#show'
             delete 'resources/:resource_id/tickets/:ticket_id', to: 'resources#unlink_ticket'
             get 'tickets/:id/notes/:record_id/attachments/:attachment_id', to: 'cockpit#attachment'
             post 'claim_next', to: 'cockpit#claim_next'
@@ -248,6 +274,9 @@ Rails.application.routes.draw do
                 post :work_status
                 post 'notes', to: 'tickets#add_note'
                 post 'conversations', to: 'tickets#link_conversation'
+                get 'reply_identity', to: 'reply_identities#show'
+                post 'reply_identity', to: 'reply_identities#create'
+                delete 'reply_identity', to: 'reply_identities#destroy'
                 get 'notes/:record_id', to: 'tickets#related_item', defaults: { kind: 'notes' }
                 get 'conversations/:record_id', to: 'tickets#related_item', defaults: { kind: 'conversations' }
                 %w[notes events sla conversations status_options].each do |kind|
@@ -268,6 +297,9 @@ Rails.application.routes.draw do
           end
           resources :sip_credentials, only: [:index, :update, :destroy], param: :user_id do
             get :me, on: :collection
+          end
+          resources :jrc_meetings, only: [:index, :create, :update, :destroy] do
+            post :start, on: :member
           end
           resources :video_conference_settings, only: [:index, :update, :destroy], param: :user_id do
             get :me, on: :collection
@@ -470,7 +502,7 @@ Rails.application.routes.draw do
                 get :errors
               end
             end
-            resources :companies, only: [:index, :show, :create, :update] do
+            resources :companies, only: [:index, :show, :create, :update, :destroy] do
               get :duplicates, on: :collection
               member do
                 get :overview
@@ -572,6 +604,9 @@ Rails.application.routes.draw do
               end
             end
           end
+          post 'jrc_broker/inboxes/:inbox_id/live-ingress/v1/capability', to: 'jrc_broker_live_ingress#capability'
+          post 'jrc_broker/inboxes/:inbox_id/live-ingress/v1/messages', to: 'jrc_broker_live_ingress#create'
+          post 'jrc_broker/inboxes/:inbox_id/live-ingress/v1/receipts/:broker_message_id', to: 'jrc_broker_live_ingress#receipt'
           get 'jrc_history_import/inboxes/:inbox_id', to: 'jrc_history_imports#capability'
           get 'jrc_history_sync/v2/inboxes/:inbox_id', to: 'jrc_history_syncs#capability'
           post 'jrc_history_sync/v2/inboxes/:inbox_id/bootstrap', to: 'jrc_history_syncs#bootstrap'
@@ -612,7 +647,10 @@ Rails.application.routes.draw do
                 post :import_csv
               end
             end
-            resource :metadata, only: :show, controller: :metadata
+            resource :metadata, only: :show, controller: :metadata do
+              post :template_media
+              post :sync_templates
+            end
             resources :blacklists, only: [:index, :create, :destroy]
             resources :sanitized_lists, only: [:index, :show, :create, :destroy]
             resources :media_assets, only: :create
@@ -621,6 +659,7 @@ Rails.application.routes.draw do
                 post :audience_preview
                 get :analytics
                 post :test_message
+                post :validate_message
               end
               member do
                 post :launch
@@ -760,6 +799,7 @@ Rails.application.routes.draw do
           end
           namespace :crm do
             resource :dashboard, only: :show, controller: :dashboards
+            resource :funnel, only: :show, controller: :funnels
             resources :reports, only: :index
             resources :leads, only: [:index, :show, :create, :update, :destroy] do
               get :for_contact, on: :collection
@@ -855,6 +895,9 @@ Rails.application.routes.draw do
               get :capabilities, on: :collection
               get :options, on: :collection
             end
+            resources :backoffice_orders, only: [:index, :show] do
+              get :pdf, on: :member
+            end
             resources :backoffice_requests, only: [:index, :show, :create, :update] do
               get 'requirements', to: 'backoffice_requirements#index'
               get 'requirements/history', to: 'backoffice_requirements#history'
@@ -924,6 +967,8 @@ Rails.application.routes.draw do
             end
             resources :customers, only: [:show]
             resources :lost_reasons
+            get 'lead_fields', to: 'settings#lead_fields'
+            patch 'lead_fields', to: 'settings#update_lead_fields'
             resource :wallet, only: :show
             resources :timeline, only: :index
             get 'public/proposals/:token', to: 'public_proposals#show'
@@ -996,6 +1041,7 @@ Rails.application.routes.draw do
             resource :cockpit, only: :show, controller: :cockpit
             resources :agents, only: :index
             resources :providers do
+              post :model_catalogue, on: :collection
               post :validate_configuration, on: :member
               post :make_default, on: :member
               patch :speech_configuration, on: :member
@@ -1619,6 +1665,13 @@ Rails.application.routes.draw do
       end
       resources :sip_credentials, only: [:index, :update, :destroy], param: :user_id
       resources :video_conference_settings, only: [:index, :update, :destroy], param: :user_id
+      resources :bemtevi_integrations, only: :index do
+        collection do
+          patch :save_configuration
+          post :test_connection
+          post :synchronize
+        end
+      end
       resource :telephony_integration, only: :update do
         post :test_connection, on: :collection
       end

@@ -8,6 +8,14 @@ export const tones = Object.freeze({
     solid: 'bg-blue-700 text-white',
     accent: 'accent-blue-700',
   },
+  cyan: {
+    text: 'text-cyan-900 dark:text-cyan-200',
+    soft: 'bg-cyan-200 text-cyan-800 dark:bg-cyan-900 dark:text-cyan-200',
+    gradient:
+      'from-cyan-50 via-cyan-100 to-cyan-200 dark:from-cyan-950 dark:via-cyan-950 dark:to-cyan-900',
+    solid: 'bg-cyan-700 text-white',
+    accent: 'accent-cyan-700',
+  },
   teal: {
     text: 'text-n-teal-11',
     soft: 'bg-n-teal-3 text-n-teal-11',

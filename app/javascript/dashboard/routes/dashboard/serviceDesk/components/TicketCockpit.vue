@@ -5,10 +5,12 @@ import { useRouter } from 'vue-router';
 import API from 'dashboard/api/serviceDeskCockpit';
 import LifecycleAPI from 'dashboard/api/serviceDeskLifecycle';
 import Button from 'dashboard/components-next/button/Button.vue';
+import { BUS_EVENTS } from 'shared/constants/busEvents';
+import { emitter } from 'shared/helpers/mitt';
+import TicketConversationActions from './TicketConversationActions.vue';
 import State from './ServiceDeskState.vue';
 import ServiceDeskDialog from './ServiceDeskDialog.vue';
 import InteractionComposer from './InteractionComposer.vue';
-import RecipientPreferences from './RecipientPreferences.vue';
 import Lookup from './LookupSelect.vue';
 import TicketTimeline from './TicketTimeline.vue';
 import { useServiceDesk } from '../composables/useServiceDesk';
@@ -25,10 +27,17 @@ const props = defineProps({
   mode: { type: String, default: 'all' },
   createTaskOnOpen: Boolean,
   hideAttachments: Boolean,
+  replyFocusRequest: { type: Number, default: 0 },
 });
-const emit = defineEmits(['updated', 'taskEditorOpened']);
+const emit = defineEmits([
+  'updated',
+  'taskEditorOpened',
+  'requesterUpdated',
+  'conversationRefreshed',
+]);
 const communicationDirty = ref(false);
 const communicationBusy = ref(false);
+const notificationHistoryOpen = ref(false);
 const { t, locale } = useI18n();
 const labels = computed(() => v2Labels(t));
 const session = useServiceDesk();
@@ -44,6 +53,7 @@ const numberPrefix = '#';
 const data = ref(null);
 const observedAt = ref(new Date().toISOString());
 const status = ref('loading');
+const refreshFailed = ref(false);
 const feedback = ref(null);
 const failureReason = ref('');
 const busy = ref(false);
@@ -140,14 +150,17 @@ const loadLifecycle = async () => {
     if (turn === epoch) lifecycleStatus.value = errorStatus(error);
   }
 };
-const load = async () => {
+const load = async ({ background = false } = {}) => {
   epoch += 1;
   const turn = epoch;
   controller?.abort();
   controller = new AbortController();
   const context = session.state.context;
-  data.value = null;
-  status.value = 'loading';
+  refreshFailed.value = false;
+  if (!background) {
+    data.value = null;
+    status.value = 'loading';
+  }
   if (!active()) {
     status.value = 'denied';
     return null;
@@ -166,7 +179,9 @@ const load = async () => {
     return data.value;
   } catch (error) {
     if (turn !== epoch || context !== session.state.context) return null;
-    status.value = errorStatus(error);
+    const failure = errorStatus(error);
+    if (background && failure === 'error') refreshFailed.value = true;
+    else status.value = failure;
     return null;
   }
 };
@@ -533,7 +548,33 @@ const refreshed = publication => {
   emit('updated', publication);
   load();
 };
+const refreshConversation = async () => {
+  if (await load({ background: true })) {
+    revision.value += 1;
+    emit('conversationRefreshed');
+  }
+};
+const refreshLinkedConversation = async ({ accountId, displayId }) => {
+  if (
+    !['communication', 'files'].includes(props.mode) ||
+    !active() ||
+    String(accountId) !== props.ticket.account_id ||
+    !data.value?.conversations.some(row => row.display_id === String(displayId))
+  )
+    return;
+
+  await refreshConversation();
+};
+emitter.on(BUS_EVENTS.INCOMING_MESSAGE, refreshLinkedConversation);
+emitter.on(BUS_EVENTS.OUTGOING_MESSAGE_CHANGED, refreshLinkedConversation);
+emitter.on(BUS_EVENTS.MESSAGE_ATTACHMENTS_CHANGED, refreshLinkedConversation);
 onBeforeUnmount(() => {
+  emitter.off(BUS_EVENTS.INCOMING_MESSAGE, refreshLinkedConversation);
+  emitter.off(BUS_EVENTS.OUTGOING_MESSAGE_CHANGED, refreshLinkedConversation);
+  emitter.off(
+    BUS_EVENTS.MESSAGE_ATTACHMENTS_CHANGED,
+    refreshLinkedConversation
+  );
   epoch += 1;
   controller?.abort();
   data.value = null;
@@ -597,18 +638,23 @@ onBeforeUnmount(() => {
         v-if="showInteractions"
         class="grid gap-3"
       >
+        <State
+          v-if="refreshFailed"
+          status="error"
+          retry
+          @retry="refreshConversation"
+        />
         <TicketTimeline
           :ticket="ticket"
           :revision="revision"
           :conversations="data.conversations"
-          :selection-locked="communicationDirty || communicationBusy"
           :hide-attachments="hideAttachments"
           :only-files="mode === 'files'"
           :view="
             mode === 'notes'
               ? 'notes'
               : mode === 'communication'
-                ? 'conversations'
+                ? 'thread'
                 : mode === 'files'
                   ? 'files'
                   : 'all'
@@ -618,20 +664,55 @@ onBeforeUnmount(() => {
         >
           <template
             v-if="mode === 'communication'"
-            #composer="{ conversation }"
+            #reply
           >
-            <InteractionComposer
-              v-if="permissions.add_note"
+            <TicketConversationActions
               :ticket="ticket"
-              :previous="previous"
-              :conversation="conversation"
-              mode="conversation"
-              @draft-change="communicationDirty = $event"
-              @busy-change="communicationBusy = $event"
+              :conversations="data.conversations"
+              :focus-request="replyFocusRequest"
+              @opened="refreshConversation"
+              @sent="refreshConversation"
               @updated="refreshed"
+              @requester-updated="emit('requesterUpdated')"
             />
           </template>
         </TicketTimeline>
+        <details
+          v-if="mode === 'communication' && permissions.view_conversations"
+          class="rounded-lg border border-n-weak px-3 py-2"
+          @toggle="notificationHistoryOpen = $event.target.open"
+        >
+          <summary class="cursor-pointer text-sm font-medium">
+            {{ t('JRC_SERVICE_DESK.REFINEMENT.conversations.updates') }}
+          </summary>
+          <TicketTimeline
+            v-if="notificationHistoryOpen"
+            class="mt-3"
+            :ticket="ticket"
+            :revision="revision"
+            :conversations="data.conversations"
+            :selection-locked="communicationDirty || communicationBusy"
+            :hide-attachments="hideAttachments"
+            view="conversations"
+            @republish="republish"
+            @updated="refreshed"
+          >
+            <template
+              v-if="permissions.add_note"
+              #updates="{ conversation }"
+            >
+              <InteractionComposer
+                :ticket="ticket"
+                :previous="previous"
+                :conversation="conversation"
+                mode="conversation"
+                @draft-change="communicationDirty = $event"
+                @busy-change="communicationBusy = $event"
+                @updated="refreshed"
+              />
+            </template>
+          </TicketTimeline>
+        </details>
         <InteractionComposer
           v-if="permissions.add_note && mode !== 'communication'"
           :ticket="ticket"
@@ -645,11 +726,6 @@ onBeforeUnmount(() => {
                   ? 'files'
                   : 'all'
           "
-          @updated="refreshed"
-        />
-        <RecipientPreferences
-          v-if="['communication', 'all'].includes(mode)"
-          :ticket="ticket"
           @updated="refreshed"
         />
       </div>

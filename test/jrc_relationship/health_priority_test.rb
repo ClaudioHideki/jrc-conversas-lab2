@@ -3,6 +3,8 @@ require 'minitest/autorun'
 require 'date'
 module JrcRelationship; end
 require_relative '../../app/services/jrc_relationship/health_score'
+require_relative '../../app/services/jrc_relationship/priority_bands'
+require_relative '../../app/services/jrc_relationship/priority_signals'
 require_relative '../../app/services/jrc_relationship/priority'
 
 class RelationshipHealthPriorityTest < Minitest::Test
@@ -20,8 +22,8 @@ class RelationshipHealthPriorityTest < Minitest::Test
     result = JrcRelationship::HealthScore.call(observations: observations('relationship' => 40, 'finance' => 60), weights: { 'relationship' => 75, 'finance' => 25 })
     assert_equal 45, result[:score]
     assert_equal 'risk', result[:band]
-    assert_equal 45, result[:factors].sum { |factor| factor[:contribution] }
-    assert result[:factors].all? { |factor| factor[:evidence] == 'test source' }
+    assert_equal(45, result[:factors].sum { |factor| factor[:contribution] })
+    assert(result[:factors].all? { |factor| factor[:evidence] == 'test source' })
   end
 
   def test_unavailable_source_is_excluded_from_denominator

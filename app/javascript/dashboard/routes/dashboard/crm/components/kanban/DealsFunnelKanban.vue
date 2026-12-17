@@ -10,9 +10,13 @@ import KanbanFilters from './KanbanFilters.vue';
 import { useDragAndDrop } from '../../composables/useDragAndDrop';
 import CrmPageHeader from '../shared/CrmPageHeader.vue';
 import CrmValueDisplay from '../shared/CrmValueDisplay.vue';
+import { useCustomerSegmentFilter } from '../../helpers/useCustomerSegmentFilter';
+
+defineProps({ embedded: { type: Boolean, default: false } });
 
 const store = useStore();
 const { t } = useI18n();
+const { segmentParams, watchSegment } = useCustomerSegmentFilter();
 const lostReasons = ref([]);
 const pendingLostMove = ref(null);
 const lostReasonId = ref('');
@@ -40,8 +44,13 @@ const filters = ref({
 
 const loadKanbanData = async () => {
   if (disposed) return;
-  await store.dispatch('jrcCrm/deals/fetchKanbanData', filters.value);
+  await store.dispatch(
+    'jrcCrm/deals/fetchKanbanData',
+    segmentParams(filters.value)
+  );
 };
+watchSegment(loadKanbanData);
+defineExpose({ reload: loadKanbanData });
 
 // Load initial data
 const initialize = async () => {
@@ -203,9 +212,13 @@ const { onDragStart, onDragOver, onDrop, onDragEnd } = useDragAndDrop({
 </script>
 
 <template>
-  <div class="flex h-full min-h-[420px] flex-col overflow-auto bg-n-surface-1">
+  <div
+    class="flex min-h-[420px] min-w-0 flex-col overflow-auto bg-n-surface-1"
+    :class="embedded ? 'rounded-xl border border-n-weak' : 'h-full'"
+  >
     <div class="shrink-0 space-y-5 p-4 pb-0 sm:p-6 sm:pb-0">
       <CrmPageHeader
+        v-if="!embedded"
         eyebrow="Pipeline comercial"
         title="Funil de oportunidades"
         description="Arraste os cards entre as etapas para atualizar o andamento."

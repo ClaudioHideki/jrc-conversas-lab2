@@ -156,6 +156,12 @@ const isCaptainMessage = computed(() => {
   return senderType === SENDER_TYPES.CAPTAIN_ASSISTANT;
 });
 
+const failedToSend = computed(
+  () =>
+    props.messageType !== MESSAGE_TYPES.INCOMING &&
+    props.status === MESSAGE_STATUS.FAILED
+);
+
 /**
  * Computes the message variant based on props
  * @type {import('vue').ComputedRef<'user'|'agent'|'activity'|'private'|'bot'|'template'>}
@@ -174,7 +180,7 @@ const variant = computed(() => {
     return MESSAGE_VARIANTS.EMAIL;
   }
 
-  if (props.status === MESSAGE_STATUS.FAILED) return MESSAGE_VARIANTS.ERROR;
+  if (failedToSend.value) return MESSAGE_VARIANTS.ERROR;
   if (props.contentAttributes?.isUnsupported)
     return MESSAGE_VARIANTS.UNSUPPORTED;
 
@@ -381,8 +387,7 @@ const contextMenuEnabledOptions = computed(() => {
 
   const isOutgoing = props.messageType === MESSAGE_TYPES.OUTGOING;
   const isFailedOrProcessing =
-    props.status === MESSAGE_STATUS.FAILED ||
-    props.status === MESSAGE_STATUS.PROGRESS;
+    failedToSend.value || props.status === MESSAGE_STATUS.PROGRESS;
 
   return {
     copy: hasText,

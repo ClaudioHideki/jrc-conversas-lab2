@@ -35,6 +35,7 @@ export class SipClient {
     this.held = false;
     this.wasEstablished = false;
     this.sessionOutcomes = new WeakMap();
+    this.observedPeerConnections = new WeakSet();
     this.sessionEpoch = 0;
     this.callLockRelease = null;
     this.callStarting = false;
@@ -72,6 +73,11 @@ export class SipClient {
     // eslint-disable-next-line no-console
     const logger = category === 'ERRO SIP' ? console.error : console.info;
     logger(`[SIP] ${safeMessage}`);
+  }
+
+  logCallTiming(stage, startedAt) {
+    const elapsed = Math.round(performance.now() - startedAt);
+    this.log('LATÊNCIA SIP', `Latência SIP · ${stage} · ${elapsed} ms`);
   }
 
   setStatus(label, tone = 'neutral') {
@@ -290,15 +296,47 @@ export class SipClient {
   }
 
   attachPeerConnection(peerConnection) {
-    if (!peerConnection) return;
-    peerConnection.addEventListener('track', event => {
-      event.streams?.[0]?.getTracks().forEach(track => {
-        if (!this.remoteStream.getTracks().some(item => item.id === track.id)) {
-          this.remoteStream.addTrack(track);
-        }
+    const stream = this.remoteStream;
+    if (!peerConnection || !stream) return;
+
+    const attachTrack = track => {
+      if (
+        this.remoteStream !== stream ||
+        track?.kind !== 'audio' ||
+        track.readyState === 'ended' ||
+        stream.getTracks().some(item => item.id === track.id)
+      )
+        return;
+
+      stream.addTrack(track);
+      this.emit('onRemoteStream', stream);
+    };
+
+    if (!this.observedPeerConnections.has(peerConnection)) {
+      this.observedPeerConnections.add(peerConnection);
+      const startedAt = performance.now();
+      peerConnection.addEventListener('track', event =>
+        attachTrack(event.track)
+      );
+      peerConnection.addEventListener('icegatheringstatechange', () => {
+        if (
+          this.remoteStream === stream &&
+          peerConnection.iceGatheringState === 'complete'
+        )
+          this.logCallTiming('Coleta ICE concluída', startedAt);
       });
-      this.emit('onRemoteStream', this.remoteStream);
-    });
+      peerConnection.addEventListener('iceconnectionstatechange', () => {
+        if (
+          this.remoteStream === stream &&
+          peerConnection.iceConnectionState === 'connected'
+        )
+          this.logCallTiming('Conexão ICE estabelecida', startedAt);
+      });
+    }
+
+    peerConnection
+      .getReceivers()
+      .forEach(receiver => attachTrack(receiver.track));
   }
 
   remoteIdentity(session = this.session) {
@@ -306,6 +344,7 @@ export class SipClient {
   }
 
   async receive(invitation) {
+    const receivedAt = performance.now();
     if (this.hasCall || this.callStarting) {
       await invitation.reject({ statusCode: 486, reasonPhrase: 'Busy Here' });
       return;
@@ -324,6 +363,7 @@ export class SipClient {
       remote,
       callId: invitation.request?.callId || invitation.id,
     });
+    this.logCallTiming('INVITE recebido até aviso local', receivedAt);
   }
 
   async call(destination) {
@@ -332,7 +372,9 @@ export class SipClient {
       throw new Error('Já existe uma chamada ativa');
     }
     this.callStarting = true;
+    const startedAt = performance.now();
     let inviter;
+    let submittedAt;
     try {
       const cleanDestination = String(destination).replace(/[\s()-]/g, '');
       const target = UserAgent.makeURI(
@@ -357,15 +399,18 @@ export class SipClient {
       await inviter.invite({
         requestDelegate: {
           onTrying: () => {
-            this.log('CHAMADA', 'PABX recebeu a solicitação de chamada');
+            if (this.session !== inviter) return;
+            this.logCallTiming('INVITE até SIP 100', submittedAt ?? startedAt);
           },
           onProgress: response => {
+            if (this.session !== inviter) return;
             const statusCode = response?.message?.statusCode;
             this.setStatus('Chamando', 'warning');
-            this.log(
-              'CHAMADA',
-              `Destino em progresso${statusCode ? ` (${statusCode})` : ''}`
-            );
+            if (Number.isInteger(statusCode))
+              this.logCallTiming(
+                `INVITE até SIP ${statusCode}`,
+                submittedAt ?? startedAt
+              );
           },
           onAccept: response => {
             const statusCode = response?.message?.statusCode || 200;
@@ -389,6 +434,15 @@ export class SipClient {
           },
         },
       });
+      submittedAt = performance.now();
+      const iceState =
+        inviter.sessionDescriptionHandler?.peerConnection?.iceGatheringState;
+      this.logCallTiming(
+        iceState
+          ? `Preparação e envio do INVITE (ICE: ${iceState})`
+          : 'Preparação e envio do INVITE',
+        startedAt
+      );
     } catch (error) {
       this.callStarting = false;
       this.markIntentionalTermination(inviter);
@@ -628,7 +682,7 @@ export class SipClient {
     this.userAgent = null;
     this.registerer = null;
     try {
-      await this.hangup();
+      if (this.session) await this.hangup();
       if (registerer?.state === RegistererState.Registered) {
         await registerer.unregister();
       }

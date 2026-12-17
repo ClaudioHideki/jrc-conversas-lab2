@@ -2,6 +2,7 @@ import AuthAPI from '../api/auth';
 import BaseActionCableConnector from '../../shared/helpers/BaseActionCableConnector';
 import DashboardAudioNotificationHelper from './AudioAlerts/DashboardAudioNotificationHelper';
 import { BUS_EVENTS } from 'shared/constants/busEvents';
+import { MESSAGE_TYPE } from 'shared/constants/messages';
 import { emitter } from 'shared/helpers/mitt';
 import { useImpersonation } from 'dashboard/composables/useImpersonation';
 import { useCallsStore } from 'dashboard/stores/calls';
@@ -87,6 +88,31 @@ class ActionCableConnector extends BaseActionCableConnector {
 
   onMessageUpdated = data => {
     this.app.$store.dispatch('updateMessage', data);
+    this.emitConversationMessageChange(data);
+  };
+
+  emitConversationMessageChange = data => {
+    if (
+      this.isAValidEvent(data) &&
+      !data.private &&
+      [MESSAGE_TYPE.OUTGOING, MESSAGE_TYPE.TEMPLATE].includes(data.message_type)
+    ) {
+      emitter.emit(BUS_EVENTS.OUTGOING_MESSAGE_CHANGED, {
+        accountId: data.account_id,
+        displayId: data.conversation_id,
+      });
+    } else {
+      this.emitAttachmentChange(data);
+    }
+  };
+
+  emitAttachmentChange = data => {
+    if (this.isAValidEvent(data) && !data.private && data.attachments?.length) {
+      emitter.emit(BUS_EVENTS.MESSAGE_ATTACHMENTS_CHANGED, {
+        accountId: data.account_id,
+        displayId: data.conversation_id,
+      });
+    }
   };
 
   onPresenceUpdate = data => {
@@ -110,7 +136,14 @@ class ActionCableConnector extends BaseActionCableConnector {
   onAssigneeChanged = payload => {
     const { id } = payload;
     if (id) {
+      const selected = this.app.$store.getters.getSelectedChat;
       this.app.$store.dispatch('updateConversation', payload);
+      if (
+        selected?.id === id &&
+        typeof selected.broker_read_only === 'boolean'
+      ) {
+        this.app.$store.dispatch('refreshBrokerConversationAccess', id);
+      }
     }
     this.fetchConversationStats();
   };
@@ -138,6 +171,14 @@ class ActionCableConnector extends BaseActionCableConnector {
       lastActivityAt,
       conversationId,
     });
+    if (data.message_type === 0 && !data.private) {
+      emitter.emit(BUS_EVENTS.INCOMING_MESSAGE, {
+        accountId: data.account_id,
+        displayId: conversationId,
+      });
+    } else {
+      this.emitConversationMessageChange(data);
+    }
   };
 
   // eslint-disable-next-line class-methods-use-this

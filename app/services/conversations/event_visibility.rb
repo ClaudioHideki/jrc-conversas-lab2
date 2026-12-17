@@ -5,8 +5,15 @@ class Conversations::EventVisibility
     filter_tokens(account: account, conversation: conversation, tokens: tokens)
   end
 
-  def self.filter_tokens(account:, conversation:, tokens:)
-    new(account: account, conversation: conversation, tokens: tokens).filter
+  def self.filter_tokens(account:, conversation:, tokens:, previously_bound: false)
+    new(account: account, conversation: conversation, tokens: tokens).filter(previously_bound: previously_bound)
+  end
+
+  def self.broker_conversation(account, event_name, payload)
+    lookup = reference(event_name, payload)
+    return unless lookup
+
+    account.conversations.where(inbox_id: JrcBrokerInboxBinding.enabled_for_account(account).select(:inbox_id)).find_by(lookup)
   end
 
   def self.reference(event_name, data)
@@ -31,12 +38,16 @@ class Conversations::EventVisibility
     @policy = JrcHumanAssignment::Policy.connection_for(account, conversation.inbox_id)
   end
 
-  def filter
-    return @tokens unless @policy&.fetch('visibility', nil) == 'assigned_only'
+  def filter(previously_bound: false, grant_broker_reads: true)
+    @bound = grant_broker_reads && JrcBrokerInboxBinding.enabled_for_account(@account).exists?(inbox_id: @conversation.inbox_id)
+    @exclusive = @policy&.fetch('visibility', nil) == 'assigned_only'
+    return @tokens unless @exclusive || @bound || previously_bound
 
     @users = User.where(pubsub_token: @tokens).index_by(&:pubsub_token)
     @members = @account.account_users.where(user_id: @users.values.map(&:id)).index_by(&:user_id)
-    @candidates = [@conversation.assignee_id] + Array(@policy['supervisor_ids'])
+    @inbox_members = @bound ? @conversation.inbox.inbox_members.where(user_id: @members.keys).pluck(:user_id).to_set : Set.new
+    @history_current = Conversations::InboxVisibility.current_broker_history?(@conversation) if @bound
+    @candidates = [@conversation.assignee_id] + Array(@policy&.fetch('supervisor_ids', nil))
     @tokens.select { |token| allowed_token?(token) }
   end
 
@@ -47,7 +58,9 @@ class Conversations::EventVisibility
     return customer_tokens.include?(token) unless user
 
     member = @members[user.id]
-    return false unless member && (@candidates.include?(user.id) || administrator?(member))
+    return false unless member
+    return @history_current if @inbox_members.include?(user.id)
+    return false if @exclusive && !(@candidates.include?(user.id) || administrator?(member))
 
     ConversationPolicy.new({ account: @account, user: user, account_user: member }, @conversation).show?
   end

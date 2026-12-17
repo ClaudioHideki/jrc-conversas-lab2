@@ -10,6 +10,131 @@ RSpec.describe 'Durable Broker message obligation', type: :model do
   end
   let(:message) { build(:message, account: account, inbox: inbox, message_type: :outgoing) }
 
+  describe 'terminal conversation repair' do
+    let(:original) { create(:message, account: account, inbox: inbox, message_type: :outgoing, content: "Exact bytes\n") }
+    let(:row) { JrcBrokerWebhookObligation.find_by!(message_id: original.id) }
+    let(:repair) do
+      JrcBroker::TerminalConversationRepair.new(account_id: account.id, inbox_id: inbox.id, message_id: original.id, delivery_id: row.delivery_id)
+    end
+
+    before do
+      original.update_columns(status: :failed)
+      payload = row.payload.deep_dup
+      payload.fetch('conversation')['id'] = nil
+      row.update!(payload: payload, state: 'failed', attempts: 1, last_error_code: 'JRC_BROKER_DELIVERY_REJECTED')
+    end
+
+    it 'repairs one proven field under a pinned review and leaves the terminal original unscheduled' do
+      before_payload = row.payload.deep_dup
+      review = repair.perform
+      expect(review.fetch(:result)).to eq('eligible')
+      expect(row.reload.payload).to eq(before_payload)
+      expect { repair.perform(expected_sha256: review.fetch(:sha256)) }.not_to have_enqueued_job
+      expect(row.reload.payload).to eq(before_payload.deep_merge('conversation' => { 'id' => original.conversation.reload.display_id }))
+      expect(row.attributes.values_at('state', 'attempts', 'last_error_code')).to eq(['failed', 1, 'JRC_BROKER_DELIVERY_REJECTED'])
+      expect(original.reload).to be_failed
+      expect(repair.perform(expected_sha256: review.fetch(:sha256)).fetch(:result)).to eq('already_corrected')
+    end
+
+    it 'requires an unchanged review, exact bytes and the same persisted contact route' do
+      digest = repair.perform.fetch(:sha256)
+      row.update!(payload: row.payload.deep_merge('created_at' => 'changed-after-review'))
+      expect { repair.perform(expected_sha256: digest) }.to raise_error(ArgumentError)
+      row.update!(payload: row.payload.merge('content' => original.content.chomp))
+      expect { repair.perform }.to raise_error(ArgumentError, /bytes/)
+      row.update!(payload: row.payload.deep_merge('content' => original.content, 'conversation' => { 'contact_inbox' => { 'source_id' => 'different' } }))
+      expect { repair.perform }.to raise_error(ArgumentError, /route/)
+    end
+  end
+
+  it 'preserves the stored bytes of a public human reply while ordinary webhooks keep their presentation' do
+    message.content = "Primeira\\\r\nsegunda\n\r\n"
+    message.save!
+
+    obligation = JrcBrokerWebhookObligation.find_by!(message_id: message.id)
+    expect(message.reload.content.bytes).to eq("Primeira\\\r\nsegunda\n\r\n".bytes)
+    expect(message.webhook_data[:content]).to eq("Primeira\nsegunda")
+    expect(obligation.payload.fetch('content').bytes).to eq(message.content.bytes)
+    expect(obligation.payload.dig('content_attributes', 'jrc_broker_outbound', 'intent_id')).to eq(obligation.delivery_id)
+  end
+
+  it 'captures the exact caption and the original attachment IDs together' do
+    message.content = "Legenda\u00A0\n"
+    attachment = message.attachments.build(account_id: account.id, file_type: :image)
+    File.open(Rails.root.join('spec/assets/avatar.png'), 'rb') do |image|
+      attachment.file.attach(io: image, filename: 'example.png', content_type: 'image/png')
+      message.save!
+    end
+
+    payload = JrcBrokerWebhookObligation.find_by!(message_id: message.id).payload
+    expect(payload.fetch('content').bytes).to eq(message.reload.content.bytes)
+    expect(payload.fetch('attachments').pluck('id')).to eq([attachment.id])
+  end
+
+  it 'sends the stored text in the signed callback with the same intent identity' do
+    message.update!(content: "Teste\n\r\n")
+    obligation = JrcBrokerWebhookObligation.find_by!(message_id: message.id)
+    allow(SafeFetch).to receive(:fetch)
+    JrcBroker::WebhookObligationJob.perform_now(obligation.id)
+
+    expect(SafeFetch).to have_received(:fetch).once do |_url, **options|
+      body = JSON.parse(options.fetch(:body))
+      expect(body.fetch('content').bytes).to eq(message.reload.content.bytes)
+      expect(body.dig('content_attributes', 'jrc_broker_outbound', 'intent_id')).to eq(obligation.delivery_id)
+    end
+    expect(obligation.reload.state).to eq('delivered')
+  end
+
+  it 'keeps the webhook presentation for an automated message attributed to a user' do
+    message.content = "Resposta automática\n\n"
+    message.content_attributes = { 'automation_rule_id' => 7 }
+    message.save!
+
+    payload = JrcBrokerWebhookObligation.find_by!(message_id: message.id).payload
+    expect(payload.fetch('content')).to eq('Resposta automática')
+  end
+
+  it 'captures the persisted public conversation number when the new association has not read it back yet' do
+    expected_id = message.conversation.reload.display_id
+    expect(expected_id).to be_positive
+    allow(message.conversation).to receive(:display_id).and_return(nil)
+    expect(message.webhook_data.dig(:conversation, :id)).to be_nil
+    message.save!
+    obligation = JrcBrokerWebhookObligation.find_by!(message_id: message.id)
+    expect(obligation.payload.dig('conversation', 'id')).to eq(expected_id)
+  end
+
+  it 'persists pending provider evidence before enqueueing the durable callback' do
+    message.save!
+    obligation = JrcBrokerWebhookObligation.find_by!(message_id: message.id)
+    expect(message.reload.content_attributes['jrc_broker_outbound']).to eq(
+      'version' => 1, 'state' => 'PENDING', 'intent_id' => obligation.delivery_id,
+      'integration_id' => binding.integration_id, 'inbox_id' => inbox.id
+    )
+    expect(obligation.payload.dig('content_attributes', 'jrc_broker_outbound', 'state')).to eq('PENDING')
+  end
+
+  it 'allocates a new server-owned intent for each reply instead of retaining caller-supplied metadata' do
+    message.content_attributes = { 'jrc_broker_outbound' => { 'intent_id' => 'untrusted', 'state' => 'READ' } }
+    message.save!
+    another = create(:message, account: account, inbox: inbox, message_type: :outgoing)
+    first = JrcBrokerWebhookObligation.find_by!(message_id: message.id)
+    second = JrcBrokerWebhookObligation.find_by!(message_id: another.id)
+    expect(message.reload.content_attributes.dig('jrc_broker_outbound', 'intent_id')).to eq(first.delivery_id)
+    expect(another.reload.content_attributes.dig('jrc_broker_outbound', 'intent_id')).to eq(second.delivery_id)
+    expect(first.delivery_id).not_to eq(second.delivery_id)
+  end
+
+  it 'keeps callback acceptance separate from provider confirmation for ordinary replies' do
+    message.save!
+    allow(SafeFetch).to receive(:fetch)
+    obligation = JrcBrokerWebhookObligation.find_by!(message_id: message.id)
+    JrcBroker::WebhookObligationJob.perform_now(obligation.id)
+    expect(obligation.reload.state).to eq('delivered')
+    expect(message.reload.content_attributes.dig('jrc_broker_delivery', 'outcome')).to eq('accepted')
+    expect(message.content_attributes.dig('jrc_broker_outbound', 'state')).to eq('PENDING')
+  end
+
   it 'captures one durable native CSAT obligation and suppresses the duplicate listener delivery' do
     inbox.update!(csat_survey_enabled: true, csat_config: { 'message' => 'Synthetic CSAT' })
     conversation = create(:conversation, account: account, inbox: inbox, status: :resolved)

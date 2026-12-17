@@ -5,8 +5,8 @@ import { backofficeRequirementsAPI } from 'dashboard/api/crm/backofficeRequireme
 import { authorityScope } from 'dashboard/store/crm/authorityScope';
 import { useRoute, useRouter } from 'vue-router';
 import ModuleTabs from 'dashboard/components-next/navigation/ModuleTabs.vue';
-import ModuleSegmentFilter from 'dashboard/routes/dashboard/jrcCustomers/components/ModuleSegmentFilter.vue';
 import { crmControlClasses } from '../../crmControlClasses';
+import SalesOrdersView from '../orders/SalesOrdersView.vue';
 import BackofficeOverview from './BackofficeOverview.vue';
 import BackofficeWorklist from './BackofficeWorklist.vue';
 import BackofficeRequest360 from './BackofficeRequest360.vue';
@@ -55,6 +55,7 @@ const { text } = useBackofficePresentation();
 const primaryKeys = [
   'overview',
   'requests',
+  'orders',
   'docs',
   'approvals',
   'contracts',
@@ -78,6 +79,7 @@ const sections = [...primaryKeys, ...groups.flatMap(group => group.sections)];
 const tones = {
   overview: 'blue',
   requests: 'teal',
+  orders: 'blue',
   docs: 'amber',
   approvals: 'violet',
   contracts: 'cyan',
@@ -96,6 +98,7 @@ const tones = {
 const icons = {
   overview: 'i-lucide-layout-dashboard',
   requests: 'i-lucide-inbox',
+  orders: 'i-lucide-shopping-cart',
   docs: 'i-lucide-files',
   approvals: 'i-lucide-check-check',
   contracts: 'i-lucide-file-signature',
@@ -203,17 +206,13 @@ watch(
       />
     </header>
     <main
-      :key="route.fullPath"
+      :key="
+        section === 'orders'
+          ? route.params.accountId + ':orders'
+          : route.fullPath
+      "
       class="min-h-0 flex-1 overflow-auto p-4"
     >
-      <ModuleSegmentFilter
-        v-if="
-          !route.params.requestId &&
-          route.name !== 'crm_backoffice_new' &&
-          !['signature', 'requirements'].includes(section)
-        "
-        module-key="backoffice"
-      />
       <BackofficeRequest360 v-if="route.params.requestId" />
       <BackofficeNewRequest v-else-if="route.name === 'crm_backoffice_new'" />
       <SignatureSettings v-else-if="section === 'signature'" />
@@ -229,6 +228,10 @@ watch(
       <BackofficeOverview
         v-else-if="['overview', 'reports'].includes(section)"
         :report="section === 'reports'"
+      />
+      <SalesOrdersView
+        v-else-if="section === 'orders'"
+        backoffice
       />
       <BackofficeWorklist
         v-else

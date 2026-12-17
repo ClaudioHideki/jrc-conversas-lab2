@@ -3,7 +3,7 @@ module Api::V1::Accounts::Crm
     before_action :set_order, only: [:show, :update, :pdf, :upload_attachments, :download_attachment]
 
     def index
-      orders = visible_to_current_user(crm_scope.jrc_crm_sales_orders)
+      orders = order_scope
                .includes(:contact, :owner, :deal, :proposal, :order_items, :business_unit)
                .order(created_at: :desc)
       orders = customer_segment_scope(orders)
@@ -135,6 +135,10 @@ module Api::V1::Accounts::Crm
 
     private
 
+    def order_scope
+      visible_to_current_user(crm_scope.jrc_crm_sales_orders)
+    end
+
     def allowed_order_statuses(order)
       next_status = { 'draft' => 'pending', 'approved' => 'separating',
                       'separating' => 'invoiced', 'invoiced' => 'shipped', 'shipped' => 'completed' }[order.status]
@@ -239,7 +243,7 @@ module Api::V1::Accounts::Crm
     end
 
     def set_order
-      @order = visible_to_current_user(crm_scope.jrc_crm_sales_orders).find(params[:id])
+      @order = order_scope.find(params[:id])
     end
 
     def order_params

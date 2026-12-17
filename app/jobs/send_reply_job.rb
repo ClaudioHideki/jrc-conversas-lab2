@@ -40,8 +40,11 @@ class SendReplyJob < ApplicationJob
 
   def deliver(message)
     return if message.additional_attributes.to_h['jrc_campaign_evolution'] == true
+    return if message.inbox.api? && message.content_attributes.to_h['service_desk_reply_identity_id']
 
+    scan_ticket_reply_attachments(message)
     JrcServiceDesk::OutboundAttachments.authorize_message!(message)
+    JrcServiceDesk::ReplyIdentityDelivery.authorize!(message)
     channel_name = message.conversation.inbox.channel.class.to_s
 
     return send_on_facebook_page(message) if channel_name == 'Channel::FacebookPage'
@@ -55,6 +58,17 @@ class SendReplyJob < ApplicationJob
   end
 
   private
+
+  def scan_ticket_reply_attachments(message)
+    return unless message.outgoing? && !message.private? && message.content_attributes['service_desk_ticket_id'].present?
+    return unless %w[Channel::Email Channel::Whatsapp].include?(message.inbox.channel_type)
+
+    # The low-priority scan may still be queued when the native reply is ready to send.
+    message.attachments.select(&:service_desk_protected?).each do |attachment|
+      JrcServiceDesk::MessageAttachmentScanJob.perform_now(attachment.id)
+      attachment.file.blob.reload
+    end
+  end
 
   def deliver_nico(message)
     turn = JrcNico::Turn.find_by(id: message.content_attributes['nico_turn_id'], outgoing_message_id: message.id)

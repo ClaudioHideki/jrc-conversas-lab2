@@ -14,12 +14,22 @@ class Api::V1::Accounts::Conversations::MessagesController < Api::V1::Accounts::
   end
 
   def update
-    Messages::StatusUpdateService.new(message, permitted_params[:status], permitted_params[:external_error]).perform
+    if params.key?(:broker_delivery)
+      check_admin_authorization?
+      proof = params[:broker_delivery]
+      proof = proof.to_unsafe_h if proof.is_a?(ActionController::Parameters)
+      JrcBroker::OutboundReceipt.new(message, status: permitted_params[:status], proof: proof,
+                                              external_error: permitted_params[:external_error]).perform
+    else
+      Messages::StatusUpdateService.new(message, permitted_params[:status], permitted_params[:external_error]).perform
+    end
     @message = message
+  rescue JrcBroker::OutboundReceipt::Error => e
+    render json: { error: e.message }, status: :unprocessable_entity
   end
 
   def destroy
-    ActiveRecord::Base.transaction do
+    JrcBroker::HistoryRetention.guard(message) do
       message.update!(content: I18n.t('conversations.messages.deleted'), content_type: :text, content_attributes: { deleted: true })
       message.attachments.destroy_all
     end
@@ -27,13 +37,25 @@ class Api::V1::Accounts::Conversations::MessagesController < Api::V1::Accounts::
 
   def retry
     return if message.blank?
+    if JrcBrokerWebhookObligation.exists?(message_id: message.id) || JrcBroker::ProjectionReceipt.current(message, message.content_attributes.to_h)
+      return render json: { error: 'JRC_BROKER_RETRY_REQUIRES_RECONCILIATION' }, status: :conflict
+    end
+
     return render_whatsapp_retry if @conversation.inbox.channel_type == 'Channel::Whatsapp' &&
                                            @conversation.inbox.channel.provider == 'whatsapp_cloud'
 
-    service = Messages::StatusUpdateService.new(message, 'sent')
-    service.perform
-    message.update!(content_attributes: {})
-    ::SendReplyJob.perform_later(message.id)
+    return head :unprocessable_entity if message.incoming?
+    return retry_generic_message unless Messages::DirectWaidRetryGuard.configured?(message.inbox)
+
+    message.with_lock do
+      if Messages::DirectWaidRetryGuard.applies?(message)
+        render json: { error: 'JRC_DIRECT_WAID_RETRY_REQUIRES_RECONCILIATION' }, status: :conflict
+      elsif JrcBroker::ProjectionReceipt.current(message, message.content_attributes.to_h)
+        render json: { error: 'JRC_BROKER_RETRY_REQUIRES_RECONCILIATION' }, status: :conflict
+      else
+        retry_generic_message
+      end
+    end
   rescue StandardError => e
     render_could_not_create_error(e.message)
   end
@@ -61,6 +83,12 @@ class Api::V1::Accounts::Conversations::MessagesController < Api::V1::Accounts::
 
   private
 
+  def retry_generic_message
+    Messages::StatusUpdateService.new(message, 'sent').perform
+    message.update!(content_attributes: {})
+    ::SendReplyJob.perform_later(message.id)
+  end
+
   def render_whatsapp_retry
     result = Messages::WhatsappRetryService.new(message: message, actor: Current.user).perform
     if result[:status] == 'blocked'
@@ -77,6 +105,10 @@ class Api::V1::Accounts::Conversations::MessagesController < Api::V1::Accounts::
 
   def message_finder
     @message_finder ||= MessageFinder.new(@conversation, params)
+  end
+
+  def conversation_permission
+    action_name == 'index' ? :read? : super
   end
 
   def permitted_params

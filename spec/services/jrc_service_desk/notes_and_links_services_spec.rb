@@ -42,7 +42,7 @@ RSpec.describe 'Service Desk internal notes and native conversation links' do
   end
 
   it 'links a natively accessible conversation without duplicating messages or links' do
-    conversation = create(:conversation, account: sd_account)
+    conversation = create(:conversation, account: sd_account, contact: sd_contact)
     create(:inbox_member, user: sd_user, inbox: conversation.inbox)
     message_count = conversation.messages.count
     first = links.call(ticket_id: ticket.id, conversation_id: conversation.id)
@@ -50,5 +50,13 @@ RSpec.describe 'Service Desk internal notes and native conversation links' do
     expect(second.id).to eq(first.id)
     expect(conversation.messages.count).to eq(message_count)
     expect(ticket.ticket_events.where(event_type: 'conversation_linked').count).to eq(1)
+  end
+
+  it 'denies adding a conversation for another contact without a confirmed identity' do
+    conversation = create(:conversation, account: sd_account)
+    create(:inbox_member, user: sd_user, inbox: conversation.inbox)
+
+    expect { links.call(ticket_id: ticket.id, conversation_id: conversation.id) }.to raise_error(Pundit::NotAuthorizedError)
+    expect(ticket.ticket_conversations).to be_empty
   end
 end

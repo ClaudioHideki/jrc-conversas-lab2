@@ -10,8 +10,14 @@ class Api::V1::Accounts::Contacts::ConversationsController < Api::V1::Accounts::
       conversations,
       Current.user,
       Current.account
-    ).perform
+    ).for_read
 
     @conversations = conversations.order(last_activity_at: :desc).limit(20)
+  end
+
+  private
+
+  def read_conversations?
+    true
   end
 end

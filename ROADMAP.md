@@ -12,6 +12,39 @@ Referência inicial: INIT solicitado pelo usuário em 2026-11-13. É uma trilha 
 
 ## Fase 2: Operação e desenvolvimento ativo
 
+- [x] Implementar e testar localmente o histórico pessoal de chamadas no Webphone. [ADR 0007](docs/adr/0007-webphone-historico-por-agente.md).
+- [x] Exibir ramais e histórico de agentes em filas supervisionadas no Call Center. [ADR 0007](docs/adr/0007-webphone-historico-por-agente.md).
+
+- Simplificar o envio e o acompanhamento das pesquisas de satisfação por unidade do Service Desk. [Decisão de implementação](docs/adr/0017-pesquisa-automatica-service-desk.md).
+
+- [x] Completar o cadastro de ativos de TI, mostrar as médias de SLA em minutos e simplificar propostas e a Central de Aprovações. [Decisão de implementação](docs/adr/0016-cadastro-ativos-sla-aprovacoes.md).
+
+- [x] Adicionar confirmação administrativa de destinatários compartilhados no Service Desk.
+
+- [x] Reorganizar Atendimento, Conversas e Detalhes na página do chamado do Service Desk. Exibir em Atendimento as notas e as etapas do chamado até o encerramento.
+
+- CRM com navegação por área, ordenação de contatos e acesso à agenda após criar o negócio. Os layouts de Pipelines, Propostas e Gestão de equipe usam os dados disponíveis no módulo. [Validação local](TASKS.md).
+
+- Negócios com visualizações Lista e Kanban e abertura contextual de chamados na Empresa 360°. Validação local registrada em [TASKS.md](TASKS.md).
+
+- Relatórios gerenciais do Service Desk a partir de 2026 com filtros, gráficos, indicadores de SLA e exportações HTML, XLSX, PDF e CSV. [Escopo](docs/adr/0012-relatorios-gerenciais-service-desk.md) · [Indicadores e exportações](docs/adr/0013-indicadores-e-exportacoes-gerenciais-service-desk.md).
+
+- Manual de Cultura JRC: candidata local com portal HTTPS próprio, ciência por versão, administração e arquivos privados. [Homologação](docs/jrc_consolidation/manual-de-cultura-homologacao-20261123.md).
+
+- [x] Validar localmente a abertura interna com SLA publicado, autorização manual preservada e rascunho mantido após recusa de operação. 1.068 cenários Rails cobertos com revalidação direcionada, 22 concorrentes e 1.153 Vue aprovados. Publicação e homologação permanecem pendentes de autorização posterior; ver SD-SAVE-403-20261123 em TASKS.md.
+
+  Ajuste final validado com 176 Rails e 87 Vue: escolha de responsável de outras equipes/filas, independência de padrões inválidos, autenticação ativa do destinatário e nenhuma substituição silenciosa.
+
+- [x] Validar e publicar a abertura interna por destinatário de outros departamentos da unidade e recuperação da rota de criação (ADR0008), preservando a imagem responsiva f494fd38. Produto ab6bba04; [evidências](docs/jrc_consolidation/abertura-chamados-agentes-release-20261119.md). Implantação e aceite permanecem separados.
+
+- [x] Validar e publicar a visualização responsiva de mensagens, com editor adaptável e botão Ampliar conversa (ADR0007). Produto f494fd38; [evidências](docs/jrc_consolidation/inbox-responsive-release-20261118.md). Implantação permanece separada.
+
+- [ ] Corrigir e publicar a passagem da intenção de encerramento manual pelo cliente HTTP real, sobre a imagem 68862610, preservando as regras da ADR0005.
+
+- [x] Validar e publicar o encerramento manual sem requisitos extras, com tempo e SLA reais preservados (ADR0005), sobre a imagem a5d5e1a. Produto 68862610, digest 53b9ebc6; [evidências](docs/jrc_consolidation/encerramento-livre-sla-release-20261117.md). Implantação permanece separada.
+
+- [x] Validar e publicar o incremento de destinatários de chamados, indicadores e projetos por responsável/participante (ADR0004), preservando a imagem funcional d468beb8. Produto a5d5e1a, digest7fbe9fc9; [evidências](docs/jrc_consolidation/chamados-projetos-release-20261117.md). Implantação permanece separada.
+
 - [ ] Reconciliar conversas por caixa e a política de acesso Minhas/compartilhadas/exclusivas.
 - [ ] Manter homologação de voz, histórico e mídias distinta de teste sintético e de publicação.
 - [ ] Registrar critério de aceite, teste pertinente e evidência de cada alteração funcional autorizada.
@@ -27,6 +60,21 @@ Veja [TASKS.md](TASKS.md). Roadmaps e planos anteriores continuam válidos no se
 ### Continuação da Parte 1 — 30/11/2026
 
 O pacote até `56ec6323` foi recuperado em uma worktree própria. A candidata acrescenta vínculos explícitos entre equipes e filas, popup composto, matriz dos direitos reais, compartilhamento interno auditado de gravações, histórico de ações das fontes nativas e suporte a segmentos temporais de transcrição vinculados ao áudio. As evidências locais e os limites estão no [relatório da continuação](docs/jrc_contact_center/control_desk_completion_candidate_20261130.md). O próximo aceite requer CI no SHA final e homologação das dependências externas; não encerra as 23 figuras nem converte implementação em implantação.
+
+## Publicação integrada — 16/11/2026
+
+- [x] LAB2d468 e Broker publicados e implantados após CI/E2E, preservando os incrementos já aprovados. Recibos de persistência e retenção conferidos no schema/runtime.
+- [ ] Aceite físico e reconciliação de grupos, distribuição e acervo antigo. Não inferir completude a partir de conexão ativa, capability ou HTTP200.
+
+[Recibo da publicação](docs/jrc_consolidation/release-20261116-result.md). Esse resultado atualiza a situação dos incrementos descritos abaixo sem apagar suas evidências intermediárias.
+
+### Incremento autorizado de 16/11/2026
+
+Detalhes da proposta passam a abrir em popup sobre a lista, mantendo ações e rascunhos. Exigir testes de abertura/fechamento e preservação das permissões, além da identidade da nova imagem. [Decisão e aceite](docs/adr/20261116-proposta-popup.md).
+
+Remover o filtro visual de segmento em todos os módulos consumidores e gerar uma nova imagem candidata sobre o código da última publicação. Preservar cadastros e permissões; exigir testes e identidade do artefato no SHA alterado. Escopo e aceite: [ADR](docs/adr/20261116-remocao-filtro-segmento.md).
+
+Concluído: produto `c8efa1d6`, CI `43941168985` aprovada e imagem publicada por digest em 16/11/2026. O incremento entrega a remoção visual e o artefato; não inclui implantação no servidor.
 
 
 ### Incremento autorizado de 15/11/2026
@@ -476,3 +524,15 @@ A biblioteca existente passa a permitir retirada somente do catálogo, individua
 O incremento possui validação nativa e Chrome dirigida, com reutilização comprovada das fontes que permaneceram iguais. O schema é o gerado no PostgreSQL sintético e mantém as estruturas históricas verificadas. O aceite dos dois Word, da aplicação completa e da imagem continua sujeito aos respectivos critérios: não é inferido pela quantidade de testes.
 
 Próximas condições: runner privado autorizado com pelo menos 8 GiB efetivamente livres para o build protegido; validação da aplicação completa na imagem; revisão individual das evidências na matriz; contratos autoritativos e homologação externa do PABX/provedores. A main, as alterações concorrentes e os ambientes existentes permanecem separados.
+
+### Consumo NICO — 23/11/2026
+
+Candidata isolada sobre LAB2 e6bd4cc9: registro confirmado e estimado separado, limite local opcional e observação dos limites da API. Histórico incerto preservado; sem alteração de outros ambientes. CI e implantação continuam gates próprios. Ver ADR0007.
+
+### Fluxo de Campanhas — 27/11/2026
+
+> Levar o fluxo validado de Campanhas do GoPure ao JRC Conversas com aprovação de público e recibos por caixa. O aceite exige validação sobre o SHA consolidado. [Escopo](docs/adr/0014-campanhas-fluxo-validado-gopure.md)
+
+### CRM somente layout — 30/11/2026
+
+Adaptar as onze referências de organização e configurações sobre a imagem publicada `eef23c3f`. Usar os cadastros e permissões nativos. O pacote funcional permanece em seu próprio checkpoint. [Escopo e diferenças por tela](docs/adr/crm-layout-11-telas-20261130.md).

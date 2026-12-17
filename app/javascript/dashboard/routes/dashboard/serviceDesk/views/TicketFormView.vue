@@ -3,6 +3,7 @@ import QuickTicketForm from '../components/QuickTicketForm.vue';
 import { useRecordingTicketContext } from '../composables/useRecordingTicketContext';
 import { selectedRecordingForTicket } from '../helpers/recordingTicketSource';
 import InternalTicketForm from '../components/InternalTicketForm.vue';
+import ReplyIdentityPanel from '../components/ReplyIdentityPanel.vue';
 import EstablishmentPicker from '../components/EstablishmentPicker.vue';
 import TicketAssetLinks from '../components/TicketAssetLinks.vue';
 import OperationsLinks from '../../jrcOperations/components/OperationsLinks.vue';
@@ -22,7 +23,11 @@ import {
   applyMasterCustomer,
   resolveMasterCustomer,
 } from '../helpers/masterCustomer';
-const props = defineProps({ screen: { type: String, default: 'new' } });
+const props = defineProps({
+  screen: { type: String, default: 'new' },
+  masterCompanyId: { type: [Number, String], default: null },
+});
+const emit = defineEmits(['close', 'created']);
 const { canAccess: mayUseMasterDirectory } = useCustomerMaster();
 import { computed, onBeforeUnmount, reactive, ref, useId, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
@@ -202,12 +207,19 @@ const openQuick = () => {
 const masterCustomer = ref(null);
 const masterError = ref(false);
 const quickUnit = ref('');
+const embedded = computed(() => props.masterCompanyId !== null);
+const masterCompanyId = computed(
+  () => props.masterCompanyId ?? route.query.master_company_id
+);
+const masterContactId = computed(() =>
+  embedded.value ? undefined : route.query.master_contact_id
+);
 const hasMasterSource = computed(
   () =>
     !edit.value &&
     (hasRecordingSource.value ||
-      route.query.master_company_id !== undefined ||
-      route.query.master_contact_id !== undefined)
+      masterCompanyId.value !== undefined ||
+      masterContactId.value !== undefined)
 );
 const sourceUnit = computed(() =>
   advanced.value ? draft.unit_id : quickUnit.value
@@ -223,8 +235,8 @@ watch(
     hasMasterSource,
     hasRecordingSource,
     () => recordingSource.value?.contact_id,
-    () => route.query.master_company_id,
-    () => route.query.master_contact_id,
+    masterCompanyId,
+    masterContactId,
     sourceUnit,
   ],
   async (_, __, cleanup) => {
@@ -263,10 +275,10 @@ watch(
         {
           companyId: hasRecordingSource.value
             ? undefined
-            : route.query.master_company_id,
+            : masterCompanyId.value,
           contactId: hasRecordingSource.value
             ? recordingSource.value.contact_id
-            : route.query.master_contact_id,
+            : masterContactId.value,
         },
         request.signal
       );
@@ -536,6 +548,7 @@ onBeforeUnmount(() => {
 });
 const cancel = () => {
   if (busy.value) return undefined;
+  if (embedded.value) return emit('close');
   return router.push({
     name: serviceDeskRouteName(
       edit.value ? 'detail' : ticketListReturn(route.query).screen
@@ -590,12 +603,18 @@ const maySave = computed(
     draft.requester_id &&
     (edit.value || unit.value?.initial_status?.id)
 );
-const openCreatedTicket = ticketId =>
-  router.push({
+const openCreatedTicket = ticketId => {
+  const target = {
     name: serviceDeskRouteName('detail'),
     params: { accountId: session.accountId.value, ticketId },
     query: ticketNavigationContext(route.query),
-  });
+  };
+  if (embedded.value) {
+    window.open(router.resolve(target).href, '_blank', 'noopener,noreferrer');
+    return undefined;
+  }
+  return router.push(target);
+};
 const chooseAssignment = (field, selected) => {
   if (field === 'team' && selectedNames.team?.id !== selected?.id) {
     draft.assignee_id = '';
@@ -696,6 +715,7 @@ const submit = async () => {
           account_id: submissionContext.account_id,
           user_id: submissionContext.user_id,
         };
+        emit('created');
       }
     }
   } catch {
@@ -764,6 +784,8 @@ const submit = async () => {
     :customer-context-source="hasMasterSource"
     :context-loading="masterLoading"
     :initial-draft="quickSeed || relationshipSeed"
+    :close-receipt="embedded"
+    @created="emit('created')"
     @unit-change="quickUnit = $event"
     @advanced="openAdvanced"
     @cancel="cancel"
@@ -792,7 +814,9 @@ const submit = async () => {
         variant="ghost"
         :label="
           createdTicket
-            ? t('JRC_SERVICE_DESK.SCREENS.tickets')
+            ? embedded
+              ? t('JRC_SERVICE_DESK.COMMON.close')
+              : t('JRC_SERVICE_DESK.SCREENS.tickets')
             : t('JRC_SERVICE_DESK.COMMON.cancel')
         "
         :disabled="busy"
@@ -811,6 +835,7 @@ const submit = async () => {
     <TicketCreationReceipt
       v-if="createdTicket"
       :ticket="createdTicket"
+      :close-label="embedded"
       @open="openCreatedTicket"
       @list="cancel"
       @create-another="load"
@@ -823,6 +848,11 @@ const submit = async () => {
     />
     <State v-else-if="edit && !mayEdit" status="denied" />
     <template v-else>
+      <ReplyIdentityPanel
+        v-if="edit && record?.permissions.manage_reply_identity"
+        :ticket="record"
+        class="mb-4"
+      />
       <div
         class="mb-4 grid gap-2 sm:grid-cols-2"
         :class="edit ? 'xl:grid-cols-4' : 'xl:grid-cols-5'"

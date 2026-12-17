@@ -1,7 +1,7 @@
 class JrcBroker::Context
   attr_reader :account, :user, :integration, :client
 
-  def initialize(account:, user: nil, actor_id: nil, release_connection: false)
+  def initialize(account:, user: nil, actor_id: nil, release_connection: false, context_deadline: nil)
     @account = account
     @user = user
     @integration = JrcBrokerIntegration.find_by!(account_id: account.id)
@@ -10,7 +10,7 @@ class JrcBroker::Context
     @client = JrcBroker::Client.new(origin: integration.broker_origin, token: token, actor_id: resolve_actor_id(actor_id),
                                   release_connection: release_connection)
     release_idle_connection if release_connection
-    validate_remote_context!
+    validate_remote_context!(context_deadline)
   end
 
   def binding(inbox_id)
@@ -65,8 +65,8 @@ class JrcBroker::Context
     pool.release_connection if connection && !connection.transaction_open?
   end
 
-  def validate_remote_context!
-    remote = client.context
+  def validate_remote_context!(deadline)
+    remote = client.context(deadline: deadline)
     JrcBroker::Configuration.validate_context!(remote, account.id, @configuration_snapshot.fetch('organization_id'))
     return if remote['destinationRevision'] == @configuration_snapshot.fetch('destination_revision')
 

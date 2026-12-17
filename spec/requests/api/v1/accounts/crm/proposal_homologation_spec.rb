@@ -48,6 +48,20 @@ RSpec.describe 'CRM proposal homologation regressions', type: :request do
     expect(response.parsed_body['total_cents']).to eq(40_000)
   end
 
+  it 'adds authorized catalog products to a proposal linked to a deal while preserving the deal items' do
+    deal.deal_products.create!(product: product, quantity: 2, unit_price_cents: 20_000, discount_cents: 0)
+    extra = account.jrc_crm_products.create!(name: 'Configuração adicional', sku: 'HML-02', unit_price_cents: 12_000, active: true)
+
+    post url, params: { deal_id: deal.id, items: [{ product_id: extra.id, quantity: 1, unit_price_cents: 12_000, discount_cents: 2_000 }] },
+              headers: headers, as: :json
+
+    expect(response).to have_http_status(:created)
+    expect(response.parsed_body).to include('deal_id' => deal.id, 'items_count' => 2, 'total_cents' => 50_000, 'status' => 'draft')
+    expect(deal.reload.deal_products.pluck(:product_id)).to eq([product.id])
+    saved = account.jrc_crm_proposals.find(response.parsed_body['id'])
+    expect(saved.proposal_items.pluck(:product_id)).to contain_exactly(product.id, extra.id)
+  end
+
   it 'PROP-02 creates directly against the master company/contact with items and no artificial deal' do
     expect {
       post url, params: { company_id: company.id, contact_id: contact.id,
@@ -102,7 +116,7 @@ RSpec.describe 'CRM proposal homologation regressions', type: :request do
   it 'CRM-PROP-001/004 hides pre-send content without counting a public view or allowing a PDF' do
     %w[draft pending_approval].each do |state|
       proposal.update!(status: state)
-      expect { get "/jrc/propostas/#{account.id}/#{proposal.public_token}" }.not_to change { proposal.reload.viewed_count }
+      expect { get "/jrc/propostas/#{account.id}/#{proposal.public_token}" }.not_to(change { proposal.reload.viewed_count })
       expect(response.body).to include('ainda não foi enviada')
       expect(response.body).not_to include(company.name)
       get "/jrc/propostas/#{account.id}/#{proposal.public_token}/pdf"

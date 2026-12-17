@@ -37,7 +37,9 @@ class JrcCampaigns::AudienceResolver
     resolved = resolved_entries
     counters = Hash.new(0)
     rejections = []
-    sender_selected = campaign.inbox_id.present? || campaign.campaign_inboxes.any?
+    sender_selected = campaign.inbox_id.present? || campaign.campaign_inboxes.any? do |link|
+      link.enabled? && !link.marked_for_destruction?
+    end
     sender_unavailable = sender_selected && campaign.sending_inbox_links.empty?
     eligible = resolved.filter_map do |entry|
       normalized = normalized_entry(entry)
@@ -63,7 +65,8 @@ class JrcCampaigns::AudienceResolver
       end
 
       if campaign.whatsapp?
-        policy = JrcCampaigns::EligibilityPolicy.new(account: account, phone_number: destination, contact: entry.contact)
+        policy = JrcCampaigns::EligibilityPolicy.new(account: account, phone_number: destination, contact: entry.contact,
+                                                     purpose: 'whatsapp_campaigns')
         reason = policy.rejection_reason
         if reason
           counters[reason == 'Telefone inválido.' ? :without_destination_count : :without_consent_count] += 1

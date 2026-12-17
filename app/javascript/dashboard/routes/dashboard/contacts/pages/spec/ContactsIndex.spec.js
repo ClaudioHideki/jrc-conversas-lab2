@@ -8,11 +8,19 @@ import ContactHeader from 'dashboard/components-next/Contacts/ContactsHeader/Con
 import ContactsBulkActionBar from '../../components/ContactsBulkActionBar.vue';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import BulkActionsAPI from 'dashboard/api/bulkActions';
+import ContactAPI from 'dashboard/api/contacts';
+import { openEmbeddedSoftphone } from '../../../webphone/useEmbeddedSoftphone';
 import crmLocale from 'dashboard/i18n/locale/en/crm.json';
 
 const contactLabels = crmLocale.CRM.CONTACT_LEAD.UI;
 
 vi.mock('dashboard/api/bulkActions', () => ({ default: { create: vi.fn() } }));
+vi.mock('dashboard/api/contacts', () => ({
+  default: { getConversations: vi.fn() },
+}));
+vi.mock('../../../webphone/useEmbeddedSoftphone', () => ({
+  openEmbeddedSoftphone: vi.fn(),
+}));
 
 vi.mock('vue-router', () => ({ useRoute: vi.fn(), useRouter: vi.fn() }));
 vi.mock('dashboard/composables', () => ({
@@ -40,7 +48,22 @@ describe('Relationship center pagination', () => {
   const page = stubs =>
     shallowMount(ContactsIndex, {
       global: {
-        stubs,
+        stubs: {
+          Dialog: {
+            name: 'Dialog',
+            template: '<div><slot /></div>',
+            methods: {
+              open: vi.fn(),
+              close() {
+                this.$emit('close');
+              },
+            },
+          },
+          PaginationFooter: false,
+          DirectoryMetrics: false,
+          Button: false,
+          ...stubs,
+        },
         directives: { 'on-clickaway': onClickaway },
         plugins: [
           {
@@ -52,7 +75,11 @@ describe('Relationship center pagination', () => {
       },
     });
   const button = label =>
-    wrapper.findAll('button').find(item => item.text() === label);
+    wrapper
+      .findAll('button')
+      .find(
+        item => item.text() === label || item.attributes('aria-label') === label
+      );
   beforeEach(() => {
     BulkActionsAPI.create.mockReset().mockResolvedValue({});
     route = reactive({
@@ -72,6 +99,12 @@ describe('Relationship center pagination', () => {
       getters: reactive({
         'contacts/getContactsList': [{ id: 42, name: 'Cliente' }],
         'contacts/getMeta': { count: 31, currentPage: 1 },
+        'agents/getAgents': [{ id: 7, name: 'Owner' }],
+        'inboxes/getInboxes': [
+          { id: 8, name: 'WhatsApp', channel_type: 'Channel::Whatsapp' },
+        ],
+        'inboxes/getInboxById': id =>
+          id === 8 ? { channel_type: 'Channel::Whatsapp' } : undefined,
         'contacts/getUIFlags': { isFetching: false },
         'customViews/getUIFlags': { isFetching: false },
         'customViews/getContactCustomViews': [],
@@ -130,6 +163,74 @@ describe('Relationship center pagination', () => {
     });
   });
 
+  it('opens the authorized WhatsApp conversation for the clicked contact', async () => {
+    store.getters['contacts/getContactsList'][0].directory = { inbox_ids: [8] };
+    ContactAPI.getConversations.mockResolvedValue({
+      data: {
+        payload: [
+          { id: 11, account_id: 2, meta: { channel: 'Channel::Whatsapp' } },
+          { id: 12, account_id: 1, meta: { channel: 'Channel::Email' } },
+          { id: 13, account_id: 1, meta: { channel: 'Channel::Whatsapp' } },
+        ],
+      },
+    });
+    wrapper = page();
+    await wrapper.get('tbody tr').trigger('click');
+    await wrapper.get('button[data-contact-whatsapp]').trigger('click');
+    await flushPromises();
+    expect(ContactAPI.getConversations).toHaveBeenCalledWith(42);
+    expect(useRouter().push).toHaveBeenCalledWith({
+      name: 'inbox_view_conversation',
+      params: { accountId: 1, type: 'conversation', id: 13 },
+    });
+  });
+
+  it('loads the clicked contact number into the existing softphone', async () => {
+    store.getters['contacts/getContactsList'][0].phoneNumber =
+      '+55 (11) 98888-1212';
+    openEmbeddedSoftphone.mockReturnValue(true);
+    wrapper = page();
+    await wrapper.get('tbody tr').trigger('click');
+    await wrapper.get('button[data-contact-call]').trigger('click');
+    expect(openEmbeddedSoftphone).toHaveBeenCalledWith(
+      1,
+      '+55 (11) 98888-1212'
+    );
+    expect(useRouter().push).not.toHaveBeenCalled();
+  });
+
+  it('requires confirmation and deletes only the clicked row even with another contact selected', async () => {
+    store.getters['contacts/getContactsList'].push({
+      id: 43,
+      name: 'Outro contato',
+    });
+    const open = vi.fn();
+    wrapper = page({
+      Dialog: {
+        name: 'Dialog',
+        template: '<div />',
+        methods: { open, close: vi.fn() },
+      },
+    });
+    await wrapper.get('tbody input[type="checkbox"]').setValue(true);
+    await wrapper.findAll('button[data-contact-delete]')[1].trigger('click');
+    expect(open).toHaveBeenCalledOnce();
+    expect(store.dispatch).not.toHaveBeenCalledWith('contacts/delete', 43);
+    wrapper.findAllComponents(Dialog)[1].vm.$emit('confirm');
+    await flushPromises();
+    expect(store.dispatch).toHaveBeenCalledWith('contacts/delete', 43);
+    expect(store.dispatch).not.toHaveBeenCalledWith('contacts/delete', 42);
+    expect(
+      wrapper.getComponent(ContactsBulkActionBar).props('selectedContactIds')
+    ).toEqual([42]);
+  });
+
+  it('hides individual deletion for an agent without administrator permission', () => {
+    store.getters.getCurrentUser.accounts[0].role = 'agent';
+    wrapper = page();
+    expect(wrapper.find('button[data-contact-delete]').exists()).toBe(false);
+  });
+
   it('connects native select-all and clear-selection controls', async () => {
     wrapper = page();
     await flushPromises();
@@ -159,7 +260,7 @@ describe('Relationship center pagination', () => {
       expect(
         wrapper.get(`[data-contact-view="${view}"]`).attributes('aria-pressed')
       ).toBe('true');
-      await button('Próxima').trigger('click');
+      await button(crmLocale.CRM.CONTACT_LEAD.NEXT).trigger('click');
       expect(store.dispatch).toHaveBeenCalledWith(
         'contacts/get',
         expect.objectContaining({ page: 2, directoryView: view })
@@ -245,17 +346,21 @@ describe('Relationship center pagination', () => {
   it('uses count for regular pagination, even without has_more', async () => {
     wrapper = page();
     await flushPromises();
-    expect(button('Anterior').element.disabled).toBe(true);
-    expect(button('Próxima').element.disabled).toBe(false);
-    await button('Próxima').trigger('click');
+    expect(button(crmLocale.CRM.CONTACT_LEAD.PREVIOUS).element.disabled).toBe(
+      true
+    );
+    expect(button(crmLocale.CRM.CONTACT_LEAD.NEXT).element.disabled).toBe(
+      false
+    );
+    await button(crmLocale.CRM.CONTACT_LEAD.NEXT).trigger('click');
     expect(store.dispatch).toHaveBeenCalledWith(
       'contacts/get',
       expect.objectContaining({ page: 2 })
     );
     store.getters['contacts/getMeta'].currentPage = 3;
     await flushPromises();
-    expect(button('Próxima').element.disabled).toBe(true);
-    await button('Anterior').trigger('click');
+    expect(button(crmLocale.CRM.CONTACT_LEAD.NEXT).element.disabled).toBe(true);
+    await button(crmLocale.CRM.CONTACT_LEAD.PREVIOUS).trigger('click');
     expect(store.dispatch).toHaveBeenCalledWith(
       'contacts/get',
       expect.objectContaining({ page: 2 })
@@ -273,7 +378,9 @@ describe('Relationship center pagination', () => {
     expect(region.attributes('aria-label')).toBe('Contact list');
     expect(region.findAll('tbody tr')).toHaveLength(15);
     expect(region.findAll('tbody tr').at(-1).text()).toContain('Contact 15');
-    expect(region.element.contains(button('Próxima').element)).toBe(true);
+    expect(
+      region.element.contains(button(crmLocale.CRM.CONTACT_LEAD.NEXT).element)
+    ).toBe(true);
     store.dispatch.mockImplementationOnce(async () => {
       store.getters['contacts/getContactsList'] = [
         { id: 16, name: 'Contact 16' },
@@ -281,12 +388,14 @@ describe('Relationship center pagination', () => {
       store.getters['contacts/getMeta'] = { count: 16, currentPage: 2 };
       return true;
     });
-    await button('Próxima').trigger('click');
+    await button(crmLocale.CRM.CONTACT_LEAD.NEXT).trigger('click');
     await flushPromises();
     expect(region.findAll('tbody tr')).toHaveLength(1);
     expect(region.get('tbody tr').text()).toContain('Contact 16');
-    expect(button('Próxima').element.disabled).toBe(true);
-    expect(button('Anterior').element.disabled).toBe(false);
+    expect(button(crmLocale.CRM.CONTACT_LEAD.NEXT).element.disabled).toBe(true);
+    expect(button(crmLocale.CRM.CONTACT_LEAD.PREVIOUS).element.disabled).toBe(
+      false
+    );
   });
 
   it('does not present availability as commercial status or fabricated monthly metrics', async () => {
@@ -301,11 +410,12 @@ describe('Relationship center pagination', () => {
     wrapper = page();
     await flushPromises();
     const row = wrapper.get('tbody tr');
-    expect(row.text()).toContain('Online');
+    expect(row.text()).not.toContain('Online');
     expect(row.text()).toContain('14/11/2024');
     expect(row.text()).not.toContain('JRC ADM');
     expect(row.text()).not.toContain('Agora');
-    expect(wrapper.text().match(/Metric unavailable/g)).toHaveLength(3);
+    const metrics = wrapper.getComponent({ name: 'ContactListHeaderWrapper' });
+    expect(metrics.props('directory')).toBe(true);
   });
 
   it('retries the same search page on failure and does not skip records', async () => {
@@ -458,18 +568,11 @@ describe('Relationship center pagination', () => {
         'CONTACTS_LAYOUT.HEADER.ACTIONS.CONTACT_CREATION.ADD_CONTACT'
       )
     ).trigger('click');
-    await button(
-      wrapper.vm.$t(
-        'CONTACTS_LAYOUT.HEADER.ACTIONS.CONTACT_CREATION.IMPORT_CONTACT'
-      )
-    ).trigger('click');
+    await button(wrapper.vm.$t('CRM.DIRECTORY.IMPORT')).trigger('click');
     expect(openCreate).toHaveBeenCalledOnce();
     expect(openImport).toHaveBeenCalledOnce();
-    const more = header.getComponent({ name: 'ContactMoreActions' });
-    await more.get('button').trigger('click');
-    more
-      .getComponent({ name: 'DropdownMenu' })
-      .vm.$emit('action', { action: 'export' });
+    expect(header.props('directory')).toBe(true);
+    await button(wrapper.vm.$t('CRM.DIRECTORY.EXPORT')).trigger('click');
     expect(openExport).toHaveBeenCalledOnce();
     const contact = { name: 'New contact', email: 'new@example.test' };
     wrapper
@@ -511,28 +614,39 @@ describe('Relationship center pagination', () => {
         wrapper.get(`[data-contact-view="${view}"]`).element.disabled
       ).toBe(false);
     });
+    await wrapper.get('tbody tr').trigger('click');
     expect(button(contactLabels.CALENDAR).element.disabled).toBe(true);
     expect(button(contactLabels.CALENDAR).attributes('title')).toBe(
       'This action is not available in this view.'
     );
-    expect(wrapper.text()).toContain(
-      'Native contacts. Companies and groups use the existing Customer Master directories.'
-    );
+    expect(
+      wrapper.get('[data-contact-view="companies"]').attributes('aria-pressed')
+    ).toBe('false');
   });
 
-  it('closes contact details and reopens them only when a row is selected', async () => {
+  it('opens the edit tab directly from the row without leaving the list', async () => {
     wrapper = page();
     await flushPromises();
-    await wrapper
-      .get('button[aria-label="Close contact details"]')
-      .trigger('click');
-    expect(wrapper.findComponent({ name: 'ContactLeadAction' }).exists()).toBe(
-      false
-    );
-    await wrapper.get('tbody tr').trigger('click');
-    expect(wrapper.findComponent({ name: 'ContactLeadAction' }).exists()).toBe(
-      true
-    );
+    expect(wrapper.find('[data-contact-dialog]').exists()).toBe(false);
+    await wrapper.get('button[data-contact-edit]').trigger('click');
+    expect(
+      wrapper.getComponent({ name: 'TabBar' }).props('initialActiveTab')
+    ).toBe(1);
+    await flushPromises();
+    const editor = wrapper.getComponent({ name: 'ContactDetails' });
+    expect(editor.props('selectedContact')).toMatchObject({ id: 42 });
+    editor.vm.$emit('deleteContact');
+    await flushPromises();
+    expect(store.dispatch).not.toHaveBeenCalledWith('contacts/delete', 42);
+    const confirmation = wrapper
+      .findAllComponents(Dialog)
+      .find(dialog => 'data-single-contact-delete' in dialog.attributes());
+    expect(confirmation.attributes('description')).toContain('Cliente');
+    confirmation.vm.$emit('confirm');
+    await flushPromises();
+    expect(store.dispatch).toHaveBeenCalledWith('contacts/delete', 42);
+    expect(wrapper.find('[data-contact-dialog]').exists()).toBe(false);
+    expect(useRouter().push).not.toHaveBeenCalled();
   });
 
   it('opens company and contact dialogs without changing the list route, filters or page', async () => {
@@ -552,6 +666,7 @@ describe('Relationship center pagination', () => {
     wrapper.getComponent({ name: 'CompanyDetailsDialog' }).vm.$emit('close');
     await flushPromises();
     await wrapper.get('tbody tr').trigger('click');
+    await button(contactLabels.FULL_PROFILE).trigger('click');
     expect(
       wrapper.getComponent({ name: 'ContactDetailsDialog' }).props('contactId')
     ).toBe(42);
@@ -575,6 +690,7 @@ describe('Relationship center pagination', () => {
     ) => feature !== 'jrc_customer_master';
     wrapper = page();
     await flushPromises();
+    await wrapper.get('tbody tr').trigger('click');
     await button(contactLabels.FULL_PROFILE).trigger('click');
     expect(
       wrapper.findComponent({ name: 'ContactDetailsDialog' }).exists()

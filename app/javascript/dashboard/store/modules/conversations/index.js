@@ -271,6 +271,11 @@ export const mutations = {
     }
   },
 
+  [types.SET_BROKER_CONVERSATION_READ_ONLY](_state, { id, readOnly }) {
+    const row = getConversationById(_state)(id);
+    if (row) row.broker_read_only = readOnly;
+  },
+
   [types.UPDATE_CONVERSATION](_state, conversation) {
     const { allConversations } = _state;
     const index = allConversations.findIndex(c => c.id === conversation.id);

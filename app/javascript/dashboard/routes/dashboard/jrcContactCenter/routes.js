@@ -116,6 +116,12 @@ export const routes = [
       {
         path: 'pabx',
         name: 'jrc_contact_center_pabx',
+        component: () => import('./views/PabxMonitorPage.vue'),
+        meta: managementMeta,
+      },
+      {
+        path: 'pabx/configuracao',
+        name: 'jrc_contact_center_pabx_configuration',
         component: () => import('./views/PabxNativePage.vue'),
         meta: managementMeta,
       },

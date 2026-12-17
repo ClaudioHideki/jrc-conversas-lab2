@@ -1,5 +1,6 @@
 {
   "CONVERSATION": {
+    "BROKER_MEMBER_READ_ONLY": "Seu vínculo com a caixa permite consultar esta conversa.",
     "SELECT_A_CONVERSATION": "Por favor, selecione uma conversa no painel da esquerda",
     "CSAT_REPLY_MESSAGE": "Por favor, classifique a conversa",
     "404": "Desculpe, não conseguimos encontrar a conversa. Por favor, tente novamente",

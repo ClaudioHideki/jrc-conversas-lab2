@@ -16,17 +16,16 @@ class JrcRelationship::SurveyReport
   CSV_SOURCE_FIELDS = %w[source_type source_id cycle_key rule_version definition_version contact_id agent_id team_id
                          contract_id product_id classification score].freeze
 
-  def initialize(context, filters = {})
+  def initialize(context, filters = {}, authorized_rows: nil)
     @context = context
     @filters = filters.to_h.stringify_keys
+    @authorized_rows = authorized_rows
   end
 
   def scope(action: 'response')
     raise ArgumentError, 'Invalid survey period basis' unless %w[response cohort].include?(period_basis)
 
-    rows = @context.records(JrcRelationship::Survey, survey_action: action)
-    share = native_service_desk_scope? ? nil : 'share_relationship'
-    rows = JrcRelationship::SurveyModelAccess.visible_scope(@context, rows, action: action, share: share)
+    rows = @authorized_rows || relationship_scope(action)
     rows = identities(rows)
     rows = values(rows)
     rows = response_state(rows)
@@ -52,7 +51,7 @@ class JrcRelationship::SurveyReport
   def cohort_scope(action: 'report')
     filters = @filters.except('classification', 'treatment_status', 'record_status', 'score_min', 'score_max')
     filters = filters.except('from', 'to') if period_basis == 'response'
-    self.class.new(@context, filters.merge('period_basis' => 'cohort')).scope(action: action)
+    self.class.new(@context, filters.merge('period_basis' => 'cohort'), authorized_rows: @authorized_rows).scope(action: action)
   end
 
   def period_basis
@@ -69,6 +68,12 @@ class JrcRelationship::SurveyReport
   end
 
   private
+
+  def relationship_scope(action)
+    rows = @context.records(JrcRelationship::Survey, survey_action: action)
+    share = native_service_desk_scope? ? nil : 'share_relationship'
+    JrcRelationship::SurveyModelAccess.visible_scope(@context, rows, action: action, share: share)
+  end
 
   def native_service_desk_scope?
     return false unless @filters['source_type'] == 'JrcServiceDesk::Ticket' && @filters['unit_id'].present?
@@ -98,7 +103,7 @@ class JrcRelationship::SurveyReport
     case @filters['record_status'].presence
     when nil then rows
     when 'responded' then rows.where.not(responded_at: nil)
-    when 'awaiting' then rows.where(responded_at: nil).where('expires_at > ?', Time.current)
+    when 'awaiting' then rows.where(responded_at: nil, link_revoked_at: nil).where('expires_at IS NULL OR expires_at > ?', Time.current)
     when 'expired' then rows.where(responded_at: nil).where('expires_at <= ?', Time.current)
     when 'scheduled', 'available', 'queued', 'dispatching', 'sent', 'delivered', 'failed', 'blocked', 'unknown'
       rows.where(status: @filters['record_status'])

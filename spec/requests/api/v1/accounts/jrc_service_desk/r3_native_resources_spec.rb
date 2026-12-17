@@ -50,6 +50,24 @@ RSpec.describe 'Service Desk R3 native resources and problems', type: :request d
     expect(JrcServiceDesk::NotificationDelivery.count).to eq(0)
   end
 
+  it 'keeps IT inventory details available when an older client edits the serial number' do
+    details = { asset_tag: '00142', model: 'Router X', purchase_date: '2026-08-01', warranty_until: '2027-08-01', ip_address: '192.0.2.12' }
+    resource_post(asset.merge(details: asset[:details].merge(details)))
+    expect(response).to have_http_status(:created)
+    id = response.parsed_body.dig('resource', 'id')
+    patch "#{base}/resources/#{id}", params: { unit_id: sd_unit.id, resource: { details: { serial: '00231' } }, expected_lock_version: 0 },
+                                     headers: headers, as: :json
+    expect(response).to have_http_status(:ok)
+    expect(response.parsed_body.dig('resource', 'details')).to eq(details.stringify_keys.merge('serial' => '00231'))
+  end
+
+  it 'rejects an impossible inventory date before saving the asset' do
+    expect do
+      resource_post(asset.merge(details: { purchase_date: '2026-02-30' }))
+    end.not_to change(JrcServiceDesk::OperationalResource, :count)
+    expect(response).to have_http_status(:unprocessable_entity)
+  end
+
   it 'filters current asset links and can unlink and relink while preserving each audit event and the original link' do
     resource_post(asset)
     id = response.parsed_body.dig('resource', 'id')

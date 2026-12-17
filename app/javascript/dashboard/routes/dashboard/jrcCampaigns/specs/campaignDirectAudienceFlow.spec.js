@@ -39,8 +39,9 @@ const savedCampaign = {
   name: 'Synthetic image campaign',
   status: 'draft',
   approval_valid: false,
-  created_at: '2026-10-26T12:00:00Z',
+  created_at: new Date().toISOString(),
   delivery_channel: 'whatsapp',
+  estimated_recipients: 2,
   audience_type: 'sanitized_list',
   audience_config: { sanitized_list_id: 42 },
   rotation_mode: 'round_robin',
@@ -81,7 +82,8 @@ const savedCampaign = {
 
 describe('campaign direct audience and captioned image module flow', () => {
   beforeEach(() => {
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
+    vi.setSystemTime(new Date('2026-10-27T15:00:00Z'));
     vi.clearAllMocks();
     api.get.mockResolvedValue({ data: [] });
     api.metadata.mockResolvedValue({

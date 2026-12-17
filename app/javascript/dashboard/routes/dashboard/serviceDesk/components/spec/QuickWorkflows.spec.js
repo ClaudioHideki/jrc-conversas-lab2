@@ -14,6 +14,7 @@ import { normalizeQuery } from '../../helpers/query';
 import { decodeLifecycle } from '../../helpers/lifecycle';
 import { ticketTypePreferenceKey } from '../../helpers/quickIntake';
 import { createServiceDeskClient } from 'dashboard/api/serviceDeskClient';
+import { createServiceDeskLifecycleClient } from 'dashboard/api/serviceDeskLifecycleClient';
 
 const mocks = vi.hoisted(() => ({
   session: null,
@@ -144,12 +145,20 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function closureTransport({ failClose = null, extra = null } = {}) {
+function closureTransport({
+  failClose = null,
+  extra = null,
+  unrestricted = false,
+} = {}) {
   let phase = 0;
   let failure = failClose;
   const committed = new Map();
   const r = resolve();
   const c = close();
+  if (unrestricted) {
+    r.requirements.fields = {};
+    c.requirements.fields = {};
+  }
   if (extra) c.requirements = extra;
   mocks.read.mockImplementation(async () => {
     const options = [[r], [c], []][phase];
@@ -223,6 +232,132 @@ async function renderClosure() {
 }
 
 describe('one-confirmation official closure', () => {
+  it.each(['', 'teste'])(
+    'sends manual closure through the real HTTP client with reason %j',
+    async reason => {
+      const committed = closureTransport({ unrestricted: true });
+      const backend = Object.fromEntries(
+        ['read', 'apply', 'transition', 'ticket'].map(name => [
+          name,
+          mocks[name].getMockImplementation(),
+        ])
+      );
+      const path = '/api/v1/accounts/1/jrc_service_desk/tickets/20';
+      const http = {
+        get: vi.fn(async url => {
+          if (url === `${path}/lifecycle`)
+            return {
+              data: {
+                ...(await backend.read()),
+                measurement: {
+                  basis: 'elapsed_wall_time',
+                  started_at: '2026-09-28T10:00:00Z',
+                  result: 'unavailable',
+                  pending_reason: 'targets_and_calendar_missing',
+                  first_response: null,
+                  resolution: committed.size
+                    ? {
+                        occurred_at: '2026-09-28T12:00:00Z',
+                        elapsed_seconds: 7200,
+                      }
+                    : null,
+                  closure:
+                    committed.size === 2
+                      ? {
+                          occurred_at: '2026-09-28T12:00:00Z',
+                          elapsed_seconds: 7200,
+                        }
+                      : null,
+                },
+              },
+            };
+          if (url === path) return { data: await backend.ticket() };
+          const transition = url.match(/\/lifecycle\/transitions\/(\d+)$/);
+          if (transition)
+            return {
+              data: await backend.transition('1', '20', transition[1]),
+            };
+          throw new Error(`Unexpected fixture route: ${url}`);
+        }),
+        post: vi.fn(async (url, command, options) => {
+          expect(url).toBe(`${path}/lifecycle`);
+          return {
+            data: await backend.apply(
+              '1',
+              '20',
+              command,
+              options.headers['Idempotency-Key']
+            ),
+          };
+        }),
+      };
+      const client = createServiceDeskLifecycleClient(http);
+      ['read', 'apply', 'transition', 'ticket'].forEach(name => {
+        mocks[name].mockImplementation(client[name]);
+      });
+      await renderClosure();
+      if (reason) await wrapper.get('textarea').setValue(reason);
+      await wrapper.get('form').trigger('submit');
+      await flushPromises();
+
+      expect(http.post).toHaveBeenCalledTimes(2);
+      expect(http.post.mock.calls.map(([, body]) => body.rule_key)).toEqual([
+        'resolve',
+        'close',
+      ]);
+      expect(
+        http.post.mock.calls.every(
+          ([, body]) =>
+            body.operational_closure === true &&
+            body.closing_reason === (reason || undefined)
+        )
+      ).toBe(true);
+      expect(committed.size).toBe(2);
+      expect(wrapper.emitted('updated')[0][0].status.id).toBe('3');
+      expect(mocks.session.operations.state.revision).toBe(1);
+      expect(http.get.mock.calls.map(([url]) => url)).toEqual([
+        `${path}/lifecycle`,
+        `${path}/lifecycle/transitions/81`,
+        path,
+        `${path}/lifecycle`,
+        `${path}/lifecycle/transitions/82`,
+        path,
+        `${path}/lifecycle`,
+      ]);
+    }
+  );
+
+  it('closes without a reason or SLA prerequisite using the explicitly authorized manual plan', async () => {
+    const committed = closureTransport({ unrestricted: true });
+    await renderClosure();
+    await wrapper.get('form').trigger('submit');
+    await flushPromises();
+    expect(committed.size).toBe(2);
+    expect(
+      mocks.apply.mock.calls.every(row => row[2].operational_closure === true)
+    ).toBe(true);
+    expect(
+      mocks.apply.mock.calls.every(
+        row => !Object.hasOwn(row[2], 'closing_reason')
+      )
+    ).toBe(true);
+    expect(wrapper.emitted('updated')[0][0].status.id).toBe('3');
+  });
+
+  it('allows a user without private-note access to close without sending or displaying private content', async () => {
+    closureTransport({ unrestricted: true });
+    const restricted = lcTicket();
+    restricted.permissions.view_notes = false;
+    wrapper = mount(CloseTicketForm, {
+      props: { ticket: restricted },
+      global: globals(),
+    });
+    await flushPromises();
+    expect(wrapper.find('textarea').exists()).toBe(false);
+    await wrapper.get('form').trigger('submit');
+    await flushPromises();
+    expect(wrapper.emitted('updated')).toHaveLength(1);
+  });
   it('unlocks cancellation and requests a fresh parent read when authorization is lost after the POST acknowledgement', async () => {
     closureTransport();
     mocks.ticket.mockRejectedValueOnce({ response: { status: 403 } });
@@ -486,6 +621,27 @@ describe('quick intake without discarding advanced mode', () => {
     result.meta.total = 25;
     await flushPromises();
     expect(wrapper.findComponent(Input).exists()).toBe(true);
+
+    await wrapper.setProps({ collapsibleSearch: true });
+    const searchToggle = wrapper.get('[aria-expanded]');
+    expect(searchToggle.attributes('aria-expanded')).toBe('false');
+    expect(wrapper.findComponent(Input).exists()).toBe(false);
+
+    await searchToggle.trigger('click');
+    expect(searchToggle.attributes('aria-expanded')).toBe('true');
+    expect(wrapper.findComponent(Input).exists()).toBe(true);
+    const next = wrapper
+      .findAll('button')
+      .find(button => button.text() === messages.JRC_SERVICE_DESK.COMMON.next);
+    await next.trigger('click');
+    expect(mocks.session.load).toHaveBeenLastCalledWith(
+      expect.any(String),
+      'priorities',
+      expect.objectContaining({ page: 2 })
+    );
+
+    await searchToggle.trigger('click');
+    expect(wrapper.findComponent(Input).exists()).toBe(false);
   });
   it('retains the real Normal priority when starting another ticket in the same unit', async () => {
     await renderQuick();

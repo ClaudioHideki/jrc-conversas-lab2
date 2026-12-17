@@ -66,6 +66,20 @@ describe('Approval Word workspace', () => {
     expect(wrapper.emitted('decide')).toBeUndefined();
   });
 
+  it('shows the rules shortcut in the empty personal list only when authorized', async () => {
+    const wrapper = mount(ApprovalInbox, {
+      global: global(),
+      props: { rows: [], requested: true },
+    });
+    expect(wrapper.text()).toContain(
+      locale.JRC_APPROVALS.workspace.noOwnRequests
+    );
+    expect(wrapper.find('button').exists()).toBe(false);
+    await wrapper.setProps({ canViewRules: true });
+    await wrapper.get('button').trigger('click');
+    expect(wrapper.emitted('viewRules')).toHaveLength(1);
+  });
+
   it('localizes the request state without changing its value', () => {
     const wrapper = mount(ApprovalStatus, {
       global: global(),

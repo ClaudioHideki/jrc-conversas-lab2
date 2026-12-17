@@ -85,9 +85,10 @@ const originalRevokeUrl = Object.getOwnPropertyDescriptor(
 );
 let createUrl;
 let revokeUrl;
-const mountTimeline = (props = {}) => {
+const mountTimeline = (props = {}, slots = {}) => {
   const wrapper = mount(TicketTimeline, {
     props: { ticket, view: 'notes', ...props },
+    slots,
     global: {
       stubs: {
         ServiceDeskDialog: {
@@ -104,6 +105,11 @@ const mountTimeline = (props = {}) => {
             '<select :aria-label="label" :value="modelValue" @change="$emit(\'update:modelValue\', $event.target.value)"><option value="">All</option><option value="7">Synthetic author</option></select>',
         },
         NotificationControls: true,
+        RouterLink: {
+          name: 'RouterLink',
+          props: ['to'],
+          template: '<a><slot /></a>',
+        },
       },
     },
   });
@@ -171,6 +177,154 @@ afterEach(() => {
 });
 
 describe('ticket timeline audience and history controls', () => {
+  it('shows ticket notes and closure in Attendance without displaying linked messages or notifications', async () => {
+    const closure = row('event', '42', {
+      event_type: 'lifecycle_transitioned',
+      data: { action: 'close', closing_reason: 'Resolved after review' },
+    });
+    mocks.timeline.mockResolvedValue(
+      timeline([
+        row('event', '41', { event_type: 'ticket_created' }),
+        note(),
+        closure,
+        row('message', '43', { body: 'Linked conversation history' }),
+        row('delivery', '44', {
+          state: 'blocked',
+          content: 'Automatic closure email',
+        }),
+      ])
+    );
+    const wrapper = mountTimeline({ attendance: true, view: 'all' });
+    await flushPromises();
+
+    expect(mocks.timeline.mock.lastCall[4]).toBe('attendance');
+    expect(wrapper.get('ol').findAll('li')).toHaveLength(3);
+    expect(wrapper.findAll('article').map(article => article.text())).toEqual([
+      expect.stringContaining(labels.OPS.EVENTS.ticket_created),
+      expect.stringContaining('Original private note'),
+      expect.stringContaining(labels.R2.events.closed),
+    ]);
+    expect(wrapper.text()).toContain('Resolved after review');
+    expect(wrapper.text()).not.toContain('Linked conversation history');
+    expect(wrapper.text()).not.toContain('Automatic closure email');
+
+    await wrapper.get('select').setValue('attendance_flow');
+    await flushPromises();
+    expect(mocks.timeline.mock.lastCall[4]).toBe('attendance_flow');
+    expect(wrapper.text()).not.toContain('Original private note');
+    expect(wrapper.text()).toContain(labels.R2.events.closed);
+  });
+
+  it('shows a provider receipt only when the outgoing message has delivery evidence', async () => {
+    const base = {
+      message_type: 'outgoing',
+      status: 'sent',
+      visibility: 'customer',
+    };
+    mocks.timeline.mockResolvedValue(
+      timeline([
+        row('message', '41', {
+          ...base,
+          body: 'Waiting for transport',
+          delivery_state: 'queued',
+        }),
+        row('message', '42', { ...base, body: 'Legacy send' }),
+        row('message', '43', {
+          ...base,
+          body: 'Confirmed receipt',
+          delivery_state: 'delivered',
+        }),
+        row('message', '44', {
+          ...base,
+          body: 'Incoming message',
+          message_type: 'incoming',
+        }),
+      ])
+    );
+    const wrapper = mountTimeline({ view: 'thread' });
+    await flushPromises();
+
+    const state = labels.COCKPIT.delivery_state;
+    expect(wrapper.text()).toContain(state.queued);
+    expect(wrapper.text()).toContain(state.unknown);
+    expect(wrapper.text()).toContain(state.delivered);
+    expect(wrapper.text()).not.toContain(state.sent);
+  });
+
+  it('renders a single chronological thread with a reply below messages and private notes', async () => {
+    mocks.timeline.mockResolvedValue(
+      timeline([
+        note({ created_at: '2026-10-23T13:00:00Z' }),
+        row('message', '43', {
+          body: 'Customer message',
+          visibility: 'customer',
+        }),
+      ])
+    );
+    const wrapper = mountTimeline(
+      { view: 'thread' },
+      { reply: '<textarea aria-label="Reply" />' }
+    );
+    await flushPromises();
+    expect(wrapper.find('aside').exists()).toBe(false);
+    const [message, internal] = wrapper.findAll('article');
+    expect(message.text()).toContain('Customer message');
+    expect(internal.text()).toContain('Original private note');
+    expect(internal.classes()).toContain('bg-n-amber-2');
+    expect(
+      internal.element.compareDocumentPosition(wrapper.get('textarea').element)
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it('puts the contact actions above conversation history and leaves ticket updates below it', async () => {
+    mocks.timeline.mockResolvedValue(
+      timeline([
+        row('message', '43', {
+          body: 'Existing incoming message',
+          visibility: 'customer',
+        }),
+      ])
+    );
+    const wrapper = mountTimeline(
+      { view: 'conversations' },
+      {
+        'conversation-actions': '<button type="button" data-open>Open</button>',
+        updates: '<details data-ticket-updates />',
+      }
+    );
+    await flushPromises();
+
+    const actions = wrapper.get('[data-open]').element;
+    const history = wrapper.get('article').element;
+    const updates = wrapper.get('[data-ticket-updates]').element;
+    expect(actions.compareDocumentPosition(history)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING
+    );
+    expect(history.compareDocumentPosition(updates)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING
+    );
+  });
+
+  it('opens an authorized WhatsApp conversation even before its messages load', async () => {
+    mocks.timeline.mockResolvedValue({ data: timeline([]) });
+    const wrapper = mountTimeline({
+      view: 'conversations',
+      conversations: [{ id: '200', display_id: '19', channel: 'whatsapp' }],
+    });
+    await flushPromises();
+    expect(wrapper.getComponent({ name: 'RouterLink' }).props('to')).toEqual({
+      name: 'inbox_conversation',
+      params: { accountId: ticket.account_id, conversation_id: '19' },
+    });
+    await wrapper.setProps({
+      ticket: {
+        ...ticket,
+        permissions: { ...ticket.permissions, view_conversations: false },
+      },
+    });
+    expect(wrapper.findComponent({ name: 'RouterLink' }).exists()).toBe(false);
+  });
+
   it('requests the selected view and keeps private content out of conversations when a mixed projection is received', async () => {
     mocks.timeline.mockResolvedValue(
       timeline([

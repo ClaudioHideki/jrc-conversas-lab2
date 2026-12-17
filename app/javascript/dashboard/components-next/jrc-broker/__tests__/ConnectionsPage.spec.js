@@ -90,7 +90,7 @@ beforeEach(() => {
           name: 'Available connection',
         },
       ],
-      agents: [],
+      agents: [{ id: 1, name: 'Synthetic agent' }],
       connections: [],
     }),
     operations: vi.fn().mockResolvedValue({ data: [] }),
@@ -489,6 +489,7 @@ it('keeps the existing flow single intent after an uncertain explicit submission
     .get('[data-testid="instance-11111111-1111-4111-8111-111111111111"]')
     .setValue();
   await form.get('[data-testid="onboarding-next"]').trigger('click');
+  await form.get('[data-testid="agent-1"]').setValue(true);
   await form.get('[data-testid="onboarding-next"]').trigger('click');
   await form.trigger('submit');
   await form.trigger('submit');

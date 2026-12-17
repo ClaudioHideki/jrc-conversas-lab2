@@ -1,6 +1,6 @@
 <script setup>
 import { downloadCsv, metricRows } from '../helpers/csvExport';
-import { computed, onBeforeUnmount, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import Button from 'dashboard/components-next/button/Button.vue';
@@ -10,22 +10,43 @@ import TicketFilters from '../components/TicketFilters.vue';
 import Panel from '../components/ServiceDeskPanel.vue';
 import State from '../components/ServiceDeskState.vue';
 import TicketTable from '../components/TicketTable.vue';
+import PaginationFooter from 'dashboard/components-next/pagination/PaginationFooter.vue';
 import OverviewOperations from '../components/OverviewOperations.vue';
 import { ticketListContext } from '../helpers/ticketNavigation';
 import { metricQuery } from '../helpers/screenExperience.js';
 import { useServiceDesk } from '../composables/useServiceDesk';
 import { serviceDeskRouteName } from '../routeDefinitions';
+import { canRead } from '../helpers/access';
 const { t } = useI18n();
 const router = useRouter();
 const route = useRoute();
 const session = useServiceDesk();
 const key = 'overview:recent';
 const recent = computed(() => session.resource(key));
+const attentionKey = 'overview:attention';
+const attention = ref(null);
+const attentionPanel = ref(null);
+const attentionResult = computed(() => session.resource(attentionKey));
+const loadAttention = (kind, page = 1) => {
+  const opening = attention.value !== kind;
+  attention.value = kind;
+  if (opening)
+    nextTick(() =>
+      attentionPanel.value?.$el?.scrollIntoView?.({ block: 'nearest' })
+    );
+  const query = { ...route.query, attention: kind, page, per_page: 10 };
+  return session.load(attentionKey, 'tickets', query);
+};
+const closeAttention = () => {
+  attention.value = null;
+  session.resetResource(attentionKey);
+};
 const dashboardKey = 'overview:dashboard';
 const dashboard = computed(
   () =>
     session.operations?.resource(dashboardKey) || { status: 'idle', data: null }
 );
+const context = computed(() => session.state.context);
 const supervision = computed(() => dashboard.value.data?.supervision?.data);
 const reportStatus = computed(() =>
   dashboard.value.status === 'ready'
@@ -62,6 +83,7 @@ watch(
   () => {
     load();
     reloadDashboard();
+    closeAttention();
   },
   { immediate: true }
 );
@@ -75,6 +97,7 @@ watch(
 );
 onBeforeUnmount(() => {
   session.resetResource(key);
+  closeAttention();
   session.operations?.cancel(dashboardKey);
 });
 const go = (name, ticketId, filters = {}) => {
@@ -128,29 +151,9 @@ defineExpose({ canExport, exportCsv });
 
 <template>
   <section>
-    <header class="sd-page-heading">
-      <div>
-        <h2 class="sd-page-title">
-          {{ t('JRC_SERVICE_DESK.MODULE') }}
-        </h2>
-        <p class="sd-page-subtitle">
-          {{ t('JRC_SERVICE_DESK.SUBTITLE') }}
-        </p>
-      </div>
-      <Button
-        v-if="
-          session.state.context?.units.some(
-            unit => unit.permissions.create_ticket === true
-          )
-        "
-        :label="t('JRC_SERVICE_DESK.COMMON.open_structure')"
-        icon="i-lucide-plus"
-        size="sm"
-        @click="go('new')"
-      />
-    </header>
     <TicketFilters
       compact
+      overview
       :query="route.query"
       @apply="router.push({ query: $event })"
     />
@@ -169,68 +172,99 @@ defineExpose({ canExport, exportCsv });
         })
       "
     />
-    <div class="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_17rem]">
-      <div class="min-w-0">
-        <details
-          v-if="session.state.context?.capabilities?.reports?.index"
-          class="mb-4 rounded-xl border border-n-weak bg-n-solid-1 p-4"
-        >
-          <summary class="cursor-pointer font-semibold text-n-blue-11">
-            {{ t('JRC_SERVICE_DESK.REDESIGN_LIST.evolution_utc') }} ·
-            {{ t('JRC_SERVICE_DESK.FIELDS.category') }}
-          </summary>
-          <OverviewOperations
-            v-if="reportStatus === 'ready'"
-            section="charts"
-            :data="supervision"
-            @navigate="go($event.name, null, $event.query || {})"
-          />
-          <State
-            v-else
-            :status="reportStatus"
-            compact
-            retry
-            @retry="reloadDashboard"
-          />
-        </details>
-        <Panel
-          :title="t('JRC_SERVICE_DESK.OVERVIEW.recent')"
-          icon="i-lucide-ticket"
-        >
-          <template #actions>
-            <Button
-              size="xs"
-              variant="ghost"
-              :label="t('JRC_SERVICE_DESK.OVERVIEW.recent_link')"
-              @click="go('tickets')"
-            />
-          </template>
-          <TicketTable
-            v-if="recent.status === 'ready'"
-            compact
-            :items="recent.items"
-            @open="go('detail', $event)"
-            @preview="go('detail', $event)"
-          />
-          <State
-            v-else
-            :status="recent.status"
-            retry
-            @retry="session.state.status === 'ready' ? load() : session.retry()"
-          />
-        </Panel>
-      </div>
-      <div class="grid content-start gap-4">
-        <OverviewSignals
-          kind="risk"
-          :data="reportStatus === 'ready' ? supervision : null"
-          :can-view-sla="
-            session.state.context?.effective_permissions?.includes(
-              'jrc_service_desk_sla_view'
-            ) === true
-          "
-          @sla="go('sla')"
+    <OverviewOperations
+      v-if="reportStatus === 'ready' && supervision"
+      :data="supervision"
+      :can-view-tickets="canRead(context, 'tickets')"
+      :can-view-sla="canRead(context, 'sla')"
+      @navigate="go($event.name, null, $event.query || {})"
+      @attention="loadAttention($event)"
+    />
+    <State
+      v-else-if="
+        canRead(context, 'reports') &&
+        !['idle', 'ready', 'unavailable'].includes(reportStatus)
+      "
+      :status="reportStatus"
+      compact
+      retry
+      @retry="reloadDashboard"
+    />
+    <Panel
+      v-if="attention"
+      ref="attentionPanel"
+      class="mt-3"
+      :title="
+        t(
+          `JRC_SERVICE_DESK.MANAGEMENT_OVERVIEW.${attention === 'breached' ? 'breached_deadlines' : 'unassigned_active'}`
+        )
+      "
+      compact
+    >
+      <template #actions>
+        <Button
+          size="xs"
+          variant="ghost"
+          icon="i-lucide-x"
+          :label="t('JRC_SERVICE_DESK.COMMON.close')"
+          @click="closeAttention"
         />
+      </template>
+      <template v-if="attentionResult.status === 'ready'">
+        <TicketTable
+          compact
+          :items="attentionResult.items"
+          @open="go('detail', $event)"
+          @preview="go('detail', $event)"
+        />
+        <PaginationFooter
+          v-if="attentionResult.meta?.total > 10"
+          :current-page="attentionResult.meta.page"
+          :total-items="attentionResult.meta.total"
+          :items-per-page="attentionResult.meta.per_page"
+          @update:current-page="loadAttention(attention, $event)"
+        />
+      </template>
+      <State
+        v-else
+        :status="attentionResult.status"
+        compact
+        retry
+        @retry="loadAttention(attention)"
+      />
+    </Panel>
+    <div
+      class="mt-3 grid items-start gap-3 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"
+    >
+      <Panel
+        :title="t('JRC_SERVICE_DESK.OVERVIEW.recent')"
+        icon="i-lucide-ticket"
+        compact
+      >
+        <template #actions>
+          <Button
+            v-if="canRead(context, 'tickets')"
+            size="xs"
+            variant="ghost"
+            :label="t('JRC_SERVICE_DESK.OVERVIEW.recent_link')"
+            @click="go('tickets')"
+          />
+        </template>
+        <TicketTable
+          v-if="recent.status === 'ready'"
+          compact
+          :items="recent.items"
+          @open="go('detail', $event)"
+          @preview="go('detail', $event)"
+        />
+        <State
+          v-else
+          :status="recent.status"
+          retry
+          @retry="session.state.status === 'ready' ? load() : session.retry()"
+        />
+      </Panel>
+      <div class="grid gap-3">
         <OverviewSignals
           kind="team"
           :data="reportStatus === 'ready' ? supervision : null"
@@ -241,33 +275,23 @@ defineExpose({ canExport, exportCsv });
           :loading="recent.status === 'loading'"
           @open="go('detail', $event)"
         />
-        <details class="rounded-xl border border-n-weak bg-n-solid-1 p-3">
-          <summary class="cursor-pointer text-sm font-medium">
-            {{ t('JRC_SERVICE_DESK.REFINEMENT.overview.more') }}
-          </summary>
-          <OverviewOperations
-            v-if="reportStatus === 'ready'"
-            section="summary"
-            :data="supervision"
-            @navigate="go($event.name, null, $event.query || {})"
+        <div class="flex flex-wrap gap-2">
+          <Button
+            v-for="screen in [
+              'mine',
+              'queues',
+              'tasks',
+              'approvals',
+              'surveys',
+            ].filter(key => canRead(context, key === 'mine' ? 'tickets' : key))"
+            :key="screen"
+            variant="outline"
+            color="slate"
+            size="xs"
+            :label="t(`JRC_SERVICE_DESK.SCREENS.${screen}`)"
+            @click="go(screen)"
           />
-        </details>
-        <Panel :title="t('JRC_SERVICE_DESK.OVERVIEW.shortcuts')">
-          <div class="grid gap-2">
-            <Button
-              variant="outline"
-              color="slate"
-              :label="t('JRC_SERVICE_DESK.SCREENS.mine')"
-              @click="go('mine')"
-            />
-            <Button
-              variant="outline"
-              color="slate"
-              :label="t('JRC_SERVICE_DESK.SCREENS.queues')"
-              @click="go('queues')"
-            />
-          </div>
-        </Panel>
+        </div>
       </div>
     </div>
   </section>

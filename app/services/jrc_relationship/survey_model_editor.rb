@@ -107,7 +107,7 @@ class JrcRelationship::SurveyModelEditor
       definition = row.definition
       if definition && definition.status != 'archived'
         administration.save(kind: 'definitions', id: definition.id, expected_version: definition.version, attributes: { status: 'archived' })
-        JrcRelationship::SurveyRule.where(account: context.account, definition: definition).lock.each do |rule|
+        JrcRelationship::SurveyRule.where(account: context.account, definition: definition, automatic_unit_id: nil).lock.each do |rule|
           administration.save(kind: 'rules', id: rule.id, expected_version: rule.version, attributes: { active: false })
         end
       end
@@ -301,7 +301,7 @@ class JrcRelationship::SurveyModelEditor
   def persist_rule(row, definition)
     data = row.payload
     policy = data.fetch('rules')
-    previous = JrcRelationship::SurveyRule.where(account: context.account, definition: definition).first
+    previous = JrcRelationship::SurveyRule.where(account: context.account, definition: definition, automatic_unit_id: nil).first
     channels = data.fetch('channels')
     channel = policy['channel_order'].find { |key| channels.dig(key, 'enabled') == true }
     settings = policy.slice('frequency_days', 'delay_minutes', 'expires_hours', 'consent_required').merge(

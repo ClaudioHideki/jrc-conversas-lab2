@@ -16,10 +16,30 @@ class JrcRelationship::SurveyEventRecovery
 
       recover_events(trigger, policies)
     end
+    recover_automatic_closures
     recover_dispatch
   end
 
   private
+
+  def recover_automatic_closures
+    rules = JrcRelationship::SurveyRule.where(account: @account, active: true).where.not(automatic_unit_id: nil)
+    events = JrcRelationship::SurveyEventSource.operational(JrcServiceDesk::TicketEvent.where(account: @account))
+    events.where(event_type: 'lifecycle_transitioned').where("data->>'action' = 'close'")
+          .joins("INNER JOIN (#{rules.select(:id, :automatic_unit_id, :updated_at).to_sql}) published_surveys " \
+                 'ON published_surveys.automatic_unit_id = jrc_service_desk_ticket_events.unit_id ' \
+                 'AND published_surveys.updated_at <= jrc_service_desk_ticket_events.created_at ' \
+                 "AND published_surveys.id::text = jrc_service_desk_ticket_events.data->'survey_origin'->>'rule_id'")
+          .where(<<~SQL.squish).find_each(batch_size: 100) do |event|
+      NOT EXISTS (SELECT 1 FROM jrc_relationship_survey_dispatch_decisions decisions
+        WHERE decisions.account_id = jrc_service_desk_ticket_events.account_id
+          AND decisions.closure_event_id = jrc_service_desk_ticket_events.id)
+    SQL
+      JrcRelationship::SurveyEngine.evaluate_service_desk_closure(event)
+    rescue StandardError => error
+      Rails.logger.error("automatic_survey_closure_recovery_failed event=#{event.id} class=#{error.class.name}")
+    end
+  end
 
   def recover_events(trigger, policies)
     units = policies.map { |rule| rule.matchers['unit_id'] }.compact
@@ -67,7 +87,7 @@ class JrcRelationship::SurveyEventRecovery
   def recover_dispatch
     JrcRelationship::Survey.where(account: @account, status: 'scheduled', attempts: 0)
                           .where('scheduled_at <= ?', Time.current)
-                          .where("jsonb_exists(rule_snapshot->'settings', 'service_desk_model')")
+                          .where("automatic_service_desk OR jsonb_exists(rule_snapshot->'settings', 'service_desk_model')")
                           .find_each(batch_size: 100) do |survey|
       JrcRelationship::SurveyDispatchJob.perform_later(survey.id)
     rescue StandardError => error

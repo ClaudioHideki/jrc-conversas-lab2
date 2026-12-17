@@ -6,6 +6,33 @@ RSpec.describe Pabx::Provider, :pabx do
   let(:provider) { described_class.new(integration) }
   before { allow(Pabx::Client).to receive(:new).with(integration).and_return(client) }
 
+  describe '#monitor_waiting_calls' do
+    let(:path) { '/api/v1/admin/dashboard-queue/search' }
+    let(:response) do
+      { 'status' => 'success', 'waitingCalls' => 2,
+        'payload' => { 'status' => 'ok', 'filters' => { 'queues' => ['1', 2], 'accountcode' => '8' } } }
+    end
+
+    it 'accepts a count only for the same requested queues' do
+      allow(client).to receive(:request).with(:post, path, { 'queue' => [2, 1] }, recording: false).and_return(response)
+
+      expect(provider.monitor_waiting_calls([2, 1])).to eq(2)
+    end
+
+    it 'rejects a response scoped to a different tenant' do
+      response['payload']['filters']['accountcode'] = '12'
+      allow(client).to receive(:request).with(:post, path, { 'queue' => [1, 2] }, recording: false).and_return(response)
+
+      expect(provider.monitor_waiting_calls([1, 2])).to be_nil
+    end
+
+    it 'rejects a response missing the requested queues' do
+      allow(client).to receive(:request).with(:post, path, { 'queue' => [2] }, recording: false).and_return(response)
+
+      expect(provider.monitor_waiting_calls([2])).to be_nil
+    end
+  end
+
   it 'keeps the configured expected tenant when the returned accountcode differs' do
     allow(Pabx::Client).to receive(:new).and_call_original
     allow(Resolv).to receive(:getaddresses).with('pbx.example.test').and_return(['93.184.216.34'])

@@ -239,10 +239,15 @@ export const createNewContact = async input => {
   return camelcaseKeys(newContact, { deep: true });
 };
 
-export const fetchContactableInboxes = async contactId => {
+export const fetchContactableInboxes = async (
+  contactId,
+  { serviceDeskReply = false } = {}
+) => {
   const {
     data: { payload: inboxes = [] },
-  } = await ContactAPI.getContactableInboxes(contactId);
+  } = serviceDeskReply
+    ? await ContactAPI.getContactableInboxes(contactId, { serviceDeskReply })
+    : await ContactAPI.getContactableInboxes(contactId);
 
   const convertInboxesToCamelKeys = camelcaseKeys(inboxes, { deep: true });
 

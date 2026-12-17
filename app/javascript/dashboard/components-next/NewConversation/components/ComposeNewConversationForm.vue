@@ -31,6 +31,10 @@ import CopilotReplyBottomPanel from 'dashboard/components/widgets/WootWriter/Cop
 
 const props = defineProps({
   workspace: { type: Boolean, default: false },
+  inline: { type: Boolean, default: false },
+  replying: { type: Boolean, default: false },
+  canReply: { type: Boolean, default: false },
+  disabled: { type: Boolean, default: false },
   contacts: { type: Array, default: () => [] },
   contactId: { type: String, default: null },
   selectedContact: { type: Object, default: null },
@@ -69,6 +73,7 @@ const showCcEmailsDropdown = ref(false);
 const showBccEmailsDropdown = ref(false);
 
 const isCreating = computed(() => props.contactConversationsUiFlags.isCreating);
+const formRoot = ref(null);
 
 const state = props.formState || {
   message: '',
@@ -115,7 +120,9 @@ const validationRules = computed(() => ({
   selectedContact: { required },
   targetInbox: { required },
   message: { required: requiredIf(!inboxTypes.value.isWhatsapp) },
-  subject: { required: requiredIf(inboxTypes.value.isEmail) },
+  subject: {
+    required: requiredIf(inboxTypes.value.isEmail && !props.replying),
+  },
 }));
 
 const v$ = useVuelidate(validationRules, {
@@ -341,9 +348,10 @@ const handleSendTwilioMessage = async ({ message, templateParams }) => {
 
 const shouldShowMessageEditor = computed(() => {
   return (
-    !inboxTypes.value.isWhatsapp &&
+    (props.canReply ||
+      (!inboxTypes.value.isWhatsapp && !inboxTypes.value.isTwilioWhatsapp)) &&
     !showNoInboxAlert.value &&
-    !inboxTypes.value.isTwilioWhatsapp
+    (!props.inline || !!props.targetInbox)
   );
 });
 
@@ -356,7 +364,8 @@ const onSubmitCopilotReply = () => {
 
 useKeyboardEvents({
   '$mod+Enter': {
-    action: () => {
+    action: event => {
+      if (props.inline && !formRoot.value?.contains(event.target)) return;
       if (isCopilotActive.value && !copilot.isButtonDisabled.value) {
         onSubmitCopilotReply();
       }
@@ -368,10 +377,13 @@ useKeyboardEvents({
 
 <template>
   <div
+    ref="formRoot"
     :class="
       workspace
         ? 'h-[min(52rem,calc(100dvh-3rem))] !max-h-none !overflow-hidden !bg-n-solid-2'
-        : 'md:w-[42rem]'
+        : inline
+          ? '!max-h-none'
+          : 'md:w-[42rem]'
     "
     class="w-full divide-y divide-n-strong overflow-visible transition-all duration-300 ease-in-out top-full flex flex-col bg-n-alpha-3 border border-n-strong shadow-sm backdrop-blur-[100px] rounded-xl min-w-0 max-h-[calc(100vh-8rem)]"
   >
@@ -459,7 +471,7 @@ useKeyboardEvents({
           />
 
           <div
-            v-if="workspace && contactableInboxesList.length"
+            v-if="(workspace || inline) && contactableInboxesList.length"
             class="flex flex-wrap gap-2 px-4 pb-4"
           >
             <button
@@ -484,7 +496,7 @@ useKeyboardEvents({
             </button>
           </div>
           <EmailOptions
-            v-if="inboxTypes.isEmail"
+            v-if="inboxTypes.isEmail && !replying"
             v-model:cc-emails="state.ccEmails"
             v-model:bcc-emails="state.bccEmails"
             v-model:subject="state.subject"
@@ -533,16 +545,19 @@ useKeyboardEvents({
           v-else
           class="shrink-0 border-t border-n-weak bg-n-solid-2"
           :attached-files="state.attachedFiles"
-          :is-whatsapp-inbox="inboxTypes.isWhatsapp"
+          :is-whatsapp-inbox="inboxTypes.isWhatsapp && !canReply"
           :is-email-or-web-widget-inbox="inboxTypes.isEmailOrWebWidget"
           :is-twilio-sms-inbox="inboxTypes.isTwilioSMS"
-          :is-twilio-whats-app-inbox="inboxTypes.isTwilioWhatsapp"
+          :is-twilio-whats-app-inbox="inboxTypes.isTwilioWhatsapp && !canReply"
           :message-templates="whatsappMessageTemplates"
           :channel-type="inboxChannelType"
           :voice-enabled="voiceCallEnabled"
           :is-loading="isCreating"
-          :disable-send-button="isCreating"
+          :disable-send-button="
+            isCreating || disabled || (inline && !targetInbox)
+          "
           :has-selected-inbox="!!targetInbox"
+          :event-scope="inline ? formRoot : null"
           :inbox-id="targetInbox?.id"
           :has-no-inbox="showNoInboxAlert"
           :is-dropdown-active="isAnyDropdownActive"

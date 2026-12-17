@@ -1,4 +1,5 @@
 import { routes as operatorRoutes } from './jrcOperator/routes';
+import { routes as cultureRoutes } from './jrcCulture/routes';
 import { routes as approvalRoutes } from './approvals/routes';
 import { routes as jrcFlowRoutes } from './jrcFlows/routes';
 import settings from './settings/settings.routes';
@@ -73,6 +74,7 @@ export default {
         ...operationsRoutes,
         ...contactCenterRoutes,
         ...approvalRoutes,
+        ...cultureRoutes,
       ],
     },
     {

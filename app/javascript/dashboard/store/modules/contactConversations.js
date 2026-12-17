@@ -29,6 +29,15 @@ export const createConversationPayload = ({ params, contactId, files }) => {
     payload.append('additional_attributes[mail_subject]', mailSubject);
   }
   payload.append('assignee_id', assigneeId);
+  if (params.serviceDeskTicketId) {
+    payload.append('service_desk_ticket_id', params.serviceDeskTicketId);
+    if (params.serviceDeskOpen) payload.append('service_desk_open', 'true');
+    if (params.serviceDeskConversationId)
+      payload.append(
+        'service_desk_conversation_id',
+        params.serviceDeskConversationId
+      );
+  }
 
   return payload;
 };
@@ -42,6 +51,10 @@ export const createWhatsAppConversationPayload = ({ params }) => {
     source_id: sourceId,
     message,
     assignee_id: assigneeId,
+    ...(params.serviceDeskTicketId && {
+      service_desk_ticket_id: params.serviceDeskTicketId,
+      service_desk_conversation_id: params.serviceDeskConversationId,
+    }),
   };
 
   return payload;
@@ -118,7 +131,7 @@ export const actions = {
 
       return data;
     } catch (error) {
-      throw new Error(error);
+      throw new Error(error, { cause: error });
     } finally {
       commit(types.default.SET_CONTACT_CONVERSATIONS_UI_FLAG, {
         isCreating: false,

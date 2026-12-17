@@ -29,7 +29,7 @@ class JrcRelationship::SurveyResponse
   def call(answers:, comment: nil, native_response_id: nil)
     @survey.with_lock do
       next @survey if native_replay?(native_response_id)
-      raise ArgumentError, 'Survey expired or already answered' if @survey.responded_at || @survey.expires_at <= Time.current
+      raise ArgumentError, 'Survey expired or already answered' if @survey.closed_for_response?
 
       persist_response!(answers, comment, native_response_id)
       audit_response!

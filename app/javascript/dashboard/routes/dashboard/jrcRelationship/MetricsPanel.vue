@@ -78,6 +78,7 @@ const portfolioKeys = [
   'expansion_potential_cents',
 ];
 const modeKeys = {
+  team: ['customers', 'overdue_actions', 'without_contact', 'csat', 'at_risk'],
   portfolio: portfolioKeys,
   expansion: ['expansion_potential_cents', 'expansion_won_cents'],
   actions: [
@@ -99,6 +100,7 @@ const cards = computed(() =>
 );
 const windows = computed(() => {
   if (['surveys', 'expansion'].includes(props.mode)) return [];
+  if (props.mode === 'team') return [30];
   return ['portfolio', 'actions'].includes(props.mode)
     ? [30, 60, 90]
     : [15, 30, 60, 90, 120];
@@ -134,6 +136,7 @@ const drilldown = [
           : !drilldown.includes(card.key)
       "
       class="rounded-xl border border-n-weak bg-n-solid-2 p-4"
+      :class="mode === 'team' ? '!border-n-blue-5 !bg-n-blue-2 text-left' : ''"
       @click="
         props.inspect ? emit('inspect', card.key) : emit('filter', card.key)
       "
@@ -147,6 +150,7 @@ const drilldown = [
       v-for="days in windows"
       :key="days"
       class="rounded-xl border border-n-weak bg-n-solid-2 p-4"
+      :class="mode === 'team' ? '!border-n-teal-5 !bg-n-teal-2 text-left' : ''"
       @click="emit('filter', { renewal_days: days })"
     >
       <p class="text-xs text-n-slate-11">

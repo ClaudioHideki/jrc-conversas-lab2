@@ -1,5 +1,5 @@
 <script setup>
-import { ref, watch, onBeforeUnmount } from 'vue';
+import { computed, ref, watch, onBeforeUnmount } from 'vue';
 import { useStore } from 'vuex';
 import API from 'dashboard/api/jrcCustomers';
 import { useCustomerMaster } from '../useCustomerMaster';
@@ -8,12 +8,16 @@ const props = defineProps({
   disabled: { type: Boolean, default: false },
   modelValue: { type: [Number, String], default: null },
   excludeId: { type: [Number, String], default: null },
+  hideSearchWhenSelected: { type: Boolean, default: false },
 });
 const emit = defineEmits(['update:modelValue', 'selected']);
 const store = useStore();
 const { accountId, canAccess } = useCustomerMaster();
 const query = ref('');
 const selected = ref(null);
+const showSelection = computed(() =>
+  Boolean(selected.value || (props.hideSearchWhenSelected && props.modelValue))
+);
 const results = ref([]);
 const error = ref('');
 const busy = ref(false);
@@ -111,10 +115,12 @@ onBeforeUnmount(() => {
     class="min-w-0"
   >
     <div
-      v-if="selected"
+      v-if="showSelection"
       class="mb-2 flex items-center justify-between gap-2 rounded-lg bg-n-alpha-2 p-2 text-sm"
     >
-      <span class="truncate">{{ selected.name }} #{{ selected.id }}</span>
+      <span class="truncate"
+        >{{ selected?.name }} #{{ selected?.id || modelValue }}</span
+      >
       <button
         type="button"
         :class="buttonClass"
@@ -124,7 +130,10 @@ onBeforeUnmount(() => {
         {{ T.clear }}
       </button>
     </div>
-    <div class="flex items-end gap-2">
+    <div
+      v-if="!hideSearchWhenSelected || !showSelection"
+      class="flex items-end gap-2"
+    >
       <input
         v-model="query"
         :disabled="disabled"

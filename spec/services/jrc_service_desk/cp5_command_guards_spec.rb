@@ -87,7 +87,7 @@ RSpec.describe 'CP5 command-level authorization and audit' do
   end
   it 'rechecks conversation capability before a creation replay with an existing link' do
     sd_as_admin!
-    conversation = create(:conversation, account: sd_account)
+    conversation = create(:conversation, account: sd_account, contact: sd_contact)
     key = SecureRandom.uuid
     command = JrcServiceDesk::CreateTicketWorkflowService.new(user_context: sd_context)
     first = command.call(unit_id: sd_unit.id, attributes: sd_create_attributes, conversation_id: conversation.id, idempotency_key: key)

@@ -14,6 +14,7 @@ class JrcServiceDesk::TicketPermissions
     native.merge(operational).merge(snapshot_permissions).merge(
       lifecycle_inspect: policy_for(@ticket, JrcServiceDesk::LifecycleActionPolicy).inspect?,
       change_work_status: policy_for(@ticket, JrcServiceDesk::WorkStatusPolicy).change_work_status?,
+      manage_reply_identity: @policy.manage_reply_identity?,
       transition: false, pause: false, resolve: false, reopen: false
     )
   end

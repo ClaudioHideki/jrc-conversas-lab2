@@ -12,6 +12,28 @@ RSpec.describe 'NICO customer actions and notices', type: :request do
       event_key: 'test-action', kind: 'action', request: 'Atualize meu email para marina@example.test', body: 'Cliente pediu atualização de cadastro')
   end
 
+  it 'resolves the current tool catalog once for the list and still hides a tool absent from this account' do
+    notice
+    %w[visible unknown].each do |name|
+      JrcNico::Notice.publish!(account: account, user: admin, conversation: create(:conversation, account: account),
+                               event_key: "performance-#{name}", kind: 'action', body: 'Fixture',
+                               metadata: name == 'unknown' ? { 'tool' => 'unavailable_fixture' } : {})
+    end
+    expect(JrcNico::ToolCatalog).to receive(:new).once.and_call_original
+    contact_loads = []
+    command_plucks = []
+    listener = lambda do |*event|
+      contact_loads << 1 if event.last[:name] == 'Contact Load'
+      command_plucks << 1 if event.last[:name] == 'JrcNico::Command Pluck'
+    end
+    ActiveSupport::Notifications.subscribed(listener, 'sql.active_record') { get "#{base}/notices", headers: headers }
+    expect(response).to have_http_status(:ok)
+    expect(response.parsed_body.fetch('notices').length).to eq(2)
+    expect(response.parsed_body.fetch('unread_count')).to eq(2)
+    expect(contact_loads.size).to eq(1)
+    expect(command_plucks).to be_empty
+  end
+
   it 'prepares a customer action without cancelling the operator task, then notifies its real result' do
     post "#{base}/prepare", params: { request_id: SecureRandom.uuid, message: 'Outro trabalho', tool: 'create_contact',
       arguments: { name: 'Outro cliente', email: 'outro@example.test' } }, headers: headers, as: :json
@@ -22,7 +44,7 @@ RSpec.describe 'NICO customer actions and notices', type: :request do
       { 'reply' => 'Atualizar o email deste cliente', 'tool' => 'update_contact',
         'arguments' => { 'contact_id' => conversation.contact_id, 'email' => 'marina@example.test' } }
     end
-    expect { JrcNico::NoticePlanJob.perform_now(notice.id) }.not_to change { conversation.contact.reload.email }
+    expect { JrcNico::NoticePlanJob.perform_now(notice.id) }.not_to(change { conversation.contact.reload.email })
     command = notice.commands.last
     expect(command.status).to eq('awaiting_confirmation')
     expect(JrcNico::Command.find(other_id).status).to eq('awaiting_confirmation')
@@ -31,7 +53,7 @@ RSpec.describe 'NICO customer actions and notices', type: :request do
     expect(conversation.contact.reload.email).to eq('marina@example.test')
     expect(notice.reload.status).to eq('succeeded')
     expect(notice.read_at).to be_nil
-    expect { post "#{base}/commands/#{command.id}/confirm", headers: headers, as: :json }.not_to change { conversation.contact.reload.updated_at }
+    expect { post "#{base}/commands/#{command.id}/confirm", headers: headers, as: :json }.not_to(change { conversation.contact.reload.updated_at })
   end
 
   it 'does not prepare an action on another customer, even in the same account' do
@@ -114,7 +136,7 @@ RSpec.describe 'NICO customer actions and notices', type: :request do
       { 'tool' => 'create_activity', 'arguments' => args, 'reply' => 'Agendar' },
       { 'tool' => 'list_leads', 'arguments' => { 'contact_id' => conversation.contact_id }, 'reply' => 'Localizar lead' },
       { 'tool' => 'create_activity', 'arguments' => args.merge('lead_id' => lead.id), 'reply' => 'Agendar no lead encontrado' })
-    expect { JrcNico::NoticePlanJob.perform_now(notice.id) }.not_to change { account.jrc_crm_activities.count }
+    expect { JrcNico::NoticePlanJob.perform_now(notice.id) }.not_to(change { account.jrc_crm_activities.count })
     command = notice.commands.last
     expect(command.status).to eq('awaiting_confirmation')
     expect(command.arguments['lead_id']).to eq(lead.id)

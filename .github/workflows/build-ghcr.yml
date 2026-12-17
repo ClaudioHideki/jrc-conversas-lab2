@@ -1,6 +1,20 @@
 name: JRC Conversas - build e GHCR candidato por SHA
 
 on:
+  workflow_call:
+    inputs:
+      publish:
+        required: true
+        type: boolean
+      source_sha:
+        required: true
+        type: string
+      base_sha:
+        required: true
+        type: string
+      component:
+        required: true
+        type: string
   workflow_dispatch:
     inputs:
       publish:
@@ -21,6 +35,10 @@ on:
         required: true
       projects_validation_run_id:
         description: Run de projects-portal-candidate.yml no mesmo SHA e branch para release consolidada
+        type: string
+        required: false
+      campaign_validation_run_id:
+        description: Run de campaign-workflow-candidate.yml no mesmo SHA e branch
         type: string
         required: false
       base_sha:
@@ -59,6 +77,7 @@ jobs:
       BASE_SHA: ${{ inputs.base_sha }}
       COMPONENT: ${{ inputs.component }}
       BACKOFFICE_CANDIDATE: ${{ inputs.backoffice_candidate }}
+      JRC_SKIP_TEST_SCHEMA_DUMP: ${{ github.ref_name == 'codex/caixa-atendimento-humano-20261130' }}
       BUNDLE_FROZEN: 'true'
       TZ: UTC
 
@@ -77,11 +96,11 @@ jobs:
           echo "IMAGE=$image" >> "$GITHUB_ENV"
 
       - name: Exigir gate nativo na candidata consolidada
-        if: (github.ref_name == 'main' || github.ref_name == 'codex/release-integrada-specs-20261102' || github.ref_name == 'codex/lab2-integral-20261102' || github.ref_name == 'codex/shared-inbox-history-20261104' || startsWith(github.ref_name, 'codex/ura-padrao-lab2-') || startsWith(github.ref_name, 'codex/consolidacao-')) && inputs.component == 'app'
+        if: (github.ref_name == 'main' || github.ref_name == 'codex/diagnostico-latencia-ramal-20261126' || github.ref_name == 'codex/release-integrada-specs-20261102' || github.ref_name == 'codex/lab2-integral-20261102' || github.ref_name == 'codex/shared-inbox-history-20261104' || startsWith(github.ref_name, 'codex/ura-padrao-lab2-') || startsWith(github.ref_name, 'codex/consolidacao-')) && inputs.component == 'app'
         run: test "$BACKOFFICE_CANDIDATE" = true
 
       - name: Exigir integracao de Projetos e Portal no SHA exato
-        if: startsWith(github.ref_name, 'codex/projetos-portal-') && inputs.component == 'app'
+        if: (startsWith(github.ref_name, 'codex/projetos-portal-') || startsWith(github.ref_name, 'codex/chamados-projetos-') || startsWith(github.ref_name, 'codex/abertura-chamados-') || startsWith(github.ref_name, 'codex/manual-de-cultura-jrc-')) && inputs.component == 'app'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VALIDATION_RUN_ID: ${{ inputs.validation_run_id }}
@@ -104,7 +123,7 @@ jobs:
           PYTHON
 
       - name: Exigir Projetos e Portal tambem na release consolidada
-        if: (github.ref_name == 'main' || startsWith(github.ref_name, 'codex/consolidacao-') || github.ref_name == 'codex/lab2-ag-consolidada-20261110') && inputs.component == 'app'
+        if: (github.ref_name == 'main' || github.ref_name == 'codex/diagnostico-latencia-ramal-20261126' || startsWith(github.ref_name, 'codex/consolidacao-') || github.ref_name == 'codex/lab2-ag-consolidada-20261110') && inputs.component == 'app'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VALIDATION_RUN_ID: ${{ inputs.projects_validation_run_id }}
@@ -125,6 +144,20 @@ jobs:
           assert run['conclusion'] == 'success', 'Projects and Portal validation has not passed'
           print('Exact consolidated Projects and Portal integration confirmed:', run['html_url'])
           PYTHON
+
+      - name: Exigir validacao de Campanhas no SHA exato
+        if: inputs.publish && inputs.component == 'app' && github.ref_name == 'codex/consolidacao-campanhas-20261127'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CAMPAIGN_RUN_ID: ${{ inputs.campaign_validation_run_id }}
+        run: |
+          test "$GITHUB_SHA" = "$SOURCE_SHA"
+          [[ "$CAMPAIGN_RUN_ID" =~ ^[0-9]+$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$CAMPAIGN_RUN_ID" |
+            jq --exit-status --arg sha "$SOURCE_SHA" --arg branch "$GITHUB_REF_NAME" '
+              .head_sha == $sha and .head_branch == $branch and
+              .path == ".github/workflows/campaign-workflow-candidate.yml" and .conclusion == "success"
+            '
 
       - name: Baixar a revisao exata
         uses: actions/checkout@v4
@@ -209,10 +242,11 @@ jobs:
           test -n "$mirror"
           for source in /etc/apt/sources.list /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources /etc/apt/apt-mirrors*.txt; do
             if [ -f "$source" ]; then
-              sudo sed -i -E "s#https?://(azure[.]archive|archive|security)[.]ubuntu[.]com/ubuntu/?#$mirror/#g" "$source"
+                sudo sed -i -E "s#https?://([a-z0-9.-]+[.])?(archive|security)[.]ubuntu[.]com/ubuntu/?#$mirror/#g" "$source"
             fi
           done
-          apt_options=(-o Acquire::Retries=2 -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20)
+          apt_options=(-o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=-
+                       -o Acquire::Retries=2 -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20)
           sudo apt-get "${apt_options[@]}" -o APT::Update::Error-Mode=any update
           sudo apt-get "${apt_options[@]}" install -y --no-install-recommends libpq-dev libvips libvips-dev fonts-dejavu-core
           if [ "$BACKOFFICE_CANDIDATE" = true ]; then
@@ -308,6 +342,9 @@ jobs:
         with:
           name: jrc-ag-image-${{ github.run_id }}-${{ github.run_attempt }}
           driver-opts: image=mirror.gcr.io/moby/buildkit:v0.33.1@sha256:98cc6a3fc46220d00f8224ae483f3274fc874e9be8d7dd1e2e2c5481209228b5
+          buildkitd-config-inline: |
+            [registry."docker.io"]
+              mirrors = ["mirror.gcr.io"]
 
       - name: Construir somente a imagem selecionada (inclui build frontend)
         if: github.ref_name != 'codex/lab2-ag-consolidada-20261110'
@@ -393,7 +430,10 @@ jobs:
           manifest_path = %w[public/vite/manifest.json public/vite/.vite/manifest.json].find { |path| File.file?(path) }
           raise 'New compiled frontend manifest missing' unless manifest_path
           manifest = JSON.parse(File.read(manifest_path))
-          %w[entrypoints/dashboard.js entrypoints/v3app.js entrypoints/requester_portal.js].each do |key|
+          entrypoints = %w[entrypoints/dashboard.js entrypoints/v3app.js entrypoints/requester_portal.js]
+          culture_source = 'app/javascript/entrypoints/jrc_culture.js'
+          entrypoints << 'entrypoints/jrc_culture.js' if expected.key?(culture_source) || File.file?(culture_source)
+          entrypoints.each do |key|
             entry = manifest.fetch(key)
             path = File.expand_path(entry.fetch('file'), '/app/public/vite')
             raise 'Compiled entry missing or outside candidate' unless entry['isEntry'] && path.start_with?('/app/public/vite/') && File.file?(path)
@@ -410,7 +450,7 @@ jobs:
           PUBLISH: ${{ inputs.publish }}
         run: |
           case "$GITHUB_REF_NAME" in
-            main|codex/crm-backoffice-servicedesk-visual-20261101|codex/release-integrada-specs-20261102|codex/lab2-integral-20261102|codex/shared-inbox-history-20261104|codex/ura-padrao-lab2-*|codex/consolidacao-*|codex/lab2-ag-consolidada-20261110) ;;
+            main|codex/crm-backoffice-servicedesk-visual-20261101|codex/release-integrada-specs-20261102|codex/lab2-integral-20261102|codex/shared-inbox-history-20261104|codex/ura-padrao-lab2-*|codex/consolidacao-*|codex/lab2-ag-consolidada-20261110|codex/diagnostico-latencia-ramal-20261126) ;;
             *) echo 'Branch candidata nao autorizada para este gate' >&2; exit 1 ;;
           esac
           test "$COMPONENT" = app
@@ -454,6 +494,16 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Carregar dependencias usadas no smoke pelo espelho
+        if: inputs.component == 'app' && (startsWith(github.ref_name, 'codex/jrc-meet-agente-') || github.ref_name == 'codex/grupo-jrc-meet-on-culture-20261216')
+        run: |
+          postgres=mirror.gcr.io/pgvector/pgvector@sha256:e6d8e5e37ceb25639628e11ca011b90ff6f2b7beb9c2698b2575f3b0038a4c30
+          redis=mirror.gcr.io/library/redis@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+          docker pull --platform linux/amd64 "$postgres"
+          docker pull --platform linux/amd64 "$redis"
+          docker tag "$postgres" pgvector/pgvector:pg16
+          docker tag "$redis" redis:7.4-alpine
+
       - name: Smoke do artefato exato com app, worker e transporte falso
         if: inputs.component == 'app'
         run: |
@@ -468,6 +518,32 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Preservar a imagem candidata validada
+        if: ${{ !inputs.publish && github.ref_name == 'codex/pesquisas-service-desk-20261208' && inputs.component == 'app' }}
+        run: |
+          image="ghcr.io/$IMAGE:sha-$SOURCE_SHA"
+          test "$(docker image inspect --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}' "$image")" = "$SOURCE_SHA"
+          docker image save "$image" | gzip -1 > "$RUNNER_TEMP/jrc-conversas-candidate.tar.gz"
+          cd "$RUNNER_TEMP"
+          sha256sum jrc-conversas-candidate.tar.gz > jrc-conversas-candidate.tar.gz.sha256
+          printf 'Imagem candidata: `%s`\n' "$image" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ !inputs.publish && github.ref_name == 'codex/pesquisas-service-desk-20261208' && inputs.component == 'app' }}
+        with:
+          name: jrc-conversas-survey-candidate-${{ inputs.source_sha }}
+          path: ${{ runner.temp }}/jrc-conversas-candidate.tar.gz*
+          compression-level: 0
+          if-no-files-found: error
+
+      - name: Confirmar main e branch sincronizadas antes de publicar
+        if: inputs.publish && (github.ref_name == 'codex/diagnostico-latencia-ramal-20261126' || github.ref_name == 'codex/consolidacao-campanhas-20261127')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')" = "$SOURCE_SHA"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$GITHUB_REF_NAME" --jq '.object.sha')" = "$SOURCE_SHA"
 
       - name: Confirmar ausencia autenticada da tag imediatamente antes do push
         if: inputs.publish

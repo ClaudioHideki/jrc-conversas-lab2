@@ -196,7 +196,7 @@ RSpec.describe 'JRC Service Desk CP4 HTTP operations', type: :request do
   it 'links an authorized native conversation and supports real item readback without copying messages' do
     sd_as_admin!
     row = sd_ticket
-    conversation = create(:conversation, account: sd_account)
+    conversation = create(:conversation, account: sd_account, contact: row.requester)
     before_messages = Message.count
     post "#{base}/tickets/#{row.id}/conversations", headers: headers, as: :json, params: { conversation_id: conversation.id }
     expect(response).to have_http_status(:ok)

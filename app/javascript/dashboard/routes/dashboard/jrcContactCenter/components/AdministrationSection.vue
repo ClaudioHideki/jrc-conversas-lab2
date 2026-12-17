@@ -732,7 +732,7 @@ onBeforeUnmount(() => {
           context.capabilities?.supervise === true)
       "
       :to="{
-        name: 'jrc_contact_center_pabx',
+        name: 'jrc_contact_center_pabx_configuration',
         params: { accountId },
         query: route.query,
       }"

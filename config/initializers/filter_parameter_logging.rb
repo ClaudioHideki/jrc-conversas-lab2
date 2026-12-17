@@ -16,7 +16,7 @@ Rails.application.config.filter_parameters += [filter_regex]
 Rails.application.config.filter_parameters += [:encrypted_control_key, :control_key, :controlKey, :pairing_code, :qrcode, :qr_code]
 Rails.application.config.filter_parameters += [:pabx_username, :api_username]
 
-Rails.application.config.filter_parameters += [:csv]
+Rails.application.config.filter_parameters += [:csv, :signature_strokes, :document_photo]
 
 # Backoffice documentary content and human review are never request-log payloads.
 Rails.application.config.filter_parameters += [:file, :files, :reason, :justification, :description, :extracted_fields]
@@ -44,3 +44,4 @@ Rails.application.config.filter_parameters += [:acw_form_answers]
 
 # Institutional speech input and receipt keys never become request-log content.
 Rails.application.config.filter_parameters += [:institutional_speech_parameters, :institutional_speech_key]
+Rails.application.config.filter_parameters += [:envelope, :staged_bytes]

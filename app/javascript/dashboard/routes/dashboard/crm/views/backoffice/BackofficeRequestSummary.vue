@@ -3,7 +3,10 @@ import { computed } from 'vue';
 import { moduleTabClasses } from 'dashboard/components-next/navigation/moduleTabClasses';
 import { useBackofficePresentation } from './useBackofficePresentation';
 import { stageTones, stageIcons, money } from './backofficeVisuals';
-const props = defineProps({ record: { type: Object, required: true } });
+const props = defineProps({
+  record: { type: Object, required: true },
+  readOnly: { type: Boolean, default: false },
+});
 const emit = defineEmits(['view']);
 const { text, label, date } = useBackofficePresentation();
 const checklist = computed(
@@ -116,7 +119,11 @@ const clientRoute = computed(() => {
         </p>
         <RouterLink
           v-if="record.commercial.order_accessible"
-          :to="{ name: 'crm_orders', query: { orderId: record.order.id } }"
+          :to="{
+            name: 'crm_backoffice',
+            params: { section: 'orders' },
+            query: { orderId: record.order.id },
+          }"
           class="text-sm font-bold text-blue-700 dark:text-blue-300"
         >
           {{ record.order.order_number }}
@@ -345,7 +352,10 @@ const clientRoute = computed(() => {
         {{ text('REQUEST_SUMMARY.FLOW_NOTE') }}
       </p>
     </section>
-    <div class="flex flex-wrap gap-3 border-t border-n-weak pt-3">
+    <div
+      v-if="!readOnly"
+      class="flex flex-wrap gap-3 border-t border-n-weak pt-3"
+    >
       <button
         v-for="item in [
           {

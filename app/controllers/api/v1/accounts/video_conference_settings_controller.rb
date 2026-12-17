@@ -9,6 +9,10 @@ class Api::V1::Accounts::VideoConferenceSettingsController < Api::V1::Accounts::
 
   def me
     response.headers['Cache-Control'] = 'no-store'
+    if Current.user && Current.account_user && !authenticate_by_access_token? && JrcMeet::Client.enabled_for?(Current.account.id)
+      return render json: { meet_enabled: true }
+    end
+
     setting = Current.account.video_conference_settings.find_by(user: Current.user)
     unless setting&.configured?
       return render json: {

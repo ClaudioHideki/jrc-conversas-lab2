@@ -105,6 +105,7 @@ class ConversationReplyMailer < ApplicationMailer
   def jrc_email_reply_body_with_history
     reply_body = @message.content_attributes.dig('email', 'html_content', 'reply').presence ||
                  @message.outgoing_content.presence || @message.content.to_s
+    return reply_body.to_s if automatic_service_desk_survey?
 
     previous_message = @conversation.messages.chat.where('id < ?', @message.id).last
     return reply_body.to_s if previous_message.blank?
@@ -206,6 +207,8 @@ class ConversationReplyMailer < ApplicationMailer
   end
 
   def cc_bcc_emails
+    return [] if automatic_service_desk_survey?
+
     content_attributes = @conversation.messages.outgoing.last&.content_attributes
 
     return [] unless content_attributes
@@ -215,12 +218,16 @@ class ConversationReplyMailer < ApplicationMailer
   end
 
   def to_emails_from_content_attributes
-    content_attributes = @conversation.messages.outgoing.last&.content_attributes
+    content_attributes = automatic_service_desk_survey? ? @message.content_attributes : @conversation.messages.outgoing.last&.content_attributes
 
     return [] unless content_attributes
     return [] unless content_attributes[:to_emails]
 
     content_attributes[:to_emails]
+  end
+
+  def automatic_service_desk_survey?
+    @message&.outgoing? && @message.content_attributes['service_desk_automatic_survey'] == true
   end
 
   def to_emails

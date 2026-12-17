@@ -76,14 +76,11 @@ module JrcCrm
     private
 
     def create_items!(proposal)
-      if @deal
-        @deal.deal_products.includes(:product).find_each { |row| create_item_from_deal_product!(proposal, row) }
-      else
-        @items.each { |values| create_direct_item!(proposal, values) }
-      end
+      @deal&.deal_products&.includes(:product)&.find_each { |row| create_item_from_deal_product!(proposal, row) }
+      @items.each { |values| create_catalog_item!(proposal, values) }
     end
 
-    def create_direct_item!(proposal, values)
+    def create_catalog_item!(proposal, values)
       item = values.to_h.deep_symbolize_keys
       product = JrcCrm::CorporateIssuer.product!(account: @account, user: @actor, id: item.fetch(:product_id), unit: @business_unit)
       snapshot = JrcCrm::CommercialProductSnapshot.from_product(product, intent: item[:commercial_gratuity])
