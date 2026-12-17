@@ -1,4 +1,4 @@
-name: Control Desk native consolidated schema preparation
+name: Control Desk consolidated native preview validation
 on:
   workflow_dispatch:
     inputs:
@@ -6,16 +6,20 @@ on:
         type: string
         required: true
         description: Exact reviewed infrastructure SHA
+      source_sha:
+        type: string
+        required: true
+        description: Exact consolidated product SHA
 permissions:
   contents: read
 concurrency:
   group: control-desk-visual-validation
   cancel-in-progress: false
 jobs:
-  native_preparation:
+  native_validation:
     if: github.repository == 'ClaudioHideki/jrc-conversas-lab2'
     runs-on: ubuntu-24.04
-    timeout-minutes: 70
+    timeout-minutes: 150
     permissions:
       contents: write
     services:
@@ -30,14 +34,15 @@ jobs:
         image: redis:7.4.0-alpine@sha256:c35af3bbcef51a62c8bae5a9a563c6f1b60d7ebaea4cb5a3ccbcc157580ae098
         ports: ['6379:6379']
     env:
-      SOURCE_SHA: 5f175405bd39c8ceb0aacb4f318ea494040e84a6
+      SOURCE_SHA: ${{ inputs.source_sha }}
       EXPECTED_INFRA_SHA: ${{ inputs.expected_sha }}
       RAILS_ENV: test
       POSTGRES_HOST: 127.0.0.1
       POSTGRES_PORT: '5432'
       POSTGRES_USERNAME: postgres
       POSTGRES_PASSWORD: disposable-test-only
-      POSTGRES_DATABASE: jrc_cd_visual_fresh_20261217_test
+      POSTGRES_DATABASE: jrc_sd_bc_portal_concurrency_20261025_test
+      JRC_SD_CONCURRENCY: '1'
       DB_POOL_SIZE: '10'
       REDIS_URL: redis://127.0.0.1:6379/15
       FRONTEND_URL: http://127.0.0.1:5386
@@ -59,7 +64,7 @@ jobs:
           path: infrastructure
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: 5f175405bd39c8ceb0aacb4f318ea494040e84a6
+          ref: ${{ inputs.source_sha }}
           fetch-depth: 0
           persist-credentials: false
           path: product
@@ -71,7 +76,7 @@ jobs:
           test "$RUNNER_ENVIRONMENT" = github-hosted
           test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
           test -z "$(git status --porcelain)"
-          mkdir -m 700 "$RUNNER_TEMP/cc-visual-preparation"
+          mkdir -m 700 "$RUNNER_TEMP/cc-visual-native"
           archive="$RUNNER_TEMP/actionlint.tar.gz"
           curl --proto '=https' --proto-redir '=https' --location --fail --silent --show-error --connect-timeout 10 --max-time 60 --output "$archive" 'https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz'
           printf '%s  %s\n' '8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8' "$archive" | sha256sum -c -
@@ -84,7 +89,7 @@ jobs:
       - name: Signed HTTPS Ubuntu dependencies in the disposable runner
         run: |
           set -euo pipefail
-          if ! bash .github/scripts/jrc_ci_apt_setup.sh libpq-dev libvips libvips-dev fonts-dejavu-core postgresql-client poppler-utils ffmpeg libclamav12 > "$RUNNER_TEMP/cc-visual-preparation/apt.log" 2>&1; then
+          if ! bash .github/scripts/jrc_ci_apt_setup.sh libpq-dev libvips libvips-dev fonts-dejavu-core postgresql-client poppler-utils ffmpeg libclamav12 > "$RUNNER_TEMP/cc-visual-native/apt.log" 2>&1; then
             echo "Verified APT preparation failed; retrieve restricted diagnostics." >&2
             exit 1
           fi
@@ -97,21 +102,42 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version-file: product/.nvmrc
-      - name: Real installation, populated upgrade, idempotence, schema and authorization
-        id: native
-        env:
-          OWNED_POSTGRES_ID: ${{ job.services.postgres.id }}
-          OWNED_REDIS_ID: ${{ job.services.redis.id }}
-        run: python3 -B "$GITHUB_WORKSPACE/infrastructure/script/control_desk_visual/prepare_native.py"
-      - name: Commit only the generated proven product schema and manifests
-        id: checkpoint
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: python3 -B "$GITHUB_WORKSPACE/infrastructure/script/control_desk_visual/checkpoint_schema.py"
-      - name: Preserve synthetic reports only in the restricted draft and verify recovery
+      - uses: pnpm/action-setup@v4
+        with:
+          run_install: false
+          package_json_file: product/package.json
+      - name: Frozen public frontend dependencies
+        run: |
+          set -euo pipefail
+          if ! pnpm install --frozen-lockfile > "$RUNNER_TEMP/cc-visual-native/pnpm-install.log" 2>&1; then
+            echo "Frozen frontend installation failed; retrieve restricted diagnostics." >&2
+            exit 1
+          fi
+      - name: Own bounded audio tools for the existing native tests
+        run: |
+          set -euo pipefail
+          bash -n "$GITHUB_WORKSPACE/infrastructure/script/control_desk_visual/native_audio_tools.sh"
+          if ! bash "$GITHUB_WORKSPACE/infrastructure/script/control_desk_visual/native_audio_tools.sh" > "$RUNNER_TEMP/cc-visual-native/audio-tools.log" 2>&1; then
+            echo "Owned audio preparation failed; retrieve restricted diagnostics." >&2
+            exit 1
+          fi
+      - name: Reload proven schema only into the four owned synthetic databases
+        run: python3 -B "$GITHUB_WORKSPACE/infrastructure/script/control_desk_visual/native_validation.py" database
+      - name: Lint, original migrations and current composition guards
+        run: python3 -B "$GITHUB_WORKSPACE/infrastructure/script/control_desk_visual/native_validation.py" lint
+      - name: Native Control Desk, voice, permission and module regressions
+        run: python3 -B "$GITHUB_WORKSPACE/infrastructure/script/control_desk_visual/native_validation.py" core
+      - name: Actual PostgreSQL contention and audio receipt regressions
+        run: python3 -B "$GITHUB_WORKSPACE/infrastructure/script/control_desk_visual/native_validation.py" concurrency
+      - name: Published Meet, Cultura, Bemtevi, surveys and internal module integration
+        run: python3 -B "$GITHUB_WORKSPACE/infrastructure/script/control_desk_visual/native_validation.py" main
+      - name: Vue for Control Desk and the concurrent public module changes
+        run: python3 -B "$GITHUB_WORKSPACE/infrastructure/script/control_desk_visual/native_validation.py" vue
+      - name: Require every positive report without failures, pending or outside errors
+        run: python3 -B "$GITHUB_WORKSPACE/infrastructure/script/control_desk_visual/native_validation.py" finish
+      - name: Preserve current synthetic diagnostics privately and verify recovery
         if: always()
-        id: evidence
         env:
           GH_TOKEN: ${{ github.token }}
           EVIDENCE_JOB_STATUS: ${{ job.status }}
-        run: python3 -B "$GITHUB_WORKSPACE/infrastructure/script/control_desk_visual/upload_private.py" preparation
+        run: python3 -B "$GITHUB_WORKSPACE/infrastructure/script/control_desk_visual/upload_private.py" native
