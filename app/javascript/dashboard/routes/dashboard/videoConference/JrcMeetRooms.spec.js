@@ -60,6 +60,13 @@ describe('JrcMeetRooms', () => {
     const copied = navigator.clipboard.writeText.mock.calls[0][0];
     expect(copied).toContain(meeting.guest_url);
     expect(copied).toContain('123456');
+    await wrapper.get('[data-testid="meet-copy-link"]').trigger('click');
+    expect(navigator.clipboard.writeText).toHaveBeenLastCalledWith(
+      wrapper.get('input[readonly]').element.value
+    );
+    expect(navigator.clipboard.writeText).toHaveBeenLastCalledWith(
+      meeting.guest_url
+    );
   });
 
   it('starts with the agent session in a newly opened tab', async () => {

@@ -83,21 +83,25 @@ const createRoom = async () => {
   }
 };
 
-const copyInvite = async room => {
-  copied.value = null;
-  error.value = '';
+const invitationText = room => {
   const invitation = t('VIDEO_CONFERENCE.MEET.INVITATION', {
     title: room.room_name,
     url: room.guest_url,
   });
-  const invitationWithPin = room.accessPin
+  return room.accessPin
     ? invitation +
       '\n' +
       t('VIDEO_CONFERENCE.MEET.INVITATION_PIN', { pin: room.accessPin })
     : invitation;
+};
+
+const copyRoom = async (room, kind) => {
+  copied.value = null;
+  error.value = '';
+  const text = kind === 'link' ? room.guest_url : invitationText(room);
   try {
-    await navigator.clipboard.writeText(invitationWithPin);
-    copied.value = room.meeting_id;
+    await navigator.clipboard.writeText(text);
+    copied.value = { id: room.meeting_id, kind };
   } catch {
     error.value = t('VIDEO_CONFERENCE.MEET.COPY_ERROR');
   }
@@ -250,12 +254,24 @@ onMounted(loadRooms);
             </button>
             <button
               type="button"
-              data-testid="meet-copy"
+              data-testid="meet-copy-link"
               class="rounded-lg border border-n-weak px-3 py-2 text-sm font-semibold text-n-blue-11"
-              @click="copyInvite(room)"
+              @click="copyRoom(room, 'link')"
             >
               {{
-                copied === room.meeting_id
+                copied?.id === room.meeting_id && copied.kind === 'link'
+                  ? t('VIDEO_CONFERENCE.MEET.LINK_COPIED')
+                  : t('VIDEO_CONFERENCE.MEET.COPY_LINK')
+              }}
+            </button>
+            <button
+              type="button"
+              data-testid="meet-copy"
+              class="rounded-lg border border-n-weak px-3 py-2 text-sm font-semibold text-n-blue-11"
+              @click="copyRoom(room, 'invitation')"
+            >
+              {{
+                copied?.id === room.meeting_id && copied.kind === 'invitation'
                   ? t('VIDEO_CONFERENCE.MEET.COPIED')
                   : t('VIDEO_CONFERENCE.MEET.COPY')
               }}
