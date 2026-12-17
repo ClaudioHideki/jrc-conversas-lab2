@@ -35,10 +35,13 @@ beforeEach(() => {
 });
 
 describe('native call versus visual reference', () => {
-  it('preserves the identified visual reference when no operational call is selected', async () => {
+  it('shows the native empty state without inventing an active call', async () => {
     const wrapper = render();
     await flushPromises();
-    expect(wrapper.find('[data-reference]').exists()).toBe(true);
+    expect(wrapper.get('#contact-center-call-title').text()).toBe(
+      'JRC_CONTACT_CENTER.CALL.NO_BROWSER_CALL'
+    );
+    expect(wrapper.find('[data-reference]').exists()).toBe(false);
     expect(wrapper.find('[data-native-call]').exists()).toBe(false);
   });
   it('shows only the native workspace for an explicit operational call', async () => {
