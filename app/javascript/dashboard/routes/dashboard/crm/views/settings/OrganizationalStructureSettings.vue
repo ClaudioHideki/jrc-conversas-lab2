@@ -21,10 +21,12 @@ const { t } = useI18n();
 const store = useStore();
 const route = useRoute();
 const authority = computed(() =>
-  JSON.stringify(teamRosterReviewAuthority(
-    store.getters.getCurrentUser,
-    route.params.accountId
-  ))
+  JSON.stringify(
+    teamRosterReviewAuthority(
+      store.getters.getCurrentUser,
+      route.params.accountId
+    )
+  )
 );
 let loadGeneration = 0;
 const data = ref({

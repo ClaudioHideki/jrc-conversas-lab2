@@ -23,13 +23,7 @@ class Api::V1::Accounts::CallHistoryController < Api::V1::Accounts::BaseControll
     return render_error(:history_disabled, :forbidden) unless credential&.history_available?(integration)
     return show_pabx(integration, credential, supervised: supervised) if Pabx::Settings.new(integration).enabled?
 
-    dates = date_range(integration)
-    authority = history_authority(integration, credential)
-    result = read_hodu_history(integration, credential, dates)
-    validate_history_response!(integration, credential, authority, supervised)
-    calls = present_hodu_calls(result[:calls], integration, credential, supervised)
-    validate_history_response!(integration, credential, authority, supervised)
-    render json: paginated_payload(calls, credential.history_extension, *dates)
+    show_hodu_history(integration, credential, supervised)
   rescue ArgumentError
     render_error(:invalid_period, :unprocessable_entity)
   rescue Hodupbx::CallHistoryService::Error => e
@@ -44,6 +38,16 @@ class Api::V1::Accounts::CallHistoryController < Api::V1::Accounts::BaseControll
   end
 
   private
+
+  def show_hodu_history(integration, credential, supervised)
+    dates = date_range(integration)
+    authority = history_authority(integration, credential)
+    result = read_hodu_history(integration, credential, dates)
+    validate_history_response!(integration, credential, authority, supervised)
+    calls = present_hodu_calls(result[:calls], integration, credential, supervised)
+    validate_history_response!(integration, credential, authority, supervised)
+    render json: paginated_payload(calls, credential.history_extension, *dates)
+  end
 
   def read_hodu_history(integration, credential, dates)
     Hodupbx::CallHistoryService.new(

@@ -23,7 +23,7 @@ class Api::V1::Accounts::JrcContactCenter::SupervisorController < Api::V1::Accou
   def reviewed_agents(agents)
     member = Current.account_user.reload
     scope = JrcContactCenter::SupervisedAgents.new(account: Current.account, supervisor: member).relation
-    allowed = scope.ids.map(&:to_s).to_set
+    allowed = scope.ids.to_set(&:to_s)
     member = current_supervisor!
     coverage = JrcContactCenter::OrganizationalScope.new(account: Current.account, account_user: member)
     history_allowed = !coverage.restricted?

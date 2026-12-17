@@ -127,9 +127,9 @@ describe('JrcMeetRooms', () => {
     });
     const wrapper = await mountRooms();
     const buttons = wrapper.findAll('[data-testid="meet-copy"]');
-    for (const index of [1, 0, 1]) {
-      await buttons[index].trigger('click');
-    }
+    await buttons[1].trigger('click');
+    await buttons[0].trigger('click');
+    await buttons[1].trigger('click');
     expect(navigator.clipboard.writeText.mock.calls).toEqual([
       [other.guest_url],
       [meeting.guest_url],

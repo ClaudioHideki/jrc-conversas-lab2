@@ -79,8 +79,10 @@ RSpec.describe 'Consolidated native telephony authority boundaries', type: :requ
       account: account, name: "SYNTHETIC #{code}", code: code, kind: 'sac',
       settings: { issuer_company_id: company.id, business_unit_id: business_unit.id }
     )
-    JrcContactCenter::Queue.create!(account: account, unit: operational, name: "SYNTHETIC #{code}", code: code,
-                                  service_kind: 'sac', strategy: 'round_robin')
+    JrcContactCenter::Queue.create!(
+      account: account, unit: operational, name: "SYNTHETIC #{code}", code: code,
+      service_kind: 'sac', strategy: 'round_robin'
+    )
   end
 
   def link_agent(queue, user)
@@ -148,11 +150,13 @@ RSpec.describe 'Consolidated native telephony authority boundaries', type: :requ
 
   it 'revalidates the personal grant after the actual stored-CDR SQL returns' do
     integration = create(
-      :telephony_integration, account: account, pabx_settings: pabx_settings(sync_enabled: false),
+      :telephony_integration,
+      account: account, pabx_settings: pabx_settings(sync_enabled: false),
       pabx_username: 'synthetic-user', pabx_password: 'synthetic-password'
     )
     credential = create(
-      :sip_credential, account: account, user: actor, extension: '1410',
+      :sip_credential,
+      account: account, user: actor, extension: '1410',
       call_history_extension: '1410', history_enabled: true
     )
     attributes = Pabx::Contract.new(Pabx::Settings.new(integration)).normalize(pabx_row)
@@ -163,15 +167,15 @@ RSpec.describe 'Consolidated native telephony authority boundaries', type: :requ
     revoked = false
     observer = lambda do |*event|
       sql = event.last.fetch(:sql)
-      next if revoked || !sql.match?(/\A\s*SELECT/i) || !sql.include?('"telephony_call_records"')
+      next if revoked || !sql.match?(/\A\s*SELECT/i) || sql.exclude?('"telephony_call_records"')
 
       revoked = true
       credential.update!(history_enabled: false)
     end
     ActiveSupport::Notifications.subscribed(observer, 'sql.active_record') do
-      get api_v1_account_call_history_url(account_id: account.id), headers: headers,
-          params: { start_date: credential.history_authorized_at.to_date.iso8601,
-                    end_date: record.started_at.to_date.iso8601, time_zone: 'UTC' }
+      period = { start_date: credential.history_authorized_at.to_date.iso8601,
+                 end_date: record.started_at.to_date.iso8601, time_zone: 'UTC' }
+      get api_v1_account_call_history_url(account_id: account.id), headers: headers, params: period
     end
     expect(revoked).to be(true)
     expect(response).to have_http_status(:forbidden)
@@ -226,7 +230,7 @@ RSpec.describe 'Consolidated native telephony authority boundaries', type: :requ
     [first_member, second_member]
   end
 
-  def during_roster_read(mutation)
+  def during_roster_read(mutation, &request)
     observed = false
     observer = lambda do |*event|
       sql = event.last.fetch(:sql)
@@ -236,7 +240,7 @@ RSpec.describe 'Consolidated native telephony authority boundaries', type: :requ
       observed = true
       mutation.call
     end
-    ActiveSupport::Notifications.subscribed(observer, 'sql.active_record') { yield }
+    ActiveSupport::Notifications.subscribed(observer, 'sql.active_record', &request)
     observed
   end
 
@@ -265,8 +269,11 @@ RSpec.describe 'Consolidated native telephony authority boundaries', type: :requ
 
   context 'with authorized metadata from actual native stored recordings' do
     let(:metadata_integration) do
-      create(:telephony_integration, account: account, pabx_settings: pabx_settings(recording_lookup: 'link', sync_enabled: false),
-                                    pabx_username: 'synthetic-user', pabx_password: 'synthetic-password')
+      create(
+        :telephony_integration,
+        account: account, pabx_settings: pabx_settings(recording_lookup: 'link', sync_enabled: false),
+        pabx_username: 'synthetic-user', pabx_password: 'synthetic-password'
+      )
     end
     let(:metadata_credential) do
       create(:sip_credential, account: account, user: actor, extension: '1410', call_history_extension: '1410', history_enabled: true)
@@ -283,21 +290,21 @@ RSpec.describe 'Consolidated native telephony authority boundaries', type: :requ
     before do
       metadata_integration
       metadata_record
-      JrcContactCenter::AccessGrant.find_by!(account_user: member, account: account)
-                                 .update!(allowed: JrcContactCenter::ModulePolicy::PERMISSIONS)
+      grant = JrcContactCenter::AccessGrant.find_by!(account_user: member, account: account)
+      grant.update!(allowed: JrcContactCenter::ModulePolicy::PERMISSIONS)
       allow(Pabx::Client).to receive(:new).and_raise('Synthetic metadata must never contact the provider')
     end
 
-    def during_stored_read(mutation)
+    def during_stored_read(mutation, &request)
       observed = false
       observer = lambda do |*event|
         sql = event.last.fetch(:sql)
-        next if observed || !sql.match?(/\A\s*SELECT/i) || !sql.include?('"telephony_call_records"')
+        next if observed || !sql.match?(/\A\s*SELECT/i) || sql.exclude?('"telephony_call_records"')
 
         observed = true
         mutation.call
       end
-      ActiveSupport::Notifications.subscribed(observer, 'sql.active_record') { yield }
+      ActiveSupport::Notifications.subscribed(observer, 'sql.active_record', &request)
       observed
     end
 
