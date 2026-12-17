@@ -1,0 +1,94 @@
+[
+  {
+    "path": "app/controllers/api/v1/accounts/call_history_controller.rb",
+    "git_blob": "d807c9d1db45d9a8d9cd2ebc3ed1e8993fb5ba16"
+  },
+  {
+    "path": "app/controllers/api/v1/accounts/jrc_ai/providers_controller.rb",
+    "git_blob": "52d51cacb27e885873be887d9f8ae3d87798dc60"
+  },
+  {
+    "path": "app/javascript/dashboard/routes/dashboard/approvals/ApprovalInbox.vue",
+    "git_blob": "1937ee9620b83f854b402355b6b679ecc29c3c0e"
+  },
+  {
+    "path": "app/javascript/dashboard/routes/dashboard/approvals/ApprovalsPage.vue",
+    "git_blob": "bfe1c7ca848bdb7807673f12748af8be7970014c"
+  },
+  {
+    "path": "app/javascript/dashboard/routes/dashboard/crm/views/leads/LeadsIndex.vue",
+    "git_blob": "6ae6158388b274aa7475594b55ccbff76c1de3f7"
+  },
+  {
+    "path": "app/javascript/dashboard/routes/dashboard/crm/views/settings/OrganizationalStructureSettings.vue",
+    "git_blob": "203519a9d568465884ed6e6b045feca389892c57"
+  },
+  {
+    "path": "app/javascript/dashboard/routes/dashboard/jrcAI/JrcAiSettingsPage.vue",
+    "git_blob": "06c7b5d493ef45de024c7a3e94c78e0d8a8b1e51"
+  },
+  {
+    "path": "app/javascript/dashboard/routes/dashboard/jrcContactCenter/routes.js",
+    "git_blob": "9f7f29b90a04b9f0ff53e88aea35f2a1b8b295b8"
+  },
+  {
+    "path": "app/javascript/dashboard/routes/dashboard/jrcContactCenter/views/PabxMonitorPage.vue",
+    "git_blob": "29d254dc3050418409c3c94c4a93fdafb94b941b"
+  },
+  {
+    "path": "app/javascript/dashboard/routes/dashboard/jrcContactCenter/views/PabxNativePage.vue",
+    "git_blob": "0ab0d77f839f28ac7e288cd23afa0c0a92b48faa"
+  },
+  {
+    "path": "app/javascript/dashboard/routes/dashboard/jrcContactCenter/views/visual/CallExperiencePage.vue",
+    "git_blob": "de1f523e3de9a7a2167a2bdec295b637adaeb79d"
+  },
+  {
+    "path": "app/javascript/dashboard/routes/dashboard/jrcCustomers/components/ContactPicker.vue",
+    "git_blob": "673ed3ccbaf54bac67e3a5e18b0dad596b6c4dd0"
+  },
+  {
+    "path": "app/javascript/dashboard/routes/dashboard/serviceDesk/views/TicketFormView.vue",
+    "git_blob": "e61d73a07e5f68fdc67c621171dc7739234f800c"
+  },
+  {
+    "path": "app/services/jrc_relationship/automatic_service_desk_survey.rb",
+    "git_blob": "e5c881018e79b22c7823f87595fd234e5f39738e"
+  },
+  {
+    "path": "app/services/jrc_service_desk/automatic_survey_settings.rb",
+    "git_blob": "e0c68e52dfb8582d8505931f7626b04bf7d01e2c"
+  },
+  {
+    "path": "config/initializers/filter_parameter_logging.rb",
+    "git_blob": "83ea919bf3e5f0bc62b26ded9e4a7138d37de730"
+  },
+  {
+    "path": "app/controllers/concerns/call_history_recordings.rb",
+    "git_blob": "5c6f4eceaf96710ed7dbf049196f5bded4f89c8c"
+  },
+  {
+    "path": "app/javascript/dashboard/i18n/locale/pt_BR/index.js",
+    "git_blob": "6a86ec99ac45697c427437dc9554e7a0b2a2871f"
+  },
+  {
+    "path": "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/AdministrationSection.vue",
+    "git_blob": "75651b89765eb9e3e0ddd02a11a605396f9aca81"
+  },
+  {
+    "path": "app/controllers/api/v1/accounts/jrc_contact_center/pabx_monitor_controller.rb",
+    "git_blob": "2c7a351b2a773ff716e1fbc33566d13e7b1cce61"
+  },
+  {
+    "path": "app/controllers/api/v1/accounts/jrc_contact_center/supervisor_controller.rb",
+    "git_blob": "e2f491e2eda69311d12679cf0e916ccf47f5af40"
+  },
+  {
+    "path": "app/services/jrc_contact_center/supervised_agents.rb",
+    "git_blob": "92ed59de6a5cc93a310da0adcb48b541ff776e6d"
+  },
+  {
+    "path": "app/services/pabx/access.rb",
+    "git_blob": "6354bbc751473963aa7777336cee55532b00feda"
+  }
+]
