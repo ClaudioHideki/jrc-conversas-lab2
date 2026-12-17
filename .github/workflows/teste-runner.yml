@@ -53,6 +53,7 @@ jobs:
           printf '%s  %s\n' 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8 actionlint.tar.gz | sha256sum --check --status
           tar -xzf actionlint.tar.gz actionlint
           ./actionlint "$GITHUB_WORKSPACE/.github/workflows/teste-runner.yml"
+          ./actionlint "$GITHUB_WORKSPACE/script/cc_hosted_profile/operational-workflow-template.yml"
       - name: Sample effective capacity using the preserved guards
         shell: bash
         run: python3 -B script/cc_hosted_profile/preparation_check.py --expected-sha "$EXPECTED_PROFILE_SHA"

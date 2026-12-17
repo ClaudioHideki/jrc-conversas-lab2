@@ -22,11 +22,11 @@ class LifecycleTests(unittest.TestCase):
         class Opener:
             def open(self,request,timeout):
                 calls.append(request)
-                if request.method=="DELETE": return Response()
+                if request.get_method()=="DELETE": return Response()
                 raise HTTPError(request.full_url,401,"rejected",{},None)
         with patch.object(transport.urllib.request,"build_opener",return_value=Opener()):
             self.assertTrue(transport.revoke_installation_token(TOKEN))
-        self.assertEqual([r.method for r in calls],["DELETE","GET"])
+        self.assertEqual([r.get_method() for r in calls],["DELETE","GET"])
         self.assertTrue(calls[0].full_url.endswith("/installation/token"))
 
     def test_revoked_token_still_accepted_is_failure(self):
