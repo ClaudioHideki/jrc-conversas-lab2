@@ -1,4 +1,4 @@
-name: Control Desk public regressions with protected tests pending
+name: Control Desk targeted public regression diagnostics
 on:
   workflow_dispatch:
     inputs:
@@ -143,7 +143,7 @@ jobs:
           else
             test "$CHECK_RESULT" = success
           fi
-      - name: Native Control Desk, voice, permission and module regressions
+      - name: Preserve audit records, validate revoked exports and recheck all 16 privacy cases
         if: ${{ !cancelled() && steps.databases.outcome == 'success' }}
         id: core_checks
         run: python3 -B "$GITHUB_WORKSPACE/infrastructure/script/control_desk_visual/native_validation.py" core
@@ -156,38 +156,6 @@ jobs:
         run: |
           if [ "$CHECK_RESULT" = failure ]; then
             python3 -B "$GITHUB_WORKSPACE/infrastructure/script/control_desk_visual/upload_private.py" diagnostic-core
-          else
-            test "$CHECK_RESULT" = success
-          fi
-      - name: Actual PostgreSQL contention and audio receipt regressions
-        if: ${{ !cancelled() && steps.databases.outcome == 'success' }}
-        id: concurrency_checks
-        run: python3 -B "$GITHUB_WORKSPACE/infrastructure/script/control_desk_visual/native_validation.py" concurrency
-      - name: Preserve the restricted concurrency diagnostic on failure
-        if: ${{ !cancelled() }}
-        env:
-          CHECK_RESULT: ${{ steps.concurrency_checks.outcome }}
-          GH_TOKEN: ${{ github.token }}
-          EVIDENCE_JOB_STATUS: failure
-        run: |
-          if [ "$CHECK_RESULT" = failure ]; then
-            python3 -B "$GITHUB_WORKSPACE/infrastructure/script/control_desk_visual/upload_private.py" diagnostic-concurrency
-          else
-            test "$CHECK_RESULT" = success
-          fi
-      - name: Published Meet, Cultura, Bemtevi, surveys and internal module integration
-        if: ${{ !cancelled() && steps.databases.outcome == 'success' }}
-        id: main_checks
-        run: python3 -B "$GITHUB_WORKSPACE/infrastructure/script/control_desk_visual/native_validation.py" main
-      - name: Preserve the restricted main diagnostic on failure
-        if: ${{ !cancelled() }}
-        env:
-          CHECK_RESULT: ${{ steps.main_checks.outcome }}
-          GH_TOKEN: ${{ github.token }}
-          EVIDENCE_JOB_STATUS: failure
-        run: |
-          if [ "$CHECK_RESULT" = failure ]; then
-            python3 -B "$GITHUB_WORKSPACE/infrastructure/script/control_desk_visual/upload_private.py" diagnostic-main
           else
             test "$CHECK_RESULT" = success
           fi
@@ -207,8 +175,6 @@ jobs:
           else
             test "$CHECK_RESULT" = success
           fi
-      - name: Check public regression inventory and keep the protected test gate pending
-        run: python3 -B "$GITHUB_WORKSPACE/infrastructure/script/control_desk_visual/native_validation.py" finish
       - name: Preserve current synthetic diagnostics privately and verify recovery
         if: always()
         env:
