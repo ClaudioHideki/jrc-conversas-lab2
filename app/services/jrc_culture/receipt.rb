@@ -150,7 +150,7 @@ class JrcCulture::Receipt
       document.line_width(1.4)
       document.stroke_color '194A82'
       @participation.signature_strokes.each do |stroke|
-        points = stroke.map { |x, y| [x * width / 1000.0, 80 - y * 0.08] }
+        points = stroke.map { |x, y| [x * width / 1000.0, 80 - (y * 0.08)] }
         document.stroke do
           document.move_to(points.first)
           points.drop(1).each { |point| document.line_to(point) }
