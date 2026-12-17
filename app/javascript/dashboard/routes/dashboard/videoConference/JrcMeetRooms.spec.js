@@ -57,16 +57,29 @@ describe('JrcMeetRooms', () => {
     expect(JrcMeetingsAPI.start).not.toHaveBeenCalled();
 
     await wrapper.get('[data-testid="meet-copy"]').trigger('click');
-    const copied = navigator.clipboard.writeText.mock.calls[0][0];
-    expect(copied).toContain(meeting.guest_url);
-    expect(copied).toContain('123456');
-    await wrapper.get('[data-testid="meet-copy-link"]').trigger('click');
-    expect(navigator.clipboard.writeText).toHaveBeenLastCalledWith(
+    expect(navigator.clipboard.writeText).toHaveBeenCalledWith(
       wrapper.get('input[readonly]').element.value
     );
-    expect(navigator.clipboard.writeText).toHaveBeenLastCalledWith(
-      meeting.guest_url
-    );
+    expect(navigator.clipboard.writeText).toHaveBeenCalledWith(meeting.guest_url);
+  });
+
+  it('copies exactly the selected room URL when switching rooms', async () => {
+    const other = {
+      ...meeting,
+      meeting_id: 'meeting-2',
+      guest_url: 'https://meet.example.test/join/other--token_0',
+    };
+    JrcMeetingsAPI.list.mockResolvedValue({ data: { items: [meeting, other] } });
+    const wrapper = await mountRooms();
+    const buttons = wrapper.findAll('[data-testid="meet-copy"]');
+    for (const index of [1, 0, 1]) {
+      await buttons[index].trigger('click');
+    }
+    expect(navigator.clipboard.writeText.mock.calls).toEqual([
+      [other.guest_url],
+      [meeting.guest_url],
+      [other.guest_url],
+    ]);
   });
 
   it('starts with the agent session in a newly opened tab', async () => {

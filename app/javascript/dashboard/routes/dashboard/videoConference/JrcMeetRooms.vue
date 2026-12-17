@@ -70,7 +70,7 @@ const createRoom = async () => {
       request_id: pendingCreation.id,
     });
     rooms.value = [
-      { ...data, accessPin: fields.access_code },
+      data,
       ...rooms.value.filter(room => room.meeting_id !== data.meeting_id),
     ];
     pendingCreation = null;
@@ -83,25 +83,12 @@ const createRoom = async () => {
   }
 };
 
-const invitationText = room => {
-  const invitation = t('VIDEO_CONFERENCE.MEET.INVITATION', {
-    title: room.room_name,
-    url: room.guest_url,
-  });
-  return room.accessPin
-    ? invitation +
-      '\n' +
-      t('VIDEO_CONFERENCE.MEET.INVITATION_PIN', { pin: room.accessPin })
-    : invitation;
-};
-
-const copyRoom = async (room, kind) => {
+const copyInvite = async room => {
   copied.value = null;
   error.value = '';
-  const text = kind === 'link' ? room.guest_url : invitationText(room);
   try {
-    await navigator.clipboard.writeText(text);
-    copied.value = { id: room.meeting_id, kind };
+    await navigator.clipboard.writeText(room.guest_url);
+    copied.value = room.meeting_id;
   } catch {
     error.value = t('VIDEO_CONFERENCE.MEET.COPY_ERROR');
   }
@@ -254,24 +241,12 @@ onMounted(loadRooms);
             </button>
             <button
               type="button"
-              data-testid="meet-copy-link"
-              class="rounded-lg border border-n-weak px-3 py-2 text-sm font-semibold text-n-blue-11"
-              @click="copyRoom(room, 'link')"
-            >
-              {{
-                copied?.id === room.meeting_id && copied.kind === 'link'
-                  ? t('VIDEO_CONFERENCE.MEET.LINK_COPIED')
-                  : t('VIDEO_CONFERENCE.MEET.COPY_LINK')
-              }}
-            </button>
-            <button
-              type="button"
               data-testid="meet-copy"
               class="rounded-lg border border-n-weak px-3 py-2 text-sm font-semibold text-n-blue-11"
-              @click="copyRoom(room, 'invitation')"
+              @click="copyInvite(room)"
             >
               {{
-                copied?.id === room.meeting_id && copied.kind === 'invitation'
+                copied === room.meeting_id
                   ? t('VIDEO_CONFERENCE.MEET.COPIED')
                   : t('VIDEO_CONFERENCE.MEET.COPY')
               }}
