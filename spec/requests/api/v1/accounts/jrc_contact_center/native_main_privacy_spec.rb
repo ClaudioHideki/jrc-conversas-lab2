@@ -219,8 +219,9 @@ RSpec.describe 'Consolidated native telephony authority boundaries', type: :requ
     first_member = link_agent(native_queue('QUEUE_CURRENT_A', first_unit), first)
     second_member = link_agent(native_queue('QUEUE_CURRENT_B', second_unit), second)
     create(:telephony_integration, account: account)
-    [first, second].each do |person|
-      create(:sip_credential, account: account, user: person, history_enabled: true)
+    [first, second].zip(%w[1411 1412]).each do |person, extension|
+      create(:sip_credential, account: account, user: person, extension: extension, call_history_extension: extension,
+                              username: "1008#{extension}", history_enabled: true)
     end
     [first_member, second_member]
   end
