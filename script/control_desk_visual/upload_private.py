@@ -43,10 +43,33 @@ def recover(asset, expected):
 def sanitize(text):
     text = re.sub(r"\x1b\[[0-9;]*[mK]", "", text).replace(TOKEN, "[REDACTED]")
     text = re.sub(r"(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})", "[REDACTED]", text)
+    text = re.sub(r"(?s)-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----.*?-----END (?:RSA |EC |OPENSSH )?PRIVATE KEY-----",
+                  "[REDACTED PRIVATE KEY]", text)
     text = re.sub(r"(?im)^([^\n]*(?:Authorization|Set-Cookie|access-token|client-secret|api[_-]key|password)\s*[:=]\s*)[^\n]+",
                   r"\1[REDACTED]", text)
     assert not re.search(r"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----", text)
     return text
+
+def sanitize_report(raw, suffix):
+    text = raw.decode("utf-8", errors="replace")
+    if suffix != ".json":
+        return sanitize(text).encode()
+    try:
+        body = json.loads(text)
+    except ValueError:
+        # Preserve an interrupted report as diagnostics; an acceptance gate must reject it.
+        return sanitize(text).encode()
+    def walk(value):
+        if isinstance(value, dict):
+            return {key: "[REDACTED]" if re.fullmatch(
+                r"(?i)(password|secret|authorization|cookie|set-cookie|access[-_]token|refresh[-_]token|api[-_]key|client[-_]secret)", key)
+                else walk(item) for key, item in value.items()}
+        if isinstance(value, list):
+            return [walk(item) for item in value]
+        if isinstance(value, str):
+            return sanitize(value)
+        return value
+    return (json.dumps(walk(body), ensure_ascii=False, indent=2) + "\n").encode()
 
 def main():
     phase = sys.argv[1]
@@ -72,7 +95,7 @@ def main():
         raw = file.read_bytes()
         assert len(raw) <= 32 * 1024**2
         if file.suffix not in (".png", ".rb"):
-            raw = sanitize(raw.decode("utf-8", errors="replace")).encode()
+            raw = sanitize_report(raw, file.suffix)
         else:
             assert TOKEN.encode() not in raw
         total += len(raw)

@@ -47,8 +47,59 @@ elsif mode == 'probe'
       AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.objid = p.oid AND d.deptype = 'e')
     ORDER BY p.proname, pg_get_function_identity_arguments(p.oid)
   SQL
+  columns = connection.select_all(<<~SQL).to_a
+    SELECT c.relname AS table_name, a.attname AS name, format_type(a.atttypid, a.atttypmod) AS type,
+           a.attnotnull AS not_null, a.attidentity AS identity, a.attgenerated AS generated,
+           pg_get_expr(d.adbin, d.adrelid, true) AS default_expression
+    FROM pg_attribute a JOIN pg_class c ON c.oid = a.attrelid JOIN pg_namespace n ON n.oid = c.relnamespace
+    LEFT JOIN pg_attrdef d ON d.adrelid = c.oid AND d.adnum = a.attnum
+    WHERE n.nspname = 'public' AND c.relkind = 'r' AND a.attnum > 0 AND NOT a.attisdropped
+    ORDER BY c.relname, a.attname
+  SQL
+  indexes = connection.select_all(<<~SQL).to_a
+    SELECT c.relname AS table_name, x.relname AS name, i.indisunique AS is_unique,
+           i.indisvalid AS is_valid, i.indisready AS is_ready, i.indisprimary AS is_primary,
+           i.indnullsnotdistinct AS nulls_not_distinct, pg_get_indexdef(i.indexrelid) AS definition
+    FROM pg_index i JOIN pg_class c ON c.oid = i.indrelid JOIN pg_class x ON x.oid = i.indexrelid
+    JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public'
+    ORDER BY c.relname, x.relname
+  SQL
+  enums = {
+    ['jrc_culture_assets', 'culture_asset_kind'] => ['kind', %w[pdf pptx docx xlsx mp4]],
+    ['jrc_culture_grants', 'culture_grant_role'] => ['role', %w[employee administrator]],
+    ['jrc_culture_versions', 'culture_version_state'] => ['state', %w[draft published inactive withdrawn]],
+    ['jrc_service_desk_reply_identities', 'sd_reply_identity_channel'] => ['channel', %w[whatsapp email]]
+  }
+  enum_checks = []
+  enums.each do |(table, name), (field, values)|
+    current = constraints.find { |row| row['table_name'] == table && row['name'] == name }
+    raise 'Reviewed validated enum is missing' unless current && current['kind'] == 'c' && current['validated'] == true
+    whole = values.map { |value| "#{connection.quote(value)}::character varying" }.join(', ')
+    each = values.map { |value| "#{connection.quote(value)}::character varying::text" }.join(', ')
+    forms = ["CHECK (#{field}::text = ANY (ARRAY[#{whole}]::text[]))",
+             "CHECK (#{field}::text = ANY (ARRAY[#{each}]))"]
+    raise 'Unreviewed enum expression' unless forms.include?(current['definition'])
+    expression = current.fetch('definition').delete_prefix('CHECK ')
+    (values + ['', '__SYNTHETIC_DENIED__', "' OR true", 'á'] + values.map(&:upcase) + [nil]).uniq.each do |value|
+      result = connection.select_value(
+        "SELECT #{expression} FROM (SELECT #{connection.quote(value)}::character varying AS #{connection.quote_column_name(field)}) source"
+      )
+      expected = value.nil? ? nil : values.include?(value)
+      raise 'Actual PostgreSQL enum accepted an invalid value' unless result == expected
+      enum_checks << { 'table' => table, 'name' => name, 'value' => value, 'result' => result }
+    end
+  end
+  cast_checks = [nil, '', '101', '  ', 'á', "' OR true"].map do |value|
+    quoted = connection.quote(value)
+    same = connection.select_value("SELECT NULLIF(#{quoted}::text, ''::text) IS NOT DISTINCT FROM " \
+                                   "NULLIF(#{quoted}::text, (''::character varying)::text)")
+    raise 'Native empty text cast differs' unless same == true
+    { 'value' => value, 'equal' => same }
+  end
+
   versions = connection.select_values('SELECT version FROM schema_migrations ORDER BY version')
-  result = { 'versions' => versions, 'constraints' => constraints, 'triggers' => triggers, 'functions' => functions }
+  result = { 'versions' => versions, 'constraints' => constraints, 'triggers' => triggers, 'functions' => functions,
+             'columns' => columns, 'indexes' => indexes, 'enum_checks' => enum_checks, 'empty_text_cast_checks' => cast_checks }
   File.write(snapshot, JSON.pretty_generate(result) + "\n")
 else
   raise 'Unknown database mode'

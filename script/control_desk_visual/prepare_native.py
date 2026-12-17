@@ -1,6 +1,7 @@
 """Validate real disposable PostgreSQL migrations; publish only generated product files."""
 import hashlib, json, os, re, subprocess, sys, urllib.request
 from pathlib import Path
+from schema_equivalence import canonical
 
 REPO = "ClaudioHideki/jrc-conversas-lab2"
 SOURCE_SHA = "5f175405bd39c8ceb0aacb4f318ea494040e84a6"
@@ -82,6 +83,7 @@ def run():
     identity()
     OUT.mkdir(exist_ok=True)
     assert OUT.is_dir() and not OUT.is_symlink()
+    command("schema-equivalence-regressions", [sys.executable, "-B", str(INFRA / "script/control_desk_visual/test_schema_equivalence.py")])
     versions = migration_inventory()
     for name, ref in [("bootstrap-base", BASE), ("bootstrap-published", PUBLISHED)]:
         target = ROOT / name
@@ -113,13 +115,13 @@ def run():
         write(label + "-proof.json", {"product_before_schema": SOURCE_SHA, "baseline": BASE if label == "fresh" else PUBLISHED,
               "pending_versions": pending, "idempotent": True, "all_migrations_executed": True,
               "schema_sha256": hashlib.sha256(schema.read_bytes()).hexdigest(), "original_rows_preserved": 4 if label == "upgrade" else 0})
-    assert states["fresh"] == states["upgrade"], "Fresh and populated upgrade structures differ"
+    assert canonical(states["fresh"]) == canonical(states["upgrade"]), "Fresh and populated upgrade structures differ"
     generated = OUT / "upgrade-schema.rb"
     rails("independent-schema-load", PRODUCT, DATABASES[2], "db:create", "db:schema:load", extra={"SCHEMA": str(generated)})
     reloaded = probe("schema-reloaded", PRODUCT, DATABASES[2])
-    assert reloaded == states["upgrade"], "Independent schema reload structure differs"
+    assert canonical(reloaded) == canonical(states["upgrade"]), "Independent schema reload structure differs"
     rails("independent-schema-idempotence", PRODUCT, DATABASES[2], "db:migrate", extra={"SCHEMA": str(OUT / "reload-schema.rb")})
-    assert probe("schema-repeat", PRODUCT, DATABASES[2]) == reloaded
+    assert canonical(probe("schema-repeat", PRODUCT, DATABASES[2])) == canonical(reloaded)
     # Verify the actual account/unit/revocation regressions before recording the generated schema.
     command("native-privacy", ["bundle", "exec", "rspec", PRIVATE_SPEC, "--format", "json", "--out", str(OUT / "native-privacy.json")])
     report = json.loads((OUT / "native-privacy.json").read_text())
@@ -137,7 +139,7 @@ def run():
     write("preparation-proof.json", {"source_before": SOURCE_SHA, "source_schema_sha256": hashlib.sha256(generated.read_bytes()).hexdigest(),
           "published": PUBLISHED, "control_desk": CONTROL_DESK, "main": MAIN, "fresh_migrations": 53, "upgrade_migrations": 30,
           "historical_Ruby_SQL_unchanged": True, "idempotent": True, "independent_schema_reload": True,
-          "preserved_synthetic_rows": 4, "native_privacy_examples": 16, "all_passed": True,
+          "preserved_synthetic_rows": 4, "native_privacy_examples": 16, "all_passed": True, "native_enum_validation": True, "columns_and_indexes_compared": True,
           "generated_product_files": {p: hashlib.sha256((PRODUCT / p).read_bytes()).hexdigest() for p in changed}})
     print("Native preparation completed; reports are restricted.")
 
