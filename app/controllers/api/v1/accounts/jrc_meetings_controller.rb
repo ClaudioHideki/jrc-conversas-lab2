@@ -46,7 +46,7 @@ class Api::V1::Accounts::JrcMeetingsController < Api::V1::Accounts::BaseControll
 
   def valid_creation?(input)
     uuid?(input[:request_id]) && input[:room_name].is_a?(String) && input[:room_name].strip.size.between?(2, 120) &&
-      input[:access_code].is_a?(String) && input[:access_code].match?(/\A[0-9]{4,12}\z/) &&
+      input[:access_code].is_a?(String) && input[:access_code].match?(/\A(?:[0-9]{4,12})?\z/) &&
       [true, false].include?(input[:allow_guest_start])
   end
 

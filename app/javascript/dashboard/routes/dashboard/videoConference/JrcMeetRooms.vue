@@ -15,6 +15,7 @@ const { t } = useI18n({
 });
 const rooms = ref([]);
 const roomName = ref('');
+const requirePin = ref(true);
 const pin = ref('');
 const allowGuestStart = ref(false);
 const loading = ref(true);
@@ -56,7 +57,7 @@ const createRoom = async () => {
   error.value = '';
   const fields = {
     room_name: roomName.value.trim(),
-    access_code: pin.value,
+    access_code: requirePin.value ? pin.value : '',
     allow_guest_start: allowGuestStart.value,
   };
   const fingerprint = JSON.stringify(fields);
@@ -145,6 +146,7 @@ onMounted(loadRooms);
         <span>{{ t('VIDEO_CONFERENCE.MEET.ROOM_NAME') }}</span>
         <input
           v-model="roomName"
+          autocomplete="off"
           required
           minlength="2"
           maxlength="120"
@@ -154,13 +156,26 @@ onMounted(loadRooms);
         />
       </label>
       <label class="block space-y-1">
+        <input
+          v-model="requirePin"
+          type="checkbox"
+          data-testid="meet-require-pin"
+          :disabled="creating"
+          @change="pin = ''"
+        />
+        <span class="ms-2">{{ t('VIDEO_CONFERENCE.MEET.REQUIRE_PIN') }}</span>
+      </label>
+      <p v-if="!requirePin" class="text-sm text-n-slate-11">
+        {{ t('VIDEO_CONFERENCE.MEET.NO_PIN_HELP') }}
+      </p>
+      <label v-else class="block space-y-1">
         <span>{{ t('VIDEO_CONFERENCE.MEET.PIN') }}</span>
         <input
           v-model="pin"
           required
           type="password"
           inputmode="numeric"
-          autocomplete="off"
+          autocomplete="new-password"
           pattern="[0-9]{4,12}"
           minlength="4"
           maxlength="12"
@@ -223,6 +238,12 @@ onMounted(loadRooms);
               room.allow_guest_start
                 ? t('VIDEO_CONFERENCE.MEET.ALLOW')
                 : t('VIDEO_CONFERENCE.MEET.WAIT')
+            }}
+            ·
+            {{
+              room.code_required
+                ? t('VIDEO_CONFERENCE.MEET.WITH_PIN')
+                : t('VIDEO_CONFERENCE.MEET.WITHOUT_PIN')
             }}
           </p>
           <div class="flex flex-wrap gap-2">

@@ -63,6 +63,22 @@ describe('JrcMeetRooms', () => {
     expect(navigator.clipboard.writeText).toHaveBeenCalledWith(meeting.guest_url);
   });
 
+  it.each([false, true])('clears a previously typed PIN when disabled (guest start %s)', async allow => {
+    const wrapper = await mountRooms();
+    JrcMeetingsAPI.createMeeting.mockResolvedValue({ data: meeting });
+    await wrapper.get('[data-testid="meet-room-name"]').setValue(meeting.room_name);
+    await wrapper.get('[data-testid="meet-room-pin"]').setValue('1234');
+    await wrapper.get('[data-testid="meet-require-pin"]').setValue(false);
+    expect(wrapper.find('[data-testid="meet-room-pin"]').exists()).toBe(false);
+    await wrapper.get('select').setValue(String(allow));
+    await wrapper.get('form').trigger('submit');
+    await flushPromises();
+    expect(JrcMeetingsAPI.createMeeting).toHaveBeenCalledWith(
+      '1',
+      expect.objectContaining({ access_code: '', allow_guest_start: allow })
+    );
+  });
+
   it('copies exactly the selected room URL when switching rooms', async () => {
     const other = {
       ...meeting,
