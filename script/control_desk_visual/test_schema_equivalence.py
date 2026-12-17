@@ -92,5 +92,22 @@ class SchemaEquivalenceTests(unittest.TestCase):
         with self.assertRaises(AssertionError):
             canonical(current)
 
+    def test_ivr_scope_is_required(self):
+        for original, altered in [("revision > 0", "revision >= 0"), ("btrim(name::text)", "name::text"),
+                                  (" AND ", " OR "), ("archived", "published")]:
+            for variant in [True, False]:
+                current = sample(variant)
+                row = next(r for r in current["constraints"] if r["name"] == "cc_ivr_version_state")
+                row["definition"] = row["definition"].replace(original, altered)
+                with self.assertRaises(AssertionError):
+                    canonical(current)
+
+    def test_whatsapp_states_are_exact(self):
+        current = sample(True)
+        row = next(r for r in current["constraints"] if r["name"] == "whatsapp_retry_state")
+        row["definition"] = row["definition"].replace("'cancelled'", "'retry'")
+        with self.assertRaises(AssertionError):
+            canonical(current)
+
 if __name__ == "__main__":
     unittest.main()

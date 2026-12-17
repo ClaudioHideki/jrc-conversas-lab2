@@ -6,13 +6,18 @@ ENUMS = {
     ("jrc_culture_grants", "culture_grant_role"): ("role", ["employee", "administrator"]),
     ("jrc_culture_versions", "culture_version_state"): ("state", ["draft", "published", "inactive", "withdrawn"]),
     ("jrc_service_desk_reply_identities", "sd_reply_identity_channel"): ("channel", ["whatsapp", "email"]),
+    ("whatsapp_retry_attempts", "whatsapp_retry_state"): ("state", [
+        "queued", "submitting", "accepted", "delivered", "read", "failed", "unknown", "cancelled"]),
+    ("jrc_contact_center_ivr_draft_versions", "cc_ivr_version_state"): ("status", ["draft", "archived"]),
 }
 
 def forms(field, values):
     whole = ", ".join("'" + value + "'::character varying" for value in values)
     each = ", ".join("'" + value + "'::character varying::text" for value in values)
-    return (f"CHECK ({field}::text = ANY (ARRAY[{whole}]::text[]))",
-            f"CHECK ({field}::text = ANY (ARRAY[{each}]))")
+    prefix = "revision > 0 AND btrim(name::text) <> ''::text AND (" if field == "status" else ""
+    close = ")" if prefix else ""
+    return (f"CHECK ({prefix}{field}::text = ANY (ARRAY[{whole}]::text[]){close})",
+            f"CHECK ({prefix}{field}::text = ANY (ARRAY[{each}]){close})")
 
 def canonical(report):
     result = copy.deepcopy(report)

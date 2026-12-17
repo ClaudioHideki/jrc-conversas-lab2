@@ -68,7 +68,9 @@ elsif mode == 'probe'
     ['jrc_culture_assets', 'culture_asset_kind'] => ['kind', %w[pdf pptx docx xlsx mp4]],
     ['jrc_culture_grants', 'culture_grant_role'] => ['role', %w[employee administrator]],
     ['jrc_culture_versions', 'culture_version_state'] => ['state', %w[draft published inactive withdrawn]],
-    ['jrc_service_desk_reply_identities', 'sd_reply_identity_channel'] => ['channel', %w[whatsapp email]]
+    ['jrc_service_desk_reply_identities', 'sd_reply_identity_channel'] => ['channel', %w[whatsapp email]],
+    ['whatsapp_retry_attempts', 'whatsapp_retry_state'] => ['state', %w[queued submitting accepted delivered read failed unknown cancelled]],
+    ['jrc_contact_center_ivr_draft_versions', 'cc_ivr_version_state'] => ['status', %w[draft archived]]
   }
   enum_checks = []
   enums.each do |(table, name), (field, values)|
@@ -79,11 +81,25 @@ elsif mode == 'probe'
     each = values.map { |value| "#{connection.quote(value)}::character varying::text" }.join(', ')
     forms = ["CHECK (#{field}::text = ANY (ARRAY[#{whole}]::text[]))",
              "CHECK (#{field}::text = ANY (ARRAY[#{each}]))"]
+    ivr = name == 'cc_ivr_version_state'
+    if ivr
+      forms.map! { |form| "CHECK (revision > 0 AND btrim(name::text) <> ''::text AND (#{form.delete_prefix('CHECK (').delete_suffix(')')}))" }
+    end
     raise 'Unreviewed enum expression' unless forms.include?(current['definition'])
     expression = current.fetch('definition').delete_prefix('CHECK ')
+    context = ivr ? ", 1 AS revision, 'test'::varchar AS name" : ''
+    if ivr
+      [[0, 'test'], [-1, 'test'], [1, ''], [1, '   ']].each do |revision, title|
+        result = connection.select_value(
+          "SELECT #{expression} FROM (SELECT 'draft'::varchar AS status, #{revision} AS revision, #{connection.quote(title)}::varchar AS name) source"
+        )
+        raise 'Invalid IVR version accepted' unless result == false
+        enum_checks << { 'table' => table, 'name' => name, 'revision' => revision, 'title' => title, 'result' => result }
+      end
+    end
     (values + ['', '__SYNTHETIC_DENIED__', "' OR true", 'á'] + values.map(&:upcase) + [nil]).uniq.each do |value|
       result = connection.select_value(
-        "SELECT #{expression} FROM (SELECT #{connection.quote(value)}::character varying AS #{connection.quote_column_name(field)}) source"
+        "SELECT #{expression} FROM (SELECT #{connection.quote(value)}::character varying AS #{connection.quote_column_name(field)}#{context}) source"
       )
       expected = value.nil? ? nil : values.include?(value)
       raise 'Actual PostgreSQL enum accepted an invalid value' unless result == expected
