@@ -84,7 +84,12 @@ def identity():
     assert re.fullmatch("[0-9a-f]{40}", os.environ["SOURCE_SHA"])
     assert os.environ["EXPECTED_INFRA_SHA"] == os.environ["GITHUB_SHA"]
     assert git("rev-parse", "HEAD") == os.environ["SOURCE_SHA"] and not git("status", "--porcelain")
-    generated = git("diff", "--name-only", "397484633661032550b5b30e5092f9a0a41fc9f4", "HEAD").splitlines()
+    schema_source = "13b4cb950176192d0c07ee430d07aa907651a604"
+    approved = ["app/controllers/api/v1/accounts/call_history_controller.rb","app/controllers/api/v1/accounts/jrc_contact_center/supervisor_controller.rb","app/javascript/dashboard/i18n/locale/pt_BR/index.js","app/javascript/dashboard/routes/dashboard/crm/views/settings/OrganizationalStructureSettings.vue","app/javascript/dashboard/routes/dashboard/inbox/InboxVoicePanel.spec.js","app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/AdministrationSection.spec.js","app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/NativeTeamEditors.spec.js","app/javascript/dashboard/routes/dashboard/jrcContactCenter/interface.spec.js","app/javascript/dashboard/routes/dashboard/jrcContactCenter/views/PabxNativePage.spec.js","app/javascript/dashboard/routes/dashboard/jrcContactCenter/views/visual/CallExperiencePage.spec.js","app/javascript/dashboard/routes/dashboard/videoConference/JrcMeetRooms.spec.js","spec/requests/api/v1/accounts/jrc_contact_center/extensions_spec.rb","spec/requests/api/v1/accounts/jrc_contact_center/native_main_privacy_spec.rb","spec/requests/api/v1/accounts/jrc_contact_center/quality_reviews_spec.rb","spec/requests/api/v1/accounts/jrc_contact_center/recording_customer_links_spec.rb","spec/requests/api/v1/accounts/jrc_contact_center/recording_internal_shares_spec.rb","spec/requests/api/v1/accounts/jrc_contact_center/recordings_spec.rb","spec/requests/api/v1/accounts/pabx_spec.rb","spec/services/jrc_contact_center/recording_customer_link_audit_spec.rb","spec/services/jrc_relationship/automatic_service_desk_surveys_spec.rb","spec/support/contact_center_ending_nico.rb","spec/support/contact_center_quality_review.rb","spec/support/contact_center_recording_archives.rb"]
+    assert git("rev-parse","HEAD") == "18baddf7ba865f218f88d48aaf97f53d08996d55"
+    assert git("diff", "--no-renames", "--name-only", schema_source, "HEAD").splitlines() == approved
+    subprocess.run(["git","merge-base","--is-ancestor",schema_source,"HEAD"],cwd=PRODUCT,check=True,capture_output=True)
+    generated = git("diff", "--name-only", "397484633661032550b5b30e5092f9a0a41fc9f4", schema_source).splitlines()
     assert "db/schema.rb" in generated and set(generated).issubset({"db/schema.rb", "config/jrc_flow_ownership_guards.json", "deploy/jrc/MODULE-COMPOSITION-MANIFEST.json"}), "Unreviewed functional source change"
     assert os.environ["POSTGRES_HOST"] == "127.0.0.1" and os.environ["REDIS_URL"] == "redis://127.0.0.1:6379/15"
     assert not os.environ.get("DATABASE_URL") and not os.environ.get("RAILS_MASTER_KEY")
@@ -101,7 +106,27 @@ def database():
 
 def lint():
     files = git("diff", "--name-only", "--diff-filter=ACMR", "a24adc6dd8bb660f955b76cce0172ae1638deee2", "HEAD", "--", "*.rb").splitlines()
+    # The Rails dumper emits a block even when the only column is the primary key.
+    # Retain syntax and every Lint cop. Accept only the already reloaded, byte-identical generated form.
+    schema = "db/schema.rb"
+    assert schema in files
+    assert (PRODUCT / schema).read_bytes() == subprocess.check_output(["git","show","13b4cb950176192d0c07ee430d07aa907651a604:"+schema],cwd=PRODUCT)
+    run("schema-syntax", ["bundle", "exec", "ruby", "-c", schema])
+    check = OUT/"rails-dumper-lint.json"
+    status = run("rails-dumper-lint", ["bundle","exec","rubocop","--only","Lint","--format","json","--out",str(check),schema],allowed=(0,1))
+    inspected = json.loads(check.read_text())
+    assert inspected["summary"]["inspected_file_count"] == 1
+    row, = inspected["files"]
+    assert row["path"].removeprefix("./") == schema
+    if status:
+        issue, = row["offenses"]
+        line = issue["location"]["start_line"] - 1
+        assert issue["cop_name"] == "Lint/EmptyBlock" and (PRODUCT/schema).read_text().splitlines()[line:line+2] == ["  create_table \"jrc_contact_center_ending_scope_accounts\", primary_key: \"account_id\", id: :bigint, default: nil, comment: \"jrc_cc_ending_action_scopes_v1:b930f5ca3754d6a9ea97fb0e1e064fdeb25265f4b9a5eb42decc0da111f0b3bb\", force: :cascade do |t|", "  end"]
+    else: assert not row["offenses"]
+    files.remove(schema)
     run("ruby-lint", ["bundle", "exec", "rubocop", "--only", "Lint", "--format", "json", "--out", str(OUT / "ruby-lint.json"), *files])
+    stats=json.loads((OUT / "ruby-lint.json").read_text())["summary"]
+    assert stats["offense_count"]==0 and stats["inspected_file_count"]==len(files)
     spec = importlib.util.spec_from_file_location("native_lint", PRODUCT / "script/jrc_call_center_lint.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -152,6 +177,7 @@ def phase(name):
         vue("core-vitest", PLAN["core_vue"])
         vue("consolidated-vitest", PLAN["additional_vue"])
     elif name == "finish":
+        raise RuntimeError("Diagnostic only")
         required = ["core-rspec", "concurrency-rspec", "main-integration-rspec", "culture-concurrency-rspec", "approvals-backoffice-rspec",
                     "core-vitest", "consolidated-vitest", "ruby-lint", "eslint", "migration-guards", "migration-source-identity",
                     "ownership-manifest", "ownership-manifest-tests"]

@@ -73,10 +73,15 @@ def sanitize_report(raw, suffix):
 
 def main():
     phase = sys.argv[1]
-    assert phase in ("preparation", "native", "build")
+    partial = {"diagnostic-lint": ("ruby-", "rails-dumper-", "merged-", "eslint", "failure-lint", "migration-", "ownership-"),
+               "diagnostic-core": ("core-rspec", "failure-core"),
+               "diagnostic-concurrency": ("concurrency-rspec", "failure-concurrency"),
+               "diagnostic-main": ("main-integration-", "culture-concurrency-", "approvals-backoffice-", "failure-main"),
+               "diagnostic-vue": ("core-vitest", "consolidated-vitest", "failure-vue")}
+    assert phase in ("preparation", "native", "build") or phase in partial
     assert os.environ["GITHUB_REPOSITORY"] == REPO and os.environ["RUNNER_ENVIRONMENT"] == "github-hosted"
     assert os.environ["GITHUB_RUN_ATTEMPT"] == "1" and os.environ["GITHUB_SHA"] == os.environ["EXPECTED_INFRA_SHA"]
-    root = Path(os.environ["RUNNER_TEMP"]) / ("cc-visual-" + phase)
+    root = Path(os.environ["RUNNER_TEMP"]) / ("cc-visual-" + ("native" if phase in partial else phase))
     assert root.exists() and root.is_dir() and not root.is_symlink()
     release = api(API + "/releases/" + str(RELEASE))
     assert release["draft"] is True and release["published_at"] is None
@@ -92,6 +97,7 @@ def main():
             continue  # Do not archive database/cache/atomic-temporary files.
         relative = file.relative_to(root).as_posix()
         assert not relative.startswith(("/", ".")) and ".." not in Path(relative).parts
+        if phase in partial and not relative.startswith(partial[phase]): continue
         raw = file.read_bytes()
         assert len(raw) <= 32 * 1024**2
         if file.suffix not in (".png", ".rb"):
