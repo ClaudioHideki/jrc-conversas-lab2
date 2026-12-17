@@ -13,14 +13,14 @@ jobs:
     timeout-minutes: 35
     services:
       postgres:
-        image: pgvector/pgvector:pg16@sha256:7b822b0aac60967beb1ea5e576b8602c94c300a157d187f385ae3e0da199b90a
+        image: mirror.gcr.io/pgvector/pgvector:pg16@sha256:7b822b0aac60967beb1ea5e576b8602c94c300a157d187f385ae3e0da199b90a
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: synthetic_test_only
         ports: ['5432:5432']
         options: --health-cmd "pg_isready -U postgres -d postgres" --health-interval 5s --health-timeout 5s --health-retries 20
       redis:
-        image: redis:7.4.0-alpine@sha256:c35af3bbcef51a62c8bae5a9a563c6f1b60d7ebaea4cb5a3ccbcc157580ae098
+        image: mirror.gcr.io/library/redis:7.4.0-alpine@sha256:c35af3bbcef51a62c8bae5a9a563c6f1b60d7ebaea4cb5a3ccbcc157580ae098
         ports: ['6379:6379']
     env:
       RAILS_ENV: test
@@ -52,10 +52,14 @@ jobs:
       - name: Exercitar migração no banco descartável
         run: |
           bundle exec rails db:create db:schema:load
+          bundle exec rails db:migrate:down VERSION=20261216180000
+          bundle exec rails db:migrate:down VERSION=20261216170000
           bundle exec rails db:migrate:down VERSION=20261216160000
           bundle exec rails db:migrate:down VERSION=20261216150000
           bundle exec rails db:migrate:up VERSION=20261216150000
           bundle exec rails db:migrate:up VERSION=20261216160000
+          bundle exec rails db:migrate:up VERSION=20261216170000
+          bundle exec rails db:migrate:up VERSION=20261216180000
       - name: Validar publicações, permissões e ciência simultânea
         run: |
           bundle exec rspec spec/requests/jrc_culture --format progress --format json --out /tmp/manuais-cultura-rspec.json
@@ -81,6 +85,8 @@ jobs:
         run: >-
           pnpm exec vitest run
           app/javascript/portal/culture
+          app/javascript/dashboard/helper/AudioAlerts
+          app/javascript/dashboard/components-next/layout/specs/MessageSound.spec.js
           app/javascript/dashboard/components-next/sidebar/specs/CultureManualNavigation.spec.js
           --maxWorkers=2 --minWorkers=1 --no-file-parallelism
 

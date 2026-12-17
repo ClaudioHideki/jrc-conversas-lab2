@@ -2,6 +2,9 @@
 
 class JrcCulture::Participations
   class VersionUnavailable < StandardError; end
+  class InvalidSignature < StandardError; end
+
+  MAX_SIGNATURE_POINTS = 1_500
 
   def self.enroll!(version, grants)
     now = Time.current
@@ -15,7 +18,7 @@ class JrcCulture::Participations
     @access = access
   end
 
-  def confirm!(version_id:, grant_id:)
+  def confirm!(version_id:, grant_id:, method: 'profile', strokes: nil, save_signature: false)
     @access.account.with_lock('FOR NO KEY UPDATE') do
       grant = @access.employee_grants.find(grant_id)
       version = @access.version_scope.find(version_id)
@@ -24,9 +27,40 @@ class JrcCulture::Participations
 
       raise VersionUnavailable unless version.state == 'published'
 
-      participation.update!(confirmed_at: Time.current)
+      if method == 'saved'
+        strokes = JrcCulture::SavedSignature.find_by(account_user: @access.member)&.strokes
+        method = 'drawn'
+        save_signature = false
+      end
+      signature = signature_strokes(method, strokes)
+      participation.update!(confirmed_at: Time.current, signature_method: method,
+                            signer_name: @access.user.name, signature_strokes: signature)
+      if signature && save_signature
+        saved = JrcCulture::SavedSignature.find_or_initialize_by(account_user: @access.member)
+        saved.update!(strokes: signature)
+      end
       JrcCulture::Event.record!(@access, 'awareness_confirmed', participation)
       participation
     end
+  end
+
+  private
+
+  def signature_strokes(method, strokes)
+    return nil if method == 'profile'
+
+    unless method == 'drawn' && strokes.is_a?(Array) && strokes.size.between?(1, 80) &&
+           strokes.all? { |stroke| stroke.is_a?(Array) && stroke.size >= 2 } &&
+           strokes.sum(&:size) <= MAX_SIGNATURE_POINTS &&
+           strokes.all? { |stroke| stroke.uniq.size >= 2 && stroke.all? { |point| valid_point?(point) } }
+      raise InvalidSignature
+    end
+
+    strokes
+  end
+
+  def valid_point?(point)
+    point.is_a?(Array) && point.size == 2 &&
+      point.all? { |coordinate| coordinate.is_a?(Integer) && coordinate.between?(0, 1_000) }
   end
 end

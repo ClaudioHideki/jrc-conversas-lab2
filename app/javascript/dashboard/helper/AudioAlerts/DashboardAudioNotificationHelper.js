@@ -168,7 +168,7 @@ export class DashboardAudioNotificationHelper {
     return shouldPlayAudio.some(Boolean);
   };
 
-  onNewMessage = message => {
+  onNewMessage = async message => {
     // If the user does not have the permission to view the conversation, then dismiss the alert
     // FIX ME: There shouldn't be a new message if the user has no access to the conversation.
     if (
@@ -193,11 +193,17 @@ export class DashboardAudioNotificationHelper {
       return;
     }
 
-    // If the message type is not incoming or private, then dismiss the alert
     const { message_type: messageType, private: isPrivate } = message;
-    if (messageType !== MESSAGE_TYPE.INCOMING && !isPrivate) {
+    if (messageType !== MESSAGE_TYPE.INCOMING || isPrivate) return;
+
+    const currentUser = this.currentUser;
+    if (!(await this.store.isMessageFromMyInbox(message, currentUser.id)))
       return;
-    }
+    if (
+      currentUser !== this.currentUser ||
+      !this.shouldNotifyOnMessage(message)
+    )
+      return;
 
     if (WindowVisibilityHelper.isWindowVisible()) {
       // If the user looking at the conversation, then dismiss the alert

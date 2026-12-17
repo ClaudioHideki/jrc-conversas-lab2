@@ -29,5 +29,5 @@ jobs:
     with:
       component: app
       source_sha: ${{ github.sha }}
-      base_sha: 12bf844c8163e7d3dc2e93c72f77ac59579609a4
+      base_sha: cee459332e6212a28f91aff56a87ed4625e8742e
       publish: true

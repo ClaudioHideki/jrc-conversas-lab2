@@ -43,7 +43,17 @@ const render = props =>
     },
   });
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+function mockDialog(wrapper) {
+  Object.assign(wrapper.get('dialog').element, {
+    showModal: vi.fn(),
+    close: vi.fn(),
+  });
+}
 
 describe('Manual de Cultura reader', () => {
   it('combines the document type and normalized search in the library', async () => {
@@ -102,16 +112,18 @@ describe('Manual de Cultura reader', () => {
     expect(wrapper.get('img[alt="Grupo JRC"]').attributes('src')).toContain(
       'jrc-culture-group.jpg'
     );
-    const confirm = button(wrapper, 'Confirmo que recebi e li');
-    await confirm.trigger('click');
+    mockDialog(wrapper);
+    await button(wrapper, 'Confirmo que recebi e li').trigger('click');
+    const confirm = button(wrapper, 'Assinar e confirmar');
+    await wrapper.get('dialog form').trigger('submit');
     expect(confirm.attributes('disabled')).toBeDefined();
-    await confirm.trigger('click');
+    await wrapper.get('dialog form').trigger('submit');
     expect(fetcher).toHaveBeenCalledTimes(1);
     expect(fetcher).toHaveBeenCalledWith(
       `${base}/versions/19/confirm`,
       expect.objectContaining({
         method: 'POST',
-        body: JSON.stringify({ grant_id: 8 }),
+        body: JSON.stringify({ grant_id: 8, signature_method: 'profile' }),
         credentials: 'same-origin',
       })
     );
@@ -188,7 +200,9 @@ describe('Manual de Cultura reader', () => {
     );
     const wrapper = render();
     await button(wrapper, 'Ler').trigger('click');
+    mockDialog(wrapper);
     await button(wrapper, 'Confirmo que recebi e li').trigger('click');
+    await wrapper.get('dialog form').trigger('submit');
     await flushPromises();
     expect(wrapper.find('[role="alert"]').text()).toContain('substituída');
     expect(wrapper.emitted('changed')).toBeUndefined();

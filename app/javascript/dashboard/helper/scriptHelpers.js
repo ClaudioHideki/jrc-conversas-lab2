@@ -19,7 +19,6 @@ export const initializeAudioAlerts = user => {
   const {
     always_play_audio_alert: alwaysPlayAudioAlert,
     enable_audio_alerts: audioAlertType,
-    alert_if_unread_assigned_conversation_exist: alertIfUnreadConversationExist,
     notification_tone: audioAlertTone,
     // UI Settings can be undefined initially as we don't send the
     // entire payload for the user during the signup process.
@@ -28,9 +27,10 @@ export const initializeAudioAlerts = user => {
   DashboardAudioNotificationHelper.set({
     currentUser: user,
     audioAlertType: audioAlertType || 'all',
-    audioAlertTone: audioAlertTone || 'ding',
+    audioAlertTone:
+      !audioAlertTone || audioAlertTone === 'ding' ? 'ping' : audioAlertTone,
     alwaysPlayAudioAlert: alwaysPlayAudioAlert ?? true,
-    alertIfUnreadConversationExist: alertIfUnreadConversationExist || false,
+    alertIfUnreadConversationExist: false,
   });
 };
 

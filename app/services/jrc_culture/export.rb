@@ -4,7 +4,7 @@ require 'caxlsx'
 require 'prawn'
 
 class JrcCulture::Export
-  HEADERS = ['Colaborador', 'Empresa', 'Unidade', 'Setor', 'Manual', 'Versão', 'Situação', 'Data da ciência'].freeze
+  HEADERS = ['Colaborador', 'Empresa', 'Unidade', 'Setor', 'Manual', 'Versão', 'Situação', 'Data da ciência', 'Assinatura'].freeze
 
   def initialize(rows)
     @rows = rows
@@ -19,14 +19,18 @@ class JrcCulture::Export
     book.to_stream.read
   end
 
-  def pdf
+  def self.pdf_font
     font = ENV['JRC_SD_REPORT_FONT'].presence || %w[
       /usr/share/fonts/dejavu/DejaVuSans.ttf /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
     ].find { |path| File.file?(path) }
     raise JrcCulture::Report::Invalid unless font && File.file?(font)
 
+    font
+  end
+
+  def pdf
     document = Prawn::Document.new(page_size: 'A4')
-    document.font(font)
+    document.font(self.class.pdf_font)
     document.text('Manual de Cultura JRC', size: 19)
     document.move_down(10)
     @rows.each do |row|
@@ -42,7 +46,8 @@ class JrcCulture::Export
     name = row[:collaborator] || "Usuário #{row[:user_id]}"
     confirmed = row[:confirmed_at]
     timestamp = confirmed&.in_time_zone(JrcCulture::Report::TIMEZONE)&.strftime('%d/%m/%Y %H:%M')
+    signature = { 'profile' => 'Nome do perfil', 'drawn' => 'Assinatura desenhada' }[row[:signature_method]]
     [name, row[:company], row[:unit], row[:department], row[:title], row[:version].to_s,
-     confirmed ? 'Ciência registrada' : 'Pendente', timestamp.to_s]
+     confirmed ? 'Ciência registrada' : 'Pendente', timestamp.to_s, signature.to_s]
   end
 end

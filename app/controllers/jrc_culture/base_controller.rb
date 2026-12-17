@@ -33,6 +33,13 @@ class JrcCulture::BaseController < ApplicationController
     Current.account_user = access.member
   end
 
+  def send_receipt(participation, disposition: 'attachment')
+    no_store
+    response.headers['X-Content-Type-Options'] = 'nosniff'
+    send_data JrcCulture::Receipt.new(participation).pdf,
+              filename: "comprovante-ciencia-#{participation.id}.pdf", type: 'application/pdf', disposition: disposition
+  end
+
   def version_data(version)
     {
       id: version.id, manual_id: version.manual_id, number: version.number, title: version.title, description: version.description,
