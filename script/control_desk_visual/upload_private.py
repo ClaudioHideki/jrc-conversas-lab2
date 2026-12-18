@@ -38,8 +38,11 @@ def denied(url):
             reset = error.headers.get("X-RateLimit-Reset", "")
             if error.headers.get("X-RateLimit-Remaining") == "0" and reset.isdecimal():
                 delay = max(delay, int(reset) - int(time.time()) + 2)
-            if delay > 480:
+            # Respect the runner's shared anonymous API reset, within the job timeout.
+            # The only acceptable privacy response remains a fresh 404.
+            if delay > 3605:
                 raise
+            print('Awaiting anonymous verification in seconds',max(10,delay),flush=True)
             time.sleep(max(10, delay))
     raise RuntimeError("Draft privacy not proven")
 
