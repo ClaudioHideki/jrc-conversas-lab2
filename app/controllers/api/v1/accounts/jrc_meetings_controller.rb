@@ -41,11 +41,11 @@ class Api::V1::Accounts::JrcMeetingsController < Api::V1::Accounts::BaseControll
 
     action =
       case request.method
-      when 'GET' then 'moderator-status'
+      when 'PATCH' then 'moderator-pin'
       when 'DELETE' then 'moderator-revoke'
-      else 'moderator-invite'
+      else 'moderator-link'
       end
-    fields = params.permit(:valid_hours).to_h.symbolize_keys if request.post?
+    fields = params.permit(:moderator_pin).to_h.symbolize_keys if request.patch?
     render json: meet.moderator_invite(params[:id], action, fields || {})
   end
 

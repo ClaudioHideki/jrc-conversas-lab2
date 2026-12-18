@@ -300,7 +300,7 @@ Rails.application.routes.draw do
           end
           resources :jrc_meetings, only: [:index, :create, :update, :destroy] do
             post :start, on: :member
-            match :moderator_invite, on: :member, via: [:get, :post, :delete]
+            match :moderator_invite, on: :member, via: [:post, :patch, :delete]
           end
           resources :video_conference_settings, only: [:index, :update, :destroy], param: :user_id do
             get :me, on: :collection

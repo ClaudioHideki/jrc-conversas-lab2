@@ -24,16 +24,17 @@ class JrcMeetingsAPI extends ApiClient {
   }
 
   getModeratorInvite(accountId, meetingId) {
-    return axios.get(
-      `${this.urlForAccount(accountId)}/${meetingId}/moderator_invite`
+    return axios.post(
+      `${this.urlForAccount(accountId)}/${meetingId}/moderator_invite`,
+      {}
     );
   }
 
-  createModeratorInvite(accountId, meetingId, validHours) {
-    return axios.post(
+  setModeratorPin(accountId, meetingId, pin) {
+    return axios.patch(
       `${this.urlForAccount(accountId)}/${meetingId}/moderator_invite`,
       {
-        valid_hours: validHours,
+        moderator_pin: pin,
       }
     );
   }
