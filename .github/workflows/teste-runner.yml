@@ -17,7 +17,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   browser_validation:
-    if: github.repository == 'ClaudioHideki/jrc-conversas-lab2' && github.repository_id == '1402004925' && github.ref_name == 'codex/control-desk-visual-browser-ci-20261217' && github.sha == inputs.expected_sha && inputs.source_sha == '68aeb59c591d54203742488e97d2d1743f5e2d46' && github.run_attempt == '1'
+    if: github.repository == 'ClaudioHideki/jrc-conversas-lab2' && github.repository_id == '1402004925' && github.ref_name == 'codex/control-desk-visual-browser-ci-20261217' && github.sha == inputs.expected_sha && inputs.source_sha == 'b433ac32f145f56575abd5f232d0f0c53bfcbff8' && github.run_attempt == '1'
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     permissions:
@@ -149,7 +149,7 @@ jobs:
                           print('Catalog Vitest case',i+1,re.findall(r'[a-zA-Z]+Error|\.spec\.js:\d+|Cannot read|is not a function|vue-router|expected|not found|Unable to get',reason)[:12])
           assert report['success'] and report['numTotalTests']==report['numPassedTests'] and len(report['testResults'])==4
           page,=[r for r in report['testResults'] if r['name'].endswith('/ControlDeskPage.spec.js')]
-          assert len(page['assertionResults'])==8 and all(c['status']=='passed' for c in page['assertionResults'])
+          assert len(page['assertionResults'])==9 and all(c['status']=='passed' for c in page['assertionResults'])
           print('Control Desk tests passed',report['numPassedTests'])
           PY
           test "$lint" = 0
