@@ -30,7 +30,7 @@ def check_report(report):
 
 def main(phase):
     identity()
-    assert os.environ['SOURCE_SHA'] == '029628800ccb496d9eafcfc50cd766f3ff9550d5'
+    assert os.environ['SOURCE_SHA'] == '5dea05d1962b5e4d0af927c519d014229a95a410'
     assert os.environ['GITHUB_REF_NAME'] == 'codex/control-desk-visual-browser-ci-20261217'
     sys.path.insert(0, str(PRODUCT/'script/cc_image_preparation'))
     if phase == 'prepare':
