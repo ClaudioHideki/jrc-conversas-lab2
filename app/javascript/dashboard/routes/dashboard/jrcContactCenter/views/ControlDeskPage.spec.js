@@ -183,6 +183,16 @@ describe('Control Desk card visibility', () => {
     expect(wrapper.find('[data-card]').exists()).toBe(false);
   });
 
+  it('keeps only the server links when account metadata is absent', async () => {
+    const legacy = response();
+    delete legacy.data.account_id;
+    API.administration.mockResolvedValueOnce(legacy);
+    const wrapper = render();
+    await flushPromises();
+    expect(wrapper.findAll('a[data-card]')).toHaveLength(8);
+    expect(wrapper.find('[data-card-restricted]').exists()).toBe(false);
+  });
+
   it('can display fifteen restricted entries without inventing links or counts', async () => {
     API.administration.mockResolvedValueOnce(response([]));
     const wrapper = render();

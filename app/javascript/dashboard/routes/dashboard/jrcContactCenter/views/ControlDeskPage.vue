@@ -106,7 +106,11 @@ const load = async () => {
   try {
     const response = await API.administration(accountId.value);
     if (generation !== version) return;
-    if (String(response.data.account_id) !== String(accountId.value)) {
+    const responseAccount = response.data.account_id;
+    if (
+      responseAccount !== undefined &&
+      String(responseAccount) !== String(accountId.value)
+    ) {
       failed.value = true;
       return;
     }
