@@ -17,12 +17,31 @@ def api(url, data=None, content_type="application/json"):
         return json.load(response)
 
 def denied(url):
-    try:
-        with urllib.request.urlopen(urllib.request.Request(url, headers={"Cache-Control": "no-cache"}), timeout=45) as response:
-            response.read(1024)
-        raise RuntimeError("Anonymous access was possible; do not store further data")
-    except urllib.error.HTTPError as error:
-        assert error.code == 404
+    import time
+    # Retry transient anonymous rate limits only. Neither a redirect nor an
+    # ambiguous response is evidence of protection. Always require HTTP 404.
+    class NoRedirect(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, *args): return None
+    for attempt in range(4):
+        try:
+            request = urllib.request.Request(url, headers={"Cache-Control": "no-cache"})
+            with urllib.request.build_opener(NoRedirect).open(request, timeout=45):
+                raise RuntimeError("Anonymous access was possible; stop")
+        except urllib.error.HTTPError as error:
+            if error.code == 404:
+                return
+            print("Anonymous verification HTTP status", error.code, flush=True)
+            if error.code not in (403, 429, 500, 502, 503, 504) or attempt == 3:
+                raise
+            retry = error.headers.get("Retry-After", "15")
+            delay = int(retry) if retry.isdecimal() else 15
+            reset = error.headers.get("X-RateLimit-Reset", "")
+            if error.headers.get("X-RateLimit-Remaining") == "0" and reset.isdecimal():
+                delay = max(delay, int(reset) - int(time.time()) + 2)
+            if delay > 480:
+                raise
+            time.sleep(max(10, delay))
+    raise RuntimeError("Draft privacy not proven")
 
 def recover(asset, expected):
     request = urllib.request.Request(asset["url"], headers={**HEADERS, "Accept": "application/octet-stream"})
@@ -73,10 +92,15 @@ def sanitize_report(raw, suffix):
 
 def main():
     phase = sys.argv[1]
-    assert phase in ("preparation", "native", "build")
+    partial = {"diagnostic-lint": ("ruby-", "rails-dumper-", "merged-", "eslint", "failure-lint", "migration-", "ownership-"),
+               "diagnostic-core": ("core-rspec", "failure-core"),
+               "diagnostic-concurrency": ("concurrency-rspec", "failure-concurrency"),
+               "diagnostic-main": ("main-integration-", "culture-concurrency-", "approvals-backoffice-", "failure-main"),
+               "diagnostic-vue": ("core-vitest", "consolidated-vitest", "failure-vue")}
+    assert phase in ("preparation", "native", "build") or phase in partial
     assert os.environ["GITHUB_REPOSITORY"] == REPO and os.environ["RUNNER_ENVIRONMENT"] == "github-hosted"
     assert os.environ["GITHUB_RUN_ATTEMPT"] == "1" and os.environ["GITHUB_SHA"] == os.environ["EXPECTED_INFRA_SHA"]
-    root = Path(os.environ["RUNNER_TEMP"]) / ("cc-visual-" + phase)
+    root = Path(os.environ["RUNNER_TEMP"]) / ("cc-visual-" + ("native" if phase in partial else phase))
     assert root.exists() and root.is_dir() and not root.is_symlink()
     release = api(API + "/releases/" + str(RELEASE))
     assert release["draft"] is True and release["published_at"] is None
@@ -92,6 +116,7 @@ def main():
             continue  # Do not archive database/cache/atomic-temporary files.
         relative = file.relative_to(root).as_posix()
         assert not relative.startswith(("/", ".")) and ".." not in Path(relative).parts
+        if phase in partial and not relative.startswith(partial[phase]): continue
         raw = file.read_bytes()
         assert len(raw) <= 32 * 1024**2
         if file.suffix not in (".png", ".rb"):

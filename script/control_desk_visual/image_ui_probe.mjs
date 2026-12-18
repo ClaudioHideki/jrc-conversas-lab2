@@ -27,7 +27,7 @@ const { measureLocatorTextContrast } = await import(
 const session = JSON.parse(
   fs.readFileSync(process.env.JRC_CC_IMAGE_UI_SESSION, 'utf8')
 );
-assert.equal(session.source_sha, '9bda3acb50a25ced057ef87a7016ceb354dc55d0');
+assert.equal(session.source_sha, 'b433ac32f145f56575abd5f232d0f0c53bfcbff8');
 assert.equal(session.source_sha, process.env.SOURCE_SHA);
 assert.equal(session.explicit_synthetic_grants_only, true);
 assert.equal(session.external_provider_connected, false);
@@ -47,6 +47,7 @@ fs.mkdirSync(output); // A previous probe must never be overwritten or silently 
 const passwords = Object.values(session.targets).flatMap(target =>
   Object.values(target).map(user => user.password)
 );
+passwords.push(...Object.values(session.catalog).map(user => user.password));
 const sanitize = value =>
   passwords.reduce(
     (text, password) => text.replaceAll(password, '[REDACTED]'),
@@ -459,6 +460,101 @@ try {
     new Set(receipt.cases.map(row => row.mode + '|' + row.kind)).size,
     8
   );
+  // Keep the eight existing cases intact. Exercise the account-specific view
+  // with two extra native sessions on the same isolated application.
+  receipt.catalog = [];
+  const permitted = ['queues', 'ivr', 'hours', 'audio', 'pauses', 'closures', 'distribution', 'general'];
+  const restricted = ['numbers', 'extensions', 'permissions', 'recordings', 'pabx', 'approvals', 'integrations'];
+  for (const role of ['administrator', 'agent']) {
+    const actor = session.catalog[role];
+    const admin = role === 'administrator';
+    const context = await browser.newContext({ viewport: { width: 1920, height: 1250 }, locale: 'pt-BR' });
+    try {
+      await context.route('**/*', route => {
+        const url = new URL(route.request().url());
+        return url.origin === base.origin || ['data:', 'blob:'].includes(url.protocol)
+          ? route.continue() : route.abort('blockedbyclient');
+      });
+      await context.routeWebSocket(new RegExp('^(?!ws://' + base.host.replaceAll('.', '[.]') + '(?:/|$))'), socket => socket.close());
+      const page = await context.newPage();
+      const errors = [];
+      observeImageAssets(page, errors);
+      page.on('pageerror', () => errors.push('page error'));
+      page.on('request', request => {
+        if (request.method() === 'POST' && new URL(request.url()).pathname === '/auth/sign_in')
+          nativeLoginAttempts.push(performance.now());
+      });
+      page.on('response', response => {
+        if (response.status() >= 500) errors.push(response.status());
+      });
+      await page.goto(new URL('/app/login', base).href);
+      await page.locator('input[name=email_address]').fill(actor.email);
+      await page.locator('input[name=password]').fill(actor.password);
+      await paceNativeLogin(nativeLoginAttempts);
+      const [login] = await Promise.all([
+        page.waitForResponse(r => new URL(r.url()).pathname === '/auth/sign_in' && r.request().method() === 'POST'),
+        page.getByTestId('submit_button').click(),
+      ]);
+      assert.equal(login.status(), 200);
+      await page.waitForURL(url => url.pathname.startsWith('/app/accounts/1/'), { timeout: 45000 });
+      await settleImageNavigation(page);
+      const apiPath = '/api/v1/accounts/1/jrc_contact_center/administration';
+      const desk = new URL('/app/accounts/1/contact-center/control-desk', base).href;
+      const [metadata] = await Promise.all([
+        page.waitForResponse(r => new URL(r.url()).pathname === apiPath && r.request().method() === 'GET'),
+        page.goto(desk),
+      ]);
+      assert.equal(metadata.status(), 200);
+      const data = await metadata.json();
+      assert.equal(String(data.account_id), '1');
+      assert.deepEqual(data.cards.map(c => c.key), permitted);
+      for (const p of ['administer','audit','approve','recordings_view']) assert.equal(data.capabilities[p], false);
+      const verifyGrid = async () => {
+        await expect(page.locator('[data-card]')).toHaveCount(admin ? 15 : 8);
+        await expect(page.locator('a[data-card]')).toHaveCount(8);
+        assert.deepEqual(await page.locator('a[data-card]').evaluateAll(nodes => nodes.map(x => x.dataset.card)), permitted);
+        await expect(page.locator('[data-card-restricted]')).toHaveCount(admin ? 7 : 0);
+        const locked = page.locator('article[data-card][aria-disabled=true]');
+        assert.deepEqual(await locked.evaluateAll(nodes => nodes.map(x => x.dataset.card)), admin ? restricted : []);
+        await expect(locked.locator('a,button,[data-card-state],[data-card-count-label]')).toHaveCount(0);
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      };
+      await verifyGrid();
+      await settleImageNavigation(page);
+      await page.reload();
+      await verifyGrid();
+      await settleImageNavigation(page);
+      const shot = path.join(output, 'catalog-' + role + '.png');
+      await page.locator('[data-control-desk]').screenshot({ path: shot, animations:'disabled' });
+      const headers = metadata.request().headers();
+      assert.equal(headers.uid, actor.email);
+      const own = Object.fromEntries(['uid','client','access-token','token-type','expiry'].filter(k => headers[k]).map(k => [k,headers[k]]));
+      const profile = await page.request.get(new URL('/api/v1/profile', base).href, { headers:own, maxRedirects:0 });
+      assert.equal(profile.status(), 200);
+      const member = await profile.json();
+      assert.equal(String(member.id), String(actor.user_id));
+      assert.equal(member.accounts.find(a => String(a.id) === '1').role, role);
+      for (const k of Object.keys(own)) if (profile.headers()[k]) own[k] = profile.headers()[k];
+      const refused = await page.request.get(new URL(apiPath + '/recordings',base).href,{headers:own,maxRedirects:0});
+      assert.ok([401,403].includes(refused.status()), 'Restricted section must be denied');
+      for (const k of Object.keys(own)) if (refused.headers()[k]) own[k] = refused.headers()[k];
+      const stillAuthorized = await page.request.get(new URL(apiPath,base).href,{headers:own,maxRedirects:0});
+      assert.equal(stillAuthorized.status(),200);
+      assert.deepEqual((await stillAuthorized.json()).cards.map(c=>c.key),permitted);
+      await page.goto(desk + '/recordings');
+      await expect(page.locator('[data-control-desk] [role=alert]')).toContainText('Seção indisponível');
+      await expect(page.locator('[data-administration-section]')).toHaveCount(0);
+      await settleImageNavigation(page);
+      assert.deepEqual(errors, []);
+      receipt.catalog.push({ role, user: member.id, account: 1, authorized: data.cards.length, cards: admin ? 15 : 8,
+        restricted: admin ? 7 : 0, authenticated_denial: refused.status(), direct_section_denied: true,
+        screenshot_sha256:createHash('sha256').update(fs.readFileSync(shot)).digest('hex') });
+    } finally {
+      await context.close();
+    }
+  }
+  assert.equal(nativeLoginAttempts.length, 10);
+  assert.equal(receipt.catalog.length, 2);
   receipt.passed = true;
 } catch (error) {
   receipt.failure = sanitize(error.message);
