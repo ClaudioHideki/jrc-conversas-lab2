@@ -92,12 +92,12 @@ def authorize():
 def evidence():
     for branch, head in [(BRANCH,env['EXPECTED_SHA']),('codex/control-desk-visual-consolidada-20261217',BASE_SOURCE),('codex/control-desk-cards-20261218',SOURCE),('main','e372e2392fe6b936c7404b926df6b70689ac3b65'),('codex/control-desk-visual-image-ci-20261217',BUILD)]:
         assert github('/git/ref/heads/'+branch)['object']['sha'] == head
-    diff=github('/compare/'+BASE_SOURCE+'...'+SOURCE)
-    assert diff['status']=='ahead' and diff['ahead_by']==2 and diff['behind_by']==0
-    assert [c['sha'] for c in diff['commits']]==['68aeb59c591d54203742488e97d2d1743f5e2d46',SOURCE]
-    assert sorted(f['filename'] for f in diff['files'])==sorted([
-        'ROADMAP.md', 'TASKS.md', 'docs/adr/20261218-control-desk-visibilidade-dos-cartoes.md',
-        'app/javascript/dashboard/routes/dashboard/jrcContactCenter/views/ControlDeskPage.vue', 'app/javascript/dashboard/routes/dashboard/jrcContactCenter/views/ControlDeskPage.spec.js'])
+    first='68aeb59c591d54203742488e97d2d1743f5e2d46'
+    files=['ROADMAP.md','TASKS.md','docs/adr/20261218-control-desk-visibilidade-dos-cartoes.md','app/javascript/dashboard/routes/dashboard/jrcContactCenter/views/ControlDeskPage.vue','app/javascript/dashboard/routes/dashboard/jrcContactCenter/views/ControlDeskPage.spec.js']
+    for revision, parent, names in [(first,BASE_SOURCE,files),(SOURCE,first,files[-2:])]:
+        change=github('/commits/'+revision)
+        assert change['sha']==revision and [p['sha'] for p in change['parents']]==[parent]
+        assert sorted(f['filename'] for f in change['files'])==sorted(names)
     checks=[
         (BUILD_RUN,BUILD,'success',{'image_candidate':'success'}),
         (50322013879,'ccd6100e9f62f4c9b0f8e45435355086996ed0f8','success',{'browser_validation':'success'}),

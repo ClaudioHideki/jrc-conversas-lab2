@@ -64,7 +64,7 @@ jobs:
           test "$(git rev-parse HEAD)" = b433ac32f145f56575abd5f232d0f0c53bfcbff8
           test -z "$(git status --porcelain)"
           node --input-type=module -e 'import {sampleResources,resourceReason} from "./script/jrc_vite_build.mjs"; const s=sampleResources(process.cwd()); console.log(JSON.stringify(s)); const reason=resourceReason(s,true); if(reason)throw new Error(reason)'
-      - name: Verify the build, checks, draft and all four archive parts
+      - name: Verify both product commits, original build, checks, draft and four parts
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 -IB ../promotion/script/control_desk_visual/promote_verified_hml.py download
