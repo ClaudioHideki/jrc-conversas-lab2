@@ -5,8 +5,10 @@ import InboxList from '../InboxList.vue';
 import ConversationAPI from 'dashboard/api/conversations';
 import { routes as webphoneRoutes } from '../../webphone/routes';
 
-vi.mock('vue-router', () => ({
+vi.mock('vue-router', async importOriginal => ({
+  ...(await importOriginal()),
   onBeforeRouteLeave: vi.fn(),
+  onBeforeRouteUpdate: vi.fn(),
   useRoute: () => ({
     query: { channel: 'whatsapp' },
     params: { accountId: '1' },
