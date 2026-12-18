@@ -70,6 +70,10 @@ class JrcMeet::Client
     exchange(Net::HTTP::Post, "#{PATH}/#{id}/minutes-generate", @context.merge(actor: @actor, record_id: record_id, confirmed: true))
   end
 
+  def minutes_pdf(id, record_id)
+    exchange(Net::HTTP::Post, "#{PATH}/#{id}/minutes-pdf", @context.merge(actor: @actor, record_id: record_id))
+  end
+
   private
 
   def exchange(request_class, target, attributes = nil)

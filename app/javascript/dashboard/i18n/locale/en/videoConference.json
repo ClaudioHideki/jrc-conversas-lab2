@@ -114,7 +114,9 @@
         "OWNER": "Responsável",
         "DEADLINE": "Prazo",
         "UNSET": "Não informado",
-        "TRANSCRIPT": "Ver transcrição da gravação"
+        "TRANSCRIPT": "Ver transcrição da gravação",
+        "DOWNLOAD_PDF": "Baixar ata em PDF",
+        "PDF_ERROR": "Não foi possível baixar o PDF da ata. Tente novamente."
       }
     }
   }

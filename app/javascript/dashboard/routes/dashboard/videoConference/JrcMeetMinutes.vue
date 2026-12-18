@@ -17,6 +17,7 @@ const selected = ref(null);
 const job = ref(null);
 const loading = ref(false);
 const error = ref(false);
+const pdfError = ref(false);
 const permanentErrors = ['NO_AUDIO', 'NO_SPEECH', 'RECORDING_TOO_LARGE', 'RECORDING_TOO_LONG'];
 
 const recordingDate = value => {
@@ -43,6 +44,7 @@ const loadRecordings = async () => {
 const loadMinutes = async (recording, generate = false) => {
   loading.value = true;
   error.value = false;
+  pdfError.value = false;
   selected.value = recording;
   job.value = null;
   try {
@@ -52,6 +54,22 @@ const loadMinutes = async (recording, generate = false) => {
     error.value = true;
   } finally {
     loading.value = false;
+  }
+};
+
+const downloadPdf = async () => {
+  const { record_id: recordId } = selected.value;
+  pdfError.value = false;
+  try {
+    const { data } = await JrcMeetingsAPI.minutesPdf(props.accountId, props.meetingId, recordId);
+    const url = URL.createObjectURL(data);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `JRC-Meet-Ata-${recordId}.pdf`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+  } catch {
+    pdfError.value = true;
   }
 };
 
@@ -76,6 +94,10 @@ onMounted(loadRecordings);
     <template v-else-if="selected">
       <div v-if="job?.status === 'READY'" class="space-y-3 break-words">
         <p>{{ label('REVIEW') }}</p>
+        <button type="button" class="rounded bg-n-blue-9 p-2 text-white" @click="downloadPdf">
+          {{ label('DOWNLOAD_PDF') }}
+        </button>
+        <p v-if="pdfError" role="alert">{{ label('PDF_ERROR') }}</p>
         <div><h4 class="font-semibold">{{ label('SUMMARY') }}</h4><p>{{ job.minutes.summary }}</p></div>
         <div v-for="[heading, values] in [['TOPICS', job.minutes.topics], ['DECISIONS', job.minutes.decisions], ['OPEN', job.minutes.open_questions]]" :key="heading">
           <h4 class="font-semibold">{{ label(heading) }}</h4>

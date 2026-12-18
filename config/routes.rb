@@ -303,6 +303,7 @@ Rails.application.routes.draw do
             match :moderator_invite, on: :member, via: [:post, :patch, :delete]
             get :minutes_recordings, on: :member
             get 'minutes/:record_id', to: 'jrc_meetings#show_minutes', on: :member, as: :show_minutes
+            get 'minutes/:record_id/pdf', to: 'jrc_meetings#minutes_pdf', on: :member, as: :minutes_pdf
             post 'minutes/:record_id', to: 'jrc_meetings#create_minutes', on: :member, as: :create_minutes
           end
           resources :video_conference_settings, only: [:index, :update, :destroy], param: :user_id do

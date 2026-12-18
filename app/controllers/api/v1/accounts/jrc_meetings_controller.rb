@@ -1,7 +1,9 @@
+require 'base64'
+
 class Api::V1::Accounts::JrcMeetingsController < Api::V1::Accounts::BaseController
   before_action :authorize_meet_agent!
   before_action :prevent_cache
-  before_action :validate_minutes_ids!, only: [:minutes_recordings, :show_minutes, :create_minutes]
+  before_action :validate_minutes_ids!, only: [:minutes_recordings, :show_minutes, :create_minutes, :minutes_pdf]
 
   rescue_from JrcMeet::Client::Error do |error|
     render json: { code: error.message }, status: error.status
@@ -69,6 +71,15 @@ class Api::V1::Accounts::JrcMeetingsController < Api::V1::Accounts::BaseControll
     return render json: { code: 'CONFIRMATION_REQUIRED' }, status: :bad_request unless params[:confirmed] == true
 
     render json: meet.generate_minutes(params[:id], params[:record_id])
+  end
+
+  def minutes_pdf
+    pdf = Base64.strict_decode64(meet.minutes_pdf(params[:id], params[:record_id]).fetch('pdf'))
+    raise JrcMeet::Client::Error.new('MEET_UNAVAILABLE', 503) unless pdf.start_with?('%PDF-')
+
+    send_data pdf, type: 'application/pdf', disposition: 'attachment', filename: "JRC-Meet-Ata-#{params[:record_id]}.pdf"
+  rescue ArgumentError, KeyError
+    raise JrcMeet::Client::Error.new('MEET_UNAVAILABLE', 503)
   end
 
   private

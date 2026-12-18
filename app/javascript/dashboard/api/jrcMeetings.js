@@ -58,6 +58,11 @@ class JrcMeetingsAPI extends ApiClient {
     const url = `${this.urlForAccount(accountId)}/${meetingId}/minutes/${recordId}`;
     return generate ? axios.post(url, { confirmed: true }) : axios.get(url);
   }
+
+  minutesPdf(accountId, meetingId, recordId) {
+    const url = `${this.urlForAccount(accountId)}/${meetingId}/minutes/${recordId}/pdf`;
+    return axios.get(url, { responseType: 'blob' });
+  }
 }
 
 export default new JrcMeetingsAPI();
