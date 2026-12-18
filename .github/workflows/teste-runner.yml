@@ -17,7 +17,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   browser_validation:
-    if: github.repository == 'ClaudioHideki/jrc-conversas-lab2'
+    if: github.repository == 'ClaudioHideki/jrc-conversas-lab2' && github.repository_id == '1402004925' && github.ref_name == 'codex/control-desk-visual-browser-ci-20261217' && github.sha == inputs.expected_sha && inputs.source_sha == '68aeb59c591d54203742488e97d2d1743f5e2d46' && github.run_attempt == '1'
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     permissions:
@@ -118,6 +118,25 @@ jobs:
             echo "Frozen frontend installation failed; retrieve restricted diagnostics." >&2
             exit 1
           fi
+      - name: Check exact account catalog, role changes and restricted direct routes
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/cc-visual-native"
+          page=app/javascript/dashboard/routes/dashboard/jrcContactCenter/views/ControlDeskPage
+          node --input-type=module -e 'import {sampleResources,resourceReason} from "./script/jrc_vite_build.mjs"; const s=sampleResources(process.cwd()); const reason=resourceReason(s,true); if(reason)throw new Error(reason);console.log(JSON.stringify(s))' > "$out/cards-capacity.json"
+          pnpm exec eslint "$page.vue" "$page.spec.js" -f json -o "$out/cards-lint.json" > "$out/cards-lint.log" 2>&1
+          pnpm exec vitest run "$page.spec.js" app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/AdministrationPendingAlerts.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/AdministrationSection.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/interface.spec.js --no-file-parallelism --reporter=json --outputFile="$out/cards-vitest.json" > "$out/cards-vitest.log" 2>&1
+          python3 - "$out" <<'PY'
+          import sys,json
+          from pathlib import Path
+          root=Path(sys.argv[1])
+          report=json.loads((root/'cards-vitest.json').read_bytes())
+          assert report['success'] and report['numTotalTests']==report['numPassedTests'] and len(report['testResults'])==4
+          page,=[r for r in report['testResults'] if r['name'].endswith('/ControlDeskPage.spec.js')]
+          assert len(page['assertionResults'])==8 and all(c['status']=='passed' for c in page['assertionResults'])
+          print('Control Desk tests passed',report['numPassedTests'])
+          PY
+          git diff --exit-code --quiet
       - name: Own bounded audio tools for the existing native tests
         run: |
           set -euo pipefail
