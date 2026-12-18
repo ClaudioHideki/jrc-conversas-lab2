@@ -1,0 +1,13 @@
+# Flow e bRd no Control Desk
+
+Base JRConversas LAB2 b2e5e2cc9. Branch codex/brd-flow-lab. Broker permanece independente, sem alteração de imagem. Sem Sytel.
+
+Abra uma URA salva, selecione Flow · bRd e use Verificar fluxo. A rota POST /api/v1/accounts/:account_id/jrc_contact_center/ivr_drafts/:id/brd_plan recebe revision inteira e inventory booleano opcional. Reutiliza IvrGraph e escopo da unidade. Exibe caminhos, áudio pendente, limites e destinos. Não permite publicação. A revisão do desenho e os IDs locais não representam recursos externos.
+
+Consultar filas exige configuração, acesso integral e sem restrição de unidade, vínculo de telefonia ativo e JRC_BRD_READ_ACCOUNT_ID igual à conta selecionada no servidor. Sem variável, nenhuma chamada. O cliente usa o login existente, lê dashboard-extension e dashboard-queue e rejeita divergência entre raiz, filters e cada fila. Desabilitar retirando a variável. Não fornecer tokens ao navegador.
+
+OpenAPI Client bRd 1.0.0, SHA256 UTF-8 base64 o/y3Bq/eeEZ4MI8KTQUuQfp1mBY6yROIQnjB9uNpaD4=. As 13 rotas anteriores existem. Confirmar no tenant autorizado o significado de filters.accountcode, forma de opcao, repetição, silêncio e opção inválida. O PUT de fila substitui agentes e o de URA substitui opções. Não publicar sem reconciliação.
+
+Testes locais em dados sintéticos, 77 testes Vue em 7 arquivos e 14 verificações de contrato em script/brd_flow_lab.rb. Docker local Ruby 3.4.4, 10 mil iterações por cenário, p95 de 0,0054 ms na decisão DTMF e 0,0048 ms no plano de três nós, sem autenticação, Rails, banco, rede ou mídia. CI de contrato no push. RSpec Rails, imagem, deploy e telefonia física pendentes.
+
+Próximo incremento exige comparar SHA do Grupo JRC, validar a leitura bRd, mapear IDs por unidade e versão, testar transferência e medir da tecla ao toque e ao atendimento. O editor é o nativo de URA. A incorporação integral do editor React do Broker e o transporte de voz inteligente continuam pendentes.

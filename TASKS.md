@@ -1864,3 +1864,5 @@ Os dois Word continuam complementares e a matriz única mantém 554 requisitos, 
 - [x] Envio direto inclui chave idempotente de tentativa. O formulário de destinatário mantém o conteúdo e distingue recusa de acesso, registro indisponível e conflito.
 - [x] Validação local com 39 testes Vitest de propostas e ESLint dos arquivos alterados. O teste de navegação confirma a consulta individual e a alternância entre seções.
 - [ ] Confirmar o erro original de envio e o carregamento geral de negócios com o retorno das APIs no ambiente. Publicação, implantação e aceite real seguem pendentes.
+
+- [ ] Flow bRd · validar no servidor a leitura restrita e o atraso da telefonia. [Checkpoint](docs/jrc_contact_center/brd-flow-checkpoint.md)

@@ -48,6 +48,7 @@ namespace :api, defaults: { format: 'json' } do
         resources :access_authorizations, path: 'access_authorizations/:subject_type', only: %i[index show update]
         draw :jrc_contact_center_team_administration
         resources :ivr_drafts, only: %i[index show create update] do
+          post :brd_plan, on: :member
           post :local_restoration, on: :member
           post :preview, on: :collection
           get :versions, on: :member
