@@ -99,7 +99,8 @@ describe('Control Desk card visibility', () => {
     await flushPromises();
     expect(wrapper.findAll('a[data-card]')).toHaveLength(15);
     expect(wrapper.find('[data-card-restricted]').exists()).toBe(false);
-    for (const key of restricted) {
+    await restricted.reduce(async (previous, key) => {
+      await previous;
       session.route.params.section = key;
       await flushPromises();
       expect(
@@ -110,7 +111,7 @@ describe('Control Desk card visibility', () => {
       expect(
         wrapper.find('administration-section-stub, [role=alert]').exists()
       ).toBe(false);
-    }
+    }, Promise.resolve());
     session.route.params.section = 'queues';
     await flushPromises();
     expect(wrapper.find('administration-section-stub').exists()).toBe(true);
@@ -142,7 +143,8 @@ describe('Control Desk card visibility', () => {
         )
         .exists()
     ).toBe(false);
-    for (const key of [...allowed, ...restricted]) {
+    await [...allowed, ...restricted].reduce(async (previous, key) => {
+      await previous;
       session.route.params.section = key;
       await flushPromises();
       expect(wrapper.find('[data-section-overview]').exists()).toBe(true);
@@ -153,14 +155,15 @@ describe('Control Desk card visibility', () => {
           )
           .exists()
       ).toBe(false);
-    }
-    for (const key of ['audit', 'events', 'unknown']) {
+    }, Promise.resolve());
+    await ['audit', 'events', 'unknown'].reduce(async (previous, key) => {
+      await previous;
       session.route.params.section = key;
       await flushPromises();
       expect(wrapper.get('[role=alert]').text()).toBe(
         'JRC_CONTACT_CENTER.ADMIN.DENIED'
       );
-    }
+    }, Promise.resolve());
   });
 
   it('drops navigation on demotion and ignores it in another account', async () => {
