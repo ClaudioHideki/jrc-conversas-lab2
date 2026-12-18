@@ -1,10 +1,165 @@
-﻿name: Teste Runner
-
+name: LAB2 release checks on the archived product revision
 on:
   workflow_dispatch:
+    inputs:
+      expected_sha:
+        type: string
+        required: true
+      source_sha:
+        type: string
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: lab2-control-desk-promotion-checks
+  cancel-in-progress: false
+
+env:
+  ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY: '11111111111111111111111111111111'
+  ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY: '22222222222222222222222222222222'
+  ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT: '33333333333333333333333333333333'
 
 jobs:
-  teste:
-    runs-on: ubuntu-latest
+  regression:
+    if: ${{ github.repository == 'ClaudioHideki/jrc-conversas-lab2' && github.repository_id == '1402004925' && github.ref_name == 'codex/control-desk-hml-ghcr-20261218' && github.sha == inputs.expected_sha && inputs.source_sha == '9bda3acb50a25ced057ef87a7016ceb354dc55d0' && github.run_attempt == '1' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: mirror.gcr.io/pgvector/pgvector:pg16@sha256:7b822b0aac60967beb1ea5e576b8602c94c300a157d187f385ae3e0da199b90a
+        env:
+          POSTGRES_DB: precimech_hotfix_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: synthetic_test_only
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres -d precimech_hotfix_test"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+      redis:
+        image: mirror.gcr.io/library/redis:7.4.0-alpine@sha256:c35af3bbcef51a62c8bae5a9a563c6f1b60d7ebaea4cb5a3ccbcc157580ae098
+        ports: ['6379:6379']
+    env:
+      RAILS_ENV: test
+      FRONTEND_URL: https://host.example.test
+      SECRET_KEY_BASE: synthetic_test_only_not_production
+      POSTGRES_HOST: localhost
+      POSTGRES_DATABASE: precimech_hotfix_test
+      POSTGRES_USERNAME: postgres
+      POSTGRES_PASSWORD: synthetic_test_only
+      REDIS_URL: redis://localhost:6379/0
+      BUNDLE_FROZEN: 'true'
+      BUNDLE_WITHOUT: development
+      LOG_LEVEL: error
+      TZ: UTC
     steps:
-      - run: echo "Runner funcionando!"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 9bda3acb50a25ced057ef87a7016ceb354dc55d0
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: .nvmrc
+      - name: Require exact product and eight GiB of effective free memory
+        run: |
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          test "$(uname -m)" = x86_64
+          test "$(git rev-parse HEAD)" = 9bda3acb50a25ced057ef87a7016ceb354dc55d0
+          test -z "$(git status --porcelain)"
+          node --input-type=module -e 'import {sampleResources,resourceReason} from "./script/jrc_vite_build.mjs"; const s=sampleResources(process.cwd()); console.log(JSON.stringify(s)); const reason=resourceReason(s,true); if(reason)throw new Error(reason)'
+      - name: Verify code and the preserved release baseline
+        run: git merge-base --is-ancestor 4ce8241d35ce862e9d53e9a5dce4df9a1858432c HEAD
+      - name: Prepare the isolated runner
+        run: |
+          pg_config --version
+          bash .github/scripts/jrc_ci_apt_setup.sh libpq-dev libvips libvips-dev fonts-dejavu-core postgresql-client poppler-utils > "$RUNNER_TEMP/apt.log" 2>&1
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.4.12'
+          bundler: 2.5.16
+          bundler-cache: true
+      - name: Prepare disposable test schema
+        env:
+          JRC_SKIP_TEST_SCHEMA_DUMP: ${{ github.ref_name == 'codex/caixa-atendimento-humano-20261130' }}
+        run: |
+          bundle exec rails db:create db:schema:load > "$RUNNER_TEMP/schema.log" 2>&1
+          SCHEMA="$RUNNER_TEMP/precimech-test-schema.rb" bundle exec rails db:migrate > "$RUNNER_TEMP/migrate.log" 2>&1
+      - name: Request regression and preserved WhatsApp paths
+        run: >-
+          bundle exec rspec
+          spec/controllers/api/v1/accounts/conversations/whatsapp_retry_spec.rb
+          spec/controllers/api/v1/accounts/conversations/whatsapp_eligible_retry_spec.rb
+          spec/controllers/api/v1/accounts/conversations/whatsapp_batch_spec.rb
+          spec/controllers/api/v1/accounts/conversations/messages_controller_spec.rb
+          spec/models/jrc_broker_webhook_obligation_spec.rb
+          spec/services/whatsapp/send_on_whatsapp_service_spec.rb
+          spec/services/whatsapp/providers/whatsapp_cloud_service_spec.rb
+          spec/services/whatsapp/oneoff_campaign_service_spec.rb
+          spec/services/whatsapp/incoming_message_whatsapp_cloud_service_spec.rb
+          spec/jobs/send_reply_job_spec.rb
+          spec/services/pabx/provider_spec.rb
+          --format progress --format json --out /tmp/whatsapp-native.json > "$RUNNER_TEMP/native.log" 2>&1
+      - name: Require positive zero-error native report
+        run: >-
+          ruby -rjson -e 'ARGV.each { |path| s=JSON.parse(File.read(path)).fetch("summary"); abort "Empty, failed or pending native gate: #{path}" unless s.fetch("example_count").positive? && s.fetch("failure_count").zero? && s.fetch("pending_count").zero? && s.fetch("errors_outside_of_examples_count").zero? }' /tmp/whatsapp-native.json
+      - name: Count real native checks and preserve the checkout
+        run: |
+          python3 -c 'import json; print(json.load(open("/tmp/whatsapp-native.json"))["summary"])'
+          git diff --exit-code
+  frontend:
+    if: ${{ github.repository == 'ClaudioHideki/jrc-conversas-lab2' && github.repository_id == '1402004925' && github.ref_name == 'codex/control-desk-hml-ghcr-20261218' && github.sha == inputs.expected_sha && inputs.source_sha == '9bda3acb50a25ced057ef87a7016ceb354dc55d0' && github.run_attempt == '1' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 9bda3acb50a25ced057ef87a7016ceb354dc55d0
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: .nvmrc
+      - name: Require exact product and eight GiB of effective free memory
+        run: |
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          test "$(uname -m)" = x86_64
+          test "$(git rev-parse HEAD)" = 9bda3acb50a25ced057ef87a7016ceb354dc55d0
+          test -z "$(git status --porcelain)"
+          node --input-type=module -e 'import {sampleResources,resourceReason} from "./script/jrc_vite_build.mjs"; const s=sampleResources(process.cwd()); console.log(JSON.stringify(s)); const reason=resourceReason(s,true); if(reason)throw new Error(reason)'
+      - uses: pnpm/action-setup@v4
+        with:
+          run_install: false
+      - run: pnpm install --frozen-lockfile
+      - name: WhatsApp delivery and inbox reconnect regressions
+        run: >-
+          pnpm exec vitest run
+          app/javascript/dashboard/store/modules/specs/conversations/actions.spec.js
+          app/javascript/dashboard/store/modules/specs/conversations/whatsappRetry.spec.js
+          app/javascript/dashboard/components-next/message/specs/MessageError.spec.js
+          app/javascript/dashboard/routes/dashboard/inbox/InboxList.spec.js
+          app/javascript/dashboard/routes/dashboard/inbox/specs/InboxList.spec.js
+          app/javascript/dashboard/routes/dashboard/inbox/InboxView.spec.js
+          app/javascript/dashboard/routes/dashboard/inbox/InboxConversationTools.spec.js
+          app/javascript/dashboard/helper/specs/ReconnectService.spec.js
+          app/javascript/dashboard/store/modules/specs/conversations/listLoading.spec.js
+          app/javascript/dashboard/store/modules/conversations/specs/accessRevocation.spec.js
+          --maxWorkers=2 --no-file-parallelism
+          --reporter=default --reporter=json --outputFile=/tmp/whatsapp-ui-results.json > "$RUNNER_TEMP/ui.log" 2>&1
+      - name: Lint dos arquivos frontend do retry
+        run: >-
+          pnpm exec eslint
+          app/javascript/dashboard/components-next/message/Message.vue
+          app/javascript/dashboard/components-next/message/MessageError.vue
+          app/javascript/dashboard/store/modules/conversations/actions.js
+          app/javascript/dashboard/components-next/message/specs/MessageError.spec.js
+          app/javascript/dashboard/store/modules/specs/conversations/whatsappRetry.spec.js
+
+      - name: Check actual frontend results on the frozen product
+        run: |
+          python3 - <<'PY'
+          import json
+          d=json.load(open("/tmp/whatsapp-ui-results.json"))
+          assert d['success'] and d['numTotalTests']==d['numPassedTests']>0
+          print('UI passed',d['numPassedTests'])
+          PY
+          git diff --exit-code
