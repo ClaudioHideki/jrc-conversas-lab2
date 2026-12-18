@@ -121,7 +121,7 @@ def evidence():
     m=json.loads(raw)
     assert m['source_sha']==SOURCE and m['infra_sha']==BUILD and m['run']==BUILD_RUN and m['image_id']==ID
     assert m['tag']==SAVED and m['repository']==REPO and m['release_id']==d['id']
-    assert m['platform']=='linux/amd64' and m['archive_sha256']==ARCHIVE_SHA and m['archive_bytes']==869312271
+    assert m['image_bytes']==2179427495 and m['platform']=='linux/amd64' and m['archive_sha256']==ARCHIVE_SHA and m['archive_bytes']==869312271
     assert m['smoke_passed'] and m['full_ui']==8 and m['archive_load_verified'] and m['private_recovery_verified']
     assert m['blocked_originals']==5 and m['original_passes']==0 and m['independent_public_passes']==5
     assert len(m['parts'])==4 and sum(p['bytes'] for p in m['parts'])==m['archive_bytes']
@@ -162,13 +162,67 @@ def inspect(ref):
     return {'id':ID,'layer_hash':sha('\n'.join(image['RootFS']['Layers']).encode()),
             'layers':len(image['RootFS']['Layers']),'bytes':image['Size']}
 
+def verify_layers():
+    # Docker's local storage size may vary after export and import. Check the
+    # actual byte streams against the config digest from the original smoke.
+    import tarfile
+    import gzip
+    with tarfile.open(ARCHIVE,'r:gz') as ar:
+        descriptor,=json.load(ar.extractfile('manifest.json'))
+        assert descriptor['RepoTags']==[SAVED]
+        config_bytes=ar.extractfile(descriptor['Config']).read()
+        assert 'sha256:'+sha(config_bytes)==ID
+        config=json.loads(config_bytes)
+        assert config['architecture']=='amd64' and config['os']=='linux'
+        assert config['config']['Labels']['org.opencontainers.image.revision']==SOURCE
+        wanted=config['rootfs']['diff_ids']
+        paths=descriptor['Layers']
+        assert wanted and len(paths)==len(wanted)
+    verified={}
+    def measure(stream):
+        h=hashlib.sha256()
+        size=0
+        while block:=stream.read(1024**2):
+            size+=len(block)
+            assert size<8*1024**3
+            h.update(block)
+        return 'sha256:'+h.hexdigest(),size
+    # Read the payload once in archive order. Never extract layer paths to disk.
+    with tarfile.open(ARCHIVE,'r:gz') as ar:
+        for entry in ar:
+            if entry.name not in paths: continue
+            assert entry.isfile() and entry.name not in verified
+            raw=ar.extractfile(entry)
+            signature=raw.peek(4)[:4]
+            if signature.startswith(b'\x1f\x8b'):
+                with gzip.GzipFile(fileobj=raw,mode='rb') as stream:
+                    verified[entry.name]=measure(stream)
+            elif signature==b'\x28\xb5\x2f\xfd':
+                with tempfile.TemporaryFile(dir=TEMP) as z:
+                    shutil.copyfileobj(raw,z)
+                    z.seek(0)
+                    with subprocess.Popen(['zstd','-dc'],stdin=z,stdout=subprocess.PIPE,env=clean_env) as child:
+                        verified[entry.name]=measure(child.stdout)
+                        assert child.wait()==0
+            else:
+                verified[entry.name]=measure(raw)
+    assert [verified[p][0] for p in paths]==wanted
+    total=sum(verified[p][1] for p in paths)
+    assert 0<total<8*1024**3
+    print('JRC_CHECK verified layer streams',len(wanted),total,flush=True)
+    return wanted
+
 def load():
     with ARCHIVE.open('rb') as f:
         assert hashlib.file_digest(f,'sha256').hexdigest()==ARCHIVE_SHA
     run('gzip','-t',str(ARCHIVE))
     run('docker','image','load','--input',str(ARCHIVE))
     local=inspect(SAVED)
-    assert local['bytes']==2179427495
+    print('JRC_CHECK Docker storage bytes',local['bytes'],'original runner bytes',2179427495,flush=True)
+    assert 0<local['bytes']<8*1024**3
+    wanted=verify_layers()
+    assert local['layers']==len(wanted) and local['layer_hash']==sha('\n'.join(wanted).encode())
+    assert json.loads(run('docker','image','inspect',SAVED))[0]['RootFS']['Layers']==wanted
     print('JRC_CHECK loaded',json.dumps(local))
     (TEMP/'original.json').write_text(json.dumps(local))
 
