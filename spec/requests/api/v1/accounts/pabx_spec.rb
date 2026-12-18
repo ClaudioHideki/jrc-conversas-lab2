@@ -86,8 +86,8 @@ RSpec.describe 'Native PABX settings and history API', :pabx, type: :request do
 
   it 'returns only the authenticated operator extension and current tenant from persisted history' do
     integration
-    create(:sip_credential, account: account, user: agent, call_history_extension: '1410')
-    attributes = Pabx::Contract.new(Pabx::Settings.new(integration)).normalize(pabx_row).merge(provider: 'pabx_v1', synced_at: Time.current)
+    create(:sip_credential, account: account, user: agent, call_history_extension: '1410', history_enabled: true)
+    attributes = Pabx::Contract.new(Pabx::Settings.new(integration)).normalize(pabx_row(started_at: Time.current.iso8601(6))).merge(provider: 'pabx_v1', synced_at: Time.current)
     allowed = TelephonyCallRecord.create!(attributes.merge(account: account, external_tenant: '8'))
     TelephonyCallRecord.create!(attributes.merge(account: account, external_tenant: '12'))
     TelephonyCallRecord.create!(attributes.merge(account: account, external_tenant: '8', extension: '9999', external_unique_id: 'other-extension'))
@@ -100,9 +100,9 @@ RSpec.describe 'Native PABX settings and history API', :pabx, type: :request do
 
   it 'requires authorized call ownership before any recording request' do
     integration
-    create(:sip_credential, account: account, user: agent, call_history_extension: '1410')
+    create(:sip_credential, account: account, user: agent, call_history_extension: '1410', history_enabled: true)
     record = TelephonyCallRecord.create!(account: account, provider: 'pabx_v1', external_tenant: '8', external_unique_id: 'hidden',
-      extension: '9999', synced_at: Time.current, has_recording: true)
+      extension: '9999', started_at: Time.current, synced_at: Time.current, has_recording: true)
     allow(Pabx::Provider).to receive(:new)
     get "#{base}/call_history/#{record.id}/recording", headers: agent.create_new_auth_token
     expect(response).to have_http_status(:not_found)
@@ -112,9 +112,9 @@ RSpec.describe 'Native PABX settings and history API', :pabx, type: :request do
   it 'proxies a recording using the authorized saved call rather than a browser path' do
     integration
     integration.update!(pabx_settings: pabx_settings(recording_lookup: 'link'))
-    create(:sip_credential, account: account, user: agent, call_history_extension: '1410')
+    create(:sip_credential, account: account, user: agent, call_history_extension: '1410', history_enabled: true)
     record = TelephonyCallRecord.create!(account: account, provider: 'pabx_v1', external_tenant: '8', external_unique_id: 'visible',
-      extension: '1410', synced_at: Time.current, has_recording: true, recording_reference: '/var/spool/asterisk/monitor/8/synthetic.wav')
+      extension: '1410', started_at: Time.current, synced_at: Time.current, has_recording: true, recording_reference: '/var/spool/asterisk/monitor/8/synthetic.wav')
     provider = instance_double(Pabx::Provider, recording: { body: 'synthetic-audio', content_type: 'audio/wav' })
     allow(Pabx::Provider).to receive(:new).and_return(provider)
     get "#{base}/call_history/#{record.id}/recording", params: { path: '../../etc/passwd' }, headers: agent.create_new_auth_token

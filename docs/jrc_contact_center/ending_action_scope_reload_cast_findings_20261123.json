@@ -1,0 +1,100 @@
+{
+  "diagnostic_sha": "f8cf0902ce9c97f8076784072c08fc827fc03509",
+  "run": 45113230705,
+  "job": 137490093137,
+  "early_artifact": 14791050013,
+  "early_artifact_sha256": "41523ad3c878801664067bf2119083f4b9f644c0c31ed944305ac74bd29d6c21",
+  "diagnostic_is_not_native_acceptance": true,
+  "confirmed_difference": {
+    "component": "cc_ending_action_scope_state CHECK",
+    "fresh": "ARRAY['mapped'::character varying, 'unmapped'::character varying, 'invalid'::character varying]::text[]",
+    "reload": "ARRAY['mapped'::character varying::text, 'unmapped'::character varying::text, 'invalid'::character varying::text]",
+    "all_columns_indexes_functions_and_triggers_identical": true,
+    "other_constraints_identical": true,
+    "fresh_token": "jrc_cc_ending_action_scopes_v1:464d81ddd175444767809d7e70cf4ebd2b76b5ca6a23a4bccd8624d8b1b026bf",
+    "reload_calculated_token": "jrc_cc_ending_action_scopes_v1:0577a53ef3ce059c78e69fee7623ef2d2e69d513e8081e1b5b65f44308f5f800"
+  },
+  "correction": {
+    "unreleased_migration": "20261123034500_create_contact_center_ending_action_scopes.rb",
+    "explicit_array": "ARRAY['mapped'::text, 'unmapped'::text, 'invalid'::text]",
+    "allowed_states_unchanged": true,
+    "before_migration_sha256": "5fc7767b640f6bb0c1a1067dc6677570f0382df7aa6bb9925227a07cfda79b0d",
+    "after_migration_sha256": "b0145006657dad66ee74797bbc7eaf58b750a2a4265ce144995ae8c31a4010b8",
+    "original14migrations_all_sql_and_receipt_files_unchanged": true,
+    "no_timestamp_renumbering": true,
+    "not_deployed_or_published_in_an_image": true,
+    "no_mismatched_token_whitelist": true,
+    "same_positive_rspec_and_exact_schema_requirements": true
+  },
+  "actual_light_guard_tests": {
+    "node_exact_migration_and_reader_cases": 210,
+    "failures_pending_skipped_cancelled": 0,
+    "not_native_postgresql_acceptance": true
+  },
+  "native_revalidation": "pending",
+  "no_rule_activation_or_destination_effects": true,
+  "whole_word_complete": false,
+  "no_build_docker_ghcr_merge_or_deploy": true,
+  "final_ci_evidence": {
+    "conclusion": "failure",
+    "artifact": 14791545897,
+    "sha256": "69dab3aa0a29697224d087dc11a0002258d91d64a4dc33a22687a7f01db0c464",
+    "native_examples_executed": 0,
+    "new_ruby_lint_offenses": 4
+  },
+  "history_spec_lint_correction": {
+    "old_path": "spec/services/jrc_contact_center/ending_action_scope_history_spec.rb",
+    "new_path": "spec/services/jrc_contact_center/ending_action_queue_scope_history_spec.rb",
+    "all12examples_preserved": true,
+    "remove_non_method_second_describe_argument": true,
+    "use_described_class_in2existing_queries": true,
+    "no_rules_suppressed": true
+  },
+  "additional_native_concurrency_test": {
+    "expected_count": 3,
+    "executed": false,
+    "purpose": "Check real issuer/account/queue lock ordering with NOWAIT and separate PostgreSQL connection; no speculative SQL fix."
+  },
+  "exact_check_native_followup": {
+    "sha": "447ad396efc4a040db886b0ea844b8ca2f7ee3f3",
+    "run": 45115534273,
+    "job": 137497401126,
+    "early_artifact": 14791826266,
+    "artifact_sha256": "723edfa10f24b2e9ca166a5de99c0b7daee671a4e1291063c1db647c8fcc2198",
+    "fresh_and_reload_receipts_and_all_components_equal": true,
+    "receipt": "jrc_cc_ending_action_scopes_v1:be499f2e925377851559d43035efb063784b28fce1618c3d28fcf090a0b8af43",
+    "reload_summary": {
+      "duration": 31.589650099,
+      "example_count": 232,
+      "failure_count": 1,
+      "pending_count": 0,
+      "errors_outside_of_examples_count": 0
+    },
+    "old200reload_examples_still_pass": true,
+    "new_scope_examples_passed": 31,
+    "only_failure": {
+      "description": "JrcContactCenter::EndingActionQueueScope leaves pre-anchor events unattested instead of inferring a historical mapping",
+      "file": "./spec/models/jrc_contact_center/ending_action_queue_scope_spec.rb",
+      "line": 105,
+      "error": "undefined method 'microsecond' for an instance of Integer",
+      "backtrace": [
+        "./spec/models/jrc_contact_center/ending_action_queue_scope_spec.rb:108:in 'block (2 levels) in <main>'"
+      ]
+    },
+    "fixture_only_correction": "Subtract Rational(1, 1_000_000), preserving the exact one-microsecond pre-anchor assertion.",
+    "no_product_migration_sql_receipt_or_gate_change": true,
+    "native_revalidation": "pending",
+    "no_whole_component_acceptance": true,
+    "final_artifact": 14792012468,
+    "final_artifact_sha256": "f1d66f8a0da27d9a09a6018683111833c9aaab735322f1e21779fdb2c8c189d0",
+    "final_new_ruby_offenses": 0,
+    "final_workflow_conclusion": "failure"
+  },
+  "independent_evidence_reader": {
+    "synthetic_tests_passed": 12,
+    "current_reviewed_history_path_required": true,
+    "stale_history_path_rejected": true,
+    "same32positive_cases_and_all_schema_requirements": true,
+    "not_native_tests": true
+  }
+}

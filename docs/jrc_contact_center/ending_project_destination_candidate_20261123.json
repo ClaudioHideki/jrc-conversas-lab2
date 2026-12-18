@@ -1,0 +1,49 @@
+{
+  "source_parent": "4be947544b361e64777f23fad6444aeb7a90c0f9",
+  "classification": "native_adapter_validated_not_operational_executor",
+  "source_sha256": {
+    "app/services/jrc_contact_center/ending_actions/project_task_destination.rb": "ce1b7e15338ec0c9a6d460ab985d5905e9cf885ffef29f6e7e23953354148a0b",
+    "spec/services/jrc_contact_center/ending_actions/project_task_destination_spec.rb": "fad3d3075341f8ce82363c7858826f56e2e14706d6913820e205711c6f8fe14c",
+    "spec/services/jrc_contact_center/ending_actions/project_task_destination_privacy_spec.rb": "233b42399836c06752e69f9f1ef7d2903162dfc09907a6d6acbb8bccc34838d8",
+    "config/initializers/jrc_contact_center_ending_privacy.rb": "790b0005a669e5ed6a850308030cccc7f6ff5a21a27a31e2f25e3b0423d804e0",
+    ".github/workflows/call-center-administration.yml": "f950f4bbf35a9a3696640ae5e7e1b6a31d92d36e85a089f9f750264ffa8936ae"
+  },
+  "native_cases_required": {
+    "project_task_destination": 14,
+    "project_task_destination_privacy": 3
+  },
+  "native_services_preserved": [
+    "JrcOperations::Access.refresh",
+    "JrcOperations::Access.projects",
+    "JrcContactCenter::EndingActions::ProjectTaskParameters",
+    "JrcProjects::Tasks::Create",
+    "JrcProjects::AuditEvent.record!"
+  ],
+  "implemented": [
+    "Native task creation with current destination permissions, private project membership, assignment, WIP and state checks.",
+    "Stable relative deadlines from an immutable trigger and explicitly supplied reviewed timezone, including offset zero.",
+    "No fallback timezone and no silent correction of an invalid derived calendar deadline.",
+    "No mutation of stored task parameters; explicit absolute dates and optional native fields retained.",
+    "SQL/request/inspect redaction for native task text and native audit payload; stored content retained."
+  ],
+  "logging_scope": "Extend the existing Base SQL filters because native task/audit columns use ordinary names. This changes logging only; account diagnostics remain visible.",
+  "not_yet_implemented_or_accepted": [
+    "Automatic dispatcher or native call hook",
+    "Explicit server-issued readiness and audited activation UI",
+    "Atomic append-only per-destination receipts and attempts",
+    "Idempotence and destination-effect concurrency",
+    "Manual per-rule action confirmation",
+    "CRM and Service Desk adapters",
+    "Whole figure10 or Part1"
+  ],
+  "migrations_or_historical_SQL_changed": false,
+  "operational_effects_enabled_by_installation": false,
+  "existing_gates_restored_except_reviewed_finite_timeout": true,
+  "new_static_rejected_workflow_mutations": 11,
+  "external_collector_unit_cases": 35,
+  "static_tests_are_not_native": true,
+  "native_Rails_Vue_Chrome_passed_for_this_adapter": true,
+  "status": "native_adapter_validated_not_operational_executor",
+  "native_verified_sha": "38b0b2db044ebe02485ce7a954ea7be5fc532551",
+  "native_acceptance": "docs/jrc_contact_center/ending_readiness_native_acceptance_20261124.json"
+}

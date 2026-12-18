@@ -1,0 +1,18 @@
+{
+  "status": "Correction prepared; Chrome acceptance pending",
+  "failed_run": 48390690578,
+  "infrastructure_sha": "36e3d25cc24960222a2b2e4554e647740b7565ae",
+  "product_sha": "f7fb83e063071e62d87486bcab10c293e7e56004",
+  "artifact_id": 16329925903,
+  "artifact_sha256": "41c40c157427e5d1a472ea1e14bbed4d09b2ec892381790f8bbf7399af66c61a",
+  "root_cause": "Pause helper selected general QA account role label instead of the separate native pause account operator role.",
+  "evidence": "Chrome native DOM shows only SYNTHETIC pause administrator/operator/scoped in target account. SyntheticPauseSeed supplies operator_role_id for that exact account.",
+  "fix": "Require exact native pause operator name, exact positive seed role ID and absence of the foreign-account general QA role; retain persistence/reopen/cancel assertions.",
+  "fixture_changes": false,
+  "permission_changes": false,
+  "app_behavior_changes": false,
+  "Rails_255_and_Vue_131_passed_in_failed_run": true,
+  "Chrome_result": "1 failure,7 not run; no approval",
+  "new_batch_includes_prepared_Nico_concurrency": true,
+  "no_local_write": true
+}

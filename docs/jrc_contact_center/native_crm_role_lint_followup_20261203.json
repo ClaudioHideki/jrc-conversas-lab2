@@ -1,0 +1,24 @@
+{
+  "source_sha": "24c6a6ada1122bac4eed361f064e06bad7e60e72",
+  "run": 47065935001,
+  "job": 144112810227,
+  "artifact": 15698624214,
+  "artifact_bytes": 97230,
+  "artifact_sha256": "62c6dd246a106b1d5606e3a1dafb2f72e797f41bb45f25b3bc941d36c295ad3f",
+  "failed_gate": "Frontend lint of changed sources",
+  "new_errors": 1,
+  "confirmed_cause": {
+    "file": "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/NativeRoleEditor.spec.js",
+    "line": 97,
+    "rule": "no-restricted-syntax",
+    "construct": "for...of in the new negative CRUD-grant assertions"
+  },
+  "correction": "Use forEach for the same four operation names and retain every exact negative assertion. No rule disabled, grants added, tests removed or production behavior changed by this correction.",
+  "available_positive_Vue_report": {
+    "tests": 92,
+    "failed": 0,
+    "pending": 0
+  },
+  "native_Rails_and_Chrome_not_executed": true,
+  "whole_Part1_accepted": false
+}

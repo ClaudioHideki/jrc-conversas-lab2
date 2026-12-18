@@ -1,0 +1,115 @@
+{
+  "base": "cb7ccc1b8fb1f271fad049e0911bd4da1ece2df5",
+  "source_run": 43875019859,
+  "artifact": 14229418441,
+  "artifact_sha256": "e0eeaae8cedcdd6166c05dec52e2a048db3e2fc2b6a5f41a8826d843690b363d",
+  "original_findings": {
+    "frontend_errors": 8,
+    "ruby_reported_new": 84,
+    "ruby_preexisting": 103
+  },
+  "classification_correction": {
+    "proven_improved_existing_metrics": 2,
+    "actual_new_or_worse_on_cb7ccc1": 82,
+    "strict_comparison": "same method/class, every component non-increasing, same limit; no new method allowance"
+  },
+  "changes": [
+    "mechanical Vue lint corrections",
+    "split new controller/service methods without changing ordering or permission checks",
+    "group equivalent analysis fields preserving all 43 payload keys",
+    "strict incremental comparator regression tests",
+    "safe formatter suggestions in CI without mutating validated source"
+  ],
+  "executed": [
+    "7 comparator regression tests passed",
+    "git diff --check passed",
+    "Vue source formatted and parsed"
+  ],
+  "pending": [
+    "Chrome revalidation with production PostCSS/Tailwind and recoverable JSON",
+    "visual review of real styled captures",
+    "external PABX contract and operational acceptance, not exercised by synthetic tests"
+  ],
+  "restrictions": [
+    "no global lint changes",
+    "no exclusions or suppressed rules",
+    "no main change",
+    "no Docker build/publication",
+    "no production"
+  ],
+  "intermediate_validation": {
+    "sha": "54874f524394b6e3acf11c3b057e1a45efc94f2d",
+    "run": 43879090137,
+    "rspec": {
+      "examples": 347,
+      "failures": 0,
+      "pending": 0,
+      "outside_errors": 0
+    },
+    "vue": {
+      "examples": 166,
+      "failures": 0,
+      "pending": 0
+    },
+    "ruby_new_remaining_at_that_sha": 38,
+    "artifact_id": 14232510367,
+    "artifact_sha256": "e7e92ef2cedc7db80c1ab077d13ed04c1f4325d17cfcf26431df7f34409cb87e",
+    "next_changes": "Ruby layout/block forwarding corrections; exact pinned formatter output for two Vue templates; disambiguated synthetic Chrome status locator without changing assertions"
+  },
+  "second_validation": {
+    "sha": "369f73684ab07ecadd76426d0d18993a24ee1c5e",
+    "run": 43881961651,
+    "rspec_examples": 347,
+    "rspec_failures": 0,
+    "vue_examples": 166,
+    "vue_failures": 0,
+    "remaining_at_that_sha": {
+      "ruby": 1,
+      "frontend": 4
+    },
+    "artifact_id": 14233690907,
+    "artifact_sha256": "d8a6386d4b661c55e31e0fc55747f79f345d14bf9fd930821457e4d4821343b4"
+  },
+  "final_correction_preflight": {
+    "targeted_eslint_errors": 0,
+    "targeted_eslint_warnings": 40,
+    "tools": "existing ESLint 8.57.0 / Prettier 3.3.3 matching frozen CI dependencies; full repository rules",
+    "template_fix": "four v-if conditions moved to non-rendering template wrappers, same rendered labels and bindings",
+    "seed_fix": "same short-circuit synthetic database assertion, split into a local boolean",
+    "global_configuration_changed": false,
+    "native_revalidation": "pending"
+  },
+  "third_validation": {
+    "sha": "f9f9ef3d8bc31308b1299554ea95d7da1e94ef7b",
+    "run": 43884155532,
+    "rspec_examples": 347,
+    "rspec_failures": 0,
+    "vue_examples": 166,
+    "vue_failures": 0,
+    "frontend_lint": "passed",
+    "ruby_remaining": "one EmptyLineAfterGuardClause in synthetic seed; blank line added for next validation",
+    "artifact_id": 14235115054,
+    "artifact_sha256": "f051c7911e5f0d2141da2028edef257de5364d28acde8a36684ccfcdf23fc201"
+  },
+  "lint_and_chrome_validation": {
+    "sha": "7f42c891811a31fd4fda153cc476fbd2e1d9988b",
+    "run": 43885545957,
+    "artifact_id": 14235610595,
+    "artifact_sha256": "e5c806dbf2d44c9fe2164da5047f70064f447d345d9a63867d609f01858fab60",
+    "frontend_errors": 0,
+    "frontend_advisory_warnings": 40,
+    "ruby_new_or_regressed": 0,
+    "rails_examples": 347,
+    "rails_failures": 0,
+    "rails_pending": 0,
+    "vue_examples": 166,
+    "vue_failures": 0,
+    "assets_build": "passed",
+    "chrome": {
+      "passed": 12,
+      "failed": 4,
+      "cause": "Fixture did not resolve production PostCSS/Tailwind; theme assertion correctly rejected transparent headers. Relative reporter paths also escaped artifact directory."
+    },
+    "next_fix": "Only fixture CSS configuration and evidence paths; keep theme assertion and add explicit real-grid/nontransparent checks."
+  }
+}

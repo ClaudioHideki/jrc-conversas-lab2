@@ -1,0 +1,23 @@
+{
+  "source_parent_sha": "9c3b47abda1f9d6a6d60372c339f68419e4dcf10",
+  "active_CI": 46989964537,
+  "active_CI_source": "1575e82a7156fb193c0ab23bca50dde809cd8033",
+  "requirement": "D2-P0395-C03",
+  "implementation": "Show the existing authorized call API attendant name in the existing recording Context tab; no extra API, directory grant, extension-to-user inference or current-viewer fallback. Missing attendant remains unknown. Existing operational-context permission, response identity validation and generation clearing remain unchanged.",
+  "source": "CallSessionsController#serialize orders actual native participant legs by started_at and id; this identifies the source-reported participant, not an invented exclusive owner.",
+  "prepared_tests": [
+    "Existing Vue authorized source, null attendant, withdrawal and mismatched response cases extended; test counts unchanged.",
+    "Existing four-project native context browser flow compares rendered name with actual authenticated HTTP response and requires no agent markup or call lookup for listen-only operator.",
+    "Existing context receipt currently contains five screenshots; gate corrected from contradictory four to all five without removing any assertion or capture."
+  ],
+  "static_validation": {
+    "workflow_blocks_compiled": 81,
+    "workflow_regression_tests": 27,
+    "node_syntax": true,
+    "git_diff_check": true,
+    "selected_formatter_parsing": true
+  },
+  "native_and_Chrome_acceptance": false,
+  "no_migrations_or_permissions_changed": true,
+  "whole_figure_accepted": false
+}

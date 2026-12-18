@@ -1,0 +1,36 @@
+{
+  "source_parent_sha": "bdb7e61d2f5946e406b0a855f809d3bf62f088aa",
+  "Word_clause": "D2-P0395-C03",
+  "figures": [
+    20,
+    21,
+    22,
+    23
+  ],
+  "implementation": "Keep a shared six-field identity strip above the existing tabs, using only the already-authorized public recording DTO: call identifier, extension, unit, queue, start timestamp and formatted duration. Reuse the current labels and native purple/blue-compatible theme tokens.",
+  "preservation": [
+    "Existing technical metadata and actions remain available.",
+    "No new API request, backend DTO field, grant, provider reference, media request or inferred data.",
+    "Selection changes recompute the strip from current props; unknown values retain the existing no-measurement label."
+  ],
+  "prepared_validation": {
+    "existing_component_case_extended": "The original metadata/privacy case now checks the strip, tab changes, new recording identity, missing queue and real zero duration; the provider reference remains hidden.",
+    "component_case_count_unchanged": 28,
+    "broad_Vue_count_unchanged": 2731,
+    "Chrome_inventory_unchanged": 304,
+    "existing_Chrome_history_extended": "Check exact account/recording/call identity before and after switching to history, plus two computed contrasts at minimum 4.5 in each of the four projects. Existing three screenshots and 21 SQL history revisions retained."
+  },
+  "real_remaining_differences": [
+    "The public catalogue does not expose an agent name or an analysis version; the strip does not relabel an extension as an agent or invent those values.",
+    "Raw authorized timestamp formatting and the complete Word layout still require visual comparison; no full figure acceptance claimed.",
+    "The sentiment-per-segment graph remains absent and no emotion data is manufactured."
+  ],
+  "executed_static_checks": [
+    "Selected Vue/JS formatter parsing",
+    "Node syntax",
+    "81 embedded workflow blocks compiled",
+    "git diff --check"
+  ],
+  "native_or_browser_acceptance": false,
+  "schema_or_runtime_dependency_change": false
+}

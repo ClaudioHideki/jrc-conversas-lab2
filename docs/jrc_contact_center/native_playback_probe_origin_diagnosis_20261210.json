@@ -1,0 +1,19 @@
+{
+  "observed_run": 48403545779,
+  "observed_infrastructure": "8c2bd3c95a8c7e437282c41a92f8f21c281b4506",
+  "native_rails": {
+    "examples": 265,
+    "failures": 0,
+    "pending": 0,
+    "errors_outside_examples": 0
+  },
+  "failure": "Prettier formatting in newly added guard test; Chrome was not executed",
+  "root_cause_of_prior_playback_probe": "Browser Axios POST uses preview origin 5386, proxied to real Rails 5387. The test guard incorrectly allowed only direct API origin. Native application authority and mandatory audit remain unchanged.",
+  "changes": [
+    "Exact selected recording/account/POST guard bound to browser preview origin",
+    "Positive preview and negative direct-API/external/account/record/method/query/userinfo cases preserved",
+    "Real fifteen-second controls and clipping at zero/duration asserted in all four modes"
+  ],
+  "no_application_authorization_change": true,
+  "no_acceptance_claimed": true
+}

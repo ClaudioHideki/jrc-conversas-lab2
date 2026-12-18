@@ -44,6 +44,10 @@ export const defaultRedirectPage = (to, permissions) => {
       permissions: ['jrc_approvals_delegate'],
       path: 'approvals/own-delegations',
     },
+    {
+      permissions: ['jrc_contact_center_view'],
+      path: 'contact-center/operacao',
+    },
   ];
 
   const route = permissionRoutes.find(({ permissions: routePermissions }) =>

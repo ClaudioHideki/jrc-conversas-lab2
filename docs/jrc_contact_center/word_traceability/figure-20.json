@@ -1,0 +1,2436 @@
+{
+  "figure": 20,
+  "title": "Transcrição e áudio sincronizados",
+  "status": "pendente",
+  "expected_functionality": "Detalhes - transcricao, sentimentos e audio sincronizados",
+  "image": {
+    "sha256": "08e491b35f6f32eaebe0e22d4c5a60bb899e7e5cf18099f939d8c1e8fddeb63a",
+    "duplicate_of": null,
+    "actually_visually_read": true,
+    "present_in_both_verified_documents": true
+  },
+  "code": [
+    {
+      "path": "app/javascript/dashboard/components-next/Calls/CallRecordingPlayer.vue",
+      "git_blob_at_validated_base": "6eaa81b7b12e9467873e513b84199a3b724e43dc",
+      "state": "presente_na_base_validada",
+      "current_sha256": "fc1adafa3f2890e930ec356e400432f4a34184dbd33ffd3a3ae8ae4b44cdefd6",
+      "historical_sha256_before_timed_graph_acceptance": null,
+      "current_source_checkpoint": "3285c529db6a196ad8d43f14fa9a21a20ffc0120"
+    },
+    {
+      "path": "app/services/jrc_contact_center/quality_analysis_snapshot.rb",
+      "git_blob_at_validated_base": "9e316ad13bf4e1516f70ebd5766d172caf49fbe3",
+      "state": "presente_na_base_validada",
+      "current_sha256": "bd9b5af5ee41334e598b2bd7d416e9bbf60f30224fce84df5a7157e87cb950a0",
+      "historical_sha256_before_20261210": "03b41b93b6349f4162e8de1030d84819cd02a0a1c1baca67e53bb01e54d450cc",
+      "current_source_checkpoint": "3285c529db6a196ad8d43f14fa9a21a20ffc0120"
+    },
+    {
+      "path": "app/controllers/api/v1/accounts/call_quality_analyses_controller.rb",
+      "git_blob_at_validated_base": "b9c189e16b635244abf984b192dd6ee783d2c8d5",
+      "state": "presente_na_base_validada",
+      "current_sha256": null
+    },
+    {
+      "path": "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingTranscript.vue",
+      "current_sha256": "38562eec54ed5f238f2565fb8712dd7d8c120f4995269523239cbed74ab95898",
+      "evidence_sha": "2f75240243da8051b10b0cc0773bc18708718d52",
+      "level": "Bounded exact-source native UI acceptance; not whole-figure approval"
+    },
+    {
+      "path": "app/javascript/dashboard/routes/dashboard/jrcContactCenter/composables/recordingTranscriptTiming.js",
+      "current_sha256": "d08d34c3784e2eb1f7430bc589a158143d7bf52b11466b32017a824f494e9616",
+      "evidence_sha": "2f75240243da8051b10b0cc0773bc18708718d52",
+      "level": "Bounded exact-source native UI acceptance; not whole-figure approval"
+    },
+    {
+      "path": "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingDetailsDialog.vue",
+      "current_sha256": "6a06d1393956ce1195866b05a9896cc9808f212a0362f1081c2542ec045d380e",
+      "evidence_sha": "2f75240243da8051b10b0cc0773bc18708718d52",
+      "level": "Bounded exact-source native UI acceptance; not whole-figure approval",
+      "current_source_checkpoint": "3285c529db6a196ad8d43f14fa9a21a20ffc0120"
+    },
+    {
+      "path": "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingAnalysis.vue",
+      "current_sha256": "feaa6b2cac62c61f0579578ca76c0ed75f26ad3b878f28f059c3d6760da67ae7",
+      "evidence_sha": "3285c529db6a196ad8d43f14fa9a21a20ffc0120",
+      "level": "Literal bounded native acceptance, not whole-figure approval",
+      "current_source_checkpoint": "3285c529db6a196ad8d43f14fa9a21a20ffc0120"
+    },
+    {
+      "path": "app/javascript/dashboard/routes/dashboard/jrcContactCenter/composables/useScopedRecordings.js",
+      "current_sha256": "a9dc06a97d23447fb7b85712d64c33a517f0a31097bbe48395155d539fe173a7",
+      "evidence_sha": "3285c529db6a196ad8d43f14fa9a21a20ffc0120",
+      "level": "Literal bounded native acceptance, not whole-figure approval",
+      "current_source_checkpoint": "3285c529db6a196ad8d43f14fa9a21a20ffc0120"
+    },
+    {
+      "path": "app/services/jrc_contact_center/quality_review_source.rb",
+      "current_sha256": "fe6ce1000a2027edba78fa3422daec1229a302b88021e5d56310354ca9e639f6",
+      "evidence_sha": "3285c529db6a196ad8d43f14fa9a21a20ffc0120",
+      "level": "Literal bounded native acceptance, not whole-figure approval",
+      "current_source_checkpoint": "3285c529db6a196ad8d43f14fa9a21a20ffc0120"
+    },
+    {
+      "path": "app/services/jrc_contact_center/recorded_calls.rb",
+      "current_sha256": "9b39b944d6b9bd2dae69923ac3a6a2553ab178c9625890676d0bcd7cb51ef9f3",
+      "evidence_sha": "3285c529db6a196ad8d43f14fa9a21a20ffc0120",
+      "level": "Literal bounded native acceptance, not whole-figure approval",
+      "current_source_checkpoint": "3285c529db6a196ad8d43f14fa9a21a20ffc0120"
+    },
+    {
+      "path": "app/controllers/api/v1/accounts/jrc_contact_center/recordings_controller.rb",
+      "current_sha256": "6b6593ea1960ea7c8695d8d8304f85409f5623de3ebe007609fe65e1605f6c6e",
+      "evidence_sha": "3285c529db6a196ad8d43f14fa9a21a20ffc0120",
+      "level": "Literal bounded native acceptance, not whole-figure approval",
+      "current_source_checkpoint": "3285c529db6a196ad8d43f14fa9a21a20ffc0120"
+    }
+  ],
+  "planned_not_present": [],
+  "tests_native_related": [
+    {
+      "path": "spec/services/jrc_contact_center/quality_analysis_snapshot_spec.rb",
+      "passed_examples": 30,
+      "sample_behaviours": [
+        "JrcContactCenter::QualityAnalysisSnapshot keeps actual quality, sentiment, zero score, missing confidence and original transcript distinct",
+        "JrcContactCenter::QualityAnalysisSnapshot does not let mutation of the reader DTO change the captured original or fingerprint",
+        "JrcContactCenter::QualityAnalysisSnapshot fingerprints the same native JSON independently of top-level symbol or object-key order"
+      ],
+      "evidence_sha": "8f362263c9b6c337c0bb2052b3c7fe75b9f4012a",
+      "level": "Rails em PostgreSQL sintético; fornecedores podem ser substituídos nos testes",
+      "current_sha256": "e3e57c7bb6d98d9c022a40eea5f6bda3af350523186e2a981a85eadd60ee9951",
+      "current_source_checkpoint": "3285c529db6a196ad8d43f14fa9a21a20ffc0120"
+    },
+    {
+      "path": "spec/services/jrc_voice_quality/supabase_client_scope_spec.rb",
+      "passed_examples": 7,
+      "sample_behaviours": [
+        "JrcVoiceQuality::SupabaseClient queries the same external identifier independently in two Accounts",
+        "JrcVoiceQuality::SupabaseClient rejects a foreign or unscoped response even when the transport returns success",
+        "JrcVoiceQuality::SupabaseClient includes account scope in batch lookups and does not fall back to an unscoped query"
+      ],
+      "evidence_sha": "8f362263c9b6c337c0bb2052b3c7fe75b9f4012a",
+      "level": "Rails em PostgreSQL sintético; fornecedores podem ser substituídos nos testes"
+    },
+    {
+      "path": "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingTranscript.spec.js",
+      "current_sha256": "f100de316364da882668a1b96c8e4b2f3bc9445d5d5a843a1fed014798eac9a7",
+      "evidence_sha": "2f75240243da8051b10b0cc0773bc18708718d52",
+      "level": "Bounded exact-source native UI acceptance; not whole-figure approval"
+    },
+    {
+      "path": "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingDetailsDialog.spec.js",
+      "current_sha256": "1ddbb49cb5e7cd68d48cf3911a4302fef276f55658bc95fb28037f5caf34bbfb",
+      "evidence_sha": "2f75240243da8051b10b0cc0773bc18708718d52",
+      "level": "Bounded exact-source native UI acceptance; not whole-figure approval",
+      "current_source_checkpoint": "3285c529db6a196ad8d43f14fa9a21a20ffc0120"
+    },
+    {
+      "path": "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/ScopedNativeRecordingPlayer.spec.js",
+      "current_sha256": "b5accb6614ba87f7273bae020e4dba0851648c261ab1008cff9ff0fed2a11522",
+      "evidence_sha": "2f75240243da8051b10b0cc0773bc18708718d52",
+      "level": "Bounded exact-source native UI acceptance; not whole-figure approval",
+      "current_source_checkpoint": "3285c529db6a196ad8d43f14fa9a21a20ffc0120"
+    },
+    {
+      "path": "tests/playwright/tests/e2e/ui/call-center-timed-transcript-native.mjs",
+      "current_sha256": "da15c9e87f9d59a3b3d10c0a01e27e4654bb74002951cf6d6c54487846989f54",
+      "evidence_sha": "2f75240243da8051b10b0cc0773bc18708718d52",
+      "level": "Bounded exact-source native UI acceptance; not whole-figure approval",
+      "historical_sha256_before_20261210": "c0ff3e133217218f86f3031599ba7c2416a85fe6e842cd739f6b3f30a8f81e3c",
+      "current_source_checkpoint": "3285c529db6a196ad8d43f14fa9a21a20ffc0120"
+    },
+    {
+      "path": "tests/playwright/tests/e2e/ui/call-center-recordings-native.spec.ts",
+      "current_sha256": "12034a5f51621a16a443747978bcb9ecab25432b44b1f7b468e14300b45841a5",
+      "evidence_sha": "2f75240243da8051b10b0cc0773bc18708718d52",
+      "level": "Bounded exact-source native UI acceptance; not whole-figure approval"
+    },
+    {
+      "path": "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingAnalysis.spec.js",
+      "current_sha256": "95d9f62ce946342710a18b6f91b97d7652a281aa9d6a19ee0066aa449d896678",
+      "evidence_sha": "3285c529db6a196ad8d43f14fa9a21a20ffc0120",
+      "level": "Literal bounded native acceptance, not whole-figure approval",
+      "current_source_checkpoint": "3285c529db6a196ad8d43f14fa9a21a20ffc0120"
+    },
+    {
+      "path": "tests/playwright/tests/e2e/ui/call-center-quality-review-native.mjs",
+      "current_sha256": "8e2ecfffd1819855c822f4481158e0f637e4bf4344ec27bc651569e195952aef",
+      "evidence_sha": "3285c529db6a196ad8d43f14fa9a21a20ffc0120",
+      "level": "Literal bounded native acceptance, not whole-figure approval",
+      "current_source_checkpoint": "3285c529db6a196ad8d43f14fa9a21a20ffc0120"
+    },
+    {
+      "path": "tests/playwright/tests/e2e/ui/call-center-quality-history-native.mjs",
+      "current_sha256": "87eb76742e14d5b28de7e961812fed1d118b892c1b50523cce6999b72845d8e0",
+      "evidence_sha": "3285c529db6a196ad8d43f14fa9a21a20ffc0120",
+      "level": "Literal bounded native acceptance, not whole-figure approval",
+      "current_source_checkpoint": "3285c529db6a196ad8d43f14fa9a21a20ffc0120"
+    }
+  ],
+  "tests_vue_related_not_browser_proof": [],
+  "chrome_related_titles_not_complete_figure_acceptance": [],
+  "requirements": [
+    {
+      "id": "D1-P0205-C01",
+      "expected": "Utilizar o layout da área existente de Gravações e Qualidade como referência, com linguagem roxa e azul e popup de detalhes.",
+      "sources": [
+        {
+          "document": "doc1",
+          "paragraph": 205,
+          "clause": 1
+        },
+        {
+          "document": "doc2",
+          "paragraph": 356,
+          "clause": 1
+        }
+      ],
+      "figures": [
+        18,
+        19,
+        20,
+        21,
+        22,
+        23
+      ],
+      "status": "parcial",
+      "verification": "Partes internas localizadas no produto integrado; as avaliações antigas de ausência de toda a família foram conciliadas. A cláusula continua parcial: presença de código e CI anterior não concedem aceite integral da interface, do delta atual ou do fornecedor.",
+      "code_reference_ids": [
+        0,
+        1,
+        2
+      ],
+      "test_reference_ids": [
+        0,
+        1
+      ],
+      "reference_granularity": "Família funcional revisada; não afirmar cobertura exata de cada controle sem cenário observável.",
+      "divergences": [
+        "Popup de cinco abas, transcrição/gráfico/player sincronizados e segmentos reais ainda sem prova completa."
+      ],
+      "candidate_test_reference_ids_not_approval": [],
+      "historical_assessment_before_scope_review_20261209": {
+        "status": "pendente",
+        "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
+        "divergences": [
+          "Popup de cinco abas, transcrição/gráfico/player sincronizados e segmentos reais ainda sem prova completa."
+        ]
+      },
+      "current_scope_review_20261209": {
+        "reviewed_code_head": "bcfcecf6a239884d3792bea9123ce497e1c5b937",
+        "current_code_sha256": {
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/views/RecordingsPage.vue": "7bd89084691a3a4ebc5a9ac69dc225268749068f3c9a1311753672a63a2ca1b7",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingDetailsDialog.vue": "6a06d1393956ce1195866b05a9896cc9808f212a0362f1081c2542ec045d380e"
+        },
+        "base_native_evidence": "3c25e85dbfcf5f9647621e4d3efae7dc0ec8ecf6",
+        "parts_located_not_whole_clause_acceptance": true,
+        "whole_requirement_accepted": false,
+        "new_template_player_delta_accepted": false,
+        "external_Nico_or_PABX_homologation": false,
+        "remaining": "Confronto final com UI/Word e casos específicos da cláusula; fornecedores e ações sensíveis continuam sujeitos a seus contratos, consentimentos e permissões atuais."
+      }
+    },
+    {
+      "id": "D1-P0207-C01",
+      "expected": "Visão principal: totais, percentuais positivo/neutro/negativo, filtros, interações, distribuição e insights.",
+      "sources": [
+        {
+          "document": "doc1",
+          "paragraph": 207,
+          "clause": 1
+        },
+        {
+          "document": "doc2",
+          "paragraph": 358,
+          "clause": 1
+        }
+      ],
+      "figures": [
+        18,
+        19,
+        20,
+        21,
+        22,
+        23
+      ],
+      "status": "parcial",
+      "verification": "Partes internas localizadas no produto integrado; as avaliações antigas de ausência de toda a família foram conciliadas. A cláusula continua parcial: presença de código e CI anterior não concedem aceite integral da interface, do delta atual ou do fornecedor.",
+      "code_reference_ids": [
+        0,
+        1,
+        2
+      ],
+      "test_reference_ids": [
+        0,
+        1
+      ],
+      "reference_granularity": "Família funcional revisada; não afirmar cobertura exata de cada controle sem cenário observável.",
+      "divergences": [
+        "Popup de cinco abas, transcrição/gráfico/player sincronizados e segmentos reais ainda sem prova completa."
+      ],
+      "candidate_test_reference_ids_not_approval": [],
+      "historical_assessment_before_scope_review_20261209": {
+        "status": "pendente",
+        "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
+        "divergences": [
+          "Popup de cinco abas, transcrição/gráfico/player sincronizados e segmentos reais ainda sem prova completa."
+        ]
+      },
+      "current_scope_review_20261209": {
+        "reviewed_code_head": "bcfcecf6a239884d3792bea9123ce497e1c5b937",
+        "current_code_sha256": {
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingQualitySummary.vue": "0545bce8a9545715975d681c64f295855bd4da30f2c3a3a0a611abf503ec4be6",
+          "app/services/jrc_contact_center/recording_quality_metrics.rb": "c13846e370ea76cb889d023b98e653a251e34ca1654f5e64ab7d1c711f8813bc"
+        },
+        "base_native_evidence": "3c25e85dbfcf5f9647621e4d3efae7dc0ec8ecf6",
+        "parts_located_not_whole_clause_acceptance": true,
+        "whole_requirement_accepted": false,
+        "new_template_player_delta_accepted": false,
+        "external_Nico_or_PABX_homologation": false,
+        "remaining": "Confronto final com UI/Word e casos específicos da cláusula; fornecedores e ações sensíveis continuam sujeitos a seus contratos, consentimentos e permissões atuais."
+      }
+    },
+    {
+      "id": "D1-P0208-C01",
+      "expected": "Popup: abas Análise do Nico, Transcrição, Gravação, Contexto e Ações e Histórico.",
+      "sources": [
+        {
+          "document": "doc1",
+          "paragraph": 208,
+          "clause": 1
+        },
+        {
+          "document": "doc2",
+          "paragraph": 359,
+          "clause": 1
+        }
+      ],
+      "figures": [
+        18,
+        19,
+        20,
+        21,
+        22,
+        23
+      ],
+      "status": "parcial",
+      "verification": "Partes internas localizadas no produto integrado; as avaliações antigas de ausência de toda a família foram conciliadas. A cláusula continua parcial: presença de código e CI anterior não concedem aceite integral da interface, do delta atual ou do fornecedor.",
+      "code_reference_ids": [
+        0,
+        1,
+        2
+      ],
+      "test_reference_ids": [
+        0,
+        1
+      ],
+      "reference_granularity": "Família funcional revisada; não afirmar cobertura exata de cada controle sem cenário observável.",
+      "divergences": [
+        "Popup de cinco abas, transcrição/gráfico/player sincronizados e segmentos reais ainda sem prova completa."
+      ],
+      "candidate_test_reference_ids_not_approval": [],
+      "current_implementation_review": {
+        "document": "docs/jrc_contact_center/native_transcript_actions_traceability_refresh_20261202.json",
+        "group": "tabs_transcript",
+        "formal_status_unchanged": true,
+        "complete_browser_acceptance": false
+      },
+      "historical_assessment_before_scope_review_20261209": {
+        "status": "pendente",
+        "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
+        "divergences": [
+          "Popup de cinco abas, transcrição/gráfico/player sincronizados e segmentos reais ainda sem prova completa."
+        ]
+      },
+      "current_scope_review_20261209": {
+        "reviewed_code_head": "bcfcecf6a239884d3792bea9123ce497e1c5b937",
+        "current_code_sha256": {
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingDetailsDialog.vue": "6a06d1393956ce1195866b05a9896cc9808f212a0362f1081c2542ec045d380e"
+        },
+        "base_native_evidence": "3c25e85dbfcf5f9647621e4d3efae7dc0ec8ecf6",
+        "parts_located_not_whole_clause_acceptance": true,
+        "whole_requirement_accepted": false,
+        "new_template_player_delta_accepted": false,
+        "external_Nico_or_PABX_homologation": false,
+        "remaining": "Confronto final com UI/Word e casos específicos da cláusula; fornecedores e ações sensíveis continuam sujeitos a seus contratos, consentimentos e permissões atuais."
+      }
+    },
+    {
+      "id": "D1-P0209-C01",
+      "expected": "Análise por trecho ligada a timestamps, playback e transcrição; nota de qualidade separada do sentimento.",
+      "sources": [
+        {
+          "document": "doc1",
+          "paragraph": 209,
+          "clause": 1
+        },
+        {
+          "document": "doc2",
+          "paragraph": 360,
+          "clause": 1
+        }
+      ],
+      "figures": [
+        18,
+        19,
+        20,
+        21,
+        22,
+        23
+      ],
+      "status": "implementado",
+      "verification": "Partes internas localizadas no produto integrado; as avaliações antigas de ausência de toda a família foram conciliadas. A cláusula continua parcial: presença de código e CI anterior não concedem aceite integral da interface, do delta atual ou do fornecedor.",
+      "code_reference_ids": [
+        0,
+        1,
+        2
+      ],
+      "test_reference_ids": [
+        0,
+        1
+      ],
+      "reference_granularity": "Família funcional revisada; não afirmar cobertura exata de cada controle sem cenário observável.",
+      "divergences": [
+        "Popup de cinco abas, transcrição/gráfico/player sincronizados e segmentos reais ainda sem prova completa."
+      ],
+      "candidate_test_reference_ids_not_approval": [],
+      "completion_candidate_20261130": {
+        "document": "docs/jrc_contact_center/control_desk_completion_candidate_20261130.json",
+        "groups": [
+          "native_transcript_timing"
+        ],
+        "formal_status_preserved": true,
+        "native_acceptance": false
+      },
+      "current_implementation_review": {
+        "document": "docs/jrc_contact_center/native_transcript_actions_traceability_refresh_20261202.json",
+        "group": "tabs_transcript",
+        "formal_status_unchanged": true,
+        "complete_browser_acceptance": false
+      },
+      "historical_assessment_before_scope_review_20261209": {
+        "status": "pendente",
+        "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
+        "divergences": [
+          "Popup de cinco abas, transcrição/gráfico/player sincronizados e segmentos reais ainda sem prova completa."
+        ]
+      },
+      "current_scope_review_20261209": {
+        "reviewed_code_head": "bcfcecf6a239884d3792bea9123ce497e1c5b937",
+        "current_code_sha256": {
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingTranscript.vue": "9b583e561b6a043e9d9ba0f9e0556b918dee4683d3a58fcd4d4b22aab5e7bc18",
+          "app/javascript/dashboard/components-next/Calls/CallRecordingPlayer.vue": "fc1adafa3f2890e930ec356e400432f4a34184dbd33ffd3a3ae8ae4b44cdefd6"
+        },
+        "base_native_evidence": "3c25e85dbfcf5f9647621e4d3efae7dc0ec8ecf6",
+        "parts_located_not_whole_clause_acceptance": true,
+        "whole_requirement_accepted": false,
+        "new_template_player_delta_accepted": false,
+        "external_Nico_or_PABX_homologation": false,
+        "remaining": "Confronto final com UI/Word e casos específicos da cláusula; fornecedores e ações sensíveis continuam sujeitos a seus contratos, consentimentos e permissões atuais."
+      },
+      "segment_sentiment_candidate_20261209": {
+        "implemented_checkpoint": "8dcbb361b5da1fdba41b531b7f3ed0548cca144c",
+        "native_acceptance": false,
+        "literal_accepted": false,
+        "source_estimates_not_measured_audio_emotion": true,
+        "report": "docs/jrc_contact_center/native_segment_sentiment_candidate_20261209.json",
+        "Word_origins_and_existing_status_preserved": true
+      },
+      "literal_status_before_segment_acceptance_20261209": "parcial",
+      "current_literal_review_20261209": {
+        "report": "docs/jrc_contact_center/native_segment_sentiment_literal_acceptance_20261209.json",
+        "source_checkpoint": "e99d7ceb84b947107046bfc6010da402fcb80ad6",
+        "native_run": 48365136883,
+        "native_artifact": 16316916803,
+        "native_artifact_sha256": "d5d4bb3235b124c434a3cb697883114e639c16e7f3a1d427c85d06ef9224db8e",
+        "private_evidence_commit": "1424b5cd3b65a3f61be0985a050bee51e3af92db",
+        "Chrome_modes": [
+          "desktop-dark",
+          "desktop-light",
+          "mobile-dark",
+          "mobile-light"
+        ],
+        "literal_clause_accepted": true,
+        "scope": "Exact transcript/audio/call/timing hashes bind real source intervals to seekable decoded audio; segment sentiment and confidence remain independent of original aggregate quality and human review.",
+        "whole_figure_accepted": false,
+        "external_provider_homologated": false
+      }
+    },
+    {
+      "id": "D1-P0210-C01",
+      "expected": "Contexto usa cadastro de cliente, contratos, Service Desk, CRM e Relacionamento, com acesso limitado por perfil.",
+      "sources": [
+        {
+          "document": "doc1",
+          "paragraph": 210,
+          "clause": 1
+        },
+        {
+          "document": "doc2",
+          "paragraph": 361,
+          "clause": 1
+        }
+      ],
+      "figures": [
+        18,
+        19,
+        20,
+        21,
+        22,
+        23
+      ],
+      "status": "parcial",
+      "verification": "Partes internas localizadas no produto integrado; as avaliações antigas de ausência de toda a família foram conciliadas. A cláusula continua parcial: presença de código e CI anterior não concedem aceite integral da interface, do delta atual ou do fornecedor.",
+      "code_reference_ids": [
+        0,
+        1,
+        2
+      ],
+      "test_reference_ids": [
+        0,
+        1
+      ],
+      "reference_granularity": "Família funcional revisada; não afirmar cobertura exata de cada controle sem cenário observável.",
+      "divergences": [
+        "Popup de cinco abas, transcrição/gráfico/player sincronizados e segmentos reais ainda sem prova completa."
+      ],
+      "candidate_test_reference_ids_not_approval": [],
+      "current_implementation_review": {
+        "document": "docs/jrc_contact_center/native_transcript_actions_traceability_refresh_20261202.json",
+        "group": "context",
+        "formal_status_unchanged": true,
+        "complete_browser_acceptance": false
+      },
+      "historical_assessment_before_scope_review_20261209": {
+        "status": "pendente",
+        "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
+        "divergences": [
+          "Popup de cinco abas, transcrição/gráfico/player sincronizados e segmentos reais ainda sem prova completa."
+        ]
+      },
+      "current_scope_review_20261209": {
+        "reviewed_code_head": "bcfcecf6a239884d3792bea9123ce497e1c5b937",
+        "current_code_sha256": {
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingCallContext.vue": "6963cbdf4a089c23ba7929e331c672da34b5f8fde095b67f79056b8eb76011c8",
+          "app/services/jrc_customers/customer360.rb": "e6bd0890b7acf7f644b0ea2c484ed4d6fa31d41325f36eaaaa19a6c313d01790",
+          "app/services/jrc_relationship/customer_timeline.rb": "c2d5b55af05b2dfb4c21956d68b65634dcfa9d2eba3b4f329e5ea3532ebcfac5"
+        },
+        "base_native_evidence": "3c25e85dbfcf5f9647621e4d3efae7dc0ec8ecf6",
+        "parts_located_not_whole_clause_acceptance": true,
+        "whole_requirement_accepted": false,
+        "new_template_player_delta_accepted": false,
+        "external_Nico_or_PABX_homologation": false,
+        "remaining": "Confronto final com UI/Word e casos específicos da cláusula; fornecedores e ações sensíveis continuam sujeitos a seus contratos, consentimentos e permissões atuais."
+      }
+    },
+    {
+      "id": "D1-P0211-C01",
+      "expected": "Ações e Histórico utilizam tarefas existentes, responsáveis, prazos, vinculação de chamados e revisões auditadas.",
+      "sources": [
+        {
+          "document": "doc1",
+          "paragraph": 211,
+          "clause": 1
+        },
+        {
+          "document": "doc2",
+          "paragraph": 362,
+          "clause": 1
+        }
+      ],
+      "figures": [
+        18,
+        19,
+        20,
+        21,
+        22,
+        23
+      ],
+      "status": "parcial",
+      "verification": "Partes internas localizadas no produto integrado; as avaliações antigas de ausência de toda a família foram conciliadas. A cláusula continua parcial: presença de código e CI anterior não concedem aceite integral da interface, do delta atual ou do fornecedor.",
+      "code_reference_ids": [
+        0,
+        1,
+        2
+      ],
+      "test_reference_ids": [
+        0,
+        1
+      ],
+      "reference_granularity": "Família funcional revisada; não afirmar cobertura exata de cada controle sem cenário observável.",
+      "divergences": [
+        "Popup de cinco abas, transcrição/gráfico/player sincronizados e segmentos reais ainda sem prova completa."
+      ],
+      "candidate_test_reference_ids_not_approval": [],
+      "completion_candidate_20261130": {
+        "document": "docs/jrc_contact_center/control_desk_completion_candidate_20261130.json",
+        "groups": [
+          "recording_action_timeline"
+        ],
+        "formal_status_preserved": true,
+        "native_acceptance": false
+      },
+      "current_implementation_review": {
+        "document": "docs/jrc_contact_center/native_transcript_actions_traceability_refresh_20261202.json",
+        "group": "actions",
+        "formal_status_unchanged": true,
+        "complete_browser_acceptance": false
+      },
+      "historical_assessment_before_scope_review_20261209": {
+        "status": "pendente",
+        "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
+        "divergences": [
+          "Popup de cinco abas, transcrição/gráfico/player sincronizados e segmentos reais ainda sem prova completa."
+        ]
+      },
+      "current_scope_review_20261209": {
+        "reviewed_code_head": "bcfcecf6a239884d3792bea9123ce497e1c5b937",
+        "current_code_sha256": {
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingActionTimeline.vue": "269a87dcfd7ef42ee883b1972b0284615ec3a18cf086e8816ad643b96a08bf8d",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingManualTasks.vue": "01e773e944dea1b06bd33503f107d392dd9f865d06a3122978c7c7afe930f2f9"
+        },
+        "base_native_evidence": "3c25e85dbfcf5f9647621e4d3efae7dc0ec8ecf6",
+        "parts_located_not_whole_clause_acceptance": true,
+        "whole_requirement_accepted": false,
+        "new_template_player_delta_accepted": false,
+        "external_Nico_or_PABX_homologation": false,
+        "remaining": "Confronto final com UI/Word e casos específicos da cláusula; fornecedores e ações sensíveis continuam sujeitos a seus contratos, consentimentos e permissões atuais."
+      }
+    },
+    {
+      "id": "D1-P0213-C01",
+      "expected": "Sentimento é estimativa de IA; distinguir negativo de crítico.",
+      "sources": [
+        {
+          "document": "doc1",
+          "paragraph": 213,
+          "clause": 1
+        },
+        {
+          "document": "doc2",
+          "paragraph": 364,
+          "clause": 1
+        }
+      ],
+      "figures": [
+        18,
+        19,
+        20,
+        21,
+        22,
+        23
+      ],
+      "status": "implementado",
+      "verification": "Partes internas localizadas no produto integrado; as avaliações antigas de ausência de toda a família foram conciliadas. A cláusula continua parcial: presença de código e CI anterior não concedem aceite integral da interface, do delta atual ou do fornecedor.",
+      "code_reference_ids": [
+        0,
+        1,
+        2
+      ],
+      "test_reference_ids": [
+        0,
+        1
+      ],
+      "reference_granularity": "Família funcional revisada; não afirmar cobertura exata de cada controle sem cenário observável.",
+      "divergences": [
+        "Popup de cinco abas, transcrição/gráfico/player sincronizados e segmentos reais ainda sem prova completa."
+      ],
+      "candidate_test_reference_ids_not_approval": [],
+      "next_native_signal_candidate_not_acceptance": {
+        "document": "docs/jrc_contact_center/native_nico_supervision_signal_candidate_20261127.json",
+        "sha256": "b8544c78dcd94f3fc9096912a1b506a19c277aef890dd8e6e6a688f832b845c2",
+        "scope": "Read-only original analysis flag/reason, unknown distinct from false; sentiment is an AI estimate, never inferred criticality.",
+        "native_and_Chrome_acceptance": false,
+        "aggregate_dashboard_and_whole_figure_accepted": false
+      },
+      "current_implementation_review": {
+        "document": "docs/jrc_contact_center/native_transcript_actions_traceability_refresh_20261202.json",
+        "group": "review",
+        "formal_status_unchanged": true,
+        "complete_browser_acceptance": false
+      },
+      "historical_assessment_before_scope_review_20261209": {
+        "status": "pendente",
+        "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
+        "divergences": [
+          "Popup de cinco abas, transcrição/gráfico/player sincronizados e segmentos reais ainda sem prova completa."
+        ]
+      },
+      "current_scope_review_20261209": {
+        "reviewed_code_head": "bcfcecf6a239884d3792bea9123ce497e1c5b937",
+        "current_code_sha256": {
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingAnalysis.vue": "0e2864a43d58093a1a0a2547e33b3b064acc45b4e54e07f34f267276907e26f8",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingQualitySummary.vue": "0545bce8a9545715975d681c64f295855bd4da30f2c3a3a0a611abf503ec4be6"
+        },
+        "base_native_evidence": "3c25e85dbfcf5f9647621e4d3efae7dc0ec8ecf6",
+        "parts_located_not_whole_clause_acceptance": true,
+        "whole_requirement_accepted": false,
+        "new_template_player_delta_accepted": false,
+        "external_Nico_or_PABX_homologation": false,
+        "remaining": "Confronto final com UI/Word e casos específicos da cláusula; fornecedores e ações sensíveis continuam sujeitos a seus contratos, consentimentos e permissões atuais."
+      },
+      "segment_sentiment_candidate_20261209": {
+        "implemented_checkpoint": "8dcbb361b5da1fdba41b531b7f3ed0548cca144c",
+        "native_acceptance": false,
+        "literal_accepted": false,
+        "source_estimates_not_measured_audio_emotion": true,
+        "report": "docs/jrc_contact_center/native_segment_sentiment_candidate_20261209.json",
+        "Word_origins_and_existing_status_preserved": true
+      },
+      "literal_status_before_segment_acceptance_20261209": "parcial",
+      "current_literal_review_20261209": {
+        "report": "docs/jrc_contact_center/native_segment_sentiment_literal_acceptance_20261209.json",
+        "source_checkpoint": "e99d7ceb84b947107046bfc6010da402fcb80ad6",
+        "native_run": 48365136883,
+        "native_artifact": 16316916803,
+        "native_artifact_sha256": "d5d4bb3235b124c434a3cb697883114e639c16e7f3a1d427c85d06ef9224db8e",
+        "private_evidence_commit": "1424b5cd3b65a3f61be0985a050bee51e3af92db",
+        "Chrome_modes": [
+          "desktop-dark",
+          "desktop-light",
+          "mobile-dark",
+          "mobile-light"
+        ],
+        "literal_clause_accepted": true,
+        "scope": "The UI explicitly calls sentiment a textual estimate, with qualitative confidence; negative amber and critical ruby remain separate in the graph and segment labels.",
+        "whole_figure_accepted": false,
+        "external_provider_homologated": false
+      }
+    },
+    {
+      "id": "D1-P0214-C01",
+      "expected": "Classificação corrigida por humano convive com resultado original imutável e justificativa.",
+      "sources": [
+        {
+          "document": "doc1",
+          "paragraph": 214,
+          "clause": 1
+        },
+        {
+          "document": "doc2",
+          "paragraph": 365,
+          "clause": 1
+        }
+      ],
+      "figures": [
+        18,
+        19,
+        20,
+        21,
+        22,
+        23
+      ],
+      "status": "implementado",
+      "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
+      "code_reference_ids": [
+        0,
+        1,
+        2
+      ],
+      "test_reference_ids": [
+        0,
+        1
+      ],
+      "reference_granularity": "Família funcional revisada; não afirmar cobertura exata de cada controle sem cenário observável.",
+      "divergences": [],
+      "candidate_test_reference_ids_not_approval": [],
+      "historical_status_before_literal_acceptance": "pendente",
+      "historical_preacceptance_divergences": [
+        "Popup de cinco abas, transcrição/gráfico/player sincronizados e segmentos reais ainda sem prova completa."
+      ],
+      "bounded_native_acceptance": {
+        "document": "docs/jrc_contact_center/literal_recording_and_execution_acceptance_20261127.json",
+        "source_sha": "62f8f4b1defc467c3f5a14fd4817e36385beaebf",
+        "family": "native_human_review",
+        "new_followup_behaviour_not_accepted_by_this_record": true
+      }
+    },
+    {
+      "id": "D1-P0215-C01",
+      "expected": "A seleção de fala ou ponto do gráfico move o player ao timestamp correspondente.",
+      "sources": [
+        {
+          "document": "doc1",
+          "paragraph": 215,
+          "clause": 1
+        },
+        {
+          "document": "doc2",
+          "paragraph": 366,
+          "clause": 1
+        }
+      ],
+      "figures": [
+        18,
+        19,
+        20,
+        21,
+        22,
+        23
+      ],
+      "status": "implementado",
+      "verification": "Partes internas localizadas no produto integrado; as avaliações antigas de ausência de toda a família foram conciliadas. A cláusula continua parcial: presença de código e CI anterior não concedem aceite integral da interface, do delta atual ou do fornecedor.",
+      "code_reference_ids": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "test_reference_ids": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "reference_granularity": "Família funcional revisada; não afirmar cobertura exata de cada controle sem cenário observável.",
+      "divergences": [
+        "Popup de cinco abas, transcrição/gráfico/player sincronizados e segmentos reais ainda sem prova completa."
+      ],
+      "candidate_test_reference_ids_not_approval": [],
+      "completion_candidate_20261130": {
+        "document": "docs/jrc_contact_center/control_desk_completion_candidate_20261130.json",
+        "groups": [
+          "native_transcript_timing"
+        ],
+        "formal_status_preserved": true,
+        "native_acceptance": false
+      },
+      "current_implementation_review": {
+        "document": "docs/jrc_contact_center/native_transcript_actions_traceability_refresh_20261202.json",
+        "group": "tabs_transcript",
+        "formal_status_unchanged": true,
+        "complete_browser_acceptance": false
+      },
+      "historical_assessment_before_scope_review_20261209": {
+        "status": "pendente",
+        "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
+        "divergences": [
+          "Popup de cinco abas, transcrição/gráfico/player sincronizados e segmentos reais ainda sem prova completa."
+        ]
+      },
+      "current_scope_review_20261209": {
+        "reviewed_code_head": "bcfcecf6a239884d3792bea9123ce497e1c5b937",
+        "current_code_sha256": {
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingTranscript.vue": "9b583e561b6a043e9d9ba0f9e0556b918dee4683d3a58fcd4d4b22aab5e7bc18",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingDetailsDialog.vue": "6a06d1393956ce1195866b05a9896cc9808f212a0362f1081c2542ec045d380e",
+          "app/javascript/dashboard/components-next/Calls/CallRecordingPlayer.vue": "fc1adafa3f2890e930ec356e400432f4a34184dbd33ffd3a3ae8ae4b44cdefd6"
+        },
+        "base_native_evidence": "3c25e85dbfcf5f9647621e4d3efae7dc0ec8ecf6",
+        "parts_located_not_whole_clause_acceptance": true,
+        "whole_requirement_accepted": false,
+        "new_template_player_delta_accepted": false,
+        "external_Nico_or_PABX_homologation": false,
+        "remaining": "Confronto final com UI/Word e casos específicos da cláusula; fornecedores e ações sensíveis continuam sujeitos a seus contratos, consentimentos e permissões atuais."
+      },
+      "historical_native_graph_candidate_20261209": {
+        "document": "docs/jrc_contact_center/native_transcript_graph_candidate_20261209.json",
+        "internal_implemented_not_yet_accepted": true,
+        "no_emotion_invented": true,
+        "status_not_promoted": true
+      },
+      "current_literal_review_20261209": {
+        "report": "docs/jrc_contact_center/native_timed_graph_literal_acceptance_20261209.json",
+        "validated_application_checkpoint": "2f75240243da8051b10b0cc0773bc18708718d52",
+        "infrastructure_sha": "acc020fd4a9a682a7a2d7c007cc2e7419fa28da8",
+        "current_unchanged_source_sha256": {
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingTranscript.vue": "38562eec54ed5f238f2565fb8712dd7d8c120f4995269523239cbed74ab95898",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/composables/recordingTranscriptTiming.js": "d08d34c3784e2eb1f7430bc589a158143d7bf52b11466b32017a824f494e9616",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingDetailsDialog.vue": "6a06d1393956ce1195866b05a9896cc9808f212a0362f1081c2542ec045d380e",
+          "app/javascript/dashboard/components-next/Calls/CallRecordingPlayer.vue": "fc1adafa3f2890e930ec356e400432f4a34184dbd33ffd3a3ae8ae4b44cdefd6",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingTranscript.spec.js": "f100de316364da882668a1b96c8e4b2f3bc9445d5d5a843a1fed014798eac9a7",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingDetailsDialog.spec.js": "1ddbb49cb5e7cd68d48cf3911a4302fef276f55658bc95fb28037f5caf34bbfb",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/ScopedNativeRecordingPlayer.spec.js": "b5accb6614ba87f7273bae020e4dba0851648c261ab1008cff9ff0fed2a11522",
+          "tests/playwright/tests/e2e/ui/call-center-timed-transcript-native.mjs": "c0ff3e133217218f86f3031599ba7c2416a85fe6e842cd739f6b3f30a8f81e3c",
+          "tests/playwright/tests/e2e/ui/call-center-recordings-native.spec.ts": "12034a5f51621a16a443747978bcb9ecab25432b44b1f7b468e14300b45841a5"
+        },
+        "native_run": 48332342641,
+        "native_artifact": 16301382653,
+        "native_artifact_sha256": "c8e9e8c0982734a4a394efdeaedff10617d7c70459e28a2303a9eb05c9c7ee27",
+        "private_evidence_commit": "0c9102a8f52facbada08c5fb72c75cf8145657ec",
+        "Chrome_modes": [
+          "desktop-light",
+          "desktop-dark",
+          "mobile-light",
+          "mobile-dark"
+        ],
+        "literal_clause_accepted": true,
+        "whole_figure_accepted": false,
+        "whole_candidate_accepted": false,
+        "external_homologation": false
+      }
+    },
+    {
+      "id": "D1-P0216-C01",
+      "expected": "Salvar e Concluir encerra somente a revisão da análise, não as tarefas/chamados pendentes.",
+      "sources": [
+        {
+          "document": "doc1",
+          "paragraph": 216,
+          "clause": 1
+        },
+        {
+          "document": "doc2",
+          "paragraph": 367,
+          "clause": 1
+        }
+      ],
+      "figures": [
+        18,
+        19,
+        20,
+        21,
+        22,
+        23
+      ],
+      "status": "implementado_sem_aceite",
+      "verification": "Fluxo interno localizado e confrontado com serviços e cenários específicos. Não será reimplementado. O aceite literal integral continua pendente; CI verde e existência de código não constituem homologação externa.",
+      "code_reference_ids": [
+        0,
+        1,
+        2
+      ],
+      "test_reference_ids": [
+        0,
+        1
+      ],
+      "reference_granularity": "Família funcional revisada; não afirmar cobertura exata de cada controle sem cenário observável.",
+      "divergences": [
+        "Popup de cinco abas, transcrição/gráfico/player sincronizados e segmentos reais ainda sem prova completa."
+      ],
+      "candidate_test_reference_ids_not_approval": [],
+      "current_implementation_review": {
+        "document": "docs/jrc_contact_center/native_transcript_actions_traceability_refresh_20261202.json",
+        "group": "review",
+        "formal_status_unchanged": true,
+        "complete_browser_acceptance": false
+      },
+      "historical_assessment_before_scope_review_20261209": {
+        "status": "pendente",
+        "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
+        "divergences": [
+          "Popup de cinco abas, transcrição/gráfico/player sincronizados e segmentos reais ainda sem prova completa."
+        ]
+      },
+      "current_scope_review_20261209": {
+        "reviewed_code_head": "bcfcecf6a239884d3792bea9123ce497e1c5b937",
+        "current_code_sha256": {
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/QualityReviewDialog.vue": "0663d3aa84fb48053d7165a7862a647062543d013f4dc8ff746acd32ee346207",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingActionTimeline.vue": "269a87dcfd7ef42ee883b1972b0284615ec3a18cf086e8816ad643b96a08bf8d"
+        },
+        "base_native_evidence": "3c25e85dbfcf5f9647621e4d3efae7dc0ec8ecf6",
+        "parts_located_not_whole_clause_acceptance": true,
+        "whole_requirement_accepted": false,
+        "new_template_player_delta_accepted": false,
+        "external_Nico_or_PABX_homologation": false,
+        "remaining": "Confronto final com UI/Word e casos específicos da cláusula; fornecedores e ações sensíveis continuam sujeitos a seus contratos, consentimentos e permissões atuais."
+      },
+      "historical_assessment_before_functional_review_20261209": {
+        "status": "parcial",
+        "verification": "Partes internas localizadas no produto integrado; as avaliações antigas de ausência de toda a família foram conciliadas. A cláusula continua parcial: presença de código e CI anterior não concedem aceite integral da interface, do delta atual ou do fornecedor.",
+        "divergences": [
+          "Popup de cinco abas, transcrição/gráfico/player sincronizados e segmentos reais ainda sem prova completa."
+        ]
+      },
+      "current_functional_review_20261209": {
+        "implementation_present": true,
+        "literal_requirement_accepted": false,
+        "reviewed_native_base": "3c25e85dbfcf5f9647621e4d3efae7dc0ec8ecf6",
+        "code_paths": [
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/QualityReviewDialog.vue",
+          "app/services/jrc_contact_center/quality_review_write.rb",
+          "app/services/jrc_contact_center/quality_review_source.rb"
+        ],
+        "targeted_test_paths": [
+          "spec/requests/api/v1/accounts/jrc_contact_center/quality_reviews_spec.rb",
+          "spec/requests/api/v1/accounts/jrc_contact_center/quality_review_permissions_spec.rb",
+          "spec/requests/api/v1/accounts/jrc_contact_center/quality_review_concurrency_spec.rb",
+          "tests/playwright/tests/e2e/ui/call-center-quality-review-native.mjs",
+          "tests/playwright/tests/e2e/ui/call-center-recording-manual-task-native.mjs"
+        ],
+        "unchanged_git_source_sha256": {
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/QualityReviewDialog.vue": "0663d3aa84fb48053d7165a7862a647062543d013f4dc8ff746acd32ee346207",
+          "app/services/jrc_contact_center/quality_review_write.rb": "00c0ab0cf63e83122eb3eeac6fe6a00698a2764ec0d00bdb80b5bdfc15977487",
+          "app/services/jrc_contact_center/quality_review_source.rb": "fe6ce1000a2027edba78fa3422daec1229a302b88021e5d56310354ca9e639f6",
+          "spec/requests/api/v1/accounts/jrc_contact_center/quality_reviews_spec.rb": "536f92fdc5b0063d65d4d50e93a342a274ecef751a43e4ab92b8c92eba2f1708",
+          "spec/requests/api/v1/accounts/jrc_contact_center/quality_review_permissions_spec.rb": "8648fd90cc0ac6892051102b41a580a93811fd332cb4d49d11b771923051f9af",
+          "spec/requests/api/v1/accounts/jrc_contact_center/quality_review_concurrency_spec.rb": "bfbb367a87495e38fa00cb59a88cf68491279ce3b9a03d62df5800e53ade73fe",
+          "tests/playwright/tests/e2e/ui/call-center-quality-review-native.mjs": "8162e10ab16abd307b3856d90320e91c4fa2f4f8a4fdabdb5bb2d0a7fb58cddf",
+          "tests/playwright/tests/e2e/ui/call-center-recording-manual-task-native.mjs": "88eccee7d27294b49dc4fb23e706f00f63105eab1ba0877bbe75f80035730c15"
+        },
+        "line_ending_normalization": "Git source LF; checkout CRLF is normalized only for comparison",
+        "baseline_run": 48124149943,
+        "baseline_artifact": 16211290659,
+        "baseline_artifact_sha256": "965db7c444199855a9dc911d44889db1183e401b9dc13bd2a7846dd16c93fc84",
+        "new_runtime_delta_accepted": false,
+        "remaining": "Aceite literal final com evidências visuais recuperáveis da cláusula completa, incluindo chamados quando mencionados. A nova candidata exige sua própria CI. Sem homologação de fornecedor."
+      }
+    },
+    {
+      "id": "D2-P0393-C01",
+      "expected": "Popup com abas Analise do Nico, Transcricao, Gravacao, Contexto e Acoes e Historico, conectadas ao mesmo evento de chamada.",
+      "sources": [
+        {
+          "document": "doc2",
+          "paragraph": 393,
+          "clause": 1
+        }
+      ],
+      "figures": [
+        20
+      ],
+      "status": "implementado",
+      "verification": "One native dialog, five native tabs and the same selected call/recording; no parallel popup. Current native/browser evidence still requires independent literal acceptance.",
+      "code_reference_ids": [
+        0,
+        1,
+        2,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "test_reference_ids": [
+        0,
+        1,
+        3,
+        7,
+        4,
+        5,
+        8,
+        9
+      ],
+      "reference_granularity": "Família funcional revisada; não afirmar cobertura exata de cada controle sem cenário observável.",
+      "divergences": [
+        "Popup de cinco abas, transcrição/gráfico/player sincronizados e segmentos reais ainda sem prova completa."
+      ],
+      "candidate_test_reference_ids_not_approval": [],
+      "completion_candidate_20261130": {
+        "document": "docs/jrc_contact_center/control_desk_completion_candidate_20261130.json",
+        "groups": [
+          "native_transcript_timing"
+        ],
+        "formal_status_preserved": true,
+        "native_acceptance": false
+      },
+      "current_implementation_review": {
+        "document": "docs/jrc_contact_center/native_transcript_actions_traceability_refresh_20261202.json",
+        "group": "tabs_transcript",
+        "formal_status_unchanged": true,
+        "complete_browser_acceptance": false
+      },
+      "verification_before_current_review_20261209": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
+      "historical_current_functional_review_20261209": {
+        "implementation_present": true,
+        "literal_requirement_accepted": false,
+        "reviewed_native_base": "3c25e85dbfcf5f9647621e4d3efae7dc0ec8ecf6",
+        "reviewed_candidate": "0b517d49cd779630aa52ae74c8875708c255c0d5",
+        "code_paths": [
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingDetailsDialog.vue"
+        ],
+        "targeted_test_paths": [
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingDetailsDialog.spec.js",
+          "tests/playwright/tests/e2e/ui/call-center-quality-review-native.mjs"
+        ],
+        "source_sha256": {
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingDetailsDialog.vue": "6a06d1393956ce1195866b05a9896cc9808f212a0362f1081c2542ec045d380e",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingDetailsDialog.spec.js": "1ddbb49cb5e7cd68d48cf3911a4302fef276f55658bc95fb28037f5caf34bbfb",
+          "tests/playwright/tests/e2e/ui/call-center-quality-review-native.mjs": "8162e10ab16abd307b3856d90320e91c4fa2f4f8a4fdabdb5bb2d0a7fb58cddf"
+        },
+        "historical_evidence": {
+          "run": 48124149943,
+          "artifact": 16211290659,
+          "sha256": "965db7c444199855a9dc911d44889db1183e401b9dc13bd2a7846dd16c93fc84",
+          "compatible_scope_only": true
+        },
+        "current_overlay_QA": 48323876709,
+        "current_overlay_not_yet_accepted": true,
+        "finding": "One native dialog, five native tabs and the same selected call/recording; no parallel popup."
+      },
+      "current_literal_review_20261209": {
+        "reviewed_on": "2026-12-10",
+        "report": "docs/jrc_contact_center/native_player_pause_literal_acceptance_20261210.json",
+        "validated_application_checkpoint": "3285c529db6a196ad8d43f14fa9a21a20ffc0120",
+        "current_unchanged_source_checkpoint": "8d803cb778cbae16c91ba5821d3b02e7757d20c2",
+        "native_run": 48542857409,
+        "native_artifact": 16408160454,
+        "native_artifact_sha256": "3de3b1430275898772842607779acca294303c1e27106963e0947aa4ab702cbe",
+        "private_evidence_commit": "41d27eff8bbb718d10facdeddfa3cc5376e9b76d",
+        "literal_clause_accepted": true,
+        "whole_figure_accepted": false,
+        "whole_candidate_accepted": false,
+        "external_homologation": false
+      }
+    },
+    {
+      "id": "D2-P0394-C01",
+      "expected": "Acoes e resultado do clique: Selecionar fala na Transcricao: mover player ao timestamp correspondente e destacar ponto no grafico.",
+      "sources": [
+        {
+          "document": "doc2",
+          "paragraph": 394,
+          "clause": 1
+        }
+      ],
+      "figures": [
+        20
+      ],
+      "status": "implementado",
+      "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
+      "code_reference_ids": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "test_reference_ids": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "reference_granularity": "Família funcional revisada; não afirmar cobertura exata de cada controle sem cenário observável.",
+      "divergences": [
+        "Popup de cinco abas, transcrição/gráfico/player sincronizados e segmentos reais ainda sem prova completa."
+      ],
+      "candidate_test_reference_ids_not_approval": [],
+      "completion_candidate_20261130": {
+        "document": "docs/jrc_contact_center/control_desk_completion_candidate_20261130.json",
+        "groups": [
+          "native_transcript_timing"
+        ],
+        "formal_status_preserved": true,
+        "native_acceptance": false
+      },
+      "current_implementation_review": {
+        "document": "docs/jrc_contact_center/native_transcript_actions_traceability_refresh_20261202.json",
+        "group": "tabs_transcript",
+        "formal_status_unchanged": true,
+        "complete_browser_acceptance": false
+      },
+      "current_literal_review_20261209": {
+        "report": "docs/jrc_contact_center/native_timed_graph_literal_acceptance_20261209.json",
+        "validated_application_checkpoint": "2f75240243da8051b10b0cc0773bc18708718d52",
+        "infrastructure_sha": "acc020fd4a9a682a7a2d7c007cc2e7419fa28da8",
+        "current_unchanged_source_sha256": {
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingTranscript.vue": "38562eec54ed5f238f2565fb8712dd7d8c120f4995269523239cbed74ab95898",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/composables/recordingTranscriptTiming.js": "d08d34c3784e2eb1f7430bc589a158143d7bf52b11466b32017a824f494e9616",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingDetailsDialog.vue": "6a06d1393956ce1195866b05a9896cc9808f212a0362f1081c2542ec045d380e",
+          "app/javascript/dashboard/components-next/Calls/CallRecordingPlayer.vue": "fc1adafa3f2890e930ec356e400432f4a34184dbd33ffd3a3ae8ae4b44cdefd6",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingTranscript.spec.js": "f100de316364da882668a1b96c8e4b2f3bc9445d5d5a843a1fed014798eac9a7",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingDetailsDialog.spec.js": "1ddbb49cb5e7cd68d48cf3911a4302fef276f55658bc95fb28037f5caf34bbfb",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/ScopedNativeRecordingPlayer.spec.js": "b5accb6614ba87f7273bae020e4dba0851648c261ab1008cff9ff0fed2a11522",
+          "tests/playwright/tests/e2e/ui/call-center-timed-transcript-native.mjs": "c0ff3e133217218f86f3031599ba7c2416a85fe6e842cd739f6b3f30a8f81e3c",
+          "tests/playwright/tests/e2e/ui/call-center-recordings-native.spec.ts": "12034a5f51621a16a443747978bcb9ecab25432b44b1f7b468e14300b45841a5"
+        },
+        "native_run": 48332342641,
+        "native_artifact": 16301382653,
+        "native_artifact_sha256": "c8e9e8c0982734a4a394efdeaedff10617d7c70459e28a2303a9eb05c9c7ee27",
+        "private_evidence_commit": "0c9102a8f52facbada08c5fb72c75cf8145657ec",
+        "Chrome_modes": [
+          "desktop-light",
+          "desktop-dark",
+          "mobile-light",
+          "mobile-dark"
+        ],
+        "literal_clause_accepted": true,
+        "whole_figure_accepted": false,
+        "whole_candidate_accepted": false,
+        "external_homologation": false
+      }
+    },
+    {
+      "id": "D2-P0394-C02",
+      "expected": "Selecionar ponto do grafico: buscar trecho, tempo e emocao estimada.",
+      "sources": [
+        {
+          "document": "doc2",
+          "paragraph": 394,
+          "clause": 2
+        }
+      ],
+      "figures": [
+        20
+      ],
+      "status": "implementado",
+      "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
+      "code_reference_ids": [
+        0,
+        1,
+        2
+      ],
+      "test_reference_ids": [
+        0,
+        1
+      ],
+      "reference_granularity": "Família funcional revisada; não afirmar cobertura exata de cada controle sem cenário observável.",
+      "divergences": [
+        "Popup de cinco abas, transcrição/gráfico/player sincronizados e segmentos reais ainda sem prova completa."
+      ],
+      "candidate_test_reference_ids_not_approval": [],
+      "completion_candidate_20261130": {
+        "document": "docs/jrc_contact_center/control_desk_completion_candidate_20261130.json",
+        "groups": [
+          "native_transcript_timing"
+        ],
+        "formal_status_preserved": true,
+        "native_acceptance": false
+      },
+      "current_implementation_review": {
+        "document": "docs/jrc_contact_center/native_transcript_actions_traceability_refresh_20261202.json",
+        "group": "tabs_transcript",
+        "formal_status_unchanged": true,
+        "complete_browser_acceptance": false
+      },
+      "native_graph_candidate_20261209": {
+        "document": "docs/jrc_contact_center/native_transcript_graph_candidate_20261209.json",
+        "internal_implemented_not_yet_accepted": true,
+        "no_emotion_invented": true,
+        "status_not_promoted": true
+      },
+      "segment_sentiment_candidate_20261209": {
+        "implemented_checkpoint": "8dcbb361b5da1fdba41b531b7f3ed0548cca144c",
+        "native_acceptance": false,
+        "literal_accepted": false,
+        "source_estimates_not_measured_audio_emotion": true,
+        "report": "docs/jrc_contact_center/native_segment_sentiment_candidate_20261209.json",
+        "Word_origins_and_existing_status_preserved": true
+      },
+      "literal_status_before_segment_acceptance_20261209": "pendente",
+      "current_literal_review_20261209": {
+        "report": "docs/jrc_contact_center/native_segment_sentiment_literal_acceptance_20261209.json",
+        "source_checkpoint": "e99d7ceb84b947107046bfc6010da402fcb80ad6",
+        "native_run": 48365136883,
+        "native_artifact": 16316916803,
+        "native_artifact_sha256": "d5d4bb3235b124c434a3cb697883114e639c16e7f3a1d427c85d06ef9224db8e",
+        "private_evidence_commit": "1424b5cd3b65a3f61be0985a050bee51e3af92db",
+        "Chrome_modes": [
+          "desktop-dark",
+          "desktop-light",
+          "mobile-dark",
+          "mobile-light"
+        ],
+        "literal_clause_accepted": true,
+        "scope": "Pointer and keyboard selection seek the exact authorized segment timestamp without autoplay; matching segment text, time and supplied estimate are visible.",
+        "whole_figure_accepted": false,
+        "external_provider_homologated": false
+      }
+    },
+    {
+      "id": "D2-P0394-C03",
+      "expected": "Controles de audio: reproduzir, pausar, buscar, controlar velocidade e volume.",
+      "sources": [
+        {
+          "document": "doc2",
+          "paragraph": 394,
+          "clause": 3
+        }
+      ],
+      "figures": [
+        20
+      ],
+      "status": "implementado",
+      "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
+      "code_reference_ids": [
+        0,
+        1,
+        2,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "test_reference_ids": [
+        0,
+        1,
+        3,
+        7,
+        4,
+        5,
+        8,
+        9
+      ],
+      "reference_granularity": "Família funcional revisada; não afirmar cobertura exata de cada controle sem cenário observável.",
+      "divergences": [
+        "Popup de cinco abas, transcrição/gráfico/player sincronizados e segmentos reais ainda sem prova completa."
+      ],
+      "candidate_test_reference_ids_not_approval": [],
+      "grouped_functional_candidate_not_acceptance": {
+        "document": "docs/jrc_contact_center/authorized_transcript_candidate_20261126.json",
+        "implementation_prepared": true,
+        "native_and_Chrome_accepted": false,
+        "code": [
+          "app/controllers/api/v1/accounts/jrc_contact_center/quality_reviews_controller.rb",
+          "app/javascript/dashboard/api/jrcContactCenter.js",
+          "app/javascript/dashboard/components-next/Calls/CallRecordingPlayer.vue",
+          "app/javascript/dashboard/i18n/locale/en/jrcContactCenter.json",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingAccessHistory.vue",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingDetailsDialog.spec.js",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingDetailsDialog.vue",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingTranscript.spec.js",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingTranscript.vue",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/ScopedNativeRecordingPlayer.spec.js",
+          "app/services/jrc_contact_center/recording_audit.rb",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingCallContext.spec.js",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingCallContext.vue",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/QualityReviewHistory.spec.js",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/QualityReviewHistory.vue"
+        ],
+        "prepared_native_tests": [
+          "spec/requests/api/v1/accounts/jrc_contact_center/recording_transcripts_spec.rb",
+          "spec/requests/api/v1/accounts/jrc_contact_center/recording_native_context_spec.rb"
+        ],
+        "prepared_real_Chrome": "tests/playwright/tests/e2e/ui/call-center-recording-context-native.mjs",
+        "native_permissions_reused_without_automatic_grants": true
+      },
+      "completion_candidate_20261130": {
+        "document": "docs/jrc_contact_center/control_desk_completion_candidate_20261130.json",
+        "groups": [
+          "native_transcript_timing"
+        ],
+        "formal_status_preserved": true,
+        "native_acceptance": false
+      },
+      "current_implementation_review": {
+        "document": "docs/jrc_contact_center/native_transcript_actions_traceability_refresh_20261202.json",
+        "group": "tabs_transcript",
+        "formal_status_unchanged": true,
+        "complete_browser_acceptance": false
+      },
+      "current_literal_review_20261209": {
+        "reviewed_on": "2026-12-10",
+        "report": "docs/jrc_contact_center/native_player_pause_literal_acceptance_20261210.json",
+        "validated_application_checkpoint": "3285c529db6a196ad8d43f14fa9a21a20ffc0120",
+        "current_unchanged_source_checkpoint": "8d803cb778cbae16c91ba5821d3b02e7757d20c2",
+        "native_run": 48542857409,
+        "native_artifact": 16408160454,
+        "native_artifact_sha256": "3de3b1430275898772842607779acca294303c1e27106963e0947aa4ab702cbe",
+        "private_evidence_commit": "41d27eff8bbb718d10facdeddfa3cc5376e9b76d",
+        "literal_clause_accepted": true,
+        "whole_figure_accepted": false,
+        "whole_candidate_accepted": false,
+        "external_homologation": false
+      }
+    },
+    {
+      "id": "D2-P0394-C04",
+      "expected": "Corrigir Analise: abrir revisao humana quando habilitada.",
+      "sources": [
+        {
+          "document": "doc2",
+          "paragraph": 394,
+          "clause": 4
+        }
+      ],
+      "figures": [
+        20
+      ],
+      "status": "implementado_sem_aceite",
+      "verification": "Existing human review distinguishes authorized read-only access from explicit review-write permission and source/version checks. Current native/browser evidence still requires independent literal acceptance.",
+      "code_reference_ids": [
+        0,
+        1,
+        2
+      ],
+      "test_reference_ids": [
+        0,
+        1
+      ],
+      "reference_granularity": "Família funcional revisada; não afirmar cobertura exata de cada controle sem cenário observável.",
+      "divergences": [
+        "Popup de cinco abas, transcrição/gráfico/player sincronizados e segmentos reais ainda sem prova completa."
+      ],
+      "candidate_test_reference_ids_not_approval": [],
+      "current_implementation_review": {
+        "document": "docs/jrc_contact_center/native_transcript_actions_traceability_refresh_20261202.json",
+        "group": "review",
+        "formal_status_unchanged": true,
+        "complete_browser_acceptance": false
+      },
+      "verification_before_current_review_20261209": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
+      "current_functional_review_20261209": {
+        "implementation_present": true,
+        "literal_requirement_accepted": false,
+        "reviewed_native_base": "3c25e85dbfcf5f9647621e4d3efae7dc0ec8ecf6",
+        "reviewed_candidate": "0b517d49cd779630aa52ae74c8875708c255c0d5",
+        "code_paths": [
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingDetailsDialog.vue",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/QualityReviewDialog.vue"
+        ],
+        "targeted_test_paths": [
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingDetailsDialog.spec.js",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/QualityReviewDialog.spec.js",
+          "tests/playwright/tests/e2e/ui/call-center-quality-review-native.mjs"
+        ],
+        "source_sha256": {
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingDetailsDialog.vue": "6a06d1393956ce1195866b05a9896cc9808f212a0362f1081c2542ec045d380e",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/QualityReviewDialog.vue": "0663d3aa84fb48053d7165a7862a647062543d013f4dc8ff746acd32ee346207",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingDetailsDialog.spec.js": "1ddbb49cb5e7cd68d48cf3911a4302fef276f55658bc95fb28037f5caf34bbfb",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/QualityReviewDialog.spec.js": "49df4d7b3fc42af91c2c812648f6635c4cfa4e91a8e9d9ce5ba7bd67aca3efb3",
+          "tests/playwright/tests/e2e/ui/call-center-quality-review-native.mjs": "8162e10ab16abd307b3856d90320e91c4fa2f4f8a4fdabdb5bb2d0a7fb58cddf"
+        },
+        "historical_evidence": {
+          "run": 48124149943,
+          "artifact": 16211290659,
+          "sha256": "965db7c444199855a9dc911d44889db1183e401b9dc13bd2a7846dd16c93fc84",
+          "compatible_scope_only": true
+        },
+        "current_overlay_QA": 48323876709,
+        "current_overlay_not_yet_accepted": true,
+        "finding": "Existing human review distinguishes authorized read-only access from explicit review-write permission and source/version checks."
+      }
+    },
+    {
+      "id": "D2-P0394-C05",
+      "expected": "Criar Chamado/Registrar no Relacionamento: abrir fluxo autorizado sem concluir automaticamente.",
+      "sources": [
+        {
+          "document": "doc2",
+          "paragraph": 394,
+          "clause": 5
+        }
+      ],
+      "figures": [
+        20
+      ],
+      "status": "implementado_sem_aceite",
+      "verification": "Existing Service Desk and Relationship flows carry the call origin and independently authorize each destination, without completing destination records. Current native/browser evidence still requires independent literal acceptance.",
+      "code_reference_ids": [
+        0,
+        1,
+        2
+      ],
+      "test_reference_ids": [
+        0,
+        1
+      ],
+      "reference_granularity": "Família funcional revisada; não afirmar cobertura exata de cada controle sem cenário observável.",
+      "divergences": [
+        "Popup de cinco abas, transcrição/gráfico/player sincronizados e segmentos reais ainda sem prova completa."
+      ],
+      "candidate_test_reference_ids_not_approval": [],
+      "current_implementation_review": {
+        "document": "docs/jrc_contact_center/native_transcript_actions_traceability_refresh_20261202.json",
+        "group": "actions",
+        "formal_status_unchanged": true,
+        "complete_browser_acceptance": false
+      },
+      "verification_before_current_review_20261209": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
+      "current_functional_review_20261209": {
+        "implementation_present": true,
+        "literal_requirement_accepted": false,
+        "reviewed_native_base": "3c25e85dbfcf5f9647621e4d3efae7dc0ec8ecf6",
+        "reviewed_candidate": "0b517d49cd779630aa52ae74c8875708c255c0d5",
+        "code_paths": [
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingDetailsDialog.vue",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingTicketAction.vue",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingRelationshipAction.vue"
+        ],
+        "targeted_test_paths": [
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingDetailsDialog.spec.js",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingTicketAction.spec.js",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingRelationshipAction.spec.js",
+          "tests/playwright/tests/e2e/ui/call-center-recording-ticket-native.mjs",
+          "tests/playwright/tests/e2e/ui/call-center-recording-actions-native.mjs"
+        ],
+        "source_sha256": {
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingDetailsDialog.vue": "6a06d1393956ce1195866b05a9896cc9808f212a0362f1081c2542ec045d380e",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingTicketAction.vue": "2672d8cfdd82744f553c69b2f94a2e758698e532ccc68837111fdf6857d11291",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingRelationshipAction.vue": "5fbf6c38a46ba7a22d057cf50a29eb365489b68f4c0cada71c7ea2f7af6a418a",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingDetailsDialog.spec.js": "1ddbb49cb5e7cd68d48cf3911a4302fef276f55658bc95fb28037f5caf34bbfb",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingTicketAction.spec.js": "7892db4c23534951acf70a880d73363a7c62f4ca3d5e35411ee9a1ed8f2ea5c4",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingRelationshipAction.spec.js": "a51aade56f509074ffe194c201674892a5e1ef81fd96c42ef048882788000c8e",
+          "tests/playwright/tests/e2e/ui/call-center-recording-ticket-native.mjs": "7c59ebc791b0949b6c32dede2736c380567a7f1e764e36e588ee9747eaa1cb14",
+          "tests/playwright/tests/e2e/ui/call-center-recording-actions-native.mjs": "8bf9c5e9c4efb8f7bdb643bbbc21c2e22ec90cc6f0d3d09da703c2932ec70eeb"
+        },
+        "historical_evidence": {
+          "run": 48124149943,
+          "artifact": 16211290659,
+          "sha256": "965db7c444199855a9dc911d44889db1183e401b9dc13bd2a7846dd16c93fc84",
+          "compatible_scope_only": true
+        },
+        "current_overlay_QA": 48323876709,
+        "current_overlay_not_yet_accepted": true,
+        "finding": "Existing Service Desk and Relationship flows carry the call origin and independently authorize each destination, without completing destination records."
+      }
+    },
+    {
+      "id": "D2-P0395-C01",
+      "expected": "Campos e dados apresentados: Cada segmento traz inicio/fim, locutor identificado quando possivel, texto, classe estimada e vinculo ao call_id/recording_id.",
+      "sources": [
+        {
+          "document": "doc2",
+          "paragraph": 395,
+          "clause": 1
+        }
+      ],
+      "figures": [
+        20
+      ],
+      "status": "implementado",
+      "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
+      "code_reference_ids": [
+        0,
+        1,
+        2
+      ],
+      "test_reference_ids": [
+        0,
+        1
+      ],
+      "reference_granularity": "Família funcional revisada; não afirmar cobertura exata de cada controle sem cenário observável.",
+      "divergences": [
+        "Popup de cinco abas, transcrição/gráfico/player sincronizados e segmentos reais ainda sem prova completa."
+      ],
+      "candidate_test_reference_ids_not_approval": [],
+      "completion_candidate_20261130": {
+        "document": "docs/jrc_contact_center/control_desk_completion_candidate_20261130.json",
+        "groups": [
+          "native_transcript_timing"
+        ],
+        "formal_status_preserved": true,
+        "native_acceptance": false
+      },
+      "current_implementation_review": {
+        "document": "docs/jrc_contact_center/native_transcript_actions_traceability_refresh_20261202.json",
+        "group": "tabs_transcript",
+        "formal_status_unchanged": true,
+        "complete_browser_acceptance": false
+      },
+      "segment_sentiment_candidate_20261209": {
+        "implemented_checkpoint": "8dcbb361b5da1fdba41b531b7f3ed0548cca144c",
+        "native_acceptance": false,
+        "literal_accepted": false,
+        "source_estimates_not_measured_audio_emotion": true,
+        "report": "docs/jrc_contact_center/native_segment_sentiment_candidate_20261209.json",
+        "Word_origins_and_existing_status_preserved": true
+      },
+      "literal_status_before_segment_acceptance_20261209": "pendente",
+      "current_literal_review_20261209": {
+        "report": "docs/jrc_contact_center/native_segment_sentiment_literal_acceptance_20261209.json",
+        "source_checkpoint": "e99d7ceb84b947107046bfc6010da402fcb80ad6",
+        "native_run": 48365136883,
+        "native_artifact": 16316916803,
+        "native_artifact_sha256": "d5d4bb3235b124c434a3cb697883114e639c16e7f3a1d427c85d06ef9224db8e",
+        "private_evidence_commit": "1424b5cd3b65a3f61be0985a050bee51e3af92db",
+        "Chrome_modes": [
+          "desktop-dark",
+          "desktop-light",
+          "mobile-dark",
+          "mobile-light"
+        ],
+        "literal_clause_accepted": true,
+        "scope": "Visible source start/end, optional supplied speaker, exact text and estimated class share the authorized call/recording and immutable audio/text/timing provenance.",
+        "whole_figure_accepted": false,
+        "external_provider_homologated": false
+      }
+    },
+    {
+      "id": "D2-P0395-C02",
+      "expected": "Separar indicador de qualidade do sentimento.",
+      "sources": [
+        {
+          "document": "doc2",
+          "paragraph": 395,
+          "clause": 2
+        }
+      ],
+      "figures": [
+        20
+      ],
+      "status": "implementado",
+      "verification": "Source sentiment, actual quality including zero, and reported confidence are independently displayed, never inferred from one another. Current native/browser evidence still requires independent literal acceptance.",
+      "code_reference_ids": [
+        0,
+        1,
+        2,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "test_reference_ids": [
+        0,
+        1,
+        3,
+        7,
+        4,
+        5,
+        8,
+        9
+      ],
+      "reference_granularity": "Família funcional revisada; não afirmar cobertura exata de cada controle sem cenário observável.",
+      "divergences": [
+        "Popup de cinco abas, transcrição/gráfico/player sincronizados e segmentos reais ainda sem prova completa."
+      ],
+      "candidate_test_reference_ids_not_approval": [],
+      "current_implementation_review": {
+        "document": "docs/jrc_contact_center/native_transcript_actions_traceability_refresh_20261202.json",
+        "group": "review",
+        "formal_status_unchanged": true,
+        "complete_browser_acceptance": false
+      },
+      "verification_before_current_review_20261209": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
+      "historical_current_functional_review_20261209": {
+        "implementation_present": true,
+        "literal_requirement_accepted": false,
+        "reviewed_native_base": "3c25e85dbfcf5f9647621e4d3efae7dc0ec8ecf6",
+        "reviewed_candidate": "0b517d49cd779630aa52ae74c8875708c255c0d5",
+        "code_paths": [
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingAnalysis.vue"
+        ],
+        "targeted_test_paths": [
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingAnalysis.spec.js",
+          "tests/playwright/tests/e2e/ui/call-center-quality-review-native.mjs"
+        ],
+        "source_sha256": {
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingAnalysis.vue": "0e2864a43d58093a1a0a2547e33b3b064acc45b4e54e07f34f267276907e26f8",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingAnalysis.spec.js": "5fd4ec82c0030cc79b4af2a60b1e81aebef84aa4bc2793207c8327c1068ce21d",
+          "tests/playwright/tests/e2e/ui/call-center-quality-review-native.mjs": "8162e10ab16abd307b3856d90320e91c4fa2f4f8a4fdabdb5bb2d0a7fb58cddf"
+        },
+        "historical_evidence": {
+          "run": 48124149943,
+          "artifact": 16211290659,
+          "sha256": "965db7c444199855a9dc911d44889db1183e401b9dc13bd2a7846dd16c93fc84",
+          "compatible_scope_only": true
+        },
+        "current_overlay_QA": 48323876709,
+        "current_overlay_not_yet_accepted": true,
+        "finding": "Source sentiment, actual quality including zero, and reported confidence are independently displayed, never inferred from one another."
+      },
+      "current_literal_review_20261209": {
+        "reviewed_on": "2026-12-10",
+        "report": "docs/jrc_contact_center/native_player_pause_literal_acceptance_20261210.json",
+        "validated_application_checkpoint": "3285c529db6a196ad8d43f14fa9a21a20ffc0120",
+        "current_unchanged_source_checkpoint": "8d803cb778cbae16c91ba5821d3b02e7757d20c2",
+        "native_run": 48542857409,
+        "native_artifact": 16408160454,
+        "native_artifact_sha256": "3de3b1430275898772842607779acca294303c1e27106963e0947aa4ab702cbe",
+        "private_evidence_commit": "41d27eff8bbb718d10facdeddfa3cc5376e9b76d",
+        "literal_clause_accepted": true,
+        "whole_figure_accepted": false,
+        "whole_candidate_accepted": false,
+        "external_homologation": false
+      }
+    },
+    {
+      "id": "D2-P0395-C03",
+      "expected": "O popup informa chamada, data, fila, agente, duracao, estado e versao da analise.",
+      "sources": [
+        {
+          "document": "doc2",
+          "paragraph": 395,
+          "clause": 3
+        }
+      ],
+      "figures": [
+        20
+      ],
+      "status": "implementado",
+      "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
+      "code_reference_ids": [
+        0,
+        1,
+        2,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "test_reference_ids": [
+        0,
+        1,
+        3,
+        7,
+        4,
+        5,
+        8,
+        9
+      ],
+      "reference_granularity": "Família funcional revisada; não afirmar cobertura exata de cada controle sem cenário observável.",
+      "divergences": [
+        "Popup de cinco abas, transcrição/gráfico/player sincronizados e segmentos reais ainda sem prova completa."
+      ],
+      "candidate_test_reference_ids_not_approval": [],
+      "current_implementation_review": {
+        "document": "docs/jrc_contact_center/native_transcript_actions_traceability_refresh_20261202.json",
+        "group": "tabs_transcript",
+        "formal_status_unchanged": true,
+        "complete_browser_acceptance": false
+      },
+      "recording_identity_candidate_review": {
+        "report": "docs/jrc_contact_center/native_recording_attendant_candidate_20261202.json",
+        "code": [
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingDetailsDialog.vue",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingCallContext.vue"
+        ],
+        "pending": "Next native CI and Chrome acceptance, canonical account timezone and source identity across four modes; formal status unchanged."
+      },
+      "historical_native_provenance_candidate_20261209": {
+        "report": "docs/jrc_contact_center/native_analysis_source_identity_candidate_20261209.json",
+        "implemented_awaiting_native_acceptance": true,
+        "status_not_changed": true,
+        "no_source_field_or_provider_status_invented": true
+      },
+      "current_literal_review_20261209": {
+        "reviewed_on": "2026-12-10",
+        "report": "docs/jrc_contact_center/native_player_pause_literal_acceptance_20261210.json",
+        "validated_application_checkpoint": "3285c529db6a196ad8d43f14fa9a21a20ffc0120",
+        "current_unchanged_source_checkpoint": "8d803cb778cbae16c91ba5821d3b02e7757d20c2",
+        "native_run": 48542857409,
+        "native_artifact": 16408160454,
+        "native_artifact_sha256": "3de3b1430275898772842607779acca294303c1e27106963e0947aa4ab702cbe",
+        "private_evidence_commit": "41d27eff8bbb718d10facdeddfa3cc5376e9b76d",
+        "literal_clause_accepted": true,
+        "whole_figure_accepted": false,
+        "whole_candidate_accepted": false,
+        "external_homologation": false
+      }
+    },
+    {
+      "id": "D2-P0396-C01",
+      "expected": "Regras e permissoes: Posicao de playback, texto e grafico devem usar a mesma base temporal; clicar nao deve reprocessar nem editar o audio original.",
+      "sources": [
+        {
+          "document": "doc2",
+          "paragraph": 396,
+          "clause": 1
+        }
+      ],
+      "figures": [
+        20
+      ],
+      "status": "implementado",
+      "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
+      "code_reference_ids": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "test_reference_ids": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "reference_granularity": "Família funcional revisada; não afirmar cobertura exata de cada controle sem cenário observável.",
+      "divergences": [
+        "Popup de cinco abas, transcrição/gráfico/player sincronizados e segmentos reais ainda sem prova completa."
+      ],
+      "candidate_test_reference_ids_not_approval": [],
+      "completion_candidate_20261130": {
+        "document": "docs/jrc_contact_center/control_desk_completion_candidate_20261130.json",
+        "groups": [
+          "native_transcript_timing"
+        ],
+        "formal_status_preserved": true,
+        "native_acceptance": false
+      },
+      "current_implementation_review": {
+        "document": "docs/jrc_contact_center/native_transcript_actions_traceability_refresh_20261202.json",
+        "group": "tabs_transcript",
+        "formal_status_unchanged": true,
+        "complete_browser_acceptance": false
+      },
+      "current_literal_review_20261209": {
+        "report": "docs/jrc_contact_center/native_timed_graph_literal_acceptance_20261209.json",
+        "validated_application_checkpoint": "2f75240243da8051b10b0cc0773bc18708718d52",
+        "infrastructure_sha": "acc020fd4a9a682a7a2d7c007cc2e7419fa28da8",
+        "current_unchanged_source_sha256": {
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingTranscript.vue": "38562eec54ed5f238f2565fb8712dd7d8c120f4995269523239cbed74ab95898",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/composables/recordingTranscriptTiming.js": "d08d34c3784e2eb1f7430bc589a158143d7bf52b11466b32017a824f494e9616",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingDetailsDialog.vue": "6a06d1393956ce1195866b05a9896cc9808f212a0362f1081c2542ec045d380e",
+          "app/javascript/dashboard/components-next/Calls/CallRecordingPlayer.vue": "fc1adafa3f2890e930ec356e400432f4a34184dbd33ffd3a3ae8ae4b44cdefd6",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingTranscript.spec.js": "f100de316364da882668a1b96c8e4b2f3bc9445d5d5a843a1fed014798eac9a7",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingDetailsDialog.spec.js": "1ddbb49cb5e7cd68d48cf3911a4302fef276f55658bc95fb28037f5caf34bbfb",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/ScopedNativeRecordingPlayer.spec.js": "b5accb6614ba87f7273bae020e4dba0851648c261ab1008cff9ff0fed2a11522",
+          "tests/playwright/tests/e2e/ui/call-center-timed-transcript-native.mjs": "c0ff3e133217218f86f3031599ba7c2416a85fe6e842cd739f6b3f30a8f81e3c",
+          "tests/playwright/tests/e2e/ui/call-center-recordings-native.spec.ts": "12034a5f51621a16a443747978bcb9ecab25432b44b1f7b468e14300b45841a5"
+        },
+        "native_run": 48332342641,
+        "native_artifact": 16301382653,
+        "native_artifact_sha256": "c8e9e8c0982734a4a394efdeaedff10617d7c70459e28a2303a9eb05c9c7ee27",
+        "private_evidence_commit": "0c9102a8f52facbada08c5fb72c75cf8145657ec",
+        "Chrome_modes": [
+          "desktop-light",
+          "desktop-dark",
+          "mobile-light",
+          "mobile-dark"
+        ],
+        "literal_clause_accepted": true,
+        "whole_figure_accepted": false,
+        "whole_candidate_accepted": false,
+        "external_homologation": false
+      }
+    },
+    {
+      "id": "D2-P0396-C02",
+      "expected": "Transcricao e metadados sensiveis seguem as permissoes de gravação.",
+      "sources": [
+        {
+          "document": "doc2",
+          "paragraph": 396,
+          "clause": 2
+        }
+      ],
+      "figures": [
+        20
+      ],
+      "status": "implementado",
+      "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
+      "code_reference_ids": [
+        0,
+        1,
+        2
+      ],
+      "test_reference_ids": [
+        0,
+        1
+      ],
+      "reference_granularity": "Família funcional revisada; não afirmar cobertura exata de cada controle sem cenário observável.",
+      "divergences": [],
+      "candidate_test_reference_ids_not_approval": [],
+      "grouped_functional_candidate_not_acceptance": {
+        "document": "docs/jrc_contact_center/authorized_transcript_candidate_20261126.json",
+        "implementation_prepared": true,
+        "native_and_Chrome_accepted": false,
+        "code": [
+          "app/controllers/api/v1/accounts/jrc_contact_center/quality_reviews_controller.rb",
+          "app/javascript/dashboard/api/jrcContactCenter.js",
+          "app/javascript/dashboard/components-next/Calls/CallRecordingPlayer.vue",
+          "app/javascript/dashboard/i18n/locale/en/jrcContactCenter.json",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingAccessHistory.vue",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingDetailsDialog.spec.js",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingDetailsDialog.vue",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingTranscript.spec.js",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingTranscript.vue",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/ScopedNativeRecordingPlayer.spec.js",
+          "app/services/jrc_contact_center/recording_audit.rb",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingCallContext.spec.js",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingCallContext.vue",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/QualityReviewHistory.spec.js",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/QualityReviewHistory.vue"
+        ],
+        "prepared_native_tests": [
+          "spec/requests/api/v1/accounts/jrc_contact_center/recording_transcripts_spec.rb",
+          "spec/requests/api/v1/accounts/jrc_contact_center/recording_native_context_spec.rb"
+        ],
+        "prepared_real_Chrome": "tests/playwright/tests/e2e/ui/call-center-recording-context-native.mjs",
+        "native_permissions_reused_without_automatic_grants": true
+      },
+      "previous_literal_status_at_parent": "pendente",
+      "implementation_without_full_case_acceptance": {
+        "document": "docs/jrc_contact_center/recording_actions_and_pause_candidate_20261126.json",
+        "sha256": "99f21ef149728c5e1116ae602d3565039d813eb5664ab6f9f65f056daa3eb59b",
+        "native_or_browser_accepted": false,
+        "source_with_native_subsets": "a815499d485422562c334794e7a91ee9c88fe002",
+        "native_Rails_and_Vue_passed_but_parent_workflow_failed": true,
+        "four_mode_full_quality_case_acceptance": false,
+        "native_subsets_are_not_complete_browser_acceptance": true
+      },
+      "historical_status_before_literal_acceptance": "implementado_sem_aceite",
+      "historical_preacceptance_divergences": [
+        "Popup de cinco abas, transcrição/gráfico/player sincronizados e segmentos reais ainda sem prova completa."
+      ],
+      "bounded_native_acceptance": {
+        "document": "docs/jrc_contact_center/literal_recording_and_execution_acceptance_20261127.json",
+        "source_sha": "62f8f4b1defc467c3f5a14fd4817e36385beaebf",
+        "family": "native_transcript",
+        "new_followup_behaviour_not_accepted_by_this_record": true
+      }
+    },
+    {
+      "id": "D2-P0396-C03",
+      "expected": "Correcao humana conserva versao original e autor da revisao.",
+      "sources": [
+        {
+          "document": "doc2",
+          "paragraph": 396,
+          "clause": 3
+        }
+      ],
+      "figures": [
+        20
+      ],
+      "status": "implementado",
+      "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
+      "code_reference_ids": [
+        0,
+        1,
+        2
+      ],
+      "test_reference_ids": [
+        0,
+        1
+      ],
+      "reference_granularity": "Família funcional revisada; não afirmar cobertura exata de cada controle sem cenário observável.",
+      "divergences": [],
+      "candidate_test_reference_ids_not_approval": [],
+      "previous_literal_status_at_parent": "pendente",
+      "implementation_without_full_case_acceptance": {
+        "document": "docs/jrc_contact_center/recording_actions_and_pause_candidate_20261126.json",
+        "sha256": "99f21ef149728c5e1116ae602d3565039d813eb5664ab6f9f65f056daa3eb59b",
+        "native_or_browser_accepted": false,
+        "source_with_native_subsets": "a815499d485422562c334794e7a91ee9c88fe002",
+        "native_Rails_and_Vue_passed_but_parent_workflow_failed": true,
+        "four_mode_full_quality_case_acceptance": false,
+        "native_subsets_are_not_complete_browser_acceptance": true
+      },
+      "historical_status_before_literal_acceptance": "implementado_sem_aceite",
+      "historical_preacceptance_divergences": [
+        "Popup de cinco abas, transcrição/gráfico/player sincronizados e segmentos reais ainda sem prova completa."
+      ],
+      "bounded_native_acceptance": {
+        "document": "docs/jrc_contact_center/literal_recording_and_execution_acceptance_20261127.json",
+        "source_sha": "62f8f4b1defc467c3f5a14fd4817e36385beaebf",
+        "family": "native_transcript",
+        "new_followup_behaviour_not_accepted_by_this_record": true
+      }
+    },
+    {
+      "id": "D2-P0397-C01",
+      "expected": "Estados de erro e excecoes: Para trechos sem timestamp valido, mostrar limitacao sem saltar para posicao incorreta.",
+      "sources": [
+        {
+          "document": "doc2",
+          "paragraph": 397,
+          "clause": 1
+        }
+      ],
+      "figures": [
+        20
+      ],
+      "status": "implementado",
+      "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
+      "code_reference_ids": [
+        0,
+        1,
+        2
+      ],
+      "test_reference_ids": [
+        0,
+        1
+      ],
+      "reference_granularity": "Família funcional revisada; não afirmar cobertura exata de cada controle sem cenário observável.",
+      "divergences": [],
+      "candidate_test_reference_ids_not_approval": [],
+      "grouped_functional_candidate_not_acceptance": {
+        "document": "docs/jrc_contact_center/authorized_transcript_candidate_20261126.json",
+        "implementation_prepared": true,
+        "native_and_Chrome_accepted": false,
+        "code": [
+          "app/controllers/api/v1/accounts/jrc_contact_center/quality_reviews_controller.rb",
+          "app/javascript/dashboard/api/jrcContactCenter.js",
+          "app/javascript/dashboard/components-next/Calls/CallRecordingPlayer.vue",
+          "app/javascript/dashboard/i18n/locale/en/jrcContactCenter.json",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingAccessHistory.vue",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingDetailsDialog.spec.js",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingDetailsDialog.vue",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingTranscript.spec.js",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingTranscript.vue",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/ScopedNativeRecordingPlayer.spec.js",
+          "app/services/jrc_contact_center/recording_audit.rb",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingCallContext.spec.js",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingCallContext.vue",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/QualityReviewHistory.spec.js",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/QualityReviewHistory.vue"
+        ],
+        "prepared_native_tests": [
+          "spec/requests/api/v1/accounts/jrc_contact_center/recording_transcripts_spec.rb",
+          "spec/requests/api/v1/accounts/jrc_contact_center/recording_native_context_spec.rb"
+        ],
+        "prepared_real_Chrome": "tests/playwright/tests/e2e/ui/call-center-recording-context-native.mjs",
+        "native_permissions_reused_without_automatic_grants": true
+      },
+      "previous_literal_status_at_parent": "pendente",
+      "implementation_without_full_case_acceptance": {
+        "document": "docs/jrc_contact_center/recording_actions_and_pause_candidate_20261126.json",
+        "sha256": "99f21ef149728c5e1116ae602d3565039d813eb5664ab6f9f65f056daa3eb59b",
+        "native_or_browser_accepted": false,
+        "source_with_native_subsets": "a815499d485422562c334794e7a91ee9c88fe002",
+        "native_Rails_and_Vue_passed_but_parent_workflow_failed": true,
+        "four_mode_full_quality_case_acceptance": false,
+        "native_subsets_are_not_complete_browser_acceptance": true
+      },
+      "historical_status_before_literal_acceptance": "implementado_sem_aceite",
+      "historical_preacceptance_divergences": [
+        "Popup de cinco abas, transcrição/gráfico/player sincronizados e segmentos reais ainda sem prova completa."
+      ],
+      "bounded_native_acceptance": {
+        "document": "docs/jrc_contact_center/literal_recording_and_execution_acceptance_20261127.json",
+        "source_sha": "62f8f4b1defc467c3f5a14fd4817e36385beaebf",
+        "family": "native_transcript",
+        "new_followup_behaviour_not_accepted_by_this_record": true
+      },
+      "completion_candidate_20261130": {
+        "document": "docs/jrc_contact_center/control_desk_completion_candidate_20261130.json",
+        "groups": [
+          "native_transcript_timing"
+        ],
+        "formal_status_preserved": true,
+        "native_acceptance": false
+      }
+    },
+    {
+      "id": "D2-P0397-C02",
+      "expected": "Se arquivo nao estiver disponivel, manter transcricao autorizada e informar indisponibilidade do player.",
+      "sources": [
+        {
+          "document": "doc2",
+          "paragraph": 397,
+          "clause": 2
+        }
+      ],
+      "figures": [
+        20
+      ],
+      "status": "implementado",
+      "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
+      "code_reference_ids": [
+        0,
+        1,
+        2
+      ],
+      "test_reference_ids": [
+        0,
+        1
+      ],
+      "reference_granularity": "Família funcional revisada; não afirmar cobertura exata de cada controle sem cenário observável.",
+      "divergences": [],
+      "candidate_test_reference_ids_not_approval": [],
+      "grouped_functional_candidate_not_acceptance": {
+        "document": "docs/jrc_contact_center/authorized_transcript_candidate_20261126.json",
+        "implementation_prepared": true,
+        "native_and_Chrome_accepted": false,
+        "code": [
+          "app/controllers/api/v1/accounts/jrc_contact_center/quality_reviews_controller.rb",
+          "app/javascript/dashboard/api/jrcContactCenter.js",
+          "app/javascript/dashboard/components-next/Calls/CallRecordingPlayer.vue",
+          "app/javascript/dashboard/i18n/locale/en/jrcContactCenter.json",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingAccessHistory.vue",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingDetailsDialog.spec.js",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingDetailsDialog.vue",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingTranscript.spec.js",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingTranscript.vue",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/ScopedNativeRecordingPlayer.spec.js",
+          "app/services/jrc_contact_center/recording_audit.rb",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingCallContext.spec.js",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingCallContext.vue",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/QualityReviewHistory.spec.js",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/QualityReviewHistory.vue"
+        ],
+        "prepared_native_tests": [
+          "spec/requests/api/v1/accounts/jrc_contact_center/recording_transcripts_spec.rb",
+          "spec/requests/api/v1/accounts/jrc_contact_center/recording_native_context_spec.rb"
+        ],
+        "prepared_real_Chrome": "tests/playwright/tests/e2e/ui/call-center-recording-context-native.mjs",
+        "native_permissions_reused_without_automatic_grants": true
+      },
+      "previous_literal_status_at_parent": "pendente",
+      "implementation_without_full_case_acceptance": {
+        "document": "docs/jrc_contact_center/recording_actions_and_pause_candidate_20261126.json",
+        "sha256": "99f21ef149728c5e1116ae602d3565039d813eb5664ab6f9f65f056daa3eb59b",
+        "native_or_browser_accepted": false,
+        "source_with_native_subsets": "a815499d485422562c334794e7a91ee9c88fe002",
+        "native_Rails_and_Vue_passed_but_parent_workflow_failed": true,
+        "four_mode_full_quality_case_acceptance": false,
+        "native_subsets_are_not_complete_browser_acceptance": true
+      },
+      "historical_status_before_literal_acceptance": "implementado_sem_aceite",
+      "historical_preacceptance_divergences": [
+        "Popup de cinco abas, transcrição/gráfico/player sincronizados e segmentos reais ainda sem prova completa."
+      ],
+      "bounded_native_acceptance": {
+        "document": "docs/jrc_contact_center/literal_recording_and_execution_acceptance_20261127.json",
+        "source_sha": "62f8f4b1defc467c3f5a14fd4817e36385beaebf",
+        "family": "native_transcript",
+        "new_followup_behaviour_not_accepted_by_this_record": true
+      },
+      "completion_candidate_20261130": {
+        "document": "docs/jrc_contact_center/control_desk_completion_candidate_20261130.json",
+        "groups": [
+          "native_transcript_timing"
+        ],
+        "formal_status_preserved": true,
+        "native_acceptance": false
+      }
+    },
+    {
+      "id": "D2-P0399-C01",
+      "expected": "• F20-A: clicar no trecho de 01:25 desloca player e marcador ao mesmo instante, dentro da precisao definida tecnicamente.",
+      "sources": [
+        {
+          "document": "doc2",
+          "paragraph": 399,
+          "clause": 1
+        }
+      ],
+      "figures": [
+        20
+      ],
+      "status": "implementado",
+      "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
+      "code_reference_ids": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "test_reference_ids": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "reference_granularity": "Família funcional revisada; não afirmar cobertura exata de cada controle sem cenário observável.",
+      "divergences": [
+        "Popup de cinco abas, transcrição/gráfico/player sincronizados e segmentos reais ainda sem prova completa."
+      ],
+      "candidate_test_reference_ids_not_approval": [],
+      "completion_candidate_20261130": {
+        "document": "docs/jrc_contact_center/control_desk_completion_candidate_20261130.json",
+        "groups": [
+          "native_transcript_timing"
+        ],
+        "formal_status_preserved": true,
+        "native_acceptance": false
+      },
+      "current_implementation_review": {
+        "document": "docs/jrc_contact_center/native_transcript_actions_traceability_refresh_20261202.json",
+        "group": "tabs_transcript",
+        "formal_status_unchanged": true,
+        "complete_browser_acceptance": false
+      },
+      "historical_native_graph_candidate_20261209": {
+        "document": "docs/jrc_contact_center/native_transcript_graph_candidate_20261209.json",
+        "internal_implemented_not_yet_accepted": true,
+        "no_emotion_invented": true,
+        "status_not_promoted": true
+      },
+      "current_literal_review_20261209": {
+        "report": "docs/jrc_contact_center/native_timed_graph_literal_acceptance_20261209.json",
+        "validated_application_checkpoint": "2f75240243da8051b10b0cc0773bc18708718d52",
+        "infrastructure_sha": "acc020fd4a9a682a7a2d7c007cc2e7419fa28da8",
+        "current_unchanged_source_sha256": {
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingTranscript.vue": "38562eec54ed5f238f2565fb8712dd7d8c120f4995269523239cbed74ab95898",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/composables/recordingTranscriptTiming.js": "d08d34c3784e2eb1f7430bc589a158143d7bf52b11466b32017a824f494e9616",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingDetailsDialog.vue": "6a06d1393956ce1195866b05a9896cc9808f212a0362f1081c2542ec045d380e",
+          "app/javascript/dashboard/components-next/Calls/CallRecordingPlayer.vue": "fc1adafa3f2890e930ec356e400432f4a34184dbd33ffd3a3ae8ae4b44cdefd6",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingTranscript.spec.js": "f100de316364da882668a1b96c8e4b2f3bc9445d5d5a843a1fed014798eac9a7",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingDetailsDialog.spec.js": "1ddbb49cb5e7cd68d48cf3911a4302fef276f55658bc95fb28037f5caf34bbfb",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/ScopedNativeRecordingPlayer.spec.js": "b5accb6614ba87f7273bae020e4dba0851648c261ab1008cff9ff0fed2a11522",
+          "tests/playwright/tests/e2e/ui/call-center-timed-transcript-native.mjs": "c0ff3e133217218f86f3031599ba7c2416a85fe6e842cd739f6b3f30a8f81e3c",
+          "tests/playwright/tests/e2e/ui/call-center-recordings-native.spec.ts": "12034a5f51621a16a443747978bcb9ecab25432b44b1f7b468e14300b45841a5"
+        },
+        "native_run": 48332342641,
+        "native_artifact": 16301382653,
+        "native_artifact_sha256": "c8e9e8c0982734a4a394efdeaedff10617d7c70459e28a2303a9eb05c9c7ee27",
+        "private_evidence_commit": "0c9102a8f52facbada08c5fb72c75cf8145657ec",
+        "Chrome_modes": [
+          "desktop-light",
+          "desktop-dark",
+          "mobile-light",
+          "mobile-dark"
+        ],
+        "literal_clause_accepted": true,
+        "whole_figure_accepted": false,
+        "whole_candidate_accepted": false,
+        "external_homologation": false
+      }
+    },
+    {
+      "id": "D2-P0400-C01",
+      "expected": "• F20-B: a aba Contexto nao revela contratos/chamados fora das permissoes do visualizador.",
+      "sources": [
+        {
+          "document": "doc2",
+          "paragraph": 400,
+          "clause": 1
+        }
+      ],
+      "figures": [
+        20
+      ],
+      "status": "implementado_sem_aceite",
+      "verification": "Native customer/source authorization is separate from listening; restricted listeners receive no customer/master/history controls or call-context request. Current native/browser evidence still requires independent literal acceptance.",
+      "code_reference_ids": [
+        0,
+        1,
+        2
+      ],
+      "test_reference_ids": [
+        0,
+        1
+      ],
+      "reference_granularity": "Família funcional revisada; não afirmar cobertura exata de cada controle sem cenário observável.",
+      "divergences": [
+        "Popup de cinco abas, transcrição/gráfico/player sincronizados e segmentos reais ainda sem prova completa."
+      ],
+      "candidate_test_reference_ids_not_approval": [],
+      "current_implementation_review": {
+        "document": "docs/jrc_contact_center/native_transcript_actions_traceability_refresh_20261202.json",
+        "group": "context",
+        "formal_status_unchanged": true,
+        "complete_browser_acceptance": false
+      },
+      "verification_before_current_review_20261209": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
+      "current_functional_review_20261209": {
+        "implementation_present": true,
+        "literal_requirement_accepted": false,
+        "reviewed_native_base": "3c25e85dbfcf5f9647621e4d3efae7dc0ec8ecf6",
+        "reviewed_candidate": "0b517d49cd779630aa52ae74c8875708c255c0d5",
+        "code_paths": [
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingCallContext.vue"
+        ],
+        "targeted_test_paths": [
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingCallContext.spec.js",
+          "tests/playwright/tests/e2e/ui/call-center-recording-context-native.mjs",
+          "tests/playwright/tests/e2e/ui/call-center-customer-records-native.mjs"
+        ],
+        "source_sha256": {
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingCallContext.vue": "6963cbdf4a089c23ba7929e331c672da34b5f8fde095b67f79056b8eb76011c8",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingCallContext.spec.js": "342d4c4b795bc2071f9df8bd7096d3f993840110cca974765f13774c1b5eaf9b",
+          "tests/playwright/tests/e2e/ui/call-center-recording-context-native.mjs": "5168b2a44da4710f3091e6436f29c0476487c659b9298c07e42a077ec20fc540",
+          "tests/playwright/tests/e2e/ui/call-center-customer-records-native.mjs": "deac50ac31c2fa71392618ca4b8f03c91036b47818a60592731a24323dfcb96a"
+        },
+        "historical_evidence": {
+          "run": 48124149943,
+          "artifact": 16211290659,
+          "sha256": "965db7c444199855a9dc911d44889db1183e401b9dc13bd2a7846dd16c93fc84",
+          "compatible_scope_only": true
+        },
+        "current_overlay_QA": 48323876709,
+        "current_overlay_not_yet_accepted": true,
+        "finding": "Native customer/source authorization is separate from listening; restricted listeners receive no customer/master/history controls or call-context request."
+      }
+    }
+  ],
+  "divergences": [
+    "A fonte nativa atual entrega transcrição autorizada sem alinhamento temporal: QualityReviewsController#transcript retorna segments vazio e temporal_alignment=not_supplied_by_native_source. O componente informa essa limitação e não salta para posições inventadas. O aceite de 62f8f4b1 cobre essa ausência explícita, as permissões e a revisão humana, não a sincronização por timestamps válidos.",
+    "A sincronização da transcrição com o áudio e F20-A continuam sem prova enquanto a fonte nativa não fornecer timestamps reais. A figura inteira e a homologação externa do fornecedor Nico permanecem abertas."
+  ],
+  "previous_matrix_is_historical_not_acceptance": true,
+  "complete_figure_accepted": false,
+  "tests_candidate_not_validated": [],
+  "grouped_transcript_and_native_context_candidate": {
+    "documents": [
+      "docs/jrc_contact_center/authorized_transcript_candidate_20261126.json",
+      "docs/jrc_contact_center/native_recording_context_candidate_20261126.json",
+      "docs/jrc_contact_center/quality_history_read_candidate_20261126.json",
+      "docs/jrc_contact_center/browser_contrast_dispatch_correction_20261126.json",
+      "docs/jrc_contact_center/grouped_recording_failed_parent_reconciliation_20261126.json"
+    ],
+    "native_and_Chrome_acceptance": false,
+    "whole_figure_accepted": false,
+    "source_sha256": {
+      "app/controllers/api/v1/accounts/jrc_contact_center/quality_reviews_controller.rb": "8a57fa5619b56059a681f3dbecce253e6a8083208a8d7fb31f69fc518834203c",
+      "app/javascript/dashboard/api/jrcContactCenter.js": "1eec81ca74a69ea134dd6602cec5114e10c9bed0198a26342cfb98cc54c0cccc",
+      "app/javascript/dashboard/components-next/Calls/CallRecordingPlayer.vue": "f02bdc6db4b35fb9ac9e51eb94e5f0bb6d694028926f1f70d9c9059f00617cf2",
+      "app/javascript/dashboard/i18n/locale/en/jrcContactCenter.json": "6eef68e9b7918e434771de28e308679b5b5266972b85125f271aaa855ceccdc0",
+      "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingAccessHistory.vue": "ea59c3a2a7bf4b41a46554dc26187638394c95e4b7dd6cf95b85cc13ce2c3372",
+      "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingDetailsDialog.spec.js": "4b3ae88564b7236397613e7489c6f146b75e2f8ed797a0b247d312c6cc0af60b",
+      "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingDetailsDialog.vue": "ca3f44ee3535355520db876792f7d666a2d1252b17bcb70edb7154ee5d2b8d6f",
+      "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingTranscript.spec.js": "9de7d6e0424c12cfc2dd5bfd2644cf76f9520972a832133e2858fa92c4c12a2d",
+      "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingTranscript.vue": "ff33db9aea971bbf2e92a601ee87a24c6e5c6204be3a9f7d35f5e814326727eb",
+      "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/ScopedNativeRecordingPlayer.spec.js": "3209e3ec4437e3dc14481e754901423599e5b214d73a287975de0a9424bd8448",
+      "app/services/jrc_contact_center/recording_audit.rb": "0b85e9b6bff92faba7e99270129dc20a169facc191c6181931ce5fcd2a69b365",
+      "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingCallContext.spec.js": "8109da1bc333d668810ac1c76a51bf46d087f9d1138ad52979a1eceb87e70465",
+      "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingCallContext.vue": "a67f2f9e39e9d0285d155f7391c079961d3e5114d04854dd15bc7e78a46461c3",
+      "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/QualityReviewHistory.spec.js": "2710d8c33bb48dc0c9afed0e3e494bb4c280e00991addd657f542a33114a4e93",
+      "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/QualityReviewHistory.vue": "f3fa67cfe85338f7af3a3b61c7a68cbc78d64f87fad4bbe94e7b0c7b84928515"
+    },
+    "remaining": [
+      "Real native tests and four-mode Chrome acceptance",
+      "Complete five-tab layout and inline cross-module context remain distinct clauses",
+      "Contracts, relationship, CRM and Service Desk retain their native source, layout and permissions",
+      "Source-timed segment alignment and external PABX/Nico homologation remain separate dependencies"
+    ]
+  },
+  "next_grouped_native_user_delivery_not_acceptance": {
+    "document": "docs/jrc_contact_center/recording_actions_and_pause_candidate_20261126.json",
+    "sha256": "99f21ef149728c5e1116ae602d3565039d813eb5664ab6f9f65f056daa3eb59b",
+    "native_or_browser_accepted": false
+  },
+  "whole_figure_accepted": false,
+  "next_native_manual_Task_and_current_state_candidate": {
+    "document": "docs/jrc_contact_center/manual_recording_task_candidate_20261127.json",
+    "sha256": "8874729d776f25ed09be7af4133a9d9960c383697fdab3ab4cef9be4a6314252",
+    "native_or_browser_accepted": false
+  },
+  "latest_literal_functional_acceptance": {
+    "document": "docs/jrc_contact_center/literal_recording_and_execution_acceptance_20261127.json",
+    "sha256": "f4aa21310e2f01dd2e0eb37d40a5daeb2ec7f09039a9317e269ca7e6bef83105",
+    "source_sha": "62f8f4b1defc467c3f5a14fd4817e36385beaebf",
+    "whole_figure_or_Part1_accepted": false
+  },
+  "next_native_customer_context_not_yet_accepted": {
+    "document": "docs/jrc_contact_center/native_recording_customer_records_candidate_20261127.json",
+    "literal_clause": "D1-P0210-C01",
+    "new_component": "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingCustomerRecords.vue",
+    "reuse": [
+      "Native Call API and exact directory identity",
+      "Customer contactOverview capability projection",
+      "Existing RecordsPanel with original pagination, routes and authorization",
+      "Existing TimelinePanel and signed per-user cursors including permitted Relationship sources"
+    ],
+    "prepared_not_results": {
+      "new_Vue": 18,
+      "main_Vue_expected": 2247,
+      "directed_Vue_expected": 320,
+      "customer_focused_Vue_expected": 41,
+      "customer_native_preflight_expected": 12,
+      "new_guard_native_examples": 2,
+      "existing_native_contact_examples_newly_covered": 5,
+      "existing_Chrome_cases_extended": 4,
+      "new_original_screenshots": 20
+    },
+    "current_literal_status_preserved_until_native_and_visual_acceptance": true,
+    "existing_status_translation_and_full_CRM_destination_navigation_not_accepted": true
+  },
+  "historical_divergences_before_accepted_literal_reconciliation": [
+    "Popup de cinco abas, transcrição/gráfico/player sincronizados e segmentos reais ainda sem prova completa."
+  ],
+  "accepted_native_functional_baseline_reconciled": {
+    "document": "docs/jrc_contact_center/literal_recording_and_execution_acceptance_20261127.json",
+    "sha256": "f4aa21310e2f01dd2e0eb37d40a5daeb2ec7f09039a9317e269ca7e6bef83105",
+    "source_sha": "62f8f4b1defc467c3f5a14fd4817e36385beaebf",
+    "run": 45984659600,
+    "artifact": 15198996699,
+    "artifact_sha256": "949211f5d1f3b7f4b1cf40649ddbfb15262889427d3f97096cca34d6aa160ae3",
+    "scope": "Only exact previously accepted literal IDs. This annotation adds no acceptance and no test count.",
+    "accepted_literal_ids": [
+      "D1-P0214-C01",
+      "D2-P0396-C02",
+      "D2-P0396-C03",
+      "D2-P0397-C01",
+      "D2-P0397-C02"
+    ],
+    "current_candidate_Chrome_acceptance": false,
+    "whole_figure_accepted": false
+  },
+  "historical_summary_before_parallel_review_20261130": {
+    "divergences": [
+      "Transcrição autorizada, sincronização por timestamps válidos, controle de áudio e revisão humana têm aceite literal em62f8f4b1; não devem ser reconstruídos.",
+      "A figura inteira permanece parcial. A homologação do fornecedor Nico e os critérios sem prova literal continuam separados."
+    ],
+    "reason": "Reconcile the current summary with the bounded acceptance already recorded; no requirement status or prior evidence is changed."
+  },
+  "parallel_summary_reconciliation_20261130": {
+    "code": [
+      "app/controllers/api/v1/accounts/jrc_contact_center/quality_reviews_controller.rb",
+      "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingTranscript.vue"
+    ],
+    "accepted_absence_clause": "D2-P0397-C01",
+    "unproved_synchronization_clause": "D2-P0396-C01",
+    "requirements_promoted": 0,
+    "whole_figure_accepted": false
+  },
+  "completion_candidate_20261130": {
+    "document": "docs/jrc_contact_center/control_desk_completion_candidate_20261130.json",
+    "groups": [
+      "native_transcript_timing"
+    ],
+    "historical_divergences_preserved": true,
+    "current_scope_and_limits_in_candidate": true,
+    "formal_status_preserved": true,
+    "native_acceptance": false
+  },
+  "native_source_reference_refresh": {
+    "document": "docs/jrc_contact_center/native_transcript_actions_traceability_refresh_20261202.json",
+    "sha256": "2c822248ac6b87690b1c0c6dd08188ebe6cdcbeba21714b21368fd91df5c28bb",
+    "no_existing_reference_removed": true,
+    "no_status_promoted": true
+  },
+  "native_recording_identity_candidate": {
+    "document": "docs/jrc_contact_center/native_recording_identity_candidate_20261202.json",
+    "sha256": "6b83695ff7f228d1c87373e7990c01ea1481a5bd6745bc195ca23dd78cb91f03",
+    "already_authorized_fields_only": true,
+    "full_figure_acceptance": false
+  },
+  "native_recording_identity_timezone_candidate": {
+    "document": "docs/jrc_contact_center/native_recording_identity_timezone_candidate_20261202.json",
+    "sha256": "30af9a2cce5b9d1a3f4bb0bab9b9c1c539ff5387912198cb6e3e7d0535f20b2f",
+    "native_account_timezone_only": true,
+    "native_acceptance": false
+  },
+  "native_recording_canonical_timezone_candidate": {
+    "document": "docs/jrc_contact_center/native_recording_canonical_timezone_candidate_20261202.json",
+    "sha256": "580edfa2e7ac6dc486fd7dc61972a886b827e43f2223a25384ad36c23f83e13d",
+    "native_label_preserved_and_identifier_additive": true,
+    "native_acceptance": false
+  },
+  "native_popup_word_width_candidate_20261203": {
+    "report": "docs/jrc_contact_center/native_recording_popup_word_width_candidate_20261203.json",
+    "formal_status_preserved": true,
+    "actual_four_mode_layout_accepted": false
+  },
+  "native_popup_attendant_candidate_20261203": {
+    "report": "docs/jrc_contact_center/native_recording_popup_attendant_candidate_20261203.json",
+    "last_attendant_from_already_authorized_native_DTO": true,
+    "no_new_directory_lookup_or_grant": true,
+    "fresh_native_and_Chrome_acceptance": false,
+    "formal_status_preserved": true
+  },
+  "native_processing_state_candidate_20261204": {
+    "report": "docs/jrc_contact_center/native_processing_state_candidate_20261204.json",
+    "native_status_source": "Existing chamadas_pabx.status written by the native Processor",
+    "no_original_analysis_or_job_state_invented": true,
+    "native_and_browser_acceptance": false,
+    "formal_status_preserved": true
+  },
+  "timed_transcript_browser_candidate_20261207": {
+    "document": "docs/jrc_contact_center/timed_transcript_browser_candidate_20261207.json",
+    "bounded_requirements": [
+      "D1-P0215-C01",
+      "D2-P0394-C01",
+      "D2-P0396-C01",
+      "D2-P0397-C01",
+      "D2-P0399-C01"
+    ],
+    "formal_status_preserved": true,
+    "graph_emotions_not_invented": true,
+    "native_and_browser_acceptance_pending": true
+  },
+  "functional_reconciliation_20261209": {
+    "individually_reviewed_ids": [
+      "D2-P0393-C01",
+      "D2-P0394-C04",
+      "D2-P0394-C05",
+      "D2-P0395-C02",
+      "D2-P0400-C01"
+    ],
+    "new_literal_acceptances": 0,
+    "whole_figure_accepted": false,
+    "note": "Old pending labels predate the existing native five-tab popup and scoped actions; reviewed implementation classification only. No source text or native code rewritten."
+  }
+}

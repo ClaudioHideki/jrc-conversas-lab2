@@ -1,0 +1,18 @@
+{
+  "source_sha": "5f8b9b5a6f762eabdf43b715a50a89d6b657a810",
+  "run": 47089989821,
+  "artifact": 15721206368,
+  "artifact_sha256": "e4d988e31216db0587e6f268a18042e0ecb820e303ba42578f8fcea75564fb44",
+  "verified_results": {
+    "positive_zero_failure_RSpec_reports": 73,
+    "positive_zero_failure_Vue_reports": 15,
+    "Chrome_passed": 71,
+    "Chrome_failed": 1,
+    "Chrome_not_run": 232,
+    "Chrome_flaky": 0
+  },
+  "failure": "The manual-task scenario expected one rendered row immediately after reopening Actions following a native task status move. It did not synchronize with the newly mounted task-list GET. The captured UI still showed sources loading.",
+  "minimal_QA_correction": "Before opening Actions, observe the exact native task-list GET; require HTTP 200 and matching recording/call identities before existing row/state/persistence assertions. Preserve all existing assertions and deadlines. Attach sanitized child response/error diagnostics before cleanup.",
+  "limits": "No proof yet that waiting for the native read resolves the failure; the next CI must establish this. No production behavior or permission changes made for this QA correction.",
+  "accepted": false
+}

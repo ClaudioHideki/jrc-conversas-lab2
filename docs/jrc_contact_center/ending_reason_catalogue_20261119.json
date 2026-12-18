@@ -1,0 +1,116 @@
+{
+  "status": "prepared_pending_native_validation",
+  "reference_figures": [
+    9,
+    10
+  ],
+  "storage": "existing Account ACW settings, existing authenticated ACW policy API and native scoped audit",
+  "new_migrations": [],
+  "new_permissions": [],
+  "preservation": [
+    "legacy revision absent catalogue",
+    "six-field v1 rules and frozen origins",
+    "exact existing form versions and answers",
+    "account/company/unit scopes"
+  ],
+  "functional_increment": [
+    "name, category, description, order, active status",
+    "immutable code and deactivation instead of deletion",
+    "versioned CAS and atomic audit",
+    "named active choices in existing native rule editor",
+    "bounded filters and pagination",
+    "explicit conflict and uncertain-write review"
+  ],
+  "still_pending": [
+    "mandatory reason catalogue per queue",
+    "immutable operational display labels/audience of all new reasons",
+    "per-destination automation, idempotent receipts and retry",
+    "PABX contract and external homologation"
+  ],
+  "required_chrome": 204,
+  "execution_state": "not_started_for_this_source",
+  "no_real_accounts_configured": true,
+  "native_first_round": {
+    "status": "native_failure_corrective_increment_prepared",
+    "sha": "f89707d587cc3615f806a05e96928f9e270dfe7e",
+    "run": 44651345480,
+    "artifact": 14590544888,
+    "artifact_sha256": "69fcfa73b033030441c18d57e0a7bc849c5aa345e5b8aaa3995cdc9dad29841a",
+    "core_examples": 1566,
+    "core_failures": 4,
+    "core_pending_outside_errors": 0,
+    "schema_reload": 66,
+    "schema_failures": 0,
+    "ruby_new_offenses": 8,
+    "frontend_and_chrome": "not_executed_due_native_failure",
+    "strict_evidence_guard": "duplicate logical description in two real name-validation cases; not deduplicated or approved",
+    "confirmed_causes": [
+      "two tests reused stale memoized Account revisions instead of the current HTTP precondition",
+      "one rule-preservation assertion hashed raw JSON key order rather than the unchanged six-field native vector",
+      "Rails deep-munge discarded a null list entry before domain validation"
+    ],
+    "prepared_corrections": [
+      "use exact revisions returned by authenticated requests",
+      "compare the exact legacy six-field vector and prove frozen native qualification unchanged",
+      "decode only the bounded new typed catalogue with Rails own JSON decoder; no global parser change or model mass assignment",
+      "preserve null/false and reject mixed null/valid arrays and query substitutes",
+      "give every data-driven example a distinct name; keep strict evidence identity guard",
+      "fix eight local Ruby layout offenses without exclusions or rule changes"
+    ],
+    "new_schema_or_permissions": false
+  },
+  "approved_queue_requirement": {
+    "status": "business_rule_approved_pending_implementation",
+    "question": "Obrigatoriedade por fila exige motivo cadastrado em toda chamada das filas selecionadas, preservando atendimentos já iniciados?",
+    "answer": "Sim, exigir motivo cadastrado nas filas selecionadas",
+    "catalogue_baseline": "f89707d587cc3615f806a05e96928f9e270dfe7e",
+    "automatic_activation_on_real_accounts": false,
+    "existing_call_policy_must_be_preserved": true,
+    "external_PABX_commands_authorized": false
+  },
+  "f51_native_results": {
+    "sha": "f51c65d76bffcf8f551b93ad1aa222d464f23128",
+    "run": 44654884502,
+    "status": "blocked_by_one_style_offense",
+    "native_distinct_examples": 1746,
+    "native_schema_reload_reexecutions": 66,
+    "rspec_failures": 0,
+    "rspec_pending": 0,
+    "rspec_outside_errors": 0,
+    "vue_passed": 856,
+    "new_ruby_offenses": [
+      {
+        "path": "spec/requests/api/v1/accounts/jrc_contact_center/ending_reason_catalog_spec.rb",
+        "line": 181,
+        "cop": "Style/StringConcatenation"
+      }
+    ],
+    "chrome": "not_executed",
+    "assets": "not_built",
+    "correction": "Equivalent Ruby string interpolation in the query-body isolation regression; no assertions or production behavior changed.",
+    "future_wip_excluded": [
+      "app/models/jrc_contact_center/call_session.rb",
+      "app/models/jrc_contact_center/ending_reason_version.rb",
+      "app/services/jrc_contact_center/acw_ending_reasons.rb",
+      "app/services/jrc_contact_center/acw_policy_audit.rb"
+    ]
+  },
+  "next_checkpoint": "One style-only correction followed by the existing complete native/browser gate; Chrome remains unvalidated until reports pass.",
+  "final_verified_evidence_a0cd67f4": {
+    "sha": "a0cd67f47b509e8d09e324b1958c5e779a354320",
+    "run": 44659483934,
+    "job": 136033885972,
+    "native_distinct": 1746,
+    "schema_reexecutions": 66,
+    "vue": 856,
+    "chrome": 204,
+    "screenshots_producer_hashes_verified": 296,
+    "artifact": 14597130876,
+    "artifact_sha256": "9f155288cc59f14f9480e9c7c5a4617dd9527b1d0a4586d9adac713e784b8721",
+    "manual_images_inspected": 4,
+    "errors_failures_pending_skipped": 0,
+    "all23_figures_complete": false,
+    "new_required_queues_included": false
+  },
+  "next_increment": "Required queues with immutable call catalogue version; separate migration/native/browser evidence required."
+}

@@ -1,0 +1,37 @@
+{
+  "project": "Single integrated Control Desk Part 1",
+  "source_base": "3c25e85dbfcf5f9647621e4d3efae7dc0ec8ecf6",
+  "literal_requirements": [
+    "D1-P0113-C01",
+    "D1-P0120-C01",
+    "D2-P0189-C01"
+  ],
+  "scope": "Explicit declared remuneration flag per existing native pause reason, without inventing a corporate or legal policy.",
+  "implementation": [
+    "app/services/jrc_contact_center/pause_reason_definition.rb",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/PauseCatalogEditor.vue"
+  ],
+  "semantics": {
+    "missing": "Unspecified; preserve exact legacy catalog content and revision",
+    "true": "Explicitly declared remunerated by the authorized configurator",
+    "false": "Explicitly declared not remunerated; never drop false as missing"
+  },
+  "preservation": [
+    "Same account-global native configure authority and current corporate coverage",
+    "Same Account mutex, reviewed revision, catalog audit and independent enforcement opt-in",
+    "Optional existing JSON policy; no migration, new registry or automatic grant",
+    "Original pause captures the chosen flag; changing the catalog affects only new pauses",
+    "No salary calculation, provider command, auto return or legal determination"
+  ],
+  "prepared_tests": {
+    "new_native_examples": 5,
+    "service_catalog_expected": 28,
+    "request_catalog_expected": 14,
+    "new_Vue_examples": 3,
+    "catalog_Vue_expected": 21,
+    "Chrome": "Existing pause catalog case extended in four modes; no old assertion removed"
+  },
+  "status": "implemented awaiting directed native and Chrome evidence",
+  "whole_figure_or_clause_accepted": false,
+  "production_configuration_changed": false
+}

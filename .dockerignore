@@ -57,3 +57,6 @@ public/vite*
 
 # Isolated candidate smoke transport must never enter the runtime image.
 script/precimech_hotfix/
+
+# Runner-only image gates and synthetic UI credentials must not enter the image.
+script/cc_image_preparation/

@@ -28,6 +28,17 @@ const pageSize = 15;
 let timer;
 let generation = 0;
 let selectedGeneration = 0;
+const handleFailure = failure => {
+  if ([401, 403, 404].includes(failure?.response?.status)) {
+    generation += 1;
+    selectedGeneration += 1;
+    clearTimeout(timer);
+    selected.value = null;
+    results.value = [];
+    busy.value = false;
+  }
+  error.value = errorMessage(failure);
+};
 const search = async (append = false) => {
   if (props.disabled || (enabled.value && !canAccess.value)) return;
   if (props.browseCompany && !props.companyId && query.value.trim().length < 2)
@@ -56,7 +67,7 @@ const search = async (append = false) => {
       searched.value = true;
     }
   } catch (err) {
-    if (version === generation) error.value = errorMessage(err);
+    if (version === generation) handleFailure(err);
   } finally {
     if (version === generation) busy.value = false;
   }
@@ -130,10 +141,9 @@ watch(
       selected.value = contact;
     } catch (err) {
       if (version !== selectedGeneration) return;
+      handleFailure(err);
       if (props.browseCompany && [403, 404].includes(err.response?.status)) {
         emit('update:modelValue', null);
-      } else {
-        error.value = errorMessage(err);
       }
     }
   },

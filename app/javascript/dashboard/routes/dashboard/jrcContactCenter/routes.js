@@ -3,35 +3,27 @@ import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 
 const baseMeta = {
   featureFlag: FEATURE_FLAGS.JRC_CONTACT_CENTER,
-  permissions: ['administrator', 'agent', 'jrc_contact_center_view'],
+  permissions: ['jrc_contact_center_view'],
 };
 
 const supervisorMeta = {
   ...baseMeta,
-  permissions: ['administrator', 'jrc_contact_center_supervise'],
+  permissions: ['jrc_contact_center_supervise'],
 };
 
 const managementMeta = {
   ...baseMeta,
-  permissions: [
-    'administrator',
-    'jrc_contact_center_supervise',
-    'jrc_contact_center_configure',
-  ],
+  permissions: ['jrc_contact_center_supervise', 'jrc_contact_center_configure'],
 };
 
 const reportsMeta = {
   ...baseMeta,
-  permissions: [
-    'administrator',
-    'jrc_contact_center_reports',
-    'jrc_contact_center_supervise',
-  ],
+  permissions: ['jrc_contact_center_reports'],
 };
 
 const configureMeta = {
   ...baseMeta,
-  permissions: ['administrator', 'jrc_contact_center_configure'],
+  permissions: ['jrc_contact_center_configure'],
 };
 
 const visualPage = screenKey => ({
@@ -61,8 +53,11 @@ export const routes = [
       {
         path: 'pos-atendimento',
         name: 'jrc_contact_center_after_call',
-        ...visualPage('afterCall'),
-        meta: baseMeta,
+        component: () => import('./views/AfterCallPage.vue'),
+        meta: {
+          ...baseMeta,
+          permissions: ['jrc_contact_center_operate'],
+        },
       },
       {
         path: 'ocorrencias',
@@ -98,12 +93,18 @@ export const routes = [
         path: 'control-desk',
         name: 'jrc_contact_center_control_desk',
         component: () => import('./views/ControlDeskPage.vue'),
-        meta: managementMeta,
+        meta: baseMeta,
+      },
+      {
+        path: 'control-desk/:section',
+        name: 'jrc_contact_center_admin_section',
+        component: () => import('./views/ControlDeskPage.vue'),
+        meta: baseMeta,
       },
       {
         path: 'ura',
         name: 'jrc_contact_center_ivr',
-        ...visualPage('ivrBuilder'),
+        component: () => import('./views/IvrDraftsPage.vue'),
         meta: configureMeta,
       },
       {
@@ -119,10 +120,19 @@ export const routes = [
         meta: managementMeta,
       },
       {
+        path: 'pabx/configuracao',
+        name: 'jrc_contact_center_pabx_configuration',
+        component: () => import('./views/PabxNativePage.vue'),
+        meta: managementMeta,
+      },
+      {
         path: 'gravacoes',
         name: 'jrc_contact_center_recordings',
-        ...visualPage('recordings'),
-        meta: reportsMeta,
+        component: () => import('./views/RecordingsPage.vue'),
+        meta: {
+          ...baseMeta,
+          permissions: ['jrc_contact_center_recordings_view'],
+        },
       },
       {
         path: 'relatorios',

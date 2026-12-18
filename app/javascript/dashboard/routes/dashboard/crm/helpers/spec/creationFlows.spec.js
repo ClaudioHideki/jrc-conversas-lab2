@@ -41,6 +41,12 @@ vi.mock('dashboard/api/contacts', () => ({
 vi.mock('dashboard/api/agents', () => ({
   default: { get: vi.fn().mockResolvedValue({ data: [] }) },
 }));
+vi.mock('dashboard/api/contacts', () => ({
+  default: { get: vi.fn().mockResolvedValue({ data: { payload: [] } }) },
+}));
+vi.mock('dashboard/api/agents', () => ({
+  default: { get: vi.fn().mockResolvedValue({ data: [] }) },
+}));
 vi.mock('dashboard/api/jrcCustomers', () => ({
   default: { contacts: vi.fn(), contact: vi.fn(), saveContact: vi.fn() },
 }));
@@ -421,4 +427,183 @@ it('uses the current page for global creation and opens the newly created deal a
     search: 'preservar',
   });
   expect(wrapper.emitted('close')).toHaveLength(1);
+});
+
+describe('ContactPicker access withdrawal', () => {
+  const selectedContact = {
+    id: 44,
+    name: 'Cliente selecionado',
+    company_id: 33,
+  };
+  const resultContact = { id: 45, name: 'Cliente da pesquisa', company_id: 33 };
+  const failure = status => ({
+    response: { status, data: { error: 'Consulta recusada' } },
+  });
+  const deferred = () => {
+    let resolve;
+    let reject;
+    const promise = new Promise((resolvePromise, rejectPromise) => {
+      resolve = resolvePromise;
+      reject = rejectPromise;
+    });
+    return { promise, resolve, reject };
+  };
+
+  beforeEach(() => {
+    CustomerAPI.contact.mockResolvedValue({
+      data: { payload: selectedContact },
+    });
+    CustomerAPI.contacts.mockResolvedValue({ data: { payload: [] } });
+  });
+
+  it.each([401, 403, 404])(
+    'removes private names after search status %s without clearing the applied contact',
+    async status => {
+      CustomerAPI.contacts.mockResolvedValueOnce({
+        data: { payload: [resultContact] },
+      });
+      const wrapper = await page(ContactPicker, true, { modelValue: 44 });
+      await wrapper.get('input').trigger('focus');
+      await flushPromises();
+      expect(wrapper.text()).toContain(selectedContact.name);
+      expect(wrapper.text()).toContain(resultContact.name);
+
+      CustomerAPI.contacts.mockRejectedValueOnce(failure(status));
+      await wrapper.get('input').trigger('keydown', { key: 'Enter' });
+      await flushPromises();
+
+      expect(wrapper.text()).not.toContain(selectedContact.name);
+      expect(wrapper.text()).not.toContain(resultContact.name);
+      expect(wrapper.get('[role="alert"]').text()).toBe('Consulta recusada');
+      expect(wrapper.find('[role="status"]').exists()).toBe(false);
+      expect(wrapper.props('modelValue')).toBe(44);
+      expect(wrapper.emitted('update:modelValue')).toBeUndefined();
+      expect(wrapper.emitted('selected')).toBeUndefined();
+    }
+  );
+
+  it('discards a pending selected contact after the search loses access', async () => {
+    const pendingContact = deferred();
+    CustomerAPI.contact.mockReturnValueOnce(pendingContact.promise);
+    CustomerAPI.contacts.mockRejectedValueOnce(failure(403));
+    const wrapper = await page(ContactPicker, true, { modelValue: 44 });
+
+    await wrapper.get('input').trigger('focus');
+    await flushPromises();
+    pendingContact.resolve({ data: { payload: selectedContact } });
+    await flushPromises();
+
+    expect(wrapper.text()).not.toContain(selectedContact.name);
+    expect(wrapper.get('[role="alert"]').text()).toBe('Consulta recusada');
+    expect(wrapper.props('modelValue')).toBe(44);
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined();
+    expect(wrapper.emitted('selected')).toBeUndefined();
+  });
+
+  it.each([401, 403, 404])(
+    'discards current and late search results after contact resolution status %s',
+    async status => {
+      const pendingContact = deferred();
+      const pendingSearch = deferred();
+      CustomerAPI.contact.mockReturnValueOnce(pendingContact.promise);
+      CustomerAPI.contacts
+        .mockResolvedValueOnce({ data: { payload: [resultContact] } })
+        .mockReturnValueOnce(pendingSearch.promise);
+      const wrapper = await page(ContactPicker, true, { modelValue: 44 });
+      await wrapper.get('input').trigger('focus');
+      await flushPromises();
+      expect(wrapper.text()).toContain(resultContact.name);
+      await wrapper.get('input').trigger('keydown', { key: 'Enter' });
+
+      pendingContact.reject(failure(status));
+      await flushPromises();
+      expect(wrapper.text()).not.toContain(resultContact.name);
+      expect(wrapper.find('[role="status"]').exists()).toBe(false);
+      pendingSearch.resolve({ data: { payload: [resultContact] } });
+      await flushPromises();
+
+      expect(wrapper.text()).not.toContain(resultContact.name);
+      expect(wrapper.get('[role="alert"]').text()).toBe('Consulta recusada');
+      expect(wrapper.props('modelValue')).toBe(44);
+      expect(wrapper.emitted('update:modelValue')).toBeUndefined();
+      expect(wrapper.emitted('selected')).toBeUndefined();
+    }
+  );
+
+  it('ignores an older denied search after a newer search was authorized', async () => {
+    const pendingSearch = deferred();
+    CustomerAPI.contacts
+      .mockReturnValueOnce(pendingSearch.promise)
+      .mockResolvedValueOnce({ data: { payload: [resultContact] } });
+    const wrapper = await page(ContactPicker, true, { modelValue: 44 });
+    await wrapper.get('input').trigger('focus');
+    await wrapper.get('input').trigger('keydown', { key: 'Enter' });
+    await flushPromises();
+    pendingSearch.reject(failure(403));
+    await flushPromises();
+
+    expect(wrapper.text()).toContain(selectedContact.name);
+    expect(wrapper.text()).toContain(resultContact.name);
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false);
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined();
+    expect(wrapper.emitted('selected')).toBeUndefined();
+  });
+
+  it('preserves the selected contact and existing results on a transient search failure', async () => {
+    CustomerAPI.contacts.mockResolvedValueOnce({
+      data: { payload: [resultContact] },
+    });
+    const wrapper = await page(ContactPicker, true, { modelValue: 44 });
+    await wrapper.get('input').trigger('focus');
+    await flushPromises();
+    CustomerAPI.contacts.mockRejectedValueOnce(failure(500));
+    await wrapper.get('input').trigger('keydown', { key: 'Enter' });
+    await flushPromises();
+
+    expect(wrapper.text()).toContain(selectedContact.name);
+    expect(wrapper.text()).toContain(resultContact.name);
+    expect(wrapper.get('[role="alert"]').text()).toBe('Consulta recusada');
+    expect(wrapper.find('[role="status"]').exists()).toBe(false);
+    expect(wrapper.props('modelValue')).toBe(44);
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined();
+    expect(wrapper.emitted('selected')).toBeUndefined();
+  });
+
+  it('keeps an authorized pending search after a transient contact resolution failure', async () => {
+    const pendingContact = deferred();
+    const pendingSearch = deferred();
+    CustomerAPI.contact.mockReturnValueOnce(pendingContact.promise);
+    CustomerAPI.contacts.mockReturnValueOnce(pendingSearch.promise);
+    const wrapper = await page(ContactPicker, true, { modelValue: 44 });
+    await wrapper.get('input').trigger('focus');
+    pendingContact.reject(failure(500));
+    await flushPromises();
+    pendingSearch.resolve({ data: { payload: [resultContact] } });
+    await flushPromises();
+
+    expect(wrapper.text()).toContain(resultContact.name);
+    expect(wrapper.props('modelValue')).toBe(44);
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined();
+    expect(wrapper.emitted('selected')).toBeUndefined();
+  });
+
+  it('cancels scheduled searches after access is refused', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      CustomerAPI.contacts.mockRejectedValueOnce(failure(403));
+      const wrapper = await page(ContactPicker, true, { modelValue: 44 });
+      await wrapper.get('input').setValue('Cliente');
+      await wrapper.get('input').trigger('keydown', { key: 'Enter' });
+      await flushPromises();
+      await vi.advanceTimersByTimeAsync(300);
+
+      expect(CustomerAPI.contacts).toHaveBeenCalledTimes(1);
+      expect(wrapper.get('[role="alert"]').text()).toBe('Consulta recusada');
+      expect(wrapper.props('modelValue')).toBe(44);
+      expect(wrapper.emitted('update:modelValue')).toBeUndefined();
+      expect(wrapper.emitted('selected')).toBeUndefined();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

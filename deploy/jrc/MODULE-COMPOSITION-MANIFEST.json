@@ -29,8 +29,8 @@
     {
       "path": ".github/workflows/build-ghcr.yml",
       "baseSha256": "05b856abe74f1897c52e76910a03a77065e8c12418b7cffbc74b15d906ce9fd2",
-      "sha256": "0e44c1cce9380df35ad29e9e9b329e31672e4b650478d525165469b3efecaa8a",
-      "bytes": 31430
+      "sha256": "1d1b5c4e81cc0e3bc82acd35b0bd0e3f04cb9c342b4f27a44926042a613326a7",
+      "bytes": 32353
     },
     {
       "path": ".github/workflows/nico-broker-candidate.yml",
@@ -167,8 +167,8 @@
     {
       "path": "app/javascript/dashboard/components-next/sidebar/Sidebar.vue",
       "baseSha256": "4eb35689e3727861a17007c90d86e85cdfae3955409b6150261010e992406358",
-      "sha256": "679102a1fdc824e190a9152b7634f7e7b86399bee93821d23b5f337bb2f29b07",
-      "bytes": 63838
+      "sha256": "d132b6200802d9511febd7e9170b00ca33cffd9247824345adeaab8d79ccf112",
+      "bytes": 63907
     },
     {
       "path": "app/javascript/dashboard/i18n/locale/en/jrcNico.json",
@@ -809,7 +809,7 @@
     {
       "path": "config/jrc_flow_ownership_guards.json",
       "baseSha256": null,
-      "sha256": "50941919c8f485670166c15de2469746bf040b3b889cd5612728350b21c1de77",
+      "sha256": "55c76f36f6f1fae327543485314a508bb5cde311b130d943583e04ec9948f992",
       "bytes": 11718
     },
     {
@@ -821,14 +821,14 @@
     {
       "path": "config/routes.rb",
       "baseSha256": "a00b0f9b8f9735ec0673eed1719ac5b5df16f8b19e24bbd20cb7bd2cfee38596",
-      "sha256": "e2ac32bbd7f6d6fbc113c72a6457718bb913bb12450e5ca26a8fb6a9e6d8cfa4",
-      "bytes": 80442
+      "sha256": "1965b1f8b3446607240625f267793813ca6608071dbf704f386045f05908f646",
+      "bytes": 80895
     },
     {
       "path": "config/schedule.yml",
       "baseSha256": "be8bbc19451f6acb9d15919a08b6cc860bc8dbb4bc0630f1a4a58a9ef8ad751d",
-      "sha256": "fa0cdd22534970d09b5d8eaf655b1b5de2ecc9a20f8f49b5f4f93f75e7247ace",
-      "bytes": 5374
+      "sha256": "7ea3b93d5576eb7a1db2e46673a756f381fcf0b20865d147685519a932996d59",
+      "bytes": 5483
     },
     {
       "path": "db/functions/20261015160000_native_responder_config_fence.sql",

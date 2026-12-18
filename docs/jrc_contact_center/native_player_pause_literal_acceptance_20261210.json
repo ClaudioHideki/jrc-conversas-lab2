@@ -1,0 +1,201 @@
+{
+  "reviewed_on": "2026-12-10",
+  "literal_IDs": [
+    "D1-P0112-C01",
+    "D2-P0188-C04",
+    "D2-P0393-C01",
+    "D2-P0394-C03",
+    "D2-P0395-C02",
+    "D2-P0395-C03"
+  ],
+  "tested_product_sha": "3285c529db6a196ad8d43f14fa9a21a20ffc0120",
+  "current_compatible_source_checkpoint": "8d803cb778cbae16c91ba5821d3b02e7757d20c2",
+  "infrastructure_sha": "945f3966deeefd0ae59c26e6e670f33ee4d74fa5",
+  "run": 48542857409,
+  "job": 149139203640,
+  "artifact": 16408160454,
+  "artifact_sha256": "3de3b1430275898772842607779acca294303c1e27106963e0947aa4ab702cbe",
+  "private_evidence_commit": "41d27eff8bbb718d10facdeddfa3cc5376e9b76d",
+  "native_verified": {
+    "Rails": 265,
+    "Vue": 131,
+    "Chrome": 8,
+    "actual_PostgreSQL_session_probes": 3,
+    "failures": 0,
+    "pending": 0,
+    "outside_errors": 0
+  },
+  "whole_archive_SHA256_recomputed": true,
+  "reports_and_28_original_PNG_retrieved_and_SHA256_checked": true,
+  "all_54_selected_sources_independently_retrieved": true,
+  "current_unchanged_source_sha256": {
+    "app/javascript/dashboard/components-next/Calls/CallRecordingPlayer.vue": "fc1adafa3f2890e930ec356e400432f4a34184dbd33ffd3a3ae8ae4b44cdefd6",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingDetailsDialog.vue": "6a06d1393956ce1195866b05a9896cc9808f212a0362f1081c2542ec045d380e",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingAnalysis.vue": "feaa6b2cac62c61f0579578ca76c0ed75f26ad3b878f28f059c3d6760da67ae7",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/PauseCatalogEditor.vue": "c3301f269943dd3b6361c934a5904a572e0c3fa481d93a0aa6cd98a5ae195ba4",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/composables/useScopedRecordings.js": "a9dc06a97d23447fb7b85712d64c33a517f0a31097bbe48395155d539fe173a7",
+    "app/services/jrc_contact_center/pause_reason_definition.rb": "2bd0979e428e9147eca045d9b738808e38d831b5a1bef21b5d7e40abb39531bf",
+    "app/services/jrc_contact_center/pause_catalog.rb": "16f018b6b95abfd9406e10f932c2e3baac2ebdf95544d2905dce652ad13cc21a",
+    "app/services/jrc_contact_center/quality_review_source.rb": "fe6ce1000a2027edba78fa3422daec1229a302b88021e5d56310354ca9e639f6",
+    "app/services/jrc_contact_center/quality_analysis_snapshot.rb": "bd9b5af5ee41334e598b2bd7d416e9bbf60f30224fce84df5a7157e87cb950a0",
+    "app/services/jrc_contact_center/recorded_calls.rb": "9b39b944d6b9bd2dae69923ac3a6a2553ab178c9625890676d0bcd7cb51ef9f3",
+    "app/controllers/api/v1/accounts/jrc_contact_center/recordings_controller.rb": "6b6593ea1960ea7c8695d8d8304f85409f5623de3ebe007609fe65e1605f6c6e",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingDetailsDialog.spec.js": "1ddbb49cb5e7cd68d48cf3911a4302fef276f55658bc95fb28037f5caf34bbfb",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingAnalysis.spec.js": "95d9f62ce946342710a18b6f91b97d7652a281aa9d6a19ee0066aa449d896678",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/PauseCatalogEditor.spec.js": "fdd7447af158058d705045367a385e2e455c09fe9c896ab02453caa7c2cd2c3c",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/ScopedNativeRecordingPlayer.spec.js": "b5accb6614ba87f7273bae020e4dba0851648c261ab1008cff9ff0fed2a11522",
+    "spec/services/jrc_contact_center/pause_catalog_spec.rb": "7692ae72e9614a67f256d82c7296922b4ed2591ae7d41461b597d67282337b66",
+    "spec/requests/api/v1/accounts/jrc_contact_center/pause_catalog_spec.rb": "10d7356bc3cabdb97d53be317f17dbb2bbeb15a248e6ace5884bb59ac23d9cf6",
+    "spec/services/jrc_contact_center/quality_analysis_snapshot_spec.rb": "e3e57c7bb6d98d9c022a40eea5f6bda3af350523186e2a981a85eadd60ee9951",
+    "tests/playwright/tests/e2e/ui/call-center-timed-transcript-native.mjs": "da15c9e87f9d59a3b3d10c0a01e27e4654bb74002951cf6d6c54487846989f54",
+    "tests/playwright/tests/e2e/ui/call-center-pause-catalog-native.mjs": "e9d6e1696f512deb298da19049ea2a17187369cd499f5c3064206784dda86215",
+    "tests/playwright/tests/e2e/ui/call-center-quality-review-native.mjs": "8e2ecfffd1819855c822f4481158e0f637e4bf4344ec27bc651569e195952aef",
+    "tests/playwright/tests/e2e/ui/call-center-quality-history-native.mjs": "87eb76742e14d5b28de7e961812fed1d118b892c1b50523cce6999b72845d8e0"
+  },
+  "actual_visual_reads": [
+    {
+      "mode": "desktop-light",
+      "source_entry": "home/runner/work/jrc-conversas-lab2/jrc-conversas-lab2/product/.codex/call-center-native-e2e/desktop-light-timed-transcript-timeline-point-position.png",
+      "sha256": "8b60a95fbcdd2e59f7b62c1efa1cecf8082e00bde02490bed75f52589be960cc",
+      "dimensions": [
+        1440,
+        1000
+      ],
+      "actually_visually_read": true
+    },
+    {
+      "mode": "desktop-light",
+      "source_entry": "home/runner/work/jrc-conversas-lab2/jrc-conversas-lab2/product/.codex/call-center-native-e2e/desktop-light-pause-catalog-restored-after-cancel.png",
+      "sha256": "d53ee4e63e232f1bb35d0037052f772d0f5de8c62bb878d3d1369cd8161e4d01",
+      "dimensions": [
+        1440,
+        1000
+      ],
+      "actually_visually_read": true
+    },
+    {
+      "mode": "desktop-light",
+      "source_entry": "home/runner/work/jrc-conversas-lab2/jrc-conversas-lab2/product/.codex/call-center-native-e2e/desktop-light-quality-five-native-tabs-analysis.png",
+      "sha256": "244fdd95affc12a9d757c15e0e555f00ed6c300c02dcd4298013f658639d1c00",
+      "dimensions": [
+        1440,
+        1514
+      ],
+      "actually_visually_read": true
+    },
+    {
+      "mode": "desktop-dark",
+      "source_entry": "home/runner/work/jrc-conversas-lab2/jrc-conversas-lab2/product/.codex/call-center-native-e2e/desktop-dark-timed-transcript-timeline-point-position.png",
+      "sha256": "eebf12d15bf1774228cf8530170d8905a1b019d954897f298a3f79beaa304834",
+      "dimensions": [
+        1440,
+        1000
+      ],
+      "actually_visually_read": true
+    },
+    {
+      "mode": "desktop-dark",
+      "source_entry": "home/runner/work/jrc-conversas-lab2/jrc-conversas-lab2/product/.codex/call-center-native-e2e/desktop-dark-pause-catalog-restored-after-cancel.png",
+      "sha256": "8c39eaaa0b86bf7800344a98c7ffc78fb8eb3c8f097385be5634c6f26422d5d8",
+      "dimensions": [
+        1440,
+        1000
+      ],
+      "actually_visually_read": true
+    },
+    {
+      "mode": "desktop-dark",
+      "source_entry": "home/runner/work/jrc-conversas-lab2/jrc-conversas-lab2/product/.codex/call-center-native-e2e/desktop-dark-quality-five-native-tabs-analysis.png",
+      "sha256": "53bbda5ad92245b2d8bb2b1e69aa21fb1a9620efea8b9c480b43d0368038f35e",
+      "dimensions": [
+        1440,
+        1514
+      ],
+      "actually_visually_read": true
+    },
+    {
+      "mode": "mobile-light",
+      "source_entry": "home/runner/work/jrc-conversas-lab2/jrc-conversas-lab2/product/.codex/call-center-native-e2e/mobile-light-timed-transcript-timeline-point-position.png",
+      "sha256": "acfa8f18313e8a6d619c95f05ff338ee80b06d2c70613b9d8c6e6b3553e74e07",
+      "dimensions": [
+        390,
+        844
+      ],
+      "actually_visually_read": true
+    },
+    {
+      "mode": "mobile-light",
+      "source_entry": "home/runner/work/jrc-conversas-lab2/jrc-conversas-lab2/product/.codex/call-center-native-e2e/mobile-light-pause-catalog-restored-after-cancel.png",
+      "sha256": "7d87b580d354ced1ef4ce4c45354179ab9e3d6d8205fb24c3dba8bc769c410de",
+      "dimensions": [
+        390,
+        844
+      ],
+      "actually_visually_read": true
+    },
+    {
+      "mode": "mobile-light",
+      "source_entry": "home/runner/work/jrc-conversas-lab2/jrc-conversas-lab2/product/.codex/call-center-native-e2e/mobile-light-quality-five-native-tabs-analysis.png",
+      "sha256": "8b6682b446618846fedd0022786d6e4ea988f442220fc81443423ac37598f99a",
+      "dimensions": [
+        390,
+        3211
+      ],
+      "actually_visually_read": true
+    },
+    {
+      "mode": "mobile-dark",
+      "source_entry": "home/runner/work/jrc-conversas-lab2/jrc-conversas-lab2/product/.codex/call-center-native-e2e/mobile-dark-timed-transcript-timeline-point-position.png",
+      "sha256": "945004604c223a8b6db455cd459d3c0929ba8a9cfaaaa1591f3255511e9f1d5b",
+      "dimensions": [
+        390,
+        844
+      ],
+      "actually_visually_read": true
+    },
+    {
+      "mode": "mobile-dark",
+      "source_entry": "home/runner/work/jrc-conversas-lab2/jrc-conversas-lab2/product/.codex/call-center-native-e2e/mobile-dark-pause-catalog-restored-after-cancel.png",
+      "sha256": "59e1c9090427c0ab03fd92a8012e22ebebafd12884dadd350309acb969acc84b",
+      "dimensions": [
+        390,
+        844
+      ],
+      "actually_visually_read": true
+    },
+    {
+      "mode": "mobile-dark",
+      "source_entry": "home/runner/work/jrc-conversas-lab2/jrc-conversas-lab2/product/.codex/call-center-native-e2e/mobile-dark-quality-five-native-tabs-analysis.png",
+      "sha256": "8b7564163456246fb5e03ed417c41364b72dc7e53fd63bdc3aef300354784725",
+      "dimensions": [
+        390,
+        3211
+      ],
+      "actually_visually_read": true
+    }
+  ],
+  "full_resolution_mobile_analysis_images_also_read": true,
+  "observed": {
+    "native_audio_duration_seconds": 90,
+    "skip_seconds": 15,
+    "native_skip_positions": [
+      15,
+      0,
+      0,
+      90
+    ],
+    "playback_speed": 1.5,
+    "volume": 0.4,
+    "actual_playing_time_positive_in_all_modes": true,
+    "real_native_audit_POST": 200,
+    "pause_profile_saved_reopened_and_cancelled_change_not_persisted": true,
+    "foreign_account_profile_absent_and_rejected_by_native_policy": true,
+    "native_call_identity_timezone_queue_attendant_duration_preserved_across_five_tabs": true,
+    "original_analysis_id_state_and_SHA256_version_not_replaced_by_human_revision": true,
+    "quality_zero_positive_sentiment_and_separate_supervision_flag_preserved": true
+  },
+  "whole_figure_accepted": false,
+  "whole_candidate_accepted": false,
+  "external_Nico_PABX_homologated": false,
+  "full_final_native_308_plus_new_cases_and_Docker_still_required": true
+}

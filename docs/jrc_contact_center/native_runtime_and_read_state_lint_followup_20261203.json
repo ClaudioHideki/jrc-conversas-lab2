@@ -1,0 +1,129 @@
+{
+  "source_sha": "2bde4cd4f94fc88c88aa0f8affc345b464924186",
+  "run": 47042789155,
+  "job": 144035071190,
+  "artifact": 15690330146,
+  "artifact_sha256": "935fff2e9f5562b14dcdb19e6f2a1a8e6419176a1362c6a85f2425ed1f4d6326",
+  "artifact_size": 167972,
+  "new_Ruby_offenses": [
+    {
+      "path": "script/jrc_call_center_audio_runtime_probe.rb",
+      "new_offenses": [
+        {
+          "severity": "convention",
+          "message": "Align the operands of an expression in an assignment spanning multiple lines.",
+          "cop_name": "Layout/MultilineOperationIndentation",
+          "corrected": false,
+          "correctable": true,
+          "location": {
+            "start_line": 50,
+            "start_column": 15,
+            "last_line": 50,
+            "last_column": 112,
+            "length": 98,
+            "line": 50,
+            "column": 15
+          }
+        }
+      ]
+    },
+    {
+      "path": "spec/integration/jrc_contact_center/owned_quality_read_state.rb",
+      "new_offenses": [
+        {
+          "severity": "convention",
+          "message": "Cyclomatic complexity for `read` is too high. [8/7]",
+          "cop_name": "Metrics/CyclomaticComplexity",
+          "corrected": false,
+          "correctable": false,
+          "location": {
+            "start_line": 9,
+            "start_column": 3,
+            "last_line": 20,
+            "last_column": 5,
+            "length": 584,
+            "line": 9,
+            "column": 3
+          }
+        }
+      ]
+    }
+  ],
+  "Ruby_paths_inspected": 924,
+  "runtime": {
+    "source_sha": "2bde4cd4f94fc88c88aa0f8affc345b464924186",
+    "base_image": "docker.io/library/ruby:3.4.12-alpine3.24@sha256:a28982cf8ed78eb0d222e51bc6788335d33ef191bfc6fc39da138577e611741d",
+    "alpine": "3.24.4",
+    "ruby": "3.4.12",
+    "architecture": "x86_64-linux-musl",
+    "package": "ffmpeg: Complete and free Internet live audio and video broadcasting solution for Linux/Unix",
+    "tools": {
+      "ffmpeg": "ffmpeg version 8.1.4 Copyright (c) 2000-2026 the FFmpeg developers",
+      "ffprobe": "ffprobe version 8.1.4 Copyright (c) 2007-2026 the FFmpeg developers"
+    },
+    "production_source_sha256": {
+      "audio_probe_process": "1bcfe2eacd5a263278f2468d201a95f77e5190a23ec87634ec7d66e7ffdfe71a",
+      "audio_media_decoder": "adaedaed150778f533fec213d76830f1c54556fccc73c3983e689ceaf2a9f1b7",
+      "audio_media_probe": "15aec31531137bb9ba3451a8e725b93e3873d95b610be97f63a79d05e6c3ece3"
+    },
+    "decoded": {
+      "format": "wav",
+      "samples": 8000,
+      "sample_rate": 8000,
+      "channels": 1,
+      "decoded_pcm_sha256": "124845c7a5c7510cde4c5763c181417ecdb46c8a5360c02aa6acb0e52e4d7149"
+    },
+    "both_fd_inputs_verified": true,
+    "production_process_limits_preserved": true,
+    "product_image_built_or_tested": false
+  },
+  "runtime_receipt_sha256": "909f883f9e7cceab8e9e101509db098baaf72882e56b2378c2e76a324e04dd7d",
+  "runtime_and_exact_committed_production_blob_hashes_independently_verified": true,
+  "Windows_working_copy_line_endings_not_used_as_GitHub_source_identity": true,
+  "available_Vue_reports_verified": [
+    {
+      "path": "tmp/call-center-after-call-native-route-vitest.json",
+      "examples": 15,
+      "files": 1
+    },
+    {
+      "path": "tmp/call-center-ending-notification-vitest.json",
+      "examples": 92,
+      "files": 8
+    },
+    {
+      "path": "tmp/call-center-ending-sd-public-vitest.json",
+      "examples": 141,
+      "files": 5
+    },
+    {
+      "path": "tmp/call-center-native-activity-vitest.json",
+      "examples": 30,
+      "files": 4
+    },
+    {
+      "path": "tmp/call-center-native-lead-vitest.json",
+      "examples": 37,
+      "files": 5
+    },
+    {
+      "path": "tmp/call-center-native-role-categories-vitest.json",
+      "examples": 26,
+      "files": 3
+    },
+    {
+      "path": "tmp/call-center-navigation-authority-vitest.json",
+      "examples": 39,
+      "files": 3
+    },
+    {
+      "path": "tmp/call-center-pabx-native-vitest.json",
+      "examples": 97,
+      "files": 4
+    }
+  ],
+  "broad_Rails_and_Vue_not_executed": true,
+  "Chrome_not_executed": true,
+  "correction": "Align the exact hash operand. Extract the identical strict read-state predicate into a private method; all fields, SHA/mode/ownership checks retained. No exclusions or rule changes.",
+  "formal_554_requirement_statuses_changed": false
+}

@@ -1,0 +1,51 @@
+{
+  "source_sha": "6f8aa78fa2df0e8c4f65c7312464dd40ff7a05ab",
+  "run": 47026506996,
+  "job": 143980627927,
+  "artifact": {
+    "id": 15687108508,
+    "bytes": 50926815,
+    "sha256": "85fa4640a25b2bfc81ad5bcf23c2d98104739fe2ade5ae96fd64b1e7e72b8057",
+    "independently_verified": true
+  },
+  "native": {
+    "RSpec_reports_positive": 73,
+    "Vue_reports_positive": 15,
+    "broad_Rails_examples": 3788,
+    "broad_Vue_examples": 2734,
+    "Vue_files": 210,
+    "zero_failures_pending_outside_errors": true,
+    "overlap_do_not_sum": true
+  },
+  "Chrome": {
+    "passed": 71,
+    "failed": 1,
+    "not_executed": 232,
+    "flaky": 0,
+    "failed_case_ms": 161052,
+    "failure": "POST /recordings/:id/tasks returned 200 and an exact link receipt; original single-row list assertion saw zero rows.",
+    "whole_Part1_accepted": false
+  },
+  "confirmed_code_defect": "The revision watcher calls load(1) while a previous read can still be loading; load returns immediately and drops the refresh. Existing tests only covered a revision after the previous read completed. The failed run does not contain a browser list response receipt, so exact lost-refresh versus response-latency timing still requires the new native proof.",
+  "correction": "Coalesce confirmed revisions into one subsequent read only after a successful current-scope read. Drop the pending refresh on error, authority change or unmount. Never repeat the creation command.",
+  "test_changes": {
+    "new_Vue_examples": 7,
+    "manual_tasks_total_prepared": 21,
+    "recording_preflight_total_prepared": 525,
+    "broad_Vue_total_prepared": 2741,
+    "new_native_Vue_executed": false,
+    "Chrome_cases_preserved": 304,
+    "per_action_deadlines_unchanged": true,
+    "aggregate_case_budget_seconds_unchanged": 300,
+    "browser_proof": "Independent native readback first; wait for actual browser GET containing the exact creation request ID; require 200, same persisted link and the original one-row DOM assertion. Four receipts and five actual PNGs each mandatory."
+  },
+  "formal_requirement_statuses_changed": false,
+  "static_checks": {
+    "workflow_python_blocks_compiled": 83,
+    "workflow_checker_tests": 32,
+    "audio_runtime_admission_tests": 8,
+    "actual_YAML_parser_errors": 0,
+    "new_CI_Bash_block_syntax_only_passed": true,
+    "heavy_local_tests_executed": false
+  }
+}

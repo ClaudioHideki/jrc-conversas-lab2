@@ -1,0 +1,25 @@
+{
+  "previous_source": "de119980c343189b3cc77dcc8a571759ee39e3e3",
+  "CI": 47119453753,
+  "artifact": 15738063058,
+  "artifact_sha256": "9dd135925190e4f0dec4d284ae5d0e3af676e41cb5a80ffc817d8675c1b5e61e",
+  "independently_verified_reports": {
+    "RSpec_positive_reports": 73,
+    "Vue_positive_reports": 15,
+    "failures_pending_outside_errors": 0,
+    "overlap_not_summed": true
+  },
+  "Chrome": {
+    "passed": 74,
+    "failed": 1,
+    "not_executed": 233,
+    "flaky": 0
+  },
+  "cause": "Chrome probe awaited /recordings/:id/transcript; native client and Rails route use /recordings/:id/quality_review/transcript. Waiting for a nonexistent response consumed test deadline.",
+  "correction": "derive transcript observer from existing quality path; preserve all response/status/absence/recovery/contrast/permission assertions and timeout",
+  "regression": "native route-contract regression in workflow checker",
+  "failure_capture": "observe child page and preserve native diagnostics before closure",
+  "product_change_for_failure": false,
+  "new_increment_requires_full_native_CI": true,
+  "whole_Part1_accepted": false
+}

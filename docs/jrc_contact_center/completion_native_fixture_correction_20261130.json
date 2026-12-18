@@ -1,0 +1,46 @@
+{
+  "base_sha": "de1e9851f5360369a2fde1aeed4d44483cb413e2",
+  "failed_run": 46453141319,
+  "native_examples": 88,
+  "failures": 22,
+  "pending": 0,
+  "corrections": [
+    "Use native operating_company association in synthetic unit fixture",
+    "Send normal GET query parameters; retain explicit JSON GET body rejection case",
+    "Assert HTTP 500, no internal path and no audit when required audit insert fails under show_exceptions=true"
+  ],
+  "product_permissions_changed": false,
+  "native_revalidation": "pending next CI",
+  "source_artifact_sha256": "d0be40db7aea2717932dc98f17e77f7b179074b1cbf345fae3190166942edf1e",
+  "follow_up": {
+    "run": 46457363934,
+    "examples": 88,
+    "failures": 2,
+    "pending": 0,
+    "causes": [
+      "Revocation fixture retained administer, which explicitly authorizes configuration; revoke it without changing policy",
+      "Failure response was the local Rails detailed diagnostic including source snippets; request non-detailed HTTP response for no-link assertion"
+    ],
+    "native_revalidation": "pending"
+  },
+  "exact_exception_follow_up": {
+    "run": 46460476198,
+    "examples": 88,
+    "failures": 1,
+    "pending": 0,
+    "request_only_setting": "action_dispatch.show_exceptions=:none",
+    "reason": "Assert original StatementInvalid and mandatory audit absence instead of inspecting Rails local debug HTML; no application or global exception setting changed",
+    "rails_version": "7.1.5.2",
+    "official_source": "https://github.com/rails/rails/blob/v7.1.5.2/actionpack/lib/action_dispatch/middleware/exception_wrapper.rb#L165-L185",
+    "native_revalidation": "pending"
+  },
+  "engine_override_confirmed": {
+    "run": 46463098997,
+    "failures": 1,
+    "cause": "Rails::Engine#build_request merges env_config over request env, overriding request-only exception setting",
+    "official_source": "https://github.com/rails/rails/blob/v7.1.5.2/railties/lib/rails/engine.rb#L711-L717",
+    "correction": "Example-scoped RSpec env_config response copy with show_exceptions=:none; automatically restored; require exact audit exception and empty audit relation",
+    "product_changed": false,
+    "native_revalidation": "pending"
+  }
+}

@@ -1,0 +1,168 @@
+{
+  "source_parent": "dc9944c54e299e56a23886541de96cfdd9fce060",
+  "native_not_yet_executed": false,
+  "source_sha256": {
+    "app/services/jrc_contact_center/ending_actions/source_authority.rb": "ccac40fee03a43fa5df8606d8998645acc89c66e7802958e16a5ad481b914ac4",
+    "app/services/jrc_contact_center/ending_actions/original_actor_context.rb": "a64cbce89eb984073723de27e81bcd965e5a6f10310f39ac2eed9ddf1576ee7a",
+    "app/services/jrc_contact_center/ending_actions/native_trigger.rb": "e31a17493fd09f8b6d31a391683a709fc63a69b83d5cdb619716c43584337ad4",
+    "app/services/jrc_contact_center/ending_actions/pinned_rule.rb": "3f34821c58d2743fec4907b7943641e60adca0836568d9bd18b5a9efec5158b2",
+    "spec/services/jrc_contact_center/ending_actions/source_authority_spec.rb": "97aa9c97903f9ee57edfe483ef0f796c4ac608bd664cd0c7d15d04feb2b8ad0b",
+    "spec/services/jrc_contact_center/ending_actions/native_trigger_spec.rb": "797dca7fda18526b9108775793e25cd1e10ab1cd9f1542acd5b5216af6a639b3",
+    "spec/services/jrc_contact_center/ending_actions/pinned_rule_spec.rb": "c104b49736b4c66fcbe4bf4a0e0abbf2380b139a8d58ee7ab1fc3d2b4f47c502",
+    "spec/requests/api/v1/accounts/jrc_contact_center/ending_original_actor_concurrency_spec.rb": "4b73fa5abdd63872089f00a6bc8b1068dab2b7d7b89032c0be328d4c40d98b82",
+    ".github/workflows/call-center-administration.yml": "5bbe80d657c1932dee14b5a1b31b5658d3d115110580d4048f0ffb2ca4f37d63",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/AuthorityAssignments.vue": "a465f17b7041c5a491ac9ffda4425403143c66c7fcd6946b171dd2af8bed1da1",
+    "tests/playwright/tests/e2e/ui/call-center-authority-filter-geometry.mjs": "e265a132a1ded5ab594d28f50742209b5b7ee91d20ac42551b93abcb45547ec6"
+  },
+  "native_cases_required": {
+    "source_authority": 13,
+    "native_trigger": 7,
+    "pinned_rule": 6,
+    "original_actor_concurrency": 3
+  },
+  "scope": [
+    "Original actor is derived only from the database-attested account/member/user triple.",
+    "Current native CC operation, eligibility, queue, live leg/call and corporate coverage are rechecked under the account execution boundary.",
+    "Exact pinned immutable definition, mapping and permanent deactivation history are retained.",
+    "Draft reason is not call-end confirmation; early confirmation is not an ACW completion.",
+    "A real completed ACW and its current native form/classification must match the immutable completion evidence.",
+    "Previous Current fields are restored, including when a destination attempt raises."
+  ],
+  "does_not_implement_or_accept": [
+    "Destination side effects or their atomic receipts",
+    "Activation/readiness of old rules",
+    "Per-rule manual execution confirmation",
+    "CRM/SD destination editors",
+    "F10-A/F10-B or whole figure10"
+  ],
+  "native_services_reused": [
+    "JrcOperations::Access.refresh",
+    "JrcContactCenter::ModulePolicy",
+    "JrcContactCenter::AccessScope",
+    "JrcContactCenter::OrganizationalScope",
+    "JrcContactCenter::EndingActions::BlockingRevision",
+    "JrcServiceDesk::NativeExecutionContext"
+  ],
+  "additional_migration_or_SQL_changes": false,
+  "production_or_provider_operations": false,
+  "existing_gates_preserved": {
+    "old_reload": 252,
+    "origin_fresh_and_reload": 34,
+    "chrome": 264,
+    "previous_workflow_restored_exactly": true,
+    "static_rejected_mutations": 6
+  },
+  "mobile_card_correction_pending_native": {
+    "before_sha": "dc9944c54e299e56a23886541de96cfdd9fce060",
+    "visual_failure": "Long team name compressed by adjacent action buttons on390px despite no page overflow.",
+    "fix": "Full-width text above wrapped actions on mobile; preserve existing desktop layout and all handlers.",
+    "native_browser_required": "Four SHA-bound card geometry receipts and four new original PNGs; 264existing scenarios retained.",
+    "new_vue_unit_tests_not_needed_for_css_geometry": "Existing component behavior suite plus real native Chrome geometry regression is required.",
+    "expected_total_screenshot_hashes": 608,
+    "accepted_at_sha": "4be947544b361e64777f23fad6444aeb7a90c0f9"
+  },
+  "initial_gate_failure": {
+    "sha": "ff05d569686383e24ae404fdfd95a7ced2dbe10a",
+    "run": 45286393732,
+    "job": 138083719637,
+    "conclusion": "failure",
+    "failed_steps": [
+      "Confirm immutable identity and disposable resources",
+      "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02"
+    ],
+    "raw_log_sha256": "51fd6281f58135590bb24f74e2762c022d78dc7dca4433515efaa665d2971d6d",
+    "sanitized_log_sha256": "650705b738789d6ad993bf6463a23d297f467a55e489296dea7c227283270279",
+    "sanitized_log": "C:\\Users\\DEV03\\Documents\\Jrc\\call-center-control-desk-20261116-CONTROLE\\native-permissions\\job-138083719637-ff05d569-sanitized.log",
+    "native_rails_vue_chrome_examples_executed": 0,
+    "cause": "New actor preflight used python3 - instead of the existing reviewed python3 -B - heredoc form.",
+    "correction": "Add only -B to the new preflight command; do not weaken or change the existing validator.",
+    "artifact_upload_secondary_failure": "No test artifacts existed because the initial gate stopped before runtime/test setup. Preserve if-no-files-found:error.",
+    "last_verified_readonly_foundation": "dc9944c54e299e56a23886541de96cfdd9fce060",
+    "validator_native_source_unchanged": true,
+    "static_rechecks": {
+      "existing_gate_unit_cases": 7,
+      "python_blocks": 5,
+      "restores_previous_workflow_exactly": true,
+      "rejected_workflow_mutations": 6
+    },
+    "correction_not_natively_reexecuted": true
+  },
+  "new_lint_failure": {
+    "sha": "4f3a41c8f1af2bc7a3fc89eb3958ef77b3b7195f",
+    "run": 45287983933,
+    "artifact": 14873131983,
+    "artifact_sha256": "2930b4d3055050321e1137e6e7eec1b154a97fcf3eb2c4bfbe88415883a26d3d",
+    "new_offenses": [
+      {
+        "path": "app/services/jrc_contact_center/ending_actions/source_authority.rb",
+        "cop": "Metrics/CyclomaticComplexity",
+        "message": "Cyclomatic complexity for `authorize_scope!` is too high. [9/7]"
+      },
+      {
+        "path": "app/services/jrc_contact_center/ending_actions/source_authority.rb",
+        "cop": "Metrics/PerceivedComplexity",
+        "message": "Perceived complexity for `authorize_scope!` is too high. [9/8]"
+      },
+      {
+        "path": "app/services/jrc_contact_center/ending_actions/pinned_rule.rb",
+        "cop": "Metrics/CyclomaticComplexity",
+        "message": "Cyclomatic complexity for `validate_rule!` is too high. [8/7]"
+      },
+      {
+        "path": "app/services/jrc_contact_center/ending_actions/pinned_rule.rb",
+        "cop": "Style/SafeNavigation",
+        "message": "Use safe navigation (`&.`) instead of checking if an object exists before calling the method."
+      },
+      {
+        "path": "spec/services/jrc_contact_center/ending_actions/source_authority_spec.rb",
+        "cop": "RSpec/LeadingSubject",
+        "message": "Declare `subject` above any other `include_context` declarations."
+      },
+      {
+        "path": "spec/services/jrc_contact_center/ending_actions/native_trigger_spec.rb",
+        "cop": "RSpec/LeadingSubject",
+        "message": "Declare `subject` above any other `include_context` declarations."
+      },
+      {
+        "path": "spec/services/jrc_contact_center/ending_actions/native_trigger_spec.rb",
+        "cop": "Layout/HashAlignment",
+        "message": "Align the keys of a hash literal if they span more than one line."
+      },
+      {
+        "path": "spec/services/jrc_contact_center/ending_actions/pinned_rule_spec.rb",
+        "cop": "RSpec/LeadingSubject",
+        "message": "Declare `subject` above any other `include_context` declarations."
+      },
+      {
+        "path": "spec/requests/api/v1/accounts/jrc_contact_center/ending_original_actor_concurrency_spec.rb",
+        "cop": "RSpec/LeadingSubject",
+        "message": "Declare `subject` above any other `before` declarations."
+      }
+    ],
+    "native_rails_vue_chrome_examples_executed": 0,
+    "corrections": [
+      "Compare the complete typed current/original source-scope identity tuple; preserve both active-state checks and native link authorization.",
+      "Separate pinned rule header validation from exact immutable scope validation; preserve every check and message.",
+      "Use safe navigation only after validated rule lookup returns a Hash or nil.",
+      "Move lazy RSpec subjects above include_context/before, retaining setup hook order and all29cases.",
+      "Align keyword arguments to native ConfirmEndingReason; values and assertions unchanged."
+    ],
+    "static_predicate_equivalence": {
+      "rows": 864,
+      "all_equal": true,
+      "not_native_tests": true
+    },
+    "formatting_preflight": {
+      "native_prettier_config_blob_verified": true,
+      "prettier": "3.3.3",
+      "two_UI_files_already_formatted": true,
+      "no_source_or_original_config_written": true
+    },
+    "lint_rules_exclusions_and_thresholds_unchanged": true,
+    "all_29_cases_retained": true,
+    "correction_not_natively_passed": true,
+    "whole_figure10_accepted": false
+  },
+  "verified_source_sha": "4be947544b361e64777f23fad6444aeb7a90c0f9",
+  "native_acceptance_file": "docs/jrc_contact_center/ending_executor_guard_native_acceptance_20261123.json"
+}

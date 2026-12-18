@@ -1,0 +1,46 @@
+{
+  "tested_product_sha": "af26e54fc76eea6d04b9bed241f74f67f3b6df27",
+  "product_tree": "eb35f3f8e45c1491e6fc660d1b7d16b3a13a10e6",
+  "infrastructure_sha": "43ef238146589eea60c73801dc45e407fffce513",
+  "run": 48569994367,
+  "job": 149235099125,
+  "artifact_id": 16417111892,
+  "artifact_sha256": "79ffb2fc08791739a3d87c4c91c1c73cd2c55666c5b2d7ce4c225029016aa08a",
+  "private_evidence_commit": "098940f2af7cee45837277561eda08f253bdaaa2",
+  "native": {
+    "Rails": 326,
+    "Vue": 131,
+    "actual_PostgreSQL_session_probes": 3,
+    "failures": 0,
+    "pending": 0,
+    "outside_errors": 0,
+    "new_Ruby_offenses": 0,
+    "lint_files": 28
+  },
+  "speech_examples": {
+    "configuration": 15,
+    "input": 18,
+    "bounded_client": 15,
+    "actual_provider_calls": 0,
+    "transport": "WebMock, not external homologation"
+  },
+  "verified": {
+    "whole_artifact_sha256_recomputed": true,
+    "immutable_tree_and_infrastructure": true,
+    "selected_source_hashes_independently_fetched": 63,
+    "reports_and_sanitized_logs_recovered_from_private_repository": true
+  },
+  "scope": {
+    "backend_only": true,
+    "Chrome_executed_on_this_SHA": false,
+    "Docker_built": false,
+    "whole_requirement_acceptance": false,
+    "Part1_complete": false
+  },
+  "remaining_internal": [
+    "Speech generation receipt and native library wizard/preview/version integration",
+    "Per-ending Nico rule opt-in, durable dispatch/outcome, idempotent retry and operational history",
+    "Remaining individual Word criteria and full final UI/migration/integration gates"
+  ],
+  "external_homologation": false
+}

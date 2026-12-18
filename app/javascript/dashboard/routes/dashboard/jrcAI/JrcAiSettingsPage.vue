@@ -2,14 +2,20 @@
 /* eslint-disable vue/no-bare-strings-in-template, @intlify/vue-i18n/no-raw-text */
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useRoute } from 'vue-router';
 import { useMapGetter } from 'dashboard/composables/store';
 import { useAlert } from 'dashboard/composables';
 import jrcAiAPI from 'dashboard/api/jrcAi';
+import ProviderSpeechConfiguration from './ProviderSpeechConfiguration.vue';
 import { providerBases, recommendedModels } from './providerCatalogue';
 
 const props = defineProps({
   initialTab: { type: String, default: 'providers' },
 });
+const route = useRoute();
+const accountId = computed(() => String(route.params.accountId));
+const speechProvider = ref(null);
+let loadSequence = 0;
 const currentRole = useMapGetter('getCurrentRole');
 const { t } = useI18n();
 const isAdministrator = computed(() => currentRole.value === 'administrator');
@@ -113,21 +119,36 @@ const formatDate = value =>
 
 const load = async () => {
   if (!isAdministrator.value) return;
+  loadSequence += 1;
+  const sequence = loadSequence;
+  const owner = accountId.value;
   loading.value = true;
   error.value = '';
   try {
     const [providersResponse, usageResponse] = await Promise.all([
-      jrcAiAPI.providers(),
-      jrcAiAPI.usage(),
+      jrcAiAPI.providers(owner),
+      jrcAiAPI.usage(owner),
     ]);
+    if (
+      sequence !== loadSequence ||
+      owner !== accountId.value ||
+      !isAdministrator.value
+    )
+      return;
     providers.value = providersResponse.data;
     usage.value = usageResponse.data;
   } catch (requestError) {
+    if (
+      sequence !== loadSequence ||
+      owner !== accountId.value ||
+      !isAdministrator.value
+    )
+      return;
     error.value =
       requestError?.response?.data?.error ||
       'Nao foi possivel carregar as configuracoes de IA.';
   } finally {
-    loading.value = false;
+    if (sequence === loadSequence) loading.value = false;
   }
 };
 
@@ -323,6 +344,26 @@ watch(
     activeTab.value = value;
   }
 );
+watch([accountId, isAdministrator], () => {
+  loadSequence += 1;
+  speechProvider.value = null;
+  showForm.value = false;
+  form.value = emptyForm();
+  providers.value = [];
+  usage.value = {
+    totals: {},
+    by_agent: [],
+    by_model: [],
+    by_user: [],
+    recent: [],
+  };
+  loading.value = false;
+  if (isAdministrator.value) load();
+});
+const speechSaved = () => {
+  speechProvider.value = null;
+  load();
+};
 onMounted(load);
 </script>
 
@@ -473,6 +514,13 @@ onMounted(load);
                 {{ provider.last_error }}
               </p>
               <div class="mt-4 flex flex-wrap gap-2">
+                <button
+                  class="rounded-xl border border-n-weak px-3 py-2 text-xs font-semibold text-n-slate-12"
+                  data-configure-speech
+                  @click="speechProvider = provider"
+                >
+                  {{ t('JRC_CONTACT_CENTER_SPEECH.CONFIGURE') }}
+                </button>
                 <button
                   class="rounded-xl border border-blue-200 px-3 py-2 text-xs font-semibold text-blue-700"
                   @click="startEdit(provider)"
@@ -771,6 +819,14 @@ onMounted(load);
         </section>
       </template>
 
+      <ProviderSpeechConfiguration
+        v-if="speechProvider && isAdministrator"
+        :key="accountId + ':' + speechProvider.id"
+        :account-id="accountId"
+        :provider="speechProvider"
+        @saved="speechSaved"
+        @close="speechProvider = null"
+      />
       <div
         v-if="showForm"
         class="fixed inset-0 z-[90] flex items-start justify-center overflow-y-auto bg-slate-950/50 p-4"

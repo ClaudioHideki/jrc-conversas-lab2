@@ -13,15 +13,25 @@ class JrcContactCenter::Qualification < JrcContactCenter::ApplicationRecord
   validates :account_user_id, uniqueness: { scope: %i[account_id call_session_id] }, if: :call_session_id?
   validates :account_user_id, uniqueness: { scope: %i[account_id conversation_id conversation_cycle] }, if: :conversation_id?
   validate :account_and_target_match
+  validate :required_form_answers, if: -> { completed_at.present? && will_save_change_to_completed_at? }
+
+  after_update_commit :dispatch_ending_automations, if: -> { saved_change_to_completed_at? && completed_at? }
 
   def elapsed_seconds
     duration_seconds || [(Time.current - started_at).to_i, 0].max
   end
 
   def refresh_overdue!
-    return self if completed_at || !started_at || elapsed_seconds < acw_limit_seconds
+    return self unless pending_clock?
 
-    update_columns(overdue: true, exceeded_seconds: [elapsed_seconds - acw_limit_seconds, 0].max, updated_at: Time.current)
+    scope_keys = [account_id, account_user_id]
+    with_lock do
+      raise ActiveRecord::RecordNotFound unless scope_keys == [account_id, account_user_id]
+      next unless pending_clock?
+
+      elapsed = elapsed_seconds
+      update!(overdue: true, exceeded_seconds: [elapsed - acw_limit_seconds, 0].max) if elapsed >= acw_limit_seconds
+    end
     self
   end
 
@@ -35,6 +45,20 @@ class JrcContactCenter::Qualification < JrcContactCenter::ApplicationRecord
   end
 
   private
+
+  def dispatch_ending_automations
+    JrcContactCenter::EndingActions::EnqueueQualification.call(account_id: account_id, qualification_id: id)
+  end
+
+  def required_form_answers
+    JrcContactCenter::QualificationForms.new(self).validate_completion!
+  rescue JrcContactCenter::AcwFormAnswers::Invalid
+    errors.add(:base, 'invalid_acw_form_answers')
+  end
+
+  def pending_clock?
+    started_at && !completed_at
+  end
 
   def account_and_target_match
     target = channel == 'voice' ? call_session : conversation

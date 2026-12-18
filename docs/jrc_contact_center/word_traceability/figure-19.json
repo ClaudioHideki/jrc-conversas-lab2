@@ -1,0 +1,1611 @@
+{
+  "figure": 19,
+  "title": "Painel de sentimentos",
+  "status": "parcial",
+  "expected_functionality": "Painel principal de Analise de Sentimentos",
+  "image": {
+    "sha256": "f9571418af5e9443cbb6a9c4e62658f4aab1d26cf1548756b9d3c7d104a0b96a",
+    "duplicate_of": null,
+    "actually_visually_read": true,
+    "present_in_both_verified_documents": true
+  },
+  "code": [
+    {
+      "path": "app/controllers/api/v1/accounts/call_quality_analyses_controller.rb",
+      "git_blob_at_validated_base": "b9c189e16b635244abf984b192dd6ee783d2c8d5",
+      "state": "presente_na_base_validada",
+      "current_sha256": null
+    },
+    {
+      "path": "app/javascript/dashboard/api/callQualityAnalyses.js",
+      "git_blob_at_validated_base": "a438b20220802e55745e0bd36544ebc875cfc9ae",
+      "state": "presente_na_base_validada",
+      "current_sha256": null
+    },
+    {
+      "path": "app/services/jrc_contact_center/quality_analysis_snapshot.rb",
+      "git_blob_at_validated_base": "9e316ad13bf4e1516f70ebd5766d172caf49fbe3",
+      "state": "presente_na_base_validada",
+      "current_sha256": "03b41b93b6349f4162e8de1030d84819cd02a0a1c1baca67e53bb01e54d450cc"
+    },
+    {
+      "path": "app/services/jrc_voice_quality/call_processing_reader.rb",
+      "git_blob_at_validated_base": null,
+      "state": "implementado_em_checkpoint_local_sem_aceite_nativo_ou_Chrome",
+      "candidate_source_sha": "a2e46f3c247b449e7cad2674d5fa1a529fb59ef0",
+      "candidate_git_blob": "f51916d6fbdc5210b8f104f0864f46726f99c944",
+      "current_sha256": "38835e59ab793a09a4417f77e2180db5f08dba3b7515a8c2b80675cefcdd9a3a"
+    },
+    {
+      "path": "app/services/jrc_contact_center/recording_processing_state.rb",
+      "git_blob_at_validated_base": null,
+      "state": "implementado_em_checkpoint_local_sem_aceite_nativo_ou_Chrome",
+      "candidate_source_sha": "a2e46f3c247b449e7cad2674d5fa1a529fb59ef0",
+      "candidate_git_blob": "6425ec4ed65d5f49b8dc152464aeee4657331ba2",
+      "current_sha256": "ab9a54472aafb4c89099e6d9dc24535e541105d5407a226c157c440c3c40cc86"
+    },
+    {
+      "path": "app/controllers/api/v1/accounts/jrc_contact_center/quality_reviews_controller.rb",
+      "git_blob_at_validated_base": null,
+      "state": "implementado_em_checkpoint_local_sem_aceite_nativo_ou_Chrome",
+      "candidate_source_sha": "a2e46f3c247b449e7cad2674d5fa1a529fb59ef0",
+      "candidate_git_blob": "8dbc755e5969aa7961ae0308d4e183b7c5c2e27b",
+      "current_sha256": "30360577c065c9176495e4571cf6c64e1218139b943885f17d92dc437d294b91"
+    },
+    {
+      "path": "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingAnalysis.vue",
+      "git_blob_at_validated_base": null,
+      "state": "implementado_em_checkpoint_local_sem_aceite_nativo_ou_Chrome",
+      "candidate_source_sha": "a2e46f3c247b449e7cad2674d5fa1a529fb59ef0",
+      "candidate_git_blob": "ecdd50ce1da93d41e659618360178023a556acc8",
+      "current_sha256": "0e2864a43d58093a1a0a2547e33b3b064acc45b4e54e07f34f267276907e26f8"
+    },
+    {
+      "path": "app/javascript/dashboard/i18n/locale/en/jrcContactCenter.json",
+      "git_blob_at_validated_base": null,
+      "state": "implementado_em_checkpoint_local_sem_aceite_nativo_ou_Chrome",
+      "candidate_source_sha": "a2e46f3c247b449e7cad2674d5fa1a529fb59ef0",
+      "candidate_git_blob": "c700f79012d4dc1b523a04d3ad205ed59834b422",
+      "current_sha256": "28c2b51ea1f67e08833b666b03f1062c1542b7d978c98cdd926d406061ded002"
+    },
+    {
+      "path": "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingTranscript.vue",
+      "current_sha256": "38562eec54ed5f238f2565fb8712dd7d8c120f4995269523239cbed74ab95898",
+      "evidence_sha": "2f75240243da8051b10b0cc0773bc18708718d52",
+      "level": "Bounded exact-source native UI acceptance; not whole-figure approval"
+    },
+    {
+      "path": "app/javascript/dashboard/routes/dashboard/jrcContactCenter/composables/recordingTranscriptTiming.js",
+      "current_sha256": "d08d34c3784e2eb1f7430bc589a158143d7bf52b11466b32017a824f494e9616",
+      "evidence_sha": "2f75240243da8051b10b0cc0773bc18708718d52",
+      "level": "Bounded exact-source native UI acceptance; not whole-figure approval"
+    },
+    {
+      "path": "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingDetailsDialog.vue",
+      "current_sha256": "6a06d1393956ce1195866b05a9896cc9808f212a0362f1081c2542ec045d380e",
+      "evidence_sha": "2f75240243da8051b10b0cc0773bc18708718d52",
+      "level": "Bounded exact-source native UI acceptance; not whole-figure approval"
+    },
+    {
+      "path": "app/javascript/dashboard/components-next/Calls/CallRecordingPlayer.vue",
+      "current_sha256": "fc1adafa3f2890e930ec356e400432f4a34184dbd33ffd3a3ae8ae4b44cdefd6",
+      "evidence_sha": "2f75240243da8051b10b0cc0773bc18708718d52",
+      "level": "Bounded exact-source native UI acceptance; not whole-figure approval"
+    }
+  ],
+  "planned_not_present": [],
+  "tests_native_related": [
+    {
+      "path": "spec/services/jrc_contact_center/quality_analysis_snapshot_spec.rb",
+      "passed_examples": 30,
+      "sample_behaviours": [
+        "JrcContactCenter::QualityAnalysisSnapshot keeps actual quality, sentiment, zero score, missing confidence and original transcript distinct",
+        "JrcContactCenter::QualityAnalysisSnapshot does not let mutation of the reader DTO change the captured original or fingerprint",
+        "JrcContactCenter::QualityAnalysisSnapshot fingerprints the same native JSON independently of top-level symbol or object-key order"
+      ],
+      "evidence_sha": "8f362263c9b6c337c0bb2052b3c7fe75b9f4012a",
+      "level": "Rails em PostgreSQL sintético; fornecedores podem ser substituídos nos testes"
+    },
+    {
+      "path": "spec/services/jrc_voice_quality/supabase_client_scope_spec.rb",
+      "passed_examples": 7,
+      "sample_behaviours": [
+        "JrcVoiceQuality::SupabaseClient queries the same external identifier independently in two Accounts",
+        "JrcVoiceQuality::SupabaseClient rejects a foreign or unscoped response even when the transport returns success",
+        "JrcVoiceQuality::SupabaseClient includes account scope in batch lookups and does not fall back to an unscoped query"
+      ],
+      "evidence_sha": "8f362263c9b6c337c0bb2052b3c7fe75b9f4012a",
+      "level": "Rails em PostgreSQL sintético; fornecedores podem ser substituídos nos testes"
+    },
+    {
+      "path": "spec/services/jrc_voice_quality/call_processing_reader_spec.rb",
+      "passed_examples": null,
+      "expected_total_examples": 8,
+      "new_prepared_examples": 8,
+      "candidate_source_sha": "a2e46f3c247b449e7cad2674d5fa1a529fb59ef0",
+      "level": "Preparado; nenhum resultado Rails nativo deste incremento foi emitido",
+      "provider_boundary": "Only declared provider I/O substituted; Rails authority/SQL and the dedicated two-backend test remain native",
+      "accepted": false
+    },
+    {
+      "path": "spec/services/jrc_contact_center/recording_processing_state_spec.rb",
+      "passed_examples": null,
+      "expected_total_examples": 6,
+      "new_prepared_examples": 6,
+      "candidate_source_sha": "a2e46f3c247b449e7cad2674d5fa1a529fb59ef0",
+      "level": "Preparado; nenhum resultado Rails nativo deste incremento foi emitido",
+      "provider_boundary": "Only declared provider I/O substituted; Rails authority/SQL and the dedicated two-backend test remain native",
+      "accepted": false
+    },
+    {
+      "path": "spec/requests/api/v1/accounts/jrc_contact_center/quality_reviews_spec.rb",
+      "passed_examples": null,
+      "expected_total_examples": 22,
+      "new_prepared_examples": 4,
+      "candidate_source_sha": "a2e46f3c247b449e7cad2674d5fa1a529fb59ef0",
+      "level": "Preparado; nenhum resultado Rails nativo deste incremento foi emitido",
+      "provider_boundary": "Only declared provider I/O substituted; Rails authority/SQL and the dedicated two-backend test remain native",
+      "accepted": false
+    },
+    {
+      "path": "spec/requests/api/v1/accounts/jrc_contact_center/quality_review_concurrency_spec.rb",
+      "passed_examples": null,
+      "expected_total_examples": 4,
+      "new_prepared_examples": 1,
+      "candidate_source_sha": "a2e46f3c247b449e7cad2674d5fa1a529fb59ef0",
+      "level": "Preparado; nenhum resultado Rails nativo deste incremento foi emitido",
+      "provider_boundary": "Only declared provider I/O substituted; Rails authority/SQL and the dedicated two-backend test remain native",
+      "accepted": false
+    },
+    {
+      "path": "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingTranscript.spec.js",
+      "current_sha256": "f100de316364da882668a1b96c8e4b2f3bc9445d5d5a843a1fed014798eac9a7",
+      "evidence_sha": "2f75240243da8051b10b0cc0773bc18708718d52",
+      "level": "Bounded exact-source native UI acceptance; not whole-figure approval"
+    },
+    {
+      "path": "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingDetailsDialog.spec.js",
+      "current_sha256": "1ddbb49cb5e7cd68d48cf3911a4302fef276f55658bc95fb28037f5caf34bbfb",
+      "evidence_sha": "2f75240243da8051b10b0cc0773bc18708718d52",
+      "level": "Bounded exact-source native UI acceptance; not whole-figure approval"
+    },
+    {
+      "path": "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/ScopedNativeRecordingPlayer.spec.js",
+      "current_sha256": "b5accb6614ba87f7273bae020e4dba0851648c261ab1008cff9ff0fed2a11522",
+      "evidence_sha": "2f75240243da8051b10b0cc0773bc18708718d52",
+      "level": "Bounded exact-source native UI acceptance; not whole-figure approval"
+    },
+    {
+      "path": "tests/playwright/tests/e2e/ui/call-center-timed-transcript-native.mjs",
+      "current_sha256": "c0ff3e133217218f86f3031599ba7c2416a85fe6e842cd739f6b3f30a8f81e3c",
+      "evidence_sha": "2f75240243da8051b10b0cc0773bc18708718d52",
+      "level": "Bounded exact-source native UI acceptance; not whole-figure approval"
+    },
+    {
+      "path": "tests/playwright/tests/e2e/ui/call-center-recordings-native.spec.ts",
+      "current_sha256": "12034a5f51621a16a443747978bcb9ecab25432b44b1f7b468e14300b45841a5",
+      "evidence_sha": "2f75240243da8051b10b0cc0773bc18708718d52",
+      "level": "Bounded exact-source native UI acceptance; not whole-figure approval"
+    }
+  ],
+  "tests_vue_related_not_browser_proof": [
+    {
+      "path": "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingAnalysis.spec.js",
+      "candidate_source_sha": "a2e46f3c247b449e7cad2674d5fa1a529fb59ef0",
+      "expected_total_examples": 18,
+      "new_prepared_examples": 3,
+      "accepted": false
+    }
+  ],
+  "chrome_related_titles_not_complete_figure_acceptance": [],
+  "requirements": [
+    {
+      "id": "D1-P0205-C01",
+      "expected": "Utilizar o layout da área existente de Gravações e Qualidade como referência, com linguagem roxa e azul e popup de detalhes.",
+      "sources": [
+        {
+          "document": "doc1",
+          "paragraph": 205,
+          "clause": 1
+        },
+        {
+          "document": "doc2",
+          "paragraph": 356,
+          "clause": 1
+        }
+      ],
+      "figures": [
+        18,
+        19,
+        20,
+        21,
+        22,
+        23
+      ],
+      "status": "parcial",
+      "verification": "Partes internas localizadas no produto integrado; as avaliações antigas de ausência de toda a família foram conciliadas. A cláusula continua parcial: presença de código e CI anterior não concedem aceite integral da interface, do delta atual ou do fornecedor.",
+      "code_reference_ids": [
+        0,
+        1,
+        2
+      ],
+      "test_reference_ids": [
+        0,
+        1
+      ],
+      "reference_granularity": "Família funcional revisada; não afirmar cobertura exata de cada controle sem cenário observável.",
+      "divergences": [
+        "Consulta/processamento existentes não equivalem ao painel agregado real, denominadores, filtros e insights do Word."
+      ],
+      "candidate_test_reference_ids_not_approval": [],
+      "historical_assessment_before_scope_review_20261209": {
+        "status": "parcial",
+        "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
+        "divergences": [
+          "Consulta/processamento existentes não equivalem ao painel agregado real, denominadores, filtros e insights do Word."
+        ]
+      },
+      "current_scope_review_20261209": {
+        "reviewed_code_head": "bcfcecf6a239884d3792bea9123ce497e1c5b937",
+        "current_code_sha256": {
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/views/RecordingsPage.vue": "7bd89084691a3a4ebc5a9ac69dc225268749068f3c9a1311753672a63a2ca1b7",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingDetailsDialog.vue": "6a06d1393956ce1195866b05a9896cc9808f212a0362f1081c2542ec045d380e"
+        },
+        "base_native_evidence": "3c25e85dbfcf5f9647621e4d3efae7dc0ec8ecf6",
+        "parts_located_not_whole_clause_acceptance": true,
+        "whole_requirement_accepted": false,
+        "new_template_player_delta_accepted": false,
+        "external_Nico_or_PABX_homologation": false,
+        "remaining": "Confronto final com UI/Word e casos específicos da cláusula; fornecedores e ações sensíveis continuam sujeitos a seus contratos, consentimentos e permissões atuais."
+      }
+    },
+    {
+      "id": "D1-P0207-C01",
+      "expected": "Visão principal: totais, percentuais positivo/neutro/negativo, filtros, interações, distribuição e insights.",
+      "sources": [
+        {
+          "document": "doc1",
+          "paragraph": 207,
+          "clause": 1
+        },
+        {
+          "document": "doc2",
+          "paragraph": 358,
+          "clause": 1
+        }
+      ],
+      "figures": [
+        18,
+        19,
+        20,
+        21,
+        22,
+        23
+      ],
+      "status": "parcial",
+      "verification": "Partes internas localizadas no produto integrado; as avaliações antigas de ausência de toda a família foram conciliadas. A cláusula continua parcial: presença de código e CI anterior não concedem aceite integral da interface, do delta atual ou do fornecedor.",
+      "code_reference_ids": [
+        0,
+        1,
+        2
+      ],
+      "test_reference_ids": [
+        0,
+        1
+      ],
+      "reference_granularity": "Família funcional revisada; não afirmar cobertura exata de cada controle sem cenário observável.",
+      "divergences": [
+        "Consulta/processamento existentes não equivalem ao painel agregado real, denominadores, filtros e insights do Word."
+      ],
+      "candidate_test_reference_ids_not_approval": [],
+      "historical_assessment_before_scope_review_20261209": {
+        "status": "parcial",
+        "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
+        "divergences": [
+          "Consulta/processamento existentes não equivalem ao painel agregado real, denominadores, filtros e insights do Word."
+        ]
+      },
+      "current_scope_review_20261209": {
+        "reviewed_code_head": "bcfcecf6a239884d3792bea9123ce497e1c5b937",
+        "current_code_sha256": {
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingQualitySummary.vue": "0545bce8a9545715975d681c64f295855bd4da30f2c3a3a0a611abf503ec4be6",
+          "app/services/jrc_contact_center/recording_quality_metrics.rb": "c13846e370ea76cb889d023b98e653a251e34ca1654f5e64ab7d1c711f8813bc"
+        },
+        "base_native_evidence": "3c25e85dbfcf5f9647621e4d3efae7dc0ec8ecf6",
+        "parts_located_not_whole_clause_acceptance": true,
+        "whole_requirement_accepted": false,
+        "new_template_player_delta_accepted": false,
+        "external_Nico_or_PABX_homologation": false,
+        "remaining": "Confronto final com UI/Word e casos específicos da cláusula; fornecedores e ações sensíveis continuam sujeitos a seus contratos, consentimentos e permissões atuais."
+      }
+    },
+    {
+      "id": "D1-P0208-C01",
+      "expected": "Popup: abas Análise do Nico, Transcrição, Gravação, Contexto e Ações e Histórico.",
+      "sources": [
+        {
+          "document": "doc1",
+          "paragraph": 208,
+          "clause": 1
+        },
+        {
+          "document": "doc2",
+          "paragraph": 359,
+          "clause": 1
+        }
+      ],
+      "figures": [
+        18,
+        19,
+        20,
+        21,
+        22,
+        23
+      ],
+      "status": "parcial",
+      "verification": "Partes internas localizadas no produto integrado; as avaliações antigas de ausência de toda a família foram conciliadas. A cláusula continua parcial: presença de código e CI anterior não concedem aceite integral da interface, do delta atual ou do fornecedor.",
+      "code_reference_ids": [
+        0,
+        1,
+        2
+      ],
+      "test_reference_ids": [
+        0,
+        1
+      ],
+      "reference_granularity": "Família funcional revisada; não afirmar cobertura exata de cada controle sem cenário observável.",
+      "divergences": [
+        "Consulta/processamento existentes não equivalem ao painel agregado real, denominadores, filtros e insights do Word."
+      ],
+      "candidate_test_reference_ids_not_approval": [],
+      "historical_assessment_before_scope_review_20261209": {
+        "status": "parcial",
+        "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
+        "divergences": [
+          "Consulta/processamento existentes não equivalem ao painel agregado real, denominadores, filtros e insights do Word."
+        ]
+      },
+      "current_scope_review_20261209": {
+        "reviewed_code_head": "bcfcecf6a239884d3792bea9123ce497e1c5b937",
+        "current_code_sha256": {
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingDetailsDialog.vue": "6a06d1393956ce1195866b05a9896cc9808f212a0362f1081c2542ec045d380e"
+        },
+        "base_native_evidence": "3c25e85dbfcf5f9647621e4d3efae7dc0ec8ecf6",
+        "parts_located_not_whole_clause_acceptance": true,
+        "whole_requirement_accepted": false,
+        "new_template_player_delta_accepted": false,
+        "external_Nico_or_PABX_homologation": false,
+        "remaining": "Confronto final com UI/Word e casos específicos da cláusula; fornecedores e ações sensíveis continuam sujeitos a seus contratos, consentimentos e permissões atuais."
+      }
+    },
+    {
+      "id": "D1-P0209-C01",
+      "expected": "Análise por trecho ligada a timestamps, playback e transcrição; nota de qualidade separada do sentimento.",
+      "sources": [
+        {
+          "document": "doc1",
+          "paragraph": 209,
+          "clause": 1
+        },
+        {
+          "document": "doc2",
+          "paragraph": 360,
+          "clause": 1
+        }
+      ],
+      "figures": [
+        18,
+        19,
+        20,
+        21,
+        22,
+        23
+      ],
+      "status": "implementado",
+      "verification": "Partes internas localizadas no produto integrado; as avaliações antigas de ausência de toda a família foram conciliadas. A cláusula continua parcial: presença de código e CI anterior não concedem aceite integral da interface, do delta atual ou do fornecedor.",
+      "code_reference_ids": [
+        0,
+        1,
+        2
+      ],
+      "test_reference_ids": [
+        0,
+        1
+      ],
+      "reference_granularity": "Família funcional revisada; não afirmar cobertura exata de cada controle sem cenário observável.",
+      "divergences": [
+        "Consulta/processamento existentes não equivalem ao painel agregado real, denominadores, filtros e insights do Word."
+      ],
+      "candidate_test_reference_ids_not_approval": [],
+      "completion_candidate_20261130": {
+        "document": "docs/jrc_contact_center/control_desk_completion_candidate_20261130.json",
+        "groups": [
+          "native_transcript_timing"
+        ],
+        "formal_status_preserved": true,
+        "native_acceptance": false
+      },
+      "historical_assessment_before_scope_review_20261209": {
+        "status": "parcial",
+        "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
+        "divergences": [
+          "Consulta/processamento existentes não equivalem ao painel agregado real, denominadores, filtros e insights do Word."
+        ]
+      },
+      "current_scope_review_20261209": {
+        "reviewed_code_head": "bcfcecf6a239884d3792bea9123ce497e1c5b937",
+        "current_code_sha256": {
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingTranscript.vue": "9b583e561b6a043e9d9ba0f9e0556b918dee4683d3a58fcd4d4b22aab5e7bc18",
+          "app/javascript/dashboard/components-next/Calls/CallRecordingPlayer.vue": "fc1adafa3f2890e930ec356e400432f4a34184dbd33ffd3a3ae8ae4b44cdefd6"
+        },
+        "base_native_evidence": "3c25e85dbfcf5f9647621e4d3efae7dc0ec8ecf6",
+        "parts_located_not_whole_clause_acceptance": true,
+        "whole_requirement_accepted": false,
+        "new_template_player_delta_accepted": false,
+        "external_Nico_or_PABX_homologation": false,
+        "remaining": "Confronto final com UI/Word e casos específicos da cláusula; fornecedores e ações sensíveis continuam sujeitos a seus contratos, consentimentos e permissões atuais."
+      },
+      "segment_sentiment_candidate_20261209": {
+        "implemented_checkpoint": "8dcbb361b5da1fdba41b531b7f3ed0548cca144c",
+        "native_acceptance": false,
+        "literal_accepted": false,
+        "source_estimates_not_measured_audio_emotion": true,
+        "report": "docs/jrc_contact_center/native_segment_sentiment_candidate_20261209.json",
+        "Word_origins_and_existing_status_preserved": true
+      },
+      "literal_status_before_segment_acceptance_20261209": "parcial",
+      "current_literal_review_20261209": {
+        "report": "docs/jrc_contact_center/native_segment_sentiment_literal_acceptance_20261209.json",
+        "source_checkpoint": "e99d7ceb84b947107046bfc6010da402fcb80ad6",
+        "native_run": 48365136883,
+        "native_artifact": 16316916803,
+        "native_artifact_sha256": "d5d4bb3235b124c434a3cb697883114e639c16e7f3a1d427c85d06ef9224db8e",
+        "private_evidence_commit": "1424b5cd3b65a3f61be0985a050bee51e3af92db",
+        "Chrome_modes": [
+          "desktop-dark",
+          "desktop-light",
+          "mobile-dark",
+          "mobile-light"
+        ],
+        "literal_clause_accepted": true,
+        "scope": "Exact transcript/audio/call/timing hashes bind real source intervals to seekable decoded audio; segment sentiment and confidence remain independent of original aggregate quality and human review.",
+        "whole_figure_accepted": false,
+        "external_provider_homologated": false
+      }
+    },
+    {
+      "id": "D1-P0210-C01",
+      "expected": "Contexto usa cadastro de cliente, contratos, Service Desk, CRM e Relacionamento, com acesso limitado por perfil.",
+      "sources": [
+        {
+          "document": "doc1",
+          "paragraph": 210,
+          "clause": 1
+        },
+        {
+          "document": "doc2",
+          "paragraph": 361,
+          "clause": 1
+        }
+      ],
+      "figures": [
+        18,
+        19,
+        20,
+        21,
+        22,
+        23
+      ],
+      "status": "parcial",
+      "verification": "Partes internas localizadas no produto integrado; as avaliações antigas de ausência de toda a família foram conciliadas. A cláusula continua parcial: presença de código e CI anterior não concedem aceite integral da interface, do delta atual ou do fornecedor.",
+      "code_reference_ids": [
+        0,
+        1,
+        2
+      ],
+      "test_reference_ids": [
+        0,
+        1
+      ],
+      "reference_granularity": "Família funcional revisada; não afirmar cobertura exata de cada controle sem cenário observável.",
+      "divergences": [
+        "Consulta/processamento existentes não equivalem ao painel agregado real, denominadores, filtros e insights do Word."
+      ],
+      "candidate_test_reference_ids_not_approval": [],
+      "historical_assessment_before_scope_review_20261209": {
+        "status": "parcial",
+        "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
+        "divergences": [
+          "Consulta/processamento existentes não equivalem ao painel agregado real, denominadores, filtros e insights do Word."
+        ]
+      },
+      "current_scope_review_20261209": {
+        "reviewed_code_head": "bcfcecf6a239884d3792bea9123ce497e1c5b937",
+        "current_code_sha256": {
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingCallContext.vue": "6963cbdf4a089c23ba7929e331c672da34b5f8fde095b67f79056b8eb76011c8",
+          "app/services/jrc_customers/customer360.rb": "e6bd0890b7acf7f644b0ea2c484ed4d6fa31d41325f36eaaaa19a6c313d01790",
+          "app/services/jrc_relationship/customer_timeline.rb": "c2d5b55af05b2dfb4c21956d68b65634dcfa9d2eba3b4f329e5ea3532ebcfac5"
+        },
+        "base_native_evidence": "3c25e85dbfcf5f9647621e4d3efae7dc0ec8ecf6",
+        "parts_located_not_whole_clause_acceptance": true,
+        "whole_requirement_accepted": false,
+        "new_template_player_delta_accepted": false,
+        "external_Nico_or_PABX_homologation": false,
+        "remaining": "Confronto final com UI/Word e casos específicos da cláusula; fornecedores e ações sensíveis continuam sujeitos a seus contratos, consentimentos e permissões atuais."
+      }
+    },
+    {
+      "id": "D1-P0211-C01",
+      "expected": "Ações e Histórico utilizam tarefas existentes, responsáveis, prazos, vinculação de chamados e revisões auditadas.",
+      "sources": [
+        {
+          "document": "doc1",
+          "paragraph": 211,
+          "clause": 1
+        },
+        {
+          "document": "doc2",
+          "paragraph": 362,
+          "clause": 1
+        }
+      ],
+      "figures": [
+        18,
+        19,
+        20,
+        21,
+        22,
+        23
+      ],
+      "status": "parcial",
+      "verification": "Partes internas localizadas no produto integrado; as avaliações antigas de ausência de toda a família foram conciliadas. A cláusula continua parcial: presença de código e CI anterior não concedem aceite integral da interface, do delta atual ou do fornecedor.",
+      "code_reference_ids": [
+        0,
+        1,
+        2
+      ],
+      "test_reference_ids": [
+        0,
+        1
+      ],
+      "reference_granularity": "Família funcional revisada; não afirmar cobertura exata de cada controle sem cenário observável.",
+      "divergences": [
+        "Consulta/processamento existentes não equivalem ao painel agregado real, denominadores, filtros e insights do Word."
+      ],
+      "candidate_test_reference_ids_not_approval": [],
+      "completion_candidate_20261130": {
+        "document": "docs/jrc_contact_center/control_desk_completion_candidate_20261130.json",
+        "groups": [
+          "recording_action_timeline"
+        ],
+        "formal_status_preserved": true,
+        "native_acceptance": false
+      },
+      "historical_assessment_before_scope_review_20261209": {
+        "status": "parcial",
+        "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
+        "divergences": [
+          "Consulta/processamento existentes não equivalem ao painel agregado real, denominadores, filtros e insights do Word."
+        ]
+      },
+      "current_scope_review_20261209": {
+        "reviewed_code_head": "bcfcecf6a239884d3792bea9123ce497e1c5b937",
+        "current_code_sha256": {
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingActionTimeline.vue": "269a87dcfd7ef42ee883b1972b0284615ec3a18cf086e8816ad643b96a08bf8d",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingManualTasks.vue": "01e773e944dea1b06bd33503f107d392dd9f865d06a3122978c7c7afe930f2f9"
+        },
+        "base_native_evidence": "3c25e85dbfcf5f9647621e4d3efae7dc0ec8ecf6",
+        "parts_located_not_whole_clause_acceptance": true,
+        "whole_requirement_accepted": false,
+        "new_template_player_delta_accepted": false,
+        "external_Nico_or_PABX_homologation": false,
+        "remaining": "Confronto final com UI/Word e casos específicos da cláusula; fornecedores e ações sensíveis continuam sujeitos a seus contratos, consentimentos e permissões atuais."
+      }
+    },
+    {
+      "id": "D1-P0213-C01",
+      "expected": "Sentimento é estimativa de IA; distinguir negativo de crítico.",
+      "sources": [
+        {
+          "document": "doc1",
+          "paragraph": 213,
+          "clause": 1
+        },
+        {
+          "document": "doc2",
+          "paragraph": 364,
+          "clause": 1
+        }
+      ],
+      "figures": [
+        18,
+        19,
+        20,
+        21,
+        22,
+        23
+      ],
+      "status": "implementado",
+      "verification": "Partes internas localizadas no produto integrado; as avaliações antigas de ausência de toda a família foram conciliadas. A cláusula continua parcial: presença de código e CI anterior não concedem aceite integral da interface, do delta atual ou do fornecedor.",
+      "code_reference_ids": [
+        0,
+        1,
+        2
+      ],
+      "test_reference_ids": [
+        0,
+        1
+      ],
+      "reference_granularity": "Família funcional revisada; não afirmar cobertura exata de cada controle sem cenário observável.",
+      "divergences": [
+        "Consulta/processamento existentes não equivalem ao painel agregado real, denominadores, filtros e insights do Word."
+      ],
+      "candidate_test_reference_ids_not_approval": [],
+      "next_native_signal_candidate_not_acceptance": {
+        "document": "docs/jrc_contact_center/native_nico_supervision_signal_candidate_20261127.json",
+        "sha256": "b8544c78dcd94f3fc9096912a1b506a19c277aef890dd8e6e6a688f832b845c2",
+        "scope": "Read-only original analysis flag/reason, unknown distinct from false; sentiment is an AI estimate, never inferred criticality.",
+        "native_and_Chrome_acceptance": false,
+        "aggregate_dashboard_and_whole_figure_accepted": false
+      },
+      "historical_assessment_before_scope_review_20261209": {
+        "status": "parcial",
+        "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
+        "divergences": [
+          "Consulta/processamento existentes não equivalem ao painel agregado real, denominadores, filtros e insights do Word."
+        ]
+      },
+      "current_scope_review_20261209": {
+        "reviewed_code_head": "bcfcecf6a239884d3792bea9123ce497e1c5b937",
+        "current_code_sha256": {
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingAnalysis.vue": "0e2864a43d58093a1a0a2547e33b3b064acc45b4e54e07f34f267276907e26f8",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingQualitySummary.vue": "0545bce8a9545715975d681c64f295855bd4da30f2c3a3a0a611abf503ec4be6"
+        },
+        "base_native_evidence": "3c25e85dbfcf5f9647621e4d3efae7dc0ec8ecf6",
+        "parts_located_not_whole_clause_acceptance": true,
+        "whole_requirement_accepted": false,
+        "new_template_player_delta_accepted": false,
+        "external_Nico_or_PABX_homologation": false,
+        "remaining": "Confronto final com UI/Word e casos específicos da cláusula; fornecedores e ações sensíveis continuam sujeitos a seus contratos, consentimentos e permissões atuais."
+      },
+      "segment_sentiment_candidate_20261209": {
+        "implemented_checkpoint": "8dcbb361b5da1fdba41b531b7f3ed0548cca144c",
+        "native_acceptance": false,
+        "literal_accepted": false,
+        "source_estimates_not_measured_audio_emotion": true,
+        "report": "docs/jrc_contact_center/native_segment_sentiment_candidate_20261209.json",
+        "Word_origins_and_existing_status_preserved": true
+      },
+      "literal_status_before_segment_acceptance_20261209": "parcial",
+      "current_literal_review_20261209": {
+        "report": "docs/jrc_contact_center/native_segment_sentiment_literal_acceptance_20261209.json",
+        "source_checkpoint": "e99d7ceb84b947107046bfc6010da402fcb80ad6",
+        "native_run": 48365136883,
+        "native_artifact": 16316916803,
+        "native_artifact_sha256": "d5d4bb3235b124c434a3cb697883114e639c16e7f3a1d427c85d06ef9224db8e",
+        "private_evidence_commit": "1424b5cd3b65a3f61be0985a050bee51e3af92db",
+        "Chrome_modes": [
+          "desktop-dark",
+          "desktop-light",
+          "mobile-dark",
+          "mobile-light"
+        ],
+        "literal_clause_accepted": true,
+        "scope": "The UI explicitly calls sentiment a textual estimate, with qualitative confidence; negative amber and critical ruby remain separate in the graph and segment labels.",
+        "whole_figure_accepted": false,
+        "external_provider_homologated": false
+      }
+    },
+    {
+      "id": "D1-P0214-C01",
+      "expected": "Classificação corrigida por humano convive com resultado original imutável e justificativa.",
+      "sources": [
+        {
+          "document": "doc1",
+          "paragraph": 214,
+          "clause": 1
+        },
+        {
+          "document": "doc2",
+          "paragraph": 365,
+          "clause": 1
+        }
+      ],
+      "figures": [
+        18,
+        19,
+        20,
+        21,
+        22,
+        23
+      ],
+      "status": "implementado",
+      "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
+      "code_reference_ids": [
+        0,
+        1,
+        2
+      ],
+      "test_reference_ids": [
+        0,
+        1
+      ],
+      "reference_granularity": "Família funcional revisada; não afirmar cobertura exata de cada controle sem cenário observável.",
+      "divergences": [],
+      "candidate_test_reference_ids_not_approval": [],
+      "historical_status_before_literal_acceptance": "parcial",
+      "historical_preacceptance_divergences": [
+        "Consulta/processamento existentes não equivalem ao painel agregado real, denominadores, filtros e insights do Word."
+      ],
+      "bounded_native_acceptance": {
+        "document": "docs/jrc_contact_center/literal_recording_and_execution_acceptance_20261127.json",
+        "source_sha": "62f8f4b1defc467c3f5a14fd4817e36385beaebf",
+        "family": "native_human_review",
+        "new_followup_behaviour_not_accepted_by_this_record": true
+      }
+    },
+    {
+      "id": "D1-P0215-C01",
+      "expected": "A seleção de fala ou ponto do gráfico move o player ao timestamp correspondente.",
+      "sources": [
+        {
+          "document": "doc1",
+          "paragraph": 215,
+          "clause": 1
+        },
+        {
+          "document": "doc2",
+          "paragraph": 366,
+          "clause": 1
+        }
+      ],
+      "figures": [
+        18,
+        19,
+        20,
+        21,
+        22,
+        23
+      ],
+      "status": "implementado",
+      "verification": "Partes internas localizadas no produto integrado; as avaliações antigas de ausência de toda a família foram conciliadas. A cláusula continua parcial: presença de código e CI anterior não concedem aceite integral da interface, do delta atual ou do fornecedor.",
+      "code_reference_ids": [
+        0,
+        1,
+        2,
+        8,
+        9,
+        10,
+        11
+      ],
+      "test_reference_ids": [
+        0,
+        1,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "reference_granularity": "Família funcional revisada; não afirmar cobertura exata de cada controle sem cenário observável.",
+      "divergences": [
+        "Consulta/processamento existentes não equivalem ao painel agregado real, denominadores, filtros e insights do Word."
+      ],
+      "candidate_test_reference_ids_not_approval": [],
+      "completion_candidate_20261130": {
+        "document": "docs/jrc_contact_center/control_desk_completion_candidate_20261130.json",
+        "groups": [
+          "native_transcript_timing"
+        ],
+        "formal_status_preserved": true,
+        "native_acceptance": false
+      },
+      "historical_assessment_before_scope_review_20261209": {
+        "status": "parcial",
+        "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
+        "divergences": [
+          "Consulta/processamento existentes não equivalem ao painel agregado real, denominadores, filtros e insights do Word."
+        ]
+      },
+      "current_scope_review_20261209": {
+        "reviewed_code_head": "bcfcecf6a239884d3792bea9123ce497e1c5b937",
+        "current_code_sha256": {
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingTranscript.vue": "9b583e561b6a043e9d9ba0f9e0556b918dee4683d3a58fcd4d4b22aab5e7bc18",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingDetailsDialog.vue": "6a06d1393956ce1195866b05a9896cc9808f212a0362f1081c2542ec045d380e",
+          "app/javascript/dashboard/components-next/Calls/CallRecordingPlayer.vue": "fc1adafa3f2890e930ec356e400432f4a34184dbd33ffd3a3ae8ae4b44cdefd6"
+        },
+        "base_native_evidence": "3c25e85dbfcf5f9647621e4d3efae7dc0ec8ecf6",
+        "parts_located_not_whole_clause_acceptance": true,
+        "whole_requirement_accepted": false,
+        "new_template_player_delta_accepted": false,
+        "external_Nico_or_PABX_homologation": false,
+        "remaining": "Confronto final com UI/Word e casos específicos da cláusula; fornecedores e ações sensíveis continuam sujeitos a seus contratos, consentimentos e permissões atuais."
+      },
+      "historical_native_graph_candidate_20261209": {
+        "document": "docs/jrc_contact_center/native_transcript_graph_candidate_20261209.json",
+        "internal_implemented_not_yet_accepted": true,
+        "no_emotion_invented": true,
+        "status_not_promoted": true
+      },
+      "current_literal_review_20261209": {
+        "report": "docs/jrc_contact_center/native_timed_graph_literal_acceptance_20261209.json",
+        "validated_application_checkpoint": "2f75240243da8051b10b0cc0773bc18708718d52",
+        "infrastructure_sha": "acc020fd4a9a682a7a2d7c007cc2e7419fa28da8",
+        "current_unchanged_source_sha256": {
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingTranscript.vue": "38562eec54ed5f238f2565fb8712dd7d8c120f4995269523239cbed74ab95898",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/composables/recordingTranscriptTiming.js": "d08d34c3784e2eb1f7430bc589a158143d7bf52b11466b32017a824f494e9616",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingDetailsDialog.vue": "6a06d1393956ce1195866b05a9896cc9808f212a0362f1081c2542ec045d380e",
+          "app/javascript/dashboard/components-next/Calls/CallRecordingPlayer.vue": "fc1adafa3f2890e930ec356e400432f4a34184dbd33ffd3a3ae8ae4b44cdefd6",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingTranscript.spec.js": "f100de316364da882668a1b96c8e4b2f3bc9445d5d5a843a1fed014798eac9a7",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingDetailsDialog.spec.js": "1ddbb49cb5e7cd68d48cf3911a4302fef276f55658bc95fb28037f5caf34bbfb",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/ScopedNativeRecordingPlayer.spec.js": "b5accb6614ba87f7273bae020e4dba0851648c261ab1008cff9ff0fed2a11522",
+          "tests/playwright/tests/e2e/ui/call-center-timed-transcript-native.mjs": "c0ff3e133217218f86f3031599ba7c2416a85fe6e842cd739f6b3f30a8f81e3c",
+          "tests/playwright/tests/e2e/ui/call-center-recordings-native.spec.ts": "12034a5f51621a16a443747978bcb9ecab25432b44b1f7b468e14300b45841a5"
+        },
+        "native_run": 48332342641,
+        "native_artifact": 16301382653,
+        "native_artifact_sha256": "c8e9e8c0982734a4a394efdeaedff10617d7c70459e28a2303a9eb05c9c7ee27",
+        "private_evidence_commit": "0c9102a8f52facbada08c5fb72c75cf8145657ec",
+        "Chrome_modes": [
+          "desktop-light",
+          "desktop-dark",
+          "mobile-light",
+          "mobile-dark"
+        ],
+        "literal_clause_accepted": true,
+        "whole_figure_accepted": false,
+        "whole_candidate_accepted": false,
+        "external_homologation": false
+      }
+    },
+    {
+      "id": "D1-P0216-C01",
+      "expected": "Salvar e Concluir encerra somente a revisão da análise, não as tarefas/chamados pendentes.",
+      "sources": [
+        {
+          "document": "doc1",
+          "paragraph": 216,
+          "clause": 1
+        },
+        {
+          "document": "doc2",
+          "paragraph": 367,
+          "clause": 1
+        }
+      ],
+      "figures": [
+        18,
+        19,
+        20,
+        21,
+        22,
+        23
+      ],
+      "status": "implementado_sem_aceite",
+      "verification": "Fluxo interno localizado e confrontado com serviços e cenários específicos. Não será reimplementado. O aceite literal integral continua pendente; CI verde e existência de código não constituem homologação externa.",
+      "code_reference_ids": [
+        0,
+        1,
+        2
+      ],
+      "test_reference_ids": [
+        0,
+        1
+      ],
+      "reference_granularity": "Família funcional revisada; não afirmar cobertura exata de cada controle sem cenário observável.",
+      "divergences": [
+        "Consulta/processamento existentes não equivalem ao painel agregado real, denominadores, filtros e insights do Word."
+      ],
+      "candidate_test_reference_ids_not_approval": [],
+      "historical_assessment_before_scope_review_20261209": {
+        "status": "parcial",
+        "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
+        "divergences": [
+          "Consulta/processamento existentes não equivalem ao painel agregado real, denominadores, filtros e insights do Word."
+        ]
+      },
+      "current_scope_review_20261209": {
+        "reviewed_code_head": "bcfcecf6a239884d3792bea9123ce497e1c5b937",
+        "current_code_sha256": {
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/QualityReviewDialog.vue": "0663d3aa84fb48053d7165a7862a647062543d013f4dc8ff746acd32ee346207",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingActionTimeline.vue": "269a87dcfd7ef42ee883b1972b0284615ec3a18cf086e8816ad643b96a08bf8d"
+        },
+        "base_native_evidence": "3c25e85dbfcf5f9647621e4d3efae7dc0ec8ecf6",
+        "parts_located_not_whole_clause_acceptance": true,
+        "whole_requirement_accepted": false,
+        "new_template_player_delta_accepted": false,
+        "external_Nico_or_PABX_homologation": false,
+        "remaining": "Confronto final com UI/Word e casos específicos da cláusula; fornecedores e ações sensíveis continuam sujeitos a seus contratos, consentimentos e permissões atuais."
+      },
+      "historical_assessment_before_functional_review_20261209": {
+        "status": "parcial",
+        "verification": "Partes internas localizadas no produto integrado; as avaliações antigas de ausência de toda a família foram conciliadas. A cláusula continua parcial: presença de código e CI anterior não concedem aceite integral da interface, do delta atual ou do fornecedor.",
+        "divergences": [
+          "Consulta/processamento existentes não equivalem ao painel agregado real, denominadores, filtros e insights do Word."
+        ]
+      },
+      "current_functional_review_20261209": {
+        "implementation_present": true,
+        "literal_requirement_accepted": false,
+        "reviewed_native_base": "3c25e85dbfcf5f9647621e4d3efae7dc0ec8ecf6",
+        "code_paths": [
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/QualityReviewDialog.vue",
+          "app/services/jrc_contact_center/quality_review_write.rb",
+          "app/services/jrc_contact_center/quality_review_source.rb"
+        ],
+        "targeted_test_paths": [
+          "spec/requests/api/v1/accounts/jrc_contact_center/quality_reviews_spec.rb",
+          "spec/requests/api/v1/accounts/jrc_contact_center/quality_review_permissions_spec.rb",
+          "spec/requests/api/v1/accounts/jrc_contact_center/quality_review_concurrency_spec.rb",
+          "tests/playwright/tests/e2e/ui/call-center-quality-review-native.mjs",
+          "tests/playwright/tests/e2e/ui/call-center-recording-manual-task-native.mjs"
+        ],
+        "unchanged_git_source_sha256": {
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/QualityReviewDialog.vue": "0663d3aa84fb48053d7165a7862a647062543d013f4dc8ff746acd32ee346207",
+          "app/services/jrc_contact_center/quality_review_write.rb": "00c0ab0cf63e83122eb3eeac6fe6a00698a2764ec0d00bdb80b5bdfc15977487",
+          "app/services/jrc_contact_center/quality_review_source.rb": "fe6ce1000a2027edba78fa3422daec1229a302b88021e5d56310354ca9e639f6",
+          "spec/requests/api/v1/accounts/jrc_contact_center/quality_reviews_spec.rb": "536f92fdc5b0063d65d4d50e93a342a274ecef751a43e4ab92b8c92eba2f1708",
+          "spec/requests/api/v1/accounts/jrc_contact_center/quality_review_permissions_spec.rb": "8648fd90cc0ac6892051102b41a580a93811fd332cb4d49d11b771923051f9af",
+          "spec/requests/api/v1/accounts/jrc_contact_center/quality_review_concurrency_spec.rb": "bfbb367a87495e38fa00cb59a88cf68491279ce3b9a03d62df5800e53ade73fe",
+          "tests/playwright/tests/e2e/ui/call-center-quality-review-native.mjs": "8162e10ab16abd307b3856d90320e91c4fa2f4f8a4fdabdb5bb2d0a7fb58cddf",
+          "tests/playwright/tests/e2e/ui/call-center-recording-manual-task-native.mjs": "88eccee7d27294b49dc4fb23e706f00f63105eab1ba0877bbe75f80035730c15"
+        },
+        "line_ending_normalization": "Git source LF; checkout CRLF is normalized only for comparison",
+        "baseline_run": 48124149943,
+        "baseline_artifact": 16211290659,
+        "baseline_artifact_sha256": "965db7c444199855a9dc911d44889db1183e401b9dc13bd2a7846dd16c93fc84",
+        "new_runtime_delta_accepted": false,
+        "remaining": "Aceite literal final com evidências visuais recuperáveis da cláusula completa, incluindo chamados quando mencionados. A nova candidata exige sua própria CI. Sem homologação de fornecedor."
+      }
+    },
+    {
+      "id": "D2-P0382-C01",
+      "expected": "Visao agregada de interacoes analisadas pelo Nico, incluindo distribuicao positivo/neutro/negativo e insights.",
+      "sources": [
+        {
+          "document": "doc2",
+          "paragraph": 382,
+          "clause": 1
+        }
+      ],
+      "figures": [
+        19
+      ],
+      "status": "parcial",
+      "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
+      "code_reference_ids": [
+        0,
+        1,
+        2
+      ],
+      "test_reference_ids": [
+        0,
+        1
+      ],
+      "reference_granularity": "Família funcional revisada; não afirmar cobertura exata de cada controle sem cenário observável.",
+      "divergences": [
+        "Consulta/processamento existentes não equivalem ao painel agregado real, denominadores, filtros e insights do Word."
+      ],
+      "candidate_test_reference_ids_not_approval": []
+    },
+    {
+      "id": "D2-P0383-C01",
+      "expected": "Acoes e resultado do clique: Filtros por periodo, cliente, agente, equipe e fila quando permitidos: recalcular indicadores e tabelas.",
+      "sources": [
+        {
+          "document": "doc2",
+          "paragraph": 383,
+          "clause": 1
+        }
+      ],
+      "figures": [
+        19
+      ],
+      "status": "parcial",
+      "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
+      "code_reference_ids": [
+        0,
+        1,
+        2
+      ],
+      "test_reference_ids": [
+        0,
+        1
+      ],
+      "reference_granularity": "Família funcional revisada; não afirmar cobertura exata de cada controle sem cenário observável.",
+      "divergences": [
+        "Consulta/processamento existentes não equivalem ao painel agregado real, denominadores, filtros e insights do Word."
+      ],
+      "candidate_test_reference_ids_not_approval": []
+    },
+    {
+      "id": "D2-P0383-C02",
+      "expected": "Selecionar uma interacao: abrir popup de detalhes.",
+      "sources": [
+        {
+          "document": "doc2",
+          "paragraph": 383,
+          "clause": 2
+        }
+      ],
+      "figures": [
+        19
+      ],
+      "status": "parcial",
+      "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
+      "code_reference_ids": [
+        0,
+        1,
+        2
+      ],
+      "test_reference_ids": [
+        0,
+        1
+      ],
+      "reference_granularity": "Família funcional revisada; não afirmar cobertura exata de cada controle sem cenário observável.",
+      "divergences": [
+        "Consulta/processamento existentes não equivalem ao painel agregado real, denominadores, filtros e insights do Word."
+      ],
+      "candidate_test_reference_ids_not_approval": []
+    },
+    {
+      "id": "D2-P0383-C03",
+      "expected": "Distribuicao de sentimentos: filtrar a lista pelo segmento escolhido, mantendo acesso a casos selecionados.",
+      "sources": [
+        {
+          "document": "doc2",
+          "paragraph": 383,
+          "clause": 3
+        }
+      ],
+      "figures": [
+        19
+      ],
+      "status": "parcial",
+      "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
+      "code_reference_ids": [
+        0,
+        1,
+        2
+      ],
+      "test_reference_ids": [
+        0,
+        1
+      ],
+      "reference_granularity": "Família funcional revisada; não afirmar cobertura exata de cada controle sem cenário observável.",
+      "divergences": [
+        "Consulta/processamento existentes não equivalem ao painel agregado real, denominadores, filtros e insights do Word."
+      ],
+      "candidate_test_reference_ids_not_approval": []
+    },
+    {
+      "id": "D2-P0383-C04",
+      "expected": "Insight: abrir consulta contextual e evidencias da analise;",
+      "sources": [
+        {
+          "document": "doc2",
+          "paragraph": 383,
+          "clause": 4
+        }
+      ],
+      "figures": [
+        19
+      ],
+      "status": "parcial",
+      "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
+      "code_reference_ids": [
+        0,
+        1,
+        2
+      ],
+      "test_reference_ids": [
+        0,
+        1
+      ],
+      "reference_granularity": "Família funcional revisada; não afirmar cobertura exata de cada controle sem cenário observável.",
+      "divergences": [
+        "Consulta/processamento existentes não equivalem ao painel agregado real, denominadores, filtros e insights do Word."
+      ],
+      "candidate_test_reference_ids_not_approval": []
+    },
+    {
+      "id": "D2-P0383-C05",
+      "expected": "Atualizar: buscar o estado mais recente.",
+      "sources": [
+        {
+          "document": "doc2",
+          "paragraph": 383,
+          "clause": 5
+        }
+      ],
+      "figures": [
+        19
+      ],
+      "status": "parcial",
+      "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
+      "code_reference_ids": [
+        0,
+        1,
+        2
+      ],
+      "test_reference_ids": [
+        0,
+        1
+      ],
+      "reference_granularity": "Família funcional revisada; não afirmar cobertura exata de cada controle sem cenário observável.",
+      "divergences": [
+        "Consulta/processamento existentes não equivalem ao painel agregado real, denominadores, filtros e insights do Word."
+      ],
+      "candidate_test_reference_ids_not_approval": []
+    },
+    {
+      "id": "D2-P0384-C01",
+      "expected": "Campos e dados apresentados: Exibir total de interacoes analisadas, percentuais e quantidade por classe, nota de qualidade separada, status da analise e insights.",
+      "sources": [
+        {
+          "document": "doc2",
+          "paragraph": 384,
+          "clause": 1
+        }
+      ],
+      "figures": [
+        19
+      ],
+      "status": "parcial",
+      "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
+      "code_reference_ids": [
+        0,
+        1,
+        2
+      ],
+      "test_reference_ids": [
+        0,
+        1
+      ],
+      "reference_granularity": "Família funcional revisada; não afirmar cobertura exata de cada controle sem cenário observável.",
+      "divergences": [
+        "Consulta/processamento existentes não equivalem ao painel agregado real, denominadores, filtros e insights do Word."
+      ],
+      "candidate_test_reference_ids_not_approval": []
+    },
+    {
+      "id": "D2-P0384-C02",
+      "expected": "Informar denominador e periodo usados no percentual; distinguir interacoes sem analise, erro, revisao humana e classe critica quando houver politica propria.",
+      "sources": [
+        {
+          "document": "doc2",
+          "paragraph": 384,
+          "clause": 2
+        }
+      ],
+      "figures": [
+        19
+      ],
+      "status": "parcial",
+      "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
+      "code_reference_ids": [
+        0,
+        1,
+        2
+      ],
+      "test_reference_ids": [
+        0,
+        1
+      ],
+      "reference_granularity": "Família funcional revisada; não afirmar cobertura exata de cada controle sem cenário observável.",
+      "divergences": [
+        "Consulta/processamento existentes não equivalem ao painel agregado real, denominadores, filtros e insights do Word."
+      ],
+      "candidate_test_reference_ids_not_approval": []
+    },
+    {
+      "id": "D2-P0385-C01",
+      "expected": "Regras e permissoes: Sentimento e estimativa, nao diagnostico factual do cliente.",
+      "sources": [
+        {
+          "document": "doc2",
+          "paragraph": 385,
+          "clause": 1
+        }
+      ],
+      "figures": [
+        19
+      ],
+      "status": "parcial",
+      "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
+      "code_reference_ids": [
+        0,
+        1,
+        2
+      ],
+      "test_reference_ids": [
+        0,
+        1
+      ],
+      "reference_granularity": "Família funcional revisada; não afirmar cobertura exata de cada controle sem cenário observável.",
+      "divergences": [
+        "Consulta/processamento existentes não equivalem ao painel agregado real, denominadores, filtros e insights do Word."
+      ],
+      "candidate_test_reference_ids_not_approval": []
+    },
+    {
+      "id": "D2-P0385-C02",
+      "expected": "Negativo nao equivale automaticamente a critico.",
+      "sources": [
+        {
+          "document": "doc2",
+          "paragraph": 385,
+          "clause": 2
+        }
+      ],
+      "figures": [
+        19
+      ],
+      "status": "parcial",
+      "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
+      "code_reference_ids": [
+        0,
+        1,
+        2
+      ],
+      "test_reference_ids": [
+        0,
+        1
+      ],
+      "reference_granularity": "Família funcional revisada; não afirmar cobertura exata de cada controle sem cenário observável.",
+      "divergences": [
+        "Consulta/processamento existentes não equivalem ao painel agregado real, denominadores, filtros e insights do Word."
+      ],
+      "candidate_test_reference_ids_not_approval": []
+    },
+    {
+      "id": "D2-P0385-C03",
+      "expected": "Totais devem usar apenas registros do escopo autorizado; eventos reprocessados nao podem inflar contagens.",
+      "sources": [
+        {
+          "document": "doc2",
+          "paragraph": 385,
+          "clause": 3
+        }
+      ],
+      "figures": [
+        19
+      ],
+      "status": "parcial",
+      "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
+      "code_reference_ids": [
+        0,
+        1,
+        2
+      ],
+      "test_reference_ids": [
+        0,
+        1
+      ],
+      "reference_granularity": "Família funcional revisada; não afirmar cobertura exata de cada controle sem cenário observável.",
+      "divergences": [
+        "Consulta/processamento existentes não equivalem ao painel agregado real, denominadores, filtros e insights do Word."
+      ],
+      "candidate_test_reference_ids_not_approval": []
+    },
+    {
+      "id": "D2-P0385-C04",
+      "expected": "Indicadores ilustrativos do mockup nao substituem dados reais.",
+      "sources": [
+        {
+          "document": "doc2",
+          "paragraph": 385,
+          "clause": 4
+        }
+      ],
+      "figures": [
+        19
+      ],
+      "status": "parcial",
+      "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
+      "code_reference_ids": [
+        0,
+        1,
+        2
+      ],
+      "test_reference_ids": [
+        0,
+        1
+      ],
+      "reference_granularity": "Família funcional revisada; não afirmar cobertura exata de cada controle sem cenário observável.",
+      "divergences": [
+        "Consulta/processamento existentes não equivalem ao painel agregado real, denominadores, filtros e insights do Word."
+      ],
+      "candidate_test_reference_ids_not_approval": []
+    },
+    {
+      "id": "D2-P0386-C01",
+      "expected": "Estados de erro e excecoes: Sem transcricao, sem audio, Nico indisponivel ou analise pendente devem aparecer como estados distintos.",
+      "sources": [
+        {
+          "document": "doc2",
+          "paragraph": 386,
+          "clause": 1
+        }
+      ],
+      "figures": [
+        19
+      ],
+      "status": "parcial",
+      "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
+      "code_reference_ids": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "test_reference_ids": [
+        0,
+        1
+      ],
+      "reference_granularity": "Família funcional revisada; não afirmar cobertura exata de cada controle sem cenário observável.",
+      "divergences": [
+        "Consulta/processamento existentes não equivalem ao painel agregado real, denominadores, filtros e insights do Word."
+      ],
+      "candidate_test_reference_ids_not_approval": [
+        2,
+        3,
+        4,
+        5
+      ],
+      "candidate_absence_followup_not_acceptance": {
+        "report": "docs/jrc_contact_center/native_quality_absence_candidate_20261203.json",
+        "native_and_four_mode_browser_pending": true,
+        "source_absence_is_not_inferred_processing": true,
+        "formal_status_preserved": "parcial"
+      },
+      "candidate_source_sha": "a2e46f3c247b449e7cad2674d5fa1a529fb59ef0",
+      "candidate_limits": [
+        "Stored native processing states only; no heartbeat or fabricated active execution",
+        "Does not by itself close audio, transcription or whole-panel requirements",
+        "Fresh Rails and four-mode Chrome proof remains pending"
+      ]
+    },
+    {
+      "id": "D2-P0386-C02",
+      "expected": "Uma analise sem confianca suficiente nao deve ser exibida como certeza; nao gerar insights sem evidencias.",
+      "sources": [
+        {
+          "document": "doc2",
+          "paragraph": 386,
+          "clause": 2
+        }
+      ],
+      "figures": [
+        19
+      ],
+      "status": "parcial",
+      "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
+      "code_reference_ids": [
+        0,
+        1,
+        2
+      ],
+      "test_reference_ids": [
+        0,
+        1
+      ],
+      "reference_granularity": "Família funcional revisada; não afirmar cobertura exata de cada controle sem cenário observável.",
+      "divergences": [
+        "Consulta/processamento existentes não equivalem ao painel agregado real, denominadores, filtros e insights do Word."
+      ],
+      "candidate_test_reference_ids_not_approval": []
+    },
+    {
+      "id": "D2-P0388-C01",
+      "expected": "• F19-A: aplicar filtro de fila altera tabela e percentuais com o mesmo universo de registros.",
+      "sources": [
+        {
+          "document": "doc2",
+          "paragraph": 388,
+          "clause": 1
+        }
+      ],
+      "figures": [
+        19
+      ],
+      "status": "parcial",
+      "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
+      "code_reference_ids": [
+        0,
+        1,
+        2
+      ],
+      "test_reference_ids": [
+        0,
+        1
+      ],
+      "reference_granularity": "Família funcional revisada; não afirmar cobertura exata de cada controle sem cenário observável.",
+      "divergences": [
+        "Consulta/processamento existentes não equivalem ao painel agregado real, denominadores, filtros e insights do Word."
+      ],
+      "candidate_test_reference_ids_not_approval": []
+    },
+    {
+      "id": "D2-P0389-C01",
+      "expected": "• F19-B: chamada ainda nao analisada nao soma indevidamente a positivo/neutro/negativo e apresenta estado correto.",
+      "sources": [
+        {
+          "document": "doc2",
+          "paragraph": 389,
+          "clause": 1
+        }
+      ],
+      "figures": [
+        19
+      ],
+      "status": "parcial",
+      "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
+      "code_reference_ids": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "test_reference_ids": [
+        0,
+        1
+      ],
+      "reference_granularity": "Família funcional revisada; não afirmar cobertura exata de cada controle sem cenário observável.",
+      "divergences": [
+        "Consulta/processamento existentes não equivalem ao painel agregado real, denominadores, filtros e insights do Word."
+      ],
+      "candidate_test_reference_ids_not_approval": [
+        2,
+        3,
+        4,
+        5
+      ],
+      "candidate_source_sha": "a2e46f3c247b449e7cad2674d5fa1a529fb59ef0",
+      "candidate_limits": [
+        "Stored native processing states only; no heartbeat or fabricated active execution",
+        "Does not by itself close audio, transcription or whole-panel requirements",
+        "Fresh Rails and four-mode Chrome proof remains pending"
+      ]
+    }
+  ],
+  "divergences": [
+    "Consulta/processamento existentes não equivalem ao painel agregado real, denominadores, filtros e insights do Word."
+  ],
+  "previous_matrix_is_historical_not_acceptance": true,
+  "complete_figure_accepted": false,
+  "tests_candidate_not_validated": [],
+  "whole_figure_accepted": false,
+  "latest_literal_functional_acceptance": {
+    "document": "docs/jrc_contact_center/literal_recording_and_execution_acceptance_20261127.json",
+    "sha256": "f4aa21310e2f01dd2e0eb37d40a5daeb2ec7f09039a9317e269ca7e6bef83105",
+    "source_sha": "62f8f4b1defc467c3f5a14fd4817e36385beaebf",
+    "whole_figure_or_Part1_accepted": false
+  },
+  "next_native_customer_context_not_yet_accepted": {
+    "document": "docs/jrc_contact_center/native_recording_customer_records_candidate_20261127.json",
+    "literal_clause": "D1-P0210-C01",
+    "new_component": "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingCustomerRecords.vue",
+    "reuse": [
+      "Native Call API and exact directory identity",
+      "Customer contactOverview capability projection",
+      "Existing RecordsPanel with original pagination, routes and authorization",
+      "Existing TimelinePanel and signed per-user cursors including permitted Relationship sources"
+    ],
+    "prepared_not_results": {
+      "new_Vue": 18,
+      "main_Vue_expected": 2247,
+      "directed_Vue_expected": 320,
+      "customer_focused_Vue_expected": 41,
+      "customer_native_preflight_expected": 12,
+      "new_guard_native_examples": 2,
+      "existing_native_contact_examples_newly_covered": 5,
+      "existing_Chrome_cases_extended": 4,
+      "new_original_screenshots": 20
+    },
+    "current_literal_status_preserved_until_native_and_visual_acceptance": true,
+    "existing_status_translation_and_full_CRM_destination_navigation_not_accepted": true
+  },
+  "native_sentiment_report_candidate": {
+    "document": "docs/jrc_contact_center/native_recording_sentiment_report_candidate_20261127.json",
+    "source_parent": "67c1b6390e655ad45ac461a388ad9b47afcaeaf7",
+    "prepared_code": [
+      "app/controllers/api/v1/accounts/jrc_contact_center/recording_quality_reports_controller.rb",
+      "app/services/jrc_contact_center/recording_quality_report.rb",
+      "app/services/jrc_contact_center/recording_quality_metrics.rb",
+      "app/services/jrc_voice_quality/analysis_metric_reader.rb",
+      "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingQualitySummary.vue"
+    ],
+    "existing_recording_API_filters_details_and_current_authority_reused": true,
+    "literal_requirements_targeted_not_accepted": [
+      "D2-P0383-C02",
+      "D2-P0383-C03",
+      "D2-P0383-C05",
+      "D2-P0385-C01",
+      "D2-P0385-C02",
+      "D2-P0385-C03",
+      "D2-P0385-C04",
+      "D2-P0388-C01",
+      "D2-P0389-C01"
+    ],
+    "fig19_original_image_actually_rechecked": "f9571418af5e9443cbb6a9c4e62658f4aab1d26cf1548756b9d3c7d104a0b96a",
+    "remaining": [
+      "Customer, agent and team filters beyond current native recording filters",
+      "Contextual aggregate insights with evidence",
+      "Provider pending/error state distinctions and external homologation",
+      "Same-source native and actual four-mode Chrome acceptance"
+    ],
+    "no_status_promotions_before_evidence": true
+  },
+  "native_analysis_confidence_candidate_20261203": {
+    "report": "docs/jrc_contact_center/native_analysis_confidence_candidate_20261203.json",
+    "only_existing_source_enum": true,
+    "formal_status_preserved": true,
+    "native_and_four_mode_Chrome_accepted": false
+  },
+  "native_recording_filter_denial_candidate_20261203": {
+    "report": "docs/jrc_contact_center/native_recording_filter_denial_candidate_20261203.json",
+    "formal_status_preserved": true,
+    "native_and_four_mode_Chrome_accepted": false
+  },
+  "recording_people_filters_candidate": "docs/jrc_contact_center/native_recording_people_filters_candidate_20261203.json",
+  "recording_ticket_protocol_candidate": "docs/jrc_contact_center/native_recording_ticket_protocol_candidate_20261203.json",
+  "customer_company_candidate_20261203": {
+    "reference": "docs/jrc_contact_center/native_recording_customer_company_candidate_20261203.json",
+    "native_acceptance_pending": true,
+    "approved_company_semantics": "Empresa do cliente no Cadastro Mestre"
+  },
+  "quality_heading_contrast_candidate_20261203": {
+    "report": "docs/jrc_contact_center/native_quality_heading_contrast_candidate_20261203.json",
+    "native_acceptance_pending": true,
+    "formal_requirement_statuses_preserved": true
+  },
+  "native_last_attendant_column_candidate_20261203": {
+    "reference": "docs/jrc_contact_center/native_recording_attendant_column_candidate_20261203.json",
+    "native_acceptance_pending": true,
+    "formal_statuses_preserved": true
+  },
+  "native_human_review_indicator_candidate_20261203": {
+    "report": "docs/jrc_contact_center/native_quality_human_review_indicator_candidate_20261203.json",
+    "literal_requirement": "D2-P0384-C02",
+    "source_scope": "Existing native latest authorized human revision only; original metrics and historical unit coverage remain independent.",
+    "fresh_native_and_visual_acceptance": false,
+    "formal_status_preserved": true
+  },
+  "native_quality_mode_pagination_QA_20261203": {
+    "report": "docs/jrc_contact_center/native_quality_mode_pagination_QA_20261203.json",
+    "native_page1_20_rows_matches_all_UI_IDs": "prepared, next native execution required",
+    "second_page_one_row_check_retained": true,
+    "formal_status_preserved": true,
+    "new_source_accepted": false
+  },
+  "native_processing_state_candidate_20261204": {
+    "report": "docs/jrc_contact_center/native_processing_state_candidate_20261204.json",
+    "native_status_source": "Existing chamadas_pabx.status written by the native Processor",
+    "no_original_analysis_or_job_state_invented": true,
+    "native_and_browser_acceptance": false,
+    "formal_status_preserved": true,
+    "candidate_source_sha": "a2e46f3c247b449e7cad2674d5fa1a529fb59ef0",
+    "code_reference_ids": [
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "prepared_native_test_reference_ids": [
+      2,
+      3,
+      4,
+      5
+    ]
+  }
+}

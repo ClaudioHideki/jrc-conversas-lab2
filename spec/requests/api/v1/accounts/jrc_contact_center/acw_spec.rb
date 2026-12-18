@@ -4,8 +4,8 @@ require 'rails_helper'
 
 RSpec.describe 'Contact Center ACW persistent API', type: :request do
   let(:account) { create(:account) }
-  let(:agent) { create(:user, account: account, role: :agent) }
-  let(:admin) { create(:user, account: account, role: :administrator) }
+  let(:agent) { create(:user, :contact_center_eligible, account: account, role: :agent) }
+  let(:admin) { create(:user, :contact_center_eligible, account: account, role: :administrator) }
   let(:headers) { agent.create_new_auth_token }
   let(:member) { account.account_users.find_by!(user: agent) }
   let(:base) { "/api/v1/accounts/#{account.id}/jrc_contact_center" }
@@ -77,16 +77,51 @@ RSpec.describe 'Contact Center ACW persistent API', type: :request do
     expect(response.parsed_body['items'].first['completed_at']).to be_present
   end
 
+  it 'persists a WhatsApp draft without bypassing tabulation or prematurely resolving the conversation' do
+    post "#{base}/qualifications", headers: headers, as: :json, params: { conversation_id: conversation.display_id }
+    item = response.parsed_body.fetch('item')
+    patch "#{base}/qualifications/#{item.fetch('id')}/draft", headers: headers, as: :json,
+                                                              params: { expected_draft_revision: item.fetch('draft_revision'),
+                                                                        qualification: { reason_code: 'order', outcome_code: 'completed',
+                                                                                         notes: 'SYNTHETIC WhatsApp draft' } }
+    expect(response).to have_http_status(:ok)
+    revision = response.parsed_body.fetch('item').fetch('draft_revision')
+    expect(conversation.reload.status).to eq('open')
+    expect(JrcContactCenter::Qualification.find(item.fetch('id')).completed_at).to be_nil
+    post "/api/v1/accounts/#{account.id}/conversations/#{conversation.display_id}/toggle_status", headers: headers, as: :json,
+                                                                                                  params: { status: 'resolved' }
+    expect(response).to have_http_status(:unprocessable_entity)
+    patch "#{base}/qualifications/#{item.fetch('id')}", headers: headers, as: :json,
+                                                        params: { expected_draft_revision: revision,
+                                                                  qualification: { reason_code: 'order', outcome_code: 'completed',
+                                                                                   notes: 'SYNTHETIC WhatsApp draft' } }
+    expect(response).to have_http_status(:ok)
+    expect(conversation.reload.status).to eq('resolved')
+  end
+
+  it 'prevents caching the private operator projection in both completion and list responses' do
+    post "#{base}/qualifications", headers: headers, as: :json, params: { conversation_id: conversation.display_id }
+    expect(response).to have_http_status(:ok)
+    id = response.parsed_body.fetch('item').fetch('id')
+    patch "#{base}/qualifications/#{id}", headers: headers, as: :json,
+                                          params: { qualification: { reason_code: 'order', outcome_code: 'completed', notes: 'SYNTHETIC private' } }
+    expect(response).to have_http_status(:ok)
+    expect(response.headers['Cache-Control']).to include('no-store')
+    get "#{base}/qualifications", headers: headers, as: :json, params: { conversation_id: conversation.display_id }
+    expect(response).to have_http_status(:ok)
+    expect(response.headers['Cache-Control']).to include('no-store')
+  end
+
   it 'rejects direct native API resolution before tabulation' do
     post "/api/v1/accounts/#{account.id}/conversations/#{conversation.display_id}/toggle_status", headers: headers, as: :json,
-                                                                                             params: { status: 'resolved' }
+                                                                                                  params: { status: 'resolved' }
     expect(response).to have_http_status(:unprocessable_entity)
     expect(conversation.reload.status).to eq('open')
   end
 
   it 'rejects update from another Account and foreign attendance identifiers' do
     other = create(:account)
-    foreign_agent = create(:user, account: other, role: :agent)
+    foreign_agent = create(:user, :contact_center_eligible, account: other, role: :agent)
     post "#{base}/qualifications", headers: foreign_agent.create_new_auth_token, as: :json, params: { conversation_id: conversation.display_id }
     expect(response).to have_http_status(:unauthorized)
     expect(JrcContactCenter::Qualification.where(account: account)).to be_empty

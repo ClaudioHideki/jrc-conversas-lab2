@@ -1,0 +1,34 @@
+{
+  "parent_sha": "a53c2669d7872c105efe606abd7c2646b7cfc53e",
+  "active_CI_preserved": 47197314163,
+  "active_CI_source": "ca3601fba31252c3fd5a6325e80a4b9f935f1f24",
+  "status": "Implemented separately; native Vue, persisted permissions and four-mode Chrome acceptance pending",
+  "word_figure": 11,
+  "word_reference_sha256": "68e02dd6060d031429e546c7ea3a6d29a50f554302d526ea701a6bffc1a3d09d",
+  "literal_criteria": ["D1-P0144-C01", "D2-P0244-C01", "D2-P0245-C03"],
+  "observed_source": {
+    "sha": "bff919a8a21796aa54bb08a9bd72bae56b500bfd",
+    "run": 47176041391,
+    "artifact": 15770446470,
+    "artifact_sha256": "db1cb0880e83b201de39f11ef0d33238f87caf46a0d36a3749c4e4c3c9d754bb",
+    "screenshot": "desktop-light-permissions-modules.png",
+    "problem": "Multiple long native permission labels in a single module row make cells tall and their checkbox/action correspondence difficult to read. The Word uses functional rows."
+  },
+  "minimal_presentation_change": [
+    "Keep the existing module/category catalog and nativeRoleAction mapping; render one existing native permission per functional row beneath its module group heading.",
+    "Show its existing translated label as the visible row heading and keep the same accessible checkbox label, ID, value and v-model.",
+    "Only its real native action column contains a checkbox. All other columns remain unavailable; aggregate manage rights are not split into invented CRUD grants.",
+    "Retain all ten native action headers, keyboard-accessible bounded scrolling and current query behavior; keep column headers visible while scrolling."
+  ],
+  "prepared_validation": {
+    "existing_Vue_case_extended": "Every rendered permission row has exactly one matching native checkbox, the actual mapped action and matching visible/accessible labels; existing zero native delete controls, aggregate semantics, unknown grants, localization and failed/stale save tests remain.",
+    "existing_Chrome_case_extended": "Actual DOM proves unique native rows, one checkbox in its real action and matching labels; existing native role API selection/review/persistence/CRM denial/restoration and four-mode geometry/keyboard checks remain.",
+    "final_artifact_gate_strengthened": "Require per-grant DOM evidence and all four exact-SHA team-popup layout/persistence receipts in addition to existing mandatory gates.",
+    "same_Vue_case_counts": true,
+    "all_308_Chrome_cases_retained": true
+  },
+  "backend_migrations_permissions_or_native_editor_save_contract_changed": false,
+  "no_automatic_or_select_all_grants": true,
+  "formal_554_requirement_statuses_preserved": true,
+  "whole_figure_or_Part1_accepted": false
+}

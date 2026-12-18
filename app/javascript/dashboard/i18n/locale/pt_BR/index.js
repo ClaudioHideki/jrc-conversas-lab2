@@ -8,6 +8,10 @@ import voiceV4 from './voiceV4.json';
 // This existing catalogue already contains the Portuguese operational labels.
 // Register it explicitly instead of depending on the English fallback locale.
 import jrcContactCenter from '../en/jrcContactCenter.json';
+import jrcContactCenterAudioQueues from './jrcContactCenterAudioQueues.json';
+import jrcContactCenterSynthesis from './jrcContactCenterSynthesis.json';
+import jrcContactCenterSpeech from './jrcContactCenterSpeech.json';
+import jrcContactCenterNavigation from './jrcContactCenter.json';
 import jrcNico from './jrcNico.json';
 import jrcNicoHelpdesk from './jrcNicoHelpdesk.json';
 import crm from './crm.json';
@@ -61,6 +65,20 @@ import yearInReview from './yearInReview.json';
 
 import relationshipSurveyModels from './relationshipSurveyModels.json';
 
+const localizedContactCenter = {
+  ...jrcContactCenter,
+  ...jrcContactCenterAudioQueues,
+  ...jrcContactCenterSynthesis,
+  ...jrcContactCenterSpeech,
+  JRC_CONTACT_CENTER: {
+    ...jrcContactCenter.JRC_CONTACT_CENTER,
+    NATIVE_PABX: {
+      ...jrcContactCenter.JRC_CONTACT_CENTER.NATIVE_PABX,
+      ...jrcContactCenterNavigation.JRC_CONTACT_CENTER.NATIVE_PABX,
+    },
+  },
+};
+
 export default {
   ...jrcMigrations,
   ...relationshipSurveyModels,
@@ -70,7 +88,7 @@ export default {
   ...jrcBroker,
   ...calls,
   ...voiceV4,
-  ...jrcContactCenter,
+  ...localizedContactCenter,
   ...jrcNico,
   ...jrcNicoHelpdesk,
   ...crm,

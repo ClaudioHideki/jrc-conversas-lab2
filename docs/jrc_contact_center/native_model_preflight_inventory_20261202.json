@@ -1,0 +1,10 @@
+{
+  "source_parent_sha": "76325479",
+  "status": "Static preparation; current remote CI remains untouched",
+  "problem": "The existing completion preflight also executes openai_client_spec.rb. Its old inventory still expected 11 cases after the two new response-model cases, although the quality preflight already expected 13.",
+  "correction": "Update that exact file inventory to 13 and its total from 88 to 90 in both workflow and independent verifier; retain every previous file, example, zero-error assertion and unique-example check.",
+  "new_regression": "Verifier rejects the previous 11-client-example inventory.",
+  "executed": "27 verifier regression cases and 81 embedded Python blocks passed static checks; no Rails, Vue, browser or shell CI payload executed locally.",
+  "future_native_cases": "The preflight now requires 90 positive native examples, exactly counted per file. These reports overlap with other suites and are not summed as unique test coverage.",
+  "product_or_schema_change": false
+}

@@ -1,0 +1,59 @@
+{
+  "base_sha": "1fbce6628d751223023e5fcbc6af008b84f09739",
+  "figure": 11,
+  "requirement_image_sha256": "68e02dd6060d031429e546c7ea3a6d29a50f554302d526ea701a6bffc1a3d09d",
+  "confirmed_gap": "Native CustomRole.PERMISSIONS and CRM BaseController already register and enforce jrc_crm, but the shared role editor does not expose it. Figure 11 explicitly includes CRM in the module matrix.",
+  "implementation": "Expose the existing aggregate right only when FEATURE_FLAGS.JRC_CRM is enabled; organize it in the existing native module matrix and shared reviewed save. Do not invent granular CRUD, dependencies, automatic grants, or a second editor. Preserve selected rights when feature disabled.",
+  "shared_impact": [
+    "Shared CustomRoleModal: feature-gated one existing permission only",
+    "Existing approval, conversation, SD, Projects and Relationship selections unchanged",
+    "No backend production changes, migrations or real-user grants",
+    "Existing Custom Roles native create test now also requires exact persisted CRM permission alongside both previous rights"
+  ],
+  "new_Vue_cases": 3,
+  "expected_targeted_Vue_total": 29,
+  "expected_broad_Vue_total": 2744,
+  "light_workflow_checker_tests": 33,
+  "native_and_visual_acceptance": false,
+  "formal_554_statuses_changed": false,
+  "not_part_of_active_CI_47052603152": true,
+  "prepared_native_Chrome_extension": {
+    "same_existing_case_four_modes": true,
+    "new_cases": 0,
+    "synthetic_seed_only": "Enable jrc_crm on the owned QA account without assigning any CRM right. No other fixture changes.",
+    "criteria": [
+      "Viewer CRM API denied before explicit grant (401)",
+      "Actual native checkbox explicitly selected, reviewed save persists exactly CRM plus preexisting CC rights",
+      "Fresh authenticated viewer CRM API allowed (200)",
+      "Restore original role; new viewer CRM query denied again (401)",
+      "Four mode receipts must contain exact statuses; all existing theme/contrast/geometry/search/revision checks retained"
+    ],
+    "executed": false
+  },
+  "files": {
+    "production": [
+      "app/javascript/dashboard/constants/permissions.js",
+      "app/javascript/dashboard/routes/dashboard/settings/customRoles/component/CustomRoleModal.vue",
+      "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/NativeRolePermissions.vue",
+      "app/javascript/dashboard/i18n/locale/en/customRole.json"
+    ],
+    "tests": [
+      "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/NativeRoleEditor.spec.js",
+      "spec/enterprise/controllers/api/v1/accounts/custom_roles_controller_spec.rb",
+      "tests/playwright/tests/e2e/ui/call-center-native.spec.ts"
+    ],
+    "synthetic_fixture": [
+      "script/jrc_call_center_e2e_seed.rb"
+    ],
+    "required_gates": [
+      ".github/workflows/call-center-administration.yml",
+      "script/jrc_call_center_workflow_check.py",
+      "script/jrc_call_center_workflow_check_test.py"
+    ]
+  },
+  "implementation_commits": [
+    "800eeec5",
+    "2b76581ddb8103f923ea37335c1a813ad036bd9b"
+  ],
+  "visual_limit": "The native reviewed role matrix is preserved; this increment adds the missing registered CRM module capability. It does not claim pixel equality with the Word popup or complete figure11 acceptance."
+}

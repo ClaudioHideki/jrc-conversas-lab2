@@ -20,41 +20,31 @@ class JrcVoiceQuality::OpenaiClient
   end
 
   def transcribe!(tempfile:, filename:, content_type:)
+    transcribe_with_timing!(tempfile: tempfile, filename: filename, content_type: content_type).fetch(:text)
+  end
+
+  def transcribe_with_timing!(tempfile:, filename:, content_type:, call_id: nil)
     unless configured?
-      raise JrcVoiceQuality::TranscriptionError.new(
-        'Provedor de IA da conta nao configurado para transcricao.',
-        code: :openai_not_configured
-      )
+      raise JrcVoiceQuality::TranscriptionError.new('Provedor de IA da conta nao configurado para transcricao.', code: :openai_not_configured)
     end
 
     tempfile.rewind
-
+    model = transcription_model
     response = multipart_connection.post('audio/transcriptions') do |request|
-      request.body = {
-        model: transcription_model,
-        language: 'pt',
-        file: Faraday::UploadIO.new(
-          tempfile.path,
-          content_type.presence || 'audio/mpeg',
-          filename
-        )
-      }
-    end
-
-    payload = parse_response(response, :transcription)
-    text = payload['text'].to_s.strip
-
-    if text.blank?
-      raise JrcVoiceQuality::TranscriptionError.new(
-        'A OpenAI nao retornou texto transcrito.',
-        code: :transcription_failed
+      request.body = JrcVoiceQuality::TranscriptionTiming.request_body(
+        model: model, tempfile: tempfile, filename: filename, content_type: content_type
       )
     end
-
-    text
+    JrcVoiceQuality::TranscriptionTiming.transcription(
+      payload: parse_response(response, :transcription), model: model, call_id: call_id, audio_path: tempfile.path
+    )
+  rescue JrcVoiceQuality::TranscriptionTiming::InvalidSource
+    raise JrcVoiceQuality::TranscriptionError.new('O provedor retornou marcacoes de tempo invalidas.', code: :transcription_timing_invalid)
+  rescue JSON::ParserError
+    raise JrcVoiceQuality::TranscriptionError.new('O provedor retornou uma transcricao invalida.', code: :transcription_failed)
   end
 
-  def analyze!(transcript)
+  def analyze!(transcript, timing: nil, call_id: nil)
     unless configured?
       raise JrcVoiceQuality::AnalysisError.new(
         'Provedor de IA da conta nao configurado.',
@@ -62,44 +52,24 @@ class JrcVoiceQuality::OpenaiClient
       )
     end
 
+    JrcVoiceQuality::TranscriptionTiming.validate!(timing, text: transcript, call_id: call_id) if timing
     response = json_connection.post('chat/completions') do |request|
-      request.body = {
-        model: analysis_model,
-        messages: [
-          {
-            role: 'system',
-            content: system_prompt
-          },
-          {
-            role: 'user',
-            content: <<~TEXT
-              Analise a ligacao abaixo como monitoria de qualidade de call center.
-
-              Transcricao:
-              #{transcript}
-            TEXT
-          }
-        ],
-        response_format: {
-          type: 'json_schema',
-          json_schema: {
-            name: 'analise_qualidade_pabx',
-            strict: true,
-            schema: analysis_schema
-          }
-        }
-      }.to_json
+      request.body = analysis_request(transcript, timing).to_json
     end
 
     payload = parse_response(response, :analysis)
 
     content = payload
-      .dig('choices', 0, 'message', 'content')
-      .to_s
+              .dig('choices', 0, 'message', 'content')
+              .to_s
 
     analysis = JSON.parse(content)
+    raise JrcVoiceQuality::AnalysisError.new('A analise retornada nao e um objeto.', code: :analysis_failed) unless analysis.is_a?(Hash)
 
-    normalize_analysis(analysis, transcript)
+    analysis = JrcVoiceQuality::AnalysisProvenance.attach!(analysis: normalize_analysis(analysis, transcript), response: payload)
+    JrcVoiceQuality::SegmentSentiment.attach!(analysis: analysis, timing: timing, call_id: call_id, text: transcript)
+  rescue JrcVoiceQuality::TranscriptionTiming::InvalidSource
+    raise JrcVoiceQuality::AnalysisError.new('A fonte temporal da analise e invalida.', code: :transcription_timing_invalid)
   rescue JSON::ParserError
     raise JrcVoiceQuality::AnalysisError.new(
       'A OpenAI retornou uma analise em JSON invalida.',
@@ -108,6 +78,20 @@ class JrcVoiceQuality::OpenaiClient
   end
 
   private
+
+  def analysis_request(transcript, timing)
+    {
+      model: analysis_model,
+      messages: [{ role: 'system', content: system_prompt + JrcVoiceQuality::SentimentFactors.prompt },
+                 { role: 'user', content: JrcVoiceQuality::SegmentSentiment.analysis_prompt(transcript, timing) }],
+      response_format: {
+        type: 'json_schema', json_schema: {
+          name: 'analise_qualidade_pabx', strict: true,
+          schema: JrcVoiceQuality::SegmentSentiment.request_schema(JrcVoiceQuality::SentimentFactors.supplement_schema(analysis_schema), timing)
+        }
+      }
+    }
+  end
 
   def api_key
     provider.api_key

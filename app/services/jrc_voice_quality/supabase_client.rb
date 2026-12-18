@@ -1,10 +1,19 @@
 class JrcVoiceQuality::SupabaseClient
   REQUEST_TIMEOUT = 20
+  ANALYSIS_FIELDS = %w[
+    resumo_conversa sentimento_cliente sentimento_atendente temperatura_conversa tom_cliente tom_atendente risco_churn
+    risco_reclamacao classificacao_ligacao status_monitoria confianca_transcricao observacao_transcricao
+  ].freeze
+  ANALYSIS_FLAGS = %w[
+    houve_agressividade_cliente houve_agressividade_atendente houve_empatia houve_cordialidade houve_interrupcao
+    cliente_demonstrou_insatisfacao cliente_ameacou_cancelar cliente_mencionou_procon_anatel cliente_mencionou_processo
+    problema_resolvido necessita_retorno alerta_supervisao
+  ].freeze
 
-  # Compatibilidade temporaria com o Supabase antigo.
-  # account_id foi removido da consulta porque a view atual
-  # vw_qualidade_pabx_dashboard ainda nao possui essa coluna.
+  # A legacy schema without Account columns is unavailable, never an excuse
+  # to retry a query without its tenant predicate.
   SUMMARY_FIELDS = %w[
+    account_id
     analise_id
     chamada_id
     call_id
@@ -45,15 +54,19 @@ class JrcVoiceQuality::SupabaseClient
       '/vw_qualidade_pabx_dashboard',
       query: {
         select: SUMMARY_FIELDS.join(','),
+        account_id: "eq.#{scope_id!(account_id)}",
         call_id: "in.(#{postgrest_list(call_ids)})",
         order: 'analise_criada_em.desc'
       }
     )
 
     Array(rows).each_with_object({}) do |row, memo|
+      verify_analysis_row!(row, account_id, call_ids)
       memo[row['call_id']] ||= summary_payload(row)
     end
   rescue JrcVoiceQuality::PersistenceError => e
+    raise if e.code == :scope_unverified
+
     Rails.logger.warn("[JRC Voice Quality] Supabase indisponivel ao buscar analises: #{e.message}")
     {}
   end
@@ -68,116 +81,67 @@ class JrcVoiceQuality::SupabaseClient
       '/vw_qualidade_pabx_dashboard',
       query: {
         select: SUMMARY_FIELDS.join(','),
-        call_id: "eq.#{call_id}",
+        account_id: "eq.#{scope_id!(account_id)}",
+        call_id: "eq.#{resource_id!(call_id)}",
         order: 'analise_criada_em.desc',
         limit: 1
       }
     )
 
     row = Array(rows).first
+    verify_row!(row, account_id, call_id: call_id) if row
+
     row ? summary_payload(row) : nil
   end
 
   def upsert_call!(metadata)
-  raise_configuration! unless configured?
+    raise_configuration! unless configured?
+    attributes = metadata.to_h.stringify_keys
+    account_id = scope_id!(attributes.fetch('account_id'))
+    call_id = resource_id!(attributes.fetch('call_id'))
+    query = { select: 'id,account_id,call_id', account_id: "eq.#{account_id}", call_id: "eq.#{call_id}", limit: 1 }
+    existing = request(:get, '/chamadas_pabx', query: query).first
+    if existing
+      verify_row!(existing, account_id, call_id: call_id)
+      return existing
+    end
 
-  compatible_metadata = metadata.except(
-    :account_id,
-    'account_id',
-    :user_id,
-    'user_id',
-    :conversation_id,
-    'conversation_id',
-    :inbox_id,
-    'inbox_id',
-    :direction,
-    'direction',
-    :telefone_destino,
-    'telefone_destino',
-    :recording_url,
-    'recording_url'
-  )
+    response = request(:post, '/chamadas_pabx', body: attributes.merge('account_id' => account_id), headers: { 'Prefer' => 'return=representation' })
+    row = Array(response).first
+    raise JrcVoiceQuality::PersistenceError.new('Chamada nao persistida.', code: :supabase_error) unless row
 
-  call_id = compatible_metadata[:call_id] || compatible_metadata['call_id']
-
-  # Compatibilidade temporaria com o Supabase antigo:
-  # evita UPDATE porque o trigger antigo referencia NEW.atualizado_em.
-  if call_id.present?
-    existing_rows = request(
-      :get,
-      '/chamadas_pabx',
-      query: {
-        select: '*',
-        call_id: "eq.#{call_id}",
-        limit: 1
-      }
-    )
-
-    existing_call = Array(existing_rows).first
-    return existing_call if existing_call.present?
+    verify_row!(row, account_id, call_id: call_id)
+    row
   end
 
-  rows = request(
-    :post,
-    '/chamadas_pabx',
-    body: compatible_metadata,
-    headers: {
-      'Prefer' => 'return=representation'
-    }
-  )
-
-  Array(rows).first ||
-    raise(
-      JrcVoiceQuality::PersistenceError.new(
-        'Supabase nao retornou a chamada registrada',
-        code: :supabase_error
-      )
-    )
-end
-
   def save_transcription!(account_id:, chamada_id:, text:, model:)
+    verify_call!(account_id, chamada_id)
     request(
       :post,
       '/transcricoes_pabx',
       body: {
+        account_id: scope_id!(account_id),
         chamada_id: chamada_id,
         texto_transcrito: text,
         modelo_transcricao: model
       },
-      headers: {
-        'Prefer' => 'return=minimal'
-      }
+      headers: { 'Prefer' => 'return=minimal' }
     )
   end
 
   def save_analysis!(account_id:, chamada_id:, analysis:)
+    verify_call!(account_id, chamada_id)
     av = analysis.fetch('avaliacao_atendente', {})
 
     request(
       :post,
       '/analises_qualidade_pabx',
       body: {
+        account_id: scope_id!(account_id),
         chamada_id: chamada_id,
-        resumo_conversa: analysis['resumo_conversa'],
+        **analysis_fields(analysis),
+        **analysis_flags(analysis),
         assuntos_abordados: array_value(analysis['assuntos_abordados']),
-        sentimento_cliente: analysis['sentimento_cliente'],
-        sentimento_atendente: analysis['sentimento_atendente'],
-        temperatura_conversa: analysis['temperatura_conversa'],
-        tom_cliente: analysis['tom_cliente'],
-        tom_atendente: analysis['tom_atendente'],
-        houve_agressividade_cliente: truthy?(analysis['houve_agressividade_cliente']),
-        houve_agressividade_atendente: truthy?(analysis['houve_agressividade_atendente']),
-        houve_empatia: truthy?(analysis['houve_empatia']),
-        houve_cordialidade: truthy?(analysis['houve_cordialidade']),
-        houve_interrupcao: truthy?(analysis['houve_interrupcao']),
-        cliente_demonstrou_insatisfacao: truthy?(analysis['cliente_demonstrou_insatisfacao']),
-        cliente_ameacou_cancelar: truthy?(analysis['cliente_ameacou_cancelar']),
-        cliente_mencionou_procon_anatel: truthy?(analysis['cliente_mencionou_procon_anatel']),
-        cliente_mencionou_processo: truthy?(analysis['cliente_mencionou_processo']),
-        problema_resolvido: truthy?(analysis['problema_resolvido']),
-        necessita_retorno: truthy?(analysis['necessita_retorno']),
-        risco_churn: analysis['risco_churn'],
-        risco_reclamacao: analysis['risco_reclamacao'],
         cordialidade: bounded_integer(av['cordialidade'], 0, 10),
         empatia: bounded_integer(av['empatia'], 0, 10),
         clareza_comunicacao: bounded_integer(av['clareza_comunicacao'], 0, 10),
@@ -196,41 +160,76 @@ end
         pontos_negativos: array_value(analysis['pontos_negativos']),
         oportunidades_melhoria: array_value(analysis['oportunidades_melhoria']),
         treinamento_recomendado: array_value(analysis['treinamento_recomendado']),
-        classificacao_ligacao: analysis['classificacao_ligacao'],
-        status_monitoria: analysis['status_monitoria'],
-        alerta_supervisao: truthy?(analysis['alerta_supervisao']),
         motivo_alerta: analysis['motivo_alerta'].to_s,
-        confianca_transcricao: analysis['confianca_transcricao'],
-        observacao_transcricao: analysis['observacao_transcricao'],
         payload_completo: analysis
       },
-      headers: {
-        'Prefer' => 'return=minimal'
-      }
+      headers: { 'Prefer' => 'return=minimal' }
     )
   end
 
-  def update_call_status!(chamada_id:, status:)
+  def update_call_status!(account_id:, chamada_id:, status:)
+    verify_call!(account_id, chamada_id)
     request(
       :patch,
       '/chamadas_pabx',
       query: {
+        account_id: "eq.#{scope_id!(account_id)}",
         id: "eq.#{chamada_id}"
       },
-      body: {
-        status: status
-      },
-      headers: {
-        'Prefer' => 'return=minimal'
-      }
+      body: { status: status },
+      headers: { 'Prefer' => 'return=minimal' }
     )
   rescue JrcVoiceQuality::PersistenceError => e
+    raise if e.code == :scope_unverified
+
     Rails.logger.warn(
       "[JRC Voice Quality] Falha ao atualizar status no Supabase: #{e.message}"
     )
   end
 
   private
+
+  def analysis_fields(analysis)
+    ANALYSIS_FIELDS.index_with { |field| analysis[field] }.symbolize_keys
+  end
+
+  def analysis_flags(analysis)
+    ANALYSIS_FLAGS.index_with { |field| truthy?(analysis[field]) }.symbolize_keys
+  end
+
+  def resource_id!(value)
+    valid = value.is_a?(String) || value.is_a?(Integer)
+    unless valid && value.to_s.match?(/\A[0-9A-Za-z_.:-]{1,255}\z/)
+      raise JrcVoiceQuality::PersistenceError.new('Identificador de qualidade invalido.', code: :scope_unverified)
+    end
+
+    value.to_s
+  end
+
+  def scope_id!(value)
+    raise JrcVoiceQuality::PersistenceError.new('Conta de qualidade invalida.', code: :scope_unverified) unless value.to_s.match?(/\A[1-9]\d*\z/)
+
+    value.to_i
+  end
+
+  def verify_row!(row, account_id, **identity)
+    valid = row.is_a?(Hash) && row['account_id'].to_s == scope_id!(account_id).to_s
+    valid &&= identity.all? { |field, identifier| row[field.to_s].to_s == identifier.to_s }
+    raise JrcVoiceQuality::PersistenceError.new('Escopo de qualidade nao confirmado.', code: :scope_unverified) unless valid
+  end
+
+  def verify_analysis_row!(row, account_id, call_ids)
+    verify_row!(row, account_id)
+    return if call_ids.map(&:to_s).include?(row['call_id'].to_s)
+
+    raise JrcVoiceQuality::PersistenceError.new('Chamada fora da consulta.', code: :scope_unverified)
+  end
+
+  def verify_call!(account_id, chamada_id)
+    query = { select: 'id,account_id', id: "eq.#{resource_id!(chamada_id)}", account_id: "eq.#{scope_id!(account_id)}", limit: 1 }
+    rows = request(:get, '/chamadas_pabx', query: query)
+    verify_row!(Array(rows).first, account_id, id: chamada_id)
+  end
 
   def supabase_url
     ENV.fetch('SUPABASE_URL', '').to_s.delete_suffix('/')
@@ -251,20 +250,20 @@ end
     )
   end
 
-  def request(method, path, query: {}, body: nil, headers: {})
-    response = HTTParty.public_send(
-      method,
-      "#{rest_url}#{path}",
-      query: query,
-      body: body&.to_json,
-      headers: default_headers.merge(headers),
-      timeout: REQUEST_TIMEOUT
-    )
+  def request_options(values)
+    raise ArgumentError, 'Unknown Supabase request options' unless (values.keys - %i[query body headers timeout]).empty?
+
+    { query: values.fetch(:query, {}), body: values[:body]&.to_json,
+      headers: default_headers.merge(values.fetch(:headers, {})), timeout: values.fetch(:timeout, REQUEST_TIMEOUT) }
+  end
+
+  def request(method, path, **options)
+    response = HTTParty.public_send(method, "#{rest_url}#{path}", **request_options(options))
 
     return parse_response(response) if response.success?
 
     raise JrcVoiceQuality::PersistenceError.new(
-      "Supabase retornou HTTP #{response.code}: #{response.body}",
+      "Supabase retornou HTTP #{response.code}.",
       code: :supabase_error
     )
   rescue HTTParty::Error,
@@ -273,7 +272,7 @@ end
          Net::OpenTimeout,
          Net::ReadTimeout => e
     raise JrcVoiceQuality::PersistenceError.new(
-      "Falha ao conectar no Supabase: #{e.message}",
+      "Falha ao conectar no Supabase (#{e.class.name}).",
       code: :supabase_error
     )
   end
@@ -306,7 +305,7 @@ end
     Array(values)
       .compact
       .uniq
-      .map { |value| %("#{value.to_s.gsub('"', '\"')}") }
+      .map { |value| %("#{resource_id!(value)}") }
       .join(',')
   end
 

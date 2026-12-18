@@ -1,8 +1,15 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
+import { useStore } from 'vuex';
+import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { organizationStructureAPI } from 'dashboard/api/crm';
 import teamsAPI from 'dashboard/api/teams';
+import TeamRosterWithdrawalDialog from 'dashboard/routes/dashboard/jrcContactCenter/components/TeamRosterWithdrawalDialog.vue';
+import {
+  teamRosterReviewAuthority,
+  useTeamRosterWithdrawalReview,
+} from 'dashboard/routes/dashboard/jrcContactCenter/composables/useTeamRosterWithdrawalReview';
 import OrganizationOverview from './organization/OrganizationOverview.vue';
 import OrganizationCompanies from './organization/OrganizationCompanies.vue';
 import OrganizationUnits from './organization/OrganizationUnits.vue';
@@ -11,6 +18,17 @@ import OrganizationCoverage from './organization/OrganizationCoverage.vue';
 import { sameId } from './organization/organizationUi';
 
 const { t } = useI18n();
+const store = useStore();
+const route = useRoute();
+const authority = computed(() =>
+  JSON.stringify(
+    teamRosterReviewAuthority(
+      store.getters.getCurrentUser,
+      route.params.accountId
+    )
+  )
+);
+let loadGeneration = 0;
 const data = ref({
   group: {},
   operating_companies: [],
@@ -29,6 +47,13 @@ const error = ref('');
 const notice = ref('');
 const activeSection = ref('overview');
 const focus = ref({});
+const pendingWithdrawal = ref(null);
+const teamWithdrawal = useTeamRosterWithdrawalReview({
+  accountId: computed(() => route.params.accountId),
+  teamId: computed(() => pendingWithdrawal.value?.teamId),
+  agentsList: computed(() => pendingWithdrawal.value?.ids || []),
+  authority,
+});
 const sections = [
   { key: 'overview', icon: 'i-lucide-network' },
   { key: 'companies', icon: 'i-lucide-building-2' },
@@ -53,31 +78,41 @@ const message = exception =>
     )
     .join(', ');
 const load = async () => {
+  const original = authority.value;
+  loadGeneration += 1;
+  const generation = loadGeneration;
   loading.value = true;
   error.value = '';
   try {
-    data.value = (await organizationStructureAPI.load()).data;
+    const response = await organizationStructureAPI.load();
+    if (original !== authority.value || generation !== loadGeneration) return;
+    data.value = response.data;
     loaded.value = true;
   } catch (exception) {
-    error.value = message(exception);
+    if (original === authority.value && generation === loadGeneration)
+      error.value = message(exception);
   } finally {
-    loading.value = false;
+    if (original === authority.value && generation === loadGeneration)
+      loading.value = false;
   }
 };
 const run = async (action, success = t('CRM.ORGANIZATION.SAVED')) => {
   if (saving.value) return false;
+  const original = authority.value;
   saving.value = true;
   error.value = '';
   notice.value = '';
   try {
-    data.value = (await action()).data;
+    const response = await action();
+    if (original !== authority.value) return false;
+    data.value = response.data;
     notice.value = success;
     return true;
   } catch (exception) {
-    error.value = message(exception);
+    if (original === authority.value) error.value = message(exception);
     return false;
   } finally {
-    saving.value = false;
+    if (original === authority.value) saving.value = false;
   }
 };
 const normalizeScope = form => {
@@ -102,6 +137,51 @@ const normalizeScope = form => {
   if (payload.scope === 'COMPANY') payload.business_unit_id = null;
   if (form.user_id) payload.user_id = Number(form.user_id);
   return payload;
+};
+const removeMember = async (team, member) => {
+  if (saving.value) return false;
+  const ids = team.members
+    .map(item => Number(item.id))
+    .filter(id => id !== Number(member.id));
+  pendingWithdrawal.value = { teamId: team.id, memberId: member.id, ids };
+  if (!teamWithdrawal.canSave.value) return false;
+  const requestKey = teamWithdrawal.fingerprint();
+  const original = authority.value;
+  saving.value = true;
+  error.value = '';
+  notice.value = '';
+  try {
+    await teamsAPI.updateAgents({
+      teamId: team.id,
+      agentsList: ids,
+      ...teamWithdrawal.options(),
+    });
+    if (requestKey !== teamWithdrawal.fingerprint()) return false;
+    const response = await organizationStructureAPI.load();
+    if (requestKey !== teamWithdrawal.fingerprint()) return false;
+    data.value = response.data;
+    teamWithdrawal.clear();
+    pendingWithdrawal.value = null;
+    notice.value = t('CRM.ORGANIZATION.SAVED');
+    return true;
+  } catch (exception) {
+    if (original !== authority.value) return false;
+    if (!teamWithdrawal.handleError(exception, requestKey))
+      error.value = message(exception);
+    return false;
+  } finally {
+    if (original === authority.value) saving.value = false;
+  }
+};
+const applyTeamWithdrawal = () => {
+  const team = data.value.teams.find(row =>
+    sameId(row.id, pendingWithdrawal.value?.teamId)
+  );
+  const member = team?.members.find(row =>
+    sameId(row.id, pendingWithdrawal.value?.memberId)
+  );
+  if (team && member) removeMember(team, member);
+  else teamWithdrawal.clear();
 };
 const actions = {
   saveSettings: settings =>
@@ -174,8 +254,10 @@ const actions = {
       });
       return organizationStructureAPI.load();
     }, t('CRM.ORGANIZATION.TEAM_CREATED')),
-  addMember: (team, userId) =>
-    run(async () => {
+  addMember: (team, userId) => {
+    teamWithdrawal.clear();
+    pendingWithdrawal.value = null;
+    return run(async () => {
       const agentsList = [
         ...new Set([
           ...team.members.map(member => Number(member.id)),
@@ -184,15 +266,9 @@ const actions = {
       ];
       await teamsAPI.updateAgents({ teamId: team.id, agentsList });
       return organizationStructureAPI.load();
-    }),
-  removeMember: (team, member) =>
-    run(async () => {
-      const agentsList = team.members
-        .map(item => Number(item.id))
-        .filter(id => id !== Number(member.id));
-      await teamsAPI.updateAgents({ teamId: team.id, agentsList });
-      return organizationStructureAPI.load();
-    }),
+    });
+  },
+  removeMember,
   saveTeamScope: (form, id = null) =>
     run(() =>
       id
@@ -211,7 +287,19 @@ const actions = {
     run(() => organizationStructureAPI.deleteUserScope(scope.id)),
 };
 
-onMounted(load);
+watch(
+  authority,
+  () => {
+    loadGeneration += 1;
+    loaded.value = false;
+    saving.value = false;
+    notice.value = '';
+    pendingWithdrawal.value = null;
+    teamWithdrawal.clear();
+    load();
+  },
+  { immediate: true, flush: 'sync' }
+);
 </script>
 
 <template>
@@ -341,5 +429,12 @@ onMounted(load);
         />
       </div>
     </div>
+    <TeamRosterWithdrawalDialog
+      :state="teamWithdrawal.state"
+      :busy="saving"
+      @confirm="teamWithdrawal.state.confirmed = $event"
+      @submit="applyTeamWithdrawal"
+      @cancel="teamWithdrawal.clear"
+    />
   </section>
 </template>

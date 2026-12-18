@@ -29,6 +29,21 @@ Rails.application.config.filter_parameters += [:answer]
 
 # Approval catalog imports contain proposed people and must never become request-log payloads.
 Rails.application.config.filter_parameters += [:catalog_import]
+
+# Local IVR payloads and DTMF are never request-log content.
+Rails.application.config.filter_parameters += [:ivr_draft, :ivr_preview, :ivr_simulation]
+
+# ACW library schemas may contain private labels and choices.
+Rails.application.config.filter_parameters += [:acw_form]
+
+# Deferred pause requests contain private operator justification and scope.
+Rails.application.config.filter_parameters += [:deferred_pause_request, :expected_approval_digest]
+
+# Private native qualification responses are never logged as request payloads.
+Rails.application.config.filter_parameters += [:acw_form_answers]
+
+# Institutional speech input and receipt keys never become request-log content.
+Rails.application.config.filter_parameters += [:institutional_speech_parameters, :institutional_speech_key]
 Rails.application.config.filter_parameters += [:envelope, :staged_bytes]
 
 Rails.application.config.filter_parameters += %i[access_code moderator_pin moderator_invite_url]

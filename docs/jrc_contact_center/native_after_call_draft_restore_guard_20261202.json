@@ -1,0 +1,20 @@
+{
+  "source_parent_sha": "b8262562d4301865f56ee8aa4449d60313a508a5",
+  "current_remote_CI_unchanged": 46979193307,
+  "problem": "The native ACW poll can discover another own pending attendance after the selected one changes remotely. On the standalone URL-based page an automatic selector replacement must not clear an unsaved or conflicted draft. The shared route guard intentionally permits same-route query updates.",
+  "correction": "Before automatic restoration, retain the current URL whenever the existing native draft is dirty, conflicted or saving. Existing review controls retain the answers. After explicit reconciliation the next native poll may restore the authorized pending attendance.",
+  "scope": "Only the new standalone page callback; no change to the shared ACW engine, original inbox, permissions, PABX, database or stored attendance.",
+  "new_Vue_cases": 2,
+  "native_after_call_Vue_cases_expected": 15,
+  "broad_Vue_cases_expected": 2731,
+  "broad_Vue_files_expected": 210,
+  "Chrome_inventory_unchanged": 304,
+  "executed_static_checks": [
+    "81 workflow blocks compiled",
+    "27 verifier regressions passed",
+    "selected Vue/JS formatting and Node syntax passed",
+    "git diff --check passed"
+  ],
+  "native_or_Chrome_acceptance": false,
+  "note": "The active b8262562 CI contains the earlier 13-case composition, not this follow-up. Do not publish while that validation is active."
+}

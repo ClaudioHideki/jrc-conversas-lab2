@@ -1,0 +1,79 @@
+{
+  "verified_on": "2026-12-11",
+  "native_run_date": "2026-12-10",
+  "product": "a2c519da2a5ceee1b1a6c2ebda3d1b8e036f3f51",
+  "product_tree": "5742047caefa36fe83b7cbe3c7f26dd6a0966d96",
+  "infrastructure": "94caf9a9fc862ddcdd2a05502d2e92b1b46c2404",
+  "run": 48655309555,
+  "job": 149541388276,
+  "artifact": 16459743776,
+  "artifact_bytes": 57853,
+  "artifact_SHA256": "84e7784391bd84dd796cd1ef7a3494e00ce51f905a70a44f7e11987438fa2f29",
+  "native_examples": 47,
+  "new_API_examples": 12,
+  "existing_regression_examples": 35,
+  "failures": 0,
+  "pending": 0,
+  "outside_errors": 0,
+  "source_hashes_independently_verified": 104,
+  "new_Ruby_offenses": 0,
+  "lint_paths": 3,
+  "fresh_audio_schema_comments_match_receipt": true,
+  "run_url": "https://github.com/ClaudioHideki/jrc-conversas-lab2/actions/runs/48655309555",
+  "artifact_url": "https://github.com/ClaudioHideki/jrc-conversas-lab2/actions/runs/48655309555/artifacts/16459743776",
+  "Vue_reexecuted": false,
+  "Chrome_reexecuted": false,
+  "Docker_built": false,
+  "whole_synthesis_wizard_accepted": false,
+  "whole_product_accepted": false,
+  "external_homologated": false,
+  "remote_raw_evidence_archival_performed": false,
+  "local_writes": 0,
+  "report_member_SHA256": {
+    "call-center-actionlint-build.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "call-center-actionlint-checkout.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "call-center-actionlint-fetch.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "call-center-actionlint-fixed-green.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "call-center-actionlint-go-process-regression.txt": "23c6070745e97226804a9f556e626fa2331d999b9e0baf35aa60b1c3cd165477",
+    "call-center-actionlint-init.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "call-center-actionlint-old-red.txt": "99422af4c9961c1357078c521f04872110ba31552e241e66647c9e71693693d0",
+    "call-center-actionlint-shellcheck-negative.txt": "ccd271c142738cb75f28f72418df2c5541062423d5c25095ddc4deb5a7d40a3c",
+    "call-center-actionlint-stdin.json": "9b4036de8255c5337448f37faf6b9bd86a1d84089a6dfc82ebfdb8d1f8cf09c3",
+    "call-center-actionlint-workflow-1.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "call-center-actionlint-workflow-2.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "call-center-audio-schema-fresh.json": "de0e72bc5298b0945654d4529cb5de14c6adcd056da23359148209e723a2ce21",
+    "cc-synthesis-native.txt": "1195344947b4f397e151fe1ad4c9dcf91f2328ec7cf0cdf457f358f2270c703e",
+    "cc-synthesis-rspec-collection.json": "d108f7d2f4f637accd8392982f200111ff4ce1776c7fe2a61209199b2258a9b6",
+    "cc-synthesis-rspec.json": "2ec016985eb1ca9d990298cc9183957c73d9e442184c313e15c4b773d727b444",
+    "cc-synthesis-rubocop.json": "a9e648a545e74d9755953daf69c44fad9a338bce548ac6f10050218cb67179d0",
+    "cc-synthesis-schema.log": "cf2c268d98726391083fde6fba473d80ea8de747125f891154b87084cb426160",
+    "cc-synthesis-scope.json": "e49b8860b868b515d811526a066561a034381424d34b68f492b3ab0624075d9c",
+    "cc-synthesis-verified.json": "b28dee1496b6900a0af487972d7381e7ed4ce12e966ef16b23699437c92161bb",
+    "cc-synthesis-source-identity.json": "30d7dc8c328f7b3720dad84c2f9793f8bbbea750bd1fcb8007db38558522cd90"
+  },
+  "prior_failed_runs_preserved": [
+    48652515629,
+    48654141771
+  ],
+  "scope_note": "12 native current-unit descriptor cases plus35 existing audio/account-provider regressions. No generation, supplier or whole-figure acceptance.",
+  "APT": {
+    "mirror": "https://archive.ubuntu.com/ubuntu",
+    "suites": [
+      "noble",
+      "noble-backports",
+      "noble-security",
+      "noble-updates"
+    ],
+    "signatures_preserved": true
+  },
+  "remaining_internal": [
+    "Durable generation draft/outcome before a possibly charged request",
+    "Operational synthesis parameter wizard and failure-preserved text",
+    "Authorized preview, native scan/decode/save and true immutable nico_synthesis provenance",
+    "Ending-specific Nico opt-in and authorized durable executor"
+  ],
+  "external_pending": [
+    "Actual configured account speech service and accepted generated audio/telephony codec",
+    "PABX command/configuration/ACK contract"
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "requirement": "D2-P0386-C01",
+  "figures": [
+    19,
+    20,
+    21,
+    22,
+    23
+  ],
+  "status": "implemented_pending_native_and_browser_validation",
+  "change": "Distinguish an actually absent authorized analysis from a failed or invalid source. Revalidate authority and source identity before disclosing absence; preserve 401/403/404 precedence and 503 outages. No queued/processing state is inferred.",
+  "UI": "Portuguese absence status with explicit retry, no score/transcript/revision invented; source errors remain alerts.",
+  "tests": "Existing Rails and Vue examples extended for absence, outages, revocation and restoration; no count inflation. Native Chrome helper requires four actual themes/viewports, six screenshots each, HTTP/SQL receipts, contrast >=4.5, unchanged revision count and zero operational writes. Only upstream Nico availability is simulated.",
+  "static_checks": {
+    "embedded_python_blocks": 81,
+    "checker_tests": 31,
+    "node_syntax": true,
+    "diff_check": true
+  },
+  "native_tests_executed_for_this_increment": false,
+  "browser_accepted": false,
+  "external_Nico_homologated": false,
+  "formal_554_statuses_changed": false,
+  "current_CI_for_parent_only": 47026506996,
+  "protected_original_files": 66
+}

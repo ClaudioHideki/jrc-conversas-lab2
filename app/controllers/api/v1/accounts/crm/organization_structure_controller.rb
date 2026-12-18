@@ -4,6 +4,7 @@ module Api
       module Crm
         class OrganizationStructureController < BaseController
           include JrcCrm::CorporateStructureParameters
+          include JrcCrm::StructureScopeAuthority
 
           before_action :ensure_crm_admin!, except: :index
           before_action :authorize_scope_administration!, only: %i[create_user_scope update_user_scope destroy_user_scope

@@ -1,0 +1,57 @@
+{
+  "base_sha": "1a81b32a687a64ca098d1c8101ccd83587598ebe",
+  "failed_ci": {
+    "run": 47006174508,
+    "job": 143911781680,
+    "artifact_id": 15673592196,
+    "artifact_sha256": "5a05a0360aea30451ea67af4a8e4acff4bd80ead1d257e484fafc75969acde11",
+    "failure": "New Metrics/AbcSize in RecordingsController#index: 28.71 exceeds 26."
+  },
+  "minimal_Ruby_correction": "Extract the unchanged authorized period hash into recording_period(reader); no payload, query, permission, lint configuration or baseline change.",
+  "figure_11_visual_evidence": {
+    "reference_image_sha256": "68e02dd6060d031429e546c7ea3a6d29a50f554302d526ea701a6bffc1a3d09d",
+    "native_source_sha": "1575e82a7156fb193c0ab23bca50dde809cd8033",
+    "native_screenshot_sha256": "8776cd9c526f0104cce8ab225c65a8ef74033819af44e94c02980fdf308c27c0",
+    "observed_divergences": [
+      "Native role dialog limited to 2xl despite ten native matrix columns.",
+      "Horizontal scroll nested below full matrix height.",
+      "Missing functionality search visible in the reference."
+    ]
+  },
+  "implementation": [
+    "Only native role administration popup uses existing 5xl Dialog option; others remain 2xl.",
+    "Matrix bounded scroll region remains keyboard accessible; preserve all nine native operation columns, no invented grants.",
+    "Reuse existing Input for local normalized search across authorized module labels, permission labels/codes and native operations.",
+    "Filter only displayed permissions, never the full selected model; preserve unknown legacy rights and explicit review/revision checks.",
+    "Enter in search prevents implicit form submission; no new API, project lookup, select-all or permission grant."
+  ],
+  "prepared_tests": {
+    "early_role_Vue": 26,
+    "NativeRoleEditor": 19,
+    "broad_Vue": 2734,
+    "broad_Vue_files": 210,
+    "AfterCall_focus": 15,
+    "Chrome_cases_unchanged": 304,
+    "Chrome_modes": [
+      "desktop-light",
+      "desktop-dark",
+      "mobile-light",
+      "mobile-dark"
+    ],
+    "required_receipts": "Actual geometry, ten columns, real keyboard scroll, actual theme, exact native saved permissions including hidden selected rights, HTTP 200 original-role restoration."
+  },
+  "executed_light_checks": {
+    "embedded_Python_compiled": 81,
+    "workflow_checker_tests_passed": 29,
+    "TypeScript_parse": true,
+    "git_diff_check": true
+  },
+  "native_tests_or_new_Chrome_acceptance": false,
+  "formal_554_requirement_statuses_preserved": true,
+  "remaining": [
+    "Run native Ruby lint and all mandatory isolated gates on the new SHA.",
+    "Validate the new search and popup geometry in all four real Chrome modes.",
+    "Complete the previously blocked aggregate native quality/ticket scenario and remaining modes.",
+    "External PABX/Nico supplier operations remain unhomologated; do not invent commands or outcomes."
+  ]
+}

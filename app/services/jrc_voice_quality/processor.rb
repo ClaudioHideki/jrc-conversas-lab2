@@ -13,45 +13,9 @@ class JrcVoiceQuality::Processor
   end
 
   def call
+    @registered_call_id = nil
     validate_call!
-    existing = @supabase.find_analysis(account_id: @account.id, call_id: call_id)
-    return { status: 'analyzed', already_analyzed: true, analysis: existing } if existing
-
-    registered_call = @supabase.upsert_call!(
-     call_metadata.merge(status: 'processando')
-    )
-    @registered_call_id = registered_call['id']
-
-    result = nil
-    SafeFetch.fetch(
-      @call[:recording_url],
-      max_bytes: MAX_AUDIO_BYTES,
-      open_timeout: 5,
-      read_timeout: 60,
-      allowed_content_type_prefixes: AUDIO_CONTENT_TYPE_PREFIXES,
-      allowed_content_types: AUDIO_CONTENT_TYPES
-    ) do |download|
-      transcript = @openai.transcribe!(
-        tempfile: download.tempfile,
-        filename: download.filename,
-        content_type: download.content_type
-      )
-      @supabase.save_transcription!(account_id: @account.id, chamada_id: registered_call['id'], text: transcript, model: @openai.transcription_model)
-
-      analysis, mode = analyze(transcript)
-      @supabase.save_analysis!(account_id: @account.id, chamada_id: registered_call['id'], analysis: analysis)
-      @supabase.update_call_status!(chamada_id: registered_call['id'], status: 'concluido')
-      result = {
-        status: 'analyzed',
-        already_analyzed: false,
-        mode: mode,
-        call_id: call_id,
-        chamada_id: registered_call['id'],
-        analysis: response_payload(analysis, registered_call['id'])
-      }
-    end
-
-    result
+    JrcVoiceQuality::CallProcessingLock.new(account_id: @account.id, call_id: call_id).call { process_call }
   rescue SafeFetch::InvalidUrlError
     raise JrcVoiceQuality::RecordingError.new('URL da gravacao invalida.', code: :invalid_recording_url)
   rescue SafeFetch::UnsafeUrlError
@@ -64,12 +28,75 @@ class JrcVoiceQuality::Processor
     raise JrcVoiceQuality::RecordingError.new('Formato de audio nao suportado.', code: :unsupported_audio)
   rescue SafeFetch::FetchError
     raise JrcVoiceQuality::RecordingError.new('Tempo limite ou falha ao baixar a gravacao.', code: :recording_timeout)
-  rescue JrcVoiceQuality::Error => e
-    update_error_status
-    raise e
   end
 
   private
+
+  def process_call
+    existing = @supabase.find_analysis(account_id: @account.id, call_id: call_id)
+    return { status: 'analyzed', already_analyzed: true, analysis: existing } if existing
+
+    registered_call = @supabase.upsert_call!(
+      call_metadata.merge(status: 'processando')
+    )
+    @registered_call_id = registered_call['id']
+    @supabase.update_call_status!(account_id: @account.id, chamada_id: @registered_call_id, status: 'processando')
+
+    download_recording(registered_call.fetch('id'))
+  rescue JrcVoiceQuality::Error, SafeFetch::Error
+    # Preserve failure state under the same owner lock; a new request cannot
+    # begin and then be overwritten by this attempt's delayed error status.
+    update_error_status
+    raise
+  end
+
+  def download_recording(registered_call_id)
+    result = nil
+    SafeFetch.fetch(
+      @call[:recording_url],
+      max_bytes: MAX_AUDIO_BYTES,
+      open_timeout: 5,
+      read_timeout: 60,
+      allowed_content_type_prefixes: AUDIO_CONTENT_TYPE_PREFIXES,
+      allowed_content_types: AUDIO_CONTENT_TYPES
+    ) do |download|
+      result = process_recording(download, registered_call_id)
+    end
+
+    result
+  end
+
+  def transcribe(download)
+    @openai.transcribe_with_timing!(
+      tempfile: download.tempfile, filename: download.filename, content_type: download.content_type, call_id: call_id
+    )
+  end
+
+  def process_recording(download, registered_call_id)
+    transcription = transcribe(download)
+    transcript = transcription.fetch(:text)
+    persist_transcription(transcript, registered_call_id)
+    analysis, mode = analyze(transcript, transcription.fetch(:timing))
+    JrcVoiceQuality::SentimentFactors.attach!(analysis: analysis, account_id: @account.id, call_id: call_id, text: transcript)
+    # Only the audio response supplies timing; analysis cannot manufacture it.
+    JrcVoiceQuality::TranscriptionTiming.attach_to_analysis!(
+      analysis: analysis, timing: transcription.fetch(:timing), call_id: call_id, text: transcript
+    )
+    persist_analysis(analysis, registered_call_id)
+    {
+      status: 'analyzed', already_analyzed: false, mode: mode, call_id: call_id,
+      chamada_id: registered_call_id, analysis: response_payload(analysis, registered_call_id)
+    }
+  end
+
+  def persist_transcription(transcript, registered_call_id)
+    @supabase.save_transcription!(account_id: @account.id, chamada_id: registered_call_id, text: transcript, model: @openai.transcription_model)
+  end
+
+  def persist_analysis(analysis, registered_call_id)
+    @supabase.save_analysis!(account_id: @account.id, chamada_id: registered_call_id, analysis: analysis)
+    @supabase.update_call_status!(account_id: @account.id, chamada_id: registered_call_id, status: 'concluido')
+  end
 
   def validate_call!
     raise JrcVoiceQuality::RecordingError.new('Chamada sem identificador.', code: :missing_call_id) if call_id.blank?
@@ -85,8 +112,9 @@ class JrcVoiceQuality::Processor
     raise JrcVoiceQuality::RecordingError.new('URL da gravacao invalida.', code: :invalid_recording_url)
   end
 
-  def analyze(transcript)
-    [@openai.analyze!(transcript), 'openai']
+  def analyze(transcript, timing)
+    analysis = @openai.analyze!(transcript, timing: timing, call_id: call_id)
+    [analysis, 'openai']
   rescue JrcVoiceQuality::AnalysisError => e
     Rails.logger.warn("[JRC Voice Quality] Falha na analise OpenAI; usando motor local: #{e.message}")
     [JrcVoiceQuality::LocalAnalyzer.new(transcript).call, 'open_source_local_fallback']
@@ -95,7 +123,7 @@ class JrcVoiceQuality::Processor
   def update_error_status
     return if @registered_call_id.blank?
 
-    @supabase.update_call_status!(chamada_id: @registered_call_id, status: 'erro')
+    @supabase.update_call_status!(account_id: @account.id, chamada_id: @registered_call_id, status: 'erro')
   end
 
   def call_id

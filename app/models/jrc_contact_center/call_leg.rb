@@ -3,6 +3,7 @@
 class JrcContactCenter::CallLeg < JrcContactCenter::ApplicationRecord
   DIRECTIONS = %w[inbound outbound internal].freeze
   STATUSES = %w[created ringing queued connected held transferred ended failed].freeze
+  ATTENDANT_ORDER = { started_at: :desc, id: :desc }.freeze
 
   belongs_to :call_session, class_name: 'JrcContactCenter::CallSession'
   belongs_to :parent_leg, class_name: 'JrcContactCenter::CallLeg', optional: true

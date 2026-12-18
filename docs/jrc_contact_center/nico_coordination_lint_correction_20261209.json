@@ -1,0 +1,19 @@
+{
+  "failed_run": 48396101484,
+  "product": "f4c7f440ddf8b2e9335e110ebd3b3e598ea4c214",
+  "infrastructure": "c1cf07f40f6b4d443dea816609cb1812701bcb71",
+  "artifact_id": 16331580949,
+  "artifact_sha256": "f75f858b8378e5a4904d7c05070cd04b838408187c69c8326824c334b22b9d09",
+  "new_lint_offenses": 8,
+  "correction": [
+    "Replace per-example instance variable with let-owned observation array.",
+    "Use identity matcher for actual true native lock result.",
+    "Remove extra blank line.",
+    "Reuse complete busy exception/class/code assertion in initial and reused-processor scenarios; retain all six no-provider-effect checks."
+  ],
+  "native_cases_expected_unchanged": 10,
+  "mandatory_rules_or_assertions_disabled": false,
+  "runtime_application_modified": false,
+  "native_RSpec_not_yet_executed": true,
+  "no_local_write": true
+}

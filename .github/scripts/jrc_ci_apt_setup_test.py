@@ -30,17 +30,39 @@ print(value, end='')
 """
 SUDO = r"""#!/usr/bin/env python3
 import json, os, sys
+from pathlib import Path
 args = sys.argv[1:]
 value = sys.stdin.read() if args[0] == 'tee' else ''
 with open(os.environ['MOCK_TRACE'], 'a') as out:
     out.write(json.dumps({'command': 'sudo', 'args': args, 'stdin': value}) + '\n')
 if args[:2] == ['apt-get', 'update'] and os.environ.get('MOCK_APT_FAILURE') == '1':
     raise SystemExit(100)
+state_path = Path(os.environ['MOCK_STATE'])
+state = json.loads(state_path.read_text()) if state_path.exists() else {'installs': 0}
+if args[0].startswith('--preserve-env='):
+    state['mirror'] = args[-1]
+if args[:2] == ['apt-get', 'install']:
+    outcomes = json.loads(os.environ['MOCK_INSTALL_OUTCOMES'])
+    outcome = outcomes[state['installs']] if state['installs'] < len(outcomes) else 'success'
+    state['installs'] += 1
+    state_path.write_text(json.dumps(state))
+    if outcome in ['404', 'hash']:
+        print('E: Failed to fetch ' + state['mirror'] + '/pool/universe/libh/libheif/package.deb 404 Not Found [IP: 127.0.0.1 443]')
+        print('E: Unable to fetch some archives, maybe run apt-get update or try with --fix-missing?')
+        if outcome == 'hash':
+            print('E: Hash Sum mismatch')
+        raise SystemExit(100)
+    if outcome == 'dependency':
+        print('E: Unable to correct problems, you have held broken packages.')
+        raise SystemExit(100)
+    if outcome == '42':
+        raise SystemExit(42)
+state_path.write_text(json.dumps(state))
 """
 
 
 class MirrorSelectionTests(unittest.TestCase):
-    def run_helper(self, network, overrides=None, apt_failure=False):
+    def run_helper(self, network, overrides=None, apt_failure=False, install_outcomes=None):
         # Fixtures and stub executables exist only on the disposable Actions runner.
         self.assertEqual(os.environ.get('GITHUB_ACTIONS'), 'true')
         self.assertEqual(os.environ.get('RUNNER_ENVIRONMENT'), 'github-hosted')
@@ -52,7 +74,8 @@ class MirrorSelectionTests(unittest.TestCase):
                 file.chmod(0o700)
             trace = root / 'trace.jsonl'
             env = {**os.environ, 'PATH': str(root) + os.pathsep + os.environ['PATH'],
-                   'MOCK_TRACE': str(trace), 'MOCK_NETWORK': json.dumps(network)}
+                   'MOCK_TRACE': str(trace), 'MOCK_NETWORK': json.dumps(network),
+                   'MOCK_STATE': str(root / 'state.json'), 'MOCK_INSTALL_OUTCOMES': json.dumps(install_outcomes or [])}
             if overrides:
                 env.update(overrides)
             if apt_failure:
@@ -137,6 +160,46 @@ class MirrorSelectionTests(unittest.TestCase):
         commands = [row['args'] for row in calls if row['command'] == 'sudo']
         self.assertNotIn(['apt-get', 'install', '-y', '--no-install-recommends', *PACKAGES], commands)
         self.assertTrue(all('--allow-unauthenticated' not in row and 'trusted=yes' not in ' '.join(row) for row in commands))
+
+    def test_missing_package_refreshes_signed_indexes_before_retrying_the_same_mirror(self):
+        result, calls = self.run_helper({PRIMARY: 200}, install_outcomes=['404', 'success'])
+        self.assertEqual(result.returncode, 0, result.stderr)
+        apt = [row['args'][1] for row in calls if row['command'] == 'sudo' and row['args'][0] == 'apt-get']
+        self.assertEqual(apt, ['update', 'install', 'update', 'install'])
+        mirrors = [row['args'][-1] for row in calls if row['command'] == 'sudo' and row['args'][0].startswith('--preserve-env=')]
+        self.assertEqual(mirrors, ['https://' + PRIMARY + '/ubuntu'] * 2)
+
+    def test_two_package_misses_move_to_next_reviewed_mirror_with_fresh_indexes(self):
+        result, calls = self.run_helper({PRIMARY: 200, AZURE: 200}, install_outcomes=['404', '404', 'success'])
+        self.assertEqual(result.returncode, 0, result.stderr)
+        mirrors = [row['args'][-1] for row in calls if row['command'] == 'sudo' and row['args'][0].startswith('--preserve-env=')]
+        self.assertEqual(mirrors, ['https://' + PRIMARY + '/ubuntu'] * 2 + ['https://' + AZURE + '/ubuntu'])
+        installs = [row['args'] for row in calls if row['command'] == 'sudo' and row['args'][:2] == ['apt-get', 'install']]
+        self.assertEqual(installs, [['apt-get', 'install', '-y', '--no-install-recommends', *PACKAGES]] * 3)
+
+    def test_all_missing_packages_stop_after_six_installs_without_an_unbounded_retry(self):
+        result, calls = self.run_helper({PRIMARY: 200, AZURE: 200, KERNEL: 200}, install_outcomes=['404'] * 6)
+        self.assertEqual(result.returncode, 100, result.stderr)
+        mirrors = [row['args'][-1] for row in calls if row['command'] == 'sudo' and row['args'][0].startswith('--preserve-env=')]
+        self.assertEqual(mirrors, [f'https://{host}/ubuntu' for host in [PRIMARY, PRIMARY, AZURE, AZURE, KERNEL, KERNEL]])
+
+    def test_hash_failure_stops_before_any_retry_even_when_a_package_also_returns_404(self):
+        result, calls = self.run_helper({PRIMARY: 200, AZURE: 200}, install_outcomes=['hash'])
+        self.assertEqual(result.returncode, 100)
+        installs = [row for row in calls if row['command'] == 'sudo' and row['args'][:2] == ['apt-get', 'install']]
+        self.assertEqual(len(installs), 1)
+
+    def test_dependency_resolution_failure_is_not_recovered_by_selecting_another_mirror(self):
+        result, calls = self.run_helper({PRIMARY: 200, AZURE: 200}, install_outcomes=['dependency'])
+        self.assertEqual(result.returncode, 100)
+        installs = [row for row in calls if row['command'] == 'sudo' and row['args'][:2] == ['apt-get', 'install']]
+        self.assertEqual(len(installs), 1)
+
+    def test_non_apt_failure_retains_its_exit_status_and_does_not_retry(self):
+        result, calls = self.run_helper({PRIMARY: 200, AZURE: 200}, install_outcomes=['42'])
+        self.assertEqual(result.returncode, 42)
+        installs = [row for row in calls if row['command'] == 'sudo' and row['args'][:2] == ['apt-get', 'install']]
+        self.assertEqual(len(installs), 1)
 
 
 if __name__ == '__main__':

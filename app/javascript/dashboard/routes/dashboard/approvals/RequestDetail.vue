@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import Button from 'dashboard/components-next/button/Button.vue';
 import { decisionChoices, scopeLabel } from './model';
 import ApprovalOriginLink from './ApprovalOriginLink.vue';
+import ConfigurationApprovalEvidence from './ConfigurationApprovalEvidence.vue';
 import ApprovalDecisionDialog from './ApprovalDecisionDialog.vue';
 import AuthorityOrigin from './AuthorityOrigin.vue';
 import AdjustmentDialog from './AdjustmentDialog.vue';
@@ -13,6 +14,12 @@ import ApprovalRequestReport from './ApprovalRequestReport.vue';
 import DistributionApprovalOrigin from './DistributionApprovalOrigin.vue';
 import Icon from 'next/icon/Icon.vue';
 import ApprovalStatus from './ApprovalStatus.vue';
+import PauseOrigin from './PauseOrigin.vue';
+import { validPauseOrigin } from './pauseOriginPresentation';
+import {
+  requiresConfigurationOrigin,
+  validConfigurationOrigin,
+} from './configurationOriginPresentation';
 const props = defineProps({
   request: { type: Object, required: true },
   context: { type: Object, default: null },
@@ -36,9 +43,26 @@ const decisionColor = decision => {
   if (decision === 'rejected') return 'ruby';
   return 'amber';
 };
+const pauseOriginRequired = computed(
+  () =>
+    props.request.module_key === 'contact_center' &&
+    props.request.event_key === 'pause'
+);
+const configurationOriginRequired = computed(() =>
+  requiresConfigurationOrigin(props.request)
+);
+const originReady = computed(
+  () =>
+    (!pauseOriginRequired.value || validPauseOrigin(props.request)) &&
+    (!configurationOriginRequired.value ||
+      validConfigurationOrigin(props.request))
+);
 const reason = ref('');
 const choices = computed(() => decisionChoices(props.request));
 const selectedChoice = ref(null);
+watch(originReady, ready => {
+  if (!ready) selectedChoice.value = null;
+});
 const adjusting = ref(false);
 const authoritySection = ref(null);
 const showAuthority = async () => {
@@ -48,7 +72,12 @@ const showAuthority = async () => {
   authoritySection.value?.focus({ preventScroll: true });
 };
 const choose = choice => {
-  if (!props.readOnly && !props.busy && reason.value.trim())
+  if (
+    !props.readOnly &&
+    !props.busy &&
+    originReady.value &&
+    reason.value.trim()
+  )
     selectedChoice.value = choice;
 };
 const label = (choice, index) => {
@@ -90,6 +119,7 @@ const confirm = payload => {
   if (
     !props.readOnly &&
     !props.busy &&
+    originReady.value &&
     selectedChoice.value &&
     props.request.lock_version === payload.expected_version
   )
@@ -154,8 +184,38 @@ const confirm = payload => {
     <p
       class="rounded-xl border border-n-blue-5 bg-n-blue-2 p-3 text-sm text-n-slate-11"
     >
-      {{ t('JRC_APPROVALS.workspace.sourceHelp') }}
+      {{
+        pauseOriginRequired
+          ? t('JRC_CONTACT_CENTER.PAUSE_APPROVAL.SOURCE_HELP')
+          : configurationOriginRequired
+            ? t('JRC_APPROVALS.contactCenter.localOnly')
+            : t('JRC_APPROVALS.workspace.sourceHelp')
+      }}
     </p>
+    <dl
+      v-if="configurationOriginRequired && originReady"
+      class="grid min-w-0 gap-3 rounded-xl border border-n-weak p-3 text-sm sm:grid-cols-2"
+      data-configuration-approval-evidence
+    >
+      <div class="min-w-0">
+        <dt class="text-n-slate-11">
+          {{ t('JRC_APPROVALS.contactCenter.auditEvent') }}
+        </dt>
+        <dd>{{ request.origin.audit_event_id }}</dd>
+      </div>
+      <div class="min-w-0">
+        <dt class="text-n-slate-11">
+          {{ t('JRC_APPROVALS.contactCenter.revision') }}
+        </dt>
+        <dd class="break-all">{{ request.origin.configuration_revision }}</dd>
+      </div>
+    </dl>
+    <ConfigurationApprovalEvidence
+      v-if="configurationOriginRequired"
+      :request="request"
+      :account-id="context?.account_id"
+      :member-id="context?.member_id"
+    />
     <details class="rounded-xl border border-n-weak bg-n-background p-3">
       <summary class="cursor-pointer text-xs font-medium text-n-slate-11">
         {{ t('JRC_APPROVALS.workspace.technicalDetails') }}
@@ -191,7 +251,12 @@ const confirm = payload => {
     >
       <DistributionApprovalOrigin :request="request" />
     </section>
+    <PauseOrigin
+      v-if="pauseOriginRequired"
+      :request="request"
+    />
     <ApprovalOriginLink
+      v-if="!pauseOriginRequired"
       :request="request"
       :account-id="context?.account_id"
       @authority="showAuthority"
@@ -239,7 +304,7 @@ const confirm = payload => {
             :key="index"
             :label="label(choice, index)"
             :color="decisionColor(choice.decision)"
-            :disabled="busy || !reason.trim()"
+            :disabled="busy || !originReady || !reason.trim()"
             @click="choose(choice)"
           />
         </div>
@@ -285,7 +350,12 @@ const confirm = payload => {
       @confirm="confirm"
     >
       <template #origin>
+        <PauseOrigin
+          v-if="pauseOriginRequired"
+          :request="request"
+        />
         <ApprovalOriginLink
+          v-if="!pauseOriginRequired"
           :request="request"
           :account-id="context?.account_id"
           @authority="showAuthority"

@@ -22,6 +22,14 @@ export class TeamsAPI extends CacheEnabledApiClient {
     return { data: dataToParse };
   }
 
+  deleteWithReview({ id, accountId, managerConfirmation }) {
+    return axios.delete(`${this.urlForAccount(accountId)}/${id}`, {
+      data: managerConfirmation
+        ? { manager_confirmation: managerConfirmation }
+        : {},
+    });
+  }
+
   getAgents({ teamId }) {
     return axios.get(`${this.url}/${teamId}/team_members`);
   }
@@ -32,9 +40,12 @@ export class TeamsAPI extends CacheEnabledApiClient {
     });
   }
 
-  updateAgents({ teamId, agentsList }) {
+  updateAgents({ teamId, agentsList, managerConfirmation }) {
     return axios.patch(`${this.url}/${teamId}/team_members`, {
       user_ids: agentsList,
+      ...(managerConfirmation
+        ? { manager_confirmation: managerConfirmation }
+        : {}),
     });
   }
 }

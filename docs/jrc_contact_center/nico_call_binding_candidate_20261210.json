@@ -1,0 +1,30 @@
+{
+  "base": "2adeeefd0695efcb9803671a7db466b43e643fbc",
+  "root_causes": [
+    "Existing and newly created Supabase registrations verified Account only, without proving the exact external call_id returned by the provider.",
+    "Parent checks before transcription, analysis and status writes verified Account only, without proving the returned parent id matched the requested one."
+  ],
+  "minimal_changes": [
+    "Use one exact Account-and-call binding check for lookup and both registration paths.",
+    "Reject same-Account wrong-parent responses before transcription, analysis or status writes."
+  ],
+  "preservation": {
+    "tenant_predicates": true,
+    "no_unscoped_fallback": true,
+    "native_call_lock": true,
+    "existing_completed_analysis_readonly": true,
+    "no_timeout_increase": true,
+    "no_migration_or_sql_changes": true,
+    "no_external_provider_calls": true
+  },
+  "validation": {
+    "status": "pending_native_CI",
+    "new_scope_examples": 6,
+    "scope_total": 13,
+    "directed_expected": 278,
+    "native_completion_expected": 145,
+    "full_Chrome_and_Docker_required": true
+  },
+  "no_whole_figure_or_project_acceptance": true,
+  "external_provider_homologation": false
+}

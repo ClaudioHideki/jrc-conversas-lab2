@@ -1,0 +1,40 @@
+{
+  "date": "2026-12-04",
+  "failed_source_sha": "ac5d9f551ccf2e24c6d968880706967fad2dc12a",
+  "run": 47344290923,
+  "job": 145079846053,
+  "artifact": 15845793919,
+  "artifact_sha256": "3a5b54a80d2c85e08e6dc9fda84c212fb68e6f33667b2e36cce5ce2da4d1c77f",
+  "independent_partial_audit_sha256": "bb7152d390af138baaa7db58da2662213125e0bd262152e784c632217680a866",
+  "log_sha256_sanitized": "a5394db62e4241c8b5df797754716bebf0be1ce5106961b3b9fed16c4df3203d",
+  "new_offenses": 6,
+  "affected_files": [
+    "app/controllers/api/v1/accounts/jrc_contact_center/quality_reviews_controller.rb",
+    "app/services/jrc_contact_center/recording_processing_state.rb",
+    "app/services/jrc_voice_quality/call_processing_reader.rb",
+    "spec/services/jrc_voice_quality/call_processing_reader_spec.rb"
+  ],
+  "existing_lint_source_paths_inspected": 938,
+  "formatter_suggestions_total": 26,
+  "only_new_offense_targets_edited": true,
+  "no_global_formatter_patch_applied": true,
+  "corrections": [
+    "Use explicit instance-variable and scoped identifier assignments, preserving evaluation order.",
+    "Move the original-analysis DTO/render block into render_original_analysis, still executed in the unchanged QualityReviewSource authorized Account block. Its normalized body is byte-equivalent to the former block.",
+    "Extract only typed processing-state row validation to status_for; preserve account/call verification, exact selected keys, duplicate refusal, nil/unknown semantics, five-second timeout and the original enum.",
+    "Align the WebMock response with its existing request constraint; no fixture or expectation change."
+  ],
+  "proof_limits": {
+    "two_style_only_fixes_match_official_formatter": true,
+    "original_successful_render_body_normalized_identical": true,
+    "Ruby_lines_not_above_150": true,
+    "actual_native_RuboCop_after_fix": "Pending next GitHub runner; not executed on Windows",
+    "positive_early_Vue_reports_on_failed_source": 8,
+    "no_native_RSpec_broad_Vue_or_Chrome_on_failed_source": true,
+    "all_19_new_native_and_3_new_Vue_cases_retained": true,
+    "full_139_preflight_5_contention_and_308_Chrome_gates_preserved": true
+  },
+  "permissions_migrations_contracts_or_runtime_responses_changed": false,
+  "current_native_or_Chrome_acceptance": false,
+  "no_main_registry_or_deploy": true
+}

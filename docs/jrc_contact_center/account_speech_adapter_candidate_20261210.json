@@ -1,0 +1,53 @@
+{
+  "base": "49fde4ddfaa239292bbaa366acb323bb89282b52",
+  "scope": "Internal selected-account speech contract and bounded client; native draft/wizard/version integration not yet implemented",
+  "approved_decision": "Use only the Account AI provider, only with an actually supported speech adapter. No fallback provider or automatic activation.",
+  "provider_contract": {
+    "adapter": "openai_speech_v1",
+    "native_resolver": "JrcAi::AccountProvider",
+    "requires_explicit_account_provider_settings": "institutional_speech: {enabled:true,adapter:openai_speech_v1,model:EXPLICIT_SUPPORTED_MODEL}",
+    "implicit_model": false,
+    "implicit_enable": false,
+    "arbitrary_openai_compatible_host_support": false,
+    "legacy_adapter_retirement": "2027-01-06",
+    "realtime_model_on_speech_endpoint_rejected": true
+  },
+  "official_sources": [
+    "https://developers.openai.com/api/docs/guides/text-to-speech",
+    "https://developers.openai.com/api/reference/resources/audio/subresources/speech/methods/create"
+  ],
+  "checked_on": "2026-12-10",
+  "test_contract": {
+    "expected": 48,
+    "files": {
+      "spec/services/jrc_ai/speech_synthesis/configuration_spec.rb": 15,
+      "spec/services/jrc_ai/speech_synthesis/request_spec.rb": 18,
+      "spec/services/jrc_contact_center/audio_synthesis_client_spec.rb": 15
+    },
+    "native_RSpec_execution": "pending",
+    "provider_HTTP": "WebMock; not external homologation",
+    "actual_provider_calls": 0
+  },
+  "requirements": [
+    "D2-P0143-C03",
+    "D2-P0143-C04",
+    "D2-P0144-C01",
+    "D2-P0145-C01",
+    "D2-P0146-C01"
+  ],
+  "preserved": {
+    "existing_audio_upload_and_capture": true,
+    "immutable_versions_unchanged": true,
+    "native_MIME_and_size_admission": true,
+    "no_auto_retry_of_uncertain_charged_request": true,
+    "authority_checked_before_and_after_request": true,
+    "no_external_activation": true,
+    "no_migrations_or_SQL": true
+  },
+  "next_internal_work": [
+    "Durable generation receipt and unknown-outcome handling",
+    "Authorized native preview and immutable version save through existing scanner/media/storage pipeline",
+    "Existing library wizard integration, accessible controls and four browser modes"
+  ],
+  "whole_requirement_figure_or_project_accepted": false
+}

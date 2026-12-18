@@ -139,4 +139,77 @@ RSpec.describe 'Call History API', type: :request do
     expect(JrcVoiceQuality::SupabaseClient).not_to have_received(:new)
     expect(JrcVoiceQuality::Processor).not_to have_received(:new)
   end
+
+  context 'with consolidated Hodu recording authorization' do
+    let(:recording_url) { 'https://pbx.example.test/protected.wav?signature=synthetic' }
+    let(:audio) { Struct.new(:tempfile, :content_type).new(StringIO.new('synthetic-private-audio'), 'audio/wav') }
+    let(:role) do
+      permissions = %w[
+        jrc_contact_center_view jrc_contact_center_recordings_view jrc_contact_center_recordings_listen
+      ]
+      create(:custom_role, account: account, permissions: permissions)
+    end
+    let(:headers) { agent.create_new_auth_token }
+    let(:history_path) { api_v1_account_call_history_url(account_id: account.id) }
+
+    def protected_path
+      get history_path, headers: headers
+      expect(response).to have_http_status(:ok)
+      reference = response.parsed_body.fetch('calls').first.fetch('recording_reference')
+      "#{history_path}/hodu-#{reference}"
+    end
+
+    before do
+      account.enable_features!('jrc_contact_center')
+      member = account.account_users.find_by!(user: agent)
+      member.update!(custom_role: role)
+      JrcContactCenter::AccessGrant.create!(account: account, account_user: member, eligible: true)
+      calls.first.merge!(started_at: Time.current.iso8601, recording_url: recording_url)
+      quality = instance_double(JrcVoiceQuality::SupabaseClient, find_analyses_by_call_ids: {})
+      allow(JrcVoiceQuality::SupabaseClient).to receive(:new).and_return(quality)
+      allow(SafeFetch).to receive(:fetch).with(recording_url, hash_including(require_https: true)).and_yield(audio)
+    end
+
+    it 'serves authorized Hodu listening without exposing the provider URL' do
+      path = protected_path
+      get "#{path}/playback", headers: headers
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to eq('synthetic-private-audio')
+      expect(response.headers['Content-Disposition']).to include('inline')
+      expect(response.headers['Cache-Control']).to include('private', 'no-store')
+      expect(response.headers.to_json).not_to include(recording_url)
+    end
+
+    it 'requires a separate current permission before downloading the same Hodu recording' do
+      path = protected_path
+      get "#{path}/recording", headers: headers
+      expect(response).to have_http_status(:unauthorized)
+      role.update!(permissions: role.permissions + ['jrc_contact_center_recordings_download'])
+      get "#{path}/recording", headers: headers
+      expect(response).to have_http_status(:ok)
+      expect(response.headers['Content-Disposition']).to include('attachment')
+    end
+
+    it 'revalidates the history grant after the provider fetch before returning recording bytes' do
+      path = protected_path
+      allow(SafeFetch).to receive(:fetch) do |*_, &block|
+        account.sip_credentials.find_by!(user: agent).update!(history_enabled: false)
+        block.call(audio)
+      end
+      get "#{path}/playback", headers: headers
+      expect(response).to have_http_status(:forbidden)
+      expect(response.body).not_to include('synthetic-private-audio')
+    end
+
+    it 'revalidates current Call Center permissions after fetching the recording' do
+      path = protected_path
+      allow(SafeFetch).to receive(:fetch) do |*_, &block|
+        role.update!(permissions: [])
+        block.call(audio)
+      end
+      get "#{path}/playback", headers: headers
+      expect(response).to have_http_status(:unauthorized)
+      expect(response.body).not_to include('synthetic-private-audio')
+    end
+  end
 end

@@ -1,0 +1,56 @@
+{
+  "source_parent_sha": "9a3da0ce819bbec10b2c5aeeb0eb1afa06b2d845",
+  "current_CI_not_changed": 46965626423,
+  "literal_requirement": "D2-P0428-C01",
+  "related_figures": [
+    18,
+    23
+  ],
+  "status": "Implemented locally; native tests and Chrome pending a subsequent non-concurrent candidate",
+  "problem": "Existing account-scoped analysis receives the response model but discards it. Native original/history presentation always returns no model.",
+  "implementation": [
+    "Capture only a bounded model identifier from the response envelope after removing generated content provenance.",
+    "Store the small schema-versioned informational metadata in existing payload_completo, already persisted by the existing Supabase writer; no new endpoint, column or migration.",
+    "Read only this source metadata in the existing immutable original presentation; never fill historic values from current configuration.",
+    "Keep original audio, transcript, score, missing sentiment confidence, account scopes, grants and immutable review ledger unchanged.",
+    "Reuse the current original-model UI and history; the only production Vue change is a test observation attribute."
+  ],
+  "authority_limit": "Descriptive source provenance, not a cryptographic attestation or a permission/approval input. External provider homologation remains pending.",
+  "prepared_tests": {
+    "new_RSpec_examples": 17,
+    "provenance_value_cases": 13,
+    "new_native_HTTP_client_cases": 2,
+    "new_authenticated_API_SQL_history_case": 1,
+    "new_synthetic_boundary_case": 1,
+    "exact_quality_preflight_examples": 120,
+    "existing_Vue_cases_extended_not_added": 2,
+    "Chrome_inventory_unchanged": 304,
+    "existing_Chrome_history_extended": "Read the explicit model through the actual native API, display 20+1 immutable revisions and independently compare all 21 PostgreSQL originals.",
+    "legacy_case_preserved": "Existing original three UI corrections still require unknown model; no fixture records added.",
+    "source_boundary": "Only remote original analysis is synthetic; APIs, current authorization, PostgreSQL, audits and production CSS remain native. This is not real Nico/Supabase provider homologation."
+  },
+  "local_validation": {
+    "workflow_tests_passed": 26,
+    "embedded_Python_blocks_compiled": 80,
+    "JavaScript_syntax_and_selected_formatter_parse": "passed",
+    "Ruby_lint_RSpec_and_Chrome": "not executed locally; pending GitHub runner"
+  },
+  "historical_or_production_data_modified": false,
+  "migrations_or_SQL_or_dependencies_changed": false,
+  "formal_requirement_status_promoted": false,
+  "whole_figure_or_Part1_accepted": false,
+  "paths": {
+    "app/services/jrc_voice_quality/analysis_provenance.rb": "9cd3ad83a1fc80ede1b6e214079779220a39fab3215e917460ffa81b79406665",
+    "app/services/jrc_voice_quality/openai_client.rb": "c43cfb950b1076567562b6eb173002196582953d89985ffc93097461333c2f78",
+    "app/services/jrc_contact_center/quality_review_presentation.rb": "21adb15652b5360752353dcca02a8bb0fc01c48c1dcb252402a8fe675bb8b81b",
+    "spec/services/jrc_voice_quality/analysis_provenance_spec.rb": "b9e6f74e7899d53102172770d36c8e612fc64c52ac33b33c0846f69f60d4f181",
+    "spec/services/jrc_voice_quality/openai_client_spec.rb": "a0c310fc6eab686c3a6db9bbd4f2c7f2647d9d2c039137da24280fb39e38e4f0",
+    "spec/requests/api/v1/accounts/jrc_contact_center/quality_reviews_spec.rb": "86cae84c93b31ee743b0593e29bafb37d60c460bc50df688c097cbd45f005831",
+    "spec/integration/jrc_contact_center/owned_quality_source.rb": "31a2b918249fe2b4e9137cc16143e12d8b33cf8af51eded36ab44d86c314e356",
+    "spec/services/jrc_contact_center/synthetic_recorded_call_quality_spec.rb": "410f31e2e03a49beadc07220d40c1dffb3b25c6ea06e6422d3b674b4358dd36e",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/QualityReviewHistory.vue": "bbbc515c52c17c0de36c447f440bc07c1c62370bba8488174ca73636c2e15460",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/QualityReviewHistory.spec.js": "45579ef4cd8a67518783878aa3ce08e0793ff315a021b59b25ed3a40141a896f",
+    "tests/playwright/tests/e2e/ui/call-center-quality-history-native.mjs": "3e62ff6c4025c9f332642fb8086259d028cc6563484604933f570f545fb4f963",
+    ".github/workflows/call-center-administration.yml": "d9bc6ab5f3bcae02585385226f6c11764d33e2977ff63011835a1fd9257dfbbf"
+  }
+}

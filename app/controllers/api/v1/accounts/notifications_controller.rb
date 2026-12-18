@@ -1,4 +1,5 @@
 class Api::V1::Accounts::NotificationsController < Api::V1::Accounts::BaseController
+  prepend JrcContactCenter::EndingNotificationController
   RESULTS_PER_PAGE = 15
   include DateRangeHelper
 
@@ -18,7 +19,8 @@ class Api::V1::Accounts::NotificationsController < Api::V1::Accounts::BaseContro
       current_user.notifications.where(account_id: current_account.id, primary_actor: @primary_actor, read_at: nil)
                   .update_all(read_at: DateTime.now.utc)
     else
-      current_user.notifications.where(account_id: current_account.id, read_at: nil).update_all(read_at: DateTime.now.utc)
+      relation = current_user.notifications.where(account_id: current_account.id, read_at: nil)
+      JrcContactCenter::EndingActions::NativeNotifications.restrict(relation).update_all(read_at: DateTime.now.utc)
     end
     # rubocop:enable Rails/SkipsModelValidations
     head :ok

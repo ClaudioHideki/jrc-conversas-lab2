@@ -1,0 +1,651 @@
+{
+  "reference_sha": "c1ce1698bbec07acea60c9751d9af6342c397cf1",
+  "two_Word_documents_and_554_IDs_preserved": true,
+  "measurement": "Rolling blocks of 24 effective working hours; not a scheduled unattended execution or a promise of elapsed delivery time.",
+  "cadence": {
+    "report_each_effective_work_hours": 24,
+    "report_fields": [
+      "Functional user delivery",
+      "Literal requirements accepted with evidence",
+      "Native and browser results",
+      "Effective effort used and remaining estimate",
+      "External dependencies separately"
+    ],
+    "do_not_wait_for_report_boundary_to_continue": true
+  },
+  "grouped_deliveries": [
+    {
+      "order": 1,
+      "figures": [
+        8,
+        10
+      ],
+      "delivery": "Pause field failure/recovery in the real popup and original-event durable ending delivery.",
+      "status": "bounded_user_flows_accepted_other_figure_clauses_remain",
+      "acceptance": [
+        "Native original-agent authority",
+        "No classified reason reused as action consent",
+        "No duplicate destinations",
+        "Real API 422 retains fields and can save after correction in four Chrome modes"
+      ],
+      "prior_status_preserved": "candidate_requires_native_and_Chrome_acceptance",
+      "evidence_source": "5ca5550f788d2d90f3ef8bcbca38422b8025fcd8",
+      "accepted_parts": [
+        "Actual pause 422, field correction and persistence in the existing popup",
+        "Original-event native worker and independent immutable destination receipts"
+      ],
+      "whole_figures_accepted": false
+    },
+    {
+      "order": 2,
+      "figures": [
+        9,
+        10,
+        21,
+        22
+      ],
+      "delivery": "Scoped rule editor, native destination configuration, selected action and typed history in the existing inbox.",
+      "status": "bounded_native_Project_and_mixed_CRM_SD_user_flows_accepted_other_destinations_pending",
+      "acceptance": [
+        "Current original-agent permission per attempt",
+        "Explicit manual review",
+        "Independent CRM/SD/Projects receipts",
+        "Real complete UI flow, partial failure and selected retry without replay of success"
+      ],
+      "prior_status_preserved": "private_increment_in_progress_not_homologated",
+      "evidence_source": "d881005fb837f49cbc045d92759b231c985b36f2",
+      "next_candidate": "docs/jrc_contact_center/mixed_ending_and_recording_popup_candidate_20261126.json",
+      "whole_figures_accepted": false
+    },
+    {
+      "order": 3,
+      "figures": [
+        1,
+        2,
+        3,
+        7,
+        8,
+        11,
+        12,
+        14
+      ],
+      "delivery": "Close bounded administrative gaps and literal acceptance using existing queue/team/profile/pause/calendar/audit workflows.",
+      "status": "reuse_approved_checkpoints_and_target_only_real_remaining_gaps",
+      "prior_status_preserved": "reuse_approved_checkpoints_and_target_only_real_remaining_gaps"
+    },
+    {
+      "order": 4,
+      "figures": [
+        5,
+        6,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23
+      ],
+      "delivery": "Reuse institutional audio and native recording/quality sources; complete internal analysis/review/context surfaces.",
+      "status": "bounded_native_recording_table_popup_and_audited_playback_accepted_history_next_candidate",
+      "prior_status_preserved": "internal_work_independent_of_external_provider_homologation",
+      "evidence_source": "d881005fb837f49cbc045d92759b231c985b36f2",
+      "next_candidate": "docs/jrc_contact_center/recording_access_history_candidate_20261126.json",
+      "whole_figures_accepted": false
+    }
+  ],
+  "external_dependencies": [
+    "PABX operations/capabilities/ACK contract",
+    "Authorized external PABX application and reconciliation",
+    "Nico provider voices/limits and external analysis homologation",
+    "Operational/legal retention parameters where not defined"
+  ],
+  "no_new_modules_or_general_frameworks": true,
+  "validation": "Focused changed-source lint and targeted native/Vue cases before full affected regressions; one own CI at a time.",
+  "no_scope_reduction_or_simulated_operational_success": true,
+  "current_bounded_delivery": {
+    "parent": "bc891b35846827907c4f86bc41002b928258979d",
+    "CI": 45758049908,
+    "native_3747_and_Vue_1914_passed": true,
+    "276_Chrome_passed_4_failed": true,
+    "blocking_functional_issue": "ACW completion projection cleared the writer saved_changes before its after-update-commit delivery callback.",
+    "correction_scope": "Fresh scoped reader, unchanged callback/authorization; four new committed regressions.",
+    "accepted_after_new_native_and_four_mode_Chrome_only": true
+  },
+  "current_verified_delivery": {
+    "document": "docs/jrc_contact_center/mixed_destinations_and_recording_popup_native_acceptance_20261126.json",
+    "source_sha": "d881005fb837f49cbc045d92759b231c985b36f2",
+    "run": 45882932168,
+    "usable_functions": [
+      "Original ordinary agent confirms classification; actual own worker preserves CRM success while the native Service Desk transaction rolls back.",
+      "The user selects only the failed Service Desk destination for retry; one native ticket results and successful CRM/Projects receipts remain unchanged.",
+      "Word recording results use one semantic desktop table and stacked mobile rows, authorized metadata and the existing native details dialog.",
+      "Every actual play/resume revalidates current listening authority and records a native idempotent receipt before sound.",
+      "An actual owned PostgreSQL audit rejection removes the player and retains metadata; recovery requires explicit actions."
+    ]
+  },
+  "next_grouped_delivery": {
+    "figures": [
+      6,
+      10
+    ],
+    "document": "docs/jrc_contact_center/ending_service_desk_operational_form_candidate_20261126.json",
+    "sha256": "444370775ae19a767384b7e58a6647fdcdf9be339a38d49fb3aec90a2adcf40a",
+    "native_and_browser_approval_pending": true,
+    "current_block": "Native parent Service Desk validity correction passed targeted107 Vue examples; count gate corrected to the exact107/five-suite actual result. Native/Chrome acceptance remains pending.",
+    "source_group_native_Rails_and_audio_four_modes_verified_individually": true,
+    "candidate_complete_accepted": false,
+    "targeted_composable_functional_regressions_passed": 3
+  },
+  "next_grouped_increment": {
+    "document": "docs/jrc_contact_center/manual_recording_task_candidate_20261127.json",
+    "sha256": "8874729d776f25ed09be7af4133a9d9960c383697fdab3ab4cef9be4a6314252",
+    "native_or_browser_accepted": false,
+    "figures": [
+      8,
+      20,
+      21,
+      22,
+      23
+    ],
+    "user_flow": "Consulta → Nova ação → tarefa nativa → persistência → revisão concluída com tarefa pendente → estado alterado no módulo de origem → navegação à tarefa.",
+    "reuse": "Editor/API/serviço/autorizações/recibo de idempotência nativos de Projetos; sem catálogo paralelo.",
+    "acceptance_requires": [
+      "35 novos exemplos Rails",
+      "2 cenários de concorrência PostgreSQL real",
+      "166 Vue direcionados",
+      "288 cenários Chrome em quatro modos",
+      "836 capturas verificadas e revisão visual representativa"
+    ],
+    "same_runner_separate_test_database_for_committed_fixture": true,
+    "do_not_wait_for_report_boundary_to_continue": true
+  },
+  "effective_hours_not_measured_not_fabricated": true,
+  "grouped_delivery_status_is_bounded_not_whole_figure_acceptance": true,
+  "current_failed_quality_observation_not_acceptance": {
+    "source_sha": "a815499d485422562c334794e7a91ee9c88fe002",
+    "run": 45918717686,
+    "certificate": "docs/jrc_contact_center/native_media_observation_failure_reconciliation_20261126.json",
+    "native_distinct_examples_passed": 3882,
+    "main_Vue_passed": 2053,
+    "Chrome_passed": 284,
+    "Chrome_failed": 4,
+    "whole_parent_accepted": false
+  },
+  "external_dependencies_separately_preserved": true,
+  "recording_period_totals_candidate_not_accepted": {
+    "document": "docs/jrc_contact_center/recording_period_totals_candidate_20261127.json",
+    "sha256": "e1b56d2e2c65b491bdb9f5b9665da8c404da8184ec1ac92f15a9ddfc6eb8f432",
+    "native_or_Chrome_acceptance": false,
+    "literal_requirement": "D2-P0349-C02",
+    "no_capacity_retention_or_provider_claim": true
+  },
+  "active_grouped_increment": {
+    "document": "docs/jrc_contact_center/native_supervisor_agent_details_candidate_20261127.json",
+    "sha256": "1ac753d720a4b0cb278e4951bc7df618839513bf6f3a83fa8aef2b5b6a3cf0a8",
+    "parent": "037cfe06fedc7d630f5f1f4e10525eb5e328c9b7",
+    "parent_accepted": false,
+    "prior_200_directed_Vue_passed_without_repeating_them_as_new_cases": true,
+    "usable_delivery_requires_native_and_browser_acceptance": true,
+    "no_other_own_CI_in_parallel": true,
+    "effective_hours_not_measured_not_fabricated": true
+  },
+  "next_independent_grouped_increment": {
+    "document": "docs/jrc_contact_center/native_audio_purpose_filter_candidate_20261127.json",
+    "sha256": "16db24927860cf9cdc79e2ecf186e34a0487950e1696a58bd51ef94d0d3490f3",
+    "parent": "c6446040c0b161061540787b8e89696bf126130e",
+    "existing_suite_reused_not_duplicated": true,
+    "no_other_own_CI_in_parallel": true,
+    "staging_requires_current_full_native_and_original_browser_evidence": false,
+    "effective_hours_not_measured_not_fabricated": true,
+    "includes_native_Dialog_contract_correction": "docs/jrc_contact_center/native_supervisor_dialog_close_correction_20261127.json",
+    "current_parent_popup_known_defect_not_accepted": true,
+    "staging_requires_completed_current_run_preserved_actual_outcomes_and_verified_native_contract": true,
+    "settings_same_account_access_revalidation": "docs/jrc_contact_center/native_legacy_settings_context_candidate_20261127.json",
+    "prepared_new_Vue_cases_total": 11,
+    "one_own_CI_at_a_time": true,
+    "usable_delivery_not_test_count_is_acceptance_unit": true
+  },
+  "next_bounded_native_signal_delivery": {
+    "document": "docs/jrc_contact_center/native_nico_supervision_signal_candidate_20261127.json",
+    "sha256": "b8544c78dcd94f3fc9096912a1b506a19c277aef890dd8e6e6a688f832b845c2",
+    "figures": [
+      19,
+      20,
+      23
+    ],
+    "functionality": "Show actual Nico supervision signal and its original reason in the existing authorized five-tab popup.",
+    "development_prepared_native_and_browser_approval_pending": true,
+    "same_four_cases_and_one_own_CI_at_a_time": true,
+    "effective_hours_not_measured_not_fabricated": true,
+    "independent_of_full_sentiment_dashboard_or_external_provider": true
+  },
+  "next_usable_native_delivery": {
+    "figures": [
+      19,
+      20,
+      21,
+      23
+    ],
+    "functions": [
+      "Read actual original Nico supervision signal separately from sentiment",
+      "Open the existing authorized complete customer timeline directly from the linked recording contact",
+      "Preserve the human review draft through an actual audited-write rollback and explicit successful retry"
+    ],
+    "documents": [
+      "docs/jrc_contact_center/native_contact_history_shortcut_candidate_20261127.json",
+      "docs/jrc_contact_center/native_nico_supervision_signal_candidate_20261127.json",
+      "docs/jrc_contact_center/native_quality_persistence_recovery_candidate_20261127.json"
+    ],
+    "one_own_CI_at_a_time_and_existing_cases_extended": true,
+    "native_and_browser_acceptance_pending": true,
+    "effective_hours_not_measured_not_fabricated": true,
+    "no_wait_for_checkpoint_or_24_effective_hour_boundary_to_continue": true,
+    "inherited_privacy_fix_native_QA": {
+      "document": "docs/jrc_contact_center/native_legacy_profile_browser_candidate_20261127.json",
+      "sha256": "cee3537340b6365136ed56c782e6d0f606632409586e3d19e1eab081f808bb3f",
+      "new_full_CI_or_Chrome_cases_not_added": true,
+      "whole_profile_menu_or_same_Actor_role_homologation_claimed": false
+    }
+  },
+  "next_audio_filter_layout_QA_not_acceptance": {
+    "document": "docs/jrc_contact_center/native_audio_filter_layout_candidate_20261127.json",
+    "sha256": "f960faf6cceac473741411201305d90f28627873e1368535af06883e1c6d5b68",
+    "parent_full_CI_success_not_whole_visual_acceptance": true
+  },
+  "latest_verified_literal_delivery": {
+    "document": "docs/jrc_contact_center/literal_pause_catalog_save_cancel_acceptance_20261127.json",
+    "sha256": "c20025846ef44c3a04cf5f4924253d2aa9eff95a2ac1edc9c3b035115b90a019",
+    "source_sha": "62f8f4b1defc467c3f5a14fd4817e36385beaebf",
+    "whole_figure_or_Part1_accepted": false,
+    "unique_closed": 83,
+    "formally_closed": 83,
+    "total_unique": 554,
+    "prior_81_acceptances_preserved": true,
+    "whole_Part1_accepted": false,
+    "bounded_user_delivery": "Existing native pause identity creation, validation, persistence and cancel-without-write.",
+    "application_tests_reused_not_new": 42,
+    "four_existing_Chrome_modes_reused": true,
+    "current_unique_requirement_counts": {
+      "parcial": 413,
+      "bloqueado": 24,
+      "implementado": 83,
+      "pendente": 33,
+      "implementado_sem_aceite": 1
+    }
+  },
+  "current_24_effective_hour_delivery": {
+    "candidate_source_parent": "488c471c24695de7f201bc0f3d6960407785a137",
+    "status": "prepared_not_natively_or_visually_accepted",
+    "figures": [
+      17,
+      21,
+      22
+    ],
+    "documents": [
+      "docs/jrc_contact_center/native_recording_customer_records_candidate_20261127.json",
+      "docs/jrc_contact_center/native_recording_result_filter_candidate_20261127.json"
+    ],
+    "user_outcomes": [
+      "Consult native contracts, CRM opportunities, permitted Projects, Tickets and unified history from exact recording context.",
+      "Filter the native recording list by result and direction, restore criteria and pagination on reload and clear filters explicitly."
+    ],
+    "prepared_not_results": {
+      "distinct_Rails": 4012,
+      "main_Vue": 2252,
+      "directed_Vue": 325,
+      "Chrome": 288,
+      "original_PNG": 916
+    },
+    "one_own_CI_at_a_time": true,
+    "previous_blocker": "Missing :pabx metadata on two fixture guard examples; no ownership assertion relaxed.",
+    "external_provider_homologation_not_claimed": true,
+    "effort_recording": "Effective work hours are not inferred from elapsed time, CI duration or example count.",
+    "whole_figure_or_Part1_accepted": false
+  },
+  "following_independent_functional_delivery": {
+    "figures": [
+      14
+    ],
+    "document": "docs/jrc_contact_center/native_audit_error_reference_candidate_20261127.json",
+    "user_outcome": "Consult authorized audit events in the desktop table/mobile rows, open the existing details, identify an actual failed request without exposing its private payload, and recover explicitly.",
+    "reuse": "Existing audit page, native Rails request ID, native scoped API, filters, popup and export.",
+    "native_API_prepared": 1,
+    "Vue_prepared": 8,
+    "four_existing_browser_cases_extended_not_a_second_matrix": true,
+    "only_one_own_CI_at_a_time": true,
+    "native_or_visual_accepted": false,
+    "grouped_with": "docs/jrc_contact_center/native_audit_table_candidate_20261127.json"
+  },
+  "24_effective_hour_acceptance_reporting": {
+    "delivery_unit": "A usable end-to-end user flow, with evidence linked to literal Word clauses.",
+    "report_fields": [
+      "Completed user functions",
+      "Word clauses accepted and remaining divergence",
+      "Native and actual browser evidence",
+      "Effort used and remaining estimate",
+      "External dependencies and operational parameters"
+    ],
+    "no_scope_extension_architecture_framework_or_wait_for_report_boundary": true,
+    "time_accounting": "No historical active-work ledger was captured; CI waiting, calendar elapsed time and case counts are not invented as engineering hours.",
+    "reusable_verified_sources_not_repeated_without_technical_cause": true
+  },
+  "last_team_agent_review_reused_acceptance": {
+    "document": "docs/jrc_contact_center/literal_last_team_agent_acceptance_20261127.json",
+    "sha256": "3c6cabb18c28c9a4dd107b297752a079793287584c76e888058c29b8315a4e69",
+    "source_sha": "62f8f4b1defc467c3f5a14fd4817e36385beaebf",
+    "whole_figure_or_Part1_accepted": false,
+    "current_counts": {
+      "parcial": 415,
+      "bloqueado": 24,
+      "implementado": 81,
+      "pendente": 33,
+      "implementado_sem_aceite": 1
+    },
+    "no_application_tests_repeated_for_this_literal_registration": true
+  },
+  "preceding_delivery_result": {
+    "sha": "38e297bf2fa6292193267ea6a62ede65fd883a26",
+    "run": 46034015466,
+    "status": "native_and_Vue_passed_nine_shared_Ticket_lint_findings_build_and_Chrome_not_run",
+    "diagnosis": "docs/jrc_contact_center/native_ticket_workflow_lint_correction_20261127.json"
+  },
+  "recording_customer_group_before_result_filter_extension": {
+    "candidate_source_parent": "38e297bf2fa6292193267ea6a62ede65fd883a26",
+    "status": "prepared_not_natively_or_visually_accepted",
+    "figures": [
+      21,
+      22
+    ],
+    "document": "docs/jrc_contact_center/native_recording_customer_records_candidate_20261127.json",
+    "user_outcome": "Consult the exact caller native CRM contracts and opportunities, permitted Projects, native Tickets and unified timeline inside recording Context, with original paging and current permissions.",
+    "grouped_with": "Minimum correction of the nine confirmed shared Ticket lint findings; existing last-agent review accepted from unchanged verified evidence.",
+    "one_own_CI_at_a_time": true,
+    "planned_not_results": {
+      "new_Vue": 18,
+      "main_Vue_expected": 2247,
+      "directed_Vue_expected": 320,
+      "customer_focused_Vue_expected": 41,
+      "customer_native_preflight_expected": 12,
+      "new_guard_native_examples": 2,
+      "existing_native_contact_examples_newly_covered": 5,
+      "existing_Chrome_cases_extended": 4,
+      "new_original_screenshots": 20
+    },
+    "effort_recording": "Effective work hours are not inferred from elapsed time or CI duration.",
+    "external_dependencies_separate": [
+      "PABX commands, publication and ACK",
+      "External Nico provider execution",
+      "Real retention and commercial policy configuration"
+    ],
+    "remaining_internal_work": [
+      "Literal remaining administrative and sentiment-dashboard gaps",
+      "Full visual acceptance of the current and new grouped flows"
+    ],
+    "whole_Part1_accepted": false
+  },
+  "next_manual_customer_link_functional_delivery": {
+    "document": "docs/jrc_contact_center/manual_recording_customer_link_candidate_20261127.json",
+    "sha256": "8b925743931893f0bc80a2a4083d5192ff9a531bf32590290c351d9b16b6c8b0",
+    "figures": [
+      21
+    ],
+    "candidate_not_accepted": true,
+    "continue_independent_work_during_only_current_CI": true,
+    "preserve_all_current_native_and_Chrome_acceptance_criteria": true,
+    "effective_hours_not_measured_not_fabricated": true
+  },
+  "next_grouped_administration_alerts_delivery": {
+    "document": "docs/jrc_contact_center/administration_native_alerts_candidate_20261127.json",
+    "figures": [
+      1,
+      2
+    ],
+    "combined_with_existing_master_manual_link": true,
+    "native_or_visual_acceptance": false,
+    "cadence": "Report functional delivery every 24 effective work hours; do not stop between checkpoints or claim unmeasured effort.",
+    "new_main_Vue_prepared_not_run": 12,
+    "new_Chrome_cases": 0,
+    "existing_four_mode_case_extended": true
+  },
+  "pause_catalog_literal_reused_acceptance": {
+    "document": "docs/jrc_contact_center/literal_pause_catalog_save_cancel_acceptance_20261127.json",
+    "clauses": [
+      "D2-P0188-C01",
+      "D2-P0188-C05"
+    ],
+    "current_unique_counts": {
+      "implementado": 83,
+      "implementado_sem_aceite": 1,
+      "parcial": 413,
+      "pendente": 33,
+      "bloqueado": 24
+    },
+    "new_application_tests": 0,
+    "whole_figure_or_Part1_accepted": false
+  },
+  "latest_verified_literal_delivery_before_pause_identity_save_cancel": {
+    "document": "docs/jrc_contact_center/literal_recording_and_execution_acceptance_20261127.json",
+    "sha256": "f4aa21310e2f01dd2e0eb37d40a5daeb2ec7f09039a9317e269ca7e6bef83105",
+    "source_sha": "62f8f4b1defc467c3f5a14fd4817e36385beaebf",
+    "whole_figure_or_Part1_accepted": false,
+    "unique_clauses": 28,
+    "current_counts": {
+      "parcial": 416,
+      "bloqueado": 24,
+      "implementado": 80,
+      "pendente": 33,
+      "implementado_sem_aceite": 1
+    },
+    "next_functional_payload_still_requires_its_own_CI_and_Chrome": true,
+    "effective_work_hours_not_inferred_from_CI_wait_or_example_count": true
+  },
+  "current_exact_native_browser_source_correction_pending": {
+    "document": "docs/jrc_contact_center/native_browser_source_contract_correction_20261127.json",
+    "prior_Chrome_passed": 276,
+    "prior_Chrome_failed": 12,
+    "same_288_cases_retained_plus_four_new_manual_link_cases": true,
+    "native_or_visual_acceptance": false,
+    "real_pending_source_not_configuration_catalog": true
+  },
+  "native_parent_child_fixture_pending_correction": {
+    "document": "docs/jrc_contact_center/native_parent_child_fixture_correction_20261127.json",
+    "process_result": "failed",
+    "all_346_assertions_passed_is_not_an_approval": true,
+    "zero_outside_errors_still_required": true
+  },
+  "manual_customer_link_native_lint_pending_correction": {
+    "document": "docs/jrc_contact_center/manual_customer_link_native_lint_correction_20261127.json",
+    "eleven_findings_preserved": true,
+    "all_346_directed_Vue_passed_without_ignored_errors": true,
+    "native_or_Chrome_acceptance": false
+  },
+  "native_master_company_association_pending_correction": {
+    "document": "docs/jrc_contact_center/native_master_company_association_correction_20261127.json",
+    "real_native_lint_gate_passed_before_fixture_failure": true,
+    "all_37_fixture_failures_preserved": true,
+    "native_or_Chrome_acceptance": false
+  },
+  "native_manual_denial_contract_alignment": {
+    "document": "docs/jrc_contact_center/native_manual_link_denial_contract_alignment_20261127.json",
+    "native_401_inherited_handler_preserved": true,
+    "no_permission_or_product_change": true,
+    "native_or_Chrome_acceptance": false
+  },
+  "manual_link_E164_fixture_correction": {
+    "source_parent": "9decd0205870c4c7ddd681e0cc9c833ff59c9ebd",
+    "run": 46076604690,
+    "job": 140765675701,
+    "artifact": 15235306966,
+    "artifact_sha256": "f92f0b0b18569f78f043c546b9e5b80d92499415d008cf5911b84f7f21c4755f",
+    "actual_native_preflight": {
+      "examples": 49,
+      "passed": 48,
+      "failed": 1,
+      "pending": 0,
+      "outside_errors": 0
+    },
+    "confirmed_failure": "Only synthetic phone omits mandatory E164 leading plus. Product validation remains unchanged.",
+    "correction": "Use E164 synthetic phone in the existing no-auto-link preview scenario. Same 49 cases and all negative assertions.",
+    "product_and_permissions_changed": false,
+    "native_or_visual_acceptance": false
+  },
+  "current_delivery_grouping": {
+    "source_parent": "a042a3a6d6441f61c22eab1b01da77a0723b2143",
+    "active_native_CI_run": 46077439752,
+    "group1": "Usable native recording initial contact link, native customer context/history, Tickets and tasks, plus authorized administrative source alerts.",
+    "group2": "Native PABX local configuration and diagnostics, reused existing resource navigation, three tabs, no provider operation.",
+    "acceptance": "Only literal requirements with same-source native and real four-mode Chrome evidence become accepted; CI counts alone do not close a figure.",
+    "report_interval": "Each24effective work hours; record functionality, literal requirement IDs, exact source/evidence and remaining effort. CI waiting and elapsed calendar time are not effective work hours.",
+    "hours_measured_in_this_record": null,
+    "provider_dependencies_separate": true,
+    "no_scope_reduction_or_new_architecture": true,
+    "existing_native_card_navigation": "Explicit link to the existing PABX route, visible only with current configure or supervise capability; no new permission."
+  },
+  "native_navigation_and_cockpit_authority_refresh_candidate": {
+    "status": "private_candidate_requires_native_and_real_Chrome_verification",
+    "functional_problem": "The native layout observed only account ID; the cockpit observed only a subset of access fields. Same-account actor/eligibility changes could retain old navigation or call context.",
+    "small_correction": "Reuse accountMembershipAccess and native context API, clear old UI synchronously, ignore obsolete responses and retain drafts for presence-only refreshes.",
+    "new_permissions_grants_endpoints_models_migrations_or_provider_operations": false,
+    "new_Vue_prepared_not_executed": 12,
+    "focused_Vue_prepared_including_seven_old_cockpit_cases": 19,
+    "reused_Chrome_modes": 4,
+    "extra_Chrome_case_identities_or_PNG": 0,
+    "current_83_accepted_requirements_unchanged": true,
+    "whole_figures_or_Part1_accepted": false
+  },
+  "native_browser_contract_corrections_pending": {
+    "failed_parent_sha": "a042a3a6d6441f61c22eab1b01da77a0723b2143",
+    "run": 46077439752,
+    "Chrome": {
+      "passed": 284,
+      "failed": 8,
+      "logical_causes_in_four_modes": 2
+    },
+    "artifact": 15239384515,
+    "artifact_sha256": "42f5f04181d87748befc1aa8be1a69ec1cc2495bda9130bf4154661beba6d5ff",
+    "cause_and_small_correction": [
+      "Native TextArea has default empty id and label for=id. TicketFormView did not pass id; bind a unique native Vue useId, preserving the native control and its unchanged v-model, validation, permissions and payload.",
+      "The recording list native contract exposes unique_id, not call_id. Use that exact field and require equality with the independently read native call witness before selecting or writing."
+    ],
+    "shared_component_impact": "Only the full Service Desk caller receives a description id; the shared TextArea implementation and ordinary form behavior are unchanged. Add one real native TextArea regression with two instances and independent drafts.",
+    "new_Vue_prepared_not_executed": 1,
+    "same_292_Chrome_cases_all_authority_assertions_preserved": true,
+    "permissions_APIs_migrations_or_business_rules_changed": false,
+    "parent_or_new_candidate_accepted": false
+  },
+  "next_native_sentiment_user_delivery": {
+    "source_parent": "67c1b6390e655ad45ac461a388ad9b47afcaeaf7",
+    "figures": [
+      18,
+      19,
+      20,
+      21,
+      22,
+      23
+    ],
+    "candidate": "docs/jrc_contact_center/native_recording_sentiment_report_candidate_20261127.json",
+    "functional_output": [
+      "Whole-period authorized sentiment distribution and quantity/percentages",
+      "Native filters, segment selection, pagination and original five-tab detail dialog",
+      "Separate quality scores, unknown classifications and absent analyses",
+      "Current authority after remote I/O, explicit unavailable/source-change states and original read audits"
+    ],
+    "bounded_scale_cases_prepared": {
+      "real_PostgreSQL_cohort": 5000,
+      "page_rows": 20,
+      "external_provider_replaced_in_tests": true
+    },
+    "native_or_Chrome_acceptance": false,
+    "whole_figure_or_Part1_accepted": false,
+    "remaining_external": [
+      "Real Nico source availability/latency and provider states",
+      "PABX operations/capabilities/ACK contract remains separate"
+    ],
+    "remaining_internal": [
+      "Customer/agent/team filter selectors with existing native authority",
+      "Contextual aggregate insights backed by existing source evidence",
+      "Remaining per-clause Word acceptance and visual comparison"
+    ],
+    "no_new_catalogs_permissions_or_infrastructure": true,
+    "cadence_preserved": "Report each 24 effective working hours with usable functions, literal Word IDs, source/evidence, remaining effort and external dependencies; continue between checkpoints.",
+    "effective_hours_not_invented": true
+  },
+  "latest_grouped_functional_candidate": {
+    "source_parent": "ff321abc6e907d71cf170bae39543294132193c6",
+    "figures": [
+      7,
+      8,
+      11,
+      19
+    ],
+    "user_deliveries": [
+      "Read the complete authorized period of original sentiment analyses separately from page and segment.",
+      "Navigate native pause catalog, internal routing, observed team availability and state history in four authorized tabs."
+    ],
+    "new_pause_workspace_native_or_Chrome_accepted": false,
+    "preserved_partial_native_proof": {
+      "run": 46101063110,
+      "quality_metric_preflight_passed": 76,
+      "existing_quality_review_passed": 87,
+      "inventory_old_83_preserved": true,
+      "proof_sha256": "a3a3623e06b40f50af13f2205527627e0676582333f6c8c2f6cb687e9bbc952c"
+    },
+    "report_at_24_effective_work_hours": true,
+    "effective_hours_not_measured_not_fabricated": true,
+    "provider_commands_and_whole_Part1_acceptance": false
+  },
+  "latest_reused_literal_calendar_delivery": {
+    "document": "docs/jrc_contact_center/literal_calendar_precedence_acceptance_20261128.json",
+    "sha256": "6dd56d24bec3252bb1b184fc5af761d082a0d74253d97f0680e72c5a35e2de0d",
+    "source_sha": "62f8f4b1defc467c3f5a14fd4817e36385beaebf",
+    "only_new_literal_clause": "D1-P0091-C01",
+    "existing_native_cases_reused_not_added": 20,
+    "existing_actual_Chrome_modes_reused_not_added": 4,
+    "existing_source_files_verified_unchanged": 13,
+    "provider_or_whole_figure_acceptance": false,
+    "new_native_or_browser_runs": 0
+  },
+  "next_independent_functional_delivery": {
+    "status": "prepared_not_natively_or_visually_accepted",
+    "figures": [
+      1,
+      3,
+      12,
+      18,
+      19
+    ],
+    "user_outcomes": [
+      "Open the existing sentiment report directly from its authorized sidebar destination.",
+      "Reject malformed supplied recording criteria instead of silently returning the default authorized cohort."
+    ],
+    "new_native_cases_prepared_not_results": 20,
+    "new_Vue_cases_prepared_not_results": 7,
+    "existing_four_native_quality_Chrome_cases_extended_not_duplicated": true,
+    "current_scale_query_timeout_requires_cause_and_correction_before_acceptance": true,
+    "business_dependent_pause_alert_policy_excluded": true,
+    "24_effective_hour_reporting_continues_without_waiting_for_boundary": true,
+    "effective_hours_not_measured_not_fabricated": true
+  },
+  "latest_reused_audio_folder_identity_delivery": {
+    "document": "docs/jrc_contact_center/literal_audio_folder_identity_acceptance_20261128.json",
+    "sha256": "01066822d96ea5252dafd82d2c132452f58347bf490d9d6c4fa5b13a8568ecee",
+    "source_sha": "62f8f4b1defc467c3f5a14fd4817e36385beaebf",
+    "unique_IDs": [
+      "D2-P0156-C01"
+    ],
+    "whole_figure_accepted": false,
+    "new_native_or_browser_runs": 0,
+    "reused_native_cases": 62,
+    "older_desktop_filter_visual_issue_not_accepted": true,
+    "global_Organizar_Pastas_label_divergence_not_silently_accepted": true
+  },
+  "next_native_direct_audio_capture_entry_candidate": {
+    "document": "docs/jrc_contact_center/native_direct_audio_capture_entry_candidate_20261128.json",
+    "sha256": "0ab3c27c991ffbc7076df7eb3a9724e14f377ed5273f0665d20dd666de44c2b7",
+    "new_Vue_prepared_not_executed": 5,
+    "same_four_original_native_capture_Chrome_cases_extended": true,
+    "whole_figure_accepted": false
+  }
+}

@@ -1,0 +1,163 @@
+{
+  "recorded_at": "2026-12-04T15:47:28.049205+00:00",
+  "source_parent_sha": "2e122d592680343c9ee55a471f2414158e8d900a",
+  "status": "implemented_pending_native_and_browser_acceptance",
+  "scope": "Real observations and current authority in the existing native Reports page; not a new BI module.",
+  "word_reference": {
+    "general_requirement": "D1-P0018-C01",
+    "notes": "Illustrative Word/catalog values must not become claimed operational metrics. No entire figure is accepted by this change."
+  },
+  "findings": [
+    "Unavailable metrics fell back to illustrative catalog numbers and trends; missing rows were coerced to zero.",
+    "Measured zero TMA was considered absent. Abandonment count was mislabeled with a rate description.",
+    "Account/profile changes could retain old observations; failed reads did not clear metrics.",
+    "Period/unit selects and export had no handlers; the native summary API supports from/to dates and already applies authorized scopes."
+  ],
+  "implementation": [
+    "Reuse the native API, source account identity and DailyFact aggregations. Clear observations synchronously on account, actor or membership authority change, and ignore stale reads.",
+    "Preserve actual zeros, show unknown values as an em dash, label the abandonment count correctly and use only measured talk-time TMA. Do not claim NPS, trends, hold or ACW aggregation.",
+    "Apply date inputs with the existing maximum 366-day range, using backend timezone/default period. Unit/queue narrowing and summary export explicitly remain unavailable; existing recording CSV is preserved."
+  ],
+  "files": [
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/views/ReportsPage.vue",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/views/ReportsPage.spec.js",
+    "app/javascript/dashboard/i18n/locale/en/jrcContactCenter.json",
+    "tests/playwright/tests/e2e/ui/call-center-reports-native.mjs",
+    "tests/playwright/tests/e2e/ui/call-center-native.spec.ts",
+    "script/jrc_call_center_e2e_seed.rb"
+  ],
+  "prepared_tests": {
+    "vue": 15,
+    "broad_vue_expected": 2776,
+    "broad_vue_files_expected": 211,
+    "native_chrome": {
+      "existing_total_cases_preserved": 308,
+      "new_test_cases": 0,
+      "existing_modes_extended": 4,
+      "checks": [
+        "Real authenticated summary and existing SQL scope; seeded own fact13 vs foreign999, measured TMA62.5; observed empty-period zero vs unavailable mean.",
+        "No demo/trend/export success; real CSS contrast and no overflow at desktop/mobile light/dark.",
+        "Existing no-reports actor receives401."
+      ]
+    }
+  },
+  "executed_light_checks": {
+    "workflow_tool_tests": 63,
+    "chrome_inventory_tests": 23,
+    "embedded_Python_AST_blocks": 85,
+    "vue_script_and_template_compilation": true,
+    "node_syntax": true,
+    "heavy_Windows_tests_executed": false
+  },
+  "limits": [
+    "Vue component dependencies are mocked, not proof of native integration. New RSpec/Vue/Chrome checks require the next exact-SHA CI.",
+    "The active CI47347646161 validates parent2e122d59 only; its evidence does not validate this uncommitted increment.",
+    "The new historical date and explicit roles are synthetic fixture data only; no real users, policy, DB or external PABX/Nico were changed.",
+    "No whole Parte1 acceptance; formal554 statuses preserved; no production or provider operation authorized."
+  ],
+  "pending": [
+    "Run native gates and all308 Chrome on final checkpoint; inspect four Reports captures and receipts.",
+    "Additional Reports filters and export require an actual authorized backend implementation, not inert controls."
+  ],
+  "frontend_lint_followup": {
+    "source_parent_sha": "81fbab468e8b6657fe9a81c746e77b6d6677f585",
+    "cause": "Two nested conditional expressions conflict with the existing Airbnb no-nested-ternary rule.",
+    "correction": "Explicit loading/error status branches and a metric-details array; no API, permission, date, data or counter change.",
+    "light_check": {
+      "tool": "ESLint existing installed dependencies with the complete current source .eslintrc.js; only equivalent dependency resolution paths supplied in memory. No repository configuration changed, no rules disabled, fix=false.",
+      "files": [
+        "ReportsPage.vue",
+        "ReportsPage.spec.js"
+      ],
+      "errors": 0,
+      "warnings": 0,
+      "max_old_space_MiB": 256,
+      "seconds": 5,
+      "not_native_CI_acceptance": true
+    }
+  },
+  "backend_fixture_lint_followup": {
+    "source_parent_sha": "cb933689cdb90b4a6d1c18843f9b8647d79c5bd0",
+    "run": 47379976006,
+    "job": 145205132938,
+    "artifact_id": 15861804769,
+    "artifact_sha256": "17f871a2c2bc2a22921ca3315a317c20109498c444bee882579c18ae6571922b",
+    "offenses": 2,
+    "cops": [
+      "Layout/ArgumentAlignment",
+      "Layout/HashAlignment"
+    ],
+    "file": "script/jrc_call_center_e2e_seed.rb",
+    "line": 31,
+    "correction": "Align the existing continued hash with its first argument; values, source dates, permissions and behavior unchanged.",
+    "image_preparation_Linux_guards_syntax_and_Ruby_lint_passed": true,
+    "native_notification_Vue_cases_passed": 92,
+    "new_product_Rails_and_broad_Vue_and_Chrome_not_executed": true,
+    "raw_log_sha256": "6fed1b2293cf62ec1c054094a6cbb40da599d41e274043140d4a800c86c5e1b7",
+    "sanitized_log_sha256": "233244aef028ce3f7a3d56fcbccb188b0dd34288fb3eb73edf7ee1d9f5fdc8bb"
+  },
+  "profile_pending_render_QA": {
+    "source_parent_sha": "93ec51682c3b3cd7dea9ad05bba3a1c684057ffa",
+    "run": 47381635759,
+    "job": 145211021345,
+    "artifact_id": 15865880176,
+    "artifact_sha256": "8c593f0cebdc666e8f65e81f0573b04d6119c73d80b131a1839d19f2395f20e2",
+    "targeted_navigation": {
+      "passed": 51,
+      "failed": 1,
+      "pending": 0,
+      "total": 52
+    },
+    "Reports": {
+      "passed": 12,
+      "failed": 1,
+      "total": 13
+    },
+    "failure_location": "ReportsPage.spec.js:174, reading child rendered props immediately after changing reactive membership, before Vue patches its render.",
+    "correction": "Keep the new report response deliberately unresolved, allow Vue to render, then require unknown metrics/loading=true and a new request before rejecting the API. After rejection require metrics still unknown, explicit failure and loading=false. No production logic, test count, permission or timeout was changed.",
+    "light_ESLint_errors": 0,
+    "light_ESLint_warnings": 0,
+    "native_gate_still_required": true,
+    "raw_log_sha256": "377e71ceeb63663ddbed2e72a17326c01b281e2a2dfa47dedf0650bb4a5d505b",
+    "sanitized_log_sha256": "dca2df0ef1d99cbbaa529f370d0d274fd7899db41b28339a7e7945bcc256d1dc"
+  },
+  "native_decimal_JSON_followup": {
+    "source_parent_sha": "47c20fa4981f16b0ca6fb68f6516486a615d202a",
+    "failed_native_source": "566665570dea2c4fe00879429452c82e42859a7c",
+    "run": 47385184571,
+    "job": 145223524480,
+    "artifact": 15876657269,
+    "artifact_sha256": "03ba262b82983029c38a928d165b0bcf567a03b5719e6f1e5df1097eb389d4dd",
+    "actual_HTTP_value": {
+      "tma_seconds": "62.5"
+    },
+    "prior_incorrect_assumption": "The client/test expected a JavaScript number. The real Rails decimal JSON is a string; Number.isFinite rejects that string and the UI showed unavailable.",
+    "correction": "Normalize only nonempty numeric strings or numbers for duration rendering; preserve null/undefined/invalid/negative values as unavailable and keep legitimate zero. Do not alter server serialization or other modules.",
+    "regressions": "Both numeric and string zero/decimal durations in Vue. Chrome requires the actual string contract and01:02 rendered; empty mean remains null/unavailable.",
+    "new_expected_reports_cases": 15,
+    "new_navigation_cases": 54,
+    "new_broad_Vue_cases": 2776,
+    "broad_Vue_files": 211,
+    "all308_Chrome_still_required": true,
+    "prior_native_and_Vue_reports_positive": {
+      "RSpec_reports": 74,
+      "Vue_reports": 15
+    },
+    "prior_Chrome": {
+      "passed": 12,
+      "failed": 1,
+      "not_run": 295,
+      "whole_acceptance": false
+    },
+    "native_acceptance_of_correction": "pending",
+    "light_checks": {
+      "ESLint_errors": 0,
+      "ESLint_warnings": 0,
+      "Vue_script_template_compile": "passed",
+      "workflow_tools": 63,
+      "image_evidence_tools": 15,
+      "embedded_Python_AST_blocks": 85,
+      "heavy_Windows_tests": false
+    }
+  }
+}

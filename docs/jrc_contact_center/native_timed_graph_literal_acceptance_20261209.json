@@ -1,0 +1,79 @@
+{
+  "literal_IDs": [
+    "D1-P0215-C01",
+    "D2-P0394-C01",
+    "D2-P0396-C01",
+    "D2-P0399-C01"
+  ],
+  "reviewed_application_checkpoint": "2f75240243da8051b10b0cc0773bc18708718d52",
+  "immutable_approved_base": "3c25e85dbfcf5f9647621e4d3efae7dc0ec8ecf6",
+  "infrastructure_sha": "acc020fd4a9a682a7a2d7c007cc2e7419fa28da8",
+  "native_run": 48332342641,
+  "job": 148403965343,
+  "artifact": 16301382653,
+  "artifact_sha256": "c8e9e8c0982734a4a394efdeaedff10617d7c70459e28a2303a9eb05c9c7ee27",
+  "private_evidence_repository": "ClaudioHideki/jrc-conversas-ci-evidencias",
+  "private_evidence_commit": "0c9102a8f52facbada08c5fb72c75cf8145657ec",
+  "all_original_reports_and_32_PNG_retrieved_and_SHA256_verified": true,
+  "same_32_overlay_hashes_and_all_changed_application_paths_independently_verified": true,
+  "native_positive_examples": {
+    "ordinary_Rails": 132,
+    "real_IVR_concurrency": 5,
+    "pause_policy_Rails": 42,
+    "Vue": 154,
+    "Chrome": 24
+  },
+  "bounded_Chrome_title": "native human Nico correction preserves immutable source, reviewed conflicts and independent authority",
+  "modes": [
+    "desktop-light",
+    "desktop-dark",
+    "mobile-light",
+    "mobile-dark"
+  ],
+  "all_four_timeline_original_PNG_actually_visually_read": true,
+  "timeline_original_PNG": [
+    {
+      "path": "control-desk/20261209/qa/48332342641/screenshots/desktop-dark-timed-transcript-timeline-point-position.png",
+      "sha256": "a9bc8a7e81626f4fbba32fe1b3ecaf36e1ab6232914ef04f6e171916ae8e621a"
+    },
+    {
+      "path": "control-desk/20261209/qa/48332342641/screenshots/desktop-light-timed-transcript-timeline-point-position.png",
+      "sha256": "70940f201b063c30853fc4489c54629638940fdf72ab0bbc419e2efaa8c0976a"
+    },
+    {
+      "path": "control-desk/20261209/qa/48332342641/screenshots/mobile-dark-timed-transcript-timeline-point-position.png",
+      "sha256": "b7fa74602d40c7e8d5c7a3cf316ce3c4b3f6cbd69c13f2244d49cc78a51fec90"
+    },
+    {
+      "path": "control-desk/20261209/qa/48332342641/screenshots/mobile-light-timed-transcript-timeline-point-position.png",
+      "sha256": "a7b0a57fc73f79c6f86db2b053866cc365b66d11a3dc70486fb4fcc2378f960e"
+    }
+  ],
+  "current_unchanged_source_sha256": {
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingTranscript.vue": "38562eec54ed5f238f2565fb8712dd7d8c120f4995269523239cbed74ab95898",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/composables/recordingTranscriptTiming.js": "d08d34c3784e2eb1f7430bc589a158143d7bf52b11466b32017a824f494e9616",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingDetailsDialog.vue": "6a06d1393956ce1195866b05a9896cc9808f212a0362f1081c2542ec045d380e",
+    "app/javascript/dashboard/components-next/Calls/CallRecordingPlayer.vue": "fc1adafa3f2890e930ec356e400432f4a34184dbd33ffd3a3ae8ae4b44cdefd6",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingTranscript.spec.js": "f100de316364da882668a1b96c8e4b2f3bc9445d5d5a843a1fed014798eac9a7",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingDetailsDialog.spec.js": "1ddbb49cb5e7cd68d48cf3911a4302fef276f55658bc95fb28037f5caf34bbfb",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/ScopedNativeRecordingPlayer.spec.js": "b5accb6614ba87f7273bae020e4dba0851648c261ab1008cff9ff0fed2a11522",
+    "tests/playwright/tests/e2e/ui/call-center-timed-transcript-native.mjs": "c0ff3e133217218f86f3031599ba7c2416a85fe6e842cd739f6b3f30a8f81e3c",
+    "tests/playwright/tests/e2e/ui/call-center-recordings-native.spec.ts": "12034a5f51621a16a443747978bcb9ecab25432b44b1f7b468e14300b45841a5"
+  },
+  "observed": {
+    "native_decoded_duration_seconds": 90,
+    "selected_source_timestamp_seconds": 85,
+    "actual_audio_currentTime_and_progress_seconds": 85,
+    "required_precision_seconds": 0.05,
+    "native_segment_text_and_graph_point_share_exact_audio_hash_and_timebase": true,
+    "graph_click_Enter_and_Space_seek_without_autoplay_or_new_media_fetch": true,
+    "source_audio_not_edited_and_analysis_not_reprocessed_by_selection": true,
+    "denied_or_changed_audio_binding_disables_selection": true,
+    "invented_segment_emotions": false
+  },
+  "whole_figure20_accepted": false,
+  "whole_candidate_accepted": false,
+  "external_Nico_homologated": false,
+  "remaining_internal_gap": "The owned OpenaiClient analysis schema produces only aggregate sentiment. Timed per-segment estimates still need an internal producer/validation/presentation extension; this is not classified as merely an external contract block.",
+  "full_final_candidate_native_and_Docker_validation_still_required": true
+}

@@ -1,0 +1,23 @@
+{
+  "source_parent_sha": "d583230c1ef0a815e8afc52daf8457cf2625405f",
+  "active_remote_product": "1575e82a7156fb193c0ab23bca50dde809cd8033",
+  "active_CI_unchanged": 46989964537,
+  "confirmed_native_input": "Account validates reporting_timezone against ActiveSupport::TimeZone and stores it in settings. Valid legacy names such as Brasilia are not IANA browser identifiers. BaseController already applies that account zone around each request.",
+  "minimal_additive_change": "Keep period.timezone unchanged and add period.timezone_identifier from the same Time.zone.tzinfo.identifier, in the two existing catalogue/quality-period responses. Prefer the canonical identifier in the header; retain old-response fallbacks.",
+  "no_frontend_alias_mapping_or_inferred_zone": true,
+  "prepared_native_validation": "Extend the existing authorized list and complete-quality-universe request examples with the synthetic Brasilia setting, assert both the preserved native label and America/Sao_Paulo identifier, and assert the request restores the previous thread timezone. Counts, scopes, private metadata and zero-score assertions remain.",
+  "native_example_counts_unchanged": true,
+  "prepared_Chrome_validation": "Compare the actual authorized catalogue identifier and selected native timestamp to the forwarded header prop and rendered localized date. Do not create a separate lookup or alter synthetic account configuration from the browser.",
+  "migrations_or_real_account_settings_changed": false,
+  "permissions_or_scopes_changed": false,
+  "existing_API_field_removed_or_retyped": false,
+  "native_or_browser_acceptance": false,
+  "static_checks": [
+    "Selected formatter parsing",
+    "Node syntax",
+    "No changed Ruby file exceeds 150 columns",
+    "81 workflow Python blocks compiled",
+    "27 workflow regression tests passed",
+    "git diff --check"
+  ]
+}

@@ -1,6 +1,8 @@
 <script setup>
 import { useI18n } from 'vue-i18n';
-import { computed, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { useMapGetter } from 'dashboard/composables/store';
+import { accountMembershipAccess } from 'dashboard/helper/accountMembershipAccess';
 import { useRoute } from 'vue-router';
 import JrcContactCenterAPI from 'dashboard/api/jrcContactCenter';
 import InboxVoicePanel from '../../../inbox/InboxVoicePanel.vue';
@@ -16,6 +18,19 @@ const context = ref(null);
 const failed = ref(false);
 const selectedCall = ref(null);
 const accountId = computed(() => route.params.accountId);
+const user = useMapGetter('getCurrentUser');
+const identity = computed(() =>
+  JSON.stringify([
+    accountId.value,
+    user.value?.id,
+    user.value?.type,
+    accountMembershipAccess(
+      user.value?.accounts?.find(
+        row => String(row.id) === String(accountId.value)
+      )
+    ),
+  ])
+);
 const callId = computed(() =>
   Number(route.params.callId || route.query.callId)
 );
@@ -56,12 +71,15 @@ const browserCallStatus = computed(() => {
 
 let generation = 0;
 watch(
-  accountId,
-  async id => {
+  identity,
+  async () => {
+    const id = accountId.value;
     generation += 1;
     const version = generation;
     context.value = null;
     failed.value = false;
+    selectedCall.value = null;
+    if (!user.value?.id) return;
     try {
       const { data } = await JrcContactCenterAPI.context(id);
       if (version === generation) context.value = data;
@@ -69,9 +87,12 @@ watch(
       if (version === generation) failed.value = true;
     }
   },
-  { immediate: true }
+  { immediate: true, flush: 'sync' }
 );
 watch([accountId, callId], () => updateCall(null), { flush: 'sync' });
+onBeforeUnmount(() => {
+  generation += 1;
+});
 </script>
 
 <template>

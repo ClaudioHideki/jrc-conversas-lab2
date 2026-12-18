@@ -1,0 +1,26 @@
+{
+  "active_source_sha": "b28d18714eac90b784083396f7f6c5bb1eb849e8",
+  "active_run": 47071569431,
+  "status": "Confirmed CI failure; exact native accessible label corrected without changing production behavior.",
+  "confirmed_source": {
+    "component": "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingLinkedTickets.vue",
+    "key": "JRC_CONTACT_CENTER.RECORDING_TICKET.LINKED_LABEL",
+    "locale_source": "app/javascript/dashboard/i18n/locale/en/jrcContactCenter.json",
+    "value": "#{number} — {title}",
+    "row_number_equals_native_id": true,
+    "pt_BR_uses_native_en_fallback": true
+  },
+  "incorrect_new_test_expectation": "Exact accessible link name equal only to ticket.title, ignoring the existing native number prefix.",
+  "correction": "Require the exact complete native label #ID — title. No substring fallback, first(), new right, production change, or weakened check.",
+  "runtime_failure_not_yet_observed_on_active_SHA": false,
+  "do_not_cancel_or_duplicate_active_CI": true,
+  "native_acceptance": false,
+  "confirmed_failure": {
+    "run": 47071569431,
+    "job": 144132057608,
+    "step": "Chrome desktop and mobile, real CSS and PostgreSQL persistence",
+    "expected_missing_name": "ticket.title",
+    "actual_native_contract": "#ID — title",
+    "sanitized_log_sha256": "2e6091c56cf98e7b13e8ab3c2037271602e03b92deff69d31b228273e101f265"
+  }
+}

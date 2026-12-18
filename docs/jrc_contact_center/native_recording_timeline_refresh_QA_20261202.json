@@ -1,0 +1,51 @@
+{
+  "source_sha": "7043f0cbbabd936cbb1a017ee6e22600017a0404",
+  "run": 46948115270,
+  "job": 143701853129,
+  "artifact": 15651180158,
+  "artifact_sha256": "02b44633396f81e227f0f44ffc18f3dd6b96f8906764a08ea80e2751130067c4",
+  "sanitized_log_sha256": "6d83bd1408c9a76bf03b7285c14392d9ba4fc86b966f6cef033f8dc855900948",
+  "bootstrap": {
+    "passed": true,
+    "duration_seconds": 9,
+    "pageErrors": [],
+    "failedRequests": [],
+    "httpErrors": [],
+    "cards": 15
+  },
+  "Chrome": {
+    "passed": 71,
+    "failed": 1,
+    "not_run": 232,
+    "flaky": 0,
+    "complete_acceptance": false
+  },
+  "native": {
+    "RSpec_reports": 73,
+    "Vue_reports": 14,
+    "broad_Rails_examples": 3770,
+    "broad_Vue_cases": 2716,
+    "all_reports_positive_zero_failures_pending_outside_errors": true,
+    "overlapping_do_not_sum": true
+  },
+  "cause": {
+    "file": "tests/playwright/tests/e2e/ui/call-center-recording-actions-native.mjs",
+    "line_in_failed_SHA": 61,
+    "failure": "waitForResponse exhausted the unchanged 180-second test timeout",
+    "confirmed_evidence": "Existing child API diagnostic contains seven successful action_timeline reads before the wait; prior quality-history flow already opened actions. selectTab only selects state, and reselecting an already-mounted tab is not a refresh.",
+    "not_a_bootstrap_hang": true
+  },
+  "minimal_correction": "Select the existing actions tab, require the existing native timeline and enabled refresh, register the response observer, click native Refresh, and keep all seven-source/native identity/status/denial assertions.",
+  "production_or_API_or_permission_or_timeout_change": false,
+  "test_inventory": 304,
+  "next_native_Chrome_validation": "pending corrected checkpoint",
+  "desktop_light_pause_contrast": {
+    "operator": 10.522082830923715,
+    "supervisor": 11.371339327807176,
+    "required": 4.5,
+    "all_four_modes_accepted": false
+  },
+  "local_QA_parent": "4f9c5d80c85a2bc99371367ea0adc5ebb85679f2",
+  "new_candidate_also_contains_previously_prepared_permission_tab_contrast_QA": true,
+  "whole_figure_or_Part1_accepted": false
+}

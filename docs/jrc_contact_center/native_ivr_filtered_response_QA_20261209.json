@@ -1,0 +1,31 @@
+{
+  "failed_run": 48326119235,
+  "failed_infrastructure": "54ec0afd943cde684b684ba81e88e42ed775052e",
+  "failed_job": 148381581184,
+  "artifact": {
+    "id": 16297747027,
+    "size": 1051463,
+    "sha256": "bfbae491ad5e662be2edaca986b3f275641209f7a583e80cd875da80f813b235"
+  },
+  "native_Rails_passed": {
+    "ordinary_IVR": 132,
+    "real_concurrency": 5,
+    "pause_catalog_and_revocation": 42
+  },
+  "Vue_passed": 134,
+  "guarded_real_assets_build_passed": true,
+  "Chrome": {
+    "passed": 0,
+    "failed": 1,
+    "not_executed": 23
+  },
+  "root_cause": "The existing exact browser API matcher requires response.url to equal the preview URL with no query. The new list wait additionally required nonempty q; these conditions could never both hold. The failure DOM showed the correct filter, saved template and one authorized row.",
+  "correction": "Keep existing exact matcher untouched. Use an explicit origin/path/method matcher for the filtered list, retaining exact q, HTTP 200 and exact item IDs, then real reload and persisted revision assertions.",
+  "existing_helper_tests_preserved": 11,
+  "new_light_URL_regressions_passed": 7,
+  "total_helper_tests_passed": 18,
+  "new_native_acceptance": false,
+  "no_timeout_or_authorization_change": true,
+  "no_product_push": true,
+  "next": "Grouped QA also includes independently prepared original-analysis provenance; must complete 179 Rails,154 Vue and24 Chrome before product publication."
+}

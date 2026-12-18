@@ -1,0 +1,266 @@
+{
+  "source_sha": "1c792800fb6450ff23f6d8d76ceaa49536d64f75",
+  "run": 47047749545,
+  "job": 144051648029,
+  "artifact": 15691093813,
+  "artifact_sha256": "eda96f29c49b6eeb7c354fe97e644ef99f925ff590f58a2dd1610a02b9e8ea45",
+  "confirmed_cause": "The absent-analysis transcript request correctly includes native contract_version and account_id. The exact expectation omitted both fields. No production failure or unauthorized disclosure.",
+  "correction": "Require the complete exact native envelope, including current synthetic account identity and contract version; preserve error status, no text/segments, and single prior authorized-read audit.",
+  "product_changed": false,
+  "formal_requirement_statuses_changed": false,
+  "Chrome_not_executed": true,
+  "reports": [
+    {
+      "file": "tmp/call-center-after-call-native-route-vitest.json",
+      "Vue": 15,
+      "passed": 15,
+      "failed": 0,
+      "pending": 0
+    },
+    {
+      "file": "tmp/call-center-audio-purpose-preflight.json",
+      "examples": 16,
+      "failures": 0,
+      "pending": 0,
+      "errors_outside_examples": 0
+    },
+    {
+      "file": "tmp/call-center-audit-reference-preflight.json",
+      "examples": 27,
+      "failures": 0,
+      "pending": 0,
+      "errors_outside_examples": 0
+    },
+    {
+      "file": "tmp/call-center-audit-reference-vitest.json",
+      "Vue": 35,
+      "passed": 35,
+      "failed": 0,
+      "pending": 0
+    },
+    {
+      "file": "tmp/call-center-customer-records-preflight.json",
+      "examples": 50,
+      "failures": 0,
+      "pending": 0,
+      "errors_outside_examples": 0
+    },
+    {
+      "file": "tmp/call-center-customer-records-vitest.json",
+      "Vue": 68,
+      "passed": 68,
+      "failed": 0,
+      "pending": 0
+    },
+    {
+      "file": "tmp/call-center-ending-editor-preflight.json",
+      "examples": 20,
+      "failures": 0,
+      "pending": 0,
+      "errors_outside_examples": 0
+    },
+    {
+      "file": "tmp/call-center-ending-notification-legacy-rspec.json",
+      "examples": 61,
+      "failures": 0,
+      "pending": 0,
+      "errors_outside_examples": 0
+    },
+    {
+      "file": "tmp/call-center-ending-notification-vitest.json",
+      "Vue": 92,
+      "passed": 92,
+      "failed": 0,
+      "pending": 0
+    },
+    {
+      "file": "tmp/call-center-ending-public-preflight.json",
+      "examples": 44,
+      "failures": 0,
+      "pending": 0,
+      "errors_outside_examples": 0
+    },
+    {
+      "file": "tmp/call-center-ending-sd-public-preflight.json",
+      "examples": 18,
+      "failures": 0,
+      "pending": 0,
+      "errors_outside_examples": 0
+    },
+    {
+      "file": "tmp/call-center-ending-sd-public-vitest.json",
+      "Vue": 141,
+      "passed": 141,
+      "failed": 0,
+      "pending": 0
+    },
+    {
+      "file": "tmp/call-center-mixed-ending-preflight.json",
+      "examples": 8,
+      "failures": 0,
+      "pending": 0,
+      "errors_outside_examples": 0
+    },
+    {
+      "file": "tmp/call-center-native-activity-vitest.json",
+      "Vue": 30,
+      "passed": 30,
+      "failed": 0,
+      "pending": 0
+    },
+    {
+      "file": "tmp/call-center-native-lead-vitest.json",
+      "Vue": 37,
+      "passed": 37,
+      "failed": 0,
+      "pending": 0
+    },
+    {
+      "file": "tmp/call-center-native-role-categories-vitest.json",
+      "Vue": 26,
+      "passed": 26,
+      "failed": 0,
+      "pending": 0
+    },
+    {
+      "file": "tmp/call-center-navigation-authority-vitest.json",
+      "Vue": 39,
+      "passed": 39,
+      "failed": 0,
+      "pending": 0
+    },
+    {
+      "file": "tmp/call-center-nico-intent-fresh-rspec.json",
+      "examples": 6,
+      "failures": 0,
+      "pending": 0,
+      "errors_outside_examples": 0
+    },
+    {
+      "file": "tmp/call-center-pabx-native-vitest.json",
+      "Vue": 97,
+      "passed": 97,
+      "failed": 0,
+      "pending": 0
+    },
+    {
+      "file": "tmp/call-center-pause-time-alert-rspec.json",
+      "examples": 28,
+      "failures": 0,
+      "pending": 0,
+      "errors_outside_examples": 0
+    },
+    {
+      "file": "tmp/call-center-quality-review-preflight.json",
+      "examples": 120,
+      "failures": 1,
+      "pending": 0,
+      "errors_outside_examples": 0
+    },
+    {
+      "file": "tmp/call-center-quality-summary-preflight.json",
+      "examples": 83,
+      "failures": 0,
+      "pending": 0,
+      "errors_outside_examples": 0
+    },
+    {
+      "file": "tmp/call-center-recording-export-rspec.json",
+      "examples": 25,
+      "failures": 0,
+      "pending": 0,
+      "errors_outside_examples": 0
+    },
+    {
+      "file": "tmp/call-center-recording-filter-shapes-preflight.json",
+      "examples": 20,
+      "failures": 0,
+      "pending": 0,
+      "errors_outside_examples": 0
+    },
+    {
+      "file": "tmp/call-center-recording-policy-draft-rspec.json",
+      "examples": 42,
+      "failures": 0,
+      "pending": 0,
+      "errors_outside_examples": 0
+    },
+    {
+      "file": "tmp/call-center-recording-policy-draft-vitest.json",
+      "Vue": 74,
+      "passed": 74,
+      "failed": 0,
+      "pending": 0
+    },
+    {
+      "file": "tmp/call-center-recording-relationship-preflight.json",
+      "examples": 51,
+      "failures": 0,
+      "pending": 0,
+      "errors_outside_examples": 0
+    },
+    {
+      "file": "tmp/call-center-recording-task-preflight.json",
+      "examples": 35,
+      "failures": 0,
+      "pending": 0,
+      "errors_outside_examples": 0
+    },
+    {
+      "file": "tmp/call-center-recording-ticket-native-form-compatibility.json",
+      "Vue": 20,
+      "passed": 20,
+      "failed": 0,
+      "pending": 0
+    },
+    {
+      "file": "tmp/call-center-recording-ticket-preflight.json",
+      "examples": 42,
+      "failures": 0,
+      "pending": 0,
+      "errors_outside_examples": 0
+    },
+    {
+      "file": "tmp/call-center-recordings-preflight-vitest.json",
+      "Vue": 525,
+      "passed": 525,
+      "failed": 0,
+      "pending": 0
+    },
+    {
+      "file": "tmp/call-center-recordings-preflight.json",
+      "examples": 59,
+      "failures": 0,
+      "pending": 0,
+      "errors_outside_examples": 0
+    },
+    {
+      "file": "tmp/call-center-supervisor-state-preflight.json",
+      "examples": 17,
+      "failures": 0,
+      "pending": 0,
+      "errors_outside_examples": 0
+    },
+    {
+      "file": "tmp/call-center-word-completion-rspec.json",
+      "examples": 90,
+      "failures": 0,
+      "pending": 0,
+      "errors_outside_examples": 0
+    },
+    {
+      "file": "tmp/call-center-word-completion-vitest.json",
+      "Vue": 100,
+      "passed": 100,
+      "failed": 0,
+      "pending": 0
+    },
+    {
+      "file": "tmp/call-center-word-summaries-rspec.json",
+      "examples": 21,
+      "failures": 0,
+      "pending": 0,
+      "errors_outside_examples": 0
+    }
+  ]
+}

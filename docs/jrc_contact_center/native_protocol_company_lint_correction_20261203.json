@@ -1,0 +1,25 @@
+{
+  "source": "7a36baca146080581b0bbb2bf04f82fbe7e17d94",
+  "CI": 47137234928,
+  "artifact": 15744895226,
+  "artifact_sha256": "4b20b23da8ebb036be2d3d30d622ccc4dc6de0162009cf1eb02f6e4507272d72",
+  "new_offenses": 10,
+  "changes": [
+    "8 whitespace alignment offenses corrected from official suggestions only after exact source SHA and whitespace-only comparison",
+    "Extracted unchanged own/audit Qualification predicate to reduce scoped_origins complexity from8 to within7",
+    "Hoisted fixed endpoint list outside malformed-input loop; both endpoints and all variants retained"
+  ],
+  "rules_disabled": false,
+  "new_native_tests_executed": false,
+  "native_acceptance_pending": true,
+  "followup": {
+    "CI": 47139867056,
+    "source": "2ef0ba98c18fe51164e5ff0e1fbd2dccb66d6e08",
+    "original_10_offenses_resolved": true,
+    "remaining_new_offense": "Layout/LineLength: official formatter left one 157-character fixture line",
+    "correction": "Split the same synthetic attributes and parameters into local hashes without changing input values or tests",
+    "artifact": 15745047862,
+    "artifact_sha256": "76c362927b600fc7bba8d633ebdaf7bad18e9b2094c6bd899b75e68252ee5b8d",
+    "all_target_fixture_lines_lte150_checked": true
+  }
+}

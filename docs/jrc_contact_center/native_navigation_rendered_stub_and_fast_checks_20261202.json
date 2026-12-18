@@ -1,0 +1,31 @@
+{
+  "failed_sha": "9ff189c29653ebcb9effc9dbe2ade66adf57899c",
+  "run": 46987312784,
+  "job": 143844464742,
+  "artifact": 15664098595,
+  "artifact_sha256": "3d945d7d6cb613e27671d35b3c8cc492799cd8e465c9748ac02bfc1274c60fde",
+  "raw_log_sha256": "ae05a35ac46f0455450f604025d0dc4944b088036b20442bb2b5214d9f6b2575",
+  "sanitized_log_sha256": "b6b0593046cfa03990b4c762939d6ea5f4f7b18354f5fab4e5568f33b86ce2c6",
+  "confirmed_progress": "The explicit-operate four-link assertion passed; the next text assertion failed because RouterLink:true drops its default slot. Ruby and frontend lint passed.",
+  "fixture_correction": "Use the existing scoped link-stub pattern that renders its default slot and exposes to.name. Assert all four exact route identities, the visible after-call label, a fresh context read on withdrawal, the exact three remaining routes and supervisor denial.",
+  "unchanged_production_permissions": true,
+  "unchanged_case_count": 9,
+  "CI_order_change": {
+    "identical_block_sha256": "a09b9cc36d9480497e65d48b0b3c1d561bcf57200c1aa40354b248cf9bfd8ff9",
+    "entire_workflow_identical_after_removing_the_moved_block": true,
+    "moved_steps": [
+      "Exact old-input native parity of the batched lint transport",
+      "Incremental Ruby lint without suppressing new offenses"
+    ],
+    "after": "Frontend lint and focused Vue/after-call suites",
+    "all_conditions_commands_baselines_counts_and_required_checks_preserved": true,
+    "no_new_runner_or_concurrency": true
+  },
+  "static_validation": [
+    "81 embedded Python blocks compiled",
+    "27 workflow-verifier cases passed",
+    "Selected formatter parsing and Node syntax",
+    "git diff --check"
+  ],
+  "new_functional_or_browser_acceptance": false
+}

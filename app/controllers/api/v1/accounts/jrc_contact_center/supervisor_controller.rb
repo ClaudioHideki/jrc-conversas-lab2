@@ -12,16 +12,44 @@ class Api::V1::Accounts::JrcContactCenter::SupervisorController < Api::V1::Accou
     members = JrcContactCenter::SupervisedAgents.new(account: Current.account, supervisor: Current.account_user).relation.includes(:user)
     credentials = Current.account.sip_credentials.where(user_id: members.select(:user_id)).index_by(&:user_id)
     integration = Current.account.telephony_integration
-    agents = members.order(:id).map do |member|
-      credential = credentials[member.user_id]
-      snapshot = JrcContactCenter::AgentStateSnapshot.new(account_user: member)
-      {
-        id: member.id.to_s, name: member.user.available_name, extension: credential&.extension,
-        sip_enabled: credential&.configured? == true,
-        state: snapshot.operational_state,
-        history_available: credential&.history_available?(integration) == true
-      }
-    end
-    render json: base_payload.merge(agents: agents)
+    coverage = JrcContactCenter::OrganizationalScope.new(account: Current.account, account_user: Current.account_user)
+    history_allowed = !coverage.restricted?
+    agents = members.order(:id).map { |member| agent_payload(member, credentials[member.user_id], integration, history_allowed) }
+    render json: base_payload.merge(agents: reviewed_agents(agents))
+  end
+
+  private
+
+  def reviewed_agents(agents)
+    member = Current.account_user.reload
+    scope = JrcContactCenter::SupervisedAgents.new(account: Current.account, supervisor: member).relation
+    allowed = scope.ids.to_set(&:to_s)
+    member = current_supervisor!
+    coverage = JrcContactCenter::OrganizationalScope.new(account: Current.account, account_user: member)
+    history_allowed = !coverage.restricted?
+    agents.select { |agent| allowed.include?(agent.fetch(:id)) }
+          .map { |agent| agent.merge(history_available: history_allowed && agent.fetch(:history_available)) }
+  rescue ActiveRecord::RecordNotFound
+    raise Pundit::NotAuthorizedError
+  end
+
+  def current_supervisor!
+    member = Current.account.account_users.find_by!(user: Current.user)
+    policy = JrcContactCenter::ModulePolicy.new(pundit_user.merge(account_user: member), :contact_center)
+    active = Current.account.reload.active? && Current.user.reload.active_for_authentication?
+    raise Pundit::NotAuthorizedError unless active && policy.supervise?
+
+    member
+  rescue ActiveRecord::RecordNotFound
+    raise Pundit::NotAuthorizedError
+  end
+
+  def agent_payload(member, credential, integration, history_allowed)
+    snapshot = JrcContactCenter::AgentStateSnapshot.new(account_user: member)
+    {
+      id: member.id.to_s, name: member.user.available_name, extension: credential&.extension,
+      sip_enabled: credential&.configured? == true, state: snapshot.operational_state,
+      history_available: history_allowed && credential&.history_available?(integration) == true
+    }
   end
 end

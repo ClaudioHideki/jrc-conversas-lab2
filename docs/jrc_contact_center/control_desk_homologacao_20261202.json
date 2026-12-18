@@ -1,0 +1,633 @@
+{
+  "date": "2026-12-02",
+  "branch": "codex/control-desk-homologacao-20261202",
+  "parent_sha": "5d82b56cdc99768694ceb76793ad88c0f69f8bfd",
+  "remote_branch_preserved": "codex/call-center-control-desk-20261116",
+  "reference_package_sha256": "19582e71ffd576e0f310c2d3ae7292baa5f3a62504479073721e2c05aa2effa6",
+  "documents": [
+    {
+      "name": "JRC_Conversas_Call_Center_Parte_1_Especificacao_DEV_Com_Imagens.docx",
+      "sha256": "5db370d9b7598a720d32f7f60eba4e22b4b61878327bd4459176ff729fe7a2c8",
+      "text_read": true
+    },
+    {
+      "name": "JRC_Conversas_Call_Center_Parte_1_Detalhamento_Funcional_23_Imagens.docx",
+      "sha256": "8f9300cf1940012f71be1a97903a192f7b5a18667e6da6664b9f972866e7e88b",
+      "text_read": true
+    }
+  ],
+  "visual_references": {
+    "figure_occurrences": 23,
+    "unique_images": 21,
+    "reviewed_overview": true,
+    "figures_1_2_and_4_13_reuse_images": true,
+    "fig16_is_audio_library_not_recording_policy": true
+  },
+  "modules": [
+    {
+      "id": "configuracoes",
+      "figures": [
+        1,
+        2
+      ],
+      "status": "parcial",
+      "verified_paths": [
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/AdministrationSection.vue",
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/views/ControlDeskPage.vue"
+      ],
+      "acceptance_limit": "15 entradas nativas; aceite Chrome completo pendente"
+    },
+    {
+      "id": "numeros_ramais",
+      "figures": [
+        4,
+        13
+      ],
+      "status": "parcial",
+      "verified_paths": [
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/AdministrationSection.vue"
+      ],
+      "acceptance_limit": "Consulta e configuracao local; provisionamento depende do contrato PABX; componente externo de telefonia deve ser localizado no mapa detalhado"
+    },
+    {
+      "id": "equipes_filas",
+      "figures": [
+        3,
+        12
+      ],
+      "status": "parcial",
+      "verified_paths": [
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/TeamQueueLinksEditor.vue",
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/TeamQueueLinksPanel.vue",
+        "spec/requests/api/v1/accounts/jrc_contact_center/team_queue_links_spec.rb"
+      ],
+      "acceptance_limit": "Vinculos locais explicitos; participacao e supervisao separadas; aplicacao externa pendente"
+    },
+    {
+      "id": "ura",
+      "figures": [
+        4,
+        13
+      ],
+      "status": "parcial",
+      "verified_paths": [
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/IvrDraftWorkspace.vue"
+      ],
+      "acceptance_limit": "Rascunho, versao e simulacao locais; publicacao externa bloqueada"
+    },
+    {
+      "id": "calendarios",
+      "figures": [],
+      "status": "parcial",
+      "verified_paths": [
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/CalendarLibrary.vue"
+      ],
+      "acceptance_limit": "Calendarios locais reutilizaveis; aplicacao de roteamento exige PABX"
+    },
+    {
+      "id": "audios",
+      "figures": [
+        5,
+        6,
+        16
+      ],
+      "status": "parcial",
+      "verified_paths": [
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/AudioAssetLibrary.vue",
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/AudioCaptureDraft.vue",
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/AudioFolderLibrary.vue"
+      ],
+      "acceptance_limit": "Biblioteca por unidade; sintese e codec de fornecedor exigem homologacao"
+    },
+    {
+      "id": "pausas",
+      "figures": [
+        7,
+        8
+      ],
+      "status": "parcial",
+      "verified_paths": [
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/PauseCatalogEditor.vue",
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/PauseOperationalWorkspace.vue"
+      ],
+      "acceptance_limit": "Catalogo, abas, estados e avisos; seletor Chrome corrigido, aceite pendente"
+    },
+    {
+      "id": "encerramentos_automacoes",
+      "figures": [
+        9,
+        10
+      ],
+      "status": "parcial",
+      "verified_paths": [
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/EndingAutomationEditor.vue",
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/EndingNotificationConfiguration.vue",
+        "app/services/jrc_contact_center/ending_actions/execute_native_notification.rb"
+      ],
+      "acceptance_limit": "Destinos nativos existentes; notificacoes integradas do rascunho, testes nativos pendentes"
+    },
+    {
+      "id": "permissoes",
+      "figures": [
+        11,
+        12
+      ],
+      "status": "parcial",
+      "verified_paths": [
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/NativeRolePermissions.vue",
+        "app/policies/jrc_contact_center/module_policy.rb",
+        "app/policies/jrc_relationship/module_policy.rb",
+        "app/policies/jrc_service_desk/module_policy.rb"
+      ],
+      "acceptance_limit": "Direitos nativos e escopos; sem concessao automatica; pendente Chrome nos quatro projetos"
+    },
+    {
+      "id": "pabx",
+      "figures": [
+        4,
+        13
+      ],
+      "status": "parcial",
+      "verified_paths": [
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/AdministrationSection.vue"
+      ],
+      "acceptance_limit": "Consultas existentes; comandos, capacidades, ACK e publicacao aguardam contrato externo"
+    },
+    {
+      "id": "aprovacoes_auditoria",
+      "figures": [
+        14,
+        15
+      ],
+      "status": "parcial",
+      "verified_paths": [
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/ConfigurationRevisionConflict.vue"
+      ],
+      "acceptance_limit": "Fontes nativas e revisao concorrente; execucao e reversao externa nao homologadas"
+    },
+    {
+      "id": "gravacoes",
+      "figures": [
+        17
+      ],
+      "status": "parcial",
+      "verified_paths": [
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingActionTimeline.vue",
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingInternalShare.vue"
+      ],
+      "acceptance_limit": "Compartilhamento interno auditado sem ampliar acesso; retencao real depende de governanca"
+    },
+    {
+      "id": "nico",
+      "figures": [
+        18,
+        19,
+        20,
+        21,
+        22,
+        23
+      ],
+      "status": "parcial",
+      "verified_paths": [
+        "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingActionTimeline.vue",
+        "app/services/jrc_voice_quality/transcription_timing.rb"
+      ],
+      "acceptance_limit": "Transcricao temporal e revisao humana preservadas; resultados externos e sentimento temporal dependem da fonte"
+    }
+  ],
+  "baseline_CI": {
+    "run": 46491755289,
+    "sha": "5d82b56cdc99768694ceb76793ad88c0f69f8bfd",
+    "overall": "failure",
+    "failed_stage": "Chrome pause catalog exact label",
+    "Chrome": {
+      "passed": 43,
+      "failed": 1,
+      "not_executed": 260
+    },
+    "not_new_candidate_acceptance": true
+  },
+  "implemented_this_increment": [
+    "Reuse preserved 63-file notification draft without modifying its origin",
+    "Independent notification receipts and existing in-app feed; current native owner and current actor permissions",
+    "Versioned explicit notification popup; no historical activation or retroactive dispatch",
+    "Unpublished prospective migration 20261202010000; original SQL SHA256 preserved",
+    "Exact pause edit accessible label in browser scenario",
+    "Separate branch CI with all prior gates retained and additional notification proofs"
+  ],
+  "pending": [
+    "Native notification lint/RSpec/Redis and Vue proof",
+    "Fresh/reloaded/populated notification schema and idempotent upgrade",
+    "304 Chrome cases across desktop/mobile and light/dark",
+    "Per-requirement acceptance with native visual comparison",
+    "External PABX/Nico/scanner/storage operational homologation where required"
+  ],
+  "whole_Part1_or_any_entire_figure_accepted": false,
+  "requirements_affected_without_status_promotion": [
+    "D2-P0064-C03",
+    "D1-P0130-C01",
+    "D2-P0221-C01",
+    "D2-P0417-C01"
+  ],
+  "migration_collision_check": {
+    "main_sha": "94e9a5507fa734824a1135559c21ef15ef056414",
+    "timestamp": "20261202010000",
+    "collisions": 0
+  },
+  "static_checks": {
+    "workflow_tests": 21,
+    "embedded_Python_blocks": 80,
+    "Node_syntax": true,
+    "native_acceptance": false
+  },
+  "runner_guard_follow_up": {
+    "run": 46879958304,
+    "sha": "68e1f65278ff51341c36cffa2175079f823f5c6d",
+    "result": "failed_before_tests",
+    "cause": "Existing disposable audio helper retained original-branch-only guard",
+    "correction": "Explicit two-branch allowlist throughout test-only runner/recording guards; no wildcard, environment spoofing or product permission change",
+    "unit_tests": 3,
+    "workflow_tests": 20,
+    "Bash_syntax": "passed with Git Bash -n; no helper execution",
+    "artifacts": "none; required upload failed because no test files existed yet; sanitized GitHub job log preserved",
+    "new_native_acceptance": false
+  },
+  "migration_gate_follow_up": {
+    "run": 46881010146,
+    "sha": "1751aad638c66d435b443baa43c64eda07c59bb4",
+    "cause": "CLI source contract test still expected old outer M26 after additive M27 integration",
+    "correction": "Require M27 outer CLI plus explicit delegation to unchanged M26 chain; retain static-only/no-native-acceptance assertion",
+    "focused_static_test": {
+      "executed": 1,
+      "passed": 1,
+      "failed": 0
+    },
+    "native_acceptance": false
+  },
+  "notification_view_follow_up": {
+    "run": 46881873543,
+    "sha": "2235d60f3080fe5ac49990d256571f73337862b0",
+    "cause": "Synthetic view fixture getter supplies numeric accountId=1; exact route expectation incorrectly demanded string; native router preserves supplied type",
+    "correction": "Match numeric current-account value; keep exact route/project/task and current-user/revocation/failed-read assertions",
+    "product_behavior_changed": false,
+    "native_acceptance": false
+  },
+  "strict_inventory_follow_up": {
+    "latest_migration": "20261202010000",
+    "previous_migrations_still_unique": true,
+    "historical_quality_and_task_upgrade_cutoffs_preserved": [
+      "20261126193000",
+      "20261127003000"
+    ],
+    "Vue_expected_cases": 2703,
+    "Vue_expected_files": 209,
+    "case_derivation": "2690 original + 5 editor + 2 composable + 6 new configuration cases; one new file",
+    "workflow_guard_tests": 21,
+    "not_native_execution_evidence": true
+  },
+  "followups": [
+    {
+      "failed_run": 46882888365,
+      "failed_sha": "d2bf932de0363ab26e48bc1e3850ab1f0d28880a",
+      "artifact": 15606195446,
+      "artifact_sha256": "a4e2fb86cf76a894528b28ac46824a79767ed6e29856c6288f503c27dba0cf4f",
+      "reported_new_Ruby_offenses": 46,
+      "affected_Ruby_files": 24,
+      "reviewed_formatter_suggestions_applied": 16,
+      "functional_callback_fix": "Single create/update after_commit preserves dispatch on initial receipt and reviewed retry; new native regression prepared, not yet executed.",
+      "prospective_migration_sha256": "8bfdc464688e93d14331722c64ffaa657ec9b20bbd33d49a8c1e2cdc9dc7d705",
+      "SQL_unchanged": true,
+      "Chrome_extension": "Existing four-project editor scenario now checks explicit owner-notification review, native persistence/reload, fresh review after reopening and actual theme/overflow; not yet executed.",
+      "native_acceptance": false,
+      "static_checks": {
+        "workflow_guard_tests_passed": 21,
+        "runner_branch_tests_passed": 3,
+        "targeted_migration_admission_tests_passed": 5,
+        "browser_syntax_passed": true,
+        "native_Ruby_not_available_on_Windows": true
+      }
+    },
+    {
+      "failed_run": 46886016281,
+      "failed_sha": "236a62c73a094aa4fdf0b0dd08c6d69dad501259",
+      "artifact": 15606247425,
+      "artifact_sha256": "1b5a3bc2c5156c14549431687bbe5c9c7bab1371a6a16aaccba9e1888c6de69b",
+      "Ruby_new_offenses_remaining_at_run": 5,
+      "Ruby_files_at_run": 4,
+      "previous_new_offenses": 46,
+      "focused_notification_Vue": {
+        "passed": 92,
+        "failed": 0,
+        "pending": 0,
+        "not_native_or_browser_acceptance": true
+      },
+      "corrections": "Preserve all worker proof fields in focused helpers; symbol proc; exact argument alignment; rollbackable fixture helper separation. No production SQL or pins changed.",
+      "Rails_and_Chrome": "not reached due to lint gate"
+    },
+    {
+      "run": 46888101781,
+      "sha": "a509f956ce2cd22d50488b400f6fac2d610f8fbb",
+      "artifact": 15608881900,
+      "artifact_sha256": "476cbe8f87a68df0db01eb33290bfe076c05266929077c85fc3406464596bbcb",
+      "incremental_Ruby_files": 918,
+      "new_Ruby_findings": 0,
+      "focused_Vue_reports": {
+        "notifications": 92,
+        "ending_ServiceDesk_audio": 141,
+        "CRM_activity": 30,
+        "CRM_lead": 37
+      },
+      "all_focused_examples_passed": true,
+      "failure_cause": "Stale exact focused total 127 versus 141 passing cases; composable was 27+9 parameter-expanded cases, not 27+2.",
+      "strict_inventory_corrected": {
+        "composable": 36,
+        "editor": 20,
+        "focused_total": 141,
+        "broad_control_desk_total": 2710,
+        "broad_files": 209,
+        "broad_derivation": "2690 historical + 5 editor + 9 composable + 6 new configuration cases; no tests removed"
+      },
+      "static_workflow_regressions": 22,
+      "embedded_Python_compiled": 80,
+      "native_and_Chrome_acceptance": false
+    },
+    {
+      "run": 46890416341,
+      "sha": "df34abb80c5c7a0b9ebe220e0b39f2af45ef18c3",
+      "artifact": 15612030160,
+      "artifact_sha256": "290a280887d56f63b3a7e7d4ae9b224e6acb1e6452d977675d21a8e0811be60e",
+      "approved_native_reports": 28,
+      "example_executions_with_overlap_not_unique": 1186,
+      "notification_native": {
+        "examples": 78,
+        "failures": 10,
+        "pending": 0,
+        "errors_outside_examples": 0
+      },
+      "corrections": {
+        "ServiceDesk_owner": "Reuse Ticket.assignee_membership and assignee_account_user; no nonexistent assignee_account_user_id.",
+        "queue_API": "Actual Sidekiq::Queue.size remains nonnegative and must be zero; Queue has no empty? method.",
+        "initial_dispatch_regression": "Inspect the dedicated EndingNotificationJob TestAdapter, not ActiveJob::Base. Actual broker already reached delivery assertions; preserve production commit callback.",
+        "nonadministrator_fixture": "Explicit synthetic projects.task.assign is required for the configured nonempty assignee; no permission is automatically added in product.",
+        "CRM_revocation_fixture": "Native permissions, not crm_enabled, govern recipient read access. Withdraw through an explicitly empty synthetic CustomRole; add regression preserving legacy flag compatibility.",
+        "timestamp_snapshot": "Reload persisted recipient before taking the exact no-mutation snapshot, preserving every compared field."
+      },
+      "Chrome_and_complete_figure_acceptance": false
+    },
+    {
+      "run": 46896307834,
+      "sha": "ad92dbb319358c6f90239862f742c95549e85fa0",
+      "artifact": 15614608218,
+      "artifact_sha256": "0d4bf08919d999acd449429c7b30a7752b9babc29a1684ed71900c1f600b3a76",
+      "native_notification_summary": {
+        "duration": 40.976713213,
+        "example_count": 79,
+        "failure_count": 3,
+        "pending_count": 0,
+        "errors_outside_of_examples_count": 0
+      },
+      "confirmed_remaining_fixture_causes": {
+        "nonadministrator": "SourceAuthority uses AccessScope.queues; the historical administrator origin fixture had no operational QueueMembership. Add one explicit synthetic membership before changing the role and assert current source authority.",
+        "ServiceDesk": "CorporateCoverage is independently required when business units are configured. The synthetic assignee had an active UnitMembership but no corporate scope. Add only an explicit mapped BUSINESS_UNIT scope for this synthetic recipient; do not grant GROUP or change production policies."
+      },
+      "additional_regression": "Revoking that corporate coverage must refuse delivery even while operational assignment remains active.",
+      "product_authorization_changed": false,
+      "new_prepared_native_total": 80,
+      "native_acceptance_and_Chrome": false
+    },
+    {
+      "run": 46902571988,
+      "sha": "91b73447400b1fe30b733dba802986061c29c8bc",
+      "artifact": 15617961248,
+      "artifact_sha256": "24655ce781e1e7ddc118c08236f5b5fc11e76027a68587139806ddcfad2e938b",
+      "remaining_Ruby_findings": 1,
+      "cop": "RSpec/MultipleExpectations",
+      "correction": "Compare all three current source authority booleans against [true,true,true] in one expectation. No assertion or predicate removed, no rule disabled.",
+      "native_80_examples": "not reached"
+    },
+    {
+      "run": 46905046045,
+      "sha": "f5da2d34a062de60729751b3f552bdbcf74dda9a",
+      "artifact": 15623037204,
+      "artifact_sha256": "1f562b4c190e8169dcf61e49e981f34a06792dff12f5527948b9b8c70f7e56ac",
+      "native_notification_verified_summary": {
+        "duration": 52.257537256,
+        "example_count": 80,
+        "failure_count": 0,
+        "pending_count": 0,
+        "errors_outside_of_examples_count": 0
+      },
+      "failed_gate": "Raw CHECK constraint hashes after schema reload",
+      "verified_comparison": {
+        "fresh_equals_populated": true,
+        "reload_only_constraints_differ": true,
+        "equal_components": [
+          "columns",
+          "indexes",
+          "triggers",
+          "function"
+        ]
+      },
+      "minimal_correction": "Explicit text arrays in the same three prospective M27 CHECK predicates. No normalizer, omitted constraint, allowed-state change or trigger/function modification.",
+      "new_SQL_sha256": "d7bebdda1c79d16808e3479342e265e4616df585e6a76d126f8e0c8ef10939bd",
+      "new_Ruby_sha256": "aa55c38263c87774ef670002d10e8b8c3e85d43064bb5414445784227c34469d",
+      "new_source_native_acceptance": false
+    }
+  ],
+  "next_figure22_increment_prepared": {
+    "base_sha": "f5da2d34a062de60729751b3f552bdbcf74dda9a",
+    "status": "Read-only current notice projection verified natively and in Vue at e6297f72; complete recording Chrome acceptance pending",
+    "behavior": "Reuse the existing authorized automation timeline; show the closed actual in-app notification state/time read-only. No new notification store, destination execution or retry entry point.",
+    "privacy": "Current native target ACL is rechecked after the history projection. Remove delivery fields when target access is lost. Exclude recipient identity and review/retry authority. Client uses existing validEndingNotification contract and rejects retry data.",
+    "prepared_tests": {
+      "Vue": 3,
+      "native_committed_projection": 2,
+      "native_projection_is_not_recording_HTTP_or_browser_proof": true
+    },
+    "strict_inventories": {
+      "timeline_Vue": 22,
+      "word_completion_Vue": 97,
+      "broad_Vue": 2713,
+      "files": 209
+    },
+    "static_workflow_tests": 24,
+    "embedded_Python_compiled": 80,
+    "heavy_tests_or_builds_in_Windows": false,
+    "whole_figure_accepted": false,
+    "scoped_early_Ruby_lint_added": true,
+    "native_verified_source_sha": "e6297f7203489983b66abdec1c92c9dcb71286a6"
+  },
+  "chronological_notification_increment": {
+    "base_sha": "e6297f7203489983b66abdec1c92c9dcb71286a6",
+    "requirement": "D2-P0417-C01",
+    "figure": 22,
+    "status": "Native committed-source and Vue validation passed at 2a914938; complete recording Chrome acceptance pending",
+    "implementation": "Separate read-only notification source over existing Audited transitions. Current attendance and native destination authorization apply before count/page and again before serialization. Preserve historical transition state and timestamp; no raw metadata, recipient identity, retry authority or new ledger.",
+    "prepared_tests": {
+      "native_committed_delivery_history": 5,
+      "Vue_component": 2,
+      "transport": 1,
+      "HTTP_denial_and_account_isolation": "extended existing examples"
+    },
+    "strict_counts": {
+      "timeline_component": 24,
+      "timeline_transport": 10,
+      "word_completion": 100,
+      "broad_Vue": 2716,
+      "broad_files": 209
+    },
+    "static_workflow_tests_passed": 25,
+    "Windows_heavy_tests": false,
+    "whole_figure_accepted": false,
+    "remaining": "Native execution and desktop/mobile clear/dark browser evidence; remaining Nico/provider chronology is not fabricated.",
+    "prepared_browser": {
+      "helper": "tests/playwright/tests/e2e/ui/call-center-recording-actions-native.mjs",
+      "projects": 4,
+      "new_screenshot": "native-notification-timeline",
+      "checks": [
+        "real authorized GET exact account/call/record identity",
+        "seven independently loaded sources",
+        "no source error or horizontal document overflow",
+        "preserved before/after native source evidence"
+      ],
+      "limit": "Empty real source only. Historical delivery transitions remain separate native test evidence; no complete chronological/browser acceptance claimed.",
+      "executed": false,
+      "quality_capture_inventory_per_project": 22
+    },
+    "native_verified_source_sha": "2a914938d517015b431a47366ada685cc80ce4f5",
+    "native_verified_cases": 5
+  },
+  "latest_independently_verified_parent_CI": {
+    "sha": "2a914938d517015b431a47366ada685cc80ce4f5",
+    "run": 46932927867,
+    "job": 143646581717,
+    "conclusion": "failure at real pause-warning contrast; no full Chrome acceptance",
+    "artifact": 15639418033,
+    "artifact_sha256": "f38158c22ead6df313b1f7fa9c92d471c9ede4eea5a199445000c8d185e68eca",
+    "sanitized_log_sha256": "5e6f8873bedbbf7876872ade7fb829bb67024039e12fcaf5169d8d70d4324bc5",
+    "native_RSpec_reports_verified": 73,
+    "Vue_reports_verified": 14,
+    "reports_overlap_do_not_sum_as_unique": true,
+    "native_notification_examples": 87,
+    "chronological_native_cases": 5,
+    "broad_Rails_examples": 3770,
+    "broad_Vue_cases": 2716,
+    "native_and_Vue_failures_pending_outside_errors": 0,
+    "M27_fresh_reload_populated_raw_component_hashes_equal": true,
+    "assets_and_Chrome_bootstrap": "passed on exact SHA",
+    "Chrome": {
+      "passed": 43,
+      "failed": 1,
+      "not_run": 260,
+      "outside_errors": 1,
+      "cause": "Actual operator pause-warning contrast 4.266513019530755 below unchanged minimum 4.5. Earlier caption locator correction progressed through actual persistence, immutable old pause and new pause checks.",
+      "capture_limit": "The failed actor page was closed in finally before the generic after-hook; available screenshots show the parent administrator page. Do not label them as the failed operator warning.",
+      "next_fix": "Use existing amber-12 for pause timer/warning and supervisor warning, preserve original test threshold, attach computed colors and capture child before cleanup."
+    }
+  },
+  "validation_runtime_allowance": {
+    "job_timeout_minutes": 180,
+    "reason": "The completed failed parent spent about 90 minutes before Chrome, then 8.8 minutes on only 44 of 304 sequential cases. Keep a finite allowance for the complete suite.",
+    "no_per_test_timeout_change": true,
+    "no_retries_added": true,
+    "no_skipped_cases_accepted": true,
+    "resource_reserves_unchanged": true,
+    "no_paid_infrastructure_or_billing_change": true
+  },
+  "next_central_layout_candidate": {
+    "base": "2a914938d517015b431a47366ada685cc80ce4f5",
+    "figures": [
+      1,
+      2
+    ],
+    "Word_reference_sha256": "5a08f2b212179f10e95a538f5fb458a481ae1526f4acc2e45b3901f4aeb5cb18",
+    "parent_screenshot": "e629-desktop-light-central.png",
+    "status": "implemented locally; unit and real Chrome acceptance pending",
+    "changes": [
+      "Compact existing cards with explicit margins and icon/title row",
+      "Keep real counts with their original labels",
+      "Place unchanged recent activity and pending alerts beside each other on desktop and stack on mobile",
+      "Remove an empty alert wrapper when there are no actual alerts"
+    ],
+    "production_script_blocks_unchanged": 3,
+    "new_API_or_permissions_or_provider_status": false,
+    "prepared_Chrome_geometry": {
+      "same_existing_test_not_extra_case": true,
+      "cards": 15,
+      "desktop_max_card_height": 240,
+      "desktop_panels_side_by_side": true,
+      "mobile_panels_stacked": true
+    },
+    "remaining_divergence": "The Word sample provider KPI strip and online state are not fabricated from unavailable PABX data. Product shell/branding remain native.",
+    "paths": {
+      "app/javascript/dashboard/routes/dashboard/jrcContactCenter/views/ControlDeskPage.vue": "0d67e88cf8c6a255b022b6546e999ae78be650436ba5fe3096e525dac4782f8c",
+      "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecentConfigurationActivity.vue": "3ca205b2f30113a836acc634d69c09b3e9a877d564b57e104cc7df60e4c8e5a2",
+      "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/AdministrationPendingAlerts.vue": "d2c38fedaad7e519a107a630eaf81537a0f73d74ed6dfe4c681bf018614e0e00",
+      "tests/playwright/tests/e2e/ui/call-center-native.spec.ts": "5acd2b0f14888f9995e7eb3ef4b48fabfeee54093f7070e010fa2fc0a151a10c"
+    },
+    "CI_active_not_changed": 46932927867,
+    "not_published": true,
+    "reference_document": "JRC_Conversas_Call_Center_Parte_1_Especificacao_DEV_Com_Imagens.docx",
+    "tests_reused_not_reexecuted_locally": [
+      "AdministrationSection.spec.js",
+      "RecentConfigurationActivity.spec.js",
+      "AdministrationPendingAlerts.spec.js"
+    ],
+    "new_business_rule_or_data_source": false,
+    "formal_acceptance_status_promoted": false,
+    "pending": "Existing Vue suites and all four Chrome viewport/theme projects on the next candidate SHA."
+  },
+  "verified_CI_history": [
+    {
+      "sha": "e6297f7203489983b66abdec1c92c9dcb71286a6",
+      "run": 46916014499,
+      "job": 143584069461,
+      "conclusion": "failure at Chrome selector; no complete UI acceptance",
+      "artifact": 15633983832,
+      "artifact_sha256": "c1e2f8d27e1261a12f91077d19126383e76ef61f351303c4916c56eee2b65d16",
+      "sanitized_log_sha256": "210db3c426dff1994c6f01def257596dd3f23ecdfc952a666d0061986da2cc16",
+      "native_RSpec_reports_verified": 73,
+      "reports_overlap_do_not_sum_as_unique_examples": true,
+      "native_notification_examples": 82,
+      "legacy_native_feed_examples": 61,
+      "broad_Rails_examples": 3770,
+      "broad_Vue_cases": 2713,
+      "native_and_Vue_failures_pending_outside_errors": 0,
+      "M27": {
+        "fresh_reload_populated_raw_component_hashes_equal": true,
+        "exact_old_columns_and_values_preserved": true,
+        "snapshots_verified": 19,
+        "notification_receipts_backfilled": 0,
+        "populated_typed_history": false,
+        "limit": "Populated legacy v1 fixture with exact recorded rows; not a claim that old typed v2 rows were populated in this particular upgrade proof."
+      },
+      "assets_and_Chrome_bootstrap": "passed on exact parent SHA",
+      "Chrome": {
+        "passed": 43,
+        "failed": 1,
+        "not_run": 260,
+        "cause": "Nested dialog-rooted has locator failed to resolve the actual visible pause-alert caption; screenshot confirms rendered caption/checkbox.",
+        "source": "tests/playwright/tests/e2e/ui/call-center-pause-time-alert-native.mjs",
+        "minimal_fix": "CSS relative label:has([data-pause-time-alert]) within the real dialog, require exactly one label, preserve actual caption contrast threshold 4.5.",
+        "regression_acceptance": "pending next actual Chrome run"
+      },
+      "next_grouped_increment": "Historical audited notification source plus browser proof and selector fix require new native/Vue/Chrome evidence on the next SHA."
+    }
+  ],
+  "pause_contrast_follow_up": {
+    "base_sha": "2a914938d517015b431a47366ada685cc80ce4f5",
+    "observed_ratio": 4.266513019530755,
+    "required_ratio_unchanged": 4.5,
+    "files": [
+      "app/javascript/dashboard/routes/dashboard/jrcContactCenter/views/AgentStatePanel.vue",
+      "app/javascript/dashboard/routes/dashboard/jrcContactCenter/views/SupervisorPage.vue"
+    ],
+    "same_warning_palette_in_overview": "app/javascript/dashboard/routes/dashboard/jrcContactCenter/views/ControlDeskPage.vue",
+    "change": "Existing amber-12 text token in small pause/warning text; no state, timing, data or permission change. Overview pending text uses the same stronger token.",
+    "tests": "Actual operator/supervisor and overview header contrast in all four existing Chrome projects; same 304-case inventory.",
+    "observability": "Existing native child-page diagnostic helper before actor cleanup; actual computed-color attachments before contrast assertion. Original assertion failures are rethrown.",
+    "artifact_gate": "Four pause reports, both actual themes, exactly three contrast keys >=4.5, five actual PNGs, original event policy preserved and real new event warning enabled.",
+    "static_workflow_tests_passed": 26,
+    "new_native_or_Chrome_acceptance": false
+  }
+}

@@ -1,0 +1,202 @@
+{
+  "status": "implemented_and_validated_native_and_chrome_on_ac85d6eb",
+  "observed_sha": "31d571727427bce5245486f0ef747dce7adf3d8e",
+  "native_sources": [
+    "app/models/jrc_crm/team_scope.rb",
+    "app/models/jrc_crm/user_business_unit.rb",
+    "app/services/jrc_crm/corporate_coverage.rb",
+    "app/controllers/api/v1/accounts/crm/organization_structure_controller.rb",
+    "app/services/jrc_approvals/eligibility.rb",
+    "app/models/team_member.rb",
+    "enterprise/app/controllers/enterprise/api/v1/accounts/team_members_controller.rb",
+    "app/services/jrc_contact_center/team_assignment_guard.rb"
+  ],
+  "confirmed": [
+    "Corporate team coverage exists in the native CRM and is already reused by Approvals; do not add another coverage registry",
+    "UserBusinessUnit validates membership and containing team scope at save time",
+    "CorporateCoverage#scopes selects active structure-managed rows without rechecking those live source predicates",
+    "Native TeamMember removal invalidates unread counters and audits membership; no user-coverage deactivation callback or matching SQL trigger found",
+    "CC functional team grants are already based on current membership; corporate source revalidation is a separate concern"
+  ],
+  "impact_review": [
+    "Call Center operational scope and frozen IVR/audit visibility",
+    "CRM company/unit coverage",
+    "Backoffice and Approvals authorization relying on CorporateCoverage",
+    "Native team-member and organizational-scope mutation authority/locks"
+  ],
+  "proposed_increment": [
+    "Keep direct active user coverage unchanged",
+    "Select team-derived rows only while current same-account membership and active containing TeamScope remain valid",
+    "Do not create, copy, reactivate or rewrite user coverage records",
+    "Require native Group scope administration before team reinclusion can activate stored team-derived coverage, including latent grants",
+    "Keep pure removals/no-op removals permitted under their native authority",
+    "Serialize team/user corporate-scope changes under the account authority lock and reauthorize the actor after waiting",
+    "Correct the figure-12 audit wording; the missing pieces are CC integration/primary-supervisor/queue hierarchy, not absence of a corporate TeamScope model"
+  ],
+  "required_native_tests": [
+    "removal of team membership withdraws that source immediately on the next authorized read",
+    "inactive/narrowed team coverage withdraws only invalid derived scopes",
+    "direct independent coverage remains effective",
+    "joining a team alone creates no organizational grant",
+    "unrelated/foreign memberships and scopes grant nothing",
+    "non-Group actor cannot reactivate latent coverage by reinclusion; native Group admin can perform authorized changes",
+    "removal is not misclassified as an addition",
+    "revocation while a CC write waits for the real account lock denies the write",
+    "CRM organizational-model/API, Approvals core and affected native module scope regressions"
+  ],
+  "product_code_modified_for_this_finding": true,
+  "real_assignments_modified": false,
+  "historical_migrations_modified": false,
+  "business_values_invented": false,
+  "published_or_deployed": false,
+  "prepared_rails_regressions": 47,
+  "source_consumer_correction": "Approvals Authorization had a separate direct UserBusinessUnit selector; it now reuses the exact current-source relation, while preserving its existing functional authority checks.",
+  "prepared_paths": [
+    "script/jrc_call_center_ivr_seed.rb",
+    "app/controllers/api/v1/accounts/crm/organization_structure_controller.rb",
+    "app/controllers/concerns/jrc_crm/structure_scope_authority.rb",
+    "app/services/jrc_approvals/authorization.rb",
+    "app/services/jrc_crm/corporate_coverage.rb",
+    "app/services/jrc_crm/current_structure_scopes.rb",
+    "app/services/jrc_crm/team_scope_activation_guard.rb",
+    "enterprise/app/controllers/enterprise/api/v1/accounts/team_members_controller.rb",
+    "spec/requests/api/v1/accounts/jrc_contact_center/corporate_scope_writes_spec.rb",
+    "spec/requests/api/v1/accounts/jrc_contact_center/native_team_scope_concurrency_spec.rb",
+    "spec/requests/api/v1/accounts/jrc_contact_center/team_corporate_authority_spec.rb",
+    "spec/services/jrc_crm/current_structure_scopes_spec.rb"
+  ],
+  "native_suite_separation": {
+    "cc_and_crm": "jrc_sd_bc_portal_concurrency_20261025_test",
+    "concurrent_requests": "corporate_gratuity_disposable",
+    "approvals_and_backoffice": "jrc_rel_v2_candidate_test",
+    "ledger_reload": "jrc_cc_access_schema_reload_synthetic",
+    "all": "github-hosted disposable runner, Postgres127.0.0.1; separate processes and JSON reports; positive examples/zero failures/pending/outside errors required"
+  },
+  "failed_native_checkpoint": {
+    "sha": "77be76ae781c07dce3e8afc6617c5bbc97f712e6",
+    "run": 44246410692,
+    "artifact": 14402447954,
+    "artifact_sha256": "2149b13c54c4e8bf96408d1618f37cce59491512681c14ab49a533a1daab60f2",
+    "rails_main": {
+      "examples": 820,
+      "failures": 7,
+      "pending": 0,
+      "outside_errors": 0
+    },
+    "ledger_schema_reload": {
+      "examples": 16,
+      "failures": 0,
+      "pending": 0,
+      "outside_errors": 0
+    },
+    "new_ruby_offenses": 11,
+    "chrome": "not executed",
+    "cause": "seven association-cache assertions after fixture/native HTTP mutation; expected HTTP statuses passed before those assertions",
+    "changes_prepared": [
+      "fresh TeamMember queries retain all authorization/record-preservation expectations",
+      "scope callback registered in concern, 14 memoized fixtures, explicit described class, kwargs alignment and boolean cases hoisted out of loop"
+    ],
+    "all_word_complete": false
+  },
+  "related_consumers": {
+    "approvals": "same current-source query; preserve native capabilities",
+    "operator": "single selector substitution plus native regression suite; no external command/contract changes",
+    "administrative_link": "only current approval coverage makes the native link available",
+    "observations": "account/call locks and fresh native operate/record visibility; history and revision contract preserved"
+  },
+  "unit_transfer_rule": "Existing BusinessUnit issuer replacement is rejected natively and remains rejected; the regression proves unchanged valid inherited coverage.",
+  "bootstrap_boundary": "Legacy unconfigured visibility is unchanged. Reactivation of an existing active corporate team source always requires explicit Group administrative authority, including accounts without configured business units.",
+  "latest_failed_native_checkpoint": {
+    "sha": "6ab822a08bc712f39c78500a755d47a0e35dada7",
+    "run": 44253568507,
+    "artifact": 14406300059,
+    "artifact_sha256": "abf28821f6246e1fe97527541768b5913b61625142846bff5b1902a1f082a16d",
+    "rails_main": {
+      "examples": 845,
+      "failures": 0,
+      "pending": 0,
+      "outside_errors": 0
+    },
+    "concurrency": {
+      "examples": 23,
+      "failures": 1,
+      "pending": 0,
+      "outside_errors": 0
+    },
+    "ledger_schema_reload": {
+      "examples": 16,
+      "failures": 0,
+      "pending": 0,
+      "outside_errors": 0
+    },
+    "new_ruby_offenses": 0,
+    "failure": "queue configuration request did not produce expected Account lock wait; ConfigurationWrite locked target/parents but lacked the Account mutex",
+    "correction": "preserve transaction and native reauthorization while acquiring Account before target/parents in both create/update; preserve real lock-wait requirement and add status-only timeout diagnostics",
+    "vue_and_chrome": "not executed"
+  },
+  "reviewed_spec_renames": {
+    "parent": "6c728416b5fe5e4af877a1c8efee3e01b87a282d",
+    "renames": [
+      {
+        "old": "spec/services/jrc_contact_center/team_corporate_scope_spec.rb",
+        "new": "spec/services/jrc_crm/current_structure_scopes_spec.rb",
+        "parent_source_sha256": "ee592e035851abecbe489ad74b518eb4095a54aa85637522b01540b44f277a7b",
+        "preserved_bytes_sha256": "0bab8fe75094315aa24b361ca25ca587ff0abb31730119e694f71f7f913f9498",
+        "only_new_task_owned_spec": true
+      },
+      {
+        "old": "spec/services/jrc_contact_center/call_observation_authority_spec.rb",
+        "new": "spec/services/jrc_contact_center/call_observation_writer_authority_spec.rb",
+        "parent_source_sha256": "5a886f9053c1902914ea778123b21e18548e40df0c08bd59c18051261cc96ea9",
+        "preserved_bytes_sha256": "5a886f9053c1902914ea778123b21e18548e40df0c08bd59c18051261cc96ea9",
+        "only_new_task_owned_spec": true
+      }
+    ],
+    "original_checkout_touched": false
+  },
+  "account_mutex_native_evidence": {
+    "sha": "03de3a8f39d9d7d44b34b2989a4b2b725bf50c5d",
+    "run": 44255888203,
+    "artifact": 14407681498,
+    "artifact_sha256": "41e7e059d1b26c17685b05cebb0637efe03eca4e1c33b55ac8645d1212a084cf",
+    "rails_main": 845,
+    "rails_concurrency": 23,
+    "schema_reload_reexecuted_examples": 16,
+    "corporate": {
+      "examples": 84,
+      "failures": 2,
+      "pending": 0,
+      "outside_errors": 0
+    },
+    "new_ruby_offenses": 0,
+    "vue_and_chrome": "not executed: corporate gate failed",
+    "account_mutex_revocation_test": "passed",
+    "new_attempt_required": true
+  },
+  "corporate_qa_corrections": {
+    "runtime": "explicit poppler-utils and executable/version preflight in same HTTPS APT helper; no PDF text assertion removed",
+    "sql": "isolate contract/request tenant FKs using real foreign native origin; require exact constraint for each; keep persisted row and original scope unchanged",
+    "new_corporate_examples_expected": 85,
+    "product_or_migration_changed_for_qa": false,
+    "validated_sha": "ac85d6eb30cd2c1f038fede35650a2aa04cb79fa"
+  },
+  "native_gate_evidence": {
+    "sha": "ac85d6eb30cd2c1f038fede35650a2aa04cb79fa",
+    "run": 44260446025,
+    "artifact": 14410325587,
+    "artifact_sha256": "05357d9e829154191bce2b8c335513f1512c4e2795767ab45acfcdb93c898ca0",
+    "rails_unique": 953,
+    "rails_main": 845,
+    "rails_concurrency": 23,
+    "rails_affected_corporate": 85,
+    "schema_reload_reexecuted_examples": 16,
+    "vue": 300,
+    "chrome": 112,
+    "screenshots_sha256_verified": 144,
+    "zero_failures_pending_skipped_flaky_outside_errors": true,
+    "migration_identity_schema_reload_and_lints": "passed",
+    "word_part_1_complete": false,
+    "real_provider_operations": false,
+    "docker_publication_or_deploy": false
+  }
+}

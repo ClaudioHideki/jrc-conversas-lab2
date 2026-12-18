@@ -1,0 +1,31 @@
+{
+  "scope": "Expose the existing authorized original-analysis identity, reported state and immutable source SHA-256 in the existing analysis tab.",
+  "literal_requirements": [
+    "D2-P0395-C03"
+  ],
+  "parent": "49ceb6697941d7c479352528a65cd66537eb2555",
+  "code": [
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingAnalysis.vue",
+    "app/javascript/dashboard/i18n/locale/en/jrcContactCenter.json"
+  ],
+  "tests": [
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingAnalysis.spec.js",
+    "tests/playwright/tests/e2e/ui/call-center-quality-review-native.mjs"
+  ],
+  "already_authorized_native_DTO": "QualityReviewPresentation.original supplies id/status; the source object already supplies source_sha256. No API, provider field, permission or mutation added.",
+  "reported_state_not_inferred": true,
+  "human_revision_not_used_as_original_source_version": true,
+  "missing_or_malformed_values_not_reported_as_completion": true,
+  "new_Vue_examples_prepared": 2,
+  "existing_revocation_example_extended": true,
+  "native_four_mode_Chrome_acceptance": false,
+  "current_running_QA_does_not_contain_this_new_increment": 48326119235,
+  "expected_full_candidate_inventory": {
+    "Rails": 3877,
+    "Vue": 2859,
+    "Vue_files": 215,
+    "recording_preflight": 569,
+    "Chrome": 308
+  },
+  "no_literal_acceptance_granted": true
+}

@@ -69,18 +69,37 @@ export const actions = {
     }
   },
   read: async (
-    { commit },
-    { id, primaryActorType, primaryActorId, unreadCount }
+    { commit, state, rootGetters },
+    {
+      id,
+      primaryActorType,
+      primaryActorId,
+      unreadCount,
+      requireSuccess = false,
+    }
   ) => {
+    const revision = state?.accessVersion || 0;
+    const accountId = rootGetters?.getCurrentAccountId;
+    const userId = rootGetters?.getCurrentUserID;
+    const isCurrent = () =>
+      !requireSuccess ||
+      (revision === (state?.accessVersion || 0) &&
+        accountId === rootGetters?.getCurrentAccountId &&
+        userId === rootGetters?.getCurrentUserID);
     commit(types.SET_NOTIFICATIONS_UI_FLAG, { isUpdating: true });
     try {
       await NotificationsAPI.read(primaryActorType, primaryActorId);
+      if (!isCurrent()) return false;
       commit(types.SET_NOTIFICATIONS_UNREAD_COUNT, unreadCount - 1);
       commit(types.READ_NOTIFICATION, { id, read_at: new Date() });
       commit(types.SET_NOTIFICATIONS_UI_FLAG, { isUpdating: false });
+      if (requireSuccess) return true;
     } catch (error) {
+      if (!isCurrent()) return false;
       commit(types.SET_NOTIFICATIONS_UI_FLAG, { isUpdating: false });
+      if (requireSuccess) throw error;
     }
+    return undefined;
   },
   unread: async ({ commit }, { id }) => {
     commit(types.SET_NOTIFICATIONS_UI_FLAG, { isUpdating: true });

@@ -1,0 +1,29 @@
+{
+  "source_sha": "3709e5e1d1194acaad179ae6ddafe3a2a4513ccd",
+  "run": 47044634033,
+  "job": 144041244299,
+  "artifact": 15691095401,
+  "artifact_bytes": 114160,
+  "artifact_sha256": "b259aadc8d30dc9dbb4c035050b7a405189eea38a3c616f770915f2a2e4481c1",
+  "Ruby_files_inspected": 924,
+  "new_Ruby_offenses": 0,
+  "targeted_Vue": {
+    "total": 525,
+    "passed": 524,
+    "failed": 1,
+    "pending": 0,
+    "manual_task_race_and_privacy_file": {
+      "total": 21,
+      "passed": 21
+    },
+    "failed_case": {
+      "file": "javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingTranscript.spec.js",
+      "case": "authorized original transcript without invented timing keeps source failure explicit, with no automatic retry, media command or partial text"
+    }
+  },
+  "confirmed_cause": "The new transcript recovery example clicked a third time without providing a successful API mock. The component correctly rejected the absent/invalid DTO instead of manufacturing original text. The test fixture omitted the explicit return payload.",
+  "correction": "Provide exactly one successful authorized payload() for the explicit recovery click; retain the original text assertion and add exact three-request, no-alert and no-playback checks. No product change, no skipped test, no reduced count.",
+  "native_Alpine_probe_passed_again": true,
+  "broad_Rails_and_Vue_and_Chrome_not_executed": true,
+  "formal_requirement_statuses_changed": false
+}

@@ -1,0 +1,125 @@
+{
+  "status": "second_native_reload_rejected_minimal_type_cast_correction_pending",
+  "source_parent": "7dfccc8f5b2e2c0cdfd1a55972715635586f8838",
+  "branch": "codex/call-center-control-desk-20261116",
+  "scope": "Private institutional audio receipts/metadata/version history by native operational unit; not a complete media library",
+  "migration": {
+    "status": "fresh_attempt_passed_reload_rejected_correctly_new_draft_correction_pending",
+    "migration": "db/migrate/20261120120000_create_contact_center_audio_files.rb",
+    "sha256": "75cfea1bac450ff452e5cddd61aaf242f6d0f166dc7379a2a12acabb51a738d4",
+    "sources": {
+      "lib/jrc_contact_center/audio_file_storage_sql.rb": "78cd8c6013eb8d7378d49c128b87061e442f282f982c13760cc97baebf4558db",
+      "lib/jrc_contact_center/audio_file_origin_sql.rb": "19aa49167a6748d7c01af16399456d498ecb16b40600e45b151bcb91c1da5001",
+      "lib/jrc_contact_center/audio_file_schema_receipt.rb": "aab9f70fb0f917504ea843fa34bf73d32f9d11292f41581f104f83198086404c"
+    },
+    "historical_eight_unchanged": true,
+    "requires_native_install_upgrade_idempotence_reload_and_storage_tests": true,
+    "pre_native_draft_revision": {
+      "previous_unpublished_migration_sha256": "d416f399b6878f5789d58422a6a7288fc185b1c7c310ca62e4c2f0c6b3fd3009",
+      "previous_unpublished_storage_sql_sha256": "e5b1663d8dd1688d5c55e800f3a5535ff0ac6e8d61179b93da69434dff763073",
+      "reason": "Native ActiveStorage purge rescues InvalidForeignKey; use exactFK SQLSTATE23503 while retaining unconditional historical-byte protection. Add a committed isolated regression. No historical migration changed."
+    }
+  },
+  "new_native_tests_prepared": [
+    "same actual bytes/SHA and private own blob",
+    "safe accepted replay and changed-key conflict",
+    "exact CAS and immutable version1 after replacement",
+    "role and native unit coverage withdrawal during storage IO",
+    "actual storage upload failure and audit rollback compensation",
+    "same-size different bytes with valid native checksum rejected bySHA256",
+    "rawSQL identity/update/delete/attachment/reuse guards",
+    "actual private redirect/proxy/disk read and signed disk overwrite denied",
+    "ordinary public blob unchanged",
+    "native logger filtering",
+    "fresh/upgrade/idempotent/reloaded schema and tamper detection",
+    "committed simultaneous same-key and competing-CAS receipts; native orphan-purge safety",
+    "explicit owned Disk/Redis/Postgres test resource guard"
+  ],
+  "chrome_prepared": {
+    "previous_cases_preserved": 220,
+    "new_cases": 4,
+    "total_required": 224,
+    "projects": [
+      "1440-light",
+      "1440-dark",
+      "390-light",
+      "390-dark"
+    ],
+    "real_rows_per_project": 6,
+    "native_page_size": 5,
+    "does_not_use_API_mocks": true,
+    "statuses_required": [
+      201,
+      422,
+      409,
+      404,
+      401
+    ]
+  },
+  "not_proven": [
+    "new native Rails and schema execution",
+    "new Vue tests executed",
+    "new assets/Chrome and screenshots",
+    "codec/real duration/scanner/media metadata/player",
+    "Nico/browser capture/provider publication/real storage ACLs",
+    "complete figures6/16 and full23figures"
+  ],
+  "unchanged": [
+    "main/original workspaces/preserved3pendingfiles/5379",
+    "eight historical migrations/two historicalSQLsources",
+    "native13capabilities and other modules",
+    "original four containers and all production resources"
+  ],
+  "heavy_execution": "Only existing exclusive GitHub workflow. Bounded75minutes for new coverage; previous verified220 case job took62m47s. Same resource guards and zero-retry/zero-pending gates. No Docker image build, GHCR, merge, deploy or real provider operations.",
+  "local_checks": {
+    "migration_guard_examples": 48,
+    "migration_guard_failures": 0,
+    "workflow_compiler_examples": 7,
+    "workflow_literal_python_blocks_compiled": 2,
+    "frontend_linted_paths": 16,
+    "frontend_errors": 0,
+    "new_component_warnings": 0,
+    "not_native_Rails_Vue_or_Chrome": true
+  },
+  "failed_native_attempt": {
+    "sha": "9b8bc559e64634a361c937d98c3dd27c1c898952",
+    "run": 44759123101,
+    "reload": {
+      "examples": 114,
+      "passed": 113,
+      "failed": 1,
+      "pending": 0,
+      "outside_errors": 0
+    },
+    "new_ruby_offenses": 57,
+    "correction_report": "audio_file_schema_reload_correction_20261120.json"
+  },
+  "second_native_attempt": {
+    "status": "second_native_failure_reviewed_next_correction_prepared",
+    "sha": "5c4b8793b23d7ed2542c890b49cf021fa1085e20",
+    "run": 44763568917,
+    "artifact": 14644736092,
+    "artifact_sha256": "bf8e6fbd2b89aff82f0de37be7e05c3cef2872eb3c0ce13a52790922e0b58012",
+    "schema_entry_sha256": "15425c43c774caf7f003cfd41f4248a62c97faf6e5652357cdb10f323fa1a8cd",
+    "schema_reload": {
+      "duration": 9.950076007,
+      "example_count": 115,
+      "failure_count": 1,
+      "pending_count": 0,
+      "errors_outside_of_examples_count": 0
+    },
+    "new_ruby_offenses": 1,
+    "prior_ruby_offenses": 57,
+    "new_CR_LF_regression_passed": true,
+    "remaining_schema_failure": "Exact actual fresh/reloaded function/trigger/table verifier; no other reload failures",
+    "evidence_constraint": "ADD CONSTRAINT \"cc_audio_version_type\" CHECK ((((source_kind)::text = ANY ((ARRAY['user_upload'::character varying, 'browser_capture'::character varying])::text[])) AND ((content_type)::text = ANY ((ARRAY['audio/mpeg'::character varying, 'audio/wav'::character varying, 'audio/ogg'::character varying, 'audio/mp4'::character varying, 'audio/webm'::character varying])::text[]))));",
+    "next_minimal_correction": "Explicit text casts preserve the same two sources/five MIME types while avoiding varchar-array coercion representation. Same correction already proved for ACW315ab. Current audio root-cause comparison must still be confirmed by same-SHA native fresh/reload vectors. No fingerprint normalization/exclusion/restamp of unknown schemas.",
+    "new_type_regression": "All21actualPostgreSQL source/type pairs, acceptingexactly10; no varchararraycoercions. Existing full schema negative tampering and idempotence scenarios remain.",
+    "old_unapproved_audio_migration_sha256": "736bf1be42ed29fc595eebac7dd70f8a639af6d5227a180be4949a8123424bda",
+    "next_unapproved_audio_migration_sha256": "75cfea1bac450ff452e5cddd61aaf242f6d0f166dc7379a2a12acabb51a738d4",
+    "historical_eight_migrations_unchanged": true,
+    "database_or_production_changes": false,
+    "all23complete": false,
+    "new_files_Chrome_validated": false
+  }
+}

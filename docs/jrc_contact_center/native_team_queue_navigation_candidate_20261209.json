@@ -1,0 +1,56 @@
+{
+  "scope": "Correct the native linked-team queue management destination; no duplicate DAC editor or provider command.",
+  "parent": "2f75240243da8051b10b0cc0773bc18708718d52",
+  "literal_requirements": [
+    "D1-P0066-C01",
+    "D2-P0089-C03",
+    "D2-P0256-C05"
+  ],
+  "root_cause": "TeamQueuePolicies routed distribution to the incoming routing-rule workspace instead of the existing queues management view.",
+  "code": [
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/TeamQueuePolicies.vue"
+  ],
+  "tests": [
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/TeamQueuePolicies.spec.js",
+    "tests/playwright/tests/e2e/ui/call-center-team-queue-navigation-native.mjs",
+    "tests/playwright/tests/e2e/ui/call-center-native.spec.ts"
+  ],
+  "native_query_context_preserved": true,
+  "queue_search_and_first_page_explicit": true,
+  "stale_queue_status_removed": true,
+  "no_membership_or_permission_granted": true,
+  "no_backend_or_schema_change": true,
+  "new_Vue_examples_prepared": 1,
+  "Vue_suite_inventory": 8,
+  "Chrome_existing_case_extended_in_four_modes": true,
+  "Chrome_acceptance": true,
+  "current_running_QA_excludes_this_increment": 48332342641,
+  "full_candidate_inventory": {
+    "Rails": 3877,
+    "Vue": 2860,
+    "Vue_files": 215,
+    "Chrome": 308
+  },
+  "remaining": "DAC/provider configuration and publication still require a documented PABX capability contract. This correction does not claim that strategy application or the complete literal clauses are accepted.",
+  "literal_statuses_preserved": true,
+  "Chrome_acceptance_before_scoped_QA": false,
+  "independent_native_QA": {
+    "run": 48349574369,
+    "infrastructure": "0295263361b603f1a51853d9dab84f97a14757cc",
+    "exact_application_source_checkpoint": "2dbadf170d5ffbaa57fefad031db1c26c16eb4b4",
+    "Rails": 14,
+    "Vue": 23,
+    "Chrome": 4,
+    "failures": 0,
+    "pending": 0,
+    "artifact": 16306928709,
+    "artifact_sha256": "dabe491bd7430ef762050af48d31fc0d2bfa8aca91edfe68eb37d335ad2d1425",
+    "evidence_private_commit": "1313de4f902d41b033800456194b04d0c2c77ca5",
+    "all_retrieved_SHA256_verified": true,
+    "unscoped_team_native_422_preserved": true,
+    "scoped_team_native_200_verified": true,
+    "four_modes_visually_reviewed": true,
+    "no_participation_or_grant_created": true,
+    "whole_literal_DAC_configuration_or_provider_accepted": false
+  }
+}

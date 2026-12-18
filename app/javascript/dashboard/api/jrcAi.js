@@ -14,7 +14,10 @@ class JrcAiAPI extends ApiClient {
     return axios.get(`${this.url}/agents`, { params: { period } });
   }
 
-  providers() {
+  providers(accountId) {
+    if (accountId !== undefined) {
+      return axios.get(`${this.urlForAccount(accountId)}/providers`);
+    }
     return axios.get(`${this.url}/providers`);
   }
 
@@ -45,7 +48,24 @@ class JrcAiAPI extends ApiClient {
     return axios.post(`${this.url}/providers/${id}/make_default`);
   }
 
-  usage() {
+  provider(id, accountId) {
+    return axios.get(
+      `${this.urlForAccount(accountId)}/providers/${encodeURIComponent(id)}`,
+      { headers: { 'Cache-Control': 'no-cache' } }
+    );
+  }
+
+  configureSpeech(id, payload, accountId) {
+    return axios.patch(
+      `${this.urlForAccount(accountId)}/providers/${encodeURIComponent(id)}/speech_configuration`,
+      payload
+    );
+  }
+
+  usage(accountId) {
+    if (accountId !== undefined) {
+      return axios.get(`${this.urlForAccount(accountId)}/usage`);
+    }
     return axios.get(`${this.url}/usage`);
   }
 }

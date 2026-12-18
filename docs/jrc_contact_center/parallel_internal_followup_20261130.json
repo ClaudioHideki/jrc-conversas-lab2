@@ -1,0 +1,160 @@
+{
+  "at_utc": "2026-11-30T13:24:19.832123+00:00",
+  "status": "local_implementation_and_component_tests_complete_native_and_visual_acceptance_pending",
+  "source_commit": "cf122b04919d16f33cb256ae8a5cba577883a9d8",
+  "parent_local_commit": "7bc4d08da445ba8b1556c907e37abd1e789902f8",
+  "remote_base_commit": "c64edc26da5002a6f9afb7152fcbc33653e45050",
+  "local_branch": "codex/call-center-parallel-20261130",
+  "source_paths_sha256": {
+    ".github/workflows/call-center-administration.yml": "4688089cd2351b6cfd8e65640aefbeb63b6d5b2dd24ec11a58030784980edbc2",
+    "app/controllers/api/v1/accounts/customers/contacts_controller.rb": "bb728d90568dca293075978ffa541c490f4e3a6d4e63d97029992797a5e2d11c",
+    "app/controllers/api/v1/accounts/jrc_contact_center/administration_controller.rb": "ee9957c138856dfe4af468d5ffb7fef1de7bfa18a7e73ca834ad9e7f59f86f63",
+    "app/controllers/api/v1/accounts/jrc_contact_center/queues_controller.rb": "adcd442a379d6b6826f989c76a568a3445a8ba4f981c165467c37416db2375a3",
+    "app/javascript/dashboard/i18n/locale/en/customRole.json": "428f4b17a32282c7820f4fa67cbb5b199a49d1931a112d9ca40c491d177a295d",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/AdministrationSection.spec.js": "b2c338ee92fcd0e8a65bdce373c5563b91d7d9ab6d6f7b4c079692dfe3eccd2c",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/AdministrationSection.vue": "1bc4f7e6368c231d0c4412688e434e91423ffdf3e3a777ab8ce6c9bfd77bfa97",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/NativeRoleEditor.spec.js": "4a8963edb5c4311b3db643747cbf9e13b74f154f8d08e69edeccc337966ceec5",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/NativeRoleEditor.vue": "844c24bbab97cd66ab311199d84eca48795560e089ae916c24391a2bbe3fb359",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/NativeRolePermissions.vue": "8701c3bc07b9b3a7778e9ab886be8ee6323f91baa9c33459bcc8278f246ee9bd",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/NativeRoleRevision.spec.js": "2f9dff8d21143cf875083cf26f22360510608a6a5bbe8650fdd186055fffcd88",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingCustomerModuleIsolation.spec.js": "7eaedca8e6613137935ca85acd966e32a5a2c741e25c4d8fc2adf4966281d051",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingCustomerRecords.spec.js": "a88696f7b05a4475cb8762bdaceb015e2efaafd5696119fd363225b9a49b9ccc",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingCustomerRecords.vue": "f9fe4c79b2ec9cd768756db29aac8169bfd89d07f33b61849c2edb8511f76e75",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/TeamQueueSummary.spec.js": "3fc1f7c331ee308abe01f8556ddfae17e7bc5b026e1dc88ec4b266eed6b016b3",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/TeamQueueSummary.vue": "b32920ba4385a343bfc34dc839a28d3f6f86d2ebea649c864921c80e16d04359",
+    "app/javascript/dashboard/routes/dashboard/settings/customRoles/component/CustomRoleModal.vue": "26a2e10cbd8cceef6c5af144a5fba6342f89dab12cc68518e1e76ff0d8ae8372",
+    "app/services/jrc_contact_center/queue_membership_summary.rb": "a71f06fca0d2061fa9b25f7ed1b3de68098bba7ad20b9bb2915453ca1a1c4eec",
+    "app/services/jrc_contact_center/team_directory_summary.rb": "8210f5e4c76f45465011405a2f2f65b1579cfba8ef243b969df460fcc35cceb5",
+    "spec/requests/api/v1/accounts/customers/contact_capabilities_spec.rb": "1c57e48d916473a90d3ea75e1ced0feb431ef5178abbc2c60be046429e903f5a",
+    "spec/requests/api/v1/accounts/jrc_contact_center/administration_summaries_spec.rb": "c9f1b14234d620c5376b1ce3588f3359ed00a1668089d5d02c7a056a671f62bd",
+    "tests/playwright/tests/e2e/ui/call-center-native.spec.ts": "d4d2083eb1c6cae4fbc2b68e8f6df029f0c76104042f0a012cb27d3a9f0d8639"
+  },
+  "evidence_sha256": {
+    ".codex/followup-local-validation-20261130.json": "6992ee2de0315107a93eed1f1bd307d8bee7065421fd100a3630a8d6fc3b3837",
+    ".codex/followup-workflow-static-20261130.json": "929afbeff1556e8efff42c5ea3a609c6069b76212512b7646ab055ac8682e759",
+    ".codex/followup-main-vue-reconciliation-20261130.json": "ba1b2fa69a8c94a410fd131d715e99cc36daaa5a470b7da337e489d72dac1a81",
+    ".codex/followup-main-vue-discovery-20261130.json": "819f73719989766854d741e64d9d075429050731430b6d1bb9b231ef405120da",
+    ".codex/followup-chrome-reconciliation-20261130.json": "af4c887597a448963a416f4f7d4e957cec1eb9cc478efacc0924950be66a2017",
+    ".codex/followup-chrome-discovery-20261130.json": "a4d3012ebfa71955e1f061a964561eb8d459ea60f836c5956a23cdd42d015a3c",
+    ".codex/followup-preservation-20261130.json": "ed4d281f7bb32642c72aa6b640f49a8a26080d3b08e476537d9efcd4b84a1e54",
+    ".codex/followup-independent-reviews-20261130.json": "ed909b9f65c4f778b7a481e743bddc1920837cb7b197a39d59ecf41c9a83520a",
+    ".codex/followup-publication-block-20261130.json": "921356547d0b7595c120becdf170c6efaa8f9a528a72a666cb1d1fb68161adc5",
+    ".codex/followup-visual-limit-20261130.json": "0135c5c6e482081201e872f33f5b52b2652aecbd6545f220610bdbeafcba555d",
+    ".codex/team-queue-summary-review.json": "3d37f23c5463f62abf80e0c99fd037746b8b5e61a78a9b088a2844a18376c33b",
+    ".codex/team-queue-summary-vitest.json": "81e3a341c712edbab4fb99cab022492b2f48417b1af4864834f169bfbb280a07",
+    ".codex/team-queue-summary-eslint.json": "6dd1c8726164a65afa56ecc4930194070662e858a4954f3cfbaca8870f174742",
+    ".codex/team-queue-summary-eslint-base.json": "c29c33414af5c2809ca1bcbd84c167aa65fac1556eb78916db64b0612a87ba30",
+    ".codex/native-role-tabs-verification.json": "3bdaf13f5bbfe05b8360469778cf10b8bd03f31c088de11de5bbf4ad09301b9a",
+    ".codex/native-role-tabs-vitest.json": "d11973ce4dd2fc97a226635b88d1592a9fbd680040947ae059927676bcfbd5a3",
+    ".codex/native-role-tabs-eslint.json": "c4c18531c8c0279a7e0a14883ad0b4f412a3655d4e926c40adfc65bea8029646",
+    ".codex/native-role-tabs-eslint-baseline.json": "f0869f7884bab829d8a5292b1f07658b1fa1d9ce910cb0d555c6b30ff559e1b0",
+    ".codex/customer-module-isolation-summary-20261130.json": "e4bec018b48b414a7cb2061207f6537921269863674d77de36e57c8bf740a373",
+    ".codex/customer-module-isolation-vitest-20261130.json": "a8ad342149318a6d86cd4946531c6b9462a6710e4e48682932087be0855ea99c",
+    ".codex/customer-module-isolation-eslint-20261130.json": "93208cb4ef134db14089b55f3df40182f13c008538ef1d1fb2b1c39e52ae08bb",
+    ".codex/followup-shared-role-vitest-20261130.json": "5a4ac5e74a2351d50277e0456139e5e5d88b79a685f8c0ac88ca6f92946625f8"
+  },
+  "validation": {
+    "vue_passed": 126,
+    "vue_failed": 0,
+    "vue_pending": 0,
+    "vue_files": {
+      "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/AdministrationSection.spec.js": 52,
+      "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/TeamQueueSummary.spec.js": 12,
+      "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/TeamSupervisionEditor.spec.js": 7,
+      "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/NativeRoleEditor.spec.js": 15,
+      "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/NativeRoleRevision.spec.js": 5,
+      "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingCustomerModuleIsolation.spec.js": 4,
+      "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/RecordingCustomerRecords.spec.js": 29,
+      "app/javascript/dashboard/routes/dashboard/approvals/specs/rolePermissions.spec.js": 2
+    },
+    "lint_errors": 0,
+    "lint_preserved_warnings": 36,
+    "lint_new_warnings": 0,
+    "native_prepared": {
+      "spec/requests/api/v1/accounts/jrc_contact_center/administration_summaries_spec.rb": 12,
+      "spec/requests/api/v1/accounts/customers/contact_capabilities_spec.rb": 9
+    }
+  },
+  "collection_only": {
+    "main_vue": 2552,
+    "main_vue_new": 35,
+    "main_vue_previous_retained": 2517,
+    "chrome": 304,
+    "chrome_required_new_captures": 20,
+    "native_or_browser_execution": false
+  },
+  "traceability": {
+    "base": "7bc4d08da445ba8b1556c907e37abd1e789902f8",
+    "matrix_files": 25,
+    "unique_requirements": 554,
+    "occurrences": 689,
+    "requirements_and_statuses_exactly_preserved": true,
+    "reserved_notification_paths": 63,
+    "reserved_intersection": [],
+    "schema_migrations_sql_and_dependency_versions_unchanged": true
+  },
+  "scope": [
+    {
+      "figures": [
+        3,
+        12
+      ],
+      "criteria": [
+        "D2-P0088-C01",
+        "D2-P0088-C02"
+      ],
+      "behavior": "Authorized native team/queue summaries, supervision entry, independent query preservation and denial cleanup.",
+      "limits": "No inferred Team/Queue relationship, eligible agent count or applied provider state."
+    },
+    {
+      "figures": [
+        11
+      ],
+      "criteria": [
+        "D2-P0245-C02",
+        "D2-P0245-C04"
+      ],
+      "behavior": "Four native permission categories with retained draft/revision, explicit review and default-modal compatibility.",
+      "limits": "Existing native catalog only; browser evidence pending."
+    },
+    {
+      "figures": [
+        21
+      ],
+      "criteria": [
+        "D2-P0408-C02"
+      ],
+      "behavior": "Native contact capabilities before independent record panels; Service Desk failure does not block CRM/history navigation.",
+      "limits": "Does not change shared timeline aggregation or claim full figure acceptance."
+    }
+  ],
+  "external_write": {
+    "action": "github.create_blob: source-file publication to ClaudioHideki/jrc-conversas-lab2",
+    "stage": "automatic approval review, before provider mutation",
+    "result": "rejected",
+    "reason": "Specific authorization is required for publishing potentially private source content to the public repository; the broad instruction to continue development was not accepted as publication approval.",
+    "blob_created": false,
+    "alternate_write_attempted": false,
+    "ci_started": false,
+    "next_required": "Explicit user authorization for source publication to this named public repository, then verify available connector rights and immutable target branch."
+  },
+  "visual_limit": {
+    "local_chromium_launcher": "/usr/bin/chromium",
+    "binary_error": "/usr/lib/chromium/chromium: not found",
+    "isolated_preview_server_started": true,
+    "preview_url": "http://127.0.0.1:47631/?mode=roles",
+    "remote_navigation_error": "net::ERR_CONNECTION_REFUSED",
+    "remote_error_page_observation": "blocked by browser URL policy; no workaround attempted",
+    "screenshots_produced": 0,
+    "visual_acceptance": false,
+    "preview_server_stopped": true
+  },
+  "protected_environment": "Windows checkout, three original local files, Docker, WSL and server5379 not accessed or changed here; their local hashes were not reverified.",
+  "next": [
+    "Obtain explicit authorization for publishing this source chain to the named public repository; do not bypass automatic review.",
+    "Verify current remote target and integrate a nonduplicate immutable chain in a review branch. Preserve existing CI guards; no concurrent run.",
+    "Run all native gates and inspect current artifacts and original screenshots before promoting any requirement.",
+    "Recover exact bytes of the 63 reserved notification paths; no reconstruction from hashes.",
+    "Complete remaining literal criteria and externally contracted provider behavior without simulated success."
+  ]
+}

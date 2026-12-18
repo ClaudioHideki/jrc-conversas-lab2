@@ -84,6 +84,10 @@ export const FIELD_LABELS = Object.freeze({
   country: 'Pa\u00eds',
 });
 export const T = Object.freeze({
+  recordSource: 'Fonte do registro',
+  recordSourceCRM: 'CRM',
+  recordSourceServiceDesk: 'Service Desk',
+  sourceNotInformed: 'Não informado pela origem',
   secondsShort: 's',
   servedCompany: 'Empresa atendida',
   serviceDeskUnavailable:

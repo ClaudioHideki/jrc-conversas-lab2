@@ -1,0 +1,33 @@
+{
+  "base_remote_sha": "7043f0cbbabd936cbb1a017ee6e22600017a0404",
+  "figure": 11,
+  "literal_requirement": "D2-P0245-C02",
+  "scope": "Prepare actual selected/unselected tab contrast checks in the existing native role popup scenario; no grant, state, production source or workflow changes.",
+  "screenshot_reviewed": {
+    "source_sha": "e6297f7203489983b66abdec1c92c9dcb71286a6",
+    "artifact": 15633983832,
+    "file": "e629-desktop-light-permissions-modules.png",
+    "sha256": "c960e8d40c6257fc1b02c2c7678f5c78ebdcfcf347a8cadf50130f8a190c1fb7",
+    "finding": "Muted category text in captured popup; static image cannot distinguish an active CSS transition from persistent final contrast failure."
+  },
+  "verification_prepared": {
+    "existing_Chrome_case_preserved": true,
+    "existing_four_viewport_theme_projects_preserved": true,
+    "actual_html_theme_assertion": true,
+    "four_categories_four_tabs_each": 16,
+    "required_contrast_ratio": 4.5,
+    "native_color_transition": "bounded expect.poll of real computed CSS; no forced colors, clock changes or fixed sleep",
+    "raw_computed_colors_attached_to_Playwright_report": true,
+    "existing_authorization_persistence_and_no_lost_draft_assertions_preserved": true
+  },
+  "local_validation": {
+    "TypeScript_parsed_and_formatted": true,
+    "test_declaration_count_unchanged": true,
+    "diff_check": "passed",
+    "Chrome_inventory_guard_tests_passed": 22
+  },
+  "native_Chrome_acceptance": false,
+  "formal_requirement_status_promoted": false,
+  "no_new_CI_dispatched": true,
+  "new_candidate_not_published": true
+}

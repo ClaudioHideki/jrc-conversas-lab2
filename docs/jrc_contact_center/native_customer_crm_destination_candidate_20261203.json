@@ -1,0 +1,69 @@
+{
+  "status": "implemented_local_static_checks_only_native_and_visual_acceptance_pending",
+  "implementation_parent_sha": "29680a918a5253d62a87845b3a78e464c84343a4",
+  "latest_full_native_report_source_sha": "1fbce6628d751223023e5fcbc6af008b84f09739",
+  "latest_published_source_sha": "24c6a6ada1122bac4eed361f064e06bad7e60e72",
+  "latest_published_run": 47065935001,
+  "latest_published_run_blocked_at_frontend_lint": true,
+  "figures": [
+    21,
+    22
+  ],
+  "scope": [
+    "Native customer record status presentation using existing CRM catalog; unknown labels and noncommercial modules preserved",
+    "Real link -> native CRM deal view -> reload -> original recording -> existing linked Service Desk ticket",
+    "No new CRUD capabilities, grants, endpoints, migrations or provider commands"
+  ],
+  "production_changes": {
+    "app/javascript/dashboard/routes/dashboard/jrcCustomers/components/RecordsPanel.vue": "Reuse useCommercialLabels for registered commercial kinds; preserve raw source values and other modules; active status text uses n-slate-11 and requires actual contrast >=4.5.",
+    "app/javascript/dashboard/routes/dashboard/crm/crm.routes.js": "Expose existing guard as a store-bound factory. Default production guard still lazily resolves the same global store and accounts/get call, preserving target-account permission and feature checks. Lazy resolution is retained to avoid cyclic initialization."
+  },
+  "fixture_changes": [
+    "Register the existing native jrcCrm Vuex module and same CRM guard against actual authenticated Account/Profile APIs",
+    "Support source-account cold loads and reload only genuinely registered native routes",
+    "No fake destination page, mocked API response, role inference or guard bypass"
+  ],
+  "prepared_Vue_regressions": {
+    "existing_native_guard": 3,
+    "new_guard_refresh_foreign_scope_and_failure": 3,
+    "existing_context_panels": 7,
+    "new_known_custom_and_noncommercial_status_cases": 4,
+    "expected_native_CRM_and_Lead_group": 43,
+    "expected_customer_panel_group": 72,
+    "expected_broad_group": 2747,
+    "broad_files_unchanged": 210,
+    "transport": "Component/unit dependencies are mocked; not native acceptance."
+  },
+  "prepared_Chrome": {
+    "existing_cases_unchanged": 304,
+    "new_cases": 0,
+    "deadline_unchanged": true,
+    "screenshots_per_customer_flow": 8,
+    "required_modes": [
+      "desktop-light",
+      "desktop-dark",
+      "mobile-light",
+      "mobile-dark"
+    ],
+    "criteria": [
+      "Initial list renders 25 translated Aberto labels, next page 1; raw persisted status unchanged",
+      "Heading and visible status text contrast >=4.5",
+      "Actual native CRM GET matches source-linked deal ID/title, then actual native heading is visible",
+      "Reload repeats actual authorized GET and preserves exact selected native title",
+      "Restricted listener receives 401 with no record title",
+      "Private other-owner deal and private project titles absent in actual CRM UI",
+      "Back/reload restores exact source URL, source recording ID and persisted linked ticket",
+      "Parent original Service Desk link-navigation and no-duplicate-write assertions retained"
+    ],
+    "external_homologation": false,
+    "whole_figures_or_Part1_accepted": false,
+    "other_module_status_and_destination_review_remains_explicit": true
+  },
+  "light_checks": {
+    "workflow_Python_blocks": 83,
+    "workflow_checker_tests": 34,
+    "Node_syntax": true,
+    "heavy_tests_on_Windows": false
+  },
+  "formal_554_statuses_changed": false
+}

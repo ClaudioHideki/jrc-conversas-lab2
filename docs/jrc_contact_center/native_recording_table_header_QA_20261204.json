@@ -1,0 +1,79 @@
+{
+  "date": "2026-12-04",
+  "failed_source_sha": "625873ea03845fb23330ce15ad69e937c15c7fd3",
+  "run": 47328022754,
+  "job": 145024126101,
+  "artifact": 15844887122,
+  "artifact_digest_expected": "9cb9cac3b8a25ae5be8080cde1459d38fce38345a39f988faaaf31cda3a94f73",
+  "artifact_download_not_yet_verified": false,
+  "sanitized_log_sha256": "ce6b963a8e96c58b557d4f41a3fac96935404a4b4390f5a34d816bdbd68146ba",
+  "raw_log_sha256": "e9af58e2942f519f121872f4d53ae77a4f2ba45edef4125a0196c6e84a9e6231",
+  "actual_failure": {
+    "file": "tests/playwright/tests/e2e/ui/call-center-recordings-native.mjs",
+    "line": 278,
+    "stale_expected_header_count": 7,
+    "actual_native_header_count": 8,
+    "cause": "The last-attendant column is already present in the native page; the older playback/metadata scenario still expected seven headers.",
+    "failed_case": "native own-extension recordings require current scoped authority and play actual isolated bytes",
+    "Chrome_log_summary": {
+      "passed": 71,
+      "failed": 1,
+      "not_run": 236,
+      "outside_error": "Testing stopped early after 1 maximum allowed failures."
+    }
+  },
+  "minimal_correction": {
+    "file": "tests/playwright/tests/e2e/ui/call-center-recordings-native.mjs",
+    "native_product_code_changed": false,
+    "columns_not_removed": true,
+    "all_eight_headers_asserted_in_order": [
+      "Chamada",
+      "Número",
+      "Último atendente registrado",
+      "Início",
+      "Tempo em conversação",
+      "Unidade operacional",
+      "Fila",
+      "Detalhes da gravação"
+    ],
+    "actual_headers_added_to_existing_receipt": true,
+    "all_existing_pagination_filters_scope_audit_failure_playback_and_mobile_checks_preserved": true,
+    "same_308_logical_cases": true
+  },
+  "light_checks": {
+    "Node_syntax": true,
+    "Git_diff_check": true,
+    "not_native_Chrome_execution": true
+  },
+  "native_and_four_mode_acceptance_pending": true,
+  "human_revision_and_popup_attendant_scenarios_not_reached_after_stop": true,
+  "no_CI_rerun_or_build_or_registry_or_merge_or_deploy": true,
+  "artifact_SHA256_verified": "9cb9cac3b8a25ae5be8080cde1459d38fce38345a39f988faaaf31cda3a94f73",
+  "independent_native_audit_sha256": "ae78680e5fa4a85e853fb8c6858bf64ac41ac83171d61d48c38b9570c5dc07ec",
+  "verified_positive_native_reports": 74,
+  "verified_positive_Vue_reports": 15,
+  "diagnostic_limit_and_correction": {
+    "actual_failure_PNG_visually_reviewed": true,
+    "actual_failure_PNG_was_blank_parent": true,
+    "blank_PNG_not_counted_as_visual_acceptance": true,
+    "reuse_existing_child_failure_observer_before_cleanup": true,
+    "original_assertion_error_still_rethrown": true
+  },
+  "verified_native_main_RSpec_examples": 3828,
+  "verified_Vue_main_examples": 2758,
+  "verified_Vue_main_files": 210,
+  "do_not_sum_overlapping_suites": true,
+  "native_pagination_people_CSV_desktop_light_receipt_SHA256": "9a41707293f79370a555e70983ac5fa203e594a2c24536178fea418497c8d99d",
+  "native_people_filter_case_passed_on_failed_source_only": {
+    "native_SQL_and_API_real": true,
+    "authorized_universe": 21,
+    "after_mode_change_page": 1,
+    "quality_page_rows": 20,
+    "previous_page2_row_preserved_and_reloaded": true,
+    "same_filtered_CSV_ids": 21,
+    "last_attendant_excludes_prior_participant": true,
+    "current_queue_team_semantics_labelled": true,
+    "independent_foreign_account_denial": 401,
+    "not_a_four_mode_or_whole_figure_acceptance": true
+  }
+}

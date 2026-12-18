@@ -176,11 +176,14 @@ describe('JrcMeetRooms', () => {
     const invitations = wrapper
       .findAll('button')
       .filter(button => button.text() === 'Convite');
-    for (const index of [1, 0, 1]) {
+    const copyForRoom = async index => {
       await invitations[index].trigger('click');
       await flushPromises();
       await wrapper.get('[data-testid="meet-copy"]').trigger('click');
-    }
+    };
+    await copyForRoom(1);
+    await copyForRoom(0);
+    await copyForRoom(1);
     expect(navigator.clipboard.writeText.mock.calls).toEqual([
       [other.guest_url],
       [meeting.guest_url],

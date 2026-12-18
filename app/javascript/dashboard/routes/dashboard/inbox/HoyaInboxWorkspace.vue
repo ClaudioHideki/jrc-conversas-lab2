@@ -16,6 +16,7 @@ import {
   conversationStateLabels,
 } from './inboxPresentation';
 import { useMapGetter, useStore } from 'dashboard/composables/store';
+import { accountMembershipAccess } from 'dashboard/helper/accountMembershipAccess';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import {
   getInboxChannelKey,
@@ -43,6 +44,10 @@ import {
 } from 'dashboard/routes/dashboard/jrcContactCenter/agentStateLabels';
 import { useInboxCustomer360 } from './useInboxCustomer360';
 import { useAttendanceClosing } from './useAttendanceClosing';
+import PendingQualificationForm from './PendingQualificationForm.vue';
+import EndingAttemptHistory from './EndingAttemptHistory.vue';
+import QualificationDraftReview from './QualificationDraftReview.vue';
+import QualificationDraftNavigation from './QualificationDraftNavigation.vue';
 import QualificationHistory from './QualificationHistory.vue';
 import InboxVoicePanel from './InboxVoicePanel.vue';
 import InboxConversationTools from './InboxConversationTools.vue';
@@ -100,6 +105,19 @@ const agentLabels = computed(() => agentStateLabels(t));
 const pauseLabels = computed(() => pauseReasonLabels(t));
 const selectedChat = useMapGetter('getSelectedChat');
 const currentUserId = useMapGetter('getCurrentUserID');
+const currentUser = useMapGetter('getCurrentUser');
+const closingAuthorityKey = computed(() =>
+  JSON.stringify([
+    currentUser.value?.id ?? currentUserId.value,
+    currentUser.value?.type,
+    accountMembershipAccess(
+      currentUser.value?.accounts?.find(
+        row => String(row.id) === String(props.accountId)
+      )
+    ),
+    props.context?.capabilities,
+  ])
+);
 const featureEnabled = useMapGetter('accounts/isFeatureEnabledonAccount');
 const sip = useSipWebphone();
 const globalVoiceShell = inject(GLOBAL_VOICE_SHELL, false);
@@ -304,12 +322,15 @@ const contactId = computed(() => {
     )
   )
     return null;
-  if (call.value?.contact_id) return call.value.contact_id;
-  const customer = callDetails.value?.customer;
-  return !customer?.ambiguous && customer?.contacts?.length === 1
-    ? customer.contacts[0].id
-    : null;
+  return call.value?.contact_id || null;
 });
+const hasUnlinkedPhoneCandidate = computed(
+  () =>
+    isVoice.value &&
+    !call.value?.contact_id &&
+    callDetails.value?.customer?.contacts?.length === 1 &&
+    !callDetails.value?.customer?.ambiguous
+);
 const identity = computed(() => ({
   accountId: props.accountId,
   callId: props.currentCallId,
@@ -572,6 +593,7 @@ const runAction = async action => {
 };
 const closing = useAttendanceClosing({
   props,
+  authorityKey: closingAuthorityKey,
   enabled: computed(() => Boolean(props.context)),
   supportsClosing,
   isVoice,
@@ -603,11 +625,38 @@ const {
   error: closingError,
   saving: closingSaving,
   blocked: closingBlocked,
+  writeFailure: closingWriteFailure,
   overdue: acwOverdue,
   limit: acwLimitSeconds,
   elapsed: acwElapsedSeconds,
 } = closing;
-const displayAgent = computed(() => closing.agent.value || agent.value);
+const {
+  conflict: closingDraftConflict,
+  saved: closingDraftSaved,
+  canSave: closingCanSaveDraft,
+  canReapply: closingCanReapplyDraft,
+  canUseRemote: closingCanUseRemoteDraft,
+  remote: closingRemoteDraft,
+} = closing.draft;
+const closingWriteErrorMessage = computed(() => {
+  if (closingWriteFailure.value === 'conflicting_acw_rules')
+    return t('JRC_CONTACT_CENTER.ACW_OPERATION.DRAFT_RULE_CONFLICT');
+  if (closingWriteFailure.value === 'attendance_cycle_conflict')
+    return t('JRC_CONTACT_CENTER.ACW_OPERATION.DRAFT_CYCLE_CONFLICT');
+  return t('JRC_CONTACT_CENTER.ACW_OPERATION.SAVE_ERROR');
+});
+const displayAgent = computed(() =>
+  closing.unverified.value ? null : closing.agent.value || agent.value
+);
+watch(
+  () => closing.unverified.value && closing.error.value,
+  unverified => {
+    if (!unverified) return;
+    agentGeneration += 1;
+    agent.value = null;
+  },
+  { flush: 'sync' }
+);
 const pausedElapsed = computed(() => {
   const seconds =
     Math.max(
@@ -755,7 +804,7 @@ const loaded = value => {
     value = { ...value, call: { ...value.call, ...closing.attendance.value } };
   }
   callDetails.value = value;
-  if (value?.agent) agent.value = value.agent;
+  if (value?.agent && !closing.unverified.value) agent.value = value.agent;
 };
 const updateCall = record => {
   if (record.id === props.currentCallId && callDetails.value)
@@ -769,7 +818,11 @@ const pendingIncoming = computed(
     props.softphoneAccess &&
     Number(sip.accountId.value) === props.accountId &&
     sip.incoming.value &&
-    Boolean(closing.pending.value || closing.pendingAttendance.value)
+    Boolean(
+      closing.pending.value ||
+        closing.pendingAttendance.value ||
+        closing.unverified.value
+    )
 );
 const rejectPendingIncoming = () => {
   if (pendingIncoming.value) sip.reject();
@@ -833,7 +886,7 @@ watch(
   }
 );
 watch(
-  () => [props.accountId, Boolean(props.context)],
+  () => [props.accountId, closingAuthorityKey.value, Boolean(props.context)],
   async () => {
     agentGeneration += 1;
     const version = agentGeneration;
@@ -861,6 +914,13 @@ onBeforeUnmount(() => {
     class="relative flex h-full min-h-0 w-full min-w-0 flex-col overflow-hidden bg-n-background"
     data-testid="hoya-inbox-workspace"
   >
+    <QualificationDraftNavigation
+      :enabled="Boolean(context) && supportsClosing"
+      :dirty="closing.draft.dirty.value"
+      :conflict="closingDraftConflict"
+      :saving="closingSaving"
+      :authority-key="closingAuthorityKey"
+    />
     <header
       class="flex shrink-0 items-center gap-2 overflow-x-auto border-b border-n-weak bg-n-solid-1 px-3"
       :class="compactWorkspace ? 'min-h-11 py-1' : 'min-h-14 py-2'"
@@ -1285,6 +1345,14 @@ onBeforeUnmount(() => {
             <span class="i-lucide-contact-round size-4" />
           </button>
         </header>
+        <p
+          v-if="hasUnlinkedPhoneCandidate"
+          role="status"
+          data-hoya-phone-candidate
+          class="m-0 shrink-0 border-b border-n-amber-5 bg-n-amber-2 p-3 text-xs text-n-amber-11"
+        >
+          {{ t('JRC_CONTACT_CENTER.CALL.PHONE_CANDIDATE') }}
+        </p>
         <div
           v-show="!focusConversation"
           class="flex min-w-0 shrink-0 border-b border-n-blue-6 bg-n-slate-2 p-1"
@@ -1320,6 +1388,7 @@ onBeforeUnmount(() => {
                     ).idle
               "
               :aria-pressed="tab === key"
+              :data-workspace-tab="key"
               :aria-label="workspaceLabels[key]"
               :title="workspaceLabels[key]"
               :disabled="
@@ -1390,7 +1459,11 @@ onBeforeUnmount(() => {
           <span class="min-w-0 flex-1">
             {{ t('SOFTPHONE.CENTRAL.STATES.incoming') }} ·
             {{ sip.remoteNumber.value }}.
-            {{ t('SOFTPHONE.INBOX.QUALIFICATION_PENDING') }}
+            {{
+              closing.unverified.value
+                ? t('JRC_CONTACT_CENTER.COMMON.ERROR')
+                : t('SOFTPHONE.INBOX.QUALIFICATION_PENDING')
+            }}
           </span>
           <button
             type="button"
@@ -1438,6 +1511,7 @@ onBeforeUnmount(() => {
             :qualification-pending="
               Boolean(closing.pending.value || closing.pendingAttendance.value)
             "
+            :qualification-unverified="closing.unverified.value"
             :native-call-id="isVoice ? currentCallId : null"
             :call-record="isVoice ? call || null : null"
             :customer="
@@ -1539,15 +1613,26 @@ onBeforeUnmount(() => {
             {{
               closingBlocked
                 ? t('JRC_CONTACT_CENTER.ACW_OPERATION.SELECTION_BLOCKED')
-                : t('JRC_CONTACT_CENTER.ACW_OPERATION.SAVE_ERROR')
+                : closingWriteErrorMessage
             }}
           </div>
+          <QualificationDraftReview
+            v-if="closingDraftConflict"
+            :current="closingRemoteDraft"
+            :busy="closingSaving || closing.loading.value"
+            :can-use-remote="closingCanUseRemoteDraft"
+            :can-reapply="closingCanReapplyDraft"
+            @reload="closing.load()"
+            @use-remote="closing.draft.useRemote()"
+            @reapply="closing.draft.reapply()"
+          />
           <div class="flex min-w-0 flex-col gap-4">
             <section
-              v-if="closingPending"
+              v-if="closingPending || closingDraftConflict"
               class="rounded-xl border border-n-weak bg-n-solid-1 p-4"
             >
               <div
+                v-if="closingPending"
                 :class="
                   acwOverdue
                     ? 'bg-n-ruby-2 text-n-ruby-11'
@@ -1569,7 +1654,14 @@ onBeforeUnmount(() => {
                   })
                 }}</span>
                 <progress
-                  class="h-2 w-full"
+                  class="h-2 w-full appearance-none [&::-webkit-progress-bar]:bg-n-slate-5"
+                  :class="
+                    acwOverdue
+                      ? 'accent-n-ruby-9 [&::-webkit-progress-value]:bg-n-ruby-9 [&::-moz-progress-bar]:bg-n-ruby-9'
+                      : 'accent-n-blue-9 [&::-webkit-progress-value]:bg-n-blue-9 [&::-moz-progress-bar]:bg-n-blue-9'
+                  "
+                  data-acw-deadline-progress
+                  :aria-label="t('JRC_CONTACT_CENTER.INBOX_360.ACW')"
                   :value="Math.min(acwElapsedSeconds, acwLimitSeconds)"
                   :max="acwLimitSeconds"
                 />
@@ -1580,84 +1672,42 @@ onBeforeUnmount(() => {
               <p class="mt-1 text-xs text-n-slate-10">
                 {{ t('JRC_CONTACT_CENTER.INBOX_360.CLOSING_HISTORY') }}
               </p>
-              <div class="mt-4 grid min-w-0 grid-cols-1 gap-3">
-                <label class="text-xs font-medium text-n-slate-11">
-                  {{ t('JRC_CONTACT_CENTER.ACW_OPERATION.REASON_REQUIRED') }}
-                  <select
-                    v-model="closingReason"
-                    class="mt-1 h-9 w-full rounded-md border border-n-weak bg-n-solid-1 px-2 text-xs"
-                  >
-                    <option value="">
-                      {{
-                        t(
-                          'JRC_CONTACT_CENTER.INBOX_360.CLOSING_REASON_PLACEHOLDER'
-                        )
-                      }}
-                    </option>
-                    <option value="resolved">
-                      {{ t('JRC_CONTACT_CENTER.INBOX_360.REASON_RESOLVED') }}
-                    </option>
-                    <option value="information">
-                      {{ t('JRC_CONTACT_CENTER.INBOX_360.REASON_INFORMATION') }}
-                    </option>
-                    <option value="order">
-                      {{ t('JRC_CONTACT_CENTER.INBOX_360.REASON_ORDER') }}
-                    </option>
-                    <option value="callback">
-                      {{ t('JRC_CONTACT_CENTER.INBOX_360.REASON_CALLBACK') }}
-                    </option>
-                    <option value="transfer">
-                      {{ t('JRC_CONTACT_CENTER.INBOX_360.REASON_TRANSFER') }}
-                    </option>
-                  </select>
-                </label>
-                <label class="text-xs font-medium text-n-slate-11">
-                  {{ t('JRC_CONTACT_CENTER.ACW_OPERATION.RESULT_REQUIRED') }}
-                  <select
-                    v-model="closingResult"
-                    class="mt-1 h-9 w-full rounded-md border border-n-weak bg-n-solid-1 px-2 text-xs"
-                  >
-                    <option value="">
-                      {{
-                        t(
-                          'JRC_CONTACT_CENTER.INBOX_360.CLOSING_RESULT_PLACEHOLDER'
-                        )
-                      }}
-                    </option>
-                    <option value="completed">
-                      {{ t('JRC_CONTACT_CENTER.INBOX_360.RESULT_COMPLETED') }}
-                    </option>
-                    <option value="pending">
-                      {{ t('JRC_CONTACT_CENTER.INBOX_360.RESULT_PENDING') }}
-                    </option>
-                    <option value="callback">
-                      {{ t('JRC_CONTACT_CENTER.INBOX_360.RESULT_CALLBACK') }}
-                    </option>
-                    <option value="forwarded">
-                      {{ t('JRC_CONTACT_CENTER.INBOX_360.RESULT_FORWARDED') }}
-                    </option>
-                  </select>
-                </label>
-              </div>
-              <label class="mt-3 block text-xs font-medium text-n-slate-11">
-                {{ t('JRC_CONTACT_CENTER.INBOX_360.CLOSING_NOTE') }}
-                <textarea
-                  v-model="closingNote"
-                  rows="5"
-                  class="mt-1 w-full resize-none rounded-md border border-n-weak bg-n-solid-1 p-3 text-xs"
-                  :placeholder="
-                    t('JRC_CONTACT_CENTER.INBOX_360.CLOSING_NOTE_PLACEHOLDER')
-                  "
-                />
-              </label>
-              <button
-                type="button"
-                :disabled="closingSaving || !closingReason || !closingResult"
-                class="mt-4 w-full rounded-md bg-n-brand px-4 py-2 text-xs font-semibold text-white disabled:opacity-40"
-                @click="finishClosing"
-              >
-                {{ t('JRC_CONTACT_CENTER.INBOX_360.FINISH_TABULATION') }}
-              </button>
+              <PendingQualificationForm
+                v-model:reason="closingReason"
+                v-model:result="closingResult"
+                v-model:note="closingNote"
+                :disabled="closingSaving || !canOperate || !closingPending"
+                :conflict="closingDraftConflict"
+                :can-save="closingCanSaveDraft"
+                :saved="closingDraftSaved && Boolean(closingPending)"
+                :forms-present="closing.forms.present.value"
+                :form-reason-codes="closing.forms.reasonCodes.value"
+                :reason-options="closing.forms.reasonOptions.value"
+                :reason-required="closing.forms.reasonRequired.value"
+                :reason-revision="closing.forms.reasonRevision.value"
+                :reason-confirmation="closing.confirmation.value"
+                :confirmation-scope="closing.confirmationScope.value"
+                :can-confirm-reason="closing.canConfirmReason.value"
+                :confirmation-busy="closingSaving"
+                :confirmation-error="closing.error.value"
+                :selected-form="closing.forms.selected.value"
+                :form-values="closing.forms.values.value"
+                :form-loading="closing.forms.loading.value"
+                :form-error="closing.forms.error.value"
+                :form-ready="closing.forms.ready.value"
+                @confirm-reason="closing.confirmReason"
+                @update-form-values="closing.forms.update"
+                @reload-form="closing.forms.load"
+                @save="closing.saveDraft()"
+                @complete="finishClosing"
+              />
+              <EndingAttemptHistory
+                v-if="isVoice && closingPending"
+                :key="`${accountId}:${closingPending.id}`"
+                :account-id="accountId"
+                :qualification-id="closingPending.id"
+                :authority-key="closingAuthorityKey"
+              />
             </section>
             <p
               v-else-if="!closingRecords.some(record => record.completed_at)"
@@ -1665,13 +1715,19 @@ onBeforeUnmount(() => {
             >
               {{ t('JRC_CONTACT_CENTER.ACW_OPERATION.AWAITING_TERMINAL') }}
             </p>
-            <QualificationHistory :records="closingRecords" />
+            <QualificationHistory
+              :records="closingRecords"
+              :account-id="accountId"
+              :authority-key="closingAuthorityKey"
+            />
           </div>
         </div>
         <QualificationHistory
           v-if="tab === 'HISTORY' && supportsClosing"
           class="p-4"
           :records="closingRecords"
+          :account-id="accountId"
+          :authority-key="closingAuthorityKey"
         />
         <InboxContextContent
           v-if="

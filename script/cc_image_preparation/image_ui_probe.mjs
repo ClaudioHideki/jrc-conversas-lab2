@@ -1,0 +1,419 @@
+// Full built application only: no fixture entry, injected store, grants or auth headers.
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import fs from 'node:fs';
+import { createRequire } from 'node:module';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+assert.equal(process.platform, 'linux');
+assert.equal(process.env.GITHUB_ACTIONS, 'true');
+assert.equal(process.env.RUNNER_ENVIRONMENT, 'github-hosted');
+assert.equal(process.env.JRC_CC_IMAGE_UI, '1');
+const root = path.resolve(process.env.GITHUB_WORKSPACE);
+const require = createRequire(path.join(root, 'tests/playwright/package.json'));
+const { chromium, expect } = require('@playwright/test');
+const { measureLocatorTextContrast } = await import(
+  pathToFileURL(
+    path.join(
+      root,
+      'tests/playwright/tests/e2e/ui/call-center-text-contrast.mjs'
+    )
+  )
+);
+const session = JSON.parse(
+  fs.readFileSync(process.env.JRC_CC_IMAGE_UI_SESSION, 'utf8')
+);
+assert.equal(session.source_sha, process.env.GITHUB_SHA);
+assert.equal(session.explicit_synthetic_grants_only, true);
+assert.equal(session.external_provider_connected, false);
+assert.deepEqual(Object.keys(session.targets).sort(), [
+  'desktop-dark',
+  'desktop-light',
+  'mobile-dark',
+  'mobile-light',
+]);
+const base = new URL(process.env.JRC_CC_IMAGE_UI_BASE);
+assert.match(base.hostname, /^172\.(1[6-9]|2[0-9]|3[01])\.\d+\.\d+$/);
+assert.equal(base.protocol, 'http:');
+assert.equal(base.port, '3000');
+const output = path.resolve(process.env.JRC_CC_IMAGE_UI_OUTPUT);
+assert.ok(output.startsWith(path.resolve(process.env.RUNNER_TEMP) + path.sep));
+fs.mkdirSync(output); // A previous probe must never be overwritten or silently replayed.
+const passwords = Object.values(session.targets).flatMap(target =>
+  Object.values(target).map(user => user.password)
+);
+const sanitize = value =>
+  passwords.reduce(
+    (text, password) => text.replaceAll(password, '[REDACTED]'),
+    String(value)
+  );
+const receipt = {
+  source_sha: session.source_sha,
+  account_id: String(session.account_id),
+  built_image_id: process.env.JRC_CC_IMAGE_ID,
+  real_built_application: true,
+  fixture_entry_used: false,
+  native_login: true,
+  synthetic_database_only: true,
+  external_integration_homologation: false,
+  cases: [],
+  passed: false,
+};
+assert.match(receipt.built_image_id, /^sha256:[0-9a-f]{64}$/);
+const browser = await chromium.launch({ channel: 'chrome', headless: true });
+try {
+  for (const [mode, actors] of Object.entries(session.targets)) {
+    const mobile = mode.startsWith('mobile');
+    const dark = mode.endsWith('dark');
+    assert.deepEqual(Object.keys(actors).sort(), ['denied', 'operator']);
+    for (const [kind, actor] of Object.entries(actors)) {
+      const context = await browser.newContext({
+        viewport: { width: mobile ? 390 : 1440, height: mobile ? 844 : 1000 },
+        isMobile: mobile,
+        hasTouch: mobile,
+        locale: 'pt-BR',
+        colorScheme: dark ? 'dark' : 'light',
+        timezoneId: 'America/Sao_Paulo',
+      });
+      const errors = [];
+      const failedAssets = [];
+      const serverErrors = [];
+      const blockedExternal = [];
+      const nativeSubscriptions = [];
+      await context.route('**/*', async route => {
+        const url = new URL(route.request().url());
+        if (
+          ['data:', 'blob:'].includes(url.protocol) ||
+          url.origin === base.origin
+        )
+          await route.continue();
+        else {
+          blockedExternal.push(url.origin + url.pathname);
+          await route.abort('blockedbyclient');
+        }
+      });
+      // Do not intercept the real local ActionCable connection. Only deny other origins.
+      const ownSocketPattern = `ws://${base.host.replaceAll('.', '[.]')}(?:/|$)`;
+      await context.routeWebSocket(
+        new RegExp(`^(?!${ownSocketPattern})`),
+        socket => {
+          const url = new URL(socket.url());
+          blockedExternal.push(url.origin + url.pathname);
+          return socket.close();
+        }
+      );
+      const page = await context.newPage();
+      let unitProof;
+      page.on('websocket', socket => {
+        const url = new URL(socket.url());
+        if (url.protocol !== 'ws:' || url.host !== base.host) return;
+        socket.on('framereceived', ({ payload }) => {
+          try {
+            const message = JSON.parse(String(payload));
+            if (message.type !== 'confirm_subscription') return;
+            const selected = JSON.parse(message.identifier);
+            if (selected.channel !== 'RoomChannel') return;
+            // Never retain the raw identifier or its pubsub token.
+            nativeSubscriptions.push({
+              channel: selected.channel,
+              account_id: String(selected.account_id),
+              user_id: String(selected.user_id),
+            });
+          } catch {
+            /* Protocol frames that are not confirmations cannot satisfy this proof. */
+          }
+        });
+      });
+      let nativeHeaders;
+      page.on('request', request => {
+        const url = new URL(request.url());
+        if (url.origin !== base.origin || !url.pathname.startsWith('/api/v1/'))
+          return;
+        const headers = request.headers();
+        if (
+          headers.uid === actor.email &&
+          headers.client &&
+          headers['access-token']
+        ) {
+          nativeHeaders = Object.fromEntries(
+            ['uid', 'client', 'access-token', 'token-type', 'expiry']
+              .filter(key => headers[key])
+              .map(key => [key, headers[key]])
+          );
+        }
+      });
+      page.on('pageerror', error => errors.push(sanitize(error.message)));
+      page.on('response', response => {
+        const url = new URL(response.url());
+        if (response.status() >= 500)
+          serverErrors.push({ path: url.pathname, status: response.status() });
+        if (
+          response.status() >= 400 &&
+          /\.(js|css|woff2?|ttf)$/.test(url.pathname)
+        )
+          failedAssets.push(url.pathname);
+      });
+      page.on('requestfailed', request => {
+        const url = new URL(request.url());
+        if (/\.(js|css|woff2?|ttf)$/.test(url.pathname))
+          failedAssets.push(url.origin + url.pathname);
+      });
+      try {
+        await page.goto(new URL('/app/login', base).href);
+        await page.locator('input[name=email_address]').fill(actor.email);
+        await page.locator('input[name=password]').fill(actor.password);
+        await Promise.all([
+          page.waitForURL(
+            url =>
+              url.pathname.startsWith(`/app/accounts/${session.account_id}/`),
+            { timeout: 45000 }
+          ),
+          page.getByTestId('submit_button').click(),
+        ]);
+        if (mobile)
+          await page.locator('#mobile-sidebar-launcher button').click();
+        const globalCallCenter = page.locator(
+          `aside a[href="/app/accounts/${session.account_id}/contact-center/operacao"]`
+        );
+        if (kind === 'operator') {
+          await expect(globalCallCenter).toHaveCount(1);
+          await expect(globalCallCenter).toBeVisible();
+          await globalCallCenter.click();
+          await expect(
+            page.locator('[data-native-contact-center-layout]')
+          ).toBeVisible();
+          const control = page.locator(
+            '[data-contact-center-destination=jrc_contact_center_control_desk]'
+          );
+          if (mobile)
+            await page
+              .locator(
+                '[data-native-contact-center-layout] > header button[aria-expanded]'
+              )
+              .click();
+          await control.click();
+          await expect(page.locator('[data-control-desk]')).toBeVisible();
+          await expect(page.locator('[data-card]')).toHaveCount(15);
+          await page.reload();
+          await expect(page.locator('[data-card]')).toHaveCount(15);
+          await expect(page.locator('body')).toHaveClass(
+            dark ? /(?:^|\s)dark(?:\s|$)/ : /^(?!.*(?:^|\s)dark(?:\s|$)).*$/
+          );
+          assert.equal(
+            await page.evaluate(
+              () => document.documentElement.scrollWidth <= innerWidth
+            ),
+            true
+          );
+          const contrast = await measureLocatorTextContrast(
+            page.locator('[data-card=numbers] h2')
+          );
+          assert.ok(contrast.ratio >= 4.5);
+          await page.locator('[data-card=general]').click();
+          const section = page.locator('[data-administration-section]');
+          await section.locator('[data-create]').click();
+          const dialog = page.getByRole('dialog');
+          await expect(dialog).toBeVisible();
+          const name = `SYNTHETIC full image ${mode}`;
+          const code = `IMAGE_${mode.replaceAll('-', '_')}`;
+          await dialog.getByLabel('Nome', { exact: true }).fill(name);
+          await dialog.getByLabel('CÃ³digo', { exact: true }).fill(code);
+          const unitPath = `/api/v1/accounts/${session.account_id}/jrc_contact_center/units`;
+          const createdResponse = page.waitForResponse(
+            response =>
+              new URL(response.url()).pathname === unitPath &&
+              response.request().method() === 'POST'
+          );
+          await dialog
+            .getByRole('button', { name: 'Salvar', exact: true })
+            .click();
+          const created = await createdResponse;
+          assert.equal(created.status(), 201);
+          const createdUnit = (await created.json()).item;
+          assert.match(String(createdUnit.id), /^[1-9][0-9]*$/);
+          assert.equal(createdUnit.name, name);
+          await expect(dialog).not.toBeVisible();
+          await section.getByLabel('Pesquisar', { exact: true }).fill(name);
+          await section
+            .getByRole('button', { name: 'Aplicar filtros', exact: true })
+            .click();
+          const row = section.locator(`[data-resource-id="${createdUnit.id}"]`);
+          await expect(row).toContainText(name);
+          await row.locator('[data-edit]').click();
+          await dialog
+            .getByLabel('Nome', { exact: true })
+            .fill(`${name} revised`);
+          assert.equal(
+            await dialog.evaluate(
+              element => element.scrollWidth <= element.clientWidth
+            ),
+            true
+          );
+          const updatedResponse = page.waitForResponse(
+            response =>
+              new URL(response.url()).pathname ===
+                unitPath + '/' + createdUnit.id &&
+              response.request().method() === 'PATCH'
+          );
+          await dialog
+            .getByRole('button', { name: 'Salvar', exact: true })
+            .click();
+          const updated = await updatedResponse;
+          assert.equal(updated.status(), 200);
+          assert.equal((await updated.json()).item.name, `${name} revised`);
+          await expect(dialog).not.toBeVisible();
+          await page.reload();
+          await expect(
+            section.locator(`[data-resource-id="${createdUnit.id}"]`)
+          ).toContainText(`${name} revised`);
+          unitProof = {
+            id: String(createdUnit.id),
+            name: `${name} revised`,
+            created_status: 201,
+            updated_status: 200,
+            persisted_after_reload: true,
+            actual_native_dialog: true,
+          };
+          receipt.cases.push({
+            mode,
+            kind,
+            native_login_and_menu: true,
+            native_cards: 15,
+            reload_preserved: true,
+            actual_dark_theme: dark,
+            contrast,
+            errors,
+            serverErrors,
+            failedAssets,
+            blockedExternal,
+          });
+        } else {
+          await expect(globalCallCenter).toHaveCount(0);
+          await page.goto(
+            new URL(
+              `/app/accounts/${session.account_id}/contact-center/control-desk`,
+              base
+            ).href
+          );
+          await expect(page.locator('[data-control-desk]')).toHaveCount(0);
+          assert.ok(
+            new URL(page.url()).pathname.startsWith(
+              `/app/accounts/${session.account_id}/`
+            )
+          );
+          receipt.cases.push({
+            mode,
+            kind,
+            native_menu_hidden: true,
+            direct_route_not_rendered: true,
+            errors,
+            serverErrors,
+            failedAssets,
+            blockedExternal,
+          });
+        }
+        // Copy only headers observed on actual requests made after the native UI login.
+        // Never infer API denial from an anonymous request or inject a fixture token.
+        assert.ok(nativeHeaders?.uid === actor.email);
+        const profile = await page.request.get(
+          new URL('/api/v1/profile', base).href,
+          { headers: nativeHeaders, maxRedirects: 0 }
+        );
+        assert.equal(profile.status(), 200);
+        const identified = await profile.json();
+        assert.equal(String(identified.id), String(actor.user_id));
+        const fresh = profile.headers();
+        const currentHeaders = { ...nativeHeaders };
+        for (const key of Object.keys(nativeHeaders))
+          if (fresh[key]) currentHeaders[key] = fresh[key];
+        const authorized = await page.request.get(
+          new URL(
+            `/api/v1/accounts/${session.account_id}/jrc_contact_center/context`,
+            base
+          ).href,
+          { headers: currentHeaders, maxRedirects: 0 }
+        );
+        assert.equal(authorized.status(), kind === 'operator' ? 200 : 401);
+        if (kind === 'operator') {
+          const readback = await page.request.get(
+            new URL(
+              `/api/v1/accounts/${session.account_id}/jrc_contact_center/units/${unitProof.id}`,
+              base
+            ).href,
+            { headers: currentHeaders, maxRedirects: 0 }
+          );
+          assert.equal(readback.status(), 200);
+          const data = await readback.json();
+          assert.equal(String(data.account_id), String(session.account_id));
+          assert.equal(String(data.item.id), unitProof.id);
+          assert.equal(data.item.name, unitProof.name);
+          unitProof.authenticated_readback_status = 200;
+          receipt.cases.at(-1).unit_editor = unitProof;
+        }
+        receipt.cases.at(-1).authenticated_native_user_id = identified.id;
+        receipt.cases.at(-1).authenticated_context_status = authorized.status();
+        await expect
+          .poll(
+            () =>
+              nativeSubscriptions.some(
+                row =>
+                  row.account_id === String(session.account_id) &&
+                  row.user_id === String(actor.user_id)
+              ),
+            { timeout: 15000 }
+          )
+          .toBe(true);
+        receipt.cases.at(-1).native_room_subscription =
+          nativeSubscriptions.find(
+            row =>
+              row.account_id === String(session.account_id) &&
+              row.user_id === String(actor.user_id)
+          );
+        assert.deepEqual(errors, []);
+        assert.deepEqual(failedAssets, []);
+        assert.deepEqual(serverErrors, []);
+        const screenshot = path.join(output, `${mode}-${kind}.png`);
+        await page.screenshot({ path: screenshot, fullPage: true });
+        receipt.cases.at(-1).screenshot = {
+          basename: path.basename(screenshot),
+          sha256: createHash('sha256')
+            .update(fs.readFileSync(screenshot))
+            .digest('hex'),
+        };
+      } catch (error) {
+        const screenshot = path.join(output, `${mode}-${kind}-failure.png`);
+        await page
+          .screenshot({ path: screenshot, fullPage: true, timeout: 5000 })
+          .catch(() => null);
+        receipt.failed_case = {
+          mode,
+          kind,
+          diagnostic_only: true,
+          screenshot: fs.existsSync(screenshot)
+            ? path.basename(screenshot)
+            : null,
+        };
+        throw error;
+      } finally {
+        await context.close();
+      }
+    }
+  }
+  assert.equal(receipt.cases.length, 8);
+  assert.equal(
+    new Set(receipt.cases.map(row => row.mode + '|' + row.kind)).size,
+    8
+  );
+  receipt.passed = true;
+} catch (error) {
+  receipt.failure = sanitize(error.message);
+  throw new Error(receipt.failure);
+} finally {
+  await browser.close();
+  fs.writeFileSync(
+    path.join(output, 'receipt.json'),
+    JSON.stringify(receipt, null, 2) + '\n',
+    { flag: 'wx' }
+  );
+}

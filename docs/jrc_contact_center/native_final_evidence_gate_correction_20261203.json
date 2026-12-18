@@ -1,0 +1,80 @@
+{
+  "parent_sha": "8582bf490897cf4a4c3a796c19aabfd986223370",
+  "source_CI": {
+    "sha": "ca3601fba31252c3fd5a6325e80a4b9f935f1f24",
+    "run": 47197314163,
+    "job": 144578920783,
+    "conclusion": "failure",
+    "failed_step": "Chrome desktop and mobile, real CSS and PostgreSQL persistence; failure after all 308 tests passed",
+    "artifact": 15782042027,
+    "artifact_bytes": 213211745,
+    "artifact_sha256": "c90493496c858f3e8678ee51c72a431bb84e98e023f75945dce1705655c6b934",
+    "sanitized_log_sha256": "0e0cdb8db2b364ae7e3821b75d9134b17eac1d7ecc500382bc8d2c49a6397db0"
+  },
+  "independently_verified_reports": {
+    "native_positive_reports": 74,
+    "Vue_positive_reports": 15,
+    "do_not_sum_overlapping_suites": true,
+    "Chrome": {
+      "passed": 308,
+      "per_mode": 77,
+      "modes": [
+        "desktop-light",
+        "desktop-dark",
+        "mobile-light",
+        "mobile-dark"
+      ],
+      "failed": 0,
+      "skipped": 0,
+      "flaky": 0,
+      "outside_errors": 0
+    },
+    "report_sha256": "53580bbb53f9ca864036024bf929f468732f36ca9c9e550fa520ebd3efdc7eaa"
+  },
+  "root_causes_and_corrections": [
+    {
+      "cause": "Final screenshot counter expected three configuration captures although the native editor now also captures notification settings.",
+      "correction": "Require all four exact filenames once each and valid PNG signatures; retain all three original surfaces."
+    },
+    {
+      "cause": "Final native Lead file counter expected five files although its existing command and 43 cases cover six files.",
+      "correction": "Require the exact six filenames and individual counts 6/7/4/9/11/6, unique identities, every passed suite/case and no failure message. Preserve original navigation/history checks."
+    },
+    {
+      "cause": "The audit error/recovery browser case reused the legacy shared account in all four modes, contradicting the preexisting distinct-account gate.",
+      "correction": "Reuse SyntheticIvrSeed for four dedicated audit accounts and the existing native audit scenario/auth/form. Keep all 23 audit versions, filters, pagination, export, actual422/requestID, recovery and layout assertions. Add an actual foreign-account401. The four-account gate is retained and strengthened."
+    },
+    {
+      "cause": "The protocol loop reused source for a dictionary, overwriting the earlier matrix Path before hashing it.",
+      "correction": "Name the immutable matrix source_matrix_path and hash that exact path. No identity/integrity assertion removed."
+    }
+  ],
+  "light_checks": {
+    "workflow_checker_cases": 52,
+    "Chrome_counter_guard_cases": 23,
+    "Node_syntax_passed": true,
+    "application_or_browser_tests_not_executed_on_Windows": true
+  },
+  "diagnostic_replay_not_acceptance": {
+    "source_only": "ca3601fb",
+    "reads": "Verified ZIP and exact Git matrix blob, no extraction or application execution",
+    "semantic_fixes": 3,
+    "all_failed_assertions_preserved": [
+      "Four distinct native audit accounts; old receipts all identify account4490"
+    ],
+    "fixture_failure_not_waived": true,
+    "no_CI_approval_or_acceptance_file_generated": true,
+    "report_sha256": "a3b216091b9fb71ce60e6e40712bc786b350cded8fe558feade265606484a72b"
+  },
+  "prepared_regressions": [
+    "Execute the actual screenshot gate fragment in memory: preserve the valid fourth capture and reject missing, duplicate, foreign-mode and non-PNG evidence; reproduce old failure.",
+    "Execute the actual six-file gate fragment: preserve all43 cases and reject missing/duplicate files or a pending case; reproduce old five-file failure.",
+    "Require four distinct audit accounts plus actual foreign native401 and the existing guarded synthetic account generator.",
+    "Execute the actual matrix digest AST with source deliberately changed to a protocol dictionary; preserve the exact matrix hash and reproduce old AttributeError."
+  ],
+  "all_308_original_or_added_cases_retained": true,
+  "product_backend_migrations_SQL_native_permissions_or_shared_Context_changed": false,
+  "native_and_four_mode_validation_of_this_new_increment_pending": true,
+  "formal_554_statuses_preserved": true,
+  "whole_figure_or_Part1_accepted": false
+}

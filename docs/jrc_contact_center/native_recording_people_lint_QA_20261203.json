@@ -1,0 +1,18 @@
+{
+  "failed_source_sha": "456ed34b180638fc59dbdebe28cd3ce132d16a3f",
+  "run": 47111022770,
+  "artifact": 15722069925,
+  "artifact_sha256": "3dbb8a29529dcefcfa4cfad4bbb02f9c107c218fb9e040a2a1d1f6e4fd573691",
+  "new_Ruby_offenses": 9,
+  "corrections": [
+    "Move only the new attendant lookup to its own REST controller, inheriting the same recording authority, private response and range handling",
+    "Keep the same public GET URL; group the two existing member GET declarations without changing their actions",
+    "Align the native correlated query chain",
+    "Use Ruby native keyword forwarding for the five-argument synthetic fixture helper",
+    "Expose the same explicit people-filter metadata directly in the owned fixture payload, avoiding an extra hash merge",
+    "Separate the owned synthetic administrator SIP setup from the current-team fixture assembly; retain both ownership and native authorization checks"
+  ],
+  "no_cop_configuration_or_exclusion_changes": true,
+  "no_permission_or_external_operation_changes": true,
+  "native_and_Chrome_acceptance": false
+}

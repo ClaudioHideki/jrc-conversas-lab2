@@ -1,9 +1,11 @@
 <script setup>
-import { computed, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import JrcContactCenterAPI from 'dashboard/api/jrcContactCenter';
+import { useMapGetter } from 'dashboard/composables/store';
+import { accountMembershipAccess } from 'dashboard/helper/accountMembershipAccess';
 
 const route = useRoute();
 const { t } = useI18n();
@@ -12,20 +14,34 @@ const failed = ref(false);
 const mobileNavigationOpen = ref(false);
 
 const accountId = computed(() => route.params.accountId);
+const currentUser = useMapGetter('getCurrentUser');
+const accessIdentity = computed(() =>
+  JSON.stringify([
+    accountId.value,
+    currentUser.value?.id,
+    currentUser.value?.type,
+    accountMembershipAccess(
+      currentUser.value?.accounts?.find(
+        row => String(row.id) === String(accountId.value)
+      )
+    ),
+  ])
+);
 const capabilities = computed(() => context.value?.capabilities || {});
 
-const canSupervise = computed(
-  () =>
-    capabilities.value.supervise === true ||
-    capabilities.value.configure === true
+const canSupervise = computed(() => capabilities.value.supervise === true);
+const canManage = computed(
+  () => canSupervise.value || capabilities.value.configure === true
 );
 const canConfigure = computed(() => capabilities.value.configure === true);
-const canReport = computed(
+const canAdminister = computed(
   () =>
-    capabilities.value.reports === true ||
-    capabilities.value.supervise === true ||
-    capabilities.value.configure === true
+    canManage.value ||
+    ['administer', 'audit', 'approve', 'publish', 'recordings_view'].some(
+      key => capabilities.value[key] === true
+    )
 );
+const canReport = computed(() => capabilities.value.reports === true);
 
 const navigationGroups = computed(() => [
   {
@@ -47,7 +63,7 @@ const navigationGroups = computed(() => [
         name: 'jrc_contact_center_after_call',
         label: t('JRC_CONTACT_CENTER.NAV.AFTER_CALL'),
         icon: 'i-lucide-clipboard-check',
-        visible: true,
+        visible: capabilities.value.operate === true,
       },
       {
         name: 'jrc_contact_center_customer_360',
@@ -70,13 +86,13 @@ const navigationGroups = computed(() => [
         name: 'jrc_contact_center_finance',
         label: t('JRC_CONTACT_CENTER.NAV.FINANCE'),
         icon: 'i-lucide-landmark',
-        visible: canSupervise.value,
+        visible: canManage.value,
       },
       {
         name: 'jrc_contact_center_coes',
         label: t('JRC_CONTACT_CENTER.NAV.COES'),
         icon: 'i-lucide-map',
-        visible: canSupervise.value,
+        visible: canManage.value,
       },
     ],
   },
@@ -87,19 +103,19 @@ const navigationGroups = computed(() => [
         name: 'jrc_contact_center_control_desk',
         label: t('JRC_CONTACT_CENTER.NAV.CONTROL_DESK'),
         icon: 'i-lucide-radar',
-        visible: canSupervise.value,
+        visible: canAdminister.value,
       },
       {
         name: 'jrc_contact_center_order_lookup',
         label: t('JRC_CONTACT_CENTER.NAV.ORDER_LOOKUP'),
         icon: 'i-lucide-package-search',
-        visible: canSupervise.value,
+        visible: canManage.value,
       },
       {
         name: 'jrc_contact_center_pabx',
         label: t('JRC_CONTACT_CENTER.NAV.PABX'),
         icon: 'i-lucide-server-cog',
-        visible: canSupervise.value,
+        visible: canManage.value,
       },
       {
         name: 'jrc_contact_center_migration',
@@ -116,7 +132,17 @@ const navigationGroups = computed(() => [
         name: 'jrc_contact_center_recordings',
         label: t('JRC_CONTACT_CENTER.NAV.RECORDINGS'),
         icon: 'i-lucide-audio-waveform',
-        visible: canReport.value,
+        visible: capabilities.value.recordings_view === true,
+      },
+      {
+        key: 'quality',
+        name: 'jrc_contact_center_recordings',
+        query: { recordings_mode: 'quality' },
+        label: t('JRC_CONTACT_CENTER.NAV.QUALITY_REPORT'),
+        icon: 'i-lucide-chart-pie',
+        visible:
+          capabilities.value.recordings_view === true &&
+          capabilities.value.recordings_listen === true,
       },
       {
         name: 'jrc_contact_center_reports',
@@ -175,18 +201,29 @@ const visibleGroups = computed(() =>
 const activeItem = computed(() =>
   visibleGroups.value
     .flatMap(group => group.items)
-    .find(item => item.name === route.name)
+    .find(
+      item =>
+        item.name === route.name &&
+        (item.name !== 'jrc_contact_center_recordings' ||
+          (item.query?.recordings_mode === 'quality') ===
+            (route.query?.recordings_mode === 'quality'))
+    )
 );
 
 let generation = 0;
 watch(
-  accountId,
-  async id => {
+  accessIdentity,
+  async () => {
+    const id = accountId.value;
     generation += 1;
     const version = generation;
     context.value = null;
     failed.value = false;
     mobileNavigationOpen.value = false;
+    if (!currentUser.value?.id) {
+      failed.value = true;
+      return;
+    }
     try {
       const { data } = await JrcContactCenterAPI.context(id);
       if (version === generation) context.value = data;
@@ -194,12 +231,19 @@ watch(
       if (version === generation) failed.value = true;
     }
   },
-  { immediate: true }
+  { immediate: true, flush: 'sync' }
 );
+onBeforeUnmount(() => {
+  generation += 1;
+});
 </script>
 
 <template>
-  <div v-if="context" class="flex h-full min-h-0 flex-col bg-n-background">
+  <div
+    v-if="context"
+    class="flex h-full min-h-0 flex-col bg-n-background"
+    data-native-contact-center-layout
+  >
     <header
       class="relative shrink-0 overflow-hidden border-b border-n-weak bg-n-solid-2 px-4 py-4 sm:px-6"
     >
@@ -253,6 +297,7 @@ watch(
 
     <div class="flex min-h-0 flex-1 flex-col xl:flex-row">
       <aside
+        data-contact-center-navigation
         class="border-b border-n-weak bg-n-solid-2 xl:w-64 xl:shrink-0 xl:border-b-0 xl:border-r"
         :class="mobileNavigationOpen ? 'block' : 'hidden xl:block'"
       >
@@ -270,10 +315,23 @@ watch(
             <div class="space-y-1">
               <RouterLink
                 v-for="item in group.items"
-                :key="item.name"
-                :to="{ name: item.name, params: { accountId } }"
+                :key="item.key || item.name"
+                :to="{
+                  name: item.name,
+                  params: { accountId },
+                  query:
+                    item.name === 'jrc_contact_center_control_desk'
+                      ? route.query
+                      : item.query || {},
+                }"
+                :data-contact-center-destination="item.key || item.name"
                 class="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-n-slate-11 transition hover:bg-n-alpha-2 hover:text-n-slate-12"
-                active-class="bg-n-blue-2 text-n-blue-11 shadow-sm ring-1 ring-n-blue-5"
+                :active-class="
+                  activeItem === item
+                    ? 'bg-n-blue-2 text-n-blue-11 shadow-sm ring-1 ring-n-blue-5'
+                    : ''
+                "
+                :aria-current-value="activeItem === item ? 'page' : 'false'"
                 @click="mobileNavigationOpen = false"
               >
                 <span

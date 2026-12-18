@@ -1,0 +1,393 @@
+{
+  "format_version": 1,
+  "source_sha": "3572080145d3e40d3c0d5bce590e60bf76d48c4f",
+  "review_scope": "all six native Chrome entrypoints and imported support, navigation, API matcher, fixtures and seeds",
+  "paths": [
+    {
+      "path": "script/jrc_call_center_native_nico_dispatch_upgrade.rb",
+      "git_blob": "b3cbb8572af45560845418662c5ff99d6034defe"
+    },
+    {
+      "path": "script/jrc_call_center_pause_seed.rb",
+      "git_blob": "5264db412f85c3dafa9425ee54956582f18ea3c9"
+    },
+    {
+      "path": "tests/playwright/call-center-native.config.ts",
+      "git_blob": "3c879b7c0d55bfbd988f2793a68069652c4ef4dc"
+    },
+    {
+      "path": "tests/playwright/fixtures/call-center-native/main.js",
+      "git_blob": "a19f7c4ca74ac720c191d27fbe9c728aee4cc92f"
+    },
+    {
+      "path": "tests/playwright/fixtures/call-center-native/probe.mjs",
+      "git_blob": "7fa17fccb63f506aecc822c0c73148ec43dbb2ae"
+    },
+    {
+      "path": "tests/playwright/fixtures/call-center-native/vite.config.mjs",
+      "git_blob": "fcbb8841ba509e68b9fe0ebea6a2ca430ef038c4"
+    },
+    {
+      "path": "tests/playwright/tests/e2e/ui/call-center-audio-row-native.mjs",
+      "git_blob": "3e4f5fb38a26d2a1e14c66f0584c6ffb8e8d50e4"
+    },
+    {
+      "path": "tests/playwright/tests/e2e/ui/call-center-audit-error-reference-native.mjs",
+      "git_blob": "f5ffc034ca1818d06b73cfb5dfe487c43c8b8276"
+    },
+    {
+      "path": "tests/playwright/tests/e2e/ui/call-center-authority-filter-geometry.mjs",
+      "git_blob": "08b32b68c3369942e801502455dc803bee1a7c15"
+    },
+    {
+      "path": "tests/playwright/tests/e2e/ui/call-center-browser-api.mjs",
+      "git_blob": "ba508bd70a9f4cbedd25f47d554e68ea4a784a89"
+    },
+    {
+      "path": "tests/playwright/tests/e2e/ui/call-center-browser-api.test.mjs",
+      "git_blob": "170464fc36024fb4bef3dc2fb0ae65272f96dc31"
+    },
+    {
+      "path": "tests/playwright/tests/e2e/ui/call-center-calendar-ivr-inventory-native.mjs",
+      "git_blob": "dc7dc7e37df2134ce326e54e7398311a9b7316b6"
+    },
+    {
+      "path": "tests/playwright/tests/e2e/ui/call-center-calendar-native.mjs",
+      "git_blob": "f97fd317c169d7e82ce66142ca8397b19e68ae22"
+    },
+    {
+      "path": "tests/playwright/tests/e2e/ui/call-center-customer-records-native.mjs",
+      "git_blob": "3a863b0b33a5b39ae818989890578bd5f7a893ac"
+    },
+    {
+      "path": "tests/playwright/tests/e2e/ui/call-center-direct-audio-capture-entry-native.mjs",
+      "git_blob": "5e7e982df712a35a814fbe8de4d7416699cbde26"
+    },
+    {
+      "path": "tests/playwright/tests/e2e/ui/call-center-ending-activation-native.mjs",
+      "git_blob": "15df60c3d981b55997a231f59daedf9e58f25be5"
+    },
+    {
+      "path": "tests/playwright/tests/e2e/ui/call-center-ending-activation-native.spec.ts",
+      "git_blob": "a5fb691b3925bc90c9d273ee1a450e696f55bc68"
+    },
+    {
+      "path": "tests/playwright/tests/e2e/ui/call-center-ending-activation-request.mjs",
+      "git_blob": "dc7f1d17961bcabb21d32139db8f341bd363b706"
+    },
+    {
+      "path": "tests/playwright/tests/e2e/ui/call-center-ending-activation-request.test.mjs",
+      "git_blob": "ca7f96a79ce989dc45342f2368b88b68b1ef1829"
+    },
+    {
+      "path": "tests/playwright/tests/e2e/ui/call-center-ending-attempt-history-native.mjs",
+      "git_blob": "38e2d5ededaa80141e33180b3b4cf59a30576129"
+    },
+    {
+      "path": "tests/playwright/tests/e2e/ui/call-center-ending-attempt-history-native.spec.ts",
+      "git_blob": "90da7409f2d9903e264e7eb39b6007c034ca800d"
+    },
+    {
+      "path": "tests/playwright/tests/e2e/ui/call-center-ending-confirmation-native.mjs",
+      "git_blob": "aa59ee45050a2ede8c48c75b33f54f3587a075f5"
+    },
+    {
+      "path": "tests/playwright/tests/e2e/ui/call-center-ending-editor-native.mjs",
+      "git_blob": "87a845ac3109e04e2bc01899a7b61e148a4b767b"
+    },
+    {
+      "path": "tests/playwright/tests/e2e/ui/call-center-ending-mixed-native.mjs",
+      "git_blob": "a97ca6bf7305ec6680789200917c107ee4722409"
+    },
+    {
+      "path": "tests/playwright/tests/e2e/ui/call-center-ending-pending-native.mjs",
+      "git_blob": "6e0968ccc699b999487df9b419f6a82b8c5a7136"
+    },
+    {
+      "path": "tests/playwright/tests/e2e/ui/call-center-ending-pending-native.spec.ts",
+      "git_blob": "22778429ed5c711319e38615808e43922bd6c15b"
+    },
+    {
+      "path": "tests/playwright/tests/e2e/ui/call-center-ending-public-native.mjs",
+      "git_blob": "bb069557d1a7fdff06efa63e2f516144e01b1323"
+    },
+    {
+      "path": "tests/playwright/tests/e2e/ui/call-center-ending-public-native.spec.ts",
+      "git_blob": "6ed3600d3aa17a43d1030e8cfcaf499756d6df65"
+    },
+    {
+      "path": "tests/playwright/tests/e2e/ui/call-center-ending-scoped-editor-native.mjs",
+      "git_blob": "6f87e989fe26c392922b1e5d658378ef9254392a"
+    },
+    {
+      "path": "tests/playwright/tests/e2e/ui/call-center-ending-service-desk-inactive-native.mjs",
+      "git_blob": "0c9b7f917d6897ec50f8091bdd6eabe637da9b93"
+    },
+    {
+      "path": "tests/playwright/tests/e2e/ui/call-center-ending-service-desk-native.mjs",
+      "git_blob": "0990f9fbb4f54112b3fe5c1327f744bd6aa1142d"
+    },
+    {
+      "path": "tests/playwright/tests/e2e/ui/call-center-folder-organization-entry-native.mjs",
+      "git_blob": "c231a9f6bcaafa25a65763d6ae23363bb6ec7722"
+    },
+    {
+      "path": "tests/playwright/tests/e2e/ui/call-center-ivr-calendar-native.mjs",
+      "git_blob": "505d42fbbb51cc2d8bfafcf336865fca422c9d6f"
+    },
+    {
+      "path": "tests/playwright/tests/e2e/ui/call-center-ivr-templates-native.mjs",
+      "git_blob": "4bd2daed0dd22d48fef6ef42e80583159298d6dd"
+    },
+    {
+      "path": "tests/playwright/tests/e2e/ui/call-center-native-child-failure.mjs",
+      "git_blob": "ec2368a0619224eca9a9ccb2ec6cd65b01fb4163"
+    },
+    {
+      "path": "tests/playwright/tests/e2e/ui/call-center-native-loaded-task-view.mjs",
+      "git_blob": "7d0105eec972d14bb10e7494b016183f3cce8b42"
+    },
+    {
+      "path": "tests/playwright/tests/e2e/ui/call-center-native-playback-audit.mjs",
+      "git_blob": "18a169f47e7a11f31ff19f5390c7b945b4e6bc06"
+    },
+    {
+      "path": "tests/playwright/tests/e2e/ui/call-center-native-playback-audit.test.mjs",
+      "git_blob": "d3b670475f6dd530c5c2b685624da479f4ea8028"
+    },
+    {
+      "path": "tests/playwright/tests/e2e/ui/call-center-native-recording-navigation.mjs",
+      "git_blob": "5659e48c43ed9eeafe6d659e8c7b205b3cc8b23b"
+    },
+    {
+      "path": "tests/playwright/tests/e2e/ui/call-center-native-task-state.mjs",
+      "git_blob": "0a27dff843c0688b648ab14dcffdbb5df8f78d12"
+    },
+    {
+      "path": "tests/playwright/tests/e2e/ui/call-center-native.spec.ts",
+      "git_blob": "e647e1fad2d0fd5511aff82439cfaa3bbc319f18"
+    },
+    {
+      "path": "tests/playwright/tests/e2e/ui/call-center-owned-media-failure.mjs",
+      "git_blob": "921dfda899f74a4a467e2fa8df997784b323a89d"
+    },
+    {
+      "path": "tests/playwright/tests/e2e/ui/call-center-owned-media-failure.test.mjs",
+      "git_blob": "6dc31f642388fe08c8b678abc23e0ef4582aa847"
+    },
+    {
+      "path": "tests/playwright/tests/e2e/ui/call-center-pabx-readiness-native.mjs",
+      "git_blob": "44b82b5a69e10034152abdad3ff97aeb1c3407fe"
+    },
+    {
+      "path": "tests/playwright/tests/e2e/ui/call-center-pause-approval-native.mjs",
+      "git_blob": "120f3a15da344fdb298b47ba32a664eaff07a0cc"
+    },
+    {
+      "path": "tests/playwright/tests/e2e/ui/call-center-pause-catalog-native.mjs",
+      "git_blob": "02c2ca8a3b2dc2d79b3842903a622602686d26a7"
+    },
+    {
+      "path": "tests/playwright/tests/e2e/ui/call-center-pause-time-alert-native.mjs",
+      "git_blob": "e4d830f0e6f51644b8911b3350cde2651578ec43"
+    },
+    {
+      "path": "tests/playwright/tests/e2e/ui/call-center-pause-workspace-native.mjs",
+      "git_blob": "0d8dbfb77cab45c3f699ea3622ea54d926f78738"
+    },
+    {
+      "path": "tests/playwright/tests/e2e/ui/call-center-quality-history-native.mjs",
+      "git_blob": "75c720433e4fe6c7aeea2167b89fd9b5b0ecb996"
+    },
+    {
+      "path": "tests/playwright/tests/e2e/ui/call-center-quality-read-state-native.mjs",
+      "git_blob": "6916b8bfc0413d0ed20701c2fc03efe1809bb350"
+    },
+    {
+      "path": "tests/playwright/tests/e2e/ui/call-center-quality-review-native.mjs",
+      "git_blob": "028155fc554241c63d4389f4f75ba93b79760c46"
+    },
+    {
+      "path": "tests/playwright/tests/e2e/ui/call-center-queue-calendar-native.mjs",
+      "git_blob": "5dffc394e3540b6209112a5aa22954ad7d714b5e"
+    },
+    {
+      "path": "tests/playwright/tests/e2e/ui/call-center-queue-calendar-removal-native.mjs",
+      "git_blob": "6aa50a9d8accadf5faa884381f4226eaf353071f"
+    },
+    {
+      "path": "tests/playwright/tests/e2e/ui/call-center-queue-membership-native.mjs",
+      "git_blob": "4f522356e662ff04b2803729553eb3431986e3de"
+    },
+    {
+      "path": "tests/playwright/tests/e2e/ui/call-center-recording-actions-native.mjs",
+      "git_blob": "9e9166f5e04a59603de96acfc455f31ebb70272f"
+    },
+    {
+      "path": "tests/playwright/tests/e2e/ui/call-center-recording-archive-native.mjs",
+      "git_blob": "3f5ae2fe639f111bbd1c7178a81285969069f81d"
+    },
+    {
+      "path": "tests/playwright/tests/e2e/ui/call-center-recording-context-native.mjs",
+      "git_blob": "5f3b3b13d4e42dc1362089b8217e7c9740528ac0"
+    },
+    {
+      "path": "tests/playwright/tests/e2e/ui/call-center-recording-customer-link-native.mjs",
+      "git_blob": "d585275f5b6f86ed026b2e97778b29df26984003"
+    },
+    {
+      "path": "tests/playwright/tests/e2e/ui/call-center-recording-manual-task-native.mjs",
+      "git_blob": "c22c153487f484db62b5fc64c3691068c3d75ac4"
+    },
+    {
+      "path": "tests/playwright/tests/e2e/ui/call-center-recording-people-filters-native.mjs",
+      "git_blob": "16ba0ed5998a490ba41725e3a0f7f9ff74f60f56"
+    },
+    {
+      "path": "tests/playwright/tests/e2e/ui/call-center-recording-policy-draft-native.mjs",
+      "git_blob": "db2d3e14a3d0c282fb9d8639ef28a3c9cd97ed7d"
+    },
+    {
+      "path": "tests/playwright/tests/e2e/ui/call-center-recording-protocol-native.mjs",
+      "git_blob": "cb67ec55ba4b431dada74e4bb2ed9b4f227c572a"
+    },
+    {
+      "path": "tests/playwright/tests/e2e/ui/call-center-recording-quality-report-native.mjs",
+      "git_blob": "e00576ff0c23fd9490812210ea3620ee15def985"
+    },
+    {
+      "path": "tests/playwright/tests/e2e/ui/call-center-recording-relationship-native.mjs",
+      "git_blob": "4e93644ace3437367e5ad4f2f7267a402fc7575f"
+    },
+    {
+      "path": "tests/playwright/tests/e2e/ui/call-center-recording-report-export-native.mjs",
+      "git_blob": "58e602a381eed78a8bc705989c18e0647e4f01c1"
+    },
+    {
+      "path": "tests/playwright/tests/e2e/ui/call-center-recording-result-filters-native.mjs",
+      "git_blob": "da95c956ec9d699420f67985b5a0ea2ea5a30a67"
+    },
+    {
+      "path": "tests/playwright/tests/e2e/ui/call-center-recording-ticket-native.mjs",
+      "git_blob": "1a257653228e7042d2a863503c2f1f632adc50bf"
+    },
+    {
+      "path": "tests/playwright/tests/e2e/ui/call-center-recordings-native.mjs",
+      "git_blob": "6335307e28c30cc1fa8c314c5cf44a004f7d6c60"
+    },
+    {
+      "path": "tests/playwright/tests/e2e/ui/call-center-recordings-native.spec.ts",
+      "git_blob": "014c911997bf95a6929122e2d36f09e220642f05"
+    },
+    {
+      "path": "tests/playwright/tests/e2e/ui/call-center-reports-native.mjs",
+      "git_blob": "620736d7878cc8275d468a4d175b8d4f870bad07"
+    },
+    {
+      "path": "tests/playwright/tests/e2e/ui/call-center-speech-provider-native.mjs",
+      "git_blob": "d90e6f77a3d6c85969fb53bbbbdbf483664e1172"
+    },
+    {
+      "path": "tests/playwright/tests/e2e/ui/call-center-team-queue-navigation-native.mjs",
+      "git_blob": "ce3dae927fd99217f738dbd3865336c7553feea1"
+    },
+    {
+      "path": "tests/playwright/tests/e2e/ui/call-center-text-contrast-dispatch.test.mjs",
+      "git_blob": "0bb9f64f4627544327f486584809df2af583cc88"
+    },
+    {
+      "path": "tests/playwright/tests/e2e/ui/call-center-text-contrast.mjs",
+      "git_blob": "738d545e1ee7049cb61beecdaf30b1b7fdfa8c2e"
+    },
+    {
+      "path": "tests/playwright/tests/e2e/ui/call-center-text-contrast.test.mjs",
+      "git_blob": "5ba296fa61d42ae08ad8914e90f43adf1449822e"
+    },
+    {
+      "path": "tests/playwright/tests/e2e/ui/call-center-timed-transcript-native.mjs",
+      "git_blob": "d13f2be68c124740edb8147b213f5bf3a31bcc72"
+    },
+    {
+      "path": "tests/playwright/tests/e2e/ui/call-center-transcript-native.mjs",
+      "git_blob": "83aff96c02621344b46001b5f8dc5e29dc791483"
+    },
+    {
+      "path": "tests/playwright/tests/e2e/ui/cc-native-test.mjs",
+      "git_blob": "5381df698ed9e28819e61a1637c74032ce9bd6a6"
+    }
+  ],
+  "changed_browser_paths": [
+    "tests/playwright/tests/e2e/ui/call-center-browser-api.mjs",
+    "tests/playwright/tests/e2e/ui/call-center-browser-api.test.mjs",
+    "tests/playwright/tests/e2e/ui/call-center-customer-records-native.mjs",
+    "tests/playwright/tests/e2e/ui/call-center-ending-editor-native.mjs",
+    "tests/playwright/tests/e2e/ui/call-center-ending-nico-native.mjs",
+    "tests/playwright/tests/e2e/ui/call-center-native-recording-navigation.mjs",
+    "tests/playwright/tests/e2e/ui/call-center-native.spec.ts",
+    "tests/playwright/tests/e2e/ui/call-center-quality-review-native.mjs",
+    "tests/playwright/tests/e2e/ui/call-center-recording-actions-native.mjs",
+    "tests/playwright/tests/e2e/ui/call-center-recording-archive-native.mjs",
+    "tests/playwright/tests/e2e/ui/call-center-recording-customer-link-native.mjs",
+    "tests/playwright/tests/e2e/ui/call-center-recording-manual-task-native.mjs",
+    "tests/playwright/tests/e2e/ui/call-center-recording-protocol-native.mjs",
+    "tests/playwright/tests/e2e/ui/call-center-recording-quality-report-native.mjs",
+    "tests/playwright/tests/e2e/ui/call-center-recording-report-export-native.mjs",
+    "tests/playwright/tests/e2e/ui/call-center-recording-result-filters-native.mjs",
+    "tests/playwright/tests/e2e/ui/call-center-recording-ticket-native.mjs",
+    "tests/playwright/tests/e2e/ui/call-center-recordings-native.mjs",
+    "tests/playwright/tests/e2e/ui/call-center-timed-transcript-native.mjs",
+    "tests/playwright/tests/e2e/ui/call-center-transcript-native.mjs"
+  ],
+  "new_native_list_wait_sites": 19,
+  "closed_only_completed_owned_pages": 2,
+  "unchanged_security_assertions": true,
+  "no_timeout_increase": true,
+  "no_wait_for_timeout_added": true,
+  "no_retry_added": true,
+  "no_fake_api_response_added": true,
+  "concurrent_conflict_review_tabs_preserved": true,
+  "static_collection": {
+    "literal_cases": 79,
+    "modes": 4,
+    "potential_cases": 316,
+    "native_collection_not_yet_executed": true,
+    "previous_308_cases_not_removed": true
+  },
+  "not_accepted_yet": true,
+  "nico_expectation_update": "New schema-three capability uses the existing parent dialog. The old unsupported-Nico assumption is replaced with an active-unavailable denial and a separate real inactive draft persistence/reload case; all previous CRM/SD/notification and privacy assertions remain.",
+  "latest_confirmed_contract_fix": {
+    "failed_run": 49421632604,
+    "artifact_id": 16825890246,
+    "artifact_sha256": "25454d3b8ddc3b33d2107757e078f863491569646195ff6eeb8d6403740b80bf",
+    "root_cause": "Initial native editor status is 'all'; matcher incorrectly required empty status. Independent producer regression now reads q, status, page and per_page.",
+    "preserved": [
+      "36 matcher identities",
+      "response status and body assertions",
+      "20-row recordings assertion",
+      "180-second timeout",
+      "zero retries",
+      "full 316-case collection"
+    ],
+    "bounded_owned_list_response_diagnostic": true
+  },
+  "native_ticket_reload_fix": {
+    "run": 49428195649,
+    "artifact_id": 16827723304,
+    "artifact_sha256": "7905ab3ff2c97fc12ccb9aae5dbad29d7774b3fa01f5e20ca4fa6cdaa06e2572",
+    "screenshot_sha256": "d70729d2b8a2cdea637398e5d76924662087cd7c63e05099aa9c1fde64374743",
+    "observation": "The failure capture shows the native persisted ticket loaded after the five-second DOM assertion. Native TicketDetailView loads asynchronously after session authority readiness.",
+    "fix": "Before reload, observe the exact current browser origin/account/native ticket GET; require HTTP 200 and exact persisted id/title before unchanged DOM visibility assertion.",
+    "changed_product_behavior": false,
+    "DOM_assertion_timeout_ms": 5000,
+    "retries_added": 0,
+    "guard_controls_preserved": true
+  },
+  "grouped_reload_review": {
+    "entrypoint_paths_reviewed": 78,
+    "approach": "Inspect actual native loaders and request boundaries; change confirmed races only. Existing DOM-only waits are not automatically deemed functional failures.",
+    "native_CRM_detail": "already waits native detail GET and exact body before DOM",
+    "recording_navigation": "19 sites use shared exact cohort/body readiness",
+    "ticket_detail": "confirmed reload race corrected without altering product",
+    "all_316_Chrome_collected_not_executed": true
+  }
+}

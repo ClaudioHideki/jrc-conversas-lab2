@@ -1,0 +1,122 @@
+{
+  "base_verified_sha": "2a0cde0c9ee012cd807b1cbca6cffd508898e47a",
+  "figure": 7,
+  "state": "implemented_pending_native_validation",
+  "reuse": [
+    "AgentStateEvent",
+    "AccessScope",
+    "OrganizationalScope",
+    "ModulePolicy.control?",
+    "AuthorityTransaction",
+    "Dialog",
+    "agentStateLabels"
+  ],
+  "endpoint": "GET /api/v1/accounts/:account_id/jrc_contact_center/agent_state_histories",
+  "write_operations": false,
+  "migrations": [],
+  "private_fields_omitted": [
+    "reason_code",
+    "metadata",
+    "pause_justification",
+    "pause_definition",
+    "external_event_id",
+    "acw_form_answers"
+  ],
+  "scope": "Current account, current native control authority and current organizational queue coverage. Historical unit/name snapshots are unavailable and not invented. Unmapped events fail closed for restricted coverage.",
+  "pagination": "Default20,max100; bounded31day windows in account timezone; descending start/id.",
+  "frontend_lint": "7files,0errors,0warnings",
+  "chrome_expected": 196,
+  "external_pabx_homologated": false,
+  "all_23_complete": false,
+  "first_native_gate": {
+    "sha": "c81911c76365c3a1d38478b372653b24d0104294",
+    "run": 44630413378,
+    "core_examples": 1530,
+    "core_failures": 5,
+    "pending": 0,
+    "outside_errors": 0,
+    "schema_reload": 66,
+    "ruby_new_offenses": 16,
+    "artifact": 14581358183,
+    "artifact_sha256": "052a5e51581da80e8ac5d9c47ae75fa63d10937df5f361f1ce151d7256788c2f",
+    "confirmed_causes": [
+      "Native Pundit/membership denial contract is401 (three test expectations)",
+      "Composite account/member FK rejects intentionally invalid test data",
+      "travel_to truncates fractional seconds; use existing ceil setup pattern"
+    ],
+    "corrections": [
+      "Exact401 expectations, preserve denial/privacy assertions",
+      "Test native composite FK rejection with savepoints and model validations",
+      "Use correct subsecond travel setup",
+      "Add readonly route in independent bounded block",
+      "Preserve all196 Chrome tests and exact denial contract",
+      "Ruby layout and Array.new; no lint rule suppressed"
+    ],
+    "frontend_and_chrome": "not_run",
+    "product_permission_behavior_changed": false
+  },
+  "backend_verified_native_sha": {
+    "sha": "33fb5eaf23f3b0e0fa9a401256c96c47a181e089",
+    "run": 44632748080,
+    "native_distinct": 1707,
+    "core": 1530,
+    "concurrency": 92,
+    "corporate": 85,
+    "schema_reexecutions": 66,
+    "native_failures_pending_outside_errors": 0,
+    "new_ruby_offenses": 0,
+    "vue": {
+      "total": 836,
+      "passed": 835,
+      "failed": 1,
+      "pending": 0
+    },
+    "cause": "Unit-only i18n stub discards actor/state interpolation arguments; native product template passes both to the existing i18n API.",
+    "prepared_correction": "Keep key AND interpolation values in the unit stub; preserve all actor/state/timezone assertions. Actual translations remain mandatory in Chrome.",
+    "artifact": 14584991222,
+    "artifact_sha256": "ab6ab9d3464177927434d289c5a02480e99658280fd5501f39c1878d51fee088",
+    "assets": "not_run",
+    "chrome": "not_run"
+  },
+  "status": "native_backend_vue_and_primary_chrome_flow_verified_final_assertions_pending",
+  "first_chrome_gate": {
+    "sha": "3456fbe7b7cf56d9ed7eb1befae656a9de99bffe",
+    "run": 44636656581,
+    "native_distinct": 1707,
+    "schema_reexecutions": 66,
+    "vue": 836,
+    "native_and_vue_failures_pending_outside_errors": 0,
+    "new_ruby_offenses": 0,
+    "frontend_lint": "passed",
+    "assets": "passed",
+    "bootstrap_cards": 15,
+    "bootstrap_page_errors": 0,
+    "chrome": {
+      "total": 200,
+      "passed": 192,
+      "failed": 8,
+      "skipped": 0,
+      "flaky": 0,
+      "prior192_identity_sets_equal": true
+    },
+    "confirmed_new_failures": [
+      "Four history cases waited for metadata401; native administration discovery access? allows200 with control=false. Protected history401 and external queue404 assertions passed.",
+      "Four Hoya cases completed the actual draft/reload/finish flow but final read lacked call_session_id and correctly returned422."
+    ],
+    "artifact": 14586662951,
+    "artifact_sha256": "e339cfe18499e9ebebc172ac0a6242ff579bdc1b1e08cf13c5b20aabfcad6430",
+    "artifact_bytes": 43535321,
+    "crc_verified": true,
+    "manual_new_screenshots_inspected": 8,
+    "approval": "partial_not_homologated",
+    "corrections_prepared": [
+      "Exact metadata200/control=false contract with UI absence checks",
+      "Actual call_session_id in final persistence read",
+      "Finite Hoya test parent using existing h-screen CSS utility",
+      "Native collapsible history filters for mobile usability; all fields retained"
+    ],
+    "quality_gates_weakened": false,
+    "full_23_complete": false
+  },
+  "mobile_follow_up": "Filters are now natively collapsible; no fields removed. Requires new Chrome screenshots and its own candidate gate."
+}

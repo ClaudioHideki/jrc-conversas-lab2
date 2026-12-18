@@ -1,0 +1,43 @@
+{
+  "parent_sha": "285855a58d3949ea637cb250e1427981a9d4d6af",
+  "active_CI_preserved": 47224229896,
+  "active_CI_source": "285855a58d3949ea637cb250e1427981a9d4d6af",
+  "status": "Implemented separately; native Rails/concurrency and four-mode Chrome validation required after the active CI",
+  "literal_requirement": "D2-P0417-C02",
+  "problem": "The real recording Relationship workflow validates a request UUID but its native audit payload omitted it, so the existing authorized timeline could only return a missing correlation.",
+  "minimal_implementation": [
+    "Add the already validated request UUID only to the to_value payload of newly appended native create/reuse audit events, inside the existing transaction. Never update or backfill old events.",
+    "Read this UUID only for the native create/reuse operation and a canonical schema/account/recording/call origin that matches the currently authorized event. Accept only the same canonical UUID grammar; do not infer an old event correlation from a current record or source_key.",
+    "Reuse the existing correlation_id DTO and existing timeline UI; no new table, endpoint, role, source registry or provider operation."
+  ],
+  "preservation": [
+    "The source origin Hash is copied with merge; its review hash, immutable source references, idempotency key and assignment/Account lock order remain unchanged.",
+    "The native Relationship Context and PortfolioHistoryDetails are unchanged. Its group-history capture uses its own action whitelist; no stored historical digest is rewritten.",
+    "Native RecordingRelationshipScope, customer/captured-company checks, destination permissions and current corporate/portfolio scopes remain unchanged."
+  ],
+  "prepared_tests_not_results": {
+    "native_API_examples": 3,
+    "new_native_API_examples": 2,
+    "negative_shapes": [
+      "missing legacy UUID",
+      "different account",
+      "different recording",
+      "different call",
+      "different schema",
+      "malformed UUID"
+    ],
+    "existing_real_PostgreSQL_contention_case_extended": "Two independently waiting backends still commit one activity/action, now proving two native create/reuse audits with exactly the same actual submitted request UUID.",
+    "existing_Chrome_case_extended_in_four_modes": "The same real creation, persistence, native Activity navigation, profile withdrawal, idempotent replay/conflict and one-activity witness now also reads the authorized native timeline and verifies the exact account/recording/call and actual submitted correlation.",
+    "all_308_Chrome_cases_retained": true,
+    "final_artifact_gate": "Require all four exact-SHA correlation receipts, one native activity and zero errors/prohibited operations."
+  },
+  "light_checks_passed": {
+    "workflow_guard_cases": 53,
+    "Chrome_counter_guard_cases": 23,
+    "Node_syntax": true,
+    "no_Rails_or_application_tests_executed_on_Windows": true
+  },
+  "native_acceptance_or_external_homologation": false,
+  "formal_554_requirement_statuses_preserved": true,
+  "whole_figure_or_Part1_accepted": false
+}

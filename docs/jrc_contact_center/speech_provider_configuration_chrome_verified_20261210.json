@@ -1,0 +1,61 @@
+{
+  "scope": "Independently verified institutional speech configuration; generation wizard remains incomplete",
+  "product_sha": "157d917948066bee175b07c19c08ba3d30fe4278",
+  "infrastructure_sha": "5e496be79650abc7dac031226ecbe720bf576c83",
+  "run": 48611490672,
+  "job": 149384757591,
+  "result": "success",
+  "rails": {
+    "examples": 364,
+    "files": 24,
+    "failures": 0,
+    "pending": 0,
+    "outside_errors": 0,
+    "speech_configuration_examples": 14
+  },
+  "vue": {
+    "examples": 158,
+    "files": 8,
+    "failures": 0,
+    "pending": 0
+  },
+  "chrome": {
+    "examples": 12,
+    "speech_configuration": 4,
+    "desktop_px": 1440,
+    "mobile_px": 390,
+    "themes": [
+      "light",
+      "dark"
+    ],
+    "real_owned_Rails_PostgreSQL": true,
+    "external_provider_execution": false
+  },
+  "actual_PostgreSQL_probes": 3,
+  "lint": {
+    "Ruby_paths": 37,
+    "frontend_paths": 27,
+    "new_infractions": 0
+  },
+  "artifact": {
+    "id": 16438123101,
+    "SHA256": "da9d1e028d01c5d6b1a9fc932221a05a3846eb8a3690d43c93db6b48a0a19197"
+  },
+  "private_evidence": {
+    "repository": "ClaudioHideki/jrc-conversas-ci-evidencias",
+    "commit": "60ee6ffa1fa39a07fe74a82f8a788ea906fa1d63",
+    "prefix": "control-desk/20261209/qa/48611490672/",
+    "readback_files": 47,
+    "manifest_SHA256": "4f30ea076ba23db5694a8ff73e3fa79841035dce69c61698db4ab9e4d171ce4b"
+  },
+  "whole_figure_5_accepted": false,
+  "whole_project_accepted": false,
+  "Docker_built": false,
+  "remaining_internal": [
+    "Protect generic provider settings against bypass and concurrent loss of reviewed speech configuration; new code not yet tested by this receipt",
+    "Durable generation draft/outcome and explicit review",
+    "Native audio preview/save with immutable synthesis provenance",
+    "Per-ending Nico operational orchestration"
+  ],
+  "external_homologation": false
+}

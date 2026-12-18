@@ -1,0 +1,13 @@
+{
+  "base_product": "3285c529db6a196ad8d43f14fa9a21a20ffc0120",
+  "root_cause": "SafeFetch typed exceptions inherit SafeFetch::Error, not JrcVoiceQuality::Error. They bypassed process_call failure bookkeeping and were translated only after releasing the per-call lock. A registered analysis could remain processing.",
+  "minimal_change": "Catch SafeFetch::Error alongside JrcVoiceQuality::Error inside process_call; update only this attempt registration before releasing the same native lock; retain outer typed translation and SSRF/type/size/time limits.",
+  "new_native_examples": 6,
+  "processor_expected_examples": 17,
+  "native_completion_expected_examples": 131,
+  "test_double_scope": "Only remote provider and guard scheduling dependencies; actual PostgreSQL coordination remains covered by the existing six lock specs and three independent session probes.",
+  "no_external_homologation": true,
+  "not_accepted_until_native_CI": true,
+  "no_new_provider_endpoint": true,
+  "no_permissions_or_migrations_changed": true
+}

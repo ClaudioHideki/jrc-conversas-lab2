@@ -1,0 +1,79 @@
+{
+  "source_parent": "4be947544b361e64777f23fad6444aeb7a90c0f9",
+  "status": "native_internal_readiness_and_adapter_validated_no_dispatcher",
+  "native_cases_required": {
+    "spec/services/jrc_contact_center/ending_actions/activate_rule_spec.rb": 10,
+    "spec/services/jrc_contact_center/ending_actions/execution_readiness_spec.rb": 9,
+    "spec/models/jrc_contact_center/ending_action_readiness_spec.rb": 4,
+    "spec/services/jrc_contact_center/create_contact_center_ending_action_readinesses_spec.rb": 5,
+    "spec/services/jrc_contact_center/synthetic_ending_readiness_upgrade_spec.rb": 1,
+    "spec/requests/api/v1/accounts/jrc_contact_center/ending_readiness_concurrency_spec.rb": 3,
+    "spec/services/jrc_contact_center/ending_actions/project_task_destination_spec.rb": 14,
+    "spec/services/jrc_contact_center/ending_actions/project_task_destination_privacy_spec.rb": 3
+  },
+  "source_sha256": {
+    "app/models/jrc_contact_center/ending_action_readiness.rb": "0490aaa2a3a647cbb8f1924cbe88367d5b8c5bf40b1ccc625c8dd98c7f8bccd4",
+    "app/services/jrc_contact_center/ending_actions/activate_rule.rb": "23bdd01b77fff72ce916bbcdc44daccb0545415afcc83096aae01e18a09e2e44",
+    "app/services/jrc_contact_center/ending_actions/execution_readiness.rb": "0db216644fd6ac81672488baba018f23ff34b3d221eff55d869a64a82281a813",
+    "app/services/jrc_contact_center/ending_actions/project_task_destination.rb": "ce1b7e15338ec0c9a6d460ab985d5905e9cf885ffef29f6e7e23953354148a0b",
+    "db/migrate/20261123235000_create_contact_center_ending_action_readinesses.rb": "dd57e137760d1933faf0351ecffda41307da095d050a62f059f3ff6164252c53",
+    "db/functions/20261123235000_contact_center_ending_action_readiness.sql": "13a6da4ca25eb6dd7f826a39070ebabb381fc776934f098504e1020c8d24d4e7",
+    "lib/jrc_contact_center/ending_action_readiness_schema_receipt.rb": "e117d71bad5e02f22ffc9739bc5bf10c8d1b17ba87fc5a64710a3a25640905de",
+    "spec/services/jrc_contact_center/ending_actions/activate_rule_spec.rb": "9ae16f1fee59f5538308744477d14441840922bc49dc6d8acb9ce23e984ba377",
+    "spec/services/jrc_contact_center/ending_actions/execution_readiness_spec.rb": "dafbffa0b88d6fddfbe9e5da2c3ae05920819fb42f28286888e569ed3ecdb2af",
+    "spec/models/jrc_contact_center/ending_action_readiness_spec.rb": "456631b3184253cec33ad3fe2ae6eaf820ad08762c6a7164817b7e2ab64dd093",
+    "spec/services/jrc_contact_center/create_contact_center_ending_action_readinesses_spec.rb": "201bf2d26cb99a5645c747705792a50c077a991fc6220e68b10910d85fa37275",
+    "spec/services/jrc_contact_center/synthetic_ending_readiness_upgrade_spec.rb": "52604aa00fc4a1d4a3b1115b9bcbaaede51879c5ba17020e5dab94ac6cc47f52",
+    "spec/requests/api/v1/accounts/jrc_contact_center/ending_readiness_concurrency_spec.rb": "edcc9cae5d8f9a187435896e4f060af5305b91140954d97371d9c493895b0fae",
+    "spec/services/jrc_contact_center/ending_actions/project_task_destination_spec.rb": "fad3d3075341f8ce82363c7858826f56e2e14706d6913820e205711c6f8fe14c",
+    "spec/services/jrc_contact_center/ending_actions/project_task_destination_privacy_spec.rb": "233b42399836c06752e69f9f1ef7d2903162dfc09907a6d6acbb8bccc34838d8",
+    ".github/workflows/call-center-administration.yml": "f950f4bbf35a9a3696640ae5e7e1b6a31d92d36e85a089f9f750264ffa8936ae",
+    "script/jrc_call_center_ending_readiness_schema_probe.rb": "007c6dd5462662a402e641087045baa2cc2a2521dd9c544bb4550b1a0d80b8ff",
+    "script/jrc_call_center_ending_readiness_upgrade.rb": "50a2adfa6682ac8973a4e1f96335fa9bc0dd3e42ca80e6fe5077c6e426409d6f",
+    "script/validate_cc_ending_readiness_migration.mjs": "42e9bd5a86e9e8644e1e7843e9140d1d3c04bd700ad99d7764664e33dcbcdde3",
+    "script/validate_cc_access_migration.mjs": "e7f08aa027b9caf9486c9d78d0a54a7cb1f4102df90be36d1579ff40f23930ce",
+    "spec/support/contact_center_ending_origin_schema_dependencies.rb": "46226a23a18cb11246e3a53c76f66e9c366a1250cf192633c69f99d520ea1e00"
+  },
+  "prospective_admission": [
+    "Configuration saves and installation create no readiness.",
+    "Explicit native configuration authority, current immutable revision and current source/destination permissions are mandatory.",
+    "DB-generated timestamp, actor, source timezone and global sequence/MAX call/leg cutoffs exclude old/in-flight IDs.",
+    "A late imported start timestamp cannot arm old calls; both observed IDs and immutable original start must be prospective.",
+    "Exactly unchanged rules can retain preceding readiness across unrelated catalogue saves; changed/unarmed rules cannot.",
+    "Permanent disable history is applied before readiness selection; reactivation does not release pending originals."
+  ],
+  "native_installation_upgrade_reload_required": true,
+  "finite_ci_timeout": {
+    "previous_minutes": 105,
+    "candidate_minutes": 135,
+    "measured_complete_run": 45290790691,
+    "measured_seconds": 6161,
+    "reason": "Preserve every existing gate while adding populated M17 upgrade and 49 native cases.",
+    "resource_reserves_and_test_assertions_unchanged": true
+  },
+  "upgrade_proof_scope": "Actual M17 native origin/completion, actor, version and configuration records; compare all their original fields and columns, no raw snapshots exported.",
+  "upgrade_harness": "Prepare committed M17 data in a guarded Rails runner, migrate normally, then boot the real application in one dedicated RSpec example with native check_all_pending! and exact schema receipt checks. Standard Rails suites keep rails_helper and schema maintenance unchanged. Existing .rspec keeps WebMock protections.",
+  "confirmed_native_rails_version": "7.1.5.2",
+  "schema_maintenance_primary_references": [
+    "https://github.com/rails/rails/blob/v7.1.5.2/activerecord/lib/active_record/migration.rb",
+    "https://github.com/rails/rails/blob/v7.1.5.2/activerecord/lib/active_record/tasks/database_tasks.rb"
+  ],
+  "fixture_only_dependency_change": "Detach only the new incoming FK within the already rollbackable older migration specs; validate deferred events first. Runtime FK remains enabled.",
+  "remaining": [
+    "Atomic per-destination success receipts and attempts",
+    "Idempotent dispatcher and effect concurrency",
+    "Explicit activation UI/API and manual per-rule confirmation",
+    "CRM/Service Desk adapters and independent partial failures",
+    "Configuration by limited company/unit coverage; current global ACW writer stays protected",
+    "Representative scale and full account retirement with readiness history before production acceptance"
+  ],
+  "sequence_compatibility_not_homologated": "Prospective cutoffs are conservative for customized cached ID allocation. Validate native production sequence settings before any live executor activation; no sequence or database setting is changed here.",
+  "assignee_ui_code_audit": "The existing select already uses projects.task.assign and authorized native project members. Do not duplicate it. Authorized selection still needs its own Chrome proof.",
+  "native_execution_or_browser_accepted_for_this_increment": true,
+  "whole_figure10_accepted": false,
+  "whole_part1_complete": false,
+  "external_provider_commands_enabled": false,
+  "classification": "native_internal_readiness_and_adapter_validated_no_dispatcher",
+  "native_verified_sha": "38b0b2db044ebe02485ce7a954ea7be5fc532551",
+  "native_acceptance": "docs/jrc_contact_center/ending_readiness_native_acceptance_20261124.json"
+}

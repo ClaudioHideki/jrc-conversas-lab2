@@ -1,0 +1,52 @@
+{
+  "date": "2026-12-07",
+  "status": "prepared_requires_fresh_native_and_browser_acceptance",
+  "source_parent": "0ee897a4218695227af9e4d03260ceb0ba8a0b6e",
+  "figure": 20,
+  "related_literal_requirements": [
+    "D1-P0215-C01",
+    "D2-P0394-C01",
+    "D2-P0396-C01",
+    "D2-P0397-C01",
+    "D2-P0399-C01"
+  ],
+  "application_logic_unchanged": true,
+  "reuse": [
+    "native transcription_timing validation and exact audio digest binding",
+    "existing recorded-call reader and transcript API",
+    "existing RecordingTranscript, RecordingDetailsDialog and native CallRecordingPlayer",
+    "same 308 native Chrome cases, extended in four modes"
+  ],
+  "fixture": {
+    "only_owned_disposable_Rack_boundary": true,
+    "separate_extra_20_record": true,
+    "explicit_timing_source": "synthetic response in the already supported transcription format, not an external provider result",
+    "WAV_duration_seconds": 90,
+    "tested_timestamp_seconds": 85,
+    "no_model_or_credentials_change_in_application": true,
+    "native_seek_test_tolerance_seconds": 0.05,
+    "original_allowed_and_history_fixtures_remain_untimed_with_three_second_audio": true,
+    "extra_20_only_changes_from_three_to_ninety_seconds": true
+  },
+  "prepared_validation": [
+    "new native source test; exact preflight count retains all seven and adds the eighth",
+    "timestamp buttons disabled until actual private audio SHA-256 matches the transcript source",
+    "actual Chrome seeks to 01:25 in a ninety-second WAV; native progress value and current-text highlight match",
+    "positioning remains paused and makes no playback or processing POST",
+    "local search does not refetch; reload withdraws old audio and requires binding again",
+    "two independent native transcript audit IDs verified through the authorized native history API",
+    "desktop/mobile, actual light/dark, visible-text contrast and screenshots"
+  ],
+  "limits": [
+    "No per-segment emotion chart is invented; provider segment emotion data and external Nico homologation remain pending",
+    "01:25 player/text/progress verification does not by itself accept every graph marker or the whole F20-A",
+    "No current candidate Rails or Chrome approval is claimed until the new source passes its CI"
+  ],
+  "acceptance": {
+    "native": false,
+    "Chrome": false,
+    "whole_figure20": false,
+    "external_Nico": false,
+    "whole_Part1": false
+  }
+}

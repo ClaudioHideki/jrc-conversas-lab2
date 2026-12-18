@@ -1,0 +1,37 @@
+{
+  "parent_sha": "ca3601fba31252c3fd5a6325e80a4b9f935f1f24",
+  "active_CI_preserved": 47197314163,
+  "status": "Implemented separately while the parent CI runs; native Vue and four-mode Chrome acceptance pending",
+  "word_figure": 12,
+  "word_reference_sha256": "989e8387dadc5152125f0507b7aa6fc54de199b4ad9e158557840b7c267b2979",
+  "literal_criteria": ["D2-P0255-C01", "D2-P0256-C05", "D2-P0256-C06"],
+  "observed_source": {
+    "sha": "bff919a8a21796aa54bb08a9bd72bae56b500bfd",
+    "run": 47176041391,
+    "artifact": 15770446470,
+    "artifact_sha256": "db1cb0880e83b201de39f11ef0d33238f87caf46a0d36a3749c4e4c3c9d754bb",
+    "screenshot": "desktop-light-team.png",
+    "old_native_width_class": "max-w-2xl",
+    "old_configured_max_width_px": 672,
+    "six_tabs_visually_wrap_into_two_rows": true
+  },
+  "small_change": [
+    "Reuse native Dialog 5xl only for editing an existing team; new-team and other administrative popups retain 2xl and the native role editor retains 5xl.",
+    "Keep two columns on mobile and three from sm; show the six existing team tabs in one row from lg.",
+    "No shared Dialog, business rule, grant, API, persistence, focus or dismissal behavior changes."
+  ],
+  "prepared_checks": {
+    "existing_Vue_scenario": "Composite team draft test additionally requires the native 5xl prop and the desktop six-column class. The existing non-team 2xl assertion remains.",
+    "existing_Chrome_scenario_extended": "Actual contained native dialog, six tabs, 960..1024px and one row on desktop; 390px mobile with no horizontal overflow; actual document theme in all four projects.",
+    "preserved_native_behavior": [
+      "Native team creation and general-field persistence/reload",
+      "Member persistence/reload and explicit cancellation",
+      "Unchanged native queue participation count, with no implicit queue grants"
+    ],
+    "new_original_receipt_per_mode": "team-popup-word-layout.json",
+    "Vue_and_Chrome_case_counts_unchanged": true,
+    "all_308_Chrome_cases_retained": true
+  },
+  "formal_554_requirement_statuses_preserved": true,
+  "whole_figure_or_Part1_accepted": false
+}

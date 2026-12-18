@@ -1,0 +1,292 @@
+{
+  "parent": "d7f170620da3a548bd31da450889fc1baf7d670e",
+  "status": "combined_native_selected_operation_customer_and_CRM_adapter_validated",
+  "reviewed_inventory_sha256": "66f58e1e161d2470e72042b5dacf60374a9885800e85c1274dcf1c148a91e9e5",
+  "source_sha256": {
+    "script/jrc_call_center_chrome_counter_test.py": "2f45a64a255beec68e71f5f6280bb06e48db7e8cb14b6fc6c795b129ae4ee01c",
+    "script/jrc_call_center_ending_pending_seed.rb": "8674864bc4d2bda8ce6944d374d622c9b68e10fd8ae26008eb1ea6e5bdfc2441",
+    "script/jrc_call_center_pause_seed.rb": "7bbeeeaa5a2d80243bb6ac0022654369d5c065ff3b3420ca49198d54493dbbb0",
+    ".github/workflows/call-center-administration.yml": "2ad94f071029d57bbc609fd592d6836e0cda118c6d0c3a306036d0aa6f9f29af",
+    "app/controllers/api/v1/accounts/jrc_contact_center/ending_attempts_controller.rb": "273c553fb40af398e55af18998ac327bab14abb2f5e3d814a755e572d068f5e2",
+    "app/javascript/dashboard/api/jrcContactCenter.js": "0b624c59aaa31f837096cada82dc00d205bbb9f97ca71e69919a65d75728d4b1",
+    "app/javascript/dashboard/i18n/locale/en/jrcContactCenter.json": "2dd8d573956f0ec8c9146dbb28de95949ae77653d29ff82cccfa7c9c72da10d7",
+    "app/javascript/dashboard/routes/dashboard/inbox/EndingAttemptHistory.vue": "cd68863ec08220463a2e6c3f33913312b31c77bd3ed17c90c8e9a7511708c131",
+    "app/javascript/dashboard/routes/dashboard/inbox/PendingEndingReview.vue": "8aad27e4fee7f76766d4e8d1bd760c9e7c27440023c69ee24e1270f564367aee",
+    "app/javascript/dashboard/routes/dashboard/inbox/useEndingAttemptHistory.js": "b65bdbdc426fe471bb16536beba62c4e6af7a98c8d1363b74ba0b0f32da11bec",
+    "app/javascript/dashboard/routes/dashboard/inbox/useEndingAttemptHistory.spec.js": "3e7f355d0e4bad18b86063931fab63dd3f9206e81839483bbc9ce001251290c3",
+    "app/javascript/dashboard/routes/dashboard/inbox/usePendingEndingRun.js": "40cc6b3ff25ee4ad07d98f79447ccde5a7e0b23bd80a3880d45cda582ae43869",
+    "app/javascript/dashboard/routes/dashboard/inbox/usePendingEndingRun.spec.js": "0af8d78e203cb99a25992889cd18109c4ed507fa4cc2008f395a80bc82a8148f",
+    "app/services/jrc_contact_center/ending_actions/attempt_projection.rb": "0f4dd45bc7c65e9c909d3587b822a81d6d9ed7e773cff6d7caa38b700a1b1876",
+    "app/services/jrc_contact_center/ending_actions/pending_project_action.rb": "39bbd8ca7d0e82e685a7576edd9f60ccbb88413f0f8144163c675fb6532912da",
+    "app/services/jrc_contact_center/ending_actions/run_pending_project_attempt.rb": "a01886345cb5814655a37573f85968f9b2364a5092f6e253c75a56e5fa42b747",
+    "config/routes/jrc_contact_center_acw.rb": "fc9514cc5afd519db87a2818ddaecc7301e896df5dc65e8dc9959e1b45aaed3d",
+    "spec/requests/api/v1/accounts/jrc_contact_center/ending_attempt_history_spec.rb": "e39bd89a1c27f5d73bf6d16d1b0e0076d917210cce45fbd46c7c70c70121fd07",
+    "spec/requests/api/v1/accounts/jrc_contact_center/ending_pending_project_run_spec.rb": "b3956842660c4fec2077907dbcced87d04e37a4d14fc770676dafa77e5bdb1f7",
+    "spec/requests/api/v1/accounts/jrc_contact_center/ending_pending_run_concurrency_spec.rb": "6173877be78c47be0eb5963402d83cfa0dd3bcee034c5bee140e74b4bf53a4f6",
+    "tests/playwright/call-center-native.config.ts": "934dd1bcb6826587f883f6cf7ec0e2a5f1c775ebfc76cc259c7872608abd47df",
+    "tests/playwright/tests/e2e/ui/call-center-ending-pending-native.mjs": "67b37186adea2ad16d50e85fa86545a6ff7b792e35a3569bf12c8b5de5ec0499",
+    "tests/playwright/tests/e2e/ui/call-center-ending-pending-native.spec.ts": "2beddc940cad9b9d7a251eb2f41e270faa31ab74b94d5be76a3f283f9091f2eb",
+    "app/services/jrc_contact_center/ending_actions/original_customer_reference.rb": "5541a22a0bbe798dd89cf7bbad178a43a89ab6e5b991ab5ee5d6d46b814280f2",
+    "spec/services/jrc_contact_center/ending_actions/original_customer_reference_spec.rb": "3843546c7eb04777810952a9b536d8e595b7efe7c0d6068dc099dae2f36bc172",
+    "app/services/jrc_contact_center/ending_actions/crm_lead_destination.rb": "8368dacdf727bd2c3f63b72847af694a8a71e9f777347950803ee71bd4eae3b7",
+    "spec/requests/api/v1/accounts/jrc_contact_center/ending_native_crm_concurrency_spec.rb": "da067ef53f4a9dafc26316b91711e78223f369fea3515c9d5f99a2c57dc99c8c",
+    "spec/services/jrc_contact_center/ending_actions/crm_lead_destination_spec.rb": "454294ec81ac49aa628895acc5733c46697ba39b3a9452eeceb7468180a16b88"
+  },
+  "stages": [
+    {
+      "phase": 24,
+      "directory": "ending-pending-review-next-20261124",
+      "candidate_sha256": "19e73121bfe0e542526f888451dd80d1d1153c0b8cdd06c806368eb6932a8a22",
+      "source_sha256": {
+        "script/jrc_call_center_chrome_counter_test.py": "2f45a64a255beec68e71f5f6280bb06e48db7e8cb14b6fc6c795b129ae4ee01c",
+        "script/jrc_call_center_ending_pending_seed.rb": "8674864bc4d2bda8ce6944d374d622c9b68e10fd8ae26008eb1ea6e5bdfc2441",
+        "script/jrc_call_center_pause_seed.rb": "7bbeeeaa5a2d80243bb6ac0022654369d5c065ff3b3420ca49198d54493dbbb0",
+        ".github/workflows/call-center-administration.yml": "044dd310e814c9ed8f57d17598e35ced04120a3230e72466dc2bfde019d9c984",
+        "app/controllers/api/v1/accounts/jrc_contact_center/ending_attempts_controller.rb": "273c553fb40af398e55af18998ac327bab14abb2f5e3d814a755e572d068f5e2",
+        "app/javascript/dashboard/api/jrcContactCenter.js": "0b624c59aaa31f837096cada82dc00d205bbb9f97ca71e69919a65d75728d4b1",
+        "app/javascript/dashboard/i18n/locale/en/jrcContactCenter.json": "2dd8d573956f0ec8c9146dbb28de95949ae77653d29ff82cccfa7c9c72da10d7",
+        "app/javascript/dashboard/routes/dashboard/inbox/EndingAttemptHistory.vue": "cd68863ec08220463a2e6c3f33913312b31c77bd3ed17c90c8e9a7511708c131",
+        "app/javascript/dashboard/routes/dashboard/inbox/PendingEndingReview.vue": "8aad27e4fee7f76766d4e8d1bd760c9e7c27440023c69ee24e1270f564367aee",
+        "app/javascript/dashboard/routes/dashboard/inbox/useEndingAttemptHistory.js": "b65bdbdc426fe471bb16536beba62c4e6af7a98c8d1363b74ba0b0f32da11bec",
+        "app/javascript/dashboard/routes/dashboard/inbox/useEndingAttemptHistory.spec.js": "3e7f355d0e4bad18b86063931fab63dd3f9206e81839483bbc9ce001251290c3",
+        "app/javascript/dashboard/routes/dashboard/inbox/usePendingEndingRun.js": "40cc6b3ff25ee4ad07d98f79447ccde5a7e0b23bd80a3880d45cda582ae43869",
+        "app/javascript/dashboard/routes/dashboard/inbox/usePendingEndingRun.spec.js": "0af8d78e203cb99a25992889cd18109c4ed507fa4cc2008f395a80bc82a8148f",
+        "app/services/jrc_contact_center/ending_actions/attempt_projection.rb": "0f4dd45bc7c65e9c909d3587b822a81d6d9ed7e773cff6d7caa38b700a1b1876",
+        "app/services/jrc_contact_center/ending_actions/pending_project_action.rb": "39bbd8ca7d0e82e685a7576edd9f60ccbb88413f0f8144163c675fb6532912da",
+        "app/services/jrc_contact_center/ending_actions/run_pending_project_attempt.rb": "a01886345cb5814655a37573f85968f9b2364a5092f6e253c75a56e5fa42b747",
+        "config/routes/jrc_contact_center_acw.rb": "fc9514cc5afd519db87a2818ddaecc7301e896df5dc65e8dc9959e1b45aaed3d",
+        "spec/requests/api/v1/accounts/jrc_contact_center/ending_attempt_history_spec.rb": "e39bd89a1c27f5d73bf6d16d1b0e0076d917210cce45fbd46c7c70c70121fd07",
+        "spec/requests/api/v1/accounts/jrc_contact_center/ending_pending_project_run_spec.rb": "b3956842660c4fec2077907dbcced87d04e37a4d14fc770676dafa77e5bdb1f7",
+        "spec/requests/api/v1/accounts/jrc_contact_center/ending_pending_run_concurrency_spec.rb": "6173877be78c47be0eb5963402d83cfa0dd3bcee034c5bee140e74b4bf53a4f6",
+        "tests/playwright/call-center-native.config.ts": "934dd1bcb6826587f883f6cf7ec0e2a5f1c775ebfc76cc259c7872608abd47df",
+        "tests/playwright/tests/e2e/ui/call-center-ending-pending-native.mjs": "67b37186adea2ad16d50e85fa86545a6ff7b792e35a3569bf12c8b5de5ec0499",
+        "tests/playwright/tests/e2e/ui/call-center-ending-pending-native.spec.ts": "2beddc940cad9b9d7a251eb2f41e270faa31ab74b94d5be76a3f283f9091f2eb"
+      },
+      "parent_sources": {
+        "app/controllers/api/v1/accounts/jrc_contact_center/ending_attempts_controller.rb": "505cca727e3aeb5f31922a11897230592a3852223090048b2e6a3987355108bd",
+        "config/routes/jrc_contact_center_acw.rb": "faee69ae37a5ac3539fe3ea6ebac7dba79f8146738871fe5dc1380c0a2245e8b",
+        "app/javascript/dashboard/api/jrcContactCenter.js": "946b4e40644e1d8a3ca20590b9ebde0eabe9434dfcbca1cef323381db9e5e6df",
+        "app/services/jrc_contact_center/ending_actions/attempt_projection.rb": "d94a34bd68da9775871253a4410661d3571a3cc224af66bfd40f6c37fef493e6",
+        "app/javascript/dashboard/routes/dashboard/inbox/EndingAttemptHistory.vue": "4a9c52a24a0da664bb225800bf8111202343a863d998567846ac42686da40d59",
+        "app/javascript/dashboard/routes/dashboard/inbox/useEndingAttemptHistory.js": "fdca74bc2af5fa96210cc3e37db4d8d38dad2c6fead77289d912c78b4fb959b7",
+        "app/javascript/dashboard/routes/dashboard/inbox/useEndingAttemptHistory.spec.js": "0b5b6417b508bc380a3537d870eafb38bbd5a9a6f26c9e65a0a28cb968db43ae",
+        "spec/requests/api/v1/accounts/jrc_contact_center/ending_attempt_history_spec.rb": "5d18f43f6a2625d64d9060c5a5638f30aad6806366797194bfe6630f17284a76",
+        "app/javascript/dashboard/i18n/locale/en/jrcContactCenter.json": "a9b20f1eaf8e887890918eb63c49a6535ea49a894248b00b9c64701428847466",
+        ".github/workflows/call-center-administration.yml": "3de3cda6067f077b8078e53fef0113ba3e32337141a8a4560e6f98e0533edca8",
+        "script/jrc_call_center_pause_seed.rb": "005f668fa909c8b6bc5f5a5293f2b6a66079255e4355000cc9a8f538d6c44335",
+        "tests/playwright/call-center-native.config.ts": "c5922f3ce27fab6f2fa6c42d16ae05b7b7dc047c5f43d19148f374648c27ee97",
+        "script/jrc_call_center_chrome_counter_test.py": "d4aa44cfbd8622ed7d631f5841fc83254fcf9cabb3f45eaa7585a6263dc76ed4"
+      }
+    },
+    {
+      "phase": 25,
+      "directory": "ending-native-customer-next-20261124",
+      "candidate_sha256": "a5969569fbc11256f755aa1746dc9a1b1c7d502761679f65072b8c4558daf61a",
+      "source_sha256": {
+        "app/services/jrc_contact_center/ending_actions/original_customer_reference.rb": "5541a22a0bbe798dd89cf7bbad178a43a89ab6e5b991ab5ee5d6d46b814280f2",
+        "spec/services/jrc_contact_center/ending_actions/original_customer_reference_spec.rb": "3843546c7eb04777810952a9b536d8e595b7efe7c0d6068dc099dae2f36bc172"
+      },
+      "parent_sources": {}
+    },
+    {
+      "phase": 26,
+      "directory": "ending-native-crm-next-20261124",
+      "candidate_sha256": "6e9d99bc4307f4de36975e12a7500ce0d2fac6132e2ba7c69b39876aeea50b9a",
+      "source_sha256": {
+        "app/services/jrc_contact_center/ending_actions/crm_lead_destination.rb": "8368dacdf727bd2c3f63b72847af694a8a71e9f777347950803ee71bd4eae3b7",
+        "spec/requests/api/v1/accounts/jrc_contact_center/ending_native_crm_concurrency_spec.rb": "da067ef53f4a9dafc26316b91711e78223f369fea3515c9d5f99a2c57dc99c8c",
+        "spec/services/jrc_contact_center/ending_actions/crm_lead_destination_spec.rb": "454294ec81ac49aa628895acc5733c46697ba39b3a9452eeceb7468180a16b88",
+        ".github/workflows/call-center-administration.yml": "2ad94f071029d57bbc609fd592d6836e0cda118c6d0c3a306036d0aa6f9f29af"
+      },
+      "parent_sources": {
+        ".github/workflows/call-center-administration.yml": "044dd310e814c9ed8f57d17598e35ced04120a3230e72466dc2bfde019d9c984"
+      }
+    }
+  ],
+  "parent_sources": {
+    "script/jrc_call_center_chrome_counter_test.py": "d4aa44cfbd8622ed7d631f5841fc83254fcf9cabb3f45eaa7585a6263dc76ed4",
+    "script/jrc_call_center_pause_seed.rb": "005f668fa909c8b6bc5f5a5293f2b6a66079255e4355000cc9a8f538d6c44335",
+    ".github/workflows/call-center-administration.yml": "3de3cda6067f077b8078e53fef0113ba3e32337141a8a4560e6f98e0533edca8",
+    "app/controllers/api/v1/accounts/jrc_contact_center/ending_attempts_controller.rb": "505cca727e3aeb5f31922a11897230592a3852223090048b2e6a3987355108bd",
+    "app/javascript/dashboard/api/jrcContactCenter.js": "946b4e40644e1d8a3ca20590b9ebde0eabe9434dfcbca1cef323381db9e5e6df",
+    "app/javascript/dashboard/i18n/locale/en/jrcContactCenter.json": "a9b20f1eaf8e887890918eb63c49a6535ea49a894248b00b9c64701428847466",
+    "app/javascript/dashboard/routes/dashboard/inbox/EndingAttemptHistory.vue": "4a9c52a24a0da664bb225800bf8111202343a863d998567846ac42686da40d59",
+    "app/javascript/dashboard/routes/dashboard/inbox/useEndingAttemptHistory.js": "fdca74bc2af5fa96210cc3e37db4d8d38dad2c6fead77289d912c78b4fb959b7",
+    "app/javascript/dashboard/routes/dashboard/inbox/useEndingAttemptHistory.spec.js": "0b5b6417b508bc380a3537d870eafb38bbd5a9a6f26c9e65a0a28cb968db43ae",
+    "app/services/jrc_contact_center/ending_actions/attempt_projection.rb": "d94a34bd68da9775871253a4410661d3571a3cc224af66bfd40f6c37fef493e6",
+    "config/routes/jrc_contact_center_acw.rb": "faee69ae37a5ac3539fe3ea6ebac7dba79f8146738871fe5dc1380c0a2245e8b",
+    "spec/requests/api/v1/accounts/jrc_contact_center/ending_attempt_history_spec.rb": "5d18f43f6a2625d64d9060c5a5638f30aad6806366797194bfe6630f17284a76",
+    "tests/playwright/call-center-native.config.ts": "c5922f3ce27fab6f2fa6c42d16ae05b7b7dc047c5f43d19148f374648c27ee97"
+  },
+  "unchanged_native_dependencies": {
+    "app/controllers/api/v1/accounts/crm/base_controller.rb": "92b56f8931a7ff19ce2196d5ee71520c71c86dd5a974340493f09e6da344232c",
+    "app/services/jrc_crm/corporate_coverage.rb": "adb8eee7c13919f39277f1f7c2a2c38b3c53c8d5e05928e6b41c689c042e7fee",
+    "app/models/concerns/jrc_customers/crm_master_link.rb": "76f795c4c3120f043cfb563ffdcf49ad1741a64561a4993bc9130d1ff7b3c2bb",
+    "app/services/jrc_crm/audit_logger_service.rb": "ef1af90f083be71288ece0d66b3e2f7b94aebf721f840442abeeecb4196cd0a4",
+    "app/models/jrc_crm/lead.rb": "9e4da61980c2826a0cdb2699d7bbcee8d6ca50a0041a688c8cb33edcffc58629",
+    "app/policies/contact_policy.rb": "de13a60956afbdd068a483e29655edc7bdec84db3309a6c90c6e79875a21881e",
+    "app/policies/jrc_crm/crm_policy.rb": "47f90624796cd0e4263b91fb1a10c88b6191b0ff0c7dd59ea826a746b7a70a38",
+    "app/services/jrc_crm/contact_lead_service.rb": "973c9859804b38e157593c57f288d21a47197f643372032d2631145b4acf9089",
+    "app/policies/jrc_crm/lead_policy.rb": "02769f053a5fa90b463a09fce33db95af67ae976df0dddb30ef2ee74683cc5c3",
+    "app/models/account_user.rb": "c5f8e5e254502588a85c77d0b0e27261539456ec6b5b9f73b7902895099e5298",
+    "app/services/jrc_operations/access.rb": "4cb1e5df88679203028a87483d0da1f0433a27cb36a6d1ed3b0d9038e4971527",
+    "enterprise/app/policies/enterprise/contact_policy.rb": "6f5d50630986f4e16f96cb7deed95945694fa930dac1ea38631c7662775026c4",
+    "enterprise/app/models/enterprise/account_user.rb": "64823346d7be0422ea102a6d09bdd5f5a4c6fc63732522d0755bea9f70c52cc7",
+    "app/services/jrc_crm/organizational_visibility.rb": "2fb590f3f6c55d0eea503ed16c12c0d1a5069cdb99d8f84feda3e7215b97d587"
+  },
+  "accepted_broker_acceptance_sha256": "d49e859a8c514a467c3a6f611583c1e8e4b756d026120d0db054f8217bb1ff35",
+  "new_native_cases_prepared": 49,
+  "new_Vue_cases_prepared": 15,
+  "new_Chrome_cases_prepared": 4,
+  "native_cases_executed": 49,
+  "light_Node_syntax": [
+    "app/javascript/dashboard/api/jrcContactCenter.js",
+    "app/javascript/dashboard/routes/dashboard/inbox/useEndingAttemptHistory.js",
+    "app/javascript/dashboard/routes/dashboard/inbox/useEndingAttemptHistory.spec.js",
+    "app/javascript/dashboard/routes/dashboard/inbox/usePendingEndingRun.js",
+    "app/javascript/dashboard/routes/dashboard/inbox/usePendingEndingRun.spec.js",
+    "tests/playwright/call-center-native.config.ts",
+    "tests/playwright/tests/e2e/ui/call-center-ending-pending-native.mjs",
+    "tests/playwright/tests/e2e/ui/call-center-ending-pending-native.spec.ts"
+  ],
+  "no_new_registry_grants_migrations_or_CRM_dispatch": true,
+  "no_intermediate_approval_document_invented": true,
+  "whole_figure10_accepted": false,
+  "whole_part1_accepted": false,
+  "reviewed_source_corrections": [
+    {
+      "diagnostic_run": 45530029703,
+      "failed_product_sha": "123bce44d9673f0f60fe476412faa18853dacb5b",
+      "diagnostic_artifact_sha256": "fa693565d716c9b98daabd3be37127f50b5e6df7a985b1f21d14ac8b71e8e96f",
+      "parent_sources": {
+        "script/jrc_call_center_ending_pending_seed.rb": "8674864bc4d2bda8ce6944d374d622c9b68e10fd8ae26008eb1ea6e5bdfc2441",
+        "app/services/jrc_contact_center/ending_actions/crm_lead_destination.rb": "8368dacdf727bd2c3f63b72847af694a8a71e9f777347950803ee71bd4eae3b7",
+        "app/services/jrc_contact_center/ending_actions/original_customer_reference.rb": "5541a22a0bbe798dd89cf7bbad178a43a89ab6e5b991ab5ee5d6d46b814280f2",
+        "app/services/jrc_contact_center/ending_actions/pending_project_action.rb": "39bbd8ca7d0e82e685a7576edd9f60ccbb88413f0f8144163c675fb6532912da",
+        "spec/requests/api/v1/accounts/jrc_contact_center/ending_native_crm_concurrency_spec.rb": "da067ef53f4a9dafc26316b91711e78223f369fea3515c9d5f99a2c57dc99c8c",
+        "spec/requests/api/v1/accounts/jrc_contact_center/ending_pending_project_run_spec.rb": "b3956842660c4fec2077907dbcced87d04e37a4d14fc770676dafa77e5bdb1f7",
+        "spec/requests/api/v1/accounts/jrc_contact_center/ending_pending_run_concurrency_spec.rb": "6173877be78c47be0eb5963402d83cfa0dd3bcee034c5bee140e74b4bf53a4f6",
+        "spec/services/jrc_contact_center/ending_actions/crm_lead_destination_spec.rb": "454294ec81ac49aa628895acc5733c46697ba39b3a9452eeceb7468180a16b88",
+        "spec/services/jrc_contact_center/ending_actions/original_customer_reference_spec.rb": "3843546c7eb04777810952a9b536d8e595b7efe7c0d6068dc099dae2f36bc172"
+      },
+      "source_sha256": {
+        "script/jrc_call_center_ending_pending_seed.rb": "87b6c8d838effadfc518e981bfbf623b9c589ba7a8073237d913d7a75b51bb80",
+        "app/services/jrc_contact_center/ending_actions/crm_lead_destination.rb": "d6a3ce9c7d5f9010edeb031a692dc117367a540d668ec39984aa1c7aba14eeb4",
+        "app/services/jrc_contact_center/ending_actions/original_customer_reference.rb": "3c62a65b673c2f3564ae25cc2433d84ecce858782f929dcbc90c0251da6931dd",
+        "app/services/jrc_contact_center/ending_actions/pending_project_action.rb": "9a184373806bd6f4e83b0dfa14ab41828a306a5e1e17e47ec70dccda2c541b4e",
+        "spec/requests/api/v1/accounts/jrc_contact_center/ending_native_crm_concurrency_spec.rb": "98aeeb2fa90be8e91a61ea790015ffcb2c5de53626b3bbccef4b1e592c95072b",
+        "spec/requests/api/v1/accounts/jrc_contact_center/ending_pending_project_run_spec.rb": "fa5da83950a75e68eb3a4965e678f3d46969cb5fd23187bacf33a94dc0218de2",
+        "spec/requests/api/v1/accounts/jrc_contact_center/ending_pending_run_concurrency_spec.rb": "0db4fd6b6da3caa66ce75e9dd33a5f762731ce88d8cd2366fa64848b4ba57faf",
+        "spec/services/jrc_contact_center/ending_actions/crm_lead_destination_spec.rb": "3ebc9814c181224985f2d8e2b38f0ed2272e32b63b038037381674721f019e33",
+        "spec/services/jrc_contact_center/ending_actions/original_customer_reference_spec.rb": "2d277712d7a362c0aa3ebe53a8af5ebd460f5ede1e458813d1008bfefd092fcd"
+      },
+      "no_gate_or_native_coverage_weakened": true,
+      "same_declared_native_examples_before_and_after": {
+        "spec/requests/api/v1/accounts/jrc_contact_center/ending_native_crm_concurrency_spec.rb": 6,
+        "spec/requests/api/v1/accounts/jrc_contact_center/ending_pending_project_run_spec.rb": 12,
+        "spec/requests/api/v1/accounts/jrc_contact_center/ending_pending_run_concurrency_spec.rb": 3,
+        "spec/services/jrc_contact_center/ending_actions/crm_lead_destination_spec.rb": 15,
+        "spec/services/jrc_contact_center/ending_actions/original_customer_reference_spec.rb": 13
+      },
+      "new_Ruby_offenses_identified": 16,
+      "RSpec_failures_identified": 8,
+      "native_confirmation_of_fix_still_required": true
+    },
+    {
+      "diagnostic_run": 45534964667,
+      "failed_product_sha": "feaca47bfe4790f0fd2ba216256f1f2e22de64d3",
+      "diagnostic_artifact_sha256": "0a135c168537207744f22b0689dc5cc30baa63f2cb7ee400d849280138a39478",
+      "parent_sources": {
+        "app/services/jrc_contact_center/ending_actions/pending_project_action.rb": "9a184373806bd6f4e83b0dfa14ab41828a306a5e1e17e47ec70dccda2c541b4e"
+      },
+      "source_sha256": {
+        "app/services/jrc_contact_center/ending_actions/pending_project_action.rb": "be6f97764b53041a6e7cb855f67b34b973be9a3a15cbc89376dee6bbfc1e9e3f"
+      },
+      "no_gate_or_native_coverage_weakened": true,
+      "only_blank_lines_changed": true,
+      "all_tests_and_nonblank_source_lines_unchanged": true,
+      "new_native_validation_still_required": true
+    },
+    {
+      "diagnostic_run": 45534964667,
+      "failed_product_sha": "feaca47bfe4790f0fd2ba216256f1f2e22de64d3",
+      "diagnostic_artifact_sha256": "affb7eeb2b4189903a27935a9de53924e8e45a0188bb3a7b70796df3fcb48ff5",
+      "parent_sources": {
+        "spec/requests/api/v1/accounts/jrc_contact_center/ending_native_crm_concurrency_spec.rb": "98aeeb2fa90be8e91a61ea790015ffcb2c5de53626b3bbccef4b1e592c95072b",
+        "spec/services/jrc_contact_center/ending_actions/crm_lead_destination_spec.rb": "3ebc9814c181224985f2d8e2b38f0ed2272e32b63b038037381674721f019e33"
+      },
+      "source_sha256": {
+        "spec/requests/api/v1/accounts/jrc_contact_center/ending_native_crm_concurrency_spec.rb": "38483548d1ce5bc9ea5d1d708ac34607e09331e94ce301a8c987400ca6430f08",
+        "spec/services/jrc_contact_center/ending_actions/crm_lead_destination_spec.rb": "67e0a352ca5401e23ead9f126a3385ec75ca9414f7c96a7bf9ce3b6fa041e58e"
+      },
+      "no_gate_or_native_coverage_weakened": true,
+      "same_test_names_counts_and_assertions": {
+        "spec/requests/api/v1/accounts/jrc_contact_center/ending_native_crm_concurrency_spec.rb": 6,
+        "spec/services/jrc_contact_center/ending_actions/crm_lead_destination_spec.rb": 15
+      },
+      "new_native_validation_still_required": true
+    },
+    {
+      "diagnostic_run": 45540056856,
+      "failed_product_sha": "24441e55ab8bef686d8172591b9cf1c20084c03c",
+      "diagnostic_artifact_sha256": "bb05bb32ab1de3b9d99872a6f5e019564b0313d78ffe09a1a70c8015aea87c03",
+      "parent_sources": {
+        "spec/requests/api/v1/accounts/jrc_contact_center/ending_pending_project_run_spec.rb": "fa5da83950a75e68eb3a4965e678f3d46969cb5fd23187bacf33a94dc0218de2",
+        "spec/requests/api/v1/accounts/jrc_contact_center/ending_pending_run_concurrency_spec.rb": "0db4fd6b6da3caa66ce75e9dd33a5f762731ce88d8cd2366fa64848b4ba57faf"
+      },
+      "source_sha256": {
+        "spec/requests/api/v1/accounts/jrc_contact_center/ending_pending_project_run_spec.rb": "9be7d1710cf86c3a389a5cc1eafefbfdcdf64f13e5a7804888b1f239195f2b9e",
+        "spec/requests/api/v1/accounts/jrc_contact_center/ending_pending_run_concurrency_spec.rb": "7dc31c2414ac509b3aaf1ada102a0cd48bdce033da4308cc6c1734c92d28e1cd"
+      },
+      "no_gate_or_native_coverage_weakened": true,
+      "same_test_names_and_counts": {
+        "spec/requests/api/v1/accounts/jrc_contact_center/ending_pending_project_run_spec.rb": 12,
+        "spec/requests/api/v1/accounts/jrc_contact_center/ending_pending_run_concurrency_spec.rb": 3
+      },
+      "only_two_pre_admission_expectations_corrected": true,
+      "new_native_validation_still_required": true
+    },
+    {
+      "diagnostic_run": 45544762024,
+      "failed_product_sha": "e44cf3716f4e3375757d272891bd1731b9b5212b",
+      "diagnostic_artifact_sha256": "58d041e7ab35224ce9e6b6698a934f7d327011b0f5822c5db6ea2eb65a9e33d2",
+      "parent_sources": {
+        "app/javascript/dashboard/routes/dashboard/inbox/PendingEndingReview.vue": "8aad27e4fee7f76766d4e8d1bd760c9e7c27440023c69ee24e1270f564367aee",
+        "tests/playwright/tests/e2e/ui/call-center-ending-pending-native.mjs": "67b37186adea2ad16d50e85fa86545a6ff7b792e35a3569bf12c8b5de5ec0499"
+      },
+      "source_sha256": {
+        "app/javascript/dashboard/routes/dashboard/inbox/PendingEndingReview.vue": "fe54ba0fff5cb452312a1473be8d0abf2d7f41a18b2d020156979fced7b59113",
+        "tests/playwright/tests/e2e/ui/call-center-ending-pending-native.mjs": "53dfda17cc9caf613736ee61474afce92f7fb9632d730179718c85620a6f8642"
+      },
+      "no_gate_or_native_coverage_weakened": true,
+      "same_4_contrast_assertions_and_276_Chrome_scenarios": true
+    }
+  ],
+  "native_fixture_lint_correction": "docs/jrc_contact_center/ending_operational_A_native_correction_20261124.json",
+  "selected_pending_spacing_correction": "docs/jrc_contact_center/ending_operational_A_pending_spacing_correction_20261125.json",
+  "remaining_spec_lint_correction": "docs/jrc_contact_center/ending_operational_A_remaining_lint_correction_20261125.json",
+  "selected_pre_admission_correction": "docs/jrc_contact_center/ending_operational_A_pre_admission_correction_20261125.json",
+  "reviewed_supporting_browser_corrections": [
+    {
+      "diagnostic_run": 45544762024,
+      "failed_product_sha": "e44cf3716f4e3375757d272891bd1731b9b5212b",
+      "diagnostic_artifact_sha256": "58d041e7ab35224ce9e6b6698a934f7d327011b0f5822c5db6ea2eb65a9e33d2",
+      "parent_sources": {
+        "tests/playwright/tests/e2e/ui/call-center-native.spec.ts": "704ada447c9a9338c662b0fad3670d83f7219e03e9923d07455ba14c5ced99f4",
+        "tests/playwright/tests/e2e/ui/call-center-queue-membership-native.mjs": null
+      },
+      "source_sha256": {
+        "tests/playwright/tests/e2e/ui/call-center-native.spec.ts": "c491448b9dc31e9bcdfdf15c9355eb96bd32a9c20d92c64a0b6e619287f572a5",
+        "tests/playwright/tests/e2e/ui/call-center-queue-membership-native.mjs": "f9bcaa37bd038fadc149728d164928784e2ea60d629095fb714d16bb2477b079"
+      },
+      "existing_queue_scenario_name_and_assertions_preserved": true,
+      "additional_native_HTTP_201_and_identity_assertions": true,
+      "same_276_Chrome_cases_without_retries_or_timeout_increase": true,
+      "no_gate_or_native_coverage_weakened": true,
+      "source_byte_limit_400000_preserved": true
+    }
+  ],
+  "browser_correction": "docs/jrc_contact_center/ending_operational_A_browser_correction_20261125.json",
+  "native_verified_sha": "28e0f4400bb5723a90a2f47e848b411aff98ea34",
+  "native_acceptance": "docs/jrc_contact_center/ending_operational_bundle_A_native_acceptance_20261124.json"
+}

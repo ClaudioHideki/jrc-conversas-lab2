@@ -36,6 +36,8 @@ vi.mock('dashboard/composables/useWhatsappCallSession', () => ({
 vi.mock('vue-router', async importOriginal => ({
   ...(await importOriginal()),
   useRoute: () => ({ params: { accountId: '1' }, query: {} }),
+  onBeforeRouteLeave: vi.fn(),
+  onBeforeRouteUpdate: vi.fn(),
 }));
 vi.mock('dashboard/routes/dashboard/webphone/useSipWebphone', () => ({
   useSipWebphone: vi.fn(),
@@ -45,6 +47,7 @@ vi.mock('dashboard/api/jrcContactCenter', () => ({
     agentState: vi.fn(),
     qualifications: vi.fn(),
     startQualification: vi.fn(),
+    saveQualificationDraft: vi.fn(),
     completeQualification: vi.fn(),
     cases: vi.fn(),
   },
@@ -87,9 +90,20 @@ const props = {
     },
   },
 };
+const workspaceUser = ref({
+  id: 9,
+  accounts: [{ id: 1, role: 'agent', permissions: [] }],
+});
+beforeEach(() => {
+  workspaceUser.value = {
+    id: 9,
+    accounts: [{ id: 1, role: 'agent', permissions: [] }],
+  };
+});
 const store = createStore({
   getters: {
     getSelectedChat: () => ({}),
+    getCurrentUser: () => workspaceUser.value,
     'accounts/isFeatureEnabledonAccount': () => () => false,
   },
 });
@@ -138,6 +152,62 @@ describe('inbox native SIP action guards', () => {
     });
     expect(wrapper.find('[data-voice-settings]').exists()).toBe(false);
   });
+  it('keeps a unique telephone candidate outside the customer 360 identity and displays the source warning', async () => {
+    const wrapper = mount(HoyaInboxWorkspace, { props, global });
+    await flushPromises();
+    wrapper.findComponent({ name: 'CallWorkspace' }).vm.$emit('loaded', {
+      call: { id: 7, contact_id: null, status: 'connected' },
+      customer: {
+        status: 'identified',
+        identity_source: 'phone_candidates',
+        contacts: [{ id: 77, name: 'SYNTHETIC candidate' }],
+        ambiguous: false,
+      },
+    });
+    await flushPromises();
+    expect(wrapper.vm.identity.contactId).toBeNull();
+    expect(wrapper.get('[data-hoya-phone-candidate]').text()).toBe(
+      'JRC_CONTACT_CENTER.CALL.PHONE_CANDIDATE'
+    );
+    expect(
+      wrapper
+        .get('button[aria-label="JRC_CONTACT_CENTER.INBOX_360.OVERVIEW"]')
+        .attributes('disabled')
+    ).toBeDefined();
+    expect(wrapper.find('[data-open-linked-master]').exists()).toBe(false);
+  });
+
+  it('uses the explicit call contact for customer 360 and clears that identity when the next call is unlinked', async () => {
+    const wrapper = mount(HoyaInboxWorkspace, { props, global });
+    await flushPromises();
+    const native = wrapper.findComponent({ name: 'CallWorkspace' });
+    native.vm.$emit('loaded', {
+      call: { id: 7, contact_id: 77, status: 'connected' },
+      customer: {
+        status: 'identified',
+        identity_source: 'call_contact_link',
+        contacts: [{ id: 77 }],
+        ambiguous: false,
+      },
+    });
+    await flushPromises();
+    expect(wrapper.vm.identity.contactId).toBe(77);
+    expect(wrapper.find('[data-hoya-phone-candidate]').exists()).toBe(false);
+    expect(
+      wrapper
+        .get('button[aria-label="JRC_CONTACT_CENTER.INBOX_360.OVERVIEW"]')
+        .attributes('disabled')
+    ).toBeUndefined();
+    await wrapper.setProps({ currentCallId: 8 });
+    await flushPromises();
+    expect(wrapper.vm.identity.contactId).toBeNull();
+    expect(
+      wrapper
+        .get('button[aria-label="JRC_CONTACT_CENTER.INBOX_360.OVERVIEW"]')
+        .attributes('disabled')
+    ).toBeDefined();
+  });
+
   it('loads the next page at the end of the existing mixed channel list without changing the selected interaction', async () => {
     const wrapper = mount(HoyaInboxWorkspace, {
       props: { ...props, canLoadMore: true },
@@ -264,6 +334,7 @@ describe('inbox native SIP action guards', () => {
   });
   beforeEach(() => {
     localStorage.clear();
+    vi.clearAllMocks();
     scopedUser.value = 9;
     scopedConversation.value = {
       id: 21,
@@ -653,6 +724,111 @@ describe('inbox native SIP action guards', () => {
     expect(sip.answer).not.toHaveBeenCalled();
     expect(wrapper.find('progress').exists()).toBe(true);
   });
+  it('saves an incomplete draft from the reused Hoya controls without completion or a SIP operation', async () => {
+    const pending = {
+      ...pendingResponse.data.items[0],
+      draft_revision: 'native-manual-revision',
+    };
+    CCAPI.qualifications.mockResolvedValue({
+      data: { ...pendingResponse.data, items: [pending] },
+    });
+    const saved = {
+      ...pending,
+      reason_code: 'order',
+      notes: 'SYNTHETIC Hoya draft',
+      outcome_code: '',
+      draft_revision: 'new-manual-revision',
+    };
+    CCAPI.saveQualificationDraft.mockResolvedValue({
+      data: { item: saved, agent: pendingResponse.data.agent },
+    });
+    const wrapper = mount(HoyaInboxWorkspace, { props, global });
+    await flushPromises();
+    await wrapper.get('[data-qualification-field="reason"]').setValue('order');
+    await wrapper
+      .get('[data-qualification-field="note"]')
+      .setValue('SYNTHETIC Hoya draft');
+    await wrapper.get('[data-save-qualification-draft]').trigger('click');
+    await flushPromises();
+    expect(CCAPI.saveQualificationDraft).toHaveBeenCalledWith(
+      1,
+      11,
+      { reason_code: 'order', outcome_code: '', notes: 'SYNTHETIC Hoya draft' },
+      'native-manual-revision'
+    );
+    expect(wrapper.get('[data-qualification-field="note"]').element.value).toBe(
+      'SYNTHETIC Hoya draft'
+    );
+    expect(wrapper.get('[data-complete-qualification]').element.disabled).toBe(
+      true
+    );
+    expect(wrapper.find('progress').exists()).toBe(true);
+    expect(CCAPI.completeQualification).not.toHaveBeenCalled();
+    expect(sip.hangup).not.toHaveBeenCalled();
+    expect(sip.answer).not.toHaveBeenCalled();
+  });
+
+  it('keeps the Hoya draft form read-only when the actual workspace context lacks operating authority', async () => {
+    const pending = {
+      ...pendingResponse.data.items[0],
+      draft_revision: 'native-read-only-revision',
+      notes: 'SYNTHETIC readable own draft',
+    };
+    CCAPI.qualifications.mockResolvedValue({
+      data: { ...pendingResponse.data, items: [pending] },
+    });
+    const wrapper = mount(HoyaInboxWorkspace, {
+      props: {
+        ...props,
+        context: { ...props.context, capabilities: { operate: false } },
+      },
+      global,
+    });
+    await flushPromises();
+    const form = wrapper.get('[data-pending-qualification-form]');
+    expect(form.get('[data-qualification-field="note"]').element.value).toBe(
+      'SYNTHETIC readable own draft'
+    );
+    expect(
+      form
+        .findAll('select, textarea, button')
+        .every(control => control.element.disabled)
+    ).toBe(true);
+    await form.get('[data-save-qualification-draft]').trigger('click');
+    expect(CCAPI.saveQualificationDraft).not.toHaveBeenCalled();
+    expect(CCAPI.completeQualification).not.toHaveBeenCalled();
+  });
+
+  it.each([false, true])(
+    'matches the deadline bar to the actual overdue state=%s without changing the clock or applied limit',
+    async overdue => {
+      const pending = {
+        ...pendingResponse.data.items[0],
+        started_at: new Date(
+          Date.now() - (overdue ? 90000 : 1000)
+        ).toISOString(),
+        overdue,
+      };
+      CCAPI.qualifications.mockResolvedValue({
+        data: { ...pendingResponse.data, items: [pending] },
+      });
+      const wrapper = mount(HoyaInboxWorkspace, { props, global });
+      await flushPromises();
+      const progress = wrapper.get('[data-acw-deadline-progress]');
+      expect(progress.classes()).toContain(
+        overdue ? 'accent-n-ruby-9' : 'accent-n-blue-9'
+      );
+      expect(Number(progress.attributes('max'))).toBe(40);
+      if (overdue) expect(Number(progress.attributes('value'))).toBe(40);
+      else {
+        expect(Number(progress.attributes('value'))).toBeGreaterThanOrEqual(1);
+        expect(Number(progress.attributes('value'))).toBeLessThan(40);
+      }
+      expect(CCAPI.completeQualification).not.toHaveBeenCalled();
+      expect(sip.answer).not.toHaveBeenCalled();
+    }
+  );
+
   it('restores required tabulation when reopening an ended voice interaction', async () => {
     CCAPI.qualifications.mockResolvedValue(pendingResponse);
     const wrapper = mount(HoyaInboxWorkspace, { props, global });
@@ -729,5 +905,88 @@ describe('inbox native SIP action guards', () => {
     expect(wrapper.text()).not.toContain(
       'JRC_CONTACT_CENTER.INBOX_360.CLOSING'
     );
+  });
+
+  it('does not restore private tabulation from an old actor in the same account', async () => {
+    let resolve;
+    CCAPI.qualifications.mockImplementationOnce(
+      () =>
+        new Promise(done => {
+          resolve = done;
+        })
+    );
+    const wrapper = mount(HoyaInboxWorkspace, { props, global });
+    workspaceUser.value = {
+      id: 10,
+      accounts: [{ id: 1, role: 'agent', custom_role_id: 44 }],
+    };
+    await flushPromises();
+    resolve(pendingResponse);
+    await flushPromises();
+    expect(wrapper.find('progress').exists()).toBe(false);
+    expect(CCAPI.qualifications).toHaveBeenCalledTimes(2);
+  });
+  it('clears the tabulation when the same account membership changes while the new read is pending', async () => {
+    CCAPI.qualifications.mockResolvedValueOnce(pendingResponse);
+    const wrapper = mount(HoyaInboxWorkspace, { props, global });
+    await flushPromises();
+    expect(wrapper.find('progress').exists()).toBe(true);
+    let resolve;
+    CCAPI.qualifications.mockImplementationOnce(
+      () =>
+        new Promise(done => {
+          resolve = done;
+        })
+    );
+    workspaceUser.value = {
+      id: 9,
+      accounts: [{ id: 1, role: 'agent', permissions: ['restricted'] }],
+    };
+    await flushPromises();
+    expect(wrapper.find('progress').exists()).toBe(false);
+    resolve({ data: { ...pendingResponse.data, items: [] } });
+    await flushPromises();
+    expect(wrapper.find('progress').exists()).toBe(false);
+  });
+  it('does not discard current tabulation on a native presence-only refresh', async () => {
+    CCAPI.qualifications.mockResolvedValue(pendingResponse);
+    const wrapper = mount(HoyaInboxWorkspace, { props, global });
+    await flushPromises();
+    CCAPI.qualifications.mockClear();
+    workspaceUser.value.accounts[0].availability = 'busy';
+    workspaceUser.value.accounts[0].active_at = 99;
+    await flushPromises();
+    expect(CCAPI.qualifications).not.toHaveBeenCalled();
+    expect(wrapper.find('progress').exists()).toBe(true);
+  });
+
+  it('discards the independent operator fallback if its read arrives after qualification authorization is denied', async () => {
+    let resolve;
+    CCAPI.agentState.mockImplementationOnce(
+      () =>
+        new Promise(done => {
+          resolve = done;
+        })
+    );
+    CCAPI.qualifications.mockRejectedValueOnce({ response: { status: 403 } });
+    const wrapper = mount(HoyaInboxWorkspace, { props, global });
+    await flushPromises();
+    resolve({
+      data: {
+        item: {
+          account_user_id: 9,
+          state: 'paused',
+          pause_catalog: {
+            enabled: true,
+            reasons: [{ code: 'PRIVATE old source' }],
+          },
+        },
+      },
+    });
+    await flushPromises();
+    expect(wrapper.vm.agent).toBeNull();
+    expect(wrapper.vm.displayAgent).toBeNull();
+    expect(wrapper.find('progress').exists()).toBe(false);
+    expect(wrapper.text()).not.toContain('PRIVATE old source');
   });
 });

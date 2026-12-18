@@ -1,0 +1,23 @@
+{
+  "failed_sha": "42ace42c99e5da52ac2d2ca4ffa75edf525452bb",
+  "run": 46981981859,
+  "job": 143825289317,
+  "artifact": 15661118119,
+  "artifact_sha256": "7dc88245e8eebe0b4294c01228877bf90635f57fe0f33f089618dcf766b1593e",
+  "raw_log_sha256": "ff74be03e333946be25a7d3c2bbc5cdfa128a77b1431d57c5d85a0616b5cd49e",
+  "sanitized_log_sha256": "a42579f765a9f0f56b5b7d8f8d92b7de18f452f70247e80d619dc92b88727007",
+  "progress": "Incremental Ruby lint passed, confirming the four previous new offenses corrected.",
+  "blocking_frontend_errors": 2,
+  "correction": "Emit the actual declared native events confirmReason and useRemote in the new component tests. Keep kebab-case template listeners as normal Vue syntax.",
+  "new_template_warnings": 3,
+  "template_fix": "Wrap the existing RouterLink label in a span so Vue and Prettier agree on multiline element boundaries. No text, link target or behavior change.",
+  "historical_frontend_warnings": "The CI listed 414 warnings across its existing wide selection; three belonged to the new link. No blanket formatter applied to unrelated files.",
+  "executed_locally": [
+    "Selected Vue/JS formatter parsing",
+    "Node syntax",
+    "git diff --check"
+  ],
+  "tests_or_rule_exclusions_removed": false,
+  "native_Vue_Rails_or_Chrome_acceptance": false,
+  "next": "Run the existing guarded CI on the new checkpoint, preserving all 15 after-call component cases and 304 Chrome cases."
+}

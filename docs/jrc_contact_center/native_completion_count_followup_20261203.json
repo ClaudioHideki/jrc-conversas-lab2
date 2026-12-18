@@ -1,0 +1,37 @@
+{
+  "parent_sha": "9e21df46dde394995eaee37a46d719dd43cba186",
+  "source_CI": {
+    "run": 47236295807,
+    "job": 144716206117,
+    "artifact": 15789946472,
+    "artifact_sha256": "42fc9f1fe325f84677286f57b7013099fe2eede8bf670c8f313fe869cff04b3d",
+    "CI_conclusion": "failure"
+  },
+  "source_native_results": {
+    "positive_RSpec_reports": 3,
+    "positive_Vue_reports": 11,
+    "word_completion_RSpec": {
+      "duration": 18.537348121,
+      "example_count": 92,
+      "failure_count": 0,
+      "pending_count": 0,
+      "errors_outside_of_examples_count": 0
+    },
+    "Chrome_executed": 0,
+    "suites_overlap_do_not_sum": true
+  },
+  "independent_early_audit_sha256": "c692aa74574c0cb6ad91143a6f6751ccb77005a8d1be068c42592640c64e6194",
+  "cause": "The exact file inventory includes three native Relationship audit examples, but total and unique-ID assertions still expected90 instead of92. The native92-case report is positive; its subsequent counter rejected it.",
+  "minimal_correction": "Change only the two stale totals and their strict static check from90 to92. Preserve all11 exact file counts, complete unique identities and zero failure/pending/outside-error checks.",
+  "regression": "Execute the actual embedded gate on a synthetic exact92-example report; reproduce the old90 failure, reject missing/duplicate/wrong-file/failed/pending cases and all three summary error counters. Also verify the corrected gate against the preserved actual native92-example report without re-running Rails.",
+  "light_checks": {
+    "workflow_checker": 59,
+    "Chrome_inventory_checker": 23,
+    "embedded_Python_AST": 85,
+    "git_diff_check": true
+  },
+  "no_product_API_permission_SQL_migration_or_browser_case_changed": true,
+  "all308_Chrome_cases_still_required": true,
+  "fresh_exact_SHA_CI_and_visual_acceptance_still_required": true,
+  "whole_figure_or_Part1_accepted": false
+}

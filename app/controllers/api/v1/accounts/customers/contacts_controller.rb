@@ -20,6 +20,11 @@ class Api::V1::Accounts::Customers::ContactsController < Api::V1::Accounts::Cust
   end
 
   def overview
+    if params[:view] == 'capabilities'
+      response.headers['Cache-Control'] = 'no-store'
+      return render json: { capabilities: contact_capabilities }
+    end
+
     render json: context(contact: @contact).overview
   end
 
@@ -60,7 +65,7 @@ class Api::V1::Accounts::Customers::ContactsController < Api::V1::Accounts::Cust
       contact = Current.account.contacts.create!(values)
       if personal_identifier.present?
         JrcCustomers::SigningIdentityWriter.new(account: Current.account, actor: Current.user)
-                                          .save!(contact_id: contact.id, personal_tax_identifier: personal_identifier, expected_revision: 0)
+                                           .save!(contact_id: contact.id, personal_tax_identifier: personal_identifier, expected_revision: 0)
       end
       JrcCustomers::Audit.record!(account: Current.account, actor: Current.user, resource: contact,
                                   event_type: 'customer_contact_updated', to_value: serializer.contact(contact))
@@ -78,8 +83,9 @@ class Api::V1::Accounts::Customers::ContactsController < Api::V1::Accounts::Cust
 
   def duplicates
     directory_scope = contact_directory.scope
-    records = JrcCustomers::IdentityResolver.new(account: Current.account)
-                                          .call(email: @contact.email, phone: @contact.phone_number, exclude_id: @contact.id).merge(directory_scope).to_a
+    records = JrcCustomers::IdentityResolver.new(account: Current.account).call(
+      email: @contact.email, phone: @contact.phone_number, exclude_id: @contact.id
+    ).merge(directory_scope).to_a
     @contact.contact_points.where(account_id: Current.account.id).limit(50).each do |point|
       inputs = if JrcCustomers::Identity::EMAIL_KINDS.include?(point.kind)
                  { email: point.normalized_value }
@@ -109,6 +115,11 @@ class Api::V1::Accounts::Customers::ContactsController < Api::V1::Accounts::Cust
   end
 
   private
+
+  def contact_capabilities
+    visibility = JrcCustomers::Visibility.new(account: Current.account, user: Current.user, account_user: Current.account_user)
+    { conversations: true, crm: visibility.crm?, service_desk: visibility.service_desk?, projects: visibility.projects? }
+  end
 
   def set_contact
     @contact = directory_people.find(params[:id])

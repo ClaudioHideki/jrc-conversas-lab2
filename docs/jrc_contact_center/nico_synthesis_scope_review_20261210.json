@@ -1,0 +1,86 @@
+{
+  "approved_decision": "Same account AI provider, only with actual speech capability",
+  "reviewed_on": "2026-12-10",
+  "reclassified_without_acceptance": [
+    {
+      "id": "D2-P0142-C01",
+      "status": "parcial"
+    },
+    {
+      "id": "D2-P0143-C01",
+      "status": "parcial"
+    },
+    {
+      "id": "D2-P0143-C02",
+      "status": "parcial"
+    },
+    {
+      "id": "D2-P0143-C03",
+      "status": "pendente"
+    },
+    {
+      "id": "D2-P0143-C04",
+      "status": "pendente"
+    },
+    {
+      "id": "D2-P0143-C05",
+      "status": "pendente"
+    },
+    {
+      "id": "D2-P0143-C06",
+      "status": "parcial"
+    },
+    {
+      "id": "D2-P0144-C01",
+      "status": "parcial"
+    },
+    {
+      "id": "D2-P0144-C02",
+      "status": "parcial"
+    },
+    {
+      "id": "D2-P0145-C01",
+      "status": "parcial"
+    },
+    {
+      "id": "D2-P0145-C02",
+      "status": "parcial"
+    },
+    {
+      "id": "D2-P0145-C03",
+      "status": "parcial"
+    },
+    {
+      "id": "D2-P0146-C01",
+      "status": "pendente"
+    },
+    {
+      "id": "D2-P0146-C02",
+      "status": "parcial"
+    },
+    {
+      "id": "D2-P0148-C01",
+      "status": "pendente"
+    },
+    {
+      "id": "D2-P0149-C01",
+      "status": "pendente"
+    }
+  ],
+  "counts": {
+    "partial_requires_internal_integration": 10,
+    "pending_internal_development": 6
+  },
+  "no_synthesis_implemented_by_this_report": true,
+  "native_reuse": [
+    "app/services/jrc_ai/account_provider.rb",
+    "app/services/jrc_contact_center/audio_uploads.rb",
+    "app/models/jrc_contact_center/audio_version.rb"
+  ],
+  "external_provider_homologation_pending": true,
+  "actual_vendor_contract_references": [
+    "https://developers.openai.com/api/docs/guides/text-to-speech",
+    "https://developers.openai.com/api/reference/resources/audio/subresources/speech/methods/create"
+  ],
+  "contract_review": "Chat compatibility does not prove speech support. The current official docs distinguish legacy Speech API from Realtime replacement. Do not send a Realtime model to the legacy endpoint, invent capabilities or choose operational parameters automatically."
+}

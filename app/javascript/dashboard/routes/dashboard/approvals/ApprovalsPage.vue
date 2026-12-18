@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue';
 import { useStore } from 'vuex';
 import { authorityScope } from 'dashboard/store/crm/authorityScope';
 import { useRoute, useRouter } from 'vue-router';
@@ -13,12 +13,15 @@ import SimulatorView from './SimulatorView.vue';
 import DelegationView from './DelegationView.vue';
 import OwnDelegationView from './OwnDelegationView.vue';
 import ResourcePicker from './ResourcePicker.vue';
+import ConfigurationReviewPreparation from './ConfigurationReviewPreparation.vue';
 import ApprovalInbox from './ApprovalInbox.vue';
 import ApprovalSummary from './ApprovalSummary.vue';
 import ApprovalStatus from './ApprovalStatus.vue';
 import { minorAmountText } from './tierPresentation';
 import { useApprovals } from './useApprovals';
+import { approvalModuleLabel } from './modulePresentation';
 import {
+  WORKSPACE_MODULES,
   capability,
   STATES,
   intent,
@@ -27,7 +30,9 @@ import {
 } from './model';
 const route = useRoute();
 const router = useRouter();
-const { t, te } = useI18n();
+const { t, te, tm, rt } = useI18n();
+const moduleLabel = key => approvalModuleLabel(key, { t, te, tm, rt });
+const moduleFilterLabelId = useId();
 const store = useStore();
 const accessIdentity = computed(() =>
   JSON.stringify([route.params.accountId, authorityScope(store.getters)])
@@ -95,19 +100,14 @@ const requestTypes = [
   'crm.order_price',
   'backoffice.release',
   'contracts.company_signature',
+  'contact_center.unit_configuration',
+  'contact_center.queue_configuration',
 ];
-const modules = [
-  'crm',
-  'contracts',
-  'backoffice',
-  'relationship',
-  'service_desk',
-];
-const moduleLabel = key => {
-  const label = `JRC_APPROVALS.workspace.modules.${key}`;
-  return te(label) ? t(label) : key;
-};
 const eventLabel = key => {
+  if (key === 'contact_center.unit_configuration')
+    return t('JRC_APPROVALS.contactCenter.unitConfiguration');
+  if (key === 'contact_center.queue_configuration')
+    return t('JRC_APPROVALS.contactCenter.queueConfiguration');
   const label = `JRC_APPROVALS.catalogEvents.${key.replace('.', '_')}`;
   return te(label) ? t(label) : key;
 };
@@ -138,6 +138,24 @@ const filters = ref({
 });
 const decisionIntent = intent();
 const requestIntent = intent();
+const configurationReview = ref(null);
+const needsConfigurationReview = computed(() =>
+  [
+    'contact_center.unit_configuration',
+    'contact_center.queue_configuration',
+  ].includes(requestKey.value)
+);
+const configurationReviewReady = computed(() =>
+  Boolean(
+    configurationReview.value?.ready &&
+      configurationReview.value.authority === accessIdentity.value &&
+      String(configurationReview.value.accountId) === String(state.accountId) &&
+      configurationReview.value.memberId === state.context?.member_id &&
+      configurationReview.value.resourceKey === requestKey.value &&
+      String(configurationReview.value.resourceId) === String(resourceId.value)
+  )
+);
+
 const adjustmentIntent = intent();
 const ownDelegationIntent = intent();
 const screen = computed(() => route.params.screen || 'inbox');
@@ -611,6 +629,7 @@ const createRequest = async () => {
   if (
     !canSubmit() ||
     !can('request_create') ||
+    (needsConfigurationReview.value && !configurationReviewReady.value) ||
     !requestKey.value ||
     !resourceId.value
   )
@@ -624,7 +643,9 @@ const createRequest = async () => {
           key: requestKey.value,
           resource_id: resourceId.value,
         },
-        accessIdentity.value
+        needsConfigurationReview.value
+          ? accessIdentity.value + ':' + configurationReview.value.reviewId
+          : accessIdentity.value
       ),
     })
   );
@@ -940,21 +961,24 @@ const pageTo = page =>
                 :placeholder="t('JRC_APPROVALS.workspace.searchPlaceholder')"
                 class="mt-1 w-full min-w-0 rounded-lg border border-n-weak bg-n-background px-3 py-2.5 text-sm text-n-slate-12"
             /></label>
-            <label class="min-w-0 text-xs font-medium text-n-slate-11"
-              >{{ t('JRC_APPROVALS.workspace.module')
-              }}<select
+            <label class="min-w-0 text-xs font-medium text-n-slate-11">
+              <span :id="moduleFilterLabelId">
+                {{ t('JRC_APPROVALS.workspace.module') }}
+              </span>
+              <select
                 v-model="filters.module_key"
+                :aria-labelledby="moduleFilterLabelId"
                 class="mt-1 w-full min-w-0 rounded-lg border border-n-weak bg-n-background px-3 py-2.5 text-sm text-n-slate-12"
               >
                 <option value="">
                   {{ t('JRC_APPROVALS.workspace.allModules') }}
                 </option>
                 <option
-                  v-for="key in modules"
+                  v-for="key in WORKSPACE_MODULES"
                   :key="key"
                   :value="key"
                 >
-                  {{ t('JRC_APPROVALS.workspace.modules.' + key) }}
+                  {{ moduleLabel(key) }}
                 </option>
               </select></label
             >
@@ -1165,6 +1189,20 @@ const pageTo = page =>
                 v-model="resourceId"
                 :account-id="state.accountId"
                 :resource-key="requestKey"
+                :authority="accessIdentity"
+              />
+              <ConfigurationReviewPreparation
+                v-if="
+                  needsConfigurationReview &&
+                  resourceId &&
+                  state.context?.member_id
+                "
+                :account-id="state.accountId"
+                :member-id="state.context.member_id"
+                :resource-id="resourceId"
+                :resource-key="requestKey"
+                :authority="accessIdentity"
+                @ready="configurationReview = $event"
               />
               <p
                 v-if="requestError"
@@ -1189,7 +1227,12 @@ const pageTo = page =>
                   :label="t('JRC_APPROVALS.workspace.sendRequest')"
                   type="submit"
                   :is-loading="state.loading"
-                  :disabled="state.loading || !resourceId || !requestKey"
+                  :disabled="
+                    state.loading ||
+                    !resourceId ||
+                    !requestKey ||
+                    (needsConfigurationReview && !configurationReviewReady)
+                  "
                 />
               </div>
             </template>
@@ -1313,7 +1356,7 @@ const pageTo = page =>
                   {{ t('JRC_APPROVALS.workspace.allModules') }}
                 </option>
                 <option
-                  v-for="key in modules"
+                  v-for="key in WORKSPACE_MODULES"
                   :key="key"
                   :value="key"
                 >
@@ -1321,7 +1364,8 @@ const pageTo = page =>
                 </option>
                 <option
                   v-if="
-                    filters.module_key && !modules.includes(filters.module_key)
+                    filters.module_key &&
+                    !WORKSPACE_MODULES.includes(filters.module_key)
                   "
                   :value="filters.module_key"
                 >

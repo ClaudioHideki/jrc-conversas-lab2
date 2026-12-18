@@ -1,0 +1,44 @@
+{
+  "status": "Implemented candidate, native validation not yet executed",
+  "base_product": "4932ac46bc591336e524d7e787bc199239ea19b2",
+  "Word_scope": "Figure10 Nico classification/summary/suggestions and idempotent execution; this is a prerequisite, not the complete destination.",
+  "cause": "Processor previously performed an uncoordinated find-before-POST; a native automatic request could race the existing manual endpoint.",
+  "behavior": [
+    "Same native Processor/provider workflow, with one fail-fast PostgreSQL session lock per account and opaque call.",
+    "No Account row lock is held over provider HTTP; no new endpoint, permission, model or credentials.",
+    "A contended request returns analysis_in_progress before provider reads/writes; controller maps it to409.",
+    "Work errors release the session lock; different calls and accounts remain independent.",
+    "Existing native listening, original actor/source authority, provider configuration and immutable analyses remain required.",
+    "Failure status is written before the owner session lock is released.",
+    "A reused Processor clears its own registration identity before each request; contention or lookup failure cannot mark an older successful request as failed."
+  ],
+  "prepared_tests_not_results": {
+    "native_lock_examples": 6,
+    "actual_PostgreSQL_session_races": 3,
+    "processor_integration_examples": 4
+  },
+  "requires": [
+    "Native Ruby lint/syntax and exact collected examples",
+    "Existing Processor and account-scoped provider regressions",
+    "Full ending-request orchestration, durable receipts, current permission revalidation, editor, retry and deactivation barriers"
+  ],
+  "no_automatic_request_enabled": true,
+  "whole_figure_or_product_accepted": false,
+  "external_provider_homologated": false,
+  "no_local_write": true,
+  "new_native_cases_not_results": 10,
+  "preparation_base_product": "f7fb83e063071e62d87486bcab10c293e7e56004",
+  "preserved_WIP_checkpoint": "6c56594f7a2911dc3bc57f9ff49b5ab7550d5268",
+  "compatible_unchanged_ancestor": "4932ac46bc591336e524d7e787bc199239ea19b2",
+  "concurrent_path_overlap": [],
+  "native_validation_status": "Prepared, not executed; no acceptance inferred from old source results",
+  "full_main_Call_Center_suite_expected_unchanged": 3904,
+  "native_completion_changes": {
+    "processor": {
+      "before": 7,
+      "expected": 11
+    },
+    "real_PostgreSQL_lock": 6
+  },
+  "external_commands_or_provider_calls_executed": false
+}

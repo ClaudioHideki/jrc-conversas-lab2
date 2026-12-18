@@ -1,0 +1,63 @@
+{
+  "date": "2026-12-03",
+  "parent": "8215fbc89200cb52385ebee2324be9e1971173ac",
+  "source": "ea79ffbd6b8cf132a7a13b2e74c64432581daad2",
+  "run": 47239115660,
+  "run_conclusion": "failure",
+  "artifact": 15797335552,
+  "artifact_sha256": "f104ecf022f0235a2350c1b0ac65e640d173c61febb76d76d08f514d0ac1d7a4",
+  "not_a_new_test_execution": true,
+  "bounded_existing_passed_desktop_light_cases_only": true,
+  "evidence": {
+    "figure11": {
+      "receipt_sha256": "8b5df854fbd7f1e2c3930de0a96d13a1db4d6ea6e3157aafd6fabaf8d652e41b",
+      "receipt": "desktop-light-role-matrix-layout.json",
+      "screenshot_sha256": "0b41fd90077c9a8d92f6787511e3fdbd5926636843a94f44c8faca9a9bdb85dd",
+      "screenshot_actually_visually_read": true,
+      "dialog_width": 1024,
+      "dialog_scroll_width": 1024,
+      "ten_native_action_columns": true,
+      "per_permission_actual_label_local_containing_block": true,
+      "native_search_and_save_preserved": true,
+      "CRM_before_selected_after_restored": {
+        "before": 401,
+        "explicitly_selected": true,
+        "after": 200,
+        "restored": 401
+      },
+      "all_prior_no_overflow_assertions_preserved": true
+    },
+    "figure12": {
+      "receipt_sha256": "99face95a20749e392dcfaa17ffe41d32a96a6859fed3c9d5843a7d27d2770c8",
+      "receipt": "desktop-light-team-popup-word-layout.json",
+      "screenshot_sha256": "ca805a4cefa5a2e681fc712c20946d2f9982475d47ae67e0a6d0494306302418",
+      "screenshot_actually_visually_read": true,
+      "popup_layout": {
+        "viewport_width": 1440,
+        "width": 1024,
+        "left": 208,
+        "right": 1232,
+        "horizontal_overflow": false,
+        "tab_rows": 1,
+        "actual_dark_theme": false
+      },
+      "native_general_and_member_save_reload": true,
+      "explicit_cancel_preserves_team": true,
+      "no_queue_participation_grant": true
+    }
+  },
+  "source_files_byte_identical_to_parent": {
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/NativeRolePermissions.vue": "7b6d67454b23e8af25c78ba10472e8113c96efbe",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/NativeRoleEditor.spec.js": "835d80abddf478e3c4d8b3a314c34f36ecfe099e",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/AdministrationSection.vue": "3cc4dc4ca5f6d8e7204597d4bbc391de69b6a726",
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/AdministrationSection.spec.js": "0f2dc5d36f54bebed90f3b1d1221e5aca5a4ec10",
+    "tests/playwright/tests/e2e/ui/call-center-native.spec.ts": "ad6a08be5f691a0e47e5adc4d3e85f32d4ca310b"
+  },
+  "required_next_acceptance": [
+    "Desktop dark, mobile light and mobile dark still not executed on this source after the later unrelated Chrome failure",
+    "All308 scenarios and final evidence gate still required for the next complete candidate",
+    "The new human-review indicator and popup attendant increments remain outside these historical UI receipts"
+  ],
+  "formal_554_statuses_preserved": true,
+  "whole_figure_or_Part1_or_current_candidate_accepted": false
+}

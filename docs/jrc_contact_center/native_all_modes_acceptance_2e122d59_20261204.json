@@ -1,0 +1,190 @@
+{
+  "recorded_at": "2026-12-04T16:37:01.232424+00:00",
+  "source_sha": "2e122d592680343c9ee55a471f2414158e8d900a",
+  "native_run": 47347646161,
+  "native_job": 145091434606,
+  "CI_conclusion": "success",
+  "run_url": "https://github.com/ClaudioHideki/jrc-conversas-lab2/actions/runs/47347646161",
+  "artifact": {
+    "id": 15862086628,
+    "bytes": 239800964,
+    "sha256": "d525d0ded84a6098f5751a52a41bf0d4825704dcfc5b8ef126d19da0794c33c2",
+    "independently_retrieved_and_verified": true
+  },
+  "independent_audit_sha256": "cbec2345e380c18ca5ce2623cb4bb227f40d849cf3cd7c5579b3b8f9dcea384e",
+  "test_results": {
+    "native_reports": 74,
+    "Vue_reports": 15,
+    "main_native_RSpec": 3846,
+    "main_Vue": 2761,
+    "main_Vue_files": 210,
+    "quality_native_preflight": 139,
+    "quality_real_PostgreSQL_contention": 5,
+    "Chrome": {
+      "passed": 308,
+      "per_mode": 77,
+      "failed": 0,
+      "skipped": 0,
+      "flaky": 0,
+      "outside_errors": 0,
+      "seconds": 4655.528
+    },
+    "overlapping_reports_must_not_be_added": true
+  },
+  "bounded_technical_acceptance": [
+    "Current native attendant matches both recording details and human review in all4 modes.",
+    "Human review persists/reloads under a nonadministrator explicitly granted review permission; the listener without the right is denied; private Projects remain excluded.",
+    "Concluding the review does not complete or hide the real native Task; real Service Desk persistence specs separately preserve the pending Ticket and its event history.",
+    "All4 modes validate21 authorized recordings, page2 one row, quality mode reset to page1 with20 native rows, current-team/last-attendant cohort and identical21-row CSV scope. Foreign account denies401.",
+    "Native processing-state extension passed inside the same308 Chrome matrix; upstream source substitutions are explicitly synthetic, not external Nico acceptance."
+  ],
+  "manual_visual_review": {
+    "original_images_opened_and_inspected": 12,
+    "modes": [
+      "desktop-light",
+      "desktop-dark",
+      "mobile-light",
+      "mobile-dark"
+    ],
+    "selection": [
+      "Human review original form with attendant",
+      "Native Task visible/current after review completion and reload",
+      "Native last-attendant filter/page2 recording table"
+    ],
+    "captures": [
+      {
+        "name": "desktop-light-quality-original.png",
+        "archive_entry": "home/runner/work/jrc-conversas-lab2/jrc-conversas-lab2/.codex/call-center-native-e2e/desktop-light-quality-original.png",
+        "sha256": "2d227a0ef7d2b30aa2e13539da96e79c5df63ca8f3216c9cb0008f230a552785",
+        "bytes": 294095
+      },
+      {
+        "name": "desktop-light-recording-manual-task-review-concluded-pending-task-preserved-after-reload.png",
+        "archive_entry": "home/runner/work/jrc-conversas-lab2/jrc-conversas-lab2/.codex/call-center-native-e2e/desktop-light-recording-manual-task-review-concluded-pending-task-preserved-after-reload.png",
+        "sha256": "8ca31cbc29f5067b072b57dc1ce0bcbece43b7fa17350512209913a2f75f07a6",
+        "bytes": 274299
+      },
+      {
+        "name": "desktop-light-recording-people-last-attendant-reloaded.png",
+        "archive_entry": "home/runner/work/jrc-conversas-lab2/jrc-conversas-lab2/.codex/call-center-native-e2e/desktop-light-recording-people-last-attendant-reloaded.png",
+        "sha256": "ae0bb34a66c5dcbbf5452e488574eb12fb2b5b6ea4205f077882e1c92f0bb50f",
+        "bytes": 285994
+      },
+      {
+        "name": "desktop-dark-quality-original.png",
+        "archive_entry": "home/runner/work/jrc-conversas-lab2/jrc-conversas-lab2/.codex/call-center-native-e2e/desktop-dark-quality-original.png",
+        "sha256": "315fb785e4e74cb42562d6dacf6853b614991a2afefee9ad0f4d70680dec2b14",
+        "bytes": 295351
+      },
+      {
+        "name": "desktop-dark-recording-manual-task-review-concluded-pending-task-preserved-after-reload.png",
+        "archive_entry": "home/runner/work/jrc-conversas-lab2/jrc-conversas-lab2/.codex/call-center-native-e2e/desktop-dark-recording-manual-task-review-concluded-pending-task-preserved-after-reload.png",
+        "sha256": "e6d3a6c7ec392975dea48bd46b5d88a32acef7bdd11f628bc82c59debff4c58d",
+        "bytes": 275629
+      },
+      {
+        "name": "desktop-dark-recording-people-last-attendant-reloaded.png",
+        "archive_entry": "home/runner/work/jrc-conversas-lab2/jrc-conversas-lab2/.codex/call-center-native-e2e/desktop-dark-recording-people-last-attendant-reloaded.png",
+        "sha256": "a0740cfab5293fa6a4127faaf46f8aa9f603e9cf5cb534a3f61066868c1b5a91",
+        "bytes": 290337
+      },
+      {
+        "name": "mobile-light-quality-original.png",
+        "archive_entry": "home/runner/work/jrc-conversas-lab2/jrc-conversas-lab2/.codex/call-center-native-e2e/mobile-light-quality-original.png",
+        "sha256": "77b2a49ef4091fe41d0dfed02c15c4bab18827b3d5c1c79a8faf1ce7c1bf3bb9",
+        "bytes": 215728
+      },
+      {
+        "name": "mobile-light-recording-manual-task-review-concluded-pending-task-preserved-after-reload.png",
+        "archive_entry": "home/runner/work/jrc-conversas-lab2/jrc-conversas-lab2/.codex/call-center-native-e2e/mobile-light-recording-manual-task-review-concluded-pending-task-preserved-after-reload.png",
+        "sha256": "8d714ea40efc369b557b15c7897b814f1b589911b41a348e487993416fec7625",
+        "bytes": 213998
+      },
+      {
+        "name": "mobile-light-recording-people-last-attendant-reloaded.png",
+        "archive_entry": "home/runner/work/jrc-conversas-lab2/jrc-conversas-lab2/.codex/call-center-native-e2e/mobile-light-recording-people-last-attendant-reloaded.png",
+        "sha256": "b10b8f5f48ae4a12fb3facd748c0f570d696fa05a9292880b4fe186e65e22418",
+        "bytes": 219214
+      },
+      {
+        "name": "mobile-dark-quality-original.png",
+        "archive_entry": "home/runner/work/jrc-conversas-lab2/jrc-conversas-lab2/.codex/call-center-native-e2e/mobile-dark-quality-original.png",
+        "sha256": "970af563a1ce3c8f2cf2bf55076295036027eab8c3cb0dbe67171d7ffb1f9225",
+        "bytes": 221098
+      },
+      {
+        "name": "mobile-dark-recording-manual-task-review-concluded-pending-task-preserved-after-reload.png",
+        "archive_entry": "home/runner/work/jrc-conversas-lab2/jrc-conversas-lab2/.codex/call-center-native-e2e/mobile-dark-recording-manual-task-review-concluded-pending-task-preserved-after-reload.png",
+        "sha256": "5d9fcf2589ba3a891b49ded111eacd1b86797360a13f19e64d8764dd66ef996e",
+        "bytes": 217835
+      },
+      {
+        "name": "mobile-dark-recording-people-last-attendant-reloaded.png",
+        "archive_entry": "home/runner/work/jrc-conversas-lab2/jrc-conversas-lab2/.codex/call-center-native-e2e/mobile-dark-recording-people-last-attendant-reloaded.png",
+        "sha256": "a7ed113b88d5b25fb6c46c9aadc3d359f9626bfc38f0070f64099d134028cb1d",
+        "bytes": 223549
+      }
+    ],
+    "important_limitation": "The mobile-dark filter screenshot caught its lookup loading with an ID placeholder. It is not accepted as a final hydrated picker image. Added waits for the actual native selected name, enabled selector and no loading status before the next screenshot; no timeout increase or stub. Mobile full-page images include background scroll and do not alone prove viewport positioning; the actual browser assertions accompany them."
+  },
+  "Word_traceability": {
+    "literal_requirements": 554,
+    "current_code_references": 138,
+    "figure_mode_capture_mappings": 92,
+    "historical_status_conflicts_retained": 18,
+    "formal_status_promotions": 0,
+    "index_SHA256": "95e949e8c57b75fb84b8b2198de4f7107b9bee989599333d56bda7173d3ac659",
+    "note": "All23 figures have four-mode current-run capture references. This is not acceptance of every literal, external contract or whole figure."
+  },
+  "receipt_integrity": [
+    {
+      "mode": "desktop-light",
+      "quality_review_receipt_sha256": "c382aafb3baa4681ad01ded3dfeebdf0dbcfdcf26019fa88736aa2225badad46",
+      "manual_Task_receipt_sha256": "3833225c5f47fb4f2c6f50529dca2e6f9a184eb218bafb4ac31e46ef14c33a27",
+      "people_filters_receipt_sha256": "aebad8cbd4f717d8f5c619ef3b8cece2242ce43a2ab321bb8da648c4b453f05c",
+      "CSV_sha256": "ff69c91359140623ce5b79a00e85e180202e6e9bd2cd60c134e1a761a1472ace",
+      "native_metrics_and_CSV_cohort": 21,
+      "source": "2e122d592680343c9ee55a471f2414158e8d900a"
+    },
+    {
+      "mode": "desktop-dark",
+      "quality_review_receipt_sha256": "785167f948cef099832a2ee13760af7feb4d59cf3f230b1ae39e7f5588d3ca32",
+      "manual_Task_receipt_sha256": "5b5170325ce71bb09fe142a9eebdab32e342008d2c6f1b72e6c23aa5ca5c8fb0",
+      "people_filters_receipt_sha256": "04b2687672225d1355ee3f379f4c0713e70209511c737a55d1d17a77d8cb7358",
+      "CSV_sha256": "ac5c20bb5207fd5337b1d2a84275f138fdc95b063063fee44456aeb252a5433b",
+      "native_metrics_and_CSV_cohort": 21,
+      "source": "2e122d592680343c9ee55a471f2414158e8d900a"
+    },
+    {
+      "mode": "mobile-light",
+      "quality_review_receipt_sha256": "f8599679d21898060296e0c403366dcccfecd50e6eb62c3996af30bc60f5cf74",
+      "manual_Task_receipt_sha256": "d0c3e41a19705ca0b9c043e6d06bf78917f298ba6b7440b1eadd9fdbd3e9b259",
+      "people_filters_receipt_sha256": "3aae267f9d2a53e7abca41d004d61863f49b1c3558a72cfba53d411a824b246b",
+      "CSV_sha256": "b710835caa48da390d16dfbfbf3fcce836ef29e1afdd510c23c4fb195aa8f153",
+      "native_metrics_and_CSV_cohort": 21,
+      "source": "2e122d592680343c9ee55a471f2414158e8d900a"
+    },
+    {
+      "mode": "mobile-dark",
+      "quality_review_receipt_sha256": "dc085ffb9157b4ab64c92b7b08b884cdaca862f7c9e6ceaf72e8f9920a7f4e99",
+      "manual_Task_receipt_sha256": "c88fec4bf9614b6aebb871cd4146342a95b3dfe39408fb9040e996779fae4364",
+      "people_filters_receipt_sha256": "6f8d63ca2e87e751cbb59c079fc5685e06fde9efa99ac3b58cf0947835339547",
+      "CSV_sha256": "78803e3898162a99ee3a39cad5eadd89bc58fad2b61fb89c6afa2bf712ed27a0",
+      "native_metrics_and_CSV_cohort": 21,
+      "source": "2e122d592680343c9ee55a471f2414158e8d900a"
+    }
+  ],
+  "next_candidate": {
+    "known_local_parent": "6284c95db749d1d7e7721d0b4dba7d507f01e75f",
+    "Reports_and_image_preparation_not_validated_by_this_run": true,
+    "required_next_native_gate": "2774 Vue cases/211 files, all native/migration/security gates, all308 Chrome and Linux image-tool lint/syntax before any image construction."
+  },
+  "boundaries": {
+    "actual_owned_PostgreSQL_Redis_native_APIs": true,
+    "synthetic_test_data_only": true,
+    "external_PABX_or_Nico_homologated": false,
+    "production_or_real_user_permissions_changed": false,
+    "whole_Part1_complete": false,
+    "Docker_image_built": false
+  }
+}

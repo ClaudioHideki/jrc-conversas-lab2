@@ -1,0 +1,54 @@
+{
+  "parent_sha": "697a81c5e1b468df805bb4ce1ebcf79354807566",
+  "failed_source_sha": "285855a58d3949ea637cb250e1427981a9d4d6af",
+  "run": 47224229896,
+  "job": 144674153489,
+  "artifact": 15788096755,
+  "artifact_sha256": "55cd397f98a9cb8edb33ab6e83ad0b4b08c5c30255cd3f74557c3d37a722f10a",
+  "independent_native_audit_sha256": "de45be347f33ee9c1b8727bd2356640666061ecfed0c196732c5efb0d3e0821d",
+  "observed_native_results": {
+    "positive_RSpec_reports": 74,
+    "positive_Vue_reports": 15,
+    "broad_RSpec": 3824,
+    "broad_Vue": 2757,
+    "Vue_files": 210,
+    "Chrome_passed": 22,
+    "Chrome_failed": 1,
+    "Chrome_not_executed": 285,
+    "CI_accepted": false
+  },
+  "actual_failure": {
+    "case": "native permission popup reuses the role editor and persists only explicitly selected capabilities",
+    "project": "desktop-light",
+    "assertion": "dialog.scrollWidth <= dialog.clientWidth",
+    "actual_matrix_region": {
+      "width": 950,
+      "scroll_width": 1265,
+      "overflow_x": "auto",
+      "overflow_y": "auto",
+      "max_height": 384,
+      "header_count": 10
+    },
+    "screenshot_sha256": "1ce04823f81eff4b075cceecf316eec0f1beaef978e1280a8ff4ba1d97e6cc4b"
+  },
+  "source_diagnosis": "The new functional rows changed cell labels to sr-only(position:absolute),but their checkbox wrappers had no positioned local containing block. The nearest containing block lies outside the owned matrix scroller,in the transformed Dialog content. Native absolute hidden labels can therefore contribute outer scroll overflow. The actual failure is proven; fresh browser offsetParent/geometry evidence must validate this local fix.",
+  "minimal_fix": "Add relative only to the existing per-permission checkbox wrapper. Keep the same10 columns,full table width,sticky headings and local horizontal/vertical scrolling. Do not hide outer overflow,enlarge the Dialog,remove labels or change any permission/save contract.",
+  "prepared_regressions": [
+    "Extend existing native Vue functional-row case with sr-only label and local relative wrapper; same input/operation/visible and accessible labels remain required.",
+    "Extend existing four-mode real Chrome permission flow: actual label.position=absolute,parent.position=relative,offsetParent=parent and dialog/client/scroll geometry. Preserve strict no-overflow predicate in all categories and attach exact dimensions before the assertion.",
+    "Final gate requires all4 exact-SHA role receipts with local containing blocks and bounded dialog; existing native role persisted selection,CRM401/200/401,restoration and keyboard scrolling remain."
+  ],
+  "light_checks": {
+    "workflow_checker": 58,
+    "Chrome_inventory_checker": 23,
+    "all85_inline_Python_AST": true,
+    "Node_TS_and_JS_syntax": true,
+    "Vue_script_template_parse_compile": true,
+    "pinned_Linux_LF_Prettierv3_3_3": true,
+    "git_diff_check": true
+  },
+  "no_native_or_Chrome_acceptance_for_new_source_yet": true,
+  "no_cases_or_assertions_removed": true,
+  "all308_Chrome_cases_remain_required": true,
+  "whole_figure_or_Part1_accepted": false
+}

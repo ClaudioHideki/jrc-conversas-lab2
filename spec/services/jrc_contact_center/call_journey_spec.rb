@@ -6,7 +6,7 @@ RSpec.describe JrcContactCenter::CallJourney do
   let(:account) { create(:account) }
   let(:unit) { JrcContactCenter::Unit.create!(account: account, code: 'SAC', name: 'National SAC', kind: 'sac') }
   let(:queue) { JrcContactCenter::Queue.create!(account: account, unit: unit, code: 'NATIONAL', name: 'National queue') }
-  let(:agent) { create(:user, account: account, role: :agent) }
+  let(:agent) { create(:user, :contact_center_eligible, account: account, role: :agent) }
   let(:member) { account.account_users.find_by!(user: agent) }
   let(:started_at) { Time.zone.parse('2026-10-15 10:00:00') }
 
@@ -78,6 +78,7 @@ RSpec.describe JrcContactCenter::CallJourney do
   end
 
   it 'releases the local ringing state after an unanswered call without claiming provider availability' do
+    account.enable_features!('jrc_contact_center')
     steps = [['call.created', 0, {}], ['call.offered', 1, { leg_id: 'missed-leg', account_user_id: member.id }], ['call.ended', 10, {}]]
     steps.each_with_index do |(type, seconds, body), index|
       event = JrcContactCenter::EventIngestor.new(account: account).call(

@@ -1,6 +1,8 @@
 <script setup>
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
+import { useMapGetter } from 'dashboard/composables/store';
+import { accountMembershipAccess } from 'dashboard/helper/accountMembershipAccess';
 import { useI18n } from 'vue-i18n';
 import JrcContactCenterAPI from 'dashboard/api/jrcContactCenter';
 import CallHistoryPanel from '../../webphone/CallHistoryPanel.vue';
@@ -11,6 +13,7 @@ const labels = {
   fullscreen: 'Tela cheia',
   fullscreenError: 'Tela cheia indisponível neste navegador.',
   navigation: 'Monitoramento PABX',
+  configuration: 'Configuração e sincronização',
   team: 'Equipe',
   allTeams: 'Todas as equipes',
   search: 'Buscar pessoa ou ramal',
@@ -30,6 +33,20 @@ const { t } = useI18n({
   messages: { 'pt-BR': labels, en: labels },
 });
 const route = useRoute();
+const user = useMapGetter('getCurrentUser');
+const accountId = computed(() => route.params.accountId);
+const identity = computed(() =>
+  JSON.stringify([
+    accountId.value,
+    user.value?.id,
+    user.value?.type,
+    accountMembershipAccess(
+      user.value?.accounts?.find(
+        row => String(row.id) === String(accountId.value)
+      )
+    ),
+  ])
+);
 const host = ref(null);
 const snapshot = ref(null);
 const message = ref('');
@@ -109,8 +126,9 @@ const rotation = setInterval(() => {
 onBeforeUnmount(() => clearInterval(rotation));
 
 watch(
-  () => route.params.accountId,
-  (accountId, _, onCleanup) => {
+  identity,
+  (_, __, onCleanup) => {
+    const account = accountId.value;
     let next;
     let expiry;
     let cancelled = false;
@@ -125,11 +143,11 @@ watch(
       let retry = true;
       try {
         const { data } = await JrcContactCenterAPI.pabxMonitor(
-          accountId,
+          account,
           request.signal
         );
         if (cancelled) return;
-        if (String(data.account_id) !== String(accountId))
+        if (String(data.account_id) !== String(account))
           throw new Error('Unexpected account');
         if (data.status === 'not_configured') {
           snapshot.value = null;
@@ -162,7 +180,7 @@ watch(
       }
     }
 
-    if (accountId) refresh();
+    if (account && user.value?.id) refresh();
     onCleanup(() => {
       cancelled = true;
       request.abort();
@@ -170,7 +188,7 @@ watch(
       clearTimeout(expiry);
     });
   },
-  { immediate: true }
+  { immediate: true, flush: 'sync' }
 );
 
 function toggleTV() {
@@ -202,6 +220,16 @@ async function fullscreen() {
       <h1 class="text-lg font-semibold">{{ t('title') }}</h1>
       <div class="flex flex-wrap items-center gap-3 text-sm">
         <span>{{ t('updated') }} {{ updated }}</span>
+        <RouterLink
+          :to="{
+            name: 'jrc_contact_center_pabx_configuration',
+            params: { accountId },
+          }"
+          class="rounded border border-white/50 px-3 py-1"
+          data-pabx-configuration-link
+        >
+          {{ t('configuration') }}
+        </RouterLink>
         <button
           type="button"
           class="rounded border border-white/50 px-3 py-1"

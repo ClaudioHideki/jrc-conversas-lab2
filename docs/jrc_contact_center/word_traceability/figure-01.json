@@ -1,0 +1,671 @@
+{
+  "figure": 1,
+  "title": "Central e navegação",
+  "status": "parcial",
+  "expected_functionality": "Central de configuracoes - identidade e navegacao",
+  "image": {
+    "sha256": "5a08f2b212179f10e95a538f5fb458a481ae1526f4acc2e45b3901f4aeb5cb18",
+    "duplicate_of": null,
+    "actually_visually_read": true,
+    "present_in_both_verified_documents": true
+  },
+  "code": [
+    {
+      "path": "app/javascript/dashboard/routes/dashboard/jrcContactCenter/views/ControlDeskPage.vue",
+      "git_blob_at_validated_base": "7527b726d42d48ffcaadb715ab3d8bcd9a5a3308",
+      "state": "presente_na_base_validada",
+      "current_sha256": "f0d3c6419445e03ff370ec18f95ae64671d206ff8440c0c575bef18eb2af9958"
+    },
+    {
+      "path": "app/services/jrc_contact_center/administration.rb",
+      "git_blob_at_validated_base": "3b30c75e098cbb11aa6caf466ede157a5fa95311",
+      "state": "presente_na_base_validada",
+      "current_sha256": "8e095b383817afc2322e167d59219e0e51213f1280f3173f025e367accadb54d"
+    },
+    {
+      "path": "app/services/jrc_contact_center/operational_health.rb",
+      "git_blob_at_validated_base": "e3940c56fb10dc6d1f79f38defd9faa04bbe92e8",
+      "state": "presente_na_base_validada",
+      "current_sha256": "a7e7f9059cfe3d13363d820bf136d13d8f116c4a4228ed006943d795fc3b3454"
+    }
+  ],
+  "planned_not_present": [],
+  "tests_native_related": [
+    {
+      "path": "spec/services/jrc_contact_center/module_policy_quality_review_spec.rb",
+      "passed_examples": 16,
+      "sample_behaviours": [
+        "JrcContactCenter::ModulePolicy#quality_review? does not infer review from any of the thirteen existing rights or native administration",
+        "JrcContactCenter::ModulePolicy#quality_review? requires an explicit registered profile right in addition to native recording access",
+        "JrcContactCenter::ModulePolicy#quality_review? does not review when the profile lacks jrc_contact_center_recordings_view"
+      ],
+      "evidence_sha": "8f362263c9b6c337c0bb2052b3c7fe75b9f4012a",
+      "level": "Rails em PostgreSQL sintético; fornecedores podem ser substituídos nos testes"
+    },
+    {
+      "path": "spec/requests/api/v1/accounts/jrc_contact_center/administration_security_spec.rb",
+      "passed_examples": 6,
+      "sample_behaviours": [
+        "Call Center administration isolation does not grant new recording/publication/approval/audit authorities to a native administrator",
+        "Call Center administration isolation preserves legacy agent access without granting new administrative authorities",
+        "Call Center administration isolation keeps publication blocked without permission or a provider contract"
+      ],
+      "evidence_sha": "8f362263c9b6c337c0bb2052b3c7fe75b9f4012a",
+      "level": "Rails em PostgreSQL sintético; fornecedores podem ser substituídos nos testes"
+    },
+    {
+      "path": "spec/requests/api/v1/accounts/jrc_contact_center/administration_workflows_spec.rb",
+      "passed_examples": 14,
+      "sample_behaviours": [
+        "Call Center administrative workflows reports saved configuration without claiming an online PABX or an applied operation",
+        "Call Center administrative workflows offers native team member options only to a native team administrator",
+        "Call Center administrative workflows does not turn Call Center configure into native team administration"
+      ],
+      "evidence_sha": "8f362263c9b6c337c0bb2052b3c7fe75b9f4012a",
+      "level": "Rails em PostgreSQL sintético; fornecedores podem ser substituídos nos testes"
+    }
+  ],
+  "tests_vue_related_not_browser_proof": [
+    "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/AdministrationSection.spec.js"
+  ],
+  "chrome_related_titles_not_complete_figure_acceptance": [
+    "fifteen permission-bound cards, actual CSS, honest pending states and no overflow"
+  ],
+  "requirements": [
+    {
+      "id": "D1-P0008-C01",
+      "expected": "REGRA DE CONTROLE Este material é a PARTE 1 de um projeto dividido em duas entregas documentais.",
+      "sources": [
+        {
+          "document": "doc1",
+          "paragraph": 8,
+          "clause": 1
+        },
+        {
+          "document": "doc2",
+          "paragraph": 12,
+          "clause": 1
+        }
+      ],
+      "figures": [
+        1
+      ],
+      "status": "parcial",
+      "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
+      "code_reference_ids": [
+        0,
+        1,
+        2
+      ],
+      "test_reference_ids": [
+        0,
+        1,
+        2
+      ],
+      "reference_granularity": "Família funcional revisada; não afirmar cobertura exata de cada controle sem cenário observável.",
+      "divergences": [
+        "Quinze cards e navegação existem. Conexão/sincronização operacional não equivalem a ACK homologado."
+      ],
+      "candidate_test_reference_ids_not_approval": []
+    },
+    {
+      "id": "D1-P0008-C02",
+      "expected": "Não representa autorização para recriar os módulos existentes, alterar o ambiente de produção ou considerar telas demonstrativas como testes homologados.",
+      "sources": [
+        {
+          "document": "doc1",
+          "paragraph": 8,
+          "clause": 2
+        },
+        {
+          "document": "doc2",
+          "paragraph": 12,
+          "clause": 2
+        }
+      ],
+      "figures": [
+        1
+      ],
+      "status": "parcial",
+      "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
+      "code_reference_ids": [
+        0,
+        1,
+        2
+      ],
+      "test_reference_ids": [
+        0,
+        1,
+        2
+      ],
+      "reference_granularity": "Família funcional revisada; não afirmar cobertura exata de cada controle sem cenário observável.",
+      "divergences": [
+        "Quinze cards e navegação existem. Conexão/sincronização operacional não equivalem a ACK homologado."
+      ],
+      "candidate_test_reference_ids_not_approval": []
+    },
+    {
+      "id": "D1-P0045-C01",
+      "expected": "Página inicial simples, com acesso aos recursos de telefonia, operação e governança.",
+      "sources": [
+        {
+          "document": "doc1",
+          "paragraph": 45,
+          "clause": 1
+        },
+        {
+          "document": "doc2",
+          "paragraph": 52,
+          "clause": 1
+        }
+      ],
+      "figures": [
+        1,
+        2
+      ],
+      "status": "parcial",
+      "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
+      "code_reference_ids": [
+        0,
+        1,
+        2
+      ],
+      "test_reference_ids": [
+        0,
+        1,
+        2
+      ],
+      "reference_granularity": "Família funcional revisada; não afirmar cobertura exata de cada controle sem cenário observável.",
+      "divergences": [
+        "Quinze cards e navegação existem. Conexão/sincronização operacional não equivalem a ACK homologado."
+      ],
+      "candidate_test_reference_ids_not_approval": []
+    },
+    {
+      "id": "D1-P0047-C01",
+      "expected": "Cards: Números, Ramais, Filas, URA, Horários, Áudios, Pausas, Encerramentos, Distribuição, Permissões, Gravações, PABX, Aprovações, Parâmetros Gerais e Integrações.",
+      "sources": [
+        {
+          "document": "doc1",
+          "paragraph": 47,
+          "clause": 1
+        },
+        {
+          "document": "doc2",
+          "paragraph": 54,
+          "clause": 1
+        }
+      ],
+      "figures": [
+        1,
+        2
+      ],
+      "status": "implementado",
+      "verification": "Aceite estrito desta cláusula: referência repetida da capa sem segunda tela, ou inventário/nome/identificação dos 15 cards. Não aprova ações externas dos cards nem a figura completa.",
+      "code_reference_ids": [
+        0,
+        1,
+        2
+      ],
+      "test_reference_ids": [
+        0,
+        1,
+        2
+      ],
+      "reference_granularity": "Família funcional revisada; não afirmar cobertura exata de cada controle sem cenário observável.",
+      "divergences": [
+        "Quinze cards e navegação existem. Conexão/sincronização operacional não equivalem a ACK homologado."
+      ],
+      "candidate_test_reference_ids_not_approval": [],
+      "historical_assessment_before_literal_review_20261209": {
+        "status": "parcial",
+        "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
+        "divergences": [
+          "Quinze cards e navegação existem. Conexão/sincronização operacional não equivalem a ACK homologado."
+        ]
+      },
+      "current_literal_review_20261209": {
+        "source_contract": "Both original Word documents read together; explicit caption updates retained.",
+        "validated_unchanged_base_sha": "3c25e85dbfcf5f9647621e4d3efae7dc0ec8ecf6",
+        "current_unchanged_source_sha256": {
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/views/ControlDeskPage.vue": "0d67e88cf8c6a255b022b6546e999ae78be650436ba5fe3096e525dac4782f8c",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/ContactCenterLayout.vue": "a4637e582fdd7bc43f3e1ab6601149ed102e92d023db9f45d517f7e650e00cfe",
+          "app/services/jrc_contact_center/administration.rb": "27b7ac46013590cbe14fdafba490967905ce1aa4305d97368c01ec811bf9948e",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/AdministrationSection.spec.js": "8894b744d61ddcdfe95dafe4e09e9f2d6d38edf7e027790db4b18d5d020a36f5"
+        },
+        "native_run": 48124149943,
+        "native_artifact": 16211290659,
+        "native_artifact_sha256": "965db7c444199855a9dc911d44889db1183e401b9dc13bd2a7846dd16c93fc84",
+        "Chrome_case": "fifteen permission-bound cards, actual CSS, honest pending states and no overflow",
+        "Chrome_modes": [
+          "desktop-light",
+          "desktop-dark",
+          "mobile-light",
+          "mobile-dark"
+        ],
+        "original_image_byte_hashes_verified_in_both_Word": true,
+        "new_template_and_player_changes_accepted": false,
+        "whole_figure_accepted": false,
+        "external_homologation": false
+      }
+    },
+    {
+      "id": "D1-P0048-C01",
+      "expected": "Cabeçalho com estado real da integração, última sincronização e alertas relevantes; evitar excesso de indicadores.",
+      "sources": [
+        {
+          "document": "doc1",
+          "paragraph": 48,
+          "clause": 1
+        },
+        {
+          "document": "doc2",
+          "paragraph": 55,
+          "clause": 1
+        }
+      ],
+      "figures": [
+        1,
+        2
+      ],
+      "status": "parcial",
+      "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
+      "code_reference_ids": [
+        0,
+        1,
+        2
+      ],
+      "test_reference_ids": [
+        0,
+        1,
+        2
+      ],
+      "reference_granularity": "Família funcional revisada; não afirmar cobertura exata de cada controle sem cenário observável.",
+      "divergences": [
+        "Quinze cards e navegação existem. Conexão/sincronização operacional não equivalem a ACK homologado."
+      ],
+      "candidate_test_reference_ids_not_approval": []
+    },
+    {
+      "id": "D1-P0049-C01",
+      "expected": "Cada card abre a lista da área.",
+      "sources": [
+        {
+          "document": "doc1",
+          "paragraph": 49,
+          "clause": 1
+        },
+        {
+          "document": "doc2",
+          "paragraph": 56,
+          "clause": 1
+        }
+      ],
+      "figures": [
+        1,
+        2
+      ],
+      "status": "parcial",
+      "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
+      "code_reference_ids": [
+        0,
+        1,
+        2
+      ],
+      "test_reference_ids": [
+        0,
+        1,
+        2
+      ],
+      "reference_granularity": "Família funcional revisada; não afirmar cobertura exata de cada controle sem cenário observável.",
+      "divergences": [
+        "Quinze cards e navegação existem. Conexão/sincronização operacional não equivalem a ACK homologado."
+      ],
+      "candidate_test_reference_ids_not_approval": []
+    },
+    {
+      "id": "D1-P0049-C02",
+      "expected": "Engrenagens e ações de cadastro/edição abrem popups.",
+      "sources": [
+        {
+          "document": "doc1",
+          "paragraph": 49,
+          "clause": 2
+        },
+        {
+          "document": "doc2",
+          "paragraph": 56,
+          "clause": 2
+        }
+      ],
+      "figures": [
+        1,
+        2
+      ],
+      "status": "parcial",
+      "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
+      "code_reference_ids": [
+        0,
+        1,
+        2
+      ],
+      "test_reference_ids": [
+        0,
+        1,
+        2
+      ],
+      "reference_granularity": "Família funcional revisada; não afirmar cobertura exata de cada controle sem cenário observável.",
+      "divergences": [
+        "Quinze cards e navegação existem. Conexão/sincronização operacional não equivalem a ACK homologado."
+      ],
+      "candidate_test_reference_ids_not_approval": []
+    },
+    {
+      "id": "D1-P0051-C01",
+      "expected": "Card indisponível para perfil sem autorização; backend revalida permissões.",
+      "sources": [
+        {
+          "document": "doc1",
+          "paragraph": 51,
+          "clause": 1
+        },
+        {
+          "document": "doc2",
+          "paragraph": 58,
+          "clause": 1
+        }
+      ],
+      "figures": [
+        1,
+        2
+      ],
+      "status": "parcial",
+      "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
+      "code_reference_ids": [
+        0,
+        1,
+        2
+      ],
+      "test_reference_ids": [
+        0,
+        1,
+        2
+      ],
+      "reference_granularity": "Família funcional revisada; não afirmar cobertura exata de cada controle sem cenário observável.",
+      "divergences": [
+        "Quinze cards e navegação existem. Conexão/sincronização operacional não equivalem a ACK homologado."
+      ],
+      "candidate_test_reference_ids_not_approval": []
+    },
+    {
+      "id": "D1-P0052-C01",
+      "expected": "Não criar cadastros paralelos para módulos já existentes.",
+      "sources": [
+        {
+          "document": "doc1",
+          "paragraph": 52,
+          "clause": 1
+        },
+        {
+          "document": "doc2",
+          "paragraph": 59,
+          "clause": 1
+        }
+      ],
+      "figures": [
+        1,
+        2
+      ],
+      "status": "parcial",
+      "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
+      "code_reference_ids": [
+        0,
+        1,
+        2
+      ],
+      "test_reference_ids": [
+        0,
+        1,
+        2
+      ],
+      "reference_granularity": "Família funcional revisada; não afirmar cobertura exata de cada controle sem cenário observável.",
+      "divergences": [
+        "Quinze cards e navegação existem. Conexão/sincronização operacional não equivalem a ACK homologado."
+      ],
+      "candidate_test_reference_ids_not_approval": []
+    },
+    {
+      "id": "D2-P0009-C01",
+      "expected": "Esta imagem da capa repete o painel da Figura 2: serve como visao de conjunto, e nao como uma segunda tela para desenvolver.",
+      "sources": [
+        {
+          "document": "doc2",
+          "paragraph": 9,
+          "clause": 1
+        }
+      ],
+      "figures": [
+        1
+      ],
+      "status": "implementado",
+      "verification": "Aceite estrito desta cláusula: referência repetida da capa sem segunda tela, ou inventário/nome/identificação dos 15 cards. Não aprova ações externas dos cards nem a figura completa.",
+      "code_reference_ids": [
+        0,
+        1,
+        2
+      ],
+      "test_reference_ids": [
+        0,
+        1,
+        2
+      ],
+      "reference_granularity": "Família funcional revisada; não afirmar cobertura exata de cada controle sem cenário observável.",
+      "divergences": [
+        "Quinze cards e navegação existem. Conexão/sincronização operacional não equivalem a ACK homologado."
+      ],
+      "candidate_test_reference_ids_not_approval": [],
+      "historical_assessment_before_literal_review_20261209": {
+        "status": "parcial",
+        "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
+        "divergences": [
+          "Quinze cards e navegação existem. Conexão/sincronização operacional não equivalem a ACK homologado."
+        ]
+      },
+      "current_literal_review_20261209": {
+        "source_contract": "Both original Word documents read together; explicit caption updates retained.",
+        "validated_unchanged_base_sha": "3c25e85dbfcf5f9647621e4d3efae7dc0ec8ecf6",
+        "current_unchanged_source_sha256": {
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/views/ControlDeskPage.vue": "0d67e88cf8c6a255b022b6546e999ae78be650436ba5fe3096e525dac4782f8c",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/ContactCenterLayout.vue": "a4637e582fdd7bc43f3e1ab6601149ed102e92d023db9f45d517f7e650e00cfe",
+          "app/services/jrc_contact_center/administration.rb": "27b7ac46013590cbe14fdafba490967905ce1aa4305d97368c01ec811bf9948e",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/AdministrationSection.spec.js": "8894b744d61ddcdfe95dafe4e09e9f2d6d38edf7e027790db4b18d5d020a36f5"
+        },
+        "native_run": 48124149943,
+        "native_artifact": 16211290659,
+        "native_artifact_sha256": "965db7c444199855a9dc911d44889db1183e401b9dc13bd2a7846dd16c93fc84",
+        "Chrome_case": "fifteen permission-bound cards, actual CSS, honest pending states and no overflow",
+        "Chrome_modes": [
+          "desktop-light",
+          "desktop-dark",
+          "mobile-light",
+          "mobile-dark"
+        ],
+        "original_image_byte_hashes_verified_in_both_Word": true,
+        "new_template_and_player_changes_accepted": false,
+        "whole_figure_accepted": false,
+        "external_homologation": false
+      }
+    },
+    {
+      "id": "D2-P0010-C01",
+      "expected": "Referencia de comportamento: A tela da capa reaparece como Figura 2.",
+      "sources": [
+        {
+          "document": "doc2",
+          "paragraph": 10,
+          "clause": 1
+        }
+      ],
+      "figures": [
+        1
+      ],
+      "status": "implementado",
+      "verification": "Aceite estrito desta cláusula: referência repetida da capa sem segunda tela, ou inventário/nome/identificação dos 15 cards. Não aprova ações externas dos cards nem a figura completa.",
+      "code_reference_ids": [
+        0,
+        1,
+        2
+      ],
+      "test_reference_ids": [
+        0,
+        1,
+        2
+      ],
+      "reference_granularity": "Família funcional revisada; não afirmar cobertura exata de cada controle sem cenário observável.",
+      "divergences": [
+        "Quinze cards e navegação existem. Conexão/sincronização operacional não equivalem a ACK homologado."
+      ],
+      "candidate_test_reference_ids_not_approval": [],
+      "historical_assessment_before_literal_review_20261209": {
+        "status": "parcial",
+        "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
+        "divergences": [
+          "Quinze cards e navegação existem. Conexão/sincronização operacional não equivalem a ACK homologado."
+        ]
+      },
+      "current_literal_review_20261209": {
+        "source_contract": "Both original Word documents read together; explicit caption updates retained.",
+        "validated_unchanged_base_sha": "3c25e85dbfcf5f9647621e4d3efae7dc0ec8ecf6",
+        "current_unchanged_source_sha256": {
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/views/ControlDeskPage.vue": "0d67e88cf8c6a255b022b6546e999ae78be650436ba5fe3096e525dac4782f8c",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/ContactCenterLayout.vue": "a4637e582fdd7bc43f3e1ab6601149ed102e92d023db9f45d517f7e650e00cfe",
+          "app/services/jrc_contact_center/administration.rb": "27b7ac46013590cbe14fdafba490967905ce1aa4305d97368c01ec811bf9948e",
+          "app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/AdministrationSection.spec.js": "8894b744d61ddcdfe95dafe4e09e9f2d6d38edf7e027790db4b18d5d020a36f5"
+        },
+        "native_run": 48124149943,
+        "native_artifact": 16211290659,
+        "native_artifact_sha256": "965db7c444199855a9dc911d44889db1183e401b9dc13bd2a7846dd16c93fc84",
+        "Chrome_case": "fifteen permission-bound cards, actual CSS, honest pending states and no overflow",
+        "Chrome_modes": [
+          "desktop-light",
+          "desktop-dark",
+          "mobile-light",
+          "mobile-dark"
+        ],
+        "original_image_byte_hashes_verified_in_both_Word": true,
+        "new_template_and_player_changes_accepted": false,
+        "whole_figure_accepted": false,
+        "external_homologation": false
+      }
+    },
+    {
+      "id": "D2-P0010-C02",
+      "expected": "Todos os cards, estados, permissoes e alertas devem ser implementados uma unica vez, conforme a especificacao da Figura 2.",
+      "sources": [
+        {
+          "document": "doc2",
+          "paragraph": 10,
+          "clause": 2
+        }
+      ],
+      "figures": [
+        1
+      ],
+      "status": "parcial",
+      "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
+      "code_reference_ids": [
+        0,
+        1,
+        2
+      ],
+      "test_reference_ids": [
+        0,
+        1,
+        2
+      ],
+      "reference_granularity": "Família funcional revisada; não afirmar cobertura exata de cada controle sem cenário observável.",
+      "divergences": [
+        "Quinze cards e navegação existem. Conexão/sincronização operacional não equivalem a ACK homologado."
+      ],
+      "candidate_test_reference_ids_not_approval": []
+    },
+    {
+      "id": "D2-P0011-C01",
+      "expected": "Aceite F01-A/B: Nao exibir recursos sem permissao; status de conexao e sincronizacao devem refletir retorno real do PABX, inclusive falhas.",
+      "sources": [
+        {
+          "document": "doc2",
+          "paragraph": 11,
+          "clause": 1
+        }
+      ],
+      "figures": [
+        1
+      ],
+      "status": "parcial",
+      "verification": "Exige confronto observável; referências e testes relacionados não equivalem a aceite integral.",
+      "code_reference_ids": [
+        0,
+        1,
+        2
+      ],
+      "test_reference_ids": [
+        0,
+        1,
+        2
+      ],
+      "reference_granularity": "Família funcional revisada; não afirmar cobertura exata de cada controle sem cenário observável.",
+      "divergences": [
+        "Quinze cards e navegação existem. Conexão/sincronização operacional não equivalem a ACK homologado."
+      ],
+      "candidate_test_reference_ids_not_approval": []
+    }
+  ],
+  "divergences": [
+    "Quinze cards e navegação existem. Conexão/sincronização operacional não equivalem a ACK homologado."
+  ],
+  "previous_matrix_is_historical_not_acceptance": true,
+  "complete_figure_accepted": false,
+  "tests_candidate_not_validated": [],
+  "bounded_native_alerts_candidate_not_accepted": {
+    "document": "docs/jrc_contact_center/administration_native_alerts_candidate_20261127.json",
+    "status": "implemented_pending_native_and_Chrome_acceptance",
+    "reused_native_source": true,
+    "whole_figure_accepted": false
+  },
+  "native_navigation_and_cockpit_authority_refresh_candidate": {
+    "status": "private_candidate_requires_native_and_real_Chrome_verification",
+    "functional_problem": "The native layout observed only account ID; the cockpit observed only a subset of access fields. Same-account actor/eligibility changes could retain old navigation or call context.",
+    "small_correction": "Reuse accountMembershipAccess and native context API, clear old UI synchronously, ignore obsolete responses and retain drafts for presence-only refreshes.",
+    "new_permissions_grants_endpoints_models_migrations_or_provider_operations": false,
+    "new_Vue_prepared_not_executed": 12,
+    "focused_Vue_prepared_including_seven_old_cockpit_cases": 19,
+    "reused_Chrome_modes": 4,
+    "extra_Chrome_case_identities_or_PNG": 0,
+    "current_83_accepted_requirements_unchanged": true,
+    "whole_figures_or_Part1_accepted": false
+  },
+  "individual_counter_cancellation_candidate_not_accepted": {
+    "requirement": "D2-P0067-C01",
+    "code": [
+      "app/services/jrc_contact_center/administration.rb",
+      "app/javascript/dashboard/routes/dashboard/jrcContactCenter/views/ControlDeskPage.vue"
+    ],
+    "native_cases_prepared": 3,
+    "Vue_cases_prepared": 2,
+    "authorization_errors_not_suppressed": true,
+    "unavailable_is_not_an_operational_zero": true,
+    "complete_figure_accepted": false,
+    "native_or_Chrome_accepted": false
+  },
+  "central_layout_candidate_20261202": {
+    "base_sha": "2a914938d517015b431a47366ada685cc80ce4f5",
+    "report": "docs/jrc_contact_center/control_desk_homologacao_20261202.json",
+    "actual_parent_screenshot": "e629-desktop-light-central.png",
+    "Word_reference_sha256": "5a08f2b212179f10e95a538f5fb458a481ae1526f4acc2e45b3901f4aeb5cb18",
+    "implementation": "Compact existing card/overview templates, preserve all actual counters, source states and actions.",
+    "script_blocks_unchanged": 3,
+    "unit_and_Chrome_acceptance": false,
+    "formal_status_preserved": true
+  }
+}
