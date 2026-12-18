@@ -538,3 +538,7 @@ Candidata isolada sobre LAB2 e6bd4cc9: registro confirmado e estimado separado, 
 ### CRM somente layout — 30/11/2026
 
 Adaptar as onze referências de organização e configurações sobre a imagem publicada `eef23c3f`. Usar os cadastros e permissões nativos. O pacote funcional permanece em seu próprio checkpoint. [Escopo e diferenças por tela](docs/adr/crm-layout-11-telas-20261130.md).
+
+## Control Desk em 18/12/2026
+
+- [x] Mostrar a grade completa do Control Desk para administradores da conta 1 e preservar as autorizações de cada seção. [Decisão](docs/adr/20261218-control-desk-visibilidade-dos-cartoes.md).
