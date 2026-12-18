@@ -125,8 +125,8 @@ jobs:
       - name: Own bounded audio tools for the existing native tests
         run: |
           set -euo pipefail
-          bash -n "$GITHUB_WORKSPACE/infrastructure/script/control_desk_visual/native_audio_tools.sh"
-          if ! bash "$GITHUB_WORKSPACE/infrastructure/script/control_desk_visual/native_audio_tools.sh" > "$RUNNER_TEMP/cc-visual-native/audio-tools.log" 2>&1; then
+          bash -n "$GITHUB_WORKSPACE/infrastructure/script/control_desk_visual/five_audio_tools.sh"
+          if ! bash "$GITHUB_WORKSPACE/infrastructure/script/control_desk_visual/five_audio_tools.sh" > "$RUNNER_TEMP/cc-visual-native/audio-tools.log" 2>&1; then
             echo "Owned audio preparation failed; retrieve restricted diagnostics." >&2
             exit 1
           fi
