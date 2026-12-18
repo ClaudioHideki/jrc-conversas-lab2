@@ -17,7 +17,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   browser_validation:
-    if: github.repository == 'ClaudioHideki/jrc-conversas-lab2' && github.repository_id == '1402004925' && github.ref_name == 'codex/control-desk-visual-browser-ci-20261217' && github.sha == inputs.expected_sha && inputs.source_sha == 'b433ac32f145f56575abd5f232d0f0c53bfcbff8' && github.run_attempt == '1'
+    if: github.repository == 'ClaudioHideki/jrc-conversas-lab2' && github.repository_id == '1402004925' && github.ref_name == 'codex/control-desk-visual-browser-ci-20261217' && github.sha == inputs.expected_sha && inputs.source_sha == '029628800ccb496d9eafcfc50cd766f3ff9550d5' && github.run_attempt == '1'
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     permissions:
@@ -125,10 +125,10 @@ jobs:
           page=app/javascript/dashboard/routes/dashboard/jrcContactCenter/views/ControlDeskPage
           node --input-type=module -e 'import {sampleResources,resourceReason} from "./script/jrc_vite_build.mjs"; const s=sampleResources(process.cwd()); const reason=resourceReason(s,true); if(reason)throw new Error(reason);console.log(JSON.stringify(s))' > "$out/cards-capacity.json"
           lint=0
-          pnpm exec eslint "$page.vue" "$page.spec.js" -f json -o "$out/cards-lint.json" > "$out/cards-lint.log" 2>&1 || lint=$?
+          pnpm exec eslint app/javascript/dashboard/components-next/sidebar/Sidebar.vue app/javascript/dashboard/routes/dashboard/jrcContactCenter/ContactCenterLayout.vue app/javascript/dashboard/routes/dashboard/jrcContactCenter/layout.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/navigationPermissions.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/routes.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/views/ControlDeskPage.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/views/ControlDeskPage.vue -f json -o "$out/cards-lint.json" > "$out/cards-lint.log" 2>&1 || lint=$?
           echo "Catalog ESLint exit $lint"
           tests=0
-          pnpm exec vitest run "$page.spec.js" app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/AdministrationPendingAlerts.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/AdministrationSection.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/interface.spec.js --no-file-parallelism --reporter=json --outputFile="$out/cards-vitest.json" > "$out/cards-vitest.log" 2>&1 || tests=$?
+          pnpm exec vitest run "$page.spec.js" app/javascript/dashboard/routes/dashboard/jrcContactCenter/layout.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/navigationPermissions.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/AdministrationPendingAlerts.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/AdministrationSection.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/interface.spec.js --no-file-parallelism --reporter=json --outputFile="$out/cards-vitest.json" > "$out/cards-vitest.log" 2>&1 || tests=$?
           echo "Catalog Vitest exit $tests"
           python3 - "$out" <<'PY'
           import sys,json
@@ -147,9 +147,9 @@ jobs:
                       if c['status']!='passed':
                           reason=str(c['failureMessages'])
                           print('Catalog Vitest case',i+1,re.findall(r'[a-zA-Z]+Error|\.spec\.js:\d+|Cannot read|is not a function|vue-router|expected|not found|Unable to get',reason)[:12])
-          assert report['success'] and report['numTotalTests']==report['numPassedTests'] and len(report['testResults'])==4
+          assert report['success'] and report['numTotalTests']==report['numPassedTests'] and len(report['testResults'])==6
           page,=[r for r in report['testResults'] if r['name'].endswith('/ControlDeskPage.spec.js')]
-          assert len(page['assertionResults'])==9 and all(c['status']=='passed' for c in page['assertionResults'])
+          assert len(page['assertionResults'])==12 and all(c['status']=='passed' for c in page['assertionResults'])
           print('Control Desk tests passed',report['numPassedTests'])
           PY
           test "$lint" = 0
