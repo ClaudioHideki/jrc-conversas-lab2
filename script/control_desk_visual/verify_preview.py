@@ -36,7 +36,7 @@ def proof(key):
     assert job['run_id']==run and job["head_sha"]==pin["sha"] and job['name']==pin["job"] and job["conclusion"]==state
     if historical:
         assert run==50163904530
-        assert [(s["name"],s["conclusion"]) for s in job["steps"] if s["conclusion"]!="success"]==[["Native Control Desk, voice, permission and module regressions","failure"],["Vue for Control Desk and the concurrent public module changes","failure"],["Check public regression inventory and keep the protected test gate pending","skipped"],["Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020","skipped"]]
+        assert [[s["name"],s["conclusion"]] for s in job["steps"] if s["conclusion"]!="success"]==[["Native Control Desk, voice, permission and module regressions","failure"],["Vue for Control Desk and the concurrent public module changes","failure"],["Check public regression inventory and keep the protected test gate pending","skipped"],["Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020","skipped"]]
     else:
         assert job["steps"] and all(s["conclusion"]=="success" for s in job["steps"])
     for title in pin["required_steps"]:

@@ -66,7 +66,7 @@ jobs:
           test "$EXPECTED_SHA" = "$GITHUB_SHA"
           test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
           test -z "$(git status --porcelain)"
-          python3 -B "$JRC_CC_INFRASTRUCTURE_WORKSPACE/script/control_desk_visual/verify_identity.py"
+          python3 -B "$JRC_CC_INFRASTRUCTURE_WORKSPACE/script/control_desk_visual/verify_identity.py" | tee "$RUNNER_TEMP/cc-visual-build/admission.json"
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version-file: product/.nvmrc
