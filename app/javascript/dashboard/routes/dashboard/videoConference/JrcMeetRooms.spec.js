@@ -10,6 +10,9 @@ vi.mock('dashboard/api/jrcMeetings', () => ({
     start: vi.fn(),
     updateRoom: vi.fn(),
     removeRoom: vi.fn(),
+    getModeratorInvite: vi.fn(),
+    setModeratorPin: vi.fn(),
+    revokeModeratorInvite: vi.fn(),
   },
 }));
 
@@ -58,6 +61,12 @@ describe('JrcMeetRooms', () => {
     );
     expect(JrcMeetingsAPI.start).not.toHaveBeenCalled();
 
+    JrcMeetingsAPI.getModeratorInvite.mockResolvedValue({ data: {} });
+    await wrapper
+      .findAll('button')
+      .find(button => button.text() === 'Convite')
+      .trigger('click');
+    await flushPromises();
     await wrapper.get('[data-testid="meet-copy"]').trigger('click');
     expect(navigator.clipboard.writeText).toHaveBeenCalledWith(
       wrapper.get('input[readonly]').element.value
@@ -116,6 +125,43 @@ describe('JrcMeetRooms', () => {
     expect(wrapper.text()).not.toContain('Edited');
   });
 
+  it('opens both invitations, saves an optional PIN and revokes only the moderator link', async () => {
+    const moderator_invite_url =
+      'https://meet.example.test/join/moderador#test-token';
+    JrcMeetingsAPI.list.mockResolvedValue({ data: { items: [meeting] } });
+    JrcMeetingsAPI.getModeratorInvite.mockResolvedValue({
+      data: { moderator_invite_url, code_required: false },
+    });
+    JrcMeetingsAPI.setModeratorPin.mockResolvedValue({
+      data: { moderator_invite_url, code_required: true },
+    });
+    JrcMeetingsAPI.revokeModeratorInvite.mockResolvedValue({
+      data: { revoked: true },
+    });
+    const wrapper = await mountRooms();
+    const button = label =>
+      wrapper.findAll('button').find(item => item.text() === label);
+    await button('Convite').trigger('click');
+    await flushPromises();
+    expect(
+      wrapper.findAll('input[readonly]').map(input => input.element.value)
+    ).toEqual([meeting.guest_url, moderator_invite_url]);
+    const form = wrapper.findAll('form')[1];
+    await form.get('input').setValue('849612');
+    await form.trigger('submit');
+    await flushPromises();
+    expect(JrcMeetingsAPI.setModeratorPin).toHaveBeenCalledWith(
+      '1',
+      meeting.meeting_id,
+      '849612'
+    );
+    await button('Revogar link').trigger('click');
+    await flushPromises();
+    expect(
+      wrapper.findAll('input[readonly]').map(input => input.element.value)
+    ).toEqual([meeting.guest_url]);
+  });
+
   it('copies exactly the selected room URL when switching rooms', async () => {
     const other = {
       ...meeting,
@@ -126,10 +172,18 @@ describe('JrcMeetRooms', () => {
       data: { items: [meeting, other] },
     });
     const wrapper = await mountRooms();
-    const buttons = wrapper.findAll('[data-testid="meet-copy"]');
-    await buttons[1].trigger('click');
-    await buttons[0].trigger('click');
-    await buttons[1].trigger('click');
+    JrcMeetingsAPI.getModeratorInvite.mockResolvedValue({ data: {} });
+    const invitations = wrapper
+      .findAll('button')
+      .filter(button => button.text() === 'Convite');
+    const copyForRoom = async index => {
+      await invitations[index].trigger('click');
+      await flushPromises();
+      await wrapper.get('[data-testid="meet-copy"]').trigger('click');
+    };
+    await copyForRoom(1);
+    await copyForRoom(0);
+    await copyForRoom(1);
     expect(navigator.clipboard.writeText.mock.calls).toEqual([
       [other.guest_url],
       [meeting.guest_url],

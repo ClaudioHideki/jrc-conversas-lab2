@@ -50,6 +50,10 @@ class JrcMeet::Client
     exchange(Net::HTTP::Post, "#{PATH}/#{id}/archive", @context.merge(actor: @actor))
   end
 
+  def moderator_invite(id, action, attributes)
+    exchange(Net::HTTP::Post, "#{PATH}/#{id}/#{action}", @context.merge(actor: @actor, **attributes))
+  end
+
   def start(id)
     exchange(Net::HTTP::Post, "#{PATH}/#{id}/start", @context.merge(actor: @actor))
   end
@@ -86,10 +90,10 @@ class JrcMeet::Client
     payload = JSON.parse(response.body.to_s)
     raise Error.new('MEET_UNAVAILABLE', 503) unless payload.is_a?(Hash)
     if response.is_a?(Net::HTTPSuccess)
-      %w[guest_url moderator_url].each do |field|
+      { 'guest_url' => '/join/', 'moderator_url' => '/engine/', 'moderator_invite_url' => '/join/moderador' }.each do |field, prefix|
         next unless payload.key?(field)
 
-        validate_link(payload[field], field == 'guest_url' ? '/join/' : '/engine/')
+        validate_link(payload[field], prefix)
       end
       payload.fetch('items', []).each { |room| validate_link(room.fetch('guest_url'), '/join/') }
       return payload

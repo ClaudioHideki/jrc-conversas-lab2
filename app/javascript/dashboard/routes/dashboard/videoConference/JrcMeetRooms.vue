@@ -57,6 +57,8 @@ const loadRooms = async () => {
 const setEditor = room => {
   editing.value = room;
   removing.value = null;
+  inviteRoom.value = null;
+  inviteInfo.value = null;
   roomName.value = room?.room_name ?? '';
   requirePin.value = room?.code_required ?? true;
   pin.value = '';
@@ -75,6 +77,7 @@ const removeRoom = async room => {
       item => item.meeting_id !== room.meeting_id
     );
     if (editing.value?.meeting_id === room.meeting_id) setEditor(null);
+    if (inviteRoom.value?.meeting_id === room.meeting_id) closeInvite();
     removing.value = null;
   } catch (failure) {
     showError(failure, t('VIDEO_CONFERENCE.MEET.CHANGE_ERROR'));
@@ -179,6 +182,73 @@ const enterRoom = async room => {
     showError(failure, t('VIDEO_CONFERENCE.MEET.START_ERROR'));
   } finally {
     starting.value = null;
+  }
+};
+
+const inviteRoom = ref(null);
+const inviteInfo = ref(null);
+const moderatorPin = ref('');
+const inviteBusy = ref(false);
+
+const loadInvite = async room => {
+  removing.value = null;
+  copied.value = null;
+  moderatorPin.value = '';
+  inviteRoom.value = room;
+  inviteInfo.value = null;
+  inviteBusy.value = true;
+  error.value = '';
+  try {
+    const { data } = await JrcMeetingsAPI.getModeratorInvite(
+      props.accountId,
+      room.meeting_id
+    );
+    inviteInfo.value = data;
+  } catch (failure) {
+    showError(failure, t('VIDEO_CONFERENCE.MEET.INVITE_ERROR'));
+  } finally {
+    inviteBusy.value = false;
+  }
+};
+
+const updateInvite = async action => {
+  if (inviteBusy.value) return;
+  inviteBusy.value = true;
+  copied.value = null;
+  error.value = '';
+  const id = inviteRoom.value.meeting_id;
+  try {
+    if (action === 'revoke') {
+      await JrcMeetingsAPI.revokeModeratorInvite(props.accountId, id);
+      inviteInfo.value = { revoked: true };
+    } else {
+      const pin = action === 'clear' ? '' : moderatorPin.value;
+      const { data } = await JrcMeetingsAPI.setModeratorPin(
+        props.accountId,
+        id,
+        pin
+      );
+      inviteInfo.value = data;
+    }
+    moderatorPin.value = '';
+  } catch (failure) {
+    showError(failure, t('VIDEO_CONFERENCE.MEET.INVITE_ERROR'));
+  } finally {
+    inviteBusy.value = false;
+  }
+};
+
+const closeInvite = () => {
+  inviteInfo.value = null;
+  inviteRoom.value = null;
+};
+
+const copyModeratorLink = async () => {
+  try {
+    await navigator.clipboard.writeText(inviteInfo.value.moderator_invite_url);
+    copied.value = 'moderator-link';
+  } catch (failure) {
+    showError(failure, t('VIDEO_CONFERENCE.MEET.COPY_ERROR'));
   }
 };
 
@@ -354,24 +424,20 @@ onMounted(loadRooms);
             </button>
             <button
               type="button"
-              data-testid="meet-copy"
-              class="rounded-lg border border-n-weak px-3 py-2 text-sm font-semibold text-n-blue-11"
-              @click="copyInvite(room)"
-            >
-              {{
-                copied === room.meeting_id
-                  ? t('VIDEO_CONFERENCE.MEET.COPIED')
-                  : t('VIDEO_CONFERENCE.MEET.COPY')
-              }}
-            </button>
-            <button
-              type="button"
               :disabled="creating || Boolean(starting)"
               data-testid="meet-edit"
               class="rounded-lg border border-n-weak px-3 py-2 text-sm font-semibold"
               @click="setEditor(room)"
             >
               {{ t('VIDEO_CONFERENCE.MEET.EDIT') }}
+            </button>
+            <button
+              type="button"
+              class="rounded-lg border border-n-weak px-3 py-2 text-sm font-semibold"
+              :disabled="inviteBusy || creating"
+              @click="loadInvite(room)"
+            >
+              {{ t('VIDEO_CONFERENCE.MEET.MODERATOR_INVITE') }}
             </button>
             <button
               type="button"
@@ -382,12 +448,128 @@ onMounted(loadRooms);
             >
               {{ t('VIDEO_CONFERENCE.MEET.REMOVE') }}
             </button>
-            <input
-              readonly
-              :aria-label="t('VIDEO_CONFERENCE.MEET.INVITE_URL')"
-              :value="room.guest_url"
-              class="min-w-0 grow rounded-lg border border-n-weak bg-n-solid-1 px-3 py-2 text-sm"
-            />
+          </div>
+
+          <div
+            v-if="inviteRoom?.meeting_id === room.meeting_id"
+            class="space-y-3 rounded-lg border border-n-weak bg-n-solid-1 p-4"
+          >
+            <div class="grid gap-4 md:grid-cols-2">
+              <div class="space-y-2">
+                <label class="block">
+                  {{ t('VIDEO_CONFERENCE.MEET.INVITE_URL') }}
+                  <input
+                    readonly
+                    class="w-full rounded-lg border border-n-weak bg-n-solid-2 px-3 py-2"
+                    :value="room.guest_url"
+                  />
+                </label>
+                <button
+                  type="button"
+                  data-testid="meet-copy"
+                  class="font-semibold text-n-blue-11"
+                  @click="copyInvite(room)"
+                >
+                  {{
+                    t(
+                      copied === room.meeting_id
+                        ? 'VIDEO_CONFERENCE.MEET.COPIED'
+                        : 'VIDEO_CONFERENCE.MEET.COPY'
+                    )
+                  }}
+                </button>
+              </div>
+              <div class="space-y-2">
+                <p v-if="inviteInfo?.revoked" role="status">
+                  {{ t('VIDEO_CONFERENCE.MEET.REVOKED') }}
+                </p>
+                <template v-if="inviteInfo?.moderator_invite_url">
+                  <label class="block">
+                    {{ t('VIDEO_CONFERENCE.MEET.MODERATOR_LINK') }}
+                    <input
+                      readonly
+                      class="w-full rounded-lg border border-n-weak bg-n-solid-2 px-3 py-2"
+                      :value="inviteInfo.moderator_invite_url"
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    class="font-semibold text-n-blue-11"
+                    @click="copyModeratorLink"
+                  >
+                    {{
+                      t(
+                        copied === 'moderator-link'
+                          ? 'VIDEO_CONFERENCE.MEET.COPIED'
+                          : 'VIDEO_CONFERENCE.MEET.COPY_MODERATOR'
+                      )
+                    }}
+                  </button>
+                  <form
+                    class="space-y-2"
+                    @submit.prevent="updateInvite('save')"
+                  >
+                    <label class="block">
+                      {{
+                        t(
+                          inviteInfo.code_required
+                            ? 'VIDEO_CONFERENCE.MEET.NEW_MODERATOR_PIN'
+                            : 'VIDEO_CONFERENCE.MEET.MODERATOR_PIN'
+                        )
+                      }}
+                      <input
+                        v-model="moderatorPin"
+                        type="password"
+                        inputmode="numeric"
+                        autocomplete="new-password"
+                        pattern="[0-9]{4,12}"
+                        minlength="4"
+                        maxlength="12"
+                        required
+                        class="w-full rounded-lg border border-n-weak bg-n-solid-2 px-3 py-2"
+                      />
+                    </label>
+                    <p class="text-sm text-n-slate-11">
+                      {{
+                        t(
+                          inviteInfo.code_required
+                            ? 'VIDEO_CONFERENCE.MEET.WITH_PIN'
+                            : 'VIDEO_CONFERENCE.MEET.MODERATOR_HELP'
+                        )
+                      }}
+                    </p>
+                    <div class="flex flex-wrap gap-3">
+                      <button
+                        type="submit"
+                        :disabled="inviteBusy"
+                        class="font-semibold text-n-blue-11"
+                      >
+                        {{ t('VIDEO_CONFERENCE.MEET.SAVE_PIN') }}
+                      </button>
+                      <button
+                        v-if="inviteInfo.code_required"
+                        type="button"
+                        :disabled="inviteBusy"
+                        @click="updateInvite('clear')"
+                      >
+                        {{ t('VIDEO_CONFERENCE.MEET.CLEAR_PIN') }}
+                      </button>
+                      <button
+                        type="button"
+                        :disabled="inviteBusy"
+                        class="font-semibold text-n-ruby-11"
+                        @click="updateInvite('revoke')"
+                      >
+                        {{ t('VIDEO_CONFERENCE.MEET.REVOKE_MODERATOR') }}
+                      </button>
+                    </div>
+                  </form>
+                </template>
+              </div>
+            </div>
+            <button type="button" :disabled="inviteBusy" @click="closeInvite">
+              {{ t('VIDEO_CONFERENCE.MEET.CLOSE') }}
+            </button>
           </div>
         </li>
       </ul>

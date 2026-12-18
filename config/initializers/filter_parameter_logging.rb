@@ -45,3 +45,5 @@ Rails.application.config.filter_parameters += [:acw_form_answers]
 # Institutional speech input and receipt keys never become request-log content.
 Rails.application.config.filter_parameters += [:institutional_speech_parameters, :institutional_speech_key]
 Rails.application.config.filter_parameters += [:envelope, :staged_bytes]
+
+Rails.application.config.filter_parameters += %i[access_code moderator_pin moderator_invite_url]

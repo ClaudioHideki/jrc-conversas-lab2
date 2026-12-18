@@ -23,6 +23,28 @@ class JrcMeetingsAPI extends ApiClient {
     return axios.delete(`${this.urlForAccount(accountId)}/${meetingId}`);
   }
 
+  getModeratorInvite(accountId, meetingId) {
+    return axios.post(
+      `${this.urlForAccount(accountId)}/${meetingId}/moderator_invite`,
+      {}
+    );
+  }
+
+  setModeratorPin(accountId, meetingId, pin) {
+    return axios.patch(
+      `${this.urlForAccount(accountId)}/${meetingId}/moderator_invite`,
+      {
+        moderator_pin: pin,
+      }
+    );
+  }
+
+  revokeModeratorInvite(accountId, meetingId) {
+    return axios.delete(
+      `${this.urlForAccount(accountId)}/${meetingId}/moderator_invite`
+    );
+  }
+
   start(accountId, meetingId) {
     const accountUrl = this.urlForAccount(accountId);
     return axios.post(`${accountUrl}/${encodeURIComponent(meetingId)}/start`);
