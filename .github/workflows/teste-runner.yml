@@ -124,18 +124,36 @@ jobs:
           out="$RUNNER_TEMP/cc-visual-native"
           page=app/javascript/dashboard/routes/dashboard/jrcContactCenter/views/ControlDeskPage
           node --input-type=module -e 'import {sampleResources,resourceReason} from "./script/jrc_vite_build.mjs"; const s=sampleResources(process.cwd()); const reason=resourceReason(s,true); if(reason)throw new Error(reason);console.log(JSON.stringify(s))' > "$out/cards-capacity.json"
-          pnpm exec eslint "$page.vue" "$page.spec.js" -f json -o "$out/cards-lint.json" > "$out/cards-lint.log" 2>&1
-          pnpm exec vitest run "$page.spec.js" app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/AdministrationPendingAlerts.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/AdministrationSection.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/interface.spec.js --no-file-parallelism --reporter=json --outputFile="$out/cards-vitest.json" > "$out/cards-vitest.log" 2>&1
+          lint=0
+          pnpm exec eslint "$page.vue" "$page.spec.js" -f json -o "$out/cards-lint.json" > "$out/cards-lint.log" 2>&1 || lint=$?
+          echo "Catalog ESLint exit $lint"
+          tests=0
+          pnpm exec vitest run "$page.spec.js" app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/AdministrationPendingAlerts.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/AdministrationSection.spec.js app/javascript/dashboard/routes/dashboard/jrcContactCenter/interface.spec.js --no-file-parallelism --reporter=json --outputFile="$out/cards-vitest.json" > "$out/cards-vitest.log" 2>&1 || tests=$?
+          echo "Catalog Vitest exit $tests"
           python3 - "$out" <<'PY'
           import sys,json
           from pathlib import Path
           root=Path(sys.argv[1])
+          import re
+          if (root/'cards-lint.json').exists():
+              for r in json.loads((root/'cards-lint.json').read_bytes()):
+                  for m in r['messages'][:8]:
+                      print('Catalog ESLint',Path(r['filePath']).name,m['line'],m['ruleId'])
           report=json.loads((root/'cards-vitest.json').read_bytes())
+          for item in report['testResults']:
+              if item['status']!='passed':
+                  print('Catalog Vitest suite',Path(item['name']).name)
+                  for i,c in enumerate(item['assertionResults']):
+                      if c['status']!='passed':
+                          reason=str(c['failureMessages'])
+                          print('Catalog Vitest case',i+1,re.findall(r'[a-zA-Z]+Error|\.spec\.js:\d+|Cannot read|is not a function|vue-router|expected|not found|Unable to get',reason)[:12])
           assert report['success'] and report['numTotalTests']==report['numPassedTests'] and len(report['testResults'])==4
           page,=[r for r in report['testResults'] if r['name'].endswith('/ControlDeskPage.spec.js')]
           assert len(page['assertionResults'])==8 and all(c['status']=='passed' for c in page['assertionResults'])
           print('Control Desk tests passed',report['numPassedTests'])
           PY
+          test "$lint" = 0
+          test "$tests" = 0
           git diff --exit-code --quiet
       - name: Own bounded audio tools for the existing native tests
         run: |
