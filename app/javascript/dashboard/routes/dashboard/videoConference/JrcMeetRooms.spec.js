@@ -10,6 +10,9 @@ vi.mock('dashboard/api/jrcMeetings', () => ({
     start: vi.fn(),
     updateRoom: vi.fn(),
     removeRoom: vi.fn(),
+    getModeratorInvite: vi.fn(),
+    createModeratorInvite: vi.fn(),
+    revokeModeratorInvite: vi.fn(),
   },
 }));
 
@@ -114,6 +117,51 @@ describe('JrcMeetRooms', () => {
     );
     expect(wrapper.text()).toContain('Other');
     expect(wrapper.text()).not.toContain('Edited');
+  });
+
+  it('generates and revokes the moderator invitation without changing the participant link', async () => {
+    JrcMeetingsAPI.list.mockResolvedValue({ data: { items: [meeting] } });
+    JrcMeetingsAPI.getModeratorInvite.mockResolvedValue({
+      data: { expires_at: null },
+    });
+    const moderatorUrl =
+      'https://meet.example.test/join/moderador#opaque-test-token';
+    JrcMeetingsAPI.createModeratorInvite.mockResolvedValue({
+      data: {
+        moderator_invite_url: moderatorUrl,
+        moderator_pin: '12345678',
+        expires_at: '2027-01-01T12:00:00Z',
+      },
+    });
+    JrcMeetingsAPI.revokeModeratorInvite.mockResolvedValue({
+      data: { expires_at: null },
+    });
+    const wrapper = await mountRooms();
+    const button = label =>
+      wrapper.findAll('button').find(item => item.text() === label);
+    await button('Convite de moderador').trigger('click');
+    await flushPromises();
+    await wrapper.get('select').setValue('72');
+    await wrapper.findAll('form')[1].trigger('submit');
+    await flushPromises();
+    expect(JrcMeetingsAPI.createModeratorInvite).toHaveBeenCalledWith(
+      '1',
+      meeting.meeting_id,
+      72
+    );
+    await button('Copiar link de moderador').trigger('click');
+    expect(navigator.clipboard.writeText).toHaveBeenLastCalledWith(
+      moderatorUrl
+    );
+    await button('Revogar convite de moderador').trigger('click');
+    await flushPromises();
+    expect(JrcMeetingsAPI.revokeModeratorInvite).toHaveBeenCalledWith(
+      '1',
+      meeting.meeting_id
+    );
+    expect(
+      wrapper.findAll('input[readonly]').map(input => input.element.value)
+    ).toEqual([meeting.guest_url]);
   });
 
   it('copies exactly the selected room URL when switching rooms', async () => {

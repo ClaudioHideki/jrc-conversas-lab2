@@ -36,6 +36,19 @@ class Api::V1::Accounts::JrcMeetingsController < Api::V1::Accounts::BaseControll
     render json: meet.archive(params[:id])
   end
 
+  def moderator_invite
+    return render json: { code: 'INVALID_ID' }, status: :bad_request unless uuid?(params[:id])
+
+    action =
+      case request.method
+      when 'GET' then 'moderator-status'
+      when 'DELETE' then 'moderator-revoke'
+      else 'moderator-invite'
+      end
+    fields = params.permit(:valid_hours).to_h.symbolize_keys if request.post?
+    render json: meet.moderator_invite(params[:id], action, fields || {})
+  end
+
   def start
     id = params[:id].to_s
     return render json: { code: 'INVALID_ID' }, status: :bad_request unless uuid?(id)
