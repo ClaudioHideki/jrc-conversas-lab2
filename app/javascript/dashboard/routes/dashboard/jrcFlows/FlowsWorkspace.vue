@@ -148,6 +148,14 @@ watch(
               :to="accountScopedRoute('jrc_contact_center_pabx_configuration')"
               >{{ t('VOICE.PABX') }}</RouterLink
             >
+            <RouterLink
+              v-if="
+                administrator &&
+                store.getters.getCurrentUser?.type === 'SuperAdmin'
+              "
+              :to="accountScopedRoute('ramal_settings')"
+              >{{ t('VOICE.SETUP') }}</RouterLink
+            >
             <RouterLink :to="accountScopedRoute('jrc_contact_center_ivr')">{{
               t('VOICE.FULL')
             }}</RouterLink>

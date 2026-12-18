@@ -1889,6 +1889,9 @@
         "proposed": "Contrato proposto, sem homologação"
       },
       "DESCRIPTION_FIELD": "Descrição",
+      "BRD_QUEUE": "ID da fila no bRd (opcional)",
+      "BRD_QUEUE_HINT": "Confira o ID em Flow · bRd. Não use o ramal. Limpar remove o vínculo local. Nenhuma rota será alterada.",
+      "BRD_QUEUE_RESERVED": "Essa fila já usa outra referência externa. O vínculo existente será preservado.",
       "CAPABILITIES": {
         "sip_webrtc": "Ramal SIP / WebRTC",
         "acd_queues": "Filas de atendimento",
@@ -2084,6 +2087,17 @@
         "on_open": "Aberto",
         "on_closed": "Fechado"
       },
+      "BRD_DIGITS": "Teclas da ligação de teste",
+      "BRD_HINT": "Use dígitos, * ou #. Deixe vazio para silêncio. Consulta as filas do bRd e simula o percurso no horário atual, sem transferir chamadas.",
+      "BRD_REHEARSE": "Conferir destino no bRd",
+      "BRD_ROUTING": {
+        "ready": "Fila encontrada no bRd. Confira o atendimento antes de ativar.",
+        "inactive": "Fila indisponível nesta unidade ou fora da vigência.",
+        "unmapped": "Confira o campo ID da fila no bRd no cadastro de filas do Control Desk.",
+        "inventory_required": "O destino local foi calculado. Falta consultar o inventário autorizado do bRd.",
+        "ended": "Encerramento sem transferência.",
+        "step_limit": "Limite de etapas atingido. Revise as conexões."
+      },
       "BRD_ISSUE": {
         "audio_required": "Selecione um áudio de saudação.",
         "audio_mapping": "Confirme o áudio correspondente no bRd.",
@@ -2092,7 +2106,7 @@
         "digit_review": "Valide a tecla especial com a operadora.",
         "fallback_review": "Confirme o comportamento para silêncio, erro e repetições.",
         "calendar_review": "Revise horários, intervalos e exceções.",
-        "queue_mapping": "Vincule o destino à fila do PABX antes de publicar.",
+        "queue_mapping": "Confira a correspondência com a fila do PABX antes de ativar.",
         "end_review": "Confirme a função de encerramento.",
         "unsupported": "Bloco sem equivalência."
       },

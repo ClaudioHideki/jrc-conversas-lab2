@@ -1872,3 +1872,5 @@ Os dois Word continuam complementares e a matriz única mantém 554 requisitos, 
 ## Control Desk em 18/12/2026
 
 - [x] Separar a visualização dos 15 cartões das permissões de ação para administradores da conta 1. A regressão está em `ControlDeskPage.spec.js`. A implantação permanece separada. [Decisão](docs/adr/20261218-control-desk-visibilidade-dos-cartoes.md).
+
+- [ ] Homologar inventário bRd, emissão do desafio nativo e entrega telefônica em destino isolado. Ver docs/jrc_contact_center/guia-ura-brd-grupo-jrc.md.

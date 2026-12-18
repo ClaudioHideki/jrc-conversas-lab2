@@ -76,7 +76,9 @@ class Api::V1::Accounts::JrcContactCenter::IvrDraftsController < Api::V1::Accoun
       authorize_inventory!
       graph = graph.authorized_copy
     end
-    render json: base_payload.merge(revision: row.revision, plan: JrcContactCenter::BrdFlowPlan.new(graph).call, inventory: inventory)
+    payload = base_payload.merge(revision: row.revision, plan: JrcContactCenter::BrdFlowPlan.new(graph).call, inventory: inventory)
+    payload[:rehearsal] = rehearse_destination(graph, inventory) if params.key?(:dtmf)
+    render json: payload
   end
 
   def simulate
@@ -117,6 +119,14 @@ class Api::V1::Accounts::JrcContactCenter::IvrDraftsController < Api::V1::Accoun
     raise JrcContactCenter::OperationError, 'invalid_ivr_filter' unless page.is_a?(String) && page.match?(/\A[0-9]+\z/)
 
     page.to_i.clamp(1, 1_000_000)
+  end
+
+  def rehearse_destination(graph, inventory)
+    now = Time.current
+    ids = graph.nodes.values.filter_map { |node| node['queue_id'] }
+    queues = draft_scope.access.queues.where(account_id: Current.account.id, unit_id: graph.unit_id, id: ids)
+    JrcContactCenter::IvrQueueDispatch.new(graph: graph, account_id: Current.account.id, queues: queues, inventory: inventory, now: now)
+                                     .call(digits: params[:dtmf], at: now.utc.iso8601)
   end
 
   def authorize_inventory!

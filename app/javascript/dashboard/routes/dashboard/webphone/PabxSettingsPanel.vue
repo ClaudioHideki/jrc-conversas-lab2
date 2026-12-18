@@ -314,6 +314,9 @@ onMounted(load);
           >
             {{ t('SOFTPHONE.PABX.HTTP_WARNING') }}
           </p>
+          <p class="rounded-lg bg-n-blue-2 p-3 text-sm text-n-blue-11">
+            {{ t('SOFTPHONE.PABX.BRD_SETUP') }}
+          </p>
           <label class="flex gap-2"
             ><input v-model="form.enabled" type="checkbox" /><span>{{
               t('SOFTPHONE.PABX.ENABLED')

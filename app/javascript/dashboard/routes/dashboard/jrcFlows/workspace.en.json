@@ -77,6 +77,7 @@
     "DESK": "Control Desk",
     "QUEUES": "Filas de voz",
     "PABX": "Conexão bRd",
+    "SETUP": "Configurar API do bRd",
     "FULL": "Abrir no Call Center",
     "GUIDE": "Como montar e testar uma URA",
     "UNIT": "Escolha uma unidade operacional ativa. No Control Desk, confira as filas de voz da unidade e os agentes associados aos ramais.",

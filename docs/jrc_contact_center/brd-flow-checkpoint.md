@@ -23,3 +23,9 @@ O administrador deve selecionar caixas autorizadas e abrir a sessão do editor. 
 Para voz, habilitar Call Center e permissões de visualização e configuração. Cadastrar uma unidade e filas de voz ativas na mesma unidade, com agentes, ramais e horários. Em Flows → URA de voz, criar rascunho com menu, escolher áudio, configurar opções, silêncio e erro. Testar no simulador, salvar e verificar a revisão em Flow · bRd. Consulta de filas exige escopo integral, API bRd habilitada e identidade da conta validada. A simulação não envia chamadas. Publicação no PABX, mídia em tempo real e homologação de transferência continuam pendentes.
 
 Testes locais de integração Vue, isolamento entre contas, troca de área, revogação e editor nativo do Broker. Registrar separadamente CI, digest e resultado no ambiente.
+
+## Ensaio de fila por revisão
+
+Base 803ca7be89, Grupo JRC. [Guia e contratos](guia-ura-brd-grupo-jrc.md). Novo vínculo opcional da fila de voz, conferência DTMF no plano e contrato isolado para encaminhamento. Sem transporte real, alteração de rotas ou migração. A interface não pode pedir despacho. Testes locais em 11 arquivos, 177 casos, mais 33 verificações Ruby 3.4 WASI. Rails e imagem devem ser verificados no SHA final.
+
+No servidor zero, mesma imagem sha256:1c103bae2b8f3b79470d99497972dd1ebce1ea9fec3c5115aa6cf5ca132af9af. O worker esgotava as oito conexões por cinco segundos com concorrência oito. Reduzida para seis apenas no Sidekiq. Rails preservado. Amostras posteriores sem timeout de conexão, ainda sem medição de fila completa ou p95 de produção. Erro isolado de notificação ausente registrado separadamente. Cadastro nativo bRd sem origem e tenant. Broker aponta para a conta 1, mas a sessão exige registro nativo. Nenhum segredo foi coletado. Sem teste de chamada real.

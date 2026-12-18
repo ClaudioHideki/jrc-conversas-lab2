@@ -38,7 +38,7 @@ jobs:
           JS
       - uses: pnpm/action-setup@v4
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec vitest run ControlDeskPage.spec.js UnifiedFlow.spec.js FlowsWorkspace.spec.js NativeFlowModule.executions.spec.js IvrDraftsPage.spec.js BrdFlowPanel.spec.js IvrFlowEditor.spec.js ivrDraft.spec.js ivrApi.spec.js ivrTemplates.spec.js ivrCalendar.spec.js useIvrDraftEditor.spec.js --no-coverage
+      - run: pnpm exec vitest run app/javascript/dashboard/routes/dashboard/jrcContactCenter/components/AdministrationSection.spec.js PabxSettingsPanel.spec.js ControlDeskPage.spec.js UnifiedFlow.spec.js FlowsWorkspace.spec.js NativeFlowModule.executions.spec.js IvrDraftsPage.spec.js BrdFlowPanel.spec.js IvrFlowEditor.spec.js ivrDraft.spec.js ivrApi.spec.js ivrTemplates.spec.js ivrCalendar.spec.js useIvrDraftEditor.spec.js --no-coverage
   candidate-image:
     needs: contract
     permissions:
@@ -48,6 +48,6 @@ jobs:
     uses: ./.github/workflows/build-ghcr.yml
     with:
       component: app
-      base_sha: b433ac32f145f56575abd5f232d0f0c53bfcbff8
+      base_sha: 803ca7be89cd1ae8c4372c6bd6396a2335833063
       source_sha: ${{ github.sha }}
       publish: true

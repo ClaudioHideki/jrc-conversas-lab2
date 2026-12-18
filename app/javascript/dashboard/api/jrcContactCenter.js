@@ -422,10 +422,11 @@ export default {
     axios.post(`${base(accountId)}/ivr_drafts/preview`, {
       ivr_preview: preview,
     }),
-  brdPlan: (accountId, id, revision, inventory = false) =>
+  brdPlan: (accountId, id, revision, inventory = false, dtmf = null) =>
     axios.post(`${ivrPath(accountId, id)}/brd_plan`, {
       revision: ivrRevision(revision),
       inventory,
+      ...(dtmf === null ? {} : { dtmf }),
     }),
   simulateIvrDraft: (accountId, id, revision, dtmf) =>
     axios.post(`${ivrPath(accountId, id)}/simulate`, {

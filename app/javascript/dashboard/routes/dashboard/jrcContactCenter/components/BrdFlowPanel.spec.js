@@ -51,6 +51,39 @@ describe('Flow bRd', () => {
     expect(view.text()).not.toContain('Comercial');
     request.mockRestore();
   });
+  it('checks the exact digits and clears the destination on edit', async () => {
+    const request = vi.spyOn(API, 'brdPlan').mockResolvedValue({
+      data: {
+        ...reply.data,
+        rehearsal: {
+          trace: [{ node_id: 'entry' }, { node_id: 'sales' }],
+          queue_id: '77',
+          dispatch: 'ready',
+          destination: { name: 'Destino verificado', id: '10' },
+        },
+      },
+    });
+    const view = render();
+    const input = view.get('input');
+    await input.setValue('1a');
+    const check = view.findAll('button')[2];
+    expect(check.element.disabled).toBe(true);
+    await input.setValue('01#');
+    await check.trigger('click');
+    await flushPromises();
+    expect(request).toHaveBeenCalledWith('7', '10', 2, true, '01#');
+    expect(view.text()).toContain('entry → sales');
+    expect(view.text()).toContain('Destino verificado');
+    await input.setValue('');
+    expect(view.text()).not.toContain('Destino verificado');
+    await check.trigger('click');
+    await flushPromises();
+    expect(request).toHaveBeenLastCalledWith('7', '10', 2, true, '');
+    await view.setProps({ accountId: '8' });
+    expect(view.text()).not.toContain('Destino verificado');
+    request.mockRestore();
+  });
+
   it('discards stale tenant results and revokes access', async () => {
     let resolve;
     const request = vi

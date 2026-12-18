@@ -31,8 +31,9 @@ require_relative '../app/services/pabx/scope_mapping'
 require_relative '../app/services/pabx/brd_inventory'
 require_relative '../app/services/jrc_contact_center/brd_flow_plan'
 require_relative '../app/services/jrc_contact_center/ivr_simulator'
+require_relative '../app/services/jrc_contact_center/ivr_queue_dispatch'
 
-Graph = Struct.new(:data, :nodes) do
+Graph = Struct.new(:data, :nodes, :unit_id) do
   def authorized_copy = self
 end
 
@@ -93,3 +94,60 @@ menu['max_attempts'] = 6
 menu['options'].first['digit'] = '#'
 verify((%w[timeout_range attempts_range digit_review] - plan.call[:nodes].first[:issues]).empty?)
 puts '14 checks passed'
+
+class FakeVoiceTransport
+  attr_reader :commands
+
+  def initialize
+    @commands = {}
+  end
+
+  def transfer_once(**command)
+    key = command.values_at(:account_id, :call_id)
+    return 'duplicate' if commands.key?(key)
+
+    commands[key] = command
+    raise Timeout::Error if command[:call_id] == 'uncertain'
+
+    'accepted'
+  end
+end
+
+menu.merge!('timeout_seconds' => 5, 'max_attempts' => 2)
+menu['options'].first['digit'] = '1'
+graph.unit_id = '9'
+local = Struct.new(:id, :account_id, :unit_id, :status, :service_kind, :external_ref, :active_from, :active_until)
+              .new(11, 8, 9, 'active', 'voice', 'brd:queue:22', 10, 30)
+remote = { id: '22', name: 'LAB' }
+directory = { status: 'ok', queues: [remote] }
+dispatch = JrcContactCenter::IvrQueueDispatch.new(graph: graph, account_id: 8, queues: [local], inventory: directory, now: 20)
+adapter = FakeVoiceTransport.new
+route = lambda do |digits, id = 'test'|
+  dispatch.call(digits: digits, at: nil, transport: adapter, call_id: id)
+end
+verify(dispatch.call(digits: '1', at: nil)[:dispatch] == 'ready')
+verify(route.call('')[:outcome] == 'ended')
+verify(route.call('99')[:outcome] == 'ended')
+{ account_id: 7, unit_id: 8, status: 'inactive', service_kind: 'chat', active_from: 21, active_until: 20 }.each do |key, value|
+  previous = local[key]
+  local[key] = value
+  verify(route.call('1')[:dispatch] == 'inactive')
+  local[key] = previous
+end
+local.external_ref = '22'
+verify(route.call('1')[:dispatch] == 'unmapped')
+local.external_ref = 'brd:queue:22'
+directory[:queues] << remote
+verify(route.call('1')[:dispatch] == 'unmapped')
+directory[:queues].pop
+directory[:status] = 'disabled'
+verify(route.call('1')[:dispatch] == 'inventory_required')
+directory[:status] = 'ok'
+verify(adapter.commands.empty?)
+verify(route.call('91')[:dispatch] == 'accepted')
+verify(adapter.commands[[8, 'test']].values_at(:queue_id, :provider_queue_id) == %w[11 22])
+verify(route.call('1')[:dispatch] == 'duplicate')
+verify(route.call('1', 'uncertain')[:dispatch] == 'unknown')
+verify(route.call('1', 'uncertain')[:dispatch] == 'duplicate')
+verify(adapter.commands.size == 2)
+puts '19 dispatch checks passed'
