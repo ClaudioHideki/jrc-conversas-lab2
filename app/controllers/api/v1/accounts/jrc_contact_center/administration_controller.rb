@@ -1,7 +1,11 @@
 class Api::V1::Accounts::JrcContactCenter::AdministrationController < Api::V1::Accounts::JrcContactCenter::BaseController
   def index
-    authorize_contact_center!
-    render json: base_payload.merge(administration.call)
+    authorize_contact_center!(:desk_index?)
+    response.headers['Cache-Control'] = 'no-store'
+    policy = contact_center_access.policy
+    payload = policy.access? ? administration.call : { cards: [], capabilities: {}, desk_only: true }
+    payload[:desk_sections] = ::JrcContactCenter::Administration::CARDS.keys if policy.desk_navigation?
+    render json: base_payload.merge(payload)
   end
 
   def show

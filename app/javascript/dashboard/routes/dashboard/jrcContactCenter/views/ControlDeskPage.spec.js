@@ -91,6 +91,96 @@ beforeEach(() => {
 });
 
 describe('Control Desk card visibility', () => {
+  it('opens all fifteen routes without mounting ungranted data controls', async () => {
+    const { data } = response();
+    data.desk_sections = [...allowed, ...restricted];
+    API.administration.mockResolvedValueOnce({ data });
+    const wrapper = render();
+    await flushPromises();
+    expect(wrapper.findAll('a[data-card]')).toHaveLength(15);
+    expect(wrapper.find('[data-card-restricted]').exists()).toBe(false);
+    for (const key of restricted) {
+      session.route.params.section = key;
+      await flushPromises();
+      expect(
+        wrapper
+          .get('[data-section-overview]')
+          .attributes('data-section-overview')
+      ).toBe(key);
+      expect(
+        wrapper.find('administration-section-stub, [role=alert]').exists()
+      ).toBe(false);
+    }
+    session.route.params.section = 'queues';
+    await flushPromises();
+    expect(wrapper.find('administration-section-stub').exists()).toBe(true);
+  });
+
+  it('supports a new administrator without granting module data or extra routes', async () => {
+    API.administration.mockResolvedValueOnce({
+      data: {
+        account_id: '1',
+        desk_only: true,
+        desk_sections: [
+          ...allowed,
+          ...restricted,
+          'audit',
+          'events',
+          'unknown',
+        ],
+        cards: [],
+        capabilities: {},
+      },
+    });
+    const wrapper = render();
+    await flushPromises();
+    expect(wrapper.findAll('a[data-card]')).toHaveLength(15);
+    expect(
+      wrapper
+        .find(
+          '[data-admin-overview-panels], [data-provider-state], [data-card-count-label]'
+        )
+        .exists()
+    ).toBe(false);
+    for (const key of [...allowed, ...restricted]) {
+      session.route.params.section = key;
+      await flushPromises();
+      expect(wrapper.find('[data-section-overview]').exists()).toBe(true);
+      expect(
+        wrapper
+          .find(
+            'administration-section-stub, routing-draft-workspace-stub, [role=alert]'
+          )
+          .exists()
+      ).toBe(false);
+    }
+    for (const key of ['audit', 'events', 'unknown']) {
+      session.route.params.section = key;
+      await flushPromises();
+      expect(wrapper.get('[role=alert]').text()).toBe(
+        'JRC_CONTACT_CENTER.ADMIN.DENIED'
+      );
+    }
+  });
+
+  it('drops navigation on demotion and ignores it in another account', async () => {
+    const { data } = response();
+    data.desk_sections = [...allowed, ...restricted];
+    API.administration.mockResolvedValue({ data });
+    const wrapper = render();
+    await flushPromises();
+    expect(wrapper.findAll('a[data-card]')).toHaveLength(15);
+    session.user.value.accounts[0].role = 'agent';
+    await flushPromises();
+    expect(wrapper.findAll('a[data-card]')).toHaveLength(8);
+    API.administration.mockResolvedValueOnce({
+      data: { ...data, account_id: '2' },
+    });
+    session.route.params.accountId = '2';
+    await flushPromises();
+    expect(wrapper.findAll('a[data-card]')).toHaveLength(8);
+  });
+
   it('shows the catalog but links only server-authorized entries', async () => {
     const wrapper = render();
     await flushPromises();

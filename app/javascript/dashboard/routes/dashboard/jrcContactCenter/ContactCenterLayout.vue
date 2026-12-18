@@ -15,16 +15,34 @@ const mobileNavigationOpen = ref(false);
 
 const accountId = computed(() => route.params.accountId);
 const currentUser = useMapGetter('getCurrentUser');
+const membership = computed(() =>
+  currentUser.value?.accounts?.find(
+    row => String(row.id) === String(accountId.value)
+  )
+);
+const deskAdministrator = computed(
+  () =>
+    String(accountId.value) === '1' &&
+    membership.value?.role === 'administrator'
+);
+const deskOnly = computed(
+  () =>
+    deskAdministrator.value &&
+    membership.value?.permissions?.includes('jrc_control_desk_navigation') &&
+    !membership.value.permissions.includes('jrc_contact_center_view')
+);
+const deskRoute = computed(() =>
+  [
+    'jrc_contact_center_control_desk',
+    'jrc_contact_center_admin_section',
+  ].includes(route.name)
+);
 const accessIdentity = computed(() =>
   JSON.stringify([
     accountId.value,
     currentUser.value?.id,
     currentUser.value?.type,
-    accountMembershipAccess(
-      currentUser.value?.accounts?.find(
-        row => String(row.id) === String(accountId.value)
-      )
-    ),
+    accountMembershipAccess(membership.value),
   ])
 );
 const capabilities = computed(() => context.value?.capabilities || {});
@@ -103,7 +121,7 @@ const navigationGroups = computed(() => [
         name: 'jrc_contact_center_control_desk',
         label: t('JRC_CONTACT_CENTER.NAV.CONTROL_DESK'),
         icon: 'i-lucide-radar',
-        visible: canAdminister.value,
+        visible: canAdminister.value || deskAdministrator.value,
       },
       {
         name: 'jrc_contact_center_order_lookup',
@@ -193,7 +211,11 @@ const visibleGroups = computed(() =>
   navigationGroups.value
     .map(group => ({
       ...group,
-      items: group.items.filter(item => item.visible),
+      items: group.items.filter(
+        item =>
+          item.visible &&
+          (!deskOnly.value || item.name === 'jrc_contact_center_control_desk')
+      ),
     }))
     .filter(group => group.items.length)
 );
@@ -203,7 +225,9 @@ const activeItem = computed(() =>
     .flatMap(group => group.items)
     .find(
       item =>
-        item.name === route.name &&
+        (item.name === route.name ||
+          (deskRoute.value &&
+            item.name === 'jrc_contact_center_control_desk')) &&
         (item.name !== 'jrc_contact_center_recordings' ||
           (item.query?.recordings_mode === 'quality') ===
             (route.query?.recordings_mode === 'quality'))
@@ -224,6 +248,7 @@ watch(
       failed.value = true;
       return;
     }
+    if (deskOnly.value) return;
     try {
       const { data } = await JrcContactCenterAPI.context(id);
       if (version === generation) context.value = data;
@@ -240,7 +265,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div
-    v-if="context"
+    v-if="deskOnly ? deskRoute : context"
     class="flex h-full min-h-0 flex-col bg-n-background"
     data-native-contact-center-layout
   >

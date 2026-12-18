@@ -65,7 +65,12 @@ const overviewCards = computed(() => {
 
   const authorized = new Map(cards.map(card => [card.key, card]));
   const keys = new Set([...Object.keys(icons), ...authorized.keys()]);
-  return Array.from(keys, key => ({ key, card: authorized.get(key) }));
+  const sections = new Set(data.value.desk_sections ?? []);
+  return Array.from(keys, key => ({
+    key,
+    card: authorized.get(key),
+    navigable: Object.hasOwn(icons, key) && sections.has(key),
+  }));
 });
 const countLabels = computed(() => ({
   queues: t('JRC_CONTACT_CENTER.ADMIN.QUEUE_COUNT'),
@@ -85,6 +90,11 @@ const destination = key => ({
 });
 const selected = computed(() =>
   data.value?.cards.find(card => card.key === section.value)
+);
+const sectionOverview = computed(() =>
+  overviewCards.value.find(
+    item => item.key === section.value && item.navigable && !item.card
+  )
 );
 const observedAt = computed(() => {
   const value = data.value?.observed_at;
@@ -159,7 +169,11 @@ onBeforeUnmount(() => {
         <p class="m-0 text-sm text-n-amber-12" role="status">
           {{ t('JRC_CONTACT_CENTER.ADMIN.PROVIDER_PENDING') }}
         </p>
-        <p v-if="data" class="m-0 text-sm text-n-slate-11" data-provider-state>
+        <p
+          v-if="data?.provider"
+          class="m-0 text-sm text-n-slate-11"
+          data-provider-state
+        >
           {{
             data.provider.configured
               ? t('JRC_CONTACT_CENTER.ADMIN.CONNECTION_SAVED')
@@ -167,13 +181,13 @@ onBeforeUnmount(() => {
           }}
         </p>
         <p
-          v-if="data?.provider.last_sync_at"
+          v-if="data?.provider?.last_sync_at"
           class="m-0 break-words text-xs text-n-slate-11"
         >
           {{ t('JRC_CONTACT_CENTER.ADMIN.LAST_SYNC') }}:
           {{ data.provider.last_sync_at }}
         </p>
-        <p v-if="data?.provider.last_error" class="m-0 text-sm text-n-ruby-11">
+        <p v-if="data?.provider?.last_error" class="m-0 text-sm text-n-ruby-11">
           {{ t('JRC_CONTACT_CENTER.ADMIN.SYNC_ERROR') }}
         </p>
         <p
@@ -226,15 +240,19 @@ onBeforeUnmount(() => {
         class="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5"
       >
         <component
-          :is="card ? 'RouterLink' : 'article'"
-          v-for="{ key, card } in overviewCards"
+          :is="card || navigable ? 'RouterLink' : 'article'"
+          v-for="{ key, card, navigable } in overviewCards"
           :key="key"
-          v-bind="card ? { to: destination(key) } : { 'aria-disabled': 'true' }"
+          v-bind="
+            card || navigable
+              ? { to: destination(key) }
+              : { 'aria-disabled': 'true' }
+          "
           :data-card="key"
           class="flex min-w-0 flex-col gap-2 rounded-xl border border-n-blue-6 bg-n-solid-2 p-3"
           :class="{
             'transition hover:border-n-blue-8 focus-visible:ring-2 focus-visible:ring-n-blue-7':
-              card,
+              card || navigable,
           }"
         >
           <div class="flex min-w-0 items-center gap-2">
@@ -277,6 +295,9 @@ onBeforeUnmount(() => {
             data-card-state
             >{{ stateLabels[card.local_state || card.state] }}</span
           >
+          <span v-else-if="navigable" class="mt-auto text-xs text-n-blue-11">
+            {{ t('JRC_CONTACT_CENTER.ADMIN.OPEN_SECTION') }}
+          </span>
           <span
             v-else
             class="mt-auto flex items-center gap-1.5 text-xs text-n-slate-11"
@@ -298,7 +319,7 @@ onBeforeUnmount(() => {
         {{ t('JRC_CONTACT_CENTER.ADMIN.NO_CARDS') }}
       </p>
       <div
-        v-if="!section"
+        v-if="!section && !data.desk_only"
         class="grid min-w-0 grid-cols-1 gap-4 lg:grid-flow-col lg:auto-cols-fr lg:grid-cols-none"
         data-admin-overview-panels
       >
@@ -327,6 +348,36 @@ onBeforeUnmount(() => {
         :context="data"
         @changed="load"
       />
+      <section
+        v-else-if="sectionOverview"
+        class="min-w-0 space-y-4 rounded-2xl border border-n-weak bg-n-solid-2 p-4 sm:p-5"
+        data-administration-section
+        :data-section-overview="section"
+      >
+        <h2 class="text-xl font-semibold text-n-slate-12">
+          {{ t(`JRC_CONTACT_CENTER.ADMIN.CARDS.${section}.NAME`) }}
+        </h2>
+        <p class="text-sm text-n-slate-11">
+          {{ t(`JRC_CONTACT_CENTER.ADMIN.CARDS.${section}.DESCRIPTION`) }}
+        </p>
+        <RouterLink
+          v-if="
+            section === 'pabx' &&
+            (data.capabilities.configure || data.capabilities.supervise)
+          "
+          :to="{
+            name: 'jrc_contact_center_pabx_configuration',
+            params: { accountId },
+            query: route.query,
+          }"
+          class="inline-block rounded-lg border border-n-blue-6 px-3 py-2 text-sm text-n-blue-11"
+        >
+          {{ t('JRC_CONTACT_CENTER.NATIVE_PABX.TITLE') }}
+        </RouterLink>
+        <p class="text-sm text-n-slate-11">
+          {{ t('JRC_CONTACT_CENTER.ADMIN.SECTION_SCOPE') }}
+        </p>
+      </section>
       <ConfigurationAuditPage
         v-else-if="section === 'audit' && data.capabilities.audit"
         :key="`${accountId}:audit`"

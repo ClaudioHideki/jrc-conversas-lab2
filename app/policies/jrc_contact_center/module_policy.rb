@@ -24,6 +24,19 @@ class JrcContactCenter::ModulePolicy < ApplicationPolicy
       sources.eligible? && allowed?('view', native: native_role?)
   end
 
+  # Navigation only. No operational permission inherits this predicate.
+  def desk_navigation?
+    return false unless valid_context? && account.id == 1 && account_user.administrator?
+    return false unless account.active? && account.feature_enabled?('jrc_contact_center') && user.active_for_authentication?
+
+    grant = sources.individual
+    (grant.nil? || grant.eligible?) && !sources.denied?('jrc_contact_center_view')
+  end
+
+  def desk_index?
+    access? || desk_navigation?
+  end
+
   def operate?
     access? && allowed?('operate', native: native_role?)
   end

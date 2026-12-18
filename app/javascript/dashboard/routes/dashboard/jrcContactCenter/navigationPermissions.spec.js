@@ -11,6 +11,18 @@ const children = routes[0].children;
 const named = name => children.find(route => route.name === name);
 
 describe('Call Center native route permissions', () => {
+  it('limits navigation without module access to the two Control Desk routes', () => {
+    const accessible = children.filter(
+      route =>
+        route.name &&
+        routeIsAccessibleFor(route, ['jrc_control_desk_navigation'])
+    );
+    expect(accessible.map(route => route.name).sort()).toEqual([
+      'jrc_contact_center_admin_section',
+      'jrc_contact_center_control_desk',
+    ]);
+  });
+
   it('does not use legacy role markers to bypass effective Call Center access', () => {
     ['administrator', 'agent', 'custom_role'].forEach(marker => {
       expect(routeIsAccessibleFor(routes[0], [marker])).toBe(false);

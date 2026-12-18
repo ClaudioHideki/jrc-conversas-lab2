@@ -6,6 +6,11 @@ const baseMeta = {
   permissions: ['jrc_contact_center_view'],
 };
 
+const deskMeta = {
+  ...baseMeta,
+  permissions: ['jrc_contact_center_view', 'jrc_control_desk_navigation'],
+};
+
 const supervisorMeta = {
   ...baseMeta,
   permissions: ['jrc_contact_center_supervise'],
@@ -93,13 +98,13 @@ export const routes = [
         path: 'control-desk',
         name: 'jrc_contact_center_control_desk',
         component: () => import('./views/ControlDeskPage.vue'),
-        meta: baseMeta,
+        meta: deskMeta,
       },
       {
         path: 'control-desk/:section',
         name: 'jrc_contact_center_admin_section',
         component: () => import('./views/ControlDeskPage.vue'),
-        meta: baseMeta,
+        meta: deskMeta,
       },
       {
         path: 'ura',

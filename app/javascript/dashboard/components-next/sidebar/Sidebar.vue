@@ -168,13 +168,23 @@ const hasContactCenter = computed(
     ) === true
 );
 
-const hasContactCenterAccess = computed(() => {
+const contactCenterHome = computed(() => {
   if (!hasContactCenter.value) return false;
   const currentAccount = currentUser.value?.accounts?.find(
     account => Number(account.id) === Number(accountId.value)
   );
   const permissions = currentAccount?.permissions || [];
-  return permissions.includes('jrc_contact_center_view');
+  if (permissions.includes('jrc_contact_center_view')) {
+    return 'jrc_contact_center_cockpit';
+  }
+  if (
+    String(accountId.value) === '1' &&
+    currentAccount?.role === 'administrator' &&
+    permissions.includes('jrc_control_desk_navigation')
+  ) {
+    return 'jrc_contact_center_control_desk';
+  }
+  return false;
 });
 
 const { status: operationsStatus } = useOperations();
@@ -1129,6 +1139,7 @@ const contactCenterRouteNames = [
   'jrc_contact_center_finance',
   'jrc_contact_center_coes',
   'jrc_contact_center_control_desk',
+  'jrc_contact_center_admin_section',
   'jrc_contact_center_ivr',
   'jrc_contact_center_order_lookup',
   'jrc_contact_center_pabx',
@@ -1183,12 +1194,12 @@ const menuItems = computed(() => {
   );
 
   return [
-    hasContactCenterAccess.value
+    contactCenterHome.value
       ? {
           name: 'JRC Call Center',
           label: t('JRC_CONTACT_CENTER.NAVIGATION.CALL_CENTER'),
           icon: 'i-lucide-headset',
-          to: accountScopedRoute('jrc_contact_center_cockpit'),
+          to: accountScopedRoute(contactCenterHome.value),
           activeOn: contactCenterRouteNames,
         }
       : null,

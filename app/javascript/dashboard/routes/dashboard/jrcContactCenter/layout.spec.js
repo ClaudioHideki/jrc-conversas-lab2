@@ -41,6 +41,28 @@ describe('Contact Center account navigation', () => {
     });
   });
 
+  it('opens just the desk for a new account administrator without loading operational context', async () => {
+    mocks.route.name = 'jrc_contact_center_control_desk';
+    mocks.store.state.actor.accounts[0] = {
+      id: 1,
+      role: 'administrator',
+      permissions: ['jrc_control_desk_navigation'],
+    };
+    const wrapper = mount(ContactCenterLayout, {
+      global: {
+        plugins: [mocks.store],
+        stubs: { RouterLink: true, RouterView: AccountView },
+      },
+    });
+    await flushPromises();
+    expect(wrapper.get('[data-testid="account-view"]').text()).toBe('1');
+    expect(wrapper.findAll('router-link-stub')).toHaveLength(1);
+    expect(JrcContactCenterAPI.context).not.toHaveBeenCalled();
+    mocks.route.name = 'jrc_contact_center_cockpit';
+    await flushPromises();
+    expect(wrapper.find('[data-testid="account-view"]').exists()).toBe(false);
+  });
+
   it('discards the previous account view state when switching accounts', async () => {
     const wrapper = mount(ContactCenterLayout, {
       global: {

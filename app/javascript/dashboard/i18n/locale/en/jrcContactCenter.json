@@ -1725,6 +1725,8 @@
       "SYNC_ERROR": "Última falha registrada",
       "BACK": "Voltar às configurações do Call Center",
       "NO_CARDS": "Nenhuma configuração administrativa autorizada para seu perfil.",
+      "OPEN_SECTION": "Abrir seção",
+      "SECTION_SCOPE": "Os dados e as ações desta seção dependem das permissões do seu perfil e das unidades autorizadas.",
       "DENIED": "Seção indisponível no seu escopo de acesso.",
       "AUDIT": "Auditoria técnica",
       "EVENTS": "Eventos operacionais",

@@ -540,3 +540,7 @@ Adaptar as onze referências de organização e configurações sobre a imagem p
 ## Control Desk em 18/12/2026
 
 - [x] Mostrar a grade completa do Control Desk para administradores da conta 1 e preservar as autorizações de cada seção. [Decisão](docs/adr/20261218-control-desk-visibilidade-dos-cartoes.md).
+
+## Navegação do Control Desk em 18/12/2026
+
+- [x] Abrir as 15 seções para administradores da conta 1, mantendo os controles por recurso. [Decisão](docs/adr/20261218-control-desk-navegacao-administrativa.md).
