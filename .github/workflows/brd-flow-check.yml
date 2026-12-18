@@ -22,9 +22,23 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '24'
+      - name: Verify embedded Broker editor and notices
+        run: |
+          node --input-type=module <<'JS'
+          import {readFileSync} from 'node:fs';
+          import {createHash} from 'node:crypto';
+          import assert from 'node:assert/strict';
+          const dir='public/jrc-flow-editor/';
+          const manifest=JSON.parse(readFileSync(dir+'EDITOR-BUILD-MANIFEST.json'));
+          assert.equal(manifest.sourceCommitted,true);
+          assert.ok(readFileSync('app/javascript/dashboard/routes/dashboard/jrcFlows/nativeEditorBuild.js','utf8').includes(manifest.sourceSha));
+          assert.deepEqual(manifest.inspection.findings,[]);
+          assert.deepEqual(manifest.outputs.map(x=>x.path).sort(),['THIRD_PARTY_NOTICES.txt','editor.css','editor.js','editor.js.LEGAL.txt']);
+          for(const item of manifest.outputs) assert.equal(createHash('sha256').update(readFileSync(dir+item.path)).digest('hex'),item.sha256);
+          JS
       - uses: pnpm/action-setup@v4
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec vitest run BrdFlowPanel.spec.js IvrFlowEditor.spec.js ivrDraft.spec.js ivrApi.spec.js ivrTemplates.spec.js ivrCalendar.spec.js useIvrDraftEditor.spec.js --no-coverage
+      - run: pnpm exec vitest run UnifiedFlow.spec.js FlowsWorkspace.spec.js NativeFlowModule.executions.spec.js IvrDraftsPage.spec.js BrdFlowPanel.spec.js IvrFlowEditor.spec.js ivrDraft.spec.js ivrApi.spec.js ivrTemplates.spec.js ivrCalendar.spec.js useIvrDraftEditor.spec.js --no-coverage
   candidate-image:
     needs: contract
     permissions:
@@ -34,6 +48,6 @@ jobs:
     uses: ./.github/workflows/build-ghcr.yml
     with:
       component: app
-      base_sha: dfef678d6cea4a5420efc3396f2d49679cbaedbb
+      base_sha: ab17a3240cbb68bc2fca4c9287f03cedaf879859
       source_sha: ${{ github.sha }}
       publish: true

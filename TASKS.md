@@ -1866,3 +1866,5 @@ Os dois Word continuam complementares e a matriz única mantém 554 requisitos, 
 - [ ] Confirmar o erro original de envio e o carregamento geral de negócios com o retorno das APIs no ambiente. Publicação, implantação e aceite real seguem pendentes.
 
 - [ ] Flow bRd · validar no servidor a leitura restrita e o atraso da telefonia. [Checkpoint](docs/jrc_contact_center/brd-flow-checkpoint.md)
+
+- [x] Reunir o editor nativo do Broker, URA e fluxos locais em Flows. Ver docs/jrc_contact_center/brd-flow-checkpoint.md.

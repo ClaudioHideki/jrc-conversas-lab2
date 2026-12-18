@@ -12,6 +12,9 @@ vi.mock('../AgentFlowsPage.vue', () => ({
   default: { name: 'AgentFlowsPage', template: '<div data-test="agent" />' },
 }));
 
+vi.mock('../NativeFlowModule.vue', () => ({
+  default: { template: '<div />' },
+}));
 let wrapper;
 let accountId;
 let currentAccount;
@@ -42,6 +45,7 @@ it('gives only administrators the editor and keeps the Broker route available', 
   wrapper = mount(FlowsWorkspace, {
     global: { plugins: [store], stubs: { RouterLink: true } },
   });
+  await wrapper.get('[data-flow-area="local"]').trigger('click');
   expect(wrapper.find('[data-test="editor"]').exists()).toBe(true);
   expect(
     wrapper.findComponent({ name: 'RouterLink' }).attributes('to')
@@ -66,8 +70,10 @@ it('remounts on account switch so prior account editor state cannot remain visib
   wrapper = mount(FlowsWorkspace, {
     global: { plugins: [store], stubs: { RouterLink: true } },
   });
+  await wrapper.get('[data-flow-area="local"]').trigger('click');
   const previous = wrapper.findComponent({ name: 'FlowsPage' }).vm;
   accountId.value = 2;
   await nextTick();
+  await wrapper.get('[data-flow-area="local"]').trigger('click');
   expect(wrapper.findComponent({ name: 'FlowsPage' }).vm).not.toBe(previous);
 });

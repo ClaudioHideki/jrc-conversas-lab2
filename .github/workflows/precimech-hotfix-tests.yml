@@ -79,7 +79,13 @@ jobs:
           SCHEMA="$RUNNER_TEMP/precimech-test-schema.rb" bundle exec rails db:migrate
       - name: Scoped IVR draft and bRd plan
         if: github.ref_name == 'codex/brd-flow-lab'
-        run: bundle exec rspec spec/requests/api/v1/accounts/jrc_contact_center/ivr_drafts_spec.rb
+        env:
+          FLOW_TEST_REDIS_URL: redis://127.0.0.1:6379/14
+        run: >-
+          bundle exec rspec
+          spec/requests/api/v1/accounts/jrc_contact_center/ivr_drafts_spec.rb
+          spec/requests/jrc_flow_native_editor_installation_spec.rb
+          spec/requests/jrc_flow_native_boundary_spec.rb
       - name: Request regression and preserved WhatsApp paths
         run: >-
           bundle exec rspec

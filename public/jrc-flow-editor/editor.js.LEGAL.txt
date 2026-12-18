@@ -55,10 +55,10 @@ react-dom/cjs/react-dom-client.production.js:
    * LICENSE file in the root directory of this source tree.
    */
 
-react-router/dist/development/chunk-BV7QT456.mjs:
+react-router/dist/development/chunk-Z7SQORRT.mjs:
 react-router/dist/development/index.mjs:
   /**
-   * react-router v7.18.3
+   * react-router v7.18.7
    *
    * Copyright (c) Remix Software Inc.
    *
