@@ -1,4 +1,4 @@
-name: Control Desk targeted public regression diagnostics
+name: Control Desk LAB2 isolated checks and restriction audit
 on:
   workflow_dispatch:
     inputs:
@@ -16,10 +16,10 @@ concurrency:
   group: control-desk-visual-validation
   cancel-in-progress: false
 jobs:
-  native_validation:
-    if: github.repository == 'ClaudioHideki/jrc-conversas-lab2'
+  isolated_lab2:
+    if: github.repository == 'ClaudioHideki/jrc-conversas-lab2' && github.ref == 'refs/heads/codex/control-desk-visual-five-ci-20261218' && github.sha == inputs.expected_sha && inputs.source_sha == '9bda3acb50a25ced057ef87a7016ceb354dc55d0'
     runs-on: ubuntu-24.04
-    timeout-minutes: 150
+    timeout-minutes: 45
     permissions:
       contents: write
     services:
@@ -34,6 +34,7 @@ jobs:
         image: redis:7.4.0-alpine@sha256:c35af3bbcef51a62c8bae5a9a563c6f1b60d7ebaea4cb5a3ccbcc157580ae098
         ports: ['6379:6379']
     env:
+      PRODUCT_SHA: 9bda3acb50a25ced057ef87a7016ceb354dc55d0
       SOURCE_SHA: ${{ inputs.source_sha }}
       EXPECTED_INFRA_SHA: ${{ inputs.expected_sha }}
       RAILS_ENV: test
@@ -72,6 +73,11 @@ jobs:
         run: |
           set -euo pipefail
           test "$GITHUB_SHA" = "$EXPECTED_INFRA_SHA"
+          test "$(git -C ../infrastructure rev-parse HEAD)" = "$EXPECTED_INFRA_SHA"
+          test "$GITHUB_REPOSITORY_ID" = 1402004925
+          test "$GITHUB_EVENT_NAME" = workflow_dispatch
+          test "$SOURCE_SHA" = 9bda3acb50a25ced057ef87a7016ceb354dc55d0
+          test "$GITHUB_REF_NAME" = codex/control-desk-visual-five-ci-20261218
           test "$GITHUB_RUN_ATTEMPT" = 1
           test "$RUNNER_ENVIRONMENT" = github-hosted
           test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
@@ -124,57 +130,8 @@ jobs:
             echo "Owned audio preparation failed; retrieve restricted diagnostics." >&2
             exit 1
           fi
-      - name: Reload proven schema only into the four owned synthetic databases
-        id: databases
-        run: python3 -B "$GITHUB_WORKSPACE/infrastructure/script/control_desk_visual/native_validation.py" database
-      - name: Lint, original migrations and current composition guards
-        if: ${{ !cancelled() && steps.databases.outcome == 'success' }}
-        id: lint_checks
-        run: python3 -B "$GITHUB_WORKSPACE/infrastructure/script/control_desk_visual/native_validation.py" lint
-      - name: Preserve the restricted lint diagnostic on failure
-        if: ${{ !cancelled() }}
-        env:
-          CHECK_RESULT: ${{ steps.lint_checks.outcome }}
-          GH_TOKEN: ${{ github.token }}
-          EVIDENCE_JOB_STATUS: failure
-        run: |
-          if [ "$CHECK_RESULT" = failure ]; then
-            python3 -B "$GITHUB_WORKSPACE/infrastructure/script/control_desk_visual/upload_private.py" diagnostic-lint
-          else
-            test "$CHECK_RESULT" = success
-          fi
-      - name: Preserve audit records, validate revoked exports and recheck all 16 privacy cases
-        if: ${{ !cancelled() && steps.databases.outcome == 'success' }}
-        id: core_checks
-        run: python3 -B "$GITHUB_WORKSPACE/infrastructure/script/control_desk_visual/native_validation.py" core
-      - name: Preserve the restricted core diagnostic on failure
-        if: ${{ !cancelled() }}
-        env:
-          CHECK_RESULT: ${{ steps.core_checks.outcome }}
-          GH_TOKEN: ${{ github.token }}
-          EVIDENCE_JOB_STATUS: failure
-        run: |
-          if [ "$CHECK_RESULT" = failure ]; then
-            python3 -B "$GITHUB_WORKSPACE/infrastructure/script/control_desk_visual/upload_private.py" diagnostic-core
-          else
-            test "$CHECK_RESULT" = success
-          fi
-      - name: Vue for Control Desk and the concurrent public module changes
-        if: ${{ !cancelled() && steps.databases.outcome == 'success' }}
-        id: vue_checks
-        run: python3 -B "$GITHUB_WORKSPACE/infrastructure/script/control_desk_visual/native_validation.py" vue
-      - name: Preserve the restricted vue diagnostic on failure
-        if: ${{ !cancelled() }}
-        env:
-          CHECK_RESULT: ${{ steps.vue_checks.outcome }}
-          GH_TOKEN: ${{ github.token }}
-          EVIDENCE_JOB_STATUS: failure
-        run: |
-          if [ "$CHECK_RESULT" = failure ]; then
-            python3 -B "$GITHUB_WORKSPACE/infrastructure/script/control_desk_visual/upload_private.py" diagnostic-vue
-          else
-            test "$CHECK_RESULT" = success
-          fi
+      - name: Check original identities and independently exercise the public application
+        run: python3 -B "$GITHUB_WORKSPACE/infrastructure/script/control_desk_visual/five.py"
       - name: Preserve current synthetic diagnostics privately and verify recovery
         if: always()
         env:
