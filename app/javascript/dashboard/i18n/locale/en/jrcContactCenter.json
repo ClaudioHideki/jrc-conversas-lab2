@@ -2063,6 +2063,7 @@
       "BRD_READ": "Consultar filas do bRd",
       "BRD_LOADING": "Conferindo a configuração…",
       "BRD_ERROR": "Não foi possível verificar esta versão. Reabra a URA e tente novamente.",
+      "BRD_ROUTE": "{input} → {target}",
       "BRD_START": "Entrada",
       "BRD_QUEUE": "Fila local {id}",
       "BRD_QUEUES": "Filas disponíveis no bRd · {count}",

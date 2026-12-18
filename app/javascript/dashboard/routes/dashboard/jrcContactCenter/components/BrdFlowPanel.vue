@@ -110,8 +110,14 @@ const check = async inventory => {
             {{ label('QUEUE', { id: node.queue_id }) }}
           </p>
           <p v-for="route in node.routes" :key="route.event || route.digit">
-            {{ route.event ? label('EVENT.' + route.event) : route.digit }} →
-            {{ route.target }}
+            {{
+              label('ROUTE', {
+                input: route.event
+                  ? label('EVENT.' + route.event)
+                  : route.digit,
+                target: route.target,
+              })
+            }}
           </p>
           <ul class="list-disc pl-4 text-n-amber-11">
             <li v-for="issue in node.issues" :key="issue">
