@@ -17,12 +17,31 @@ def api(url, data=None, content_type="application/json"):
         return json.load(response)
 
 def denied(url):
-    try:
-        with urllib.request.urlopen(urllib.request.Request(url, headers={"Cache-Control": "no-cache"}), timeout=45) as response:
-            response.read(1024)
-        raise RuntimeError("Anonymous access was possible; do not store further data")
-    except urllib.error.HTTPError as error:
-        assert error.code == 404
+    import time
+    # Retry transient anonymous rate limits only. Neither a redirect nor an
+    # ambiguous response is evidence of protection. Always require HTTP 404.
+    class NoRedirect(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, *args): return None
+    for attempt in range(4):
+        try:
+            request = urllib.request.Request(url, headers={"Cache-Control": "no-cache"})
+            with urllib.request.build_opener(NoRedirect).open(request, timeout=45):
+                raise RuntimeError("Anonymous access was possible; stop")
+        except urllib.error.HTTPError as error:
+            if error.code == 404:
+                return
+            print("Anonymous verification HTTP status", error.code, flush=True)
+            if error.code not in (403, 429, 500, 502, 503, 504) or attempt == 3:
+                raise
+            retry = error.headers.get("Retry-After", "15")
+            delay = int(retry) if retry.isdecimal() else 15
+            reset = error.headers.get("X-RateLimit-Reset", "")
+            if error.headers.get("X-RateLimit-Remaining") == "0" and reset.isdecimal():
+                delay = max(delay, int(reset) - int(time.time()) + 2)
+            if delay > 480:
+                raise
+            time.sleep(max(10, delay))
+    raise RuntimeError("Draft privacy not proven")
 
 def recover(asset, expected):
     request = urllib.request.Request(asset["url"], headers={**HEADERS, "Accept": "application/octet-stream"})
