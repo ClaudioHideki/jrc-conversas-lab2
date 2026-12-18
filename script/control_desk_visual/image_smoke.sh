@@ -9,7 +9,7 @@ test "${GITHUB_REPOSITORY:?}" = ClaudioHideki/jrc-conversas-lab2
 test "${GITHUB_REF:?}" = refs/heads/codex/control-desk-visual-image-ci-20261217
 test "${GITHUB_RUN_ATTEMPT:?}" = 1
 test "${EXPECTED_INFRA_SHA:?}" = "${GITHUB_SHA:?}"
-test "${SOURCE_SHA:?}" = b433ac32f145f56575abd5f232d0f0c53bfcbff8
+test "${SOURCE_SHA:?}" = 5dea05d1962b5e4d0af927c519d014229a95a410
 test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
 test "${IMAGE:?}" = claudiohideki/jrc-conversas-lab2
 
@@ -148,26 +148,54 @@ prefix = "jrc-bo-candidate-#{ENV.fetch('GITHUB_RUN_ID')}-#{ENV.fetch('GITHUB_RUN
 raise unless ENV['JRC_CC_IMAGE_UI'] == '1' && ENV['GITHUB_ACTIONS'] == 'true' && ENV['RUNNER_ENVIRONMENT'] == 'github-hosted'
 raise unless Rails.env.production? && ActiveRecord::Base.connection_db_config.database == 'backoffice_candidate_smoke_test'
 raise unless ENV['POSTGRES_HOST'] == "#{prefix}-pg" && ENV['REDIS_URL'] == "redis://#{prefix}-redis:6379/15"
-raise unless ENV.fetch('CANDIDATE_SHA') == 'b433ac32f145f56575abd5f232d0f0c53bfcbff8' && File.read('/app/.git_sha').strip == ENV.fetch('CANDIDATE_SHA')
+raise unless ENV.fetch('CANDIDATE_SHA') == '5dea05d1962b5e4d0af927c519d014229a95a410' && File.read('/app/.git_sha').strip == ENV.fetch('CANDIDATE_SHA')
 raise if ENV['SUPABASE_URL'].present? || ENV['SUPABASE_SERVICE_ROLE_KEY'].present?
 require Rails.root.join('script/jrc_call_center_synthetic_password')
 catalog = ApplicationRecord.transaction do
   account = Account.find_by!(id: 1, name: 'Isolated candidate smoke')
   raise if account.telephony_integration.present?
   account.enable_features!('jrc_contact_center')
-  %w[administrator agent].index_with do |kind|
+  %w[administrator agent new_administrator].index_with do |kind|
     password = JrcContactCenter::SyntheticPassword.generate
     user = User.new(name: "SYNTHETIC catalog #{kind}", email: "cc-card-#{SecureRandom.hex(8)}@example.test",
                     password: password, confirmed_at: Time.current, ui_settings: { 'locale' => 'pt_BR' })
     user.skip_confirmation_notification!
     user.save!
-    member = AccountUser.create!(account: account, user: user, role: kind)
+    member = AccountUser.create!(account: account, user: user, role: (kind == 'agent' ? 'agent' : 'administrator'))
     permissions = kind == 'agent' ? %w[jrc_contact_center_configure] : []
-    JrcContactCenter::AccessGrant.create!(account: account, account_user: member, eligible: true, allowed: permissions)
+    JrcContactCenter::AccessGrant.create!(account: account, account_user: member, eligible: true, allowed: permissions) unless kind == 'new_administrator'
     JrcCrm::UserBusinessUnit.create!(account: account, user: user, scope: 'GROUP', active: true, structure_managed: true)
     policy = JrcContactCenter::ModulePolicy.new({ account: account, user: user, account_user: member }, :contact_center)
     expected = kind == 'agent' ? %w[view operate configure] : %w[view operate supervise configure reports]
+    if kind == 'new_administrator'
+      expected = []
+      raise if JrcContactCenter::AccessGrant.exists?(account: account, account_user: member)
+      raise unless member.reload.permissions.include?('jrc_control_desk_navigation')
+      raise if policy.access?
+    end
+    raise unless policy.desk_navigation? == (kind != 'agent') && policy.desk_index?
     raise unless policy.effective_permissions.sort == expected.map { |key| "jrc_contact_center_#{key}" }.sort
+    context = { account: account, user: user, account_user: member }
+    access = JrcContactCenter::AccessScope.new(user_context: context)
+    desk = JrcContactCenter::Administration.new(context: context, access: access)
+    allowed = JrcContactCenter::Administration::CARDS.keys.select do |key|
+      begin
+        desk.authorize_section!(key)
+        true
+      rescue Pundit::NotAuthorizedError
+        false
+      end
+    end
+    raise unless allowed == (kind == 'new_administrator' ? [] : %w[queues ivr hours audio pauses closures distribution general])
+    if kind == 'new_administrator'
+      other = Account.new(id: 2)
+      raise if JrcContactCenter::ModulePolicy.new(context.merge(account: other), :contact_center).desk_index?
+      member.role = 'agent'
+      raise if JrcContactCenter::ModulePolicy.new(context, :contact_center).desk_index?
+      raise if member.permissions.include?('jrc_control_desk_navigation')
+      member.reload
+      raise unless member.administrator?
+    end
     { user_id: user.id, email: user.email, password: password }
   end
 end
@@ -182,7 +210,7 @@ assert session['explicit_synthetic_grants_only'] is True and session['external_p
 catalog = pathlib.Path(sys.argv[3])
 assert catalog.stat().st_size <= 1024 * 1024
 session['catalog'] = json.loads(catalog.read_text().splitlines()[-1])
-assert sorted(session['catalog']) == ['administrator','agent']
+assert sorted(session['catalog']) == ['administrator','agent','new_administrator']
 with pathlib.Path(sys.argv[2]).open('x') as stream:
     json.dump(session, stream)
 print('Private synthetic image UI session prepared; no credentials exported.')

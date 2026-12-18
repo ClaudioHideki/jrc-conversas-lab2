@@ -71,7 +71,7 @@ def main():
     source = os.environ['SOURCE_SHA']
     infrastructure = os.environ['EXPECTED_INFRA_SHA']
     require(infrastructure == os.environ['GITHUB_SHA'] and re.fullmatch('[0-9a-f]{40}', infrastructure), 'Exact infrastructure SHA required')
-    require(source == 'b433ac32f145f56575abd5f232d0f0c53bfcbff8', 'Exact approved product SHA required')
+    require(source == '5dea05d1962b5e4d0af927c519d014229a95a410', 'Exact approved product SHA required')
     root = Path(os.environ['RUNNER_TEMP']) / ('jrc-cc-image-' + os.environ['GITHUB_RUN_ID'] + '-1')
 
     def read(name):
@@ -89,8 +89,8 @@ def main():
     proof = json.loads(proof_bytes)
     require(proof['source_sha'] == source and proof['native_and_browser_evidence_verified'] is proof['native_run_completed_successfully'] is True, 'Native source admission missing')
     require(proof['preview_only'] is True and proof['privacy_cases']==16 and proof['browser_cases']==32, 'Incomplete visual checks')
-    require(proof['native_run']==50322044891 and proof['browser_run']==50322013879 and proof['schema_run']==50151648100, 'Wrong preview runs')
-    require(proof['artifact_sha256']==build['native_artifact_sha256']=='0ca7d93272e7494f601d26ba8862d0bc87477962a682eeee21fe4d14832e8fa3' and proof['browser_sha256']=='4d464471bd67ad9fe1da2fa72e149da785d47ed435c297a2859bd3e4caaddc17' and
+    require(proof['native_run']==50361604471 and proof['browser_run']==50362072579 and proof['schema_run']==50151648100, 'Wrong preview runs')
+    require(proof['artifact_sha256']==build['native_artifact_sha256']=='9385933e17d2d75d1843c7b77114ec506cefdeaab74a9b7c6534bde98dd6e309' and proof['browser_sha256']=='a13cb98f50010cfa27c31fa61a821288b17332311670db563275fa1d43ecaed9' and
             proof['schema_sha256']=='e600c71ecd6cdaa633bb2c1d97fa1b4e25cb573382b7977cefd31b6c03f85d30', 'Preview receipt digest mismatch')
     require(len(proof['all_gates'])==13 and len(proof['tests'])==7 and all(positive_integer(n) for n in proof['tests'].values()), 'Missing current gates')
     require(proof['original_passes']==0 and proof['blocked_originals']==5 and proof['independent_public_passes']==5, 'Original results misreported')
@@ -112,17 +112,18 @@ def main():
         require(raw.startswith(b'\x89PNG\r\n\x1a\n') and hashlib.sha256(raw).hexdigest() == screenshot['sha256'], 'Screenshot integrity mismatch')
         width, height = struct.unpack('>II', raw[16:24])
         require(width == (390 if case['mode'].startswith('mobile') else 1440) and height > 0, 'Actual viewport screenshot required')
-    require(len(ui['catalog'])==2, 'Two independent scoped roles required')
+    require(len(ui['catalog'])==3, 'Three independent scoped sessions required')
     require(proof['card_tests']>8, 'Catalog UI suite missing')
     seen={row['authenticated_native_user_id'] for row in ui['cases']}
-    for row,role,total in zip(ui['catalog'],('administrator','agent'),(15,8)):
+    for row,role,total in zip(ui['catalog'],('administrator','agent','new_administrator'),(15,8,15)):
         require(row['account']==1 and row['role']==role and row['user']==session['catalog'][role]['user_id'] and row['user'] not in seen,'Wrong account or role')
         seen.add(row['user'])
-        require(row['authorized']==8 and row['cards']==total and row['restricted']==total-8, 'Card counts changed')
-        require(row['direct_section_denied'] is True and row['authenticated_denial'] in (401,403), 'Missing restricted section denial')
+        require(row['authorized']==(0 if role=='new_administrator' else 8) and row['cards']==total and row['restricted']==0, 'Card counts changed')
+        require(row['direct_section_denied']==(role=='agent') and row['protected_data_denied'] is True and row['authenticated_denial'] in (401,403), 'Missing restricted section denial')
+        require(len(set(row['opened']))==dict(administrator=7,agent=0,new_administrator=15)[role], 'Unverified navigation')
         png=(root/'full-ui'/('catalog-'+role+'.png')).read_bytes()
         require(hashlib.sha256(png).hexdigest()==row['screenshot_sha256'], 'Wrong catalog screenshot')
-    result.update(administrator_cards=15,administrator_links=8,agent_cards=8,card_tests=proof['card_tests'])
+    result.update(administrator_cards=15,administrator_links=15,new_admin_links=15,agent_cards=8,card_tests=proof['card_tests'])
     result.update(infrastructure_sha=infrastructure, native_run=proof['native_run'], native_artifact_sha256=proof['artifact_sha256'],
                   initial=build['initial'], minimum_memory=build['minimum_memory'], minimum_disk=build['minimum_disk'], final=build['final'])
     hashes = {}

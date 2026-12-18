@@ -7,7 +7,7 @@ CHUNK=256*1024**2
 P=Path(os.environ["RUNNER_TEMP"])
 RUN=os.environ["GITHUB_RUN_ID"]
 SOURCE=os.environ["SOURCE_SHA"]
-BRANCH="codex/control-desk-cards-20261218"
+BRANCH="codex/control-desk-automatico-20261218"
 ROOT=P/("jrc-cc-image-"+RUN+"-1")
 PREFIX="jrc-conversas-amd64-"+SOURCE[:12]+"-"+RUN
 TAG="ghcr.io/claudiohideki/jrc-conversas-lab2:sha-"+SOURCE
@@ -46,7 +46,7 @@ def main():
     assert os.environ["GITHUB_RUN_ATTEMPT"]=="1" and os.environ["GITHUB_EVENT_NAME"]=="workflow_dispatch"
     assert os.environ["GITHUB_SHA"]==os.environ["EXPECTED_INFRA_SHA"]
     assert os.environ["GITHUB_REF_NAME"]=="codex/control-desk-visual-image-ci-20261217"
-    assert SOURCE=="b433ac32f145f56575abd5f232d0f0c53bfcbff8" and api(API+"/branches/"+BRANCH)["commit"]["sha"]==SOURCE
+    assert SOURCE=="5dea05d1962b5e4d0af927c519d014229a95a410" and api(API+"/branches/"+BRANCH)["commit"]["sha"]==SOURCE
     assert api(API+"/branches/main")["commit"]["sha"]=="e372e2392fe6b936c7404b926df6b70689ac3b65"
     d=draft()
     assert len(d["assets"])+40<1000 and not any(a["name"].startswith(PREFIX) for a in d["assets"])
@@ -58,7 +58,7 @@ def main():
     summary=json.loads((ROOT/"candidate-summary.json").read_bytes())
     assert summary["source_sha"]==SOURCE and summary["infrastructure_sha"]==os.environ["GITHUB_SHA"]
     assert summary["full_app_Chrome_cases"]==8 and summary["native_libraries_PDF_fonts_XLSX_OCR_Rails_Sidekiq_audio_and_UI_passed"] is True
-    assert summary["administrator_cards"]==15 and summary["administrator_links"]==summary["agent_cards"]==8
+    assert summary["administrator_cards"]==15 and summary["administrator_links"]==summary["new_admin_links"]==15 and summary["agent_cards"]==8
     assert summary["published"] is False and summary["registry_digest"] is None
     env=os.environ.copy()
     env.pop("GH_TOKEN",None)
@@ -110,7 +110,7 @@ def main():
         parts=parts,smoke_passed=True,full_ui=8,private_recovery_verified=True,registry_push=False,
         archive_load_verified=True,original_passes=0,blocked_originals=5,independent_public_passes=5,
         prior_run=summary['prior_run'],retest_run=summary['retest_run'],
-        administrator_cards=summary["administrator_cards"],administrator_links=summary["administrator_links"],agent_cards=summary["agent_cards"],
+        administrator_cards=summary["administrator_cards"],administrator_links=summary["administrator_links"],agent_cards=summary["agent_cards"],new_admin_links=summary["new_admin_links"],
         native_run=summary["native_run"],browser_run=summary["browser_run"])
     raw=(json.dumps(manifest,indent=2)+"\n").encode()
     record,_=put(".manifest.json",raw,"application/json")

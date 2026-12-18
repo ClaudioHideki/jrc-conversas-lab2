@@ -27,7 +27,7 @@ const { measureLocatorTextContrast } = await import(
 const session = JSON.parse(
   fs.readFileSync(process.env.JRC_CC_IMAGE_UI_SESSION, 'utf8')
 );
-assert.equal(session.source_sha, 'b433ac32f145f56575abd5f232d0f0c53bfcbff8');
+assert.equal(session.source_sha, '5dea05d1962b5e4d0af927c519d014229a95a410');
 assert.equal(session.source_sha, process.env.SOURCE_SHA);
 assert.equal(session.explicit_synthetic_grants_only, true);
 assert.equal(session.external_provider_connected, false);
@@ -461,13 +461,17 @@ try {
     8
   );
   // Keep the eight existing cases intact. Exercise the account-specific view
-  // with two extra native sessions on the same isolated application.
+  // with three extra native sessions on the same isolated application.
   receipt.catalog = [];
   const permitted = ['queues', 'ivr', 'hours', 'audio', 'pauses', 'closures', 'distribution', 'general'];
   const restricted = ['numbers', 'extensions', 'permissions', 'recordings', 'pabx', 'approvals', 'integrations'];
-  for (const role of ['administrator', 'agent']) {
+  for (const role of ['administrator', 'agent', 'new_administrator']) {
     const actor = session.catalog[role];
-    const admin = role === 'administrator';
+    const admin = role !== 'agent';
+    const fresh = role === 'new_administrator';
+    const granted = fresh ? [] : permitted;
+    const allKeys = [...permitted, ...restricted].sort();
+    const opened = [];
     const context = await browser.newContext({ viewport: { width: 1920, height: 1250 }, locale: 'pt-BR' });
     try {
       await context.route('**/*', route => {
@@ -500,22 +504,32 @@ try {
       await settleImageNavigation(page);
       const apiPath = '/api/v1/accounts/1/jrc_contact_center/administration';
       const desk = new URL('/app/accounts/1/contact-center/control-desk', base).href;
+      const deskEntry = page.locator('aside a[href="/app/accounts/1/contact-center/control-desk"]:not([data-contact-center-destination])');
+      if (fresh) await expect(deskEntry).toHaveCount(1);
       const [metadata] = await Promise.all([
         page.waitForResponse(r => new URL(r.url()).pathname === apiPath && r.request().method() === 'GET'),
-        page.goto(desk),
+        fresh ? deskEntry.click() : page.goto(desk),
       ]);
       assert.equal(metadata.status(), 200);
       const data = await metadata.json();
       assert.equal(String(data.account_id), '1');
-      assert.deepEqual(data.cards.map(c => c.key), permitted);
-      for (const p of ['administer','audit','approve','recordings_view']) assert.equal(data.capabilities[p], false);
+      assert.deepEqual(data.cards.map(c => c.key), granted);
+      if (admin) assert.deepEqual([...data.desk_sections].sort(), allKeys);
+      else assert.equal(data.desk_sections, undefined);
+      if (fresh) {
+        assert.equal(data.desk_only, true);
+        assert.deepEqual(data.capabilities, {});
+        assert.deepEqual(Object.keys(data).sort(), ['account_id','capabilities','cards','contract_version','desk_only','desk_sections']);
+      } else {
+        for (const p of ['administer','audit','approve','recordings_view']) assert.equal(data.capabilities[p], false);
+      }
       const verifyGrid = async () => {
         await expect(page.locator('[data-card]')).toHaveCount(admin ? 15 : 8);
-        await expect(page.locator('a[data-card]')).toHaveCount(8);
-        assert.deepEqual(await page.locator('a[data-card]').evaluateAll(nodes => nodes.map(x => x.dataset.card)), permitted);
-        await expect(page.locator('[data-card-restricted]')).toHaveCount(admin ? 7 : 0);
+        await expect(page.locator('a[data-card]')).toHaveCount(admin ? 15 : 8);
+        assert.deepEqual(await page.locator('a[data-card]').evaluateAll(nodes => nodes.map(x => x.dataset.card).sort()), admin ? allKeys : [...permitted].sort());
+        await expect(page.locator('[data-card-restricted]')).toHaveCount(0);
         const locked = page.locator('article[data-card][aria-disabled=true]');
-        assert.deepEqual(await locked.evaluateAll(nodes => nodes.map(x => x.dataset.card)), admin ? restricted : []);
+        assert.deepEqual(await locked.evaluateAll(nodes => nodes.map(x => x.dataset.card)), []);
         await expect(locked.locator('a,button,[data-card-state],[data-card-count-label]')).toHaveCount(0);
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       };
@@ -533,28 +547,56 @@ try {
       assert.equal(profile.status(), 200);
       const member = await profile.json();
       assert.equal(String(member.id), String(actor.user_id));
-      assert.equal(member.accounts.find(a => String(a.id) === '1').role, role);
+      assert.equal(member.accounts.find(a => String(a.id) === '1').role, admin ? 'administrator' : 'agent');
+      if (fresh) {
+        const permissions = member.accounts.find(a => String(a.id) === '1').permissions;
+        assert.ok(permissions.includes('jrc_control_desk_navigation'));
+        assert.deepEqual(permissions.filter(p => p.startsWith('jrc_contact_center_')), []);
+      }
       for (const k of Object.keys(own)) if (profile.headers()[k]) own[k] = profile.headers()[k];
       const refused = await page.request.get(new URL(apiPath + '/recordings',base).href,{headers:own,maxRedirects:0});
       assert.ok([401,403].includes(refused.status()), 'Restricted section must be denied');
       for (const k of Object.keys(own)) if (refused.headers()[k]) own[k] = refused.headers()[k];
       const stillAuthorized = await page.request.get(new URL(apiPath,base).href,{headers:own,maxRedirects:0});
       assert.equal(stillAuthorized.status(),200);
-      assert.deepEqual((await stillAuthorized.json()).cards.map(c=>c.key),permitted);
+      assert.deepEqual((await stillAuthorized.json()).cards.map(c=>c.key),granted);
+      if (admin) {
+        const calls = [];
+        page.on('request', req => {
+          if (new URL(req.url()).pathname.startsWith(apiPath + '/')) calls.push(req.method());
+        });
+        for (const key of fresh ? allKeys : restricted) {
+          await settleImageNavigation(page);
+          await page.locator('a[data-card="' + key + '"]').click();
+          await expect(page.locator('[data-section-overview="' + key + '"] h2')).toBeVisible();
+          await expect(page.locator('[data-control-desk] [role=alert], [data-section-overview] button, [data-section-overview] input')).toHaveCount(0);
+          await settleImageNavigation(page);
+          await page.locator('[data-control-desk] a[href$="/control-desk"]').first().click();
+          await verifyGrid();
+          opened.push(key);
+        }
+        assert.deepEqual(calls, []);
+      }
+      await settleImageNavigation(page);
       await page.goto(desk + '/recordings');
-      await expect(page.locator('[data-control-desk] [role=alert]')).toContainText('Seção indisponível');
-      await expect(page.locator('[data-administration-section]')).toHaveCount(0);
+      if (admin) {
+        await expect(page.locator('[data-section-overview="recordings"] h2')).toBeVisible();
+        await expect(page.locator('[data-section-overview] a, [data-section-overview] audio')).toHaveCount(0);
+      } else {
+        await expect(page.locator('[data-control-desk] [role=alert]')).toContainText('Seção indisponível');
+        await expect(page.locator('[data-administration-section]')).toHaveCount(0);
+      }
       await settleImageNavigation(page);
       assert.deepEqual(errors, []);
       receipt.catalog.push({ role, user: member.id, account: 1, authorized: data.cards.length, cards: admin ? 15 : 8,
-        restricted: admin ? 7 : 0, authenticated_denial: refused.status(), direct_section_denied: true,
+        restricted: 0, opened, authenticated_denial: refused.status(), protected_data_denied: true, direct_section_denied: !admin,
         screenshot_sha256:createHash('sha256').update(fs.readFileSync(shot)).digest('hex') });
     } finally {
       await context.close();
     }
   }
-  assert.equal(nativeLoginAttempts.length, 10);
-  assert.equal(receipt.catalog.length, 2);
+  assert.equal(nativeLoginAttempts.length, 11);
+  assert.equal(receipt.catalog.length, 3);
   receipt.passed = true;
 } catch (error) {
   receipt.failure = sanitize(error.message);
