@@ -25,3 +25,15 @@ jobs:
       - uses: pnpm/action-setup@v4
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec vitest run BrdFlowPanel.spec.js IvrFlowEditor.spec.js ivrDraft.spec.js ivrApi.spec.js ivrTemplates.spec.js ivrCalendar.spec.js useIvrDraftEditor.spec.js --no-coverage
+  candidate-image:
+    needs: contract
+    permissions:
+      actions: read
+      contents: read
+      packages: write
+    uses: ./.github/workflows/build-ghcr.yml
+    with:
+      component: app
+      base_sha: dfef678d6cea4a5420efc3396f2d49679cbaedbb
+      source_sha: ${{ github.sha }}
+      publish: true

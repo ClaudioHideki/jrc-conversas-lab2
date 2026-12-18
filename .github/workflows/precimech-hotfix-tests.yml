@@ -73,10 +73,13 @@ jobs:
           bundler-cache: true
       - name: Prepare disposable test schema
         env:
-          JRC_SKIP_TEST_SCHEMA_DUMP: ${{ github.ref_name == 'codex/caixa-atendimento-humano-20261130' }}
+          JRC_SKIP_TEST_SCHEMA_DUMP: ${{ github.ref_name == 'codex/caixa-atendimento-humano-20261130' || github.ref_name == 'codex/brd-flow-lab' }}
         run: |
           bundle exec rails db:create db:schema:load
           SCHEMA="$RUNNER_TEMP/precimech-test-schema.rb" bundle exec rails db:migrate
+      - name: Scoped IVR draft and bRd plan
+        if: github.ref_name == 'codex/brd-flow-lab'
+        run: bundle exec rspec spec/requests/api/v1/accounts/jrc_contact_center/ivr_drafts_spec.rb
       - name: Request regression and preserved WhatsApp paths
         run: >-
           bundle exec rspec

@@ -11,3 +11,5 @@ OpenAPI Client bRd 1.0.0, SHA256 UTF-8 base64 o/y3Bq/eeEZ4MI8KTQUuQfp1mBY6yROIQn
 Testes locais em dados sintéticos, 77 testes Vue em 7 arquivos e 14 verificações de contrato em script/brd_flow_lab.rb. Docker local Ruby 3.4.4, 10 mil iterações por cenário, p95 de 0,0054 ms na decisão DTMF e 0,0048 ms no plano de três nós, sem autenticação, Rails, banco, rede ou mídia. CI de contrato no push. RSpec Rails, imagem, deploy e telefonia física pendentes.
 
 Próximo incremento exige comparar SHA do Grupo JRC, validar a leitura bRd, mapear IDs por unidade e versão, testar transferência e medir da tecla ao toque e ao atendimento. O editor é o nativo de URA. A incorporação integral do editor React do Broker e o transporte de voz inteligente continuam pendentes.
+
+CI inicial 5875c8f aprovada no run 50322254790. Compose Grupo JRC aponta para 9fea333605fdf649b1452e4a3e957ef6fc2f86e96e52c7da9d86d87ffccc9f4b, revisão OCI dfef678d6cea4a5420efc3396f2d49679cbaedbb incorporada integralmente. Sem diferença em db. CI consolidada inclui requisições Rails e build oficial por SHA, sem autoimplantação.
