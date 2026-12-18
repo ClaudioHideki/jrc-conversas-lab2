@@ -7,6 +7,7 @@ import { createJrcFlowNativeApi } from 'dashboard/api/jrcFlowNative';
 import { nativeEditorBuild } from './nativeEditorBuild';
 import messages from './workspace.en.json';
 
+defineProps({ embedded: { type: Boolean, default: false } });
 const { t } = useI18n({
   useScope: 'local',
   messages: { en: messages, pt_BR: messages, pt: messages },
@@ -233,7 +234,7 @@ onBeforeUnmount(() => {
         <h1 class="text-xl font-semibold">{{ t('NATIVE.TITLE') }}</h1>
         <p>{{ t('NATIVE.DESCRIPTION') }}</p>
       </div>
-      <nav class="flex gap-4">
+      <nav v-if="!embedded" class="flex gap-4">
         <RouterLink :to="accountScopedRoute('jrc_flows')">
           {{ t('NATIVE.LOCAL_FLOWS') }}
         </RouterLink>
@@ -244,7 +245,11 @@ onBeforeUnmount(() => {
     </header>
     <p v-if="error" role="alert" class="text-n-ruby-11">{{ error }}</p>
     <p v-if="notice" role="status">{{ notice }}</p>
-    <fieldset :disabled="busy || session" class="flex flex-col gap-2">
+    <fieldset
+      v-show="!session"
+      :disabled="busy || session"
+      class="flex flex-col gap-2"
+    >
       <legend class="font-semibold">{{ t('NATIVE.INBOXES') }}</legend>
       <label
         v-for="inbox in inboxes"
@@ -256,11 +261,13 @@ onBeforeUnmount(() => {
       </label>
       <p v-if="!busy && !inboxes.length">{{ t('NATIVE.NO_INBOXES') }}</p>
     </fieldset>
-    <section
-      v-if="administrator"
+    <details
+      v-if="administrator && !session"
       class="flex max-w-2xl flex-col gap-4 rounded border border-n-weak p-4"
     >
-      <h2 class="font-semibold">{{ t('NATIVE.INSTALLATION') }}</h2>
+      <summary class="cursor-pointer font-semibold">
+        {{ t('NATIVE.INSTALLATION') }}
+      </summary>
       <p v-if="configuration?.configured">
         {{
           t('NATIVE.CREDENTIAL_VALID_UNTIL', {
@@ -351,7 +358,7 @@ onBeforeUnmount(() => {
           t('NATIVE.RENEWAL_VALID_UNTIL', { expiresAt: installation.expiresAt })
         }}
       </p>
-    </section>
+    </details>
     <section class="flex flex-col items-start gap-2">
       <h2 class="font-semibold">{{ t('NATIVE.SESSION') }}</h2>
       <label v-if="administrator && !session" class="flex items-center gap-2">
@@ -371,6 +378,7 @@ onBeforeUnmount(() => {
       </p>
       <button
         v-if="!session"
+        class="rounded-lg bg-n-blue-9 px-4 py-2 text-white disabled:opacity-50"
         :disabled="busy || !selected.length"
         @click="openSession"
       >

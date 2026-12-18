@@ -1868,6 +1868,10 @@ Os dois Word continuam complementares e a matriz única mantém 554 requisitos, 
 - [x] Validação local com 39 testes Vitest de propostas e ESLint dos arquivos alterados. O teste de navegação confirma a consulta individual e a alternância entre seções.
 - [ ] Confirmar o erro original de envio e o carregamento geral de negócios com o retorno das APIs no ambiente. Publicação, implantação e aceite real seguem pendentes.
 
+- [ ] Flow bRd · validar no servidor a leitura restrita e o atraso da telefonia. [Checkpoint](docs/jrc_contact_center/brd-flow-checkpoint.md)
+
+- [x] Reunir o editor nativo do Broker, URA e fluxos locais em Flows. Ver docs/jrc_contact_center/brd-flow-checkpoint.md.
+
 ## Control Desk em 18/12/2026
 
 - [x] Separar a visualização dos 15 cartões das permissões de ação para administradores da conta 1. A regressão está em `ControlDeskPage.spec.js`. A implantação permanece separada. [Decisão](docs/adr/20261218-control-desk-visibilidade-dos-cartoes.md).

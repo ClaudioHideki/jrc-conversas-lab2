@@ -2056,6 +2056,46 @@
       "MANAGE_TEAM_SOURCE": "Situação e permissões no Call Center"
     },
     "LOCAL_IVR": {
+      "BRD": "Flow · bRd",
+      "BRD_SAVE": "Salve a URA para conferir a versão que será usada no PABX.",
+      "BRD_NOTICE": "Revisão {revision} · Prévia sem publicação. Nenhuma ligação ou fila será alterada.",
+      "BRD_CHECK": "Verificar fluxo",
+      "BRD_READ": "Consultar filas do bRd",
+      "BRD_LOADING": "Conferindo a configuração…",
+      "BRD_ERROR": "Não foi possível verificar esta versão. Reabra a URA e tente novamente.",
+      "BRD_ROUTE": "{input} → {target}",
+      "BRD_START": "Entrada",
+      "BRD_QUEUE": "Fila local {id}",
+      "BRD_QUEUES": "Filas disponíveis no bRd · {count}",
+      "BRD_STATUS": {
+        "disabled": "A consulta está desativada para esta conta ou ambiente.",
+        "unavailable": "Não foi possível confirmar o escopo ou a resposta do PABX.",
+        "unconfigured": "Configure a integração de telefonia da conta."
+      },
+      "BRD_TYPE": {
+        "menu": "Menu",
+        "queue": "Fila",
+        "calendar": "Horário",
+        "end": "Encerrar"
+      },
+      "BRD_EVENT": {
+        "on_timeout": "Sem resposta",
+        "on_invalid": "Tecla inválida",
+        "on_open": "Aberto",
+        "on_closed": "Fechado"
+      },
+      "BRD_ISSUE": {
+        "audio_required": "Selecione um áudio de saudação.",
+        "audio_mapping": "Confirme o áudio correspondente no bRd.",
+        "timeout_range": "Use de 1 a 10 segundos de espera.",
+        "attempts_range": "Confira o limite de 1 a 5 repetições no bRd.",
+        "digit_review": "Valide a tecla especial com a operadora.",
+        "fallback_review": "Confirme o comportamento para silêncio, erro e repetições.",
+        "calendar_review": "Revise horários, intervalos e exceções.",
+        "queue_mapping": "Vincule o destino à fila do PABX antes de publicar.",
+        "end_review": "Confirme a função de encerramento.",
+        "unsupported": "Bloco sem equivalência."
+      },
       "TITLE": "URAs locais",
       "DESCRIPTION": "Rascunhos e revisões internos. Nenhum fluxo é aplicado no PABX por esta tela.",
       "NEW": "Novo rascunho",

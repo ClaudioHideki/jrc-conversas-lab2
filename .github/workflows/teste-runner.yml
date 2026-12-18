@@ -1,10 +1,191 @@
-﻿name: Teste Runner
-
+name: Promote the verified Control Desk image to one unused LAB2 homologation tag
 on:
   workflow_dispatch:
-
+    inputs:
+      expected_sha:
+        type: string
+        required: true
+      source_sha:
+        type: string
+        required: true
+      tag:
+        type: string
+        required: true
+      publish:
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: ghcr-jrc-conversas-app
+  cancel-in-progress: false
+defaults:
+  run:
+    shell: bash
+    working-directory: product
+env:
+  EXPECTED_SHA: ${{ inputs.expected_sha }}
+  SOURCE_SHA: ${{ inputs.source_sha }}
+  TARGET: ${{ inputs.tag }}
+  BUNDLE_FROZEN: 'true'
+  TZ: UTC
 jobs:
-  teste:
-    runs-on: ubuntu-latest
+  promote:
+    if: ${{ inputs.publish && inputs.tag == 'hml-control-desk-9bda3acb-20261218-50291092065' && github.repository == 'ClaudioHideki/jrc-conversas-lab2' && github.repository_id == '1402004925' && github.ref_name == 'codex/control-desk-hml-ghcr-20261218' && github.sha == inputs.expected_sha && inputs.source_sha == '9bda3acb50a25ced057ef87a7016ceb354dc55d0' && github.run_attempt == '1' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      actions: read
+      contents: write
+      packages: write
+    outputs:
+      digest: ${{ steps.ship.outputs.digest }}
+      layers: ${{ steps.ship.outputs.layer_hash }}
     steps:
-      - run: echo "Runner funcionando!"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          path: promotion
+          sparse-checkout: script/control_desk_visual
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 9bda3acb50a25ced057ef87a7016ceb354dc55d0
+          path: product
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: product/.nvmrc
+      - name: Require exact product and eight GiB of effective free memory
+        run: |
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          test "$(uname -m)" = x86_64
+          test "$(git rev-parse HEAD)" = 9bda3acb50a25ced057ef87a7016ceb354dc55d0
+          test -z "$(git status --porcelain)"
+          node --input-type=module -e 'import {sampleResources,resourceReason} from "./script/jrc_vite_build.mjs"; const s=sampleResources(process.cwd()); console.log(JSON.stringify(s)); const reason=resourceReason(s,true); if(reason)throw new Error(reason)'
+      - name: Verify the build, checks, draft and all four archive parts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -IB ../promotion/script/control_desk_visual/promote_verified_hml.py download
+      - name: Load only the validated archive and inspect its original config
+        run: python3 -IB ../promotion/script/control_desk_visual/promote_verified_hml.py load
+      - name: Prepare release smoke dependencies
+        run: |
+          bash .github/scripts/jrc_ci_apt_setup.sh libpq-dev libvips libvips-dev fonts-dejavu-core postgresql-client poppler-utils > "$RUNNER_TEMP/apt.log" 2>&1
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973
+        with:
+          ruby-version: '3.4.12'
+          bundler: 2.5.16
+          bundler-cache: true
+          working-directory: product
+      - name: Confirm resource admission and use only local synthetic services
+        run: |
+          node --input-type=module -e 'import {sampleResources,resourceReason} from "./script/jrc_vite_build.mjs"; const s=sampleResources(process.cwd()); console.log(JSON.stringify(s)); const reason=resourceReason(s,true); if(reason)throw new Error(reason)'
+          postgres=mirror.gcr.io/pgvector/pgvector:pg16@sha256:7b822b0aac60967beb1ea5e576b8602c94c300a157d187f385ae3e0da199b90a
+          redis=mirror.gcr.io/library/redis:7.4.0-alpine@sha256:c35af3bbcef51a62c8bae5a9a563c6f1b60d7ebaea4cb5a3ccbcc157580ae098
+          docker pull --platform linux/amd64 "$postgres" >/dev/null
+          docker pull --platform linux/amd64 "$redis" >/dev/null
+          docker tag "$postgres" pgvector/pgvector:pg16
+          docker tag "$redis" redis:7.4-alpine
+      - name: Original isolated delivery smoke on the exact loaded image
+        env:
+          CANDIDATE: ghcr.io/claudiohideki/jrc-conversas-lab2:sha-9bda3acb50a25ced057ef87a7016ceb354dc55d0
+        run: |
+          set -euo pipefail
+          report="$RUNNER_TEMP/release-check.log"
+          if ! bash script/precimech_hotfix/candidate_smoke.sh "$CANDIDATE" > "$report" 2>&1; then
+            python3 - "$report" <<'PY'
+          import sys,re
+          text=open(sys.argv[1],errors='replace').read()
+          print('JRC_CHECK smoke errors',sorted(set(re.findall(r'\b\w+(?:Error|Exception|Timeout)\b',text)))[:10])
+          print('JRC_CHECK smoke locations',re.findall(r'[\w-]+\.(?:rb|sh):\d+',text)[-9:])
+          print('JRC_CHECK checkpoints',[flag for flag in ('artifact_callback','artifact_batch_submitted','rollback_reader_boot','Successfully','checksum','Failed to','Failed','manifest unknown','pull rate limit') if flag in text])
+          PY
+            exit 1
+          fi
+          grep -q artifact_callback "$report"
+          grep -q artifact_batch_submitted "$report"
+          grep -q rollback_reader_boot "$report"
+          git diff --quiet HEAD
+          echo 'JRC_CHECK synthetic image smoke passed'
+      - name: Confirm tag absence and publish only the authorized homologation tag
+        id: ship
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node --input-type=module -e 'import {sampleResources,resourceReason} from "./script/jrc_vite_build.mjs"; const s=sampleResources(process.cwd()); console.log(JSON.stringify(s)); const reason=resourceReason(s,true); if(reason)throw new Error(reason)'
+          python3 -IB ../promotion/script/control_desk_visual/promote_verified_hml.py push
+  verify:
+    needs: promote
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    env:
+      PUBLISHED_DIGEST: ${{ needs.promote.outputs.digest }}
+      EXPECTED_LAYERS: ${{ needs.promote.outputs.layers }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          path: promotion
+          sparse-checkout: script/control_desk_visual
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 9bda3acb50a25ced057ef87a7016ceb354dc55d0
+          path: product
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: product/.nvmrc
+      - name: Require exact product and eight GiB of effective free memory
+        run: |
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          test "$(uname -m)" = x86_64
+          test "$(git rev-parse HEAD)" = 9bda3acb50a25ced057ef87a7016ceb354dc55d0
+          test -z "$(git status --porcelain)"
+          node --input-type=module -e 'import {sampleResources,resourceReason} from "./script/jrc_vite_build.mjs"; const s=sampleResources(process.cwd()); console.log(JSON.stringify(s)); const reason=resourceReason(s,true); if(reason)throw new Error(reason)'
+      - name: Independent GHCR pull by digest on a new empty runner
+        run: python3 -IB ../promotion/script/control_desk_visual/promote_verified_hml.py pull
+      - name: Prepare release smoke dependencies
+        run: |
+          bash .github/scripts/jrc_ci_apt_setup.sh libpq-dev libvips libvips-dev fonts-dejavu-core postgresql-client poppler-utils > "$RUNNER_TEMP/apt.log" 2>&1
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973
+        with:
+          ruby-version: '3.4.12'
+          bundler: 2.5.16
+          bundler-cache: true
+          working-directory: product
+      - name: Confirm resource admission and use only local synthetic services
+        run: |
+          node --input-type=module -e 'import {sampleResources,resourceReason} from "./script/jrc_vite_build.mjs"; const s=sampleResources(process.cwd()); console.log(JSON.stringify(s)); const reason=resourceReason(s,true); if(reason)throw new Error(reason)'
+          postgres=mirror.gcr.io/pgvector/pgvector:pg16@sha256:7b822b0aac60967beb1ea5e576b8602c94c300a157d187f385ae3e0da199b90a
+          redis=mirror.gcr.io/library/redis:7.4.0-alpine@sha256:c35af3bbcef51a62c8bae5a9a563c6f1b60d7ebaea4cb5a3ccbcc157580ae098
+          docker pull --platform linux/amd64 "$postgres" >/dev/null
+          docker pull --platform linux/amd64 "$redis" >/dev/null
+          docker tag "$postgres" pgvector/pgvector:pg16
+          docker tag "$redis" redis:7.4-alpine
+      - name: Original delivery smoke on the published digest
+        env:
+          CANDIDATE: ghcr.io/claudiohideki/jrc-conversas-lab2@${{ needs.promote.outputs.digest }}
+        run: |
+          set -euo pipefail
+          report="$RUNNER_TEMP/release-check.log"
+          if ! bash script/precimech_hotfix/candidate_smoke.sh "$CANDIDATE" > "$report" 2>&1; then
+            python3 - "$report" <<'PY'
+          import sys,re
+          text=open(sys.argv[1],errors='replace').read()
+          print('JRC_CHECK smoke errors',sorted(set(re.findall(r'\b\w+(?:Error|Exception|Timeout)\b',text)))[:10])
+          print('JRC_CHECK smoke locations',re.findall(r'[\w-]+\.(?:rb|sh):\d+',text)[-9:])
+          print('JRC_CHECK checkpoints',[flag for flag in ('artifact_callback','artifact_batch_submitted','rollback_reader_boot','Successfully','checksum','Failed to','Failed','manifest unknown','pull rate limit') if flag in text])
+          PY
+            exit 1
+          fi
+          grep -q artifact_callback "$report"
+          grep -q artifact_batch_submitted "$report"
+          grep -q rollback_reader_boot "$report"
+          git diff --quiet HEAD
+          echo 'JRC_CHECK synthetic image smoke passed'

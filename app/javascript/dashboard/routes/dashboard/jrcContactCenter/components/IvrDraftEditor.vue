@@ -5,6 +5,7 @@ import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import API from 'dashboard/api/jrcContactCenter';
 import ConfigurationRevisionConflict from './ConfigurationRevisionConflict.vue';
 import IvrReferencePicker from './IvrReferencePicker.vue';
+import BrdFlowPanel from './BrdFlowPanel.vue';
 import IvrFlowEditor from './IvrFlowEditor.vue';
 import IvrLocalRestoration from './IvrLocalRestoration.vue';
 import { useIvrDraftEditor } from '../composables/useIvrDraftEditor';
@@ -376,7 +377,7 @@ onBeforeUnmount(() => {
         </fieldset>
         <nav class="flex flex-wrap gap-2" :aria-label="text('TITLE')">
           <button
-            v-for="name in ['BUILDER', 'JSON', 'SIMULATION', 'HISTORY']"
+            v-for="name in ['BUILDER', 'JSON', 'SIMULATION', 'BRD', 'HISTORY']"
             :key="name"
             type="button"
             role="tab"
@@ -400,6 +401,18 @@ onBeforeUnmount(() => {
         >
           {{ text('JSON_PENDING') }}
         </p>
+        <template v-if="tab === 'BRD'">
+          <p v-if="!recordId || dirty || locked" role="status">
+            {{ text('BRD_SAVE') }}
+          </p>
+          <BrdFlowPanel
+            v-else
+            :account-id="accountId"
+            :draft-id="recordId"
+            :revision="draft.revision"
+            @denied="deny"
+          />
+        </template>
         <IvrFlowEditor
           v-show="tab === 'BUILDER'"
           :allow-templates="!recordId"

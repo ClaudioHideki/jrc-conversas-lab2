@@ -2,13 +2,13 @@
   "schemaVersion": 1,
   "component": "jrc-native-flow-editor",
   "sourceRepository": "ClaudioHideki/BrokerJRCIA",
-  "sourceSha": "5f98f767bea9645aa8f3d6029568ce028e053fd2",
+  "sourceSha": "13efbd2866483fe75009bdc42c87306557098a7b",
   "sourceCommitted": true,
-  "lockfileSha256": "dafcbad0115860b04c4b17525222e9d405964759458a0bda05bf7d53d8fc5829",
+  "lockfileSha256": "15e69b5b2aad4d3be24e5fee4d6ce317c4b709ef1b5c65ebe4795beb65999b74",
   "inputs": [
     {
       "path": "apps/web/public/THIRD_PARTY_NOTICES.txt",
-      "sha256": "15250d75013475d5cca3359dc027f4c069197725fff8f3c35ab9fad3fe2bf49d",
+      "sha256": "455c8eb16f91453e9afafe34904d4be48f1ccaefb2441ec90f15049ad8256124",
       "dependency": false
     },
     {
@@ -18,7 +18,7 @@
     },
     {
       "path": "apps/web/src/app/console.css",
-      "sha256": "c7e9481b68e26f50dc2b4cd251ca60f8afe8cfe15809784b8e6c1e0c3af01c3c",
+      "sha256": "c893ee254a40a8c823eddf46744bde437358951e2ff228c30ef39190ccd731f5",
       "dependency": false
     },
     {
@@ -42,13 +42,63 @@
       "dependency": false
     },
     {
+      "path": "apps/web/src/automations/AssignmentExample.tsx",
+      "sha256": "0dea64640d401cbda28daae2694c35ac524036299e82ee2f142fa370443ad70d",
+      "dependency": false
+    },
+    {
       "path": "apps/web/src/automations/AvailabilityNotice.tsx",
       "sha256": "cc1f1fa86a5e35c0f52b671c3ed53b8c9acd1b2070420583cacaae21086a2402",
       "dependency": false
     },
     {
+      "path": "apps/web/src/automations/BlockGuide.css",
+      "sha256": "2e62d19217955850a321d89f42bf7101acc1e2c59e0761944cb8ecf5c3592223",
+      "dependency": false
+    },
+    {
+      "path": "apps/web/src/automations/BlockGuide.tsx",
+      "sha256": "e1a5227149e2dc19b603eb039f3594d5ffee43cd1bdf10eda5c4421b6b2b214e",
+      "dependency": false
+    },
+    {
+      "path": "apps/web/src/automations/BlockLibrary.tsx",
+      "sha256": "fc7f0e51d11fc700188d500614b870e75833a5a38c2f168286a9d777b1f08468",
+      "dependency": false
+    },
+    {
+      "path": "apps/web/src/automations/BotConsole.tsx",
+      "sha256": "ceb95902624ef0c4628ec7746c3f9dc32b33a10a8db9ba1e0d8f2fe84e7319d4",
+      "dependency": false
+    },
+    {
+      "path": "apps/web/src/automations/BotDescription.tsx",
+      "sha256": "9ba476dcea13c7d2380339a0010abb0e9d7ab001402793f4ac11a840d8fa91ce",
+      "dependency": false
+    },
+    {
+      "path": "apps/web/src/automations/BotDraftNavigation.tsx",
+      "sha256": "23ed41e65499fe85e62bd63557c61a58da48bb4698c96691e883564dac871dfd",
+      "dependency": false
+    },
+    {
+      "path": "apps/web/src/automations/BotOptions.tsx",
+      "sha256": "5d3922a6a24d63602e00630f6a8e7483ffdcf7bda65de6bfe1c4849cd6117dff",
+      "dependency": false
+    },
+    {
+      "path": "apps/web/src/automations/BotSettings.tsx",
+      "sha256": "262bfecbf7dec60c7d62e5b98956cb2611d6a2b8b5b8840f8081d9d9e13013bb",
+      "dependency": false
+    },
+    {
       "path": "apps/web/src/automations/BoxRoutingPanel.tsx",
-      "sha256": "1f7517dcbbcf75450b799f246d9ab621bcfc89030fb373cbd8efba8bf0adfa70",
+      "sha256": "b1fb9a023595b2b2f0e736409da1ab09dbd215cc1e4e5889340de80887230538",
+      "dependency": false
+    },
+    {
+      "path": "apps/web/src/automations/DiagramStudio.tsx",
+      "sha256": "7d9b4b042ae455f39f9c99abaaa7fd99546dd0e07df06edc1ec5605179eeebf7",
       "dependency": false
     },
     {
@@ -62,13 +112,23 @@
       "dependency": false
     },
     {
+      "path": "apps/web/src/automations/FlowOverview.tsx",
+      "sha256": "294311b905030388c184d21c4efce9526b467601b2eb0c656a6778a2435ea099",
+      "dependency": false
+    },
+    {
       "path": "apps/web/src/automations/HttpSimulationControl.tsx",
       "sha256": "26b451db44b2746bbfcceec57d58da6c8df92d4450527a2a811a02ec181f1b74",
       "dependency": false
     },
     {
       "path": "apps/web/src/automations/ImportReview.tsx",
-      "sha256": "43d579da5041069e2c7bf0e80ba0007dc81c923a6532b1a28cc7d55b1f62be09",
+      "sha256": "3c901f16cb42c443c812e3933bda3bfa8c4dc5cba9e84d90a395c12da4f7fb85",
+      "dependency": false
+    },
+    {
+      "path": "apps/web/src/automations/InboxAssignment.tsx",
+      "sha256": "8b36d97c0c9c11e8968ea2dcb01f32ffb97c498cd20356bb0b4fdfb92667c504",
       "dependency": false
     },
     {
@@ -77,13 +137,63 @@
       "dependency": false
     },
     {
+      "path": "apps/web/src/automations/LigoConditions.tsx",
+      "sha256": "c5450a349aa5618bc0a991d01b64da1eb398750e82de13b6fcfb395aa142c6c3",
+      "dependency": false
+    },
+    {
+      "path": "apps/web/src/automations/LigoPalette.tsx",
+      "sha256": "56d54a8710ef64e03bbca893cc7149da49b79081685006564a71a9d9135d6cdc",
+      "dependency": false
+    },
+    {
+      "path": "apps/web/src/automations/LigoPlan.tsx",
+      "sha256": "b11974170c0582a5308ca286383550a42f481435ca4b5f0eaab567441c56f1d5",
+      "dependency": false
+    },
+    {
+      "path": "apps/web/src/automations/LigoReview.tsx",
+      "sha256": "6cb87f7482a993738266def6424593657edd7d880f1f7110b9d08e4f3b37fcfb",
+      "dependency": false
+    },
+    {
+      "path": "apps/web/src/automations/LigoRules.tsx",
+      "sha256": "f7d0c6d98c1f37dbde583fabcabd704cd969a199463234231d7324a83f788f64",
+      "dependency": false
+    },
+    {
       "path": "apps/web/src/automations/MediaSimulationControl.tsx",
       "sha256": "d6d09fd3bfb8b69eb7a7366893fb5b157ba71d4f4a8b5b8d718f1e5b3ae1bad7",
       "dependency": false
     },
     {
+      "path": "apps/web/src/automations/ReservedInboxes.tsx",
+      "sha256": "f8290fe5cbe0dd40a6bd18774726e17ef490f40d6bd3d48e7d95a5c72236dacf",
+      "dependency": false
+    },
+    {
+      "path": "apps/web/src/automations/RouteReview.tsx",
+      "sha256": "82cedbf5b41aa9e2916fdcc573afa0d46153f8e359929bdf0afa6ff7f71c7258",
+      "dependency": false
+    },
+    {
+      "path": "apps/web/src/automations/ScriptDesk.tsx",
+      "sha256": "b32747f1fcc257beedb816fa6a529fa159e1baf98b5b38bc894ef919663097ce",
+      "dependency": false
+    },
+    {
+      "path": "apps/web/src/automations/ScriptDeskFields.css",
+      "sha256": "f5c655b64596fbb22dc1362398d94f09048c00095e34bd3f3ecc06a57d73e87e",
+      "dependency": false
+    },
+    {
       "path": "apps/web/src/automations/SimulationWaitControl.tsx",
-      "sha256": "8f69261bf0a729f8fefd5c2e096bff940657e6fa1cf958342c12d1006500857e",
+      "sha256": "844f4823c32a850b7ce447059043d88f71f764f66a1b7f5685a236f76e0452ce",
+      "dependency": false
+    },
+    {
+      "path": "apps/web/src/automations/TrialPanel.tsx",
+      "sha256": "7974b952f793d15c38980e48a9cf01c7bcc2ccc67e25790ade5a2fecd760f735",
       "dependency": false
     },
     {
@@ -92,8 +202,43 @@
       "dependency": false
     },
     {
+      "path": "apps/web/src/automations/WhatsAppFlowSimulation.tsx",
+      "sha256": "4a10dff8a288cf546e78955a4d9e4e4391712cf91bc3e92c944f1ada17714a9d",
+      "dependency": false
+    },
+    {
       "path": "apps/web/src/automations/api.ts",
-      "sha256": "ff46779c1f1fcba4f6c09b6a9d915335dbd7e266d88f344c0c7937b0bad54ae9",
+      "sha256": "ba7556375f1a5efa0faeeeba6c1bb480d2fdae5db7cb9a97a234cbbcda3813a0",
+      "dependency": false
+    },
+    {
+      "path": "apps/web/src/automations/block-library.css",
+      "sha256": "5e287994caf0feb547f683ae884a0f93e0f5aaa4fb789c042831a494ff2edf27",
+      "dependency": false
+    },
+    {
+      "path": "apps/web/src/automations/block-library.ts",
+      "sha256": "f208010bf7f4a8359f051e087440d2b6440f2da552c006ebb43e4e25194cadf7",
+      "dependency": false
+    },
+    {
+      "path": "apps/web/src/automations/block-manual.ts",
+      "sha256": "1695f20f6673ff455bb7b49563628f800f60417aaa97743dd179489f2fe5ca62",
+      "dependency": false
+    },
+    {
+      "path": "apps/web/src/automations/bot-console.css",
+      "sha256": "7bf1ea5715669f926a360590717fc4f4e646435ed23f526204b3a30e46c191e8",
+      "dependency": false
+    },
+    {
+      "path": "apps/web/src/automations/bot-json.ts",
+      "sha256": "141e26c64533da0085a176ec2188dd97401b854230f6548ece8197c52656fb5c",
+      "dependency": false
+    },
+    {
+      "path": "apps/web/src/automations/bots.css",
+      "sha256": "8431e5a1b1e077f99227fcadd4836a7f5614dc91c1fb53a69db4a4d90c6166e1",
       "dependency": false
     },
     {
@@ -107,8 +252,23 @@
       "dependency": false
     },
     {
+      "path": "apps/web/src/automations/check-box-routing.ts",
+      "sha256": "85c608d05e32bad3cfdcc3178d5f6531f83146168884f05ee976cc7c0715e36a",
+      "dependency": false
+    },
+    {
       "path": "apps/web/src/automations/conversation-api.ts",
       "sha256": "6f3def640ce338cc664e03be30a5da10c300996975f99d1b1caa5f31038bef09",
+      "dependency": false
+    },
+    {
+      "path": "apps/web/src/automations/diagram-family.ts",
+      "sha256": "42c8f5e75fee4f8f33e0e862da89316cbc8f8ed2b5191a5832fa1c6252b8b71e",
+      "dependency": false
+    },
+    {
+      "path": "apps/web/src/automations/diagram-studio.css",
+      "sha256": "927fd8a1bcff4787076c7390a98e72ddc911977d46e07a9fa5e3b1cacb6f738e",
       "dependency": false
     },
     {
@@ -117,8 +277,38 @@
       "dependency": false
     },
     {
+      "path": "apps/web/src/automations/inbox-assignment.css",
+      "sha256": "035c74aca9b3b679b3992a093be7eedfad22d9dbcc8958fcaf1bd8cea7f4ec9c",
+      "dependency": false
+    },
+    {
+      "path": "apps/web/src/automations/inbox-assignment.ts",
+      "sha256": "fc056e949bf81560cc9a6b1e473496c3709f002250fe9a4601019b67c2fbce81",
+      "dependency": false
+    },
+    {
+      "path": "apps/web/src/automations/ligo-palette.ts",
+      "sha256": "d22b2870adc5a99958e9662701a98bb55e18550491aef54dc64b05cd56548d81",
+      "dependency": false
+    },
+    {
+      "path": "apps/web/src/automations/ligo-review-plan.ts",
+      "sha256": "12734dc24132e0ade23b4be9bdb8ce1dc92aa32e26fddd7bec3465f579da681f",
+      "dependency": false
+    },
+    {
+      "path": "apps/web/src/automations/ligo.ts",
+      "sha256": "b309ee76c37e26dbdea1ae36e0aa684a6401acf0912dd4aeecca9b4e36fae34d",
+      "dependency": false
+    },
+    {
       "path": "apps/web/src/automations/node-editors/AiNodeEditor.tsx",
       "sha256": "9b7eb2a34eb3ff6e99fd62772f1226124ad0342c817a5870a9584f91f032ebc5",
+      "dependency": false
+    },
+    {
+      "path": "apps/web/src/automations/node-editors/AuthoringFields.tsx",
+      "sha256": "e9bb4805ef6df4372175c5d846ad7da21f7f534865c6bdbb3b9e074c787ec62b",
       "dependency": false
     },
     {
@@ -128,7 +318,7 @@
     },
     {
       "path": "apps/web/src/automations/node-editors/DataNodeEditor.tsx",
-      "sha256": "0afd70caeab36de50c09c9a95294a0e63d21c15e856876f4a0e826737ff28214",
+      "sha256": "33ea705892d7c806cc2971910165785cc8a889c4d242be849c45f20780db1309",
       "dependency": false
     },
     {
@@ -148,7 +338,7 @@
     },
     {
       "path": "apps/web/src/automations/node-editors/EntryEditor.tsx",
-      "sha256": "70b6eed0a0a789b026e3085a2e0969704ccf1ca7da2c4c846d67ebfcc963b6d1",
+      "sha256": "ac8d8db6698bdae14095073817003e39617db259671631bba38ff81adece73a9",
       "dependency": false
     },
     {
@@ -157,13 +347,23 @@
       "dependency": false
     },
     {
+      "path": "apps/web/src/automations/node-editors/HttpPayloadEditor.css",
+      "sha256": "e84e83b1d348381e2719c2ef66829f37eaf55a1d593d594ab5c12319bb1f9cb8",
+      "dependency": false
+    },
+    {
+      "path": "apps/web/src/automations/node-editors/HttpPayloadEditor.tsx",
+      "sha256": "3d8c08e03d6d8a0d43fecd063d1c92b5dfb095b94b1eb02bf5f48e923edde5c5",
+      "dependency": false
+    },
+    {
       "path": "apps/web/src/automations/node-editors/HttpQueryEditor.tsx",
-      "sha256": "118fda8a7fdcdbeacaa176e8d2b631861c71cfcd8dfd97c7b544d89ef0fd86ba",
+      "sha256": "c6aee8925f6327ea817a1e86236924149a76537e4a8153b7f6e56c09dc39825d",
       "dependency": false
     },
     {
       "path": "apps/web/src/automations/node-editors/InputEditor.tsx",
-      "sha256": "5a4c5caf4d51d52027083a4b9facfa2d70cf69be0d0727114c6eb4cbe9c09c20",
+      "sha256": "d1069aaff80094bcf69da95b4c96d58be9f6057348caa3a9148ceb1b5773dca8",
       "dependency": false
     },
     {
@@ -178,7 +378,7 @@
     },
     {
       "path": "apps/web/src/automations/node-editors/MenuEditor.tsx",
-      "sha256": "f1d2dc666d7697793edf5ddc7d9a29b51e322ab964357b44c2f51eb2c83b6c9e",
+      "sha256": "8e84f53a4c52d306a49f0d7a136ef747f6288ea5996684951fd595d89b96174a",
       "dependency": false
     },
     {
@@ -197,8 +397,28 @@
       "dependency": false
     },
     {
+      "path": "apps/web/src/automations/node-editors/WhatsAppFlowEditor.tsx",
+      "sha256": "f134017b0e491a926ab7a869d85ecc61e6b4f1558fdbd15d5735e31c8ae60b0b",
+      "dependency": false
+    },
+    {
+      "path": "apps/web/src/automations/script-desk.css",
+      "sha256": "4a1fa4374f5d2fbba54320266dd0e06c4f96209355f4fb6839b01469a2462ad1",
+      "dependency": false
+    },
+    {
       "path": "apps/web/src/automations/studio.css",
       "sha256": "8010f1ebbbcc4ece1cf5e926e08a7ef8cd3f9ab5fdb1f7196ad4c6e815a146a0",
+      "dependency": false
+    },
+    {
+      "path": "apps/web/src/automations/trial.css",
+      "sha256": "5f662c07b6bec4a94e3273ba4d6069a8d4b62d9184b88d91e1bc7153f1e44f7a",
+      "dependency": false
+    },
+    {
+      "path": "apps/web/src/automations/trial.ts",
+      "sha256": "3a22d1740665fc1fcbd395741e3c5e18b263561bcb66da6d88ef742c7ec0e404",
       "dependency": false
     },
     {
@@ -208,12 +428,12 @@
     },
     {
       "path": "apps/web/src/channels/setup-navigation.ts",
-      "sha256": "36c645a0ea66f2edbcdf9fd1803eb84c86d858b654f0de2451cb3e80976e77fb",
+      "sha256": "17fb768681bb118ab0f8ef9b2146ade552c35b4ca27a7e5b2918a8bc40174c8c",
       "dependency": false
     },
     {
       "path": "apps/web/src/flows/FlowCanvas.tsx",
-      "sha256": "8132d10dd9f2938c5379dc43727a6e7b32bf78bdd15d557402f2629c9b4fa6d6",
+      "sha256": "1e67b9b1ff2723b2450f219461f9775c60ceac51150c3bf9d3af1ba2e6830ebc",
       "dependency": false
     },
     {
@@ -258,7 +478,7 @@
     },
     {
       "path": "apps/web/src/native-flow/workspace.tsx",
-      "sha256": "6ed3ff8269ad97af72a50ec17889e33709bbbaad6e51816d221f0fa8fa93881c",
+      "sha256": "0e61ddf968cceb3f2e99df0ac2241a42b88e27f8d5929f918770faa78da2a11b",
       "dependency": false
     },
     {
@@ -268,7 +488,7 @@
     },
     {
       "path": "apps/web/src/pages/AutomationStudio.tsx",
-      "sha256": "383d4e31db2686b68ba2ecd46f7e20829b8144fa2f672eb41566fc641bdd526d",
+      "sha256": "357bc1717c0b6c4df65ef14952f182f329e1621927c05d0dac71beeeb387064b",
       "dependency": false
     },
     {
@@ -278,7 +498,7 @@
     },
     {
       "path": "apps/web/src/pages/NewAutomation.tsx",
-      "sha256": "f9c20a37781081b5b3c4748aac75208ebcf92b05840fef8e573b06959ddc3d8a",
+      "sha256": "4b8c8141d9992d6210b5b6b7a8c7dbd3e2c24d0af182aef6a4f934f5d60b3a0e",
       "dependency": false
     },
     {
@@ -312,18 +532,18 @@
       "dependency": true
     },
     {
-      "path": "node_modules/react-router/dist/development/chunk-BV7QT456.mjs",
-      "sha256": "35d09e308c28a1f1ff7ada9055c8f31ff80113e33d63c80bec069a7d7cd45d23",
+      "path": "node_modules/react-router/dist/development/chunk-IXMWVLYF.mjs",
+      "sha256": "a4d2a8cf37631f6025894bad3e211e92414c0ae9f60d36b1aa1adafa750ab5fe",
       "dependency": true
     },
     {
-      "path": "node_modules/react-router/dist/development/chunk-HT4INDD5.mjs",
-      "sha256": "aa513a6b063241e0a3cb93ef3a06f5a51061a04a2f3cb4c7dc9c831438eb3585",
+      "path": "node_modules/react-router/dist/development/chunk-Z7SQORRT.mjs",
+      "sha256": "76d147db17cac0b0fdcc4f30cee61fe62b2cf65e85e36281b5b14357a46870b5",
       "dependency": true
     },
     {
       "path": "node_modules/react-router/dist/development/index.mjs",
-      "sha256": "f72ef98b721ab90e7fa9fbcf0e7a368eb9fa8ed9c709a0904177df3b9d623020",
+      "sha256": "d78e421e68fd256d6309da8b4861b6222104e8b1c1df0437fe242ac66a1fd820",
       "dependency": true
     },
     {
@@ -838,12 +1058,17 @@
     },
     {
       "path": "package-lock.json",
-      "sha256": "dafcbad0115860b04c4b17525222e9d405964759458a0bda05bf7d53d8fc5829",
+      "sha256": "15e69b5b2aad4d3be24e5fee4d6ce317c4b709ef1b5c65ebe4795beb65999b74",
       "dependency": false
     },
     {
       "path": "package.json",
-      "sha256": "b45114e366cba28f9e99781f1ba917acb152755e4db4f5898d28dc4b32af8ee0",
+      "sha256": "b1c73679b39297515042c914bf9d950b8497957e583bb9be33dde057d1f117c6",
+      "dependency": false
+    },
+    {
+      "path": "packages/contracts/src/api-assistant-draft.ts",
+      "sha256": "29a72a31f96ea0de9349815893b6a8b8af603c5f8dc1810033996e2ecae36235",
       "dependency": false
     },
     {
@@ -893,37 +1118,37 @@
     },
     {
       "path": "packages/contracts/src/automation-conversation-effects.ts",
-      "sha256": "64323226f48bf7aacc413960d4fce6472877236eec168c9614941b674f48a965",
+      "sha256": "311d20c55f70886a615c41c78d024d88dbebc06bdb5afe3761639f398c81069b",
       "dependency": false
     },
     {
       "path": "packages/contracts/src/automation-data-v2.ts",
-      "sha256": "122a80b9742e952b1089f3ff643591e7f44fff7e7d15b06d83f7725bad038638",
+      "sha256": "9c18fa57e4dafd2817fff321a75226fce2b215835a4c0f7f6bc8496617abc56b",
       "dependency": false
     },
     {
       "path": "packages/contracts/src/automation-domain-command.ts",
-      "sha256": "da988782a627483c993e4925cb7141b5e3d23b89b449b48159a24e77653e9d2a",
+      "sha256": "b44f9120f9b5a5efdf5f64d62bb06ad890fd1fead50edaa41989d094e3610bbe",
       "dependency": false
     },
     {
       "path": "packages/contracts/src/automation-entry.ts",
-      "sha256": "b68898b71aaee102360ed4f68ad23be3194f5ac8c1890251c92623729095c8e1",
+      "sha256": "801d3d5eba16eab12710b1550c6a812ad3400809c70a50a48e0ed856e0a77bea",
       "dependency": false
     },
     {
       "path": "packages/contracts/src/automation-handoff-v1.ts",
-      "sha256": "685b540bab34932b04c5d71ae5c5d74f7232f4a3f6a1c2e967f3fab4a82bd803",
+      "sha256": "311ae0e1ff7cfbc8eb7ffde28b7c8a0beec5d145435750157c4f683b02912451",
       "dependency": false
     },
     {
       "path": "packages/contracts/src/automation-http-query.ts",
-      "sha256": "be3dd8cd4648840eb9203df9f23d366e40c497f7102b9a6080cc327790396b52",
+      "sha256": "4c455fc88a35934a34688345ec2220b06b4d2a16cd476afd4a75344972d82d56",
       "dependency": false
     },
     {
       "path": "packages/contracts/src/automation-input.ts",
-      "sha256": "88844e154e82d3d8360cda23180cae64e798d907b0c824546fa9f62fbe349dfb",
+      "sha256": "bee717135e37fe20d6493a8c30cbb0f6de6e476a9b4b64293947e609008a7ee8",
       "dependency": false
     },
     {
@@ -933,12 +1158,12 @@
     },
     {
       "path": "packages/contracts/src/automation-menu.ts",
-      "sha256": "957fc9d250938f3dc96f5d288e25c31505387b30f84aef461365ff3149ffd29e",
+      "sha256": "90ad11fff9ca05a46139a43970597e9c946c8bb0e0b364a5a9380f95329f8ab2",
       "dependency": false
     },
     {
       "path": "packages/contracts/src/automation-node-definitions.ts",
-      "sha256": "eac1d65a854f002de2669233dd0b3bc0530cd006a993913a3a055e65975dc70b",
+      "sha256": "27b8501d1f5cee5c3c071609316eb204b645cdf71edfb3da7472586d7088d5c1",
       "dependency": false
     },
     {
@@ -968,7 +1193,7 @@
     },
     {
       "path": "packages/contracts/src/automations-v1.ts",
-      "sha256": "a837e8d584a70e85bd5111d62b9747f66578845fdd824bac8ba743b7d6680713",
+      "sha256": "85d388004ddbfb874bd88333ad29cc5061c6b090d725753f04427690d8140e72",
       "dependency": false
     },
     {
@@ -1017,6 +1242,11 @@
       "dependency": false
     },
     {
+      "path": "packages/contracts/src/flow-question.ts",
+      "sha256": "4b041accf22902442ea8c6c19f360754d03529ba9e3d8c3b39e8371f1b9be58c",
+      "dependency": false
+    },
+    {
       "path": "packages/contracts/src/flows.ts",
       "sha256": "fc11c16cf42b394ec80f8712bee61e30d3cc5f6269aaccc27af7242294578bd7",
       "dependency": false
@@ -1024,6 +1254,11 @@
     {
       "path": "packages/contracts/src/group-company-removal.ts",
       "sha256": "5dfdc324fd3734988a126674a2b3e2c6c1c6359c795adf1b606d724b1996b222",
+      "dependency": false
+    },
+    {
+      "path": "packages/contracts/src/grouped-flow.ts",
+      "sha256": "5249a461b1d90881070735eef5efcc1eb1fb5103f105a1cd9c398d175600f562",
       "dependency": false
     },
     {
@@ -1037,8 +1272,18 @@
       "dependency": false
     },
     {
+      "path": "packages/contracts/src/history-sync-v2.ts",
+      "sha256": "0a48ea284ff039417d40ddb8bc84f73f27f4b6cabdad4304c4f5089e95dd6fef",
+      "dependency": false
+    },
+    {
+      "path": "packages/contracts/src/idle-reception.ts",
+      "sha256": "233e85d2c7de5acb05eb8fc7094e032ace3f2531f4055fe8a448ff185ebcb9a6",
+      "dependency": false
+    },
+    {
       "path": "packages/contracts/src/index.ts",
-      "sha256": "9fd469dcdf8bb86743a976f71832caa60f5cead3d6f92d7b86dcda7a5a013dfb",
+      "sha256": "8e95abcecc191c71f53caf3628242ec07a722a76dcd469256b1143384d757682",
       "dependency": false
     },
     {
@@ -1048,7 +1293,7 @@
     },
     {
       "path": "packages/contracts/src/integrations/control.ts",
-      "sha256": "60ac91840fae2cb8b75863febd47263c1f6950ede15f3ec39361943b51cade3b",
+      "sha256": "ce7ae8b5f99d9ae3989573ba821b97bf8317fd42640ae6a14e8e4a93285f5c84",
       "dependency": false
     },
     {
@@ -1068,7 +1313,7 @@
     },
     {
       "path": "packages/contracts/src/integrations/schemas.ts",
-      "sha256": "cf8ce912d6f66f783a98f514be0aa9669aae4896d3c6026b2889e995d964176d",
+      "sha256": "c3d355759764c98e2006ed58400dae1335f77e6cd48811187d75bbb479c06e02",
       "dependency": false
     },
     {
@@ -1117,8 +1362,13 @@
       "dependency": false
     },
     {
+      "path": "packages/contracts/src/whatsapp-flow.ts",
+      "sha256": "aba9ae18f07d04ee50901f1bd1c313b9a392971bc53914e8f52dc10d37048115",
+      "dependency": false
+    },
+    {
       "path": "packages/contracts/src/whatsapp-groups.ts",
-      "sha256": "d4d080d73f60e17ebfea2aeea83dd8908a91c99e387354892345dfc4f482368c",
+      "sha256": "376a30c6f578e3406e2bb9eb36d125e172ce7cb02f0f3cc9ff93581c15498b5b",
       "dependency": false
     },
     {
@@ -1151,22 +1401,22 @@
     {
       "path": "THIRD_PARTY_NOTICES.txt",
       "bytes": 8663,
-      "sha256": "15250d75013475d5cca3359dc027f4c069197725fff8f3c35ab9fad3fe2bf49d"
+      "sha256": "455c8eb16f91453e9afafe34904d4be48f1ccaefb2441ec90f15049ad8256124"
     },
     {
       "path": "editor.css",
-      "bytes": 30597,
-      "sha256": "42548825c675edc419225c00df7c6c1a7d60c23b1d008395b2ea06d0462319db"
+      "bytes": 86858,
+      "sha256": "6d12e25fe86f1753213f908cb7c753fb200492c9f930f3214a6ae048392727fa"
     },
     {
       "path": "editor.js",
-      "bytes": 989542,
-      "sha256": "329b15d30680b9b9902fbbf5b4319a48777203e95b1a16ae8d9f7fb2041900d9"
+      "bytes": 1149208,
+      "sha256": "6053bbfb8b20ca51ebda02eb767cab208dea7693896cd42bc176add0639f0756"
     },
     {
       "path": "editor.js.LEGAL.txt",
       "bytes": 1863,
-      "sha256": "a4bb6bdca26057d85644e8b9a27f8d3526f0cb6b9b45b02808eaf4d4184b5b5b"
+      "sha256": "168d9769bf2a0138c0a57d454766587805f337e01601f20b47471819bcbb602f"
     }
   ],
   "inspection": {

@@ -19,6 +19,17 @@ RSpec.describe 'Call Center local IVR draft API', type: :request do
 
   before { account.enable_features!('jrc_contact_center') }
 
+  it 'checks a specific revision without contacting the provider by default' do
+    id = initial.fetch('id')
+    expect(Pabx::Client).not_to receive(:new)
+    post "#{url}/#{id}/brd_plan", headers: headers, params: { revision: 1 }, as: :json
+    expect(response).to have_http_status(:ok)
+    expect(response.parsed_body.fetch('plan')).to include('start' => 'end', 'publishable' => false, 'provider_applied' => false)
+    expect(response.headers['Cache-Control']).to eq('no-store')
+    post "#{url}/#{id}/brd_plan", headers: headers, params: { revision: 2 }, as: :json
+    expect(response).to have_http_status(:not_found)
+  end
+
   it 'returns creation status for a new durable local identity' do
     initial
     expect(response).to have_http_status(:created)
