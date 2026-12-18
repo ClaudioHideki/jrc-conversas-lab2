@@ -3,6 +3,7 @@ import { onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import videoConferenceMessages from 'dashboard/i18n/locale/en/videoConference.json';
 import JrcMeetingsAPI from 'dashboard/api/jrcMeetings';
+import JrcMeetMinutes from './JrcMeetMinutes.vue';
 
 const props = defineProps({
   accountId: { type: String, required: true },
@@ -14,6 +15,8 @@ const { t } = useI18n({
   messages: { en: videoConferenceMessages },
 });
 const rooms = ref([]);
+const minutesAvailable = ref(false);
+const minutesRoom = ref(null);
 const roomName = ref('');
 const requirePin = ref(true);
 const pin = ref('');
@@ -46,6 +49,7 @@ const loadRooms = async () => {
   try {
     const { data } = await JrcMeetingsAPI.list(props.accountId);
     rooms.value = data.items;
+    minutesAvailable.value = data.minutes_available === true;
   } catch (failure) {
     loadFailed.value = true;
     showError(failure, t('VIDEO_CONFERENCE.MEET.LOAD_ERROR'));
@@ -440,6 +444,14 @@ onMounted(loadRooms);
               {{ t('VIDEO_CONFERENCE.MEET.MODERATOR_INVITE') }}
             </button>
             <button
+              v-if="minutesAvailable"
+              type="button"
+              class="rounded-lg border border-n-weak px-3 py-2 text-sm font-semibold"
+              @click="minutesRoom = room.meeting_id"
+            >
+              {{ t('VIDEO_CONFERENCE.MEET.MINUTES.TITLE') }}
+            </button>
+            <button
               type="button"
               :disabled="creating || Boolean(starting)"
               data-testid="meet-remove"
@@ -449,6 +461,13 @@ onMounted(loadRooms);
               {{ t('VIDEO_CONFERENCE.MEET.REMOVE') }}
             </button>
           </div>
+
+          <JrcMeetMinutes
+            v-if="minutesRoom === room.meeting_id"
+            :account-id="accountId"
+            :meeting-id="room.meeting_id"
+            @close="minutesRoom = null"
+          />
 
           <div
             v-if="inviteRoom?.meeting_id === room.meeting_id"

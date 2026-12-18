@@ -301,6 +301,9 @@ Rails.application.routes.draw do
           resources :jrc_meetings, only: [:index, :create, :update, :destroy] do
             post :start, on: :member
             match :moderator_invite, on: :member, via: [:post, :patch, :delete]
+            get :minutes_recordings, on: :member
+            get 'minutes/:record_id', to: 'jrc_meetings#show_minutes', on: :member, as: :show_minutes
+            post 'minutes/:record_id', to: 'jrc_meetings#create_minutes', on: :member, as: :create_minutes
           end
           resources :video_conference_settings, only: [:index, :update, :destroy], param: :user_id do
             get :me, on: :collection

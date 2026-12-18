@@ -1,6 +1,9 @@
 <!-- jrc-operational-init:v1 -->
 # Backlog operacional — JRC Conversas LAB2 — Grupo JRC
 
+- [x] Integrar a consulta e a geração de atas na aba Vídeo Conferência com o JRC Meet. [ADR 0018](docs/adr/0018-atas-do-jrc-meet.md)
+- [ ] Homologar a ata de uma gravação do servidor com o agente criador e verificar que outro agente não tem acesso.
+
 - **Integração de 14/12/2026.** O histórico do Webphone e os ramais supervisionados foram adaptados ao discador da main. A migração reconhece a coluna e o índice já criados pela imagem anterior. Os testes do Backoffice agora verificam a consulta compartilhada e o recorte pessoal. O teste do WhatsApp seleciona um agente antes de confirmar. A implantação segue manual.
 
 - [x] Implementar autorização individual do histórico no Webphone e testar com dados fictícios. [ADR 0007](docs/adr/0007-webphone-historico-por-agente.md).

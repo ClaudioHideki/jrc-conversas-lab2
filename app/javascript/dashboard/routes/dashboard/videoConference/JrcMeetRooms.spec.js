@@ -1,5 +1,6 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createI18n } from 'vue-i18n';
 import JrcMeetingsAPI from 'dashboard/api/jrcMeetings';
 import JrcMeetRooms from './JrcMeetRooms.vue';
 
@@ -13,6 +14,8 @@ vi.mock('dashboard/api/jrcMeetings', () => ({
     getModeratorInvite: vi.fn(),
     setModeratorPin: vi.fn(),
     revokeModeratorInvite: vi.fn(),
+    minutesRecordings: vi.fn(),
+    minutes: vi.fn(),
   },
 }));
 
@@ -23,7 +26,10 @@ const meeting = {
   allow_guest_start: false,
 };
 const mountRooms = async () => {
-  const wrapper = mount(JrcMeetRooms, { props: { accountId: '1' } });
+  const wrapper = mount(JrcMeetRooms, {
+    props: { accountId: '1' },
+    global: { plugins: [createI18n({ legacy: false, locale: 'en' })] },
+  });
   await flushPromises();
   return wrapper;
 };
@@ -37,6 +43,33 @@ describe('JrcMeetRooms', () => {
       configurable: true,
       value: { writeText: vi.fn().mockResolvedValue(undefined) },
     });
+  });
+
+  it('uses the selected recording for minutes and requires explicit generation', async () => {
+    JrcMeetingsAPI.list.mockResolvedValue({ data: { items: [meeting], minutes_available: true } });
+    JrcMeetingsAPI.minutesRecordings.mockResolvedValue({ data: { items: [
+      { record_id: 'recording-1', title: 'Reunião com cliente', can_generate_minutes: true },
+      { record_id: 'recording-2', title: 'Reunião em andamento', can_generate_minutes: false },
+    ] } });
+    JrcMeetingsAPI.minutes.mockResolvedValueOnce({ data: { item: null } })
+      .mockResolvedValueOnce({ data: { item: { status: 'QUEUED' } } })
+      .mockResolvedValueOnce({ data: { item: { status: 'READY', transcript: 'Joana vai revisar.',
+        minutes: { summary: 'Revisar relatório.', topics: [], decisions: [], actions: [], open_questions: [] } } } });
+    const wrapper = await mountRooms();
+    const click = async text => {
+      await wrapper.findAll('button').find(button => button.text() === text).trigger('click');
+      await flushPromises();
+    };
+    await click('Atas da sala');
+    expect(wrapper.text()).toContain('Disponível após encerrar a reunião');
+    await click('Gerar ata');
+    expect(JrcMeetingsAPI.minutes).toHaveBeenCalledExactlyOnceWith('1', 'meeting-1', 'recording-1', false);
+    await click('Confirmar e gerar ata');
+    expect(JrcMeetingsAPI.minutes).toHaveBeenLastCalledWith('1', 'meeting-1', 'recording-1', true);
+    expect(wrapper.text()).toContain('A ata está na fila ou em processamento.');
+    await click('Atualizar situação');
+    expect(JrcMeetingsAPI.minutes).toHaveBeenLastCalledWith('1', 'meeting-1', 'recording-1', false);
+    expect(wrapper.text()).toContain('Joana vai revisar.');
   });
 
   it('creates a PIN-protected room and copies the guest invitation before starting', async () => {

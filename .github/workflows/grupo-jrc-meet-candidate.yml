@@ -1,7 +1,7 @@
 name: Grupo JRC - Videoconferência
 on:
   push:
-    branches: [codex/grupo-jrc-meet-on-culture-20261216, codex/jrc-meet-agente-20261217]
+    branches: [codex/grupo-jrc-meet-on-culture-20261216, codex/jrc-meet-agente-20261217, codex/lab-meet-atas-20261218]
 permissions:
   contents: read
 jobs:

@@ -49,6 +49,15 @@ class JrcMeetingsAPI extends ApiClient {
     const accountUrl = this.urlForAccount(accountId);
     return axios.post(`${accountUrl}/${encodeURIComponent(meetingId)}/start`);
   }
+
+  minutesRecordings(accountId, meetingId) {
+    return axios.get(`${this.urlForAccount(accountId)}/${meetingId}/minutes_recordings`);
+  }
+
+  minutes(accountId, meetingId, recordId, generate = false) {
+    const url = `${this.urlForAccount(accountId)}/${meetingId}/minutes/${recordId}`;
+    return generate ? axios.post(url, { confirmed: true }) : axios.get(url);
+  }
 }
 
 export default new JrcMeetingsAPI();

@@ -58,6 +58,18 @@ class JrcMeet::Client
     exchange(Net::HTTP::Post, "#{PATH}/#{id}/start", @context.merge(actor: @actor))
   end
 
+  def minutes_recordings(id)
+    exchange(Net::HTTP::Post, "#{PATH}/#{id}/minutes-list", @context.merge(actor: @actor))
+  end
+
+  def minutes(id, record_id)
+    exchange(Net::HTTP::Post, "#{PATH}/#{id}/minutes-status", @context.merge(actor: @actor, record_id: record_id))
+  end
+
+  def generate_minutes(id, record_id)
+    exchange(Net::HTTP::Post, "#{PATH}/#{id}/minutes-generate", @context.merge(actor: @actor, record_id: record_id, confirmed: true))
+  end
+
   private
 
   def exchange(request_class, target, attributes = nil)
@@ -79,12 +91,12 @@ class JrcMeet::Client
     http.write_timeout = 5
     http.max_retries = 0
     response = http.start { |connection| connection.request(request) }
-    decode(response)
+    decode(response, target)
   rescue *TRANSPORT_ERRORS
     raise Error.new('MEET_UNAVAILABLE', 503)
   end
 
-  def decode(response)
+  def decode(response, target)
     raise Error.new('MEET_UNAVAILABLE', 503) if response.code.to_i >= 500 || response.is_a?(Net::HTTPRedirection)
 
     payload = JSON.parse(response.body.to_s)
@@ -95,13 +107,13 @@ class JrcMeet::Client
 
         validate_link(payload[field], prefix)
       end
-      payload.fetch('items', []).each { |room| validate_link(room.fetch('guest_url'), '/join/') }
+      payload.fetch('items', []).each { |room| validate_link(room.fetch('guest_url'), '/join/') } if target.start_with?("#{PATH}?")
       return payload
     end
 
     status = response.code.to_i
     code = payload['error']
-    raise Error.new('MEET_UNAVAILABLE', 503) unless [400, 404, 409, 429].include?(status) && code.to_s.match?(/\A[A-Z_]+\z/)
+    raise Error.new('MEET_UNAVAILABLE', 503) unless [400, 403, 404, 409, 429].include?(status) && code.to_s.match?(/\A[A-Z_]+\z/)
 
     raise Error.new(code, status)
   rescue JSON::ParserError, KeyError, TypeError, URI::InvalidURIError

@@ -12,6 +12,8 @@ Referência inicial: INIT solicitado pelo usuário em 2026-11-13. É uma trilha 
 
 ## Fase 2: Operação e desenvolvimento ativo
 
+- [ ] Homologar o acesso às atas das salas criadas na aba Vídeo Conferência. [ADR 0018](docs/adr/0018-atas-do-jrc-meet.md)
+
 - [x] Implementar e testar localmente o histórico pessoal de chamadas no Webphone. [ADR 0007](docs/adr/0007-webphone-historico-por-agente.md).
 - [x] Exibir ramais e histórico de agentes em filas supervisionadas no Call Center. [ADR 0007](docs/adr/0007-webphone-historico-por-agente.md).
 

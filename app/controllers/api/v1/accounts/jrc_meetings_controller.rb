@@ -1,6 +1,7 @@
 class Api::V1::Accounts::JrcMeetingsController < Api::V1::Accounts::BaseController
   before_action :authorize_meet_agent!
   before_action :prevent_cache
+  before_action :validate_minutes_ids!, only: [:minutes_recordings, :show_minutes, :create_minutes]
 
   rescue_from JrcMeet::Client::Error do |error|
     render json: { code: error.message }, status: error.status
@@ -56,7 +57,27 @@ class Api::V1::Accounts::JrcMeetingsController < Api::V1::Accounts::BaseControll
     render json: meet.start(id).slice('moderator_url')
   end
 
+  def minutes_recordings
+    render json: meet.minutes_recordings(params[:id])
+  end
+
+  def show_minutes
+    render json: meet.minutes(params[:id], params[:record_id])
+  end
+
+  def create_minutes
+    return render json: { code: 'CONFIRMATION_REQUIRED' }, status: :bad_request unless params[:confirmed] == true
+
+    render json: meet.generate_minutes(params[:id], params[:record_id])
+  end
+
   private
+
+  def validate_minutes_ids!
+    return if uuid?(params[:id]) && (action_name == 'minutes_recordings' || params[:record_id].to_s.match?(/\A[a-zA-Z0-9_-]{1,160}\z/))
+
+    render json: { code: 'INVALID_ID' }, status: :bad_request
+  end
 
   def authorize_meet_agent!
     unless Current.user && Current.account_user && !authenticate_by_access_token? && JrcMeet::Client.enabled_for?(Current.account.id)

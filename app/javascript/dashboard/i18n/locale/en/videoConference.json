@@ -89,7 +89,33 @@
       "NEW_MODERATOR_PIN": "Novo PIN de moderador",
       "SAVE_PIN": "Salvar PIN",
       "CLEAR_PIN": "Retirar PIN",
-      "REVOKED": "Link revogado. Abra Convite novamente para obter um novo endereço."
+      "REVOKED": "Link revogado. Abra Convite novamente para obter um novo endereço.",
+      "MINUTES": {
+        "TITLE": "Atas da sala",
+        "EMPTY": "As gravações feitas no servidor aparecem após o processamento.",
+        "ENDED": "Disponível após encerrar a reunião",
+        "GENERATE": "Gerar ata",
+        "CONFIRM": "Confirmar e gerar ata",
+        "CONSENT": "O áudio será enviado à OpenAI para gerar a transcrição e a ata. Confirme que as pessoas foram informadas e que você tem autorização para processar a gravação.",
+        "LOADING": "Carregando…",
+        "PENDING": "A ata está na fila ou em processamento.",
+        "CHECK": "Atualizar situação",
+        "REFRESH_LIST": "Atualizar lista",
+        "BACK": "Voltar às gravações",
+        "FAILED": "Não foi possível gerar esta ata.",
+        "VIEW": "Ver ata",
+        "ERROR": "Não foi possível consultar a ata no JRC Meet. Atualize e tente novamente.",
+        "REVIEW": "Minuta gerada por IA. Confira a transcrição antes de usar a ata.",
+        "SUMMARY": "Resumo",
+        "TOPICS": "Assuntos discutidos",
+        "DECISIONS": "Decisões",
+        "ACTIONS": "Encaminhamentos",
+        "OPEN": "Questões em aberto",
+        "OWNER": "Responsável",
+        "DEADLINE": "Prazo",
+        "UNSET": "Não informado",
+        "TRANSCRIPT": "Ver transcrição da gravação"
+      }
     }
   }
 }
