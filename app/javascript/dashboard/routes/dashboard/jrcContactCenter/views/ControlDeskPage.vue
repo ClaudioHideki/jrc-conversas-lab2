@@ -20,17 +20,19 @@ const failed = ref(false);
 let generation = 0;
 const accountId = computed(() => route.params.accountId);
 const currentUser = useMapGetter('getCurrentUser');
-const contextKey = computed(() => {
-  const account = currentUser.value?.accounts?.find(
+const membership = computed(() =>
+  currentUser.value?.accounts?.find(
     row => String(row.id) === String(accountId.value)
-  );
-  return JSON.stringify([
+  )
+);
+const contextKey = computed(() =>
+  JSON.stringify([
     accountId.value,
     currentUser.value?.id,
     currentUser.value?.type,
-    accountMembershipAccess(account),
-  ]);
-});
+    accountMembershipAccess(membership.value),
+  ])
+);
 const section = computed(() => route.params.section || '');
 const icons = {
   numbers: 'i-lucide-phone',
@@ -49,6 +51,22 @@ const icons = {
   general: 'i-lucide-settings',
   integrations: 'i-lucide-plug',
 };
+// Keep the catalog separate from data.cards, the server-authorized sections.
+const catalogAccountId = '1';
+const overviewCards = computed(() => {
+  const cards = data.value?.cards ?? [];
+  if (
+    String(accountId.value) !== catalogAccountId ||
+    String(data.value?.account_id) !== catalogAccountId ||
+    membership.value?.role !== 'administrator'
+  ) {
+    return cards.map(card => ({ key: card.key, card }));
+  }
+
+  const authorized = new Map(cards.map(card => [card.key, card]));
+  const keys = new Set([...Object.keys(icons), ...authorized.keys()]);
+  return Array.from(keys, key => ({ key, card: authorized.get(key) }));
+});
 const countLabels = computed(() => ({
   queues: t('JRC_CONTACT_CENTER.ADMIN.QUEUE_COUNT'),
   closures: t('JRC_CONTACT_CENTER.ADMIN.PENDING_ACW_COUNT'),
@@ -87,7 +105,12 @@ const load = async () => {
   }
   try {
     const response = await API.administration(accountId.value);
-    if (generation === version) data.value = response.data;
+    if (generation !== version) return;
+    if (String(response.data.account_id) !== String(accountId.value)) {
+      failed.value = true;
+      return;
+    }
+    data.value = response.data;
   } catch {
     if (generation === version) failed.value = true;
   } finally {
@@ -198,62 +221,76 @@ onBeforeUnmount(() => {
         v-if="!section"
         class="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5"
       >
-        <RouterLink
-          v-for="card in data.cards"
-          :key="card.key"
-          :to="destination(card.key)"
-          :data-card="card.key"
-          class="flex min-w-0 flex-col gap-2 rounded-xl border border-n-blue-6 bg-n-solid-2 p-3 transition hover:border-n-blue-8 focus-visible:ring-2 focus-visible:ring-n-blue-7"
+        <component
+          :is="card ? 'RouterLink' : 'article'"
+          v-for="{ key, card } in overviewCards"
+          :key="key"
+          v-bind="card ? { to: destination(key) } : { 'aria-disabled': 'true' }"
+          :data-card="key"
+          class="flex min-w-0 flex-col gap-2 rounded-xl border border-n-blue-6 bg-n-solid-2 p-3"
+          :class="{
+            'transition hover:border-n-blue-8 focus-visible:ring-2 focus-visible:ring-n-blue-7':
+              card,
+          }"
         >
           <div class="flex min-w-0 items-center gap-2">
-            <Icon
-              :icon="icons[card.key]"
-              class="size-7 shrink-0 text-n-blue-11"
-            />
+            <Icon :icon="icons[key]" class="size-7 shrink-0 text-n-blue-11" />
             <h2
               class="m-0 min-w-0 break-words text-base font-semibold text-n-slate-12"
             >
-              {{ t(`JRC_CONTACT_CENTER.ADMIN.CARDS.${card.key}.NAME`) }}
+              {{ t(`JRC_CONTACT_CENTER.ADMIN.CARDS.${key}.NAME`) }}
             </h2>
           </div>
           <p class="m-0 text-sm text-n-slate-11">
-            {{ t(`JRC_CONTACT_CENTER.ADMIN.CARDS.${card.key}.DESCRIPTION`) }}
+            {{ t(`JRC_CONTACT_CENTER.ADMIN.CARDS.${key}.DESCRIPTION`) }}
           </p>
           <div
-            v-if="card.count !== null && !card.count_error"
+            v-if="card && card.count !== null && !card.count_error"
             class="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1"
           >
+            <span class="text-xl font-bold text-n-slate-12">{{
+              card.count
+            }}</span>
             <span
-              v-if="card.count !== null && !card.count_error"
-              class="text-xl font-bold text-n-slate-12"
-              >{{ card.count }}</span
-            >
-            <span
-              v-if="
-                card.count !== null &&
-                !card.count_error &&
-                countLabels[card.key]
-              "
+              v-if="countLabels[key]"
               class="text-xs text-n-slate-11"
               data-card-count-label
             >
-              {{ countLabels[card.key] }}
+              {{ countLabels[key] }}
             </span>
           </div>
           <p
-            v-if="card.count_error"
+            v-if="card?.count_error"
             role="alert"
             class="break-words text-xs text-n-ruby-11"
             data-card-count-error
           >
             {{ t('JRC_CONTACT_CENTER.ADMIN.COUNTER_UNAVAILABLE') }}
           </p>
-          <span class="mt-auto text-xs text-n-blue-11" data-card-state>{{
-            stateLabels[card.local_state || card.state]
-          }}</span>
-        </RouterLink>
+          <span
+            v-if="card"
+            class="mt-auto text-xs text-n-blue-11"
+            data-card-state
+            >{{ stateLabels[card.local_state || card.state] }}</span
+          >
+          <span
+            v-else
+            class="mt-auto flex items-center gap-1.5 text-xs text-n-slate-11"
+            data-card-restricted
+          >
+            <Icon
+              icon="i-lucide-lock"
+              class="size-4 shrink-0"
+              aria-hidden="true"
+            />
+            {{ t('JRC_CONTACT_CENTER.ADMIN.DENIED') }}
+          </span>
+        </component>
       </div>
-      <p v-if="!section && !data.cards.length" class="text-sm text-n-slate-11">
+      <p
+        v-if="!section && !overviewCards.length"
+        class="text-sm text-n-slate-11"
+      >
         {{ t('JRC_CONTACT_CENTER.ADMIN.NO_CARDS') }}
       </p>
       <div
