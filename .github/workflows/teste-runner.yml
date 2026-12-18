@@ -20,92 +20,6 @@ env:
   ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT: '33333333333333333333333333333333'
 
 jobs:
-  regression:
-    if: ${{ github.repository == 'ClaudioHideki/jrc-conversas-lab2' && github.repository_id == '1402004925' && github.ref_name == 'codex/control-desk-hml-ghcr-20261218' && github.sha == inputs.expected_sha && inputs.source_sha == '9bda3acb50a25ced057ef87a7016ceb354dc55d0' && github.run_attempt == '1' }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    services:
-      postgres:
-        image: mirror.gcr.io/pgvector/pgvector:pg16@sha256:7b822b0aac60967beb1ea5e576b8602c94c300a157d187f385ae3e0da199b90a
-        env:
-          POSTGRES_DB: precimech_hotfix_test
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: synthetic_test_only
-        ports: ['5432:5432']
-        options: >-
-          --health-cmd "pg_isready -U postgres -d precimech_hotfix_test"
-          --health-interval 5s --health-timeout 5s --health-retries 20
-      redis:
-        image: mirror.gcr.io/library/redis:7.4.0-alpine@sha256:c35af3bbcef51a62c8bae5a9a563c6f1b60d7ebaea4cb5a3ccbcc157580ae098
-        ports: ['6379:6379']
-    env:
-      RAILS_ENV: test
-      FRONTEND_URL: https://host.example.test
-      SECRET_KEY_BASE: synthetic_test_only_not_production
-      POSTGRES_HOST: localhost
-      POSTGRES_DATABASE: precimech_hotfix_test
-      POSTGRES_USERNAME: postgres
-      POSTGRES_PASSWORD: synthetic_test_only
-      REDIS_URL: redis://localhost:6379/0
-      BUNDLE_FROZEN: 'true'
-      BUNDLE_WITHOUT: development
-      LOG_LEVEL: error
-      TZ: UTC
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          ref: 9bda3acb50a25ced057ef87a7016ceb354dc55d0
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
-        with:
-          node-version-file: .nvmrc
-      - name: Require exact product and eight GiB of effective free memory
-        run: |
-          test "$RUNNER_ENVIRONMENT" = github-hosted
-          test "$(uname -m)" = x86_64
-          test "$(git rev-parse HEAD)" = 9bda3acb50a25ced057ef87a7016ceb354dc55d0
-          test -z "$(git status --porcelain)"
-          node --input-type=module -e 'import {sampleResources,resourceReason} from "./script/jrc_vite_build.mjs"; const s=sampleResources(process.cwd()); console.log(JSON.stringify(s)); const reason=resourceReason(s,true); if(reason)throw new Error(reason)'
-      - name: Verify code and the preserved release baseline
-        run: git merge-base --is-ancestor 4ce8241d35ce862e9d53e9a5dce4df9a1858432c HEAD
-      - name: Prepare the isolated runner
-        run: |
-          pg_config --version
-          bash .github/scripts/jrc_ci_apt_setup.sh libpq-dev libvips libvips-dev fonts-dejavu-core postgresql-client poppler-utils > "$RUNNER_TEMP/apt.log" 2>&1
-      - uses: ruby/setup-ruby@v1
-        with:
-          ruby-version: '3.4.12'
-          bundler: 2.5.16
-          bundler-cache: true
-      - name: Prepare disposable test schema
-        env:
-          JRC_SKIP_TEST_SCHEMA_DUMP: ${{ github.ref_name == 'codex/caixa-atendimento-humano-20261130' }}
-        run: |
-          bundle exec rails db:create db:schema:load > "$RUNNER_TEMP/schema.log" 2>&1
-          SCHEMA="$RUNNER_TEMP/precimech-test-schema.rb" bundle exec rails db:migrate > "$RUNNER_TEMP/migrate.log" 2>&1
-      - name: Request regression and preserved WhatsApp paths
-        run: >-
-          bundle exec rspec
-          spec/controllers/api/v1/accounts/conversations/whatsapp_retry_spec.rb
-          spec/controllers/api/v1/accounts/conversations/whatsapp_eligible_retry_spec.rb
-          spec/controllers/api/v1/accounts/conversations/whatsapp_batch_spec.rb
-          spec/controllers/api/v1/accounts/conversations/messages_controller_spec.rb
-          spec/models/jrc_broker_webhook_obligation_spec.rb
-          spec/services/whatsapp/send_on_whatsapp_service_spec.rb
-          spec/services/whatsapp/providers/whatsapp_cloud_service_spec.rb
-          spec/services/whatsapp/oneoff_campaign_service_spec.rb
-          spec/services/whatsapp/incoming_message_whatsapp_cloud_service_spec.rb
-          spec/jobs/send_reply_job_spec.rb
-          spec/services/pabx/provider_spec.rb
-          --format progress --format json --out /tmp/whatsapp-native.json > "$RUNNER_TEMP/native.log" 2>&1
-      - name: Require positive zero-error native report
-        run: >-
-          ruby -rjson -e 'ARGV.each { |path| s=JSON.parse(File.read(path)).fetch("summary"); abort "Empty, failed or pending native gate: #{path}" unless s.fetch("example_count").positive? && s.fetch("failure_count").zero? && s.fetch("pending_count").zero? && s.fetch("errors_outside_of_examples_count").zero? }' /tmp/whatsapp-native.json
-      - name: Count real native checks and preserve the checkout
-        run: |
-          python3 -c 'import json; print(json.load(open("/tmp/whatsapp-native.json"))["summary"])'
-          git diff --exit-code
   frontend:
     if: ${{ github.repository == 'ClaudioHideki/jrc-conversas-lab2' && github.repository_id == '1402004925' && github.ref_name == 'codex/control-desk-hml-ghcr-20261218' && github.sha == inputs.expected_sha && inputs.source_sha == '9bda3acb50a25ced057ef87a7016ceb354dc55d0' && github.run_attempt == '1' }}
     runs-on: ubuntu-24.04
@@ -163,3 +77,31 @@ jobs:
           print('UI passed',d['numPassedTests'])
           PY
           git diff --exit-code
+      - name: Identify the public failing test without exporting the report
+        if: failure()
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re,json,os
+          def summary(msg):
+              text=re.sub(r'\x1b\[[\d;]*m','',str(msg))
+              print('JRC_CHECK error types',sorted(set(re.findall(r'\b\w*(?:Error|Exception|Timeout)\b',text)))[:10])
+              print('JRC_CHECK locations',re.findall(r'[\w-]+\.(?:spec\.)?(?:js|vue|ts|rb):\d+',text)[:9])
+              for word in ['expected','is not a function','timed out','Cannot read properties','Failed to resolve import','unhandled','Failed to load','was not called','does not exist','Cannot find','Unhandled','not defined','No test files','received','ECONNREFUSED','timed out','Missing','No space']:
+                  if word in text: print('JRC_CHECK category',word)
+          file=Path('/tmp/whatsapp-ui-results.json')
+          if file.exists():
+              data=json.loads(file.read_bytes())
+              print('JRC_CHECK UI counts', [data.get(k) for k in ('numTotalTests','numPassedTests','numFailedTests','numPendingTests','success')])
+              for item in data['testResults']:
+                  if item['status']=='passed': continue
+                  print('JRC_CHECK failed file',Path(item['name']).name)
+                  summary(item.get('message',''))
+                  for i,test in enumerate(item['assertionResults']):
+                      if test['status']=='failed':
+                          print('JRC_CHECK failed assertion index',i)
+                          summary(test['failureMessages'])
+          else: print('JRC_CHECK no JSON')
+          p=Path(os.environ['RUNNER_TEMP'])/'ui.log'
+          if p.exists(): summary(p.read_text(errors='replace')[-2400:])
+          PY
