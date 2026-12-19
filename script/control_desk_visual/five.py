@@ -64,9 +64,9 @@ def main():
         import re
         changed,n=re.subn(rb"define\(version: [0-9_]+\)", b"define(version: 2026_12_19_090000)", source)
         assert n==1 and b'jrc_module_limits' not in source
-        anchor=b'    t.jsonb "jrc_projects_permissions", default: {{}}, null: false'
+        anchor=b'    t.jsonb "jrc_projects_permissions", default: {}, null: false'
         assert changed.count(anchor)==1
-        return changed.replace(anchor,anchor+b'\n    t.jsonb "jrc_module_limits", default: {{}}, null: false')
+        return changed.replace(anchor,anchor+b'\n    t.jsonb "jrc_module_limits", default: {}, null: false')
     expected=delta(before.read_bytes())
     code=(P/"db/schema.rb").read_bytes()
     assert delta(original.read_bytes())==code
