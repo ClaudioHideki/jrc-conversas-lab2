@@ -171,9 +171,11 @@ const update = (key, action, enabled) => {
                 <span
                   v-else
                   class="text-n-slate-9"
+                  :title="text('NA')"
                   :aria-label="text('NA')"
                 >
-                  {{ '—' }}
+                  <span aria-hidden="true">&mdash;</span>
+                  <span class="sr-only">{{ text('NA') }}</span>
                 </span>
               </td>
             </tr>
