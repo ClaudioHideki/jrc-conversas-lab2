@@ -27,7 +27,7 @@ const { measureLocatorTextContrast } = await import(
 const session = JSON.parse(
   fs.readFileSync(process.env.JRC_CC_IMAGE_UI_SESSION, 'utf8')
 );
-assert.equal(session.source_sha, '5dea05d1962b5e4d0af927c519d014229a95a410');
+assert.equal(session.source_sha, 'f4bbc75dd8647b509f9e596de409662881a9a3b1');
 assert.equal(session.source_sha, process.env.SOURCE_SHA);
 assert.equal(session.explicit_synthetic_grants_only, true);
 assert.equal(session.external_provider_connected, false);
@@ -471,6 +471,7 @@ try {
     const fresh = role === 'new_administrator';
     const granted = fresh ? [] : permitted;
     const allKeys = [...permitted, ...restricted].sort();
+    const visible = admin ? allKeys : [...permitted].sort();
     const opened = [];
     const context = await browser.newContext({ viewport: { width: 1920, height: 1250 }, locale: 'pt-BR' });
     try {
@@ -513,13 +514,18 @@ try {
       assert.equal(metadata.status(), 200);
       const data = await metadata.json();
       assert.equal(String(data.account_id), '1');
-      assert.deepEqual(data.cards.map(c => c.key), granted);
+      assert.deepEqual(data.cards.map(c => c.key).sort(), visible);
+      assert.deepEqual(data.cards.filter(c => !c.desk_read).map(c => c.key), granted);
+      if (admin) {
+        assert.equal(data.native_links.access_editor, false);
+        assert.equal(data.native_links.access_reader, 'account');
+      }
       if (admin) assert.deepEqual([...data.desk_sections].sort(), allKeys);
       else assert.equal(data.desk_sections, undefined);
       if (fresh) {
         assert.equal(data.desk_only, true);
         assert.deepEqual(data.capabilities, {});
-        assert.deepEqual(Object.keys(data).sort(), ['account_id','capabilities','cards','contract_version','desk_only','desk_sections']);
+        assert.deepEqual(Object.keys(data).sort(), ['account_id','capabilities','cards','contract_version','desk_only','desk_sections','native_links']);
       } else {
         for (const p of ['administer','audit','approve','recordings_view']) assert.equal(data.capabilities[p], false);
       }
@@ -554,12 +560,12 @@ try {
         assert.deepEqual(permissions.filter(p => p.startsWith('jrc_contact_center_')), []);
       }
       for (const k of Object.keys(own)) if (profile.headers()[k]) own[k] = profile.headers()[k];
-      const refused = await page.request.get(new URL(apiPath + '/recordings',base).href,{headers:own,maxRedirects:0});
-      assert.ok([401,403].includes(refused.status()), 'Restricted section must be denied');
+      const refused = await page.request.get(new URL('/api/v1/accounts/1/jrc_contact_center/recordings',base).href,{headers:own,maxRedirects:0});
+      assert.ok([401,403].includes(refused.status()), 'Protected recordings must be denied');
       for (const k of Object.keys(own)) if (refused.headers()[k]) own[k] = refused.headers()[k];
       const stillAuthorized = await page.request.get(new URL(apiPath,base).href,{headers:own,maxRedirects:0});
       assert.equal(stillAuthorized.status(),200);
-      assert.deepEqual((await stillAuthorized.json()).cards.map(c=>c.key),granted);
+      assert.deepEqual((await stillAuthorized.json()).cards.map(c=>c.key).sort(),visible);
       if (admin) {
         const calls = [];
         page.on('request', req => {
@@ -568,27 +574,42 @@ try {
         for (const key of fresh ? allKeys : restricted) {
           await settleImageNavigation(page);
           await page.locator('a[data-card="' + key + '"]').click();
-          await expect(page.locator('[data-section-overview="' + key + '"] h2')).toBeVisible();
-          await expect(page.locator('[data-control-desk] [role=alert], [data-section-overview] button, [data-section-overview] input')).toHaveCount(0);
+          await expect(page.locator('[data-administration-section] h2')).toBeVisible();
+          await expect(page.locator('[data-control-desk] [role=alert], [data-section-overview], [data-administration-section] [data-create], [data-native-recordings-entry]')).toHaveCount(0);
           await settleImageNavigation(page);
           await page.locator('[data-control-desk] a[href$="/control-desk"]').first().click();
           await verifyGrid();
           opened.push(key);
         }
-        assert.deepEqual(calls, []);
+        assert.ok(calls.length >= 1 && calls.every(method => method === 'GET'));
       }
       await settleImageNavigation(page);
       await page.goto(desk + '/recordings');
       if (admin) {
-        await expect(page.locator('[data-section-overview="recordings"] h2')).toBeVisible();
-        await expect(page.locator('[data-section-overview] a, [data-section-overview] audio')).toHaveCount(0);
+        await expect(page.locator('[data-administration-section] h2')).toBeVisible();
+        await expect(page.locator('[data-section-overview], [data-native-recordings-entry], [data-administration-section] audio')).toHaveCount(0);
       } else {
         await expect(page.locator('[data-control-desk] [role=alert]')).toContainText('Seção indisponível');
         await expect(page.locator('[data-administration-section]')).toHaveCount(0);
       }
       await settleImageNavigation(page);
+      if (fresh) {
+        await page.goto(desk + '/permissions?permission_scope=users');
+        const search = page.locator('[data-authority-filters] input');
+        await search.fill('SYNTHETIC catalog agent');
+        await search.press('Enter');
+        const agent = page.locator('[data-authority-row]').filter({ hasText: 'SYNTHETIC catalog agent' });
+        await agent.locator('[data-edit-authority]').click();
+        const matrix = page.locator('[data-agent-module-matrix]');
+        await expect(matrix).toBeVisible();
+        await expect(matrix.locator('[data-module-operation$=".view"]')).toHaveCount(19);
+        await expect(matrix.locator('[data-module-operation]:enabled')).toHaveCount(0);
+        await expect(matrix.locator('[data-matrix-tab]')).toHaveCount(4);
+        await matrix.screenshot({path:path.join(output, 'figure11.png'), animations:'disabled'});
+        receipt.module_view = { account: 1, modules: 19, categories: 4, readonly: true };
+      }
       assert.deepEqual(errors, []);
-      receipt.catalog.push({ role, user: member.id, account: 1, authorized: data.cards.length, cards: admin ? 15 : 8,
+      receipt.catalog.push({ role, user: member.id, account: 1, authorized: granted.length, cards: admin ? 15 : 8,
         restricted: 0, opened, authenticated_denial: refused.status(), protected_data_denied: true, direct_section_denied: !admin,
         screenshot_sha256:createHash('sha256').update(fs.readFileSync(shot)).digest('hex') });
     } finally {

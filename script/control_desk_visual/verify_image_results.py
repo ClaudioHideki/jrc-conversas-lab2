@@ -71,7 +71,7 @@ def main():
     source = os.environ['SOURCE_SHA']
     infrastructure = os.environ['EXPECTED_INFRA_SHA']
     require(infrastructure == os.environ['GITHUB_SHA'] and re.fullmatch('[0-9a-f]{40}', infrastructure), 'Exact infrastructure SHA required')
-    require(source == '5dea05d1962b5e4d0af927c519d014229a95a410', 'Exact approved product SHA required')
+    require(source == 'f4bbc75dd8647b509f9e596de409662881a9a3b1', 'Exact approved product SHA required')
     root = Path(os.environ['RUNNER_TEMP']) / ('jrc-cc-image-' + os.environ['GITHUB_RUN_ID'] + '-1')
 
     def read(name):
@@ -89,8 +89,8 @@ def main():
     proof = json.loads(proof_bytes)
     require(proof['source_sha'] == source and proof['native_and_browser_evidence_verified'] is proof['native_run_completed_successfully'] is True, 'Native source admission missing')
     require(proof['preview_only'] is True and proof['privacy_cases']==16 and proof['browser_cases']==32, 'Incomplete visual checks')
-    require(proof['native_run']==50361604471 and proof['browser_run']==50362072579 and proof['schema_run']==50151648100, 'Wrong preview runs')
-    require(proof['artifact_sha256']==build['native_artifact_sha256']=='9385933e17d2d75d1843c7b77114ec506cefdeaab74a9b7c6534bde98dd6e309' and proof['browser_sha256']=='a13cb98f50010cfa27c31fa61a821288b17332311670db563275fa1d43ecaed9' and
+    require(proof['native_run']==50477759616 and proof['browser_run']==50477735763 and proof['schema_run']==50151648100, 'Wrong preview runs')
+    require(proof['artifact_sha256']==build['native_artifact_sha256']=='8e9f79d6abc7c51d4955c8d6dbe1cb8367b037e76560f8749808652d20e0564c' and proof['browser_sha256']=='ec802fc361ed1a60dbbe3e385cdccd745cfa8ed5be021011ab5b5210262a5398' and
             proof['schema_sha256']=='e600c71ecd6cdaa633bb2c1d97fa1b4e25cb573382b7977cefd31b6c03f85d30', 'Preview receipt digest mismatch')
     require(len(proof['all_gates'])==13 and len(proof['tests'])==7 and all(positive_integer(n) for n in proof['tests'].values()), 'Missing current gates')
     require(proof['original_passes']==0 and proof['blocked_originals']==5 and proof['independent_public_passes']==5, 'Original results misreported')
@@ -112,6 +112,9 @@ def main():
         require(raw.startswith(b'\x89PNG\r\n\x1a\n') and hashlib.sha256(raw).hexdigest() == screenshot['sha256'], 'Screenshot integrity mismatch')
         width, height = struct.unpack('>II', raw[16:24])
         require(width == (390 if case['mode'].startswith('mobile') else 1440) and height > 0, 'Actual viewport screenshot required')
+    require(ui["module_view"]==dict(account=1,modules=19,categories=4,readonly=True), "Missing read-only agent matrix")
+    require(proof["matrix_tests"]>=10 and proof["upgraded_schema"]=="3498580417f8f87ecdf16af5e498558ea4f4e970ad5031674131ded1f4b28c00","Missing Rails matrix and schema proof")
+    result.update(matrix_tests=proof["matrix_tests"],upgraded_schema=proof["upgraded_schema"])
     require(len(ui['catalog'])==3, 'Three independent scoped sessions required')
     require(proof['card_tests']>8, 'Catalog UI suite missing')
     seen={row['authenticated_native_user_id'] for row in ui['cases']}
