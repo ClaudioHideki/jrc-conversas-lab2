@@ -177,8 +177,8 @@ def main():
     assert upgraded["source"]==SRC and upgraded["prior"]==BASE and upgraded["match"]
     assert upgraded["expected"]==upgraded["actual"]==MATRIX["db/schema.rb"]
     matrix=native("figure11")
-    cases=matrix["summary"]["example_count"]
-    assert cases>=10 and len(matrix["examples"])==cases
+    matrix_count=matrix["summary"]["example_count"]
+    assert matrix_count>=10 and len(matrix["examples"])==matrix_count
     assert {Path(x["file_path"]).stem for x in matrix["examples"]}=={"agent_module_access_spec","desk_read_spec","access_authorizations_spec","administration_security_spec","recordings_spec","access_scope_spec"}
     assert matrix["summary"]["failure_count"]==matrix["summary"]["pending_count"]==matrix["summary"]["errors_outside_of_examples_count"]==0
     assert all(x["status"]=="passed" for x in matrix["examples"])
@@ -214,7 +214,7 @@ def main():
     assert set(cases(report))=={(title,project) for title in TITLES for project in PROJECTS}
     assert browser("browser-summary")==dict(passed=True,source_sha=SRC,projects=PROJECTS,cases=32)
     assert all(browser(n+"-exit")["exit"]==0 for n in ["frontend","load","idempotent","playwright","version","server","bootstrap","chrome"])
-    output=dict(matrix_tests=cases,upgraded_schema=upgraded["actual"],card_tests=cards["numPassedTests"],source_sha=SRC,blocked_originals=5,original_passes=0,independent_public_passes=5,
+    output=dict(matrix_tests=matrix_count,upgraded_schema=upgraded["actual"],card_tests=cards["numPassedTests"],source_sha=SRC,blocked_originals=5,original_passes=0,independent_public_passes=5,
                 prior_run=PINS["public"]["run"],retest_run=PINS["delta"]["run"],native_run=PINS["native"]["run"],artifact_sha256=PINS["native"]["sha256"],
                 native_and_browser_evidence_verified=True,native_run_completed_successfully=True,preview_only=True,
                 browser_run=PINS["browser"]["run"],browser_sha256=PINS["browser"]["sha256"],schema_run=PINS["prepare"]["run"],
