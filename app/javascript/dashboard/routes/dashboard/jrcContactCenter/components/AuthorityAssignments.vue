@@ -476,7 +476,7 @@ onBeforeUnmount(() => {
     >
       <div
         v-if="selected"
-        class="min-w-0 space-y-4 text-n-slate-12"
+        class="min-w-0 space-y-4 text-[#071451] dark:text-blue-50"
         data-authority-editor
       >
         <h3

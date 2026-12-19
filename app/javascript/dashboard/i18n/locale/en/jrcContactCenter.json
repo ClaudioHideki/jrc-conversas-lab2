@@ -1,19 +1,11 @@
 {
   "JRC_CONTACT_CENTER": {
     "DESK_HOME": {
-      "SUBTITLE": "Configurações e gestão do Call Center",
       "NAV": "Call Center",
       "REPORTS": "Relatórios",
       "DETAILS": "Detalhes da integração",
       "UPDATED": "Atualizado às {time}",
       "ADMIN": "Configurações",
-      "ALL": "Todos os módulos",
-      "BACK": "Voltar ao Control Desk",
-      "MORE": "Mais opções",
-      "SERVICE": "Atendimento",
-      "SUPERVISION": "Supervisão",
-      "APPROVALS": "Aprovações",
-      "PROFILE": "Configurações",
       "INTRO": "Gerencie a estrutura de telefonia, atendimento e integrações do JRC Conversas.",
       "PABX": "PABX JRC",
       "DISCONNECTED": "Não configurado",

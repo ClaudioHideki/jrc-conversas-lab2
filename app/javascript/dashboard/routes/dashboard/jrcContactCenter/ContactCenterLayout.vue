@@ -1,7 +1,6 @@
 <script setup>
-import { useWindowSize } from '@vueuse/core';
 import { isControlDeskView } from './controlDeskView';
-import { computed, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, provide, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
@@ -222,49 +221,10 @@ const visibleGroups = computed(() =>
     .filter(group => group.items.length)
 );
 
-const { width } = useWindowSize();
-const deskHost = ref(null);
-onMounted(() => {
-  deskHost.value = document.getElementById('jrc-control-desk-navigation');
-});
 const deskHome = computed(() => isControlDeskView(route));
 provide('controlDeskView', deskHome);
-const integratedDesk = computed(
-  () => deskHome.value && deskHost.value && width.value >= 768
-);
-const deskLabel = key => t(`JRC_CONTACT_CENTER.DESK_HOME.${key}`);
-const deskLinks = computed(() => {
-  const destinations = visibleGroups.value.flatMap(group => group.items);
-  const shortcuts = [
-    ['control_desk', 'i-lucide-sliders-horizontal'],
-    ['cockpit', 'i-lucide-headphones', 'SERVICE'],
-    ['supervisor', 'i-lucide-monitor', 'SUPERVISION'],
-    ['reports', 'i-lucide-chart-column', 'REPORTS'],
-    ['settings', 'i-lucide-settings', 'PROFILE'],
-  ];
-  const primary = shortcuts.flatMap(([suffix, icon, label]) => {
-    const item = destinations.find(
-      row => row.name === `jrc_contact_center_${suffix}`
-    );
-    return item
-      ? [{ ...item, icon, label: label ? deskLabel(label) : item.label }]
-      : [];
-  });
-  if (!deskOnly.value && capabilities.value.approve === true) {
-    const settings = primary.findIndex(
-      item => item.name === 'jrc_contact_center_settings'
-    );
-    primary.splice(settings < 0 ? primary.length : settings, 0, {
-      name: 'jrc_contact_center_admin_section',
-      section: 'approvals',
-      label: deskLabel('APPROVALS'),
-      icon: 'i-lucide-clipboard-check',
-    });
-  }
-  return [
-    primary,
-    destinations.filter(row => !primary.some(item => item.name === row.name)),
-  ];
+watch(deskHome, () => {
+  mobileNavigationOpen.value = false;
 });
 
 const activeItem = computed(() =>
@@ -316,67 +276,7 @@ onBeforeUnmount(() => {
     class="flex h-full min-h-0 flex-col bg-n-background"
     data-native-contact-center-layout
   >
-    <Teleport v-if="integratedDesk" :to="deskHost">
-      <nav
-        class="px-3 pb-3 text-white"
-        :aria-label="deskLabel('NAV')"
-        data-contact-center-navigation
-      >
-        <div class="mb-3 flex items-center gap-3 px-3 text-lg font-semibold">
-          <Icon icon="i-lucide-headset" class="size-5" />
-          {{ deskLabel('NAV') }}
-        </div>
-        <component
-          :is="index ? 'details' : 'div'"
-          v-for="(items, index) in deskLinks"
-          v-show="items.length"
-          :key="index"
-          class="mt-2 space-y-1"
-        >
-          <summary
-            v-if="index"
-            class="cursor-pointer rounded-xl p-3 text-sm font-semibold text-blue-100 hover:bg-white/10"
-          >
-            {{ deskLabel('MORE') }}
-          </summary>
-          <RouterLink
-            v-for="item in items"
-            :key="item.key || item.name"
-            :to="{
-              name: item.name,
-              params: item.section
-                ? { accountId, section: item.section }
-                : { accountId },
-              query:
-                item.section || item.name === 'jrc_contact_center_control_desk'
-                  ? route.query
-                  : [
-                        'jrc_contact_center_settings',
-                        'jrc_contact_center_recordings',
-                        'jrc_contact_center_ivr',
-                      ].includes(item.name)
-                    ? { ...item.query, from_control_desk: '1' }
-                    : item.query || {},
-            }"
-            :data-contact-center-destination="item.key || item.name"
-            class="flex min-h-12 items-center gap-3 rounded-xl px-3 py-2 text-lg font-medium !text-white hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-white"
-            :class="
-              (item.section
-                ? route.params.section === item.section
-                : activeItem?.name === item.name &&
-                  activeItem?.key === item.key &&
-                  route.params.section !== 'approvals') &&
-              'bg-gradient-to-r from-[#026df0] to-[#003be5] shadow-lg ring-1 ring-blue-400/60'
-            "
-          >
-            <Icon :icon="item.icon" class="size-6 shrink-0" />
-            {{ item.label }}
-          </RouterLink>
-        </component>
-      </nav>
-    </Teleport>
     <header
-      v-if="!integratedDesk"
       :class="
         deskHome &&
         '!py-2 bg-gradient-to-r from-blue-100 to-blue-300 dark:from-blue-950 dark:to-blue-900'
@@ -425,13 +325,15 @@ onBeforeUnmount(() => {
         </div>
         <div class="flex items-center gap-2">
           <span
+            v-if="!deskHome"
             class="hidden rounded-xl border border-n-weak bg-n-solid-1 px-3 py-2 text-xs font-semibold text-n-slate-11 shadow-sm sm:inline-flex"
           >
             {{ activeItem?.label || t('JRC_CONTACT_CENTER.NAV.COCKPIT') }}
           </span>
           <button
             type="button"
-            class="inline-flex items-center gap-2 rounded-xl border border-n-weak bg-n-solid-1 px-3 py-2.5 text-sm font-semibold text-n-slate-11 shadow-sm xl:hidden"
+            class="inline-flex items-center gap-2 rounded-xl border border-n-weak bg-n-solid-1 px-3 py-2.5 text-sm font-semibold text-n-slate-11 shadow-sm"
+            :class="{ 'xl:hidden': !deskHome }"
             :aria-expanded="mobileNavigationOpen"
             @click="mobileNavigationOpen = !mobileNavigationOpen"
           >
@@ -444,10 +346,12 @@ onBeforeUnmount(() => {
 
     <div class="flex min-h-0 flex-1 flex-col xl:flex-row">
       <aside
-        v-if="!integratedDesk"
         data-contact-center-navigation
         class="border-b border-n-weak bg-n-solid-2 xl:w-64 xl:shrink-0 xl:border-b-0 xl:border-r"
-        :class="mobileNavigationOpen ? 'block' : 'hidden xl:block'"
+        :class="[
+          mobileNavigationOpen ? 'block' : 'hidden',
+          { 'xl:block': !deskHome, 'xl:min-h-0 xl:overflow-y-auto': deskHome },
+        ]"
       >
         <nav class="max-h-[42vh] overflow-auto p-3 xl:max-h-none xl:p-4">
           <section

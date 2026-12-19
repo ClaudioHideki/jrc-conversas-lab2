@@ -1,5 +1,4 @@
 <script setup>
-import { isControlDeskView } from 'dashboard/routes/dashboard/jrcContactCenter/controlDeskView';
 import {
   agentModuleBlocked,
   sidebarModule,
@@ -21,7 +20,6 @@ import { useConfig } from 'dashboard/composables/useConfig';
 import { useKbd } from 'dashboard/composables/utils/useKbd';
 import { useMapGetter } from 'dashboard/composables/store';
 import { useStore } from 'vuex';
-import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { useSidebarKeyboardShortcuts } from './useSidebarKeyboardShortcuts';
 import { vOnClickOutside } from '@vueuse/components';
@@ -89,15 +87,6 @@ const isRTL = useMapGetter('accounts/isRTL');
 
 const { width: windowWidth } = useWindowSize();
 const isMobile = computed(() => windowWidth.value < 768);
-const currentRoute = useRoute();
-const onDesk = computed(
-  () => isControlDeskView(currentRoute) && !isMobile.value
-);
-const showModules = ref(false);
-watch([onDesk, () => currentRoute?.params?.accountId], () => {
-  showModules.value = false;
-});
-const deskNavigation = computed(() => onDesk.value && !showModules.value);
 
 const accountId = useMapGetter('getCurrentAccountId');
 const currentUserId = useMapGetter('getCurrentUserID');
@@ -308,7 +297,7 @@ const {
 
 // On mobile, sidebar is always expanded (flyout mode)
 const isEffectivelyCollapsed = computed(
-  () => !isMobile.value && isCollapsed.value && !deskNavigation.value
+  () => !isMobile.value && isCollapsed.value
 );
 
 // Resize handle logic
@@ -1858,8 +1847,6 @@ const menuSections = computed(() => {
     ]"
     class="flex flex-col overflow-hidden bg-sidebar-surface text-sidebar-foreground text-base pb-px fixed top-0 ltr:left-0 rtl:right-0 h-full z-40 w-[292px] md:w-auto md:relative md:flex-shrink-0 md:ltr:translate-x-0 md:rtl:translate-x-0 ltr:border-r rtl:border-l border-white/10 shadow-[8px_0_32px_rgba(5,40,76,0.12)]"
     :class="[
-      deskNavigation &&
-        '!w-[226px] !bg-[#001b54] bg-gradient-to-b from-[#000f40] via-[#001e6a] to-[#001342]',
       {
         'shadow-lg md:shadow-none': isMobileSidebarOpen,
         'ltr:-translate-x-full rtl:translate-x-full': !isMobileSidebarOpen,
@@ -1871,7 +1858,6 @@ const menuSections = computed(() => {
   >
     <div
       aria-hidden="true"
-      v-show="!deskNavigation"
       class="pointer-events-none absolute inset-0 bg-[url('/brand-assets/jrc-background.jpeg')] bg-cover bg-center opacity-[0.08]"
     />
     <section
@@ -1892,18 +1878,12 @@ const menuSections = computed(() => {
           />
         </template>
         <template v-else>
-          <div
-            class="flex w-full items-center gap-3 rounded-2xl px-2 py-2"
-            :class="deskNavigation && '!px-0 !gap-2'"
-          >
+          <div class="flex w-full items-center gap-3 rounded-2xl px-2 py-2">
             <Logo
               class="size-12 rounded-xl object-cover shadow-sm ring-1 ring-white/15"
             />
             <div class="min-w-0 flex-1">
-              <div
-                class="truncate text-lg font-semibold text-white"
-                :class="deskNavigation && '!text-lg tracking-tight'"
-              >
+              <div class="truncate text-lg font-semibold text-white">
                 {{ globalConfig.installationName }}
               </div>
               <SidebarAccountSwitcher
@@ -1915,7 +1895,6 @@ const menuSections = computed(() => {
         </template>
       </div>
       <div
-        v-show="!deskNavigation"
         class="gap-2"
         :class="
           isEffectivelyCollapsed
@@ -1980,42 +1959,7 @@ const menuSections = computed(() => {
         </span>
       </button>
     </section>
-    <div
-      v-show="deskNavigation"
-      id="jrc-control-desk-navigation"
-      class="relative z-10 min-h-0 flex-1 overflow-y-auto"
-    />
-    <button
-      v-if="onDesk"
-      type="button"
-      class="relative z-10 mx-3 my-3 flex min-h-11 shrink-0 items-center gap-3 rounded-xl border border-white/20 bg-white/10 px-3 text-sm font-semibold text-white hover:bg-white/20 focus-visible:ring-2 focus-visible:ring-white"
-      :class="{
-        'order-1': deskNavigation,
-        '!mx-1 justify-center !px-0': isEffectivelyCollapsed,
-      }"
-      :title="
-        isEffectivelyCollapsed
-          ? t('JRC_CONTACT_CENTER.DESK_HOME.BACK')
-          : undefined
-      "
-      :aria-expanded="showModules"
-      data-desk-switch
-      @click="showModules = !showModules"
-    >
-      <span
-        :class="showModules ? 'i-lucide-arrow-left' : 'i-lucide-layout-grid'"
-        class="size-5"
-      />
-      <span :class="{ 'sr-only': isEffectivelyCollapsed }">{{
-        t(
-          showModules
-            ? 'JRC_CONTACT_CENTER.DESK_HOME.BACK'
-            : 'JRC_CONTACT_CENTER.DESK_HOME.ALL'
-        )
-      }}</span>
-    </button>
     <nav
-      v-show="!deskNavigation"
       class="relative z-10 grid overflow-y-auto flex-grow gap-2 pb-5 min-w-0 [scrollbar-gutter:stable] [scrollbar-width:thin] [scrollbar-color:#7295b8_#062f57] hover:[scrollbar-color:#a0bdd8_#062f57] [&::-webkit-scrollbar]:w-3 [&::-webkit-scrollbar-track]:bg-[#062f57] [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:border-[3px] [&::-webkit-scrollbar-thumb]:border-solid [&::-webkit-scrollbar-thumb]:border-[#062f57] [&::-webkit-scrollbar-thumb]:bg-[#7295b8] [&::-webkit-scrollbar-thumb:hover]:bg-[#a0bdd8]"
       :class="isEffectivelyCollapsed ? 'px-1' : 'px-4'"
     >
@@ -2068,7 +2012,6 @@ const menuSections = computed(() => {
       </section>
     </nav>
     <section
-      :class="{ 'order-2': deskNavigation }"
       class="relative z-10 flex flex-col flex-shrink-0 gap-1 justify-between items-center"
     >
       <div
@@ -2081,7 +2024,7 @@ const menuSections = computed(() => {
         />
       </div>
       <div
-        v-if="!isEffectivelyCollapsed && !deskNavigation"
+        v-if="!isEffectivelyCollapsed"
         class="w-full border-t border-white/10 px-6 py-5 text-white/90"
       >
         <p class="text-sm font-semibold text-white">
@@ -2095,7 +2038,6 @@ const menuSections = computed(() => {
     </section>
     <!-- Resize Handle (desktop only) -->
     <div
-      v-show="!deskNavigation"
       class="hidden md:block absolute top-0 h-full w-1 cursor-col-resize z-40 ltr:right-0 rtl:left-0 group"
       @mousedown="onResizeStart"
       @touchstart="onResizeStart"

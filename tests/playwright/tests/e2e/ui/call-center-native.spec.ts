@@ -968,6 +968,7 @@ test('native access user eligibility, real pagination, denial and persistence', 
   const dialog = page.getByRole('dialog');
   await expectContainedDialog(page);
   await expect(dialog.locator('[data-user-eligible]')).not.toBeChecked();
+  await dialog.locator('[data-matrix-tab="special"]').click();
   await expect(
     dialog.locator('[data-allow="jrc_contact_center_quality_review"]')
   ).not.toBeChecked();
@@ -1011,6 +1012,7 @@ test('native access user eligibility, real pagination, denial and persistence', 
   ).toBeVisible();
   await section.locator('[data-edit-authority="' + target.id + '"]').click();
   await expect(dialog.locator('[data-user-eligible]')).toBeChecked();
+  await dialog.locator('[data-matrix-tab="special"]').click();
   await expect(
     dialog.locator('[data-allow="jrc_contact_center_quality_review"]')
   ).toBeChecked();

@@ -1,7 +1,7 @@
 <!-- jrc-operational-init:v1 -->
 # Backlog operacional — JRC Conversas LAB2 — Grupo JRC
 
-- **Control Desk, aplicação da referência visual aprovada.** Base de produção confirmada em `f4bbc75d`. A página inicial segue a Figura 2 com a navegação compacta e os indicadores permitidos. Nas seções internas e nos diálogos, o mesmo padrão acompanha o acesso pelo Control Desk. A Central de Aprovações continua sendo o módulo nativo. O contexto visual não concede acesso. Os atalhos globais permanecem em Todos os módulos. Em ambiente local isolado, 542 testes Vue passaram em 24 suítes com dependências externas simuladas. O Chrome verificou a página inicial em sete larguras, a alternância de navegação e a matriz com dados sintéticos. Permanecem pendentes a conferência visual completa de cada fluxo na aplicação integrada, a CI da candidata e o aceite de homologação. Sem publicação ou implantação.
+- **Control Desk, layout interno.** A Figura 2 e as seções usam a área de conteúdo do Control Desk. O menu principal e a barra superior permanecem iguais aos de produção em f4bbc75d, inclusive dentro do Control Desk. A navegação do Call Center fica no cabeçalho interno. As permissões, alçadas, integrações e a Central de Aprovações continuam sob controle dos módulos nativos. A validação integrada e o aceite visual da imagem permanecem pendentes.
 
 - **Integração de 14/12/2026.** O histórico do Webphone e os ramais supervisionados foram adaptados ao discador da main. A migração reconhece a coluna e o índice já criados pela imagem anterior. Os testes do Backoffice agora verificam a consulta compartilhada e o recorte pessoal. O teste do WhatsApp seleciona um agente antes de confirmar. A implantação segue manual.
 

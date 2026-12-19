@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import API from 'dashboard/api/jrcContactCenter';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
@@ -10,7 +10,6 @@ const props = defineProps({
 });
 const { t } = useI18n();
 const label = key => t(`JRC_CONTACT_CENTER.DESK_HOME.${key}`);
-const providerSlot = ref(null);
 const provider = computed(() => props.context.provider);
 const status = computed(() => {
   if (provider.value.last_error) return label('SYNC_FAILED');
@@ -24,10 +23,6 @@ const syncTime = computed(() => {
     timeStyle: 'short',
   });
 });
-onMounted(() => {
-  providerSlot.value = document.getElementById('jrc-desk-provider');
-});
-
 const totals = ref({});
 const cards = computed(() => props.context.cards ?? []);
 const indicators = computed(() =>
@@ -96,17 +91,6 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <Teleport v-if="providerSlot" :to="providerSlot">
-    <span
-      class="inline-flex items-center gap-2 rounded-2xl border border-white/60 bg-white/95 px-4 py-3 text-sm font-bold text-[#091847] shadow-md dark:bg-[#0a2248] dark:text-white"
-    >
-      <span
-        class="size-3 rounded-full"
-        :class="provider.last_error ? 'bg-red-600' : 'bg-amber-500'"
-      />
-      {{ label('PABX') }} · {{ status }}
-    </span>
-  </Teleport>
   <section
     :aria-label="label('COUNTS')"
     class="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:flex lg:flex-wrap xl:min-h-[76px]"
