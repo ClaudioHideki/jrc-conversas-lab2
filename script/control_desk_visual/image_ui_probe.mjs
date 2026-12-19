@@ -27,7 +27,7 @@ const { measureLocatorTextContrast } = await import(
 const session = JSON.parse(
   fs.readFileSync(process.env.JRC_CC_IMAGE_UI_SESSION, 'utf8')
 );
-assert.equal(session.source_sha, 'f4bbc75dd8647b509f9e596de409662881a9a3b1');
+assert.equal(session.source_sha, '7dd3fe12a637777366a0ed7d9cfdeb1e94b274e5');
 assert.equal(session.source_sha, process.env.SOURCE_SHA);
 assert.equal(session.explicit_synthetic_grants_only, true);
 assert.equal(session.external_provider_connected, false);
@@ -218,10 +218,65 @@ try {
             ),
             true
           );
+          await expect(page.locator('[data-card]').first().locator('..')).toHaveCSS('display','grid');
+          const frame = 'desk-' + mode + '.png';
+          const snapshot = await page.screenshot({ path:path.join(output,frame), animations:'disabled', caret:'hide' });
+          receipt.desk_screens ??= {};
+          receipt.desk_screens[frame] = createHash('sha256').update(snapshot).digest('hex');
           const contrast = await measureLocatorTextContrast(
             page.locator('[data-card=numbers] h2')
           );
           assert.ok(contrast.ratio >= 4.5);
+          if (mode === 'desktop-light') {
+            const home = new URL(page.url());
+            const keys = await page.locator('a[data-card]').evaluateAll(nodes => nodes.map(n => n.dataset.card));
+            assert.equal(new Set(keys).size, 15);
+            receipt.section_screens = {};
+            for (const key of [...keys, 'audit']) {
+              assert.match(key, /^[a-z]+$/);
+              const trigger = key === 'audit'
+                ? page.locator('[data-control-desk] a[href*="/control-desk/audit"]').first()
+                : page.locator('a[data-card="' + key + '"]');
+              const next = new URL(await trigger.getAttribute('href'), home);
+              assert.equal(next.origin, home.origin);
+              assert.equal(next.pathname, home.pathname + '/' + key);
+              await trigger.click();
+              const section = page.locator(key === 'audit' ? '[data-configuration-audit-page]' :
+                key === 'distribution' ? '[data-routing-workspace]' : '[data-administration-section]');
+              await expect(section).toBeVisible({ timeout:15000 });
+              assert.equal(new URL(page.url()).pathname, next.pathname);
+              await expect(page.locator('[data-section-overview]')).toHaveCount(0);
+              await expect(page.locator('[data-control-desk] > [role=alert]')).toHaveCount(0);
+              await settleImageNavigation(page);
+              await section.scrollIntoViewIfNeeded();
+              assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+              if (key === 'recordings' || key === 'pabx') {
+                const link = section.locator(key === 'recordings' ? '[data-native-recordings-entry]' : '[data-native-pabx-observations-link]');
+                await expect(link).toBeVisible();
+                const target = new URL(await link.getAttribute('href'), home);
+                assert.equal(target.origin, home.origin);
+                assert.ok(target.pathname.startsWith('/app/accounts/' + session.account_id + '/'));
+                assert.equal(target.searchParams.get('from_control_desk'), '1');
+              }
+              if (key === 'approvals') {
+                const link = section.locator('[data-native-contact-center-approvals]');
+                receipt.native_approval_entry = await link.count();
+                if (receipt.native_approval_entry) {
+                  const target = new URL(await link.getAttribute('href'), home);
+                  assert.equal(target.origin, home.origin);
+                  assert.ok(target.pathname.startsWith('/app/accounts/' + session.account_id + '/'));
+                  assert.equal(target.searchParams.get('module_key'), 'contact_center');
+                }
+              }
+              const filename = 'section-' + key + '.png';
+              const frame = await page.screenshot({path:path.join(output, filename), animations:'disabled', caret:'hide'});
+              receipt.section_screens[filename] = createHash('sha256').update(frame).digest('hex');
+              await page.locator('[data-control-desk] a[href$="/control-desk"]').first().click();
+              await expect(page.locator('a[data-card]')).toHaveCount(15);
+              await settleImageNavigation(page);
+            }
+          }
+
           await page.locator('[data-card=general]').click();
           const section = page.locator('[data-administration-section]');
           await section.locator('[data-create]').click();

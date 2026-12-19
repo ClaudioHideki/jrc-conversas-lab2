@@ -7,7 +7,7 @@ CHUNK=256*1024**2
 P=Path(os.environ["RUNNER_TEMP"])
 RUN=os.environ["GITHUB_RUN_ID"]
 SOURCE=os.environ["SOURCE_SHA"]
-BRANCH="codex/control-desk-figura11-20261219"
+BRANCH="codex/control-desk-layout-word-f4bbc75d"
 ROOT=P/("jrc-cc-image-"+RUN+"-1")
 PREFIX="jrc-conversas-amd64-"+SOURCE[:12]+"-"+RUN
 TAG="ghcr.io/claudiohideki/jrc-conversas-lab2:sha-"+SOURCE
@@ -46,7 +46,7 @@ def main():
     assert os.environ["GITHUB_RUN_ATTEMPT"]=="1" and os.environ["GITHUB_EVENT_NAME"]=="workflow_dispatch"
     assert os.environ["GITHUB_SHA"]==os.environ["EXPECTED_INFRA_SHA"]
     assert os.environ["GITHUB_REF_NAME"]=="codex/control-desk-visual-image-ci-20261217"
-    assert SOURCE=="f4bbc75dd8647b509f9e596de409662881a9a3b1" and api(API+"/branches/"+BRANCH)["commit"]["sha"]==SOURCE
+    assert SOURCE=="7dd3fe12a637777366a0ed7d9cfdeb1e94b274e5" and api(API+"/branches/"+BRANCH)["commit"]["sha"]==SOURCE
     assert api(API+"/branches/main")["commit"]["sha"]=="e372e2392fe6b936c7404b926df6b70689ac3b65"
     d=draft()
     assert len(d["assets"])+40<1000 and not any(a["name"].startswith(PREFIX) for a in d["assets"])
@@ -106,7 +106,7 @@ def main():
     assert check['Architecture']=='amd64' and check['Os']=='linux'
     manifest=dict(repository=REPO,release_id=RELEASE,source_sha=SOURCE,infra_sha=os.environ["GITHUB_SHA"],run=int(RUN),
         platform="linux/amd64",tag=TAG,image_id=img["Id"],manifest_digest=summary["local_manifest_digest"],
-        image_bytes=img["Size"],archive=target.name,archive_bytes=size,archive_sha256=whole.hexdigest(),
+        layers=len(img["RootFS"]["Layers"]),image_bytes=img["Size"],archive=target.name,archive_bytes=size,archive_sha256=whole.hexdigest(),
         parts=parts,smoke_passed=True,full_ui=8,private_recovery_verified=True,registry_push=False,
         archive_load_verified=True,original_passes=0,blocked_originals=5,independent_public_passes=5,
         prior_run=summary['prior_run'],retest_run=summary['retest_run'],

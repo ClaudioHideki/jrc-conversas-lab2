@@ -50,15 +50,15 @@ test('tool-only identity checks reject Windows, shared environments and unapprov
 test('image admission binds the exact independently verified proof bytes and complete inventory', () => {
   const proof = {
     source_sha: source,
-    native_run: 50477759616,
+    native_run: 50514925216,
     native_run_completed_successfully: true,
     native_and_browser_evidence_verified: true,
     blocked_originals: 5, original_passes: 0, independent_public_passes: 5,
     prior_run: 50163904530, retest_run: 50174007843,
-    preview_only: true, browser_cases: 32, privacy_cases: 16,
-    schema_run: 50151648100, browser_run: 50477735763,
-    artifact_sha256: '8e9f79d6abc7c51d4955c8d6dbe1cb8367b037e76560f8749808652d20e0564c',
-    schema_sha256: 'e600c71ecd6cdaa633bb2c1d97fa1b4e25cb573382b7977cefd31b6c03f85d30', browser_sha256: 'ec802fc361ed1a60dbbe3e385cdccd745cfa8ed5be021011ab5b5210262a5398',
+    preview_only: true, browser_cases: 32, additional_layout_cases: 36, restricted_browser_cases: 16, privacy_cases: 16,
+    schema_run: 50151648100, browser_run: 50515086450,
+    artifact_sha256: 'dddbdf006b03ebc056a7139a135772455ed02fe48c8cb0ca7161b47e13880d62',
+    schema_sha256: 'e600c71ecd6cdaa633bb2c1d97fa1b4e25cb573382b7977cefd31b6c03f85d30', browser_sha256: '7caafa7c4312d7fdf7e9a6782bc562ece3a33f675990f6d70ccfa00950f62848',
     all_gates: previewGates, tests: Object.fromEntries(previewGates.slice(0, 7).map(k => [k, 1])),
   };
   const check = value => {
@@ -70,7 +70,7 @@ test('image admission binds the exact independently verified proof bytes and com
       '100'
     );
   };
-  assert.equal(check(proof).native_run, 50477759616);
+  assert.equal(check(proof).native_run, 50514925216);
   for (const changes of [
     { source_sha: 'b'.repeat(40) },
     { native_run: 100 },
@@ -83,7 +83,7 @@ test('image admission binds the exact independently verified proof bytes and com
     { blocked_originals: 0 },
     { independent_public_passes: 4 },
     { prior_run: 0 }, { retest_run: 0 },
-    { browser_cases: 31 },
+    { browser_cases: 31 }, { additional_layout_cases: 35 },
     { privacy_cases: 15 },
     { browser_run: 100 },
     { schema_run: 100 },

@@ -71,7 +71,7 @@ def main():
     source = os.environ['SOURCE_SHA']
     infrastructure = os.environ['EXPECTED_INFRA_SHA']
     require(infrastructure == os.environ['GITHUB_SHA'] and re.fullmatch('[0-9a-f]{40}', infrastructure), 'Exact infrastructure SHA required')
-    require(source == 'f4bbc75dd8647b509f9e596de409662881a9a3b1', 'Exact approved product SHA required')
+    require(source == '7dd3fe12a637777366a0ed7d9cfdeb1e94b274e5', 'Exact approved product SHA required')
     root = Path(os.environ['RUNNER_TEMP']) / ('jrc-cc-image-' + os.environ['GITHUB_RUN_ID'] + '-1')
 
     def read(name):
@@ -89,8 +89,8 @@ def main():
     proof = json.loads(proof_bytes)
     require(proof['source_sha'] == source and proof['native_and_browser_evidence_verified'] is proof['native_run_completed_successfully'] is True, 'Native source admission missing')
     require(proof['preview_only'] is True and proof['privacy_cases']==16 and proof['browser_cases']==32, 'Incomplete visual checks')
-    require(proof['native_run']==50477759616 and proof['browser_run']==50477735763 and proof['schema_run']==50151648100, 'Wrong preview runs')
-    require(proof['artifact_sha256']==build['native_artifact_sha256']=='8e9f79d6abc7c51d4955c8d6dbe1cb8367b037e76560f8749808652d20e0564c' and proof['browser_sha256']=='ec802fc361ed1a60dbbe3e385cdccd745cfa8ed5be021011ab5b5210262a5398' and
+    require(proof['native_run']==50514925216 and proof['browser_run']==50515086450 and proof['schema_run']==50151648100, 'Wrong preview runs')
+    require(proof['artifact_sha256']==build['native_artifact_sha256']=='dddbdf006b03ebc056a7139a135772455ed02fe48c8cb0ca7161b47e13880d62' and proof['browser_sha256']=='7caafa7c4312d7fdf7e9a6782bc562ece3a33f675990f6d70ccfa00950f62848' and
             proof['schema_sha256']=='e600c71ecd6cdaa633bb2c1d97fa1b4e25cb573382b7977cefd31b6c03f85d30', 'Preview receipt digest mismatch')
     require(len(proof['all_gates'])==13 and len(proof['tests'])==7 and all(positive_integer(n) for n in proof['tests'].values()), 'Missing current gates')
     require(proof['original_passes']==0 and proof['blocked_originals']==5 and proof['independent_public_passes']==5, 'Original results misreported')
@@ -115,6 +115,16 @@ def main():
     require(ui["module_view"]==dict(account=1,modules=19,categories=4,readonly=True), "Missing read-only agent matrix")
     require(proof["matrix_tests"]>=10 and proof["upgraded_schema"]=="3498580417f8f87ecdf16af5e498558ea4f4e970ad5031674131ded1f4b28c00","Missing Rails matrix and schema proof")
     result.update(matrix_tests=proof["matrix_tests"],upgraded_schema=proof["upgraded_schema"])
+    require(proof["additional_layout_cases"]==36 and proof["restricted_browser_cases"]==16,"Additional integrated layout cases missing")
+    require(set(ui["desk_screens"])=={"desk-"+mode+".png" for mode in ("desktop-light","desktop-dark","mobile-light","mobile-dark")},"Missing dashboard screenshots")
+    for name,sha in ui["desk_screens"].items():
+        raw=(root/"full-ui"/name).read_bytes()
+        require(raw.startswith(b"\x89PNG\r\n\x1a\n") and hashlib.sha256(raw).hexdigest()==sha,"Layout screenshot hash mismatch")
+    keys="numbers extensions queues ivr hours audio pauses closures distribution permissions recordings pabx approvals general integrations audit".split()
+    require(set(ui["section_screens"])=={"section-"+k+".png" for k in keys},"Missing section")
+    for filename,h in ui["section_screens"].items():
+        require(hashlib.sha256((root/"full-ui"/filename).read_bytes()).hexdigest()==h,"Section integrity")
+    result.update(recording_requests=proof["recording_requests"],restricted_browser_cases=16,additional_layout_cases=proof["additional_layout_cases"],desk_sections=len(keys),approval_entry=ui["native_approval_entry"])
     require(len(ui['catalog'])==3, 'Three independent scoped sessions required')
     require(proof['card_tests']>8, 'Catalog UI suite missing')
     seen={row['authenticated_native_user_id'] for row in ui['cases']}
