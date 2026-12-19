@@ -47,6 +47,16 @@ def main(phase):
             if path.is_file() and not path.is_symlink():
                 report=json.loads(path.read_text())
                 write("browser-results.json",report)
+                # Preserve only synthetic desktop frames in the restricted diagnostic package.
+                budget=38*1024**2
+                for image in sorted(path.parent.glob("desktop-light-*.png")):
+                    if not re.fullmatch("desktop-light-[A-Za-z0-9_-]{1,100}[.]png",image.name): continue
+                    assert image.parent.resolve()==path.parent and not image.is_symlink() and image.is_file()
+                    if image.stat().st_size>min(budget,4*1024**2): continue
+                    payload=image.read_bytes()
+                    assert payload.startswith(b"\x89PNG\r\n\x1a\n")
+                    budget-=len(payload)
+                    with (OUT/image.name).open("xb") as stream: stream.write(payload)
         check_report(report)
         assert git("status","--porcelain") == ""
         write("browser-summary.json",dict(source_sha=os.environ["SOURCE_SHA"],passed=True,cases=84,projects=PROJECTS))
