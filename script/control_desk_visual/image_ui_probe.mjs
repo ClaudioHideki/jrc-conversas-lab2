@@ -271,8 +271,14 @@ try {
               const filename = 'section-' + key + '.png';
               const frame = await page.screenshot({path:path.join(output, filename), animations:'disabled', caret:'hide'});
               receipt.section_screens[filename] = createHash('sha256').update(frame).digest('hex');
-              await page.locator('[data-control-desk] a[href$="/control-desk"]').first().click();
+              // The audit tab adds URL filters. Verify the account and path independently of the query.
+              const back = page.locator('[data-control-desk] > header a').first();
+              const targetHome = new URL(await back.getAttribute('href'), home);
+              assert.equal(targetHome.origin, home.origin);
+              assert.equal(targetHome.pathname, home.pathname);
+              await back.click();
               await expect(page.locator('a[data-card]')).toHaveCount(15);
+              assert.equal(new URL(page.url()).pathname, home.pathname);
               await settleImageNavigation(page);
             }
           }
