@@ -3,25 +3,17 @@ import json, os, re, subprocess, sys
 from pathlib import Path
 from native_validation import identity, write, run, PRODUCT, OUT, DB, git
 
-TITLES = [
-    "native infrastructure nonroot cannot open infrastructure controls through a forced route",
-    "native authenticated navigation honors inherited supervision, denied reports and revocation",
-    "linked Customer Master preserves native permissions, persisted values and attendance drafts",
-    "linked Customer Master operating records remain visible in their native scope after real UI creation",
-    "team roster last eligible withdrawal uses real native review, persistence and scoped audit",
-    "Hoya workspace native restores and persists versioned ACW answers in the actual voice workspace",
-    "native account speech settings preserve explicit review, current identity and no provider generation",
-    "all-scope pause approval native requires both managers, preserves ACW and denies cross-unit decisions"
-]
+INVENTORY={'native infrastructure nonroot cannot open infrastructure controls through a forced route': 'call-center-native.spec.ts', 'native authenticated navigation honors inherited supervision, denied reports and revocation': 'call-center-native.spec.ts', 'linked Customer Master preserves native permissions, persisted values and attendance drafts': 'call-center-native.spec.ts', 'linked Customer Master operating records remain visible in their native scope after real UI creation': 'call-center-native.spec.ts', 'team roster last eligible withdrawal uses real native review, persistence and scoped audit': 'call-center-native.spec.ts', 'Hoya workspace native restores and persists versioned ACW answers in the actual voice workspace': 'call-center-native.spec.ts', 'native account speech settings preserve explicit review, current identity and no provider generation': 'call-center-native.spec.ts', 'all-scope pause approval native requires both managers, preserves ACW and denies cross-unit decisions': 'call-center-native.spec.ts', 'native infrastructure root navigation loads the existing settings without provider actions': 'call-center-native.spec.ts', 'native access user eligibility, real pagination, denial and persistence': 'call-center-native.spec.ts', 'queue membership popup distinguishes supervision from participation and persists deactivation': 'call-center-native.spec.ts', 'configuration audit filters pagination details history and verified export use real records': 'call-center-native.spec.ts', 'local pause catalog editor persists HH:MM, pagination, explicit policy and reviewed conflicts': 'call-center-native.spec.ts', 'institutional audio folders native unit organization persists, paginates and rejects stale reviews': 'call-center-native.spec.ts', 'scoped ACW native popup persists queue rules blocks conflicts and keeps scoped viewers denied': 'call-center-native.spec.ts', 'versioned ending automation native editor persists reviewed private rules and denies stale or unauthorized changes without executing destinations': 'call-center-native.spec.ts', 'native own-extension recordings require current scoped authority and play actual isolated bytes': 'call-center-recordings-native.spec.ts', 'native human Nico correction preserves immutable source, reviewed conflicts and independent authority': 'call-center-recordings-native.spec.ts', 'native recording destinations persist authorized tasks tickets and customer navigation through existing forms': 'call-center-recordings-native.spec.ts', 'native whole-period sentiment filters reuse real recording scopes, pagination, details and current profiles': 'call-center-recordings-native.spec.ts', 'native recording policy draft retains current unit authority, reviewed persistence and response-loss recovery without provider application': 'call-center-recordings-native.spec.ts'}
+TITLES=list(INVENTORY)
 PROJECTS = ['desktop-light', 'desktop-dark', 'mobile-light', 'mobile-dark']
 
 def check_report(report):
     from verify_native_evidence import verify_chrome
-    inventory = dict(projects=PROJECTS, per_project=len(TITLES), expected_Chrome=32)
-    assert verify_chrome(report, inventory) == 32
+    inventory = dict(projects=PROJECTS, per_project=len(TITLES), expected_Chrome=84)
+    assert verify_chrome(report, inventory) == 84
     def cases(suite):
         for spec in suite.get('specs', []):
-            assert spec['file'].endswith('call-center-native.spec.ts')
+            assert Path(spec["file"]).name==INVENTORY[spec["title"]]
             for test in spec['tests']:
                 yield (spec['title'], test['projectName'])
         for child in suite.get('suites', []):
@@ -30,7 +22,7 @@ def check_report(report):
 
 def main(phase):
     identity()
-    assert os.environ['SOURCE_SHA'] == 'f4bbc75dd8647b509f9e596de409662881a9a3b1'
+    assert os.environ['SOURCE_SHA'] == '5cf64c321a3459b0ba939a5c55a77df9c46a953f'
     assert os.environ['GITHUB_REF_NAME'] == 'codex/control-desk-visual-browser-ci-20261217'
     sys.path.insert(0, str(PRODUCT/'script/cc_image_preparation'))
     if phase == 'prepare':
@@ -57,7 +49,7 @@ def main(phase):
                 write("browser-results.json",report)
         check_report(report)
         assert git("status","--porcelain") == ""
-        write("browser-summary.json",dict(source_sha=os.environ["SOURCE_SHA"],passed=True,cases=32,projects=PROJECTS))
+        write("browser-summary.json",dict(source_sha=os.environ["SOURCE_SHA"],passed=True,cases=84,projects=PROJECTS))
     else:
         raise ValueError(phase)
 
