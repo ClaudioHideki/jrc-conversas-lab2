@@ -1,4 +1,5 @@
 <script setup>
+import { useControlDeskView } from '../controlDeskView';
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import API from 'dashboard/api/jrcContactCenter';
@@ -167,6 +168,7 @@ watch(
 onBeforeUnmount(() => {
   generation += 1;
 });
+const inDesk = useControlDeskView();
 </script>
 
 <template>
@@ -215,8 +217,15 @@ onBeforeUnmount(() => {
         </p>
       </template>
       <p v-if="!original.trim()" data-transcript-empty>{{ labels.EMPTY }}</p>
-      <template v-else>
-        <label class="block min-w-0">
+      <div
+        v-else
+        :class="
+          inDesk && timed && segments.length
+            ? 'grid min-w-0 gap-3 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]'
+            : 'contents'
+        "
+      >
+        <label class="block min-w-0" :class="inDesk && 'col-span-full'">
           <span class="mb-1 block text-xs text-n-slate-11">{{
             labels.SEARCH
           }}</span>
@@ -231,6 +240,10 @@ onBeforeUnmount(() => {
         <section
           v-if="timed && segments.length"
           class="my-3 min-w-0 space-y-2 rounded-lg border border-n-weak p-3"
+          :class="
+            inDesk &&
+            '!my-0 bg-violet-50/60 shadow-sm dark:bg-violet-950/40 lg:col-start-2 lg:row-start-2'
+          "
           data-transcript-timeline
         >
           <h4 class="font-medium">
@@ -305,6 +318,9 @@ onBeforeUnmount(() => {
         </section>
         <div
           class="max-h-72 min-w-0 overflow-y-auto rounded-lg border border-n-weak p-3"
+          :class="
+            inDesk && 'bg-n-solid-2 shadow-sm lg:col-start-1 lg:row-start-2'
+          "
           data-transcript-text
         >
           <template v-if="timed">
@@ -378,7 +394,11 @@ onBeforeUnmount(() => {
             </p>
           </template>
         </div>
-        <details v-if="timed" class="rounded-lg border border-n-weak p-3">
+        <details
+          v-if="timed"
+          class="rounded-lg border border-n-weak p-3"
+          :class="inDesk && 'col-span-full'"
+        >
           <summary class="cursor-pointer text-n-slate-11">
             {{ t('JRC_CONTACT_CENTER_TRANSCRIPT.FULL_ORIGINAL') }}
           </summary>
@@ -389,7 +409,7 @@ onBeforeUnmount(() => {
             {{ original }}
           </p>
         </details>
-      </template>
+      </div>
       <p class="break-all text-xs text-n-slate-11" data-transcript-source>
         {{ `${labels.SOURCE}: ${source.source_sha256}` }}
       </p>

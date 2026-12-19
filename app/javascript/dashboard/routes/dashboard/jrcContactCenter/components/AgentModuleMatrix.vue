@@ -13,6 +13,27 @@ const props = defineProps({
 const emit = defineEmits(['change', 'projects', 'category']);
 const { t } = useI18n();
 const text = key => t(`JRC_CONTACT_CENTER.MODULE_MATRIX.${key}`);
+const moduleIcons = {
+  attendance: 'i-lucide-headset',
+  customers: 'i-lucide-users',
+  contacts: 'i-lucide-contact',
+  service_desk: 'i-lucide-ticket',
+  projects: 'i-lucide-folder-kanban',
+  crm: 'i-lucide-briefcase-business',
+  reports: 'i-lucide-chart-column',
+  settings: 'i-lucide-settings',
+  approvals: 'i-lucide-shield-check',
+  pabx: 'i-lucide-server',
+  relationship: 'i-lucide-handshake',
+  knowledge: 'i-lucide-book-open',
+  campaigns: 'i-lucide-megaphone',
+  sales: 'i-lucide-shopping-cart',
+  operator: 'i-lucide-user-round',
+  flows: 'i-lucide-network',
+  ai: 'i-lucide-sparkles',
+  meetings: 'i-lucide-video',
+  call_center: 'i-lucide-phone',
+};
 const categories = ['modules', 'special', 'pabx', 'additional'];
 const operations = [
   'view',
@@ -55,9 +76,13 @@ const update = (key, action, enabled) => {
   <section class="min-w-0 space-y-3" data-agent-module-matrix>
     <div
       v-if="access.scope"
-      class="grid grid-cols-1 gap-2 rounded-xl border border-n-weak bg-n-solid-1 p-3 text-sm sm:grid-cols-2"
+      class="grid grid-cols-1 gap-3 rounded-xl border border-blue-200 bg-gradient-to-br from-white to-[#edf4ff] p-3 text-sm shadow-sm dark:border-blue-800 dark:from-slate-900 dark:to-blue-950 sm:grid-cols-2 xl:grid-cols-3"
     >
-      <div v-for="(values, key) in access.scope" :key="key" class="min-w-0">
+      <div
+        v-for="(values, key) in access.scope"
+        :key="key"
+        class="min-w-0 rounded-lg border border-blue-100 bg-n-solid-2 px-3 py-2 dark:border-blue-800"
+      >
         <span class="text-xs font-semibold text-n-slate-11">{{
           text('SCOPE.' + key)
         }}</span>
@@ -68,7 +93,7 @@ const update = (key, action, enabled) => {
     </div>
     <nav
       :aria-label="text('TITLE')"
-      class="grid grid-cols-2 gap-1 rounded-xl bg-n-alpha-2 p-1 md:grid-cols-4"
+      class="grid grid-cols-2 gap-1 rounded-xl border border-blue-200 bg-blue-50 p-1 md:grid-cols-4 dark:border-blue-800 dark:bg-blue-950"
     >
       <button
         v-for="tab in categories"
@@ -77,8 +102,8 @@ const update = (key, action, enabled) => {
         class="flex min-h-10 items-center justify-center gap-2 rounded-lg px-2 py-2 text-sm font-medium"
         :class="
           tab === category
-            ? 'bg-n-brand text-white'
-            : 'text-n-blue-11 hover:bg-n-blue-3'
+            ? 'bg-gradient-to-b from-[#0071ed] to-[#0032ce] font-semibold text-white shadow-md'
+            : 'text-blue-900 hover:bg-blue-100 dark:text-blue-100 dark:hover:bg-blue-900'
         "
         :aria-pressed="tab === category"
         :data-matrix-tab="tab"
@@ -99,7 +124,9 @@ const update = (key, action, enabled) => {
       </button>
     </nav>
     <div v-show="category === 'modules'" class="space-y-3">
-      <p class="m-0 rounded-lg bg-n-blue-2 p-3 text-sm text-n-blue-12">
+      <p
+        class="m-0 rounded-lg border-l-4 border-blue-500 bg-n-blue-2 p-3 text-sm text-n-blue-12"
+      >
         {{ text('HELP') }}
       </p>
       <label class="block text-sm font-medium">
@@ -116,7 +143,7 @@ const update = (key, action, enabled) => {
         tabindex="0"
         role="region"
         :aria-label="text('TITLE')"
-        class="max-h-96 min-w-0 overflow-auto rounded-xl border border-n-weak"
+        class="max-h-96 min-w-0 overflow-auto rounded-xl border border-blue-200 bg-n-solid-2 shadow-sm dark:border-blue-800"
       >
         <table class="w-full min-w-[46rem] border-collapse text-sm">
           <caption class="sr-only">
@@ -124,9 +151,14 @@ const update = (key, action, enabled) => {
               text('TITLE')
             }}
           </caption>
-          <thead class="sticky top-0 z-20 bg-n-blue-2 text-n-slate-12">
+          <thead
+            class="sticky top-0 z-20 bg-[#e8f0ff] text-blue-950 dark:bg-blue-950 dark:text-blue-50"
+          >
             <tr>
-              <th class="sticky left-0 bg-n-blue-2 p-3 text-left" scope="col">
+              <th
+                class="sticky left-0 bg-[#e8f0ff] p-3 dark:bg-blue-950 text-left"
+                scope="col"
+              >
                 {{ text('MODULE') }}
               </th>
               <th
@@ -143,18 +175,25 @@ const update = (key, action, enabled) => {
             <tr
               v-for="[key, actions] in rows"
               :key="key"
-              class="border-t border-n-weak hover:bg-n-blue-2"
+              class="group border-t border-n-weak even:bg-blue-50/60 hover:bg-blue-100 dark:even:bg-blue-950/40 dark:hover:bg-blue-900/70"
             >
               <th
                 scope="row"
-                class="sticky left-0 z-10 bg-n-solid-2 p-3 text-left font-medium"
+                class="sticky left-0 z-10 border-r border-n-weak bg-n-solid-2 px-3 py-2.5 text-left font-semibold text-blue-950 group-hover:bg-blue-100 dark:text-blue-100 dark:group-hover:bg-blue-900"
               >
-                {{ text('MODULES.' + key) }}
+                <span class="flex items-center gap-2">
+                  <Icon
+                    :icon="moduleIcons[key] || 'i-lucide-grid-2x2'"
+                    aria-hidden="true"
+                    class="size-4 shrink-0 text-blue-700 dark:text-blue-200"
+                  />
+                  {{ text('MODULES.' + key) }}
+                </span>
               </th>
               <td
                 v-for="action in operations"
                 :key="action"
-                class="p-2 text-center"
+                class="p-2 text-center [&_input]:size-4 [&_input]:accent-blue-700"
               >
                 <input
                   v-if="actions.includes(action)"

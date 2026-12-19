@@ -1,4 +1,5 @@
 <script setup>
+import { useControlDeskView } from '../controlDeskView';
 import { computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
@@ -223,12 +224,17 @@ const duration = value =>
   Number.isFinite(value) && value >= 0
     ? `${Math.floor(value / 60)}:${String(value % 60).padStart(2, '0')}`
     : copy('NO_MEASUREMENT');
+const inDesk = useControlDeskView();
 </script>
 
 <template>
   <section
     :key="`${accountId}-${actorScope}`"
     class="min-w-0 space-y-4 p-4 text-n-slate-12 sm:p-6"
+    :class="
+      inDesk &&
+      '[&_thead]:bg-blue-50 dark:[&_thead]:bg-blue-950 [&_tbody>tr]:border-b [&_tbody>tr]:border-n-weak [&_tbody>tr:hover]:bg-n-blue-2'
+    "
     data-scoped-recordings
   >
     <header
@@ -236,7 +242,9 @@ const duration = value =>
       :class="
         qualityMode
           ? 'rounded-2xl bg-gradient-to-r from-violet-700 to-indigo-700 p-5 text-white'
-          : ''
+          : inDesk
+            ? 'rounded-2xl border border-blue-200 bg-gradient-to-br from-white to-[#f1f6ff] p-4 shadow-[0_3px_8px_#174fc51f] dark:border-blue-800 dark:from-slate-900 dark:to-blue-950 [&_h1]:text-2xl [&_h1]:font-extrabold'
+            : ''
       "
       data-recording-header
     >
@@ -481,6 +489,9 @@ const duration = value =>
     <dl
       v-if="summary && period && !loading && !error && !qualityMode"
       class="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-3"
+      :class="
+        inDesk && 'rounded-2xl border-blue-200 shadow-md dark:border-blue-800'
+      "
       data-recordings-period-summary
     >
       <div
@@ -527,6 +538,10 @@ const duration = value =>
       </div>
     </dl>
     <RecordingQualitySummary
+      :class="
+        inDesk &&
+        'rounded-2xl border border-violet-200 bg-n-solid-2 p-4 shadow-md dark:border-violet-800 [&_h2]:text-xl [&_h2]:font-extrabold [&_button]:shadow-sm'
+      "
       v-if="qualitySummary && !loading && !error"
       :summary="qualitySummary"
       :sentiment="sentiment"

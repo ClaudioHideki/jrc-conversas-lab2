@@ -37,23 +37,29 @@ const destination = section => ({
 <template>
   <div v-if="providerAlert || pendingAcw" class="min-w-0">
     <section
-      class="min-w-0 space-y-3 rounded-xl border border-n-amber-6 bg-n-solid-2 p-4"
+      class="h-full min-w-0 space-y-2 rounded-2xl border border-[#b7cbf4] bg-white p-4 text-[#07154d] shadow-[0_2px_4px_#1046ac38] dark:border-blue-900 dark:bg-[#10213f] dark:text-blue-50"
       data-administration-pending-alerts
     >
-      <h2 class="m-0 flex items-center gap-2 font-semibold text-n-slate-12">
+      <h2
+        class="m-0 flex items-center gap-3 border-b border-blue-100 pb-2 text-lg font-extrabold tracking-tight dark:border-blue-900"
+      >
         <Icon
-          icon="i-lucide-triangle-alert"
-          class="size-5 shrink-0 text-n-amber-11"
+          icon="i-lucide-bell"
+          class="size-6 shrink-0 text-[#0a55ec] dark:text-blue-300"
         />
         {{ t('JRC_CONTACT_CENTER.ADMIN.PENDING_ALERTS.TITLE') }}
       </h2>
-      <ul class="m-0 list-none space-y-3 p-0 text-sm text-n-slate-12">
+      <ul class="m-0 list-none space-y-3 p-0 text-sm">
         <li
           v-if="providerAlert"
           class="min-w-0 space-y-1"
           data-native-provider-alert
         >
-          <p>
+          <p class="flex items-start gap-2">
+            <Icon
+              icon="i-lucide-triangle-alert"
+              class="size-5 shrink-0 text-amber-700 dark:text-amber-300"
+            />
             {{ providerAlert }}
           </p>
           <RouterLink

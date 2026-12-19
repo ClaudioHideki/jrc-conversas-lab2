@@ -1,4 +1,5 @@
 <script setup>
+import { useControlDeskView } from '../controlDeskView';
 import { computed, onMounted, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useMapGetter } from 'dashboard/composables/store';
@@ -80,11 +81,16 @@ const remove = id => {
 };
 watch(saving, value => emit('busy', value), { flush: 'sync' });
 onMounted(() => load());
+const inDesk = useControlDeskView();
 </script>
 
 <template>
   <section
     class="min-w-0 space-y-4 text-n-slate-12"
+    :class="
+      inDesk &&
+      'rounded-2xl border border-blue-200 bg-gradient-to-br from-white to-[#f1f6ff] p-4 shadow-[0_3px_8px_#174fc51f] dark:border-blue-800 dark:from-slate-900 dark:to-blue-950'
+    "
     data-team-queue-links-panel
   >
     <p class="text-sm text-n-slate-11">{{ label('LIMITS') }}</p>

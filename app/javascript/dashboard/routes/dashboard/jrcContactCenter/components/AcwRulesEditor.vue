@@ -1,4 +1,5 @@
 <script setup>
+import { useControlDeskView } from '../controlDeskView';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import AcwRuleTarget from './AcwRuleTarget.vue';
@@ -82,12 +83,17 @@ const setTime = (index, value) => {
     limit_seconds: seconds >= 60 && seconds <= 3600 ? seconds : null,
   });
 };
+const inDesk = useControlDeskView();
 </script>
 
 <template>
   <fieldset
     class="min-w-0 space-y-3 text-n-slate-12 sm:col-span-2"
     :disabled="disabled"
+    :class="
+      inDesk &&
+      'rounded-2xl border border-blue-200 bg-gradient-to-br from-white to-[#f1f6ff] p-4 shadow-[0_3px_8px_#174fc51f] dark:border-blue-800 dark:from-slate-900 dark:to-blue-950 [&_input:not([type=checkbox]):not([type=radio])]:rounded-lg [&_select]:rounded-lg [&_textarea]:rounded-lg'
+    "
     data-acw-scoped-rules
   >
     <legend class="font-semibold">{{ labels.TITLE }}</legend>

@@ -1,4 +1,5 @@
 <script setup>
+import { useControlDeskView } from '../controlDeskView';
 import { computed, getCurrentInstance, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
@@ -61,10 +62,15 @@ const tones = ['STANDARD', 'INSTITUTIONAL', 'FRIENDLY', 'FORMAL'];
 const toneInstructions = tone =>
   tone === 'STANDARD' ? '' : label('TONE_' + tone + '_INSTRUCTIONS');
 onMounted(draft.configure);
+const inDesk = useControlDeskView();
 </script>
 
 <template>
   <section
+    :class="
+      inDesk &&
+      'rounded-2xl border border-blue-200 bg-gradient-to-br from-white to-[#f1f6ff] p-4 shadow-[0_3px_8px_#174fc51f] dark:border-blue-800 dark:from-slate-900 dark:to-blue-950 [&_input:not([type=checkbox]):not([type=radio])]:rounded-lg [&_select]:rounded-lg [&_textarea]:rounded-lg [&_h4]:text-lg [&_h4]:font-bold'
+    "
     data-audio-synthesis-draft
     class="min-w-0 space-y-4 rounded-xl border border-n-weak bg-n-solid-1 p-4 text-sm text-n-slate-12"
     :aria-label="label('TITLE')"

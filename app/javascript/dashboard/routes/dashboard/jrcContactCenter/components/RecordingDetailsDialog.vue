@@ -1,4 +1,5 @@
 <script setup>
+import { useControlDeskView } from '../controlDeskView';
 import {
   computed,
   defineAsyncComponent,
@@ -301,6 +302,7 @@ const identityMetadata = computed(() =>
     ])
 );
 onMounted(() => dialog.value.open());
+const inDesk = useControlDeskView();
 </script>
 
 <template>
@@ -317,6 +319,10 @@ onMounted(() => dialog.value.open());
   >
     <div
       class="min-w-0 space-y-4 text-sm text-n-slate-12"
+      :class="
+        inDesk &&
+        'rounded-2xl border border-violet-200 bg-gradient-to-br from-white to-[#f5f3ff] p-3 dark:border-violet-800 dark:from-slate-900 dark:to-[#21153d] [&_h3]:font-bold [&_h3]:text-violet-900 dark:[&_h3]:text-violet-200 [&_[role=tabpanel]]:rounded-xl [&_[role=tabpanel]]:bg-n-solid-2 [&_[role=tabpanel]]:p-3 [&_[role=tabpanel]]:shadow-sm'
+      "
       data-recording-selected
     >
       <dl
@@ -351,6 +357,10 @@ onMounted(() => dialog.value.open());
         class="flex flex-wrap gap-2"
         role="tablist"
         :aria-label="text('DETAILS')"
+        :class="
+          inDesk &&
+          'rounded-xl border border-violet-200 bg-n-solid-2 p-1 shadow-sm dark:border-violet-800 [&>button]:flex-auto [&>button]:text-center [&_[aria-selected=true]]:bg-gradient-to-b [&_[aria-selected=true]]:from-violet-600 [&_[aria-selected=true]]:to-indigo-800 [&_[aria-selected=true]]:!text-white'
+        "
         data-recording-tabs
         @keydown="navigateTabs"
       >
@@ -393,6 +403,10 @@ onMounted(() => dialog.value.open());
         </button>
       </nav>
       <RecordingAnalysis
+        :class="
+          inDesk &&
+          '[&_section]:rounded-xl [&_section]:border-violet-200 [&_section]:bg-n-solid-2 [&_section]:shadow-sm dark:[&_section]:border-violet-800'
+        "
         v-if="activeTab === 'analysis' && capabilities.recordings_listen"
         :id="identity('panel', 'analysis')"
         :key="`${accountId}-${item.id}-${qualityReadRevision}`"
@@ -483,6 +497,10 @@ onMounted(() => dialog.value.open());
         @error="emit('playback-error')"
       />
       <RecordingCallContext
+        :class="
+          inDesk &&
+          '[&>dl]:rounded-xl [&>dl]:bg-violet-50 [&>dl]:p-3 [&>section]:shadow-sm dark:[&>dl]:bg-violet-950'
+        "
         v-if="activeTab === 'context' && capabilities.recordings_listen"
         :id="identity('panel', 'context')"
         :key="`${accountId}-${item.id}`"
@@ -498,6 +516,10 @@ onMounted(() => dialog.value.open());
       />
       <section
         v-if="activeTab === 'actions'"
+        :class="
+          inDesk &&
+          '[&>section]:rounded-xl [&>section]:border-violet-200 [&>section]:bg-n-solid-2 [&>section]:shadow-sm dark:[&>section]:border-violet-800'
+        "
         :id="identity('panel', 'actions')"
         role="tabpanel"
         :aria-labelledby="identity('tab', 'actions')"

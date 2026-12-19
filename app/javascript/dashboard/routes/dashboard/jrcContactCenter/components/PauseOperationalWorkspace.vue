@@ -1,4 +1,5 @@
 <script setup>
+import { useControlDeskView } from '../controlDeskView';
 import { computed, nextTick, ref, useId, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
@@ -89,10 +90,18 @@ const labels = computed(() => ({
   history: t('JRC_CONTACT_CENTER.PAUSE_WORKSPACE.HISTORY'),
   denied: t('JRC_CONTACT_CENTER.PAUSE_WORKSPACE.DENIED'),
 }));
+const inDesk = useControlDeskView();
 </script>
 
 <template>
-  <section class="min-w-0 space-y-4" data-pause-workspace>
+  <section
+    class="min-w-0 space-y-4"
+    :class="
+      inDesk &&
+      '[&_[role=tablist]]:border-blue-200 [&_[role=tablist]]:shadow-sm dark:[&_[role=tablist]]:border-blue-800 [&_[aria-selected=true]]:bg-gradient-to-b [&_[aria-selected=true]]:from-blue-600 [&_[aria-selected=true]]:to-blue-800 [&_[aria-selected=true]]:shadow-md'
+    "
+    data-pause-workspace
+  >
     <nav
       class="flex min-w-0 flex-wrap gap-2 rounded-xl border border-n-weak bg-n-solid-2 p-2"
       role="tablist"

@@ -1,4 +1,5 @@
 <script setup>
+import { useControlDeskView } from '../controlDeskView';
 import { computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
@@ -31,10 +32,18 @@ const tabs = [
 ];
 const select = key =>
   router.replace({ query: { ...route.query, audit_source: key } });
+const inDesk = useControlDeskView();
 </script>
 
 <template>
-  <div class="min-w-0 space-y-4" data-configuration-audit-page>
+  <div
+    class="min-w-0 space-y-4"
+    :class="
+      inDesk &&
+      'rounded-2xl border border-blue-200 bg-gradient-to-br from-white to-[#f1f6ff] p-4 shadow-[0_3px_8px_#174fc51f] dark:border-blue-800 dark:from-slate-900 dark:to-blue-950 [&_nav]:gap-1 [&_nav>button]:flex-1 [&_nav>button]:font-semibold [&_[aria-pressed=true]]:bg-gradient-to-b [&_[aria-pressed=true]]:from-blue-600 [&_[aria-pressed=true]]:to-blue-800'
+    "
+    data-configuration-audit-page
+  >
     <nav
       class="flex flex-wrap gap-2"
       :aria-label="t('JRC_CONTACT_CENTER.ADMIN.AUDIT')"

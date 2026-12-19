@@ -1,4 +1,5 @@
 <script setup>
+import { deskQuery } from '../controlDeskView';
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
@@ -689,11 +690,15 @@ onBeforeUnmount(() => {
 
 <template>
   <section
-    class="min-w-0 space-y-4 rounded-2xl border border-n-weak bg-n-solid-2 p-4 sm:p-5"
+    class="min-w-0 space-y-4 rounded-2xl border border-[#bfd1f7] bg-gradient-to-br from-white to-[#f5f8ff] p-4 text-[#081950] shadow-[0_3px_10px_#174fc522] sm:p-5 dark:border-blue-900 dark:from-[#142749] dark:to-[#101d38] dark:text-blue-50"
     data-administration-section
   >
     <div class="flex flex-wrap items-center justify-between gap-3">
-      <h2 class="text-xl font-semibold text-n-slate-12">{{ title }}</h2>
+      <h2
+        class="text-xl font-extrabold tracking-tight text-[#071451] dark:text-blue-50"
+      >
+        {{ title }}
+      </h2>
       <button
         v-if="canEdit || canConfigureAcw"
         type="button"
@@ -733,9 +738,9 @@ onBeforeUnmount(() => {
       :to="{
         name: 'jrc_contact_center_recordings',
         params: { accountId },
-        query: route.query,
+        query: deskQuery(route),
       }"
-      class="inline-flex rounded-lg border border-n-blue-6 bg-n-blue-2 px-3 py-2 text-sm text-n-blue-11"
+      class="inline-flex min-h-10 items-center rounded-xl border border-blue-700 bg-gradient-to-b from-blue-600 to-blue-800 px-4 py-2 text-sm font-semibold !text-white shadow-sm hover:from-blue-700 focus-visible:ring-2 focus-visible:ring-blue-400"
       data-native-recordings-entry
     >
       {{ label('OPEN_RECORDINGS') }}
@@ -769,9 +774,9 @@ onBeforeUnmount(() => {
       :to="{
         name: 'jrc_contact_center_pabx_configuration',
         params: { accountId },
-        query: route.query,
+        query: deskQuery(route),
       }"
-      class="inline-block rounded-lg border border-n-blue-6 px-3 py-2 text-sm text-n-blue-11"
+      class="inline-flex min-h-10 items-center rounded-xl border border-blue-700 bg-gradient-to-b from-blue-600 to-blue-800 px-4 py-2 text-sm font-semibold !text-white shadow-sm hover:from-blue-700 focus-visible:ring-2 focus-visible:ring-blue-400"
       data-native-pabx-observations-link
     >
       {{ t('JRC_CONTACT_CENTER.NATIVE_PABX.TITLE') }}
@@ -824,13 +829,13 @@ onBeforeUnmount(() => {
         query: { module_key: 'contact_center' },
       }"
       data-native-contact-center-approvals
-      class="inline-block text-sm text-n-blue-11"
+      class="inline-flex items-center rounded-xl bg-gradient-to-b from-blue-600 to-blue-800 px-4 py-2 text-sm font-semibold !text-white shadow-md"
     >
       {{ label('NATIVE_APPROVALS') }}
     </RouterLink>
     <nav
       v-if="key === 'permissions' && canBrowseAccess"
-      class="flex flex-wrap gap-2"
+      class="flex flex-wrap gap-1 rounded-xl border border-blue-100 bg-n-solid-2 p-1 shadow-sm dark:border-blue-800"
       :aria-label="t('JRC_CONTACT_CENTER.ACCESS.SUBJECT')"
     >
       <button
@@ -839,11 +844,26 @@ onBeforeUnmount(() => {
         type="button"
         :disabled="scope === 'profiles' && !canEditRoles"
         :aria-pressed="permissionScope === scope"
-        class="rounded-lg border border-n-blue-6 px-3 py-2 text-sm text-n-blue-11"
-        :class="{ 'bg-n-blue-3': permissionScope === scope }"
+        class="min-h-11 flex-1 rounded-lg border px-3 py-2 text-sm font-semibold focus-visible:ring-2 focus-visible:ring-blue-600"
+        :class="
+          permissionScope === scope
+            ? 'border-blue-700 bg-gradient-to-b from-[#006ee9] to-[#0037cf] text-white shadow-md'
+            : 'border-blue-100 bg-blue-50 text-blue-900 hover:bg-blue-100 dark:border-blue-800 dark:bg-blue-950 dark:text-blue-100'
+        "
         :data-permission-scope="scope"
         @click="permissionScope = scope"
       >
+        <span
+          aria-hidden="true"
+          class="mr-1 inline-block size-4 align-middle"
+          :class="
+            {
+              profiles: 'i-lucide-badge-check',
+              teams: 'i-lucide-users',
+              users: 'i-lucide-user-round',
+            }[scope]
+          "
+        />
         {{ t(`JRC_CONTACT_CENTER.ACCESS.${scope.toUpperCase()}`) }}
       </button>
     </nav>
@@ -925,7 +945,7 @@ onBeforeUnmount(() => {
     </p>
     <nav
       v-if="key === 'queues' && !deskRead"
-      class="flex flex-wrap gap-2"
+      class="flex flex-wrap gap-1 rounded-xl border border-blue-100 bg-n-solid-2 p-1 shadow-sm dark:border-blue-800"
       :aria-label="title"
     >
       <button
@@ -933,10 +953,25 @@ onBeforeUnmount(() => {
         :key="name"
         type="button"
         :aria-pressed="tab === name"
-        class="rounded-lg border border-n-blue-6 px-3 py-2 text-sm text-n-blue-11"
-        :class="{ 'bg-n-blue-3': tab === name }"
+        class="min-h-11 flex-1 rounded-lg border px-3 py-2 text-sm font-semibold focus-visible:ring-2 focus-visible:ring-blue-600"
+        :class="
+          tab === name
+            ? 'border-blue-700 bg-gradient-to-b from-[#006ee9] to-[#0037cf] text-white shadow-md'
+            : 'border-blue-100 bg-blue-50 text-blue-900 hover:bg-blue-100 dark:border-blue-800 dark:bg-blue-950 dark:text-blue-100'
+        "
         @click="tab = name"
       >
+        <span
+          aria-hidden="true"
+          class="mr-1 inline-block size-4 align-middle"
+          :class="
+            {
+              queues: 'i-lucide-layers',
+              teams: 'i-lucide-users',
+              memberships: 'i-lucide-link',
+            }[name]
+          "
+        />
         {{ label(`RESOURCES.${name}`) }}
       </button>
     </nav>
@@ -1052,7 +1087,7 @@ onBeforeUnmount(() => {
         <article
           v-for="row in tableRows"
           :key="row.id || row.name"
-          class="flex min-w-0 flex-wrap items-center justify-between gap-3 py-3"
+          class="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-lg px-3 py-3 even:bg-blue-50/60 hover:bg-blue-100/70 dark:even:bg-blue-950/50 dark:hover:bg-blue-900/40"
           data-resource-row
           :data-resource-id="row.id"
         >
@@ -1297,7 +1332,7 @@ onBeforeUnmount(() => {
             class="min-w-0 flex-1 rounded-lg border border-n-blue-6 px-3 py-2 text-sm"
             :class="
               teamEditorTab === entry.key
-                ? 'bg-n-brand text-white'
+                ? 'bg-gradient-to-b from-blue-600 to-blue-800 font-semibold text-white shadow-md'
                 : 'bg-n-blue-2 text-n-blue-11'
             "
             @click="selectTeamTab(entry.key)"

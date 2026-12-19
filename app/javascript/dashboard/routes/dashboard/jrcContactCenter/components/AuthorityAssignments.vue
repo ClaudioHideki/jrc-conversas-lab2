@@ -333,7 +333,7 @@ onBeforeUnmount(() => {
       {{ label('SCOPE') }}
     </p>
     <form
-      class="grid grid-cols-1 gap-3 sm:flex sm:flex-wrap sm:items-end"
+      class="grid grid-cols-1 gap-3 rounded-xl border border-blue-100 bg-n-solid-2 p-3 shadow-sm sm:flex sm:flex-wrap sm:items-end dark:border-blue-900"
       data-authority-filters
       @submit.prevent="search"
     >
@@ -385,7 +385,7 @@ onBeforeUnmount(() => {
       <li
         v-for="row in items"
         :key="!users && teamIdentity(row) ? teamIdentity(row) : row.id"
-        class="flex min-w-0 flex-col gap-3 rounded-xl border border-n-weak bg-n-solid-1 p-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between"
+        class="flex min-w-0 flex-col gap-3 rounded-xl border border-blue-100 bg-n-solid-2 p-3 shadow-sm hover:border-blue-300 dark:border-blue-900 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between"
         :data-authority-row="row.id"
       >
         <div class="min-w-0 w-full sm:w-auto sm:flex-1" data-authority-row-text>
@@ -479,7 +479,15 @@ onBeforeUnmount(() => {
         class="min-w-0 space-y-4 text-n-slate-12"
         data-authority-editor
       >
-        <h3 class="break-words text-lg font-semibold">{{ selected.name }}</h3>
+        <h3
+          class="flex min-w-0 items-center gap-3 break-words text-xl font-extrabold tracking-tight text-blue-950 dark:text-blue-100"
+        >
+          <span
+            aria-hidden="true"
+            class="grid size-10 shrink-0 place-items-center rounded-xl bg-gradient-to-b from-blue-500 to-blue-800 text-white shadow-md"
+            ><span class="i-lucide-user-cog size-6" /></span
+          >{{ selected.name }}
+        </h3>
         <p class="text-sm text-n-slate-11">{{ label('PRECEDENCE') }}</p>
         <p
           v-if="users && selected.origins"

@@ -1,4 +1,5 @@
 <script setup>
+import { useControlDeskView } from '../controlDeskView';
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
@@ -209,11 +210,25 @@ watch(identity, load, { immediate: true, flush: 'sync' });
 onBeforeUnmount(() => {
   generation += 1;
 });
+const inDesk = useControlDeskView();
 </script>
 
 <template>
-  <div class="min-w-0 space-y-4 p-4 sm:p-6" data-native-pabx-page>
-    <header class="rounded-xl border border-n-blue-6 bg-n-blue-2 p-4">
+  <div
+    class="min-w-0 space-y-4 p-4 sm:p-6"
+    :class="
+      inDesk &&
+      'text-[#091453] dark:text-blue-50 [&>section]:rounded-2xl [&>section]:shadow-sm'
+    "
+    data-native-pabx-page
+  >
+    <header
+      :class="
+        inDesk &&
+        'rounded-2xl border border-blue-200 bg-gradient-to-br from-white to-[#f1f6ff] p-4 shadow-[0_3px_8px_#174fc51f] dark:border-blue-800 dark:from-slate-900 dark:to-blue-950 [&_h1]:text-2xl [&_h1]:font-extrabold [&_h1]:tracking-tight'
+      "
+      class="rounded-xl border border-n-blue-6 bg-n-blue-2 p-4"
+    >
       <div class="flex flex-wrap items-start justify-between gap-3">
         <div class="flex min-w-0 items-start gap-3">
           <Icon

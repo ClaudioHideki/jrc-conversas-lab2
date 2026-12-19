@@ -1,4 +1,5 @@
 <script setup>
+import { useControlDeskView } from '../controlDeskView';
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
@@ -362,6 +363,7 @@ onBeforeUnmount(() => {
   generation += 1;
   dialog.value?.close();
 });
+const inDesk = useControlDeskView();
 </script>
 
 <template>
@@ -464,6 +466,10 @@ onBeforeUnmount(() => {
       <article
         v-for="row in visibleRows"
         :key="row.code"
+        :class="
+          inDesk &&
+          'bg-n-solid-2 shadow-sm hover:border-blue-400 [&_h3]:font-bold [&_h3]:text-blue-950 dark:[&_h3]:text-blue-100'
+        "
         class="flex min-w-0 flex-wrap items-start justify-between gap-3 rounded-xl border border-n-weak p-3"
       >
         <div class="min-w-0 break-words">
@@ -556,7 +562,14 @@ onBeforeUnmount(() => {
       @confirm="save"
       @close="clearDialog"
     >
-      <div ref="fieldsElement" class="grid min-w-0 gap-4 sm:grid-cols-2">
+      <div
+        :class="
+          inDesk &&
+          'rounded-2xl border border-blue-200 bg-gradient-to-br from-white to-[#f1f6ff] p-4 shadow-[0_3px_8px_#174fc51f] dark:border-blue-800 dark:from-slate-900 dark:to-blue-950 [&_input:not([type=checkbox]):not([type=radio])]:rounded-lg [&_select]:rounded-lg [&_textarea]:rounded-lg'
+        "
+        ref="fieldsElement"
+        class="grid min-w-0 gap-4 sm:grid-cols-2"
+      >
         <ConfigurationRevisionConflict
           :state="revision.state"
           :draft="draft"

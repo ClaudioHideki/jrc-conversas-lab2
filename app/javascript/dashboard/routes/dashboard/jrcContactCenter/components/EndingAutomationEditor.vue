@@ -1,4 +1,5 @@
 <script setup>
+import { useControlDeskView } from '../controlDeskView';
 import { useEndingAutomationLabels } from '../composables/useEndingAutomationLabels';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -255,11 +256,16 @@ const rulePriorities = row =>
       ? [{ kind: action.kind, name: priority }]
       : [];
   });
+const inDesk = useControlDeskView();
 </script>
 
 <template>
   <section
     class="min-w-0 space-y-4 text-n-slate-12"
+    :class="
+      inDesk &&
+      'rounded-2xl border border-blue-200 bg-gradient-to-br from-white to-[#f1f6ff] p-4 shadow-[0_3px_8px_#174fc51f] dark:border-blue-800 dark:from-slate-900 dark:to-blue-950 [&_input:not([type=checkbox]):not([type=radio])]:rounded-lg [&_select]:rounded-lg [&_textarea]:rounded-lg'
+    "
     data-ending-automation-editor
   >
     <h3 class="text-lg font-semibold">{{ text('TITLE') }}</h3>

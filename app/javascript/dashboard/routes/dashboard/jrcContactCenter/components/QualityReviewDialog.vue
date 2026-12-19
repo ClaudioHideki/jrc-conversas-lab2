@@ -1,4 +1,5 @@
 <script setup>
+import { useControlDeskView } from '../controlDeskView';
 import {
   computed,
   onBeforeUnmount,
@@ -298,6 +299,7 @@ onBeforeUnmount(() => {
   source.value = null;
   submitted = null;
 });
+const inDesk = useControlDeskView();
 </script>
 
 <template>
@@ -316,6 +318,10 @@ onBeforeUnmount(() => {
   >
     <div
       class="min-h-0 min-w-0 space-y-4 overflow-y-auto text-sm text-n-slate-12"
+      :class="
+        inDesk &&
+        'rounded-2xl border border-violet-200 bg-gradient-to-br from-white to-[#f5f3ff] p-3 dark:border-violet-800 dark:from-slate-900 dark:to-[#21153d] [&_h3]:font-bold [&_h3]:text-violet-900 dark:[&_h3]:text-violet-200 [&_fieldset]:rounded-xl [&_fieldset]:bg-n-solid-2 [&_fieldset]:p-3 [&_fieldset]:shadow-sm'
+      "
       data-quality-review
     >
       <p v-if="loading" role="status">{{ text('LOADING') }}</p>

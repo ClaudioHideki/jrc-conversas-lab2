@@ -1,4 +1,5 @@
 <script setup>
+import { useControlDeskView } from '../controlDeskView';
 import { computed, getCurrentInstance, onBeforeUnmount, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
@@ -654,6 +655,7 @@ onBeforeUnmount(() => {
   forget();
   editor.close();
 });
+const inDesk = useControlDeskView();
 </script>
 
 <template>
@@ -698,6 +700,10 @@ onBeforeUnmount(() => {
     <form
       v-if="canManage"
       class="grid min-w-0 grid-cols-1 items-end gap-4 sm:grid-cols-2 xl:grid-cols-3"
+      :class="
+        inDesk &&
+        'rounded-2xl border border-blue-200 bg-gradient-to-br from-white to-[#f1f6ff] p-4 shadow-[0_3px_8px_#174fc51f] dark:border-blue-800 dark:from-slate-900 dark:to-blue-950'
+      "
       data-audio-filter-form
       @submit.prevent="applyFilters"
     >
@@ -920,7 +926,11 @@ onBeforeUnmount(() => {
     <div
       v-else
       class="grid min-w-0 grid-cols-1 items-start gap-4"
-      :class="details ? 'xl:grid-cols-[minmax(0,1fr)_minmax(0,20rem)]' : ''"
+      :class="[
+        details && 'xl:grid-cols-[minmax(0,1fr)_minmax(0,20rem)]',
+        inDesk &&
+          '[&_thead]:bg-blue-50 [&_thead]:text-blue-950 [&_tbody>tr]:border-b [&_tbody>tr]:border-n-weak [&_tbody>tr:hover]:bg-n-blue-2 dark:[&_thead]:bg-blue-950 dark:[&_thead]:text-blue-100',
+      ]"
       data-audio-files-and-details
     >
       <div
@@ -1144,6 +1154,10 @@ onBeforeUnmount(() => {
       <aside
         v-if="details"
         class="max-h-[48rem] min-w-0 space-y-4 overflow-y-auto overscroll-contain rounded-xl border border-n-weak bg-n-solid-1 p-4 text-sm text-n-slate-12"
+        :class="
+          inDesk &&
+          'border-blue-200 bg-gradient-to-b from-white to-blue-50 shadow-md dark:border-blue-800 dark:from-slate-900 dark:to-blue-950 [&_h3]:font-extrabold'
+        "
         data-audio-asset-details
         :aria-label="label('DETAILS')"
       >
@@ -1439,6 +1453,10 @@ onBeforeUnmount(() => {
     >
       <div
         class="min-w-0 space-y-4 text-sm text-n-slate-12"
+        :class="
+          inDesk &&
+          'rounded-2xl border border-blue-100 bg-n-solid-2 p-3 shadow-sm dark:border-blue-800'
+        "
         data-audio-asset-editor
       >
         <p class="break-words text-n-amber-11">{{ label('LIMITS') }}</p>

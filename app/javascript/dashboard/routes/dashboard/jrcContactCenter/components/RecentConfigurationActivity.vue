@@ -3,6 +3,7 @@ import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import API from 'dashboard/api/jrcContactCenter';
+import Icon from 'dashboard/components-next/icon/Icon.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import ConfigurationAuditDetails from './ConfigurationAuditDetails.vue';
@@ -25,7 +26,7 @@ let alive = true;
 let listGeneration = 0;
 let detailGeneration = 0;
 const labels = computed(() => ({
-  title: t('JRC_CONTACT_CENTER.RECENT_ACTIVITY.TITLE'),
+  title: t('JRC_CONTACT_CENTER.DESK_HOME.AUDIT'),
   all: t('JRC_CONTACT_CENTER.RECENT_ACTIVITY.ALL'),
   period: t('JRC_CONTACT_CENTER.RECENT_ACTIVITY.PERIOD'),
   empty: t('JRC_CONTACT_CENTER.RECENT_ACTIVITY.EMPTY'),
@@ -183,13 +184,22 @@ onBeforeUnmount(() => {
 
 <template>
   <section
-    class="min-w-0 space-y-3 rounded-xl border border-n-blue-6 bg-n-solid-2 p-4"
+    class="h-full min-w-0 space-y-2 rounded-2xl border border-[#b7cbf4] bg-white p-4 text-[#07154d] shadow-[0_2px_4px_#1046ac38] dark:border-blue-900 dark:bg-[#10213f] dark:text-blue-50"
     data-recent-configuration
   >
-    <header class="flex flex-wrap items-start justify-between gap-3">
+    <header
+      class="flex flex-wrap items-start justify-between gap-2 border-b border-blue-100 pb-2 dark:border-blue-900"
+    >
       <div class="min-w-0">
-        <h2 class="m-0 font-semibold text-n-slate-12">{{ labels.title }}</h2>
-        <p class="mb-0 mt-1 text-sm text-n-slate-11">
+        <h2
+          class="m-0 flex items-center gap-3 text-lg font-extrabold tracking-tight"
+        >
+          <Icon
+            icon="i-lucide-list"
+            class="size-6 text-[#0a55ec] dark:text-blue-300"
+          />{{ labels.title }}
+        </h2>
+        <p class="mb-0 mt-1 max-w-[19rem] text-xs text-n-slate-11">
           {{ t('JRC_CONTACT_CENTER.CONFIGURATION_AUDIT.LOCAL_ONLY') }}
         </p>
       </div>
@@ -235,11 +245,17 @@ onBeforeUnmount(() => {
         <li v-for="row in items" :key="row.id">
           <button
             type="button"
-            class="w-full min-w-0 rounded-lg border border-n-blue-6 p-2 text-left hover:bg-n-blue-2 focus-visible:ring-2 focus-visible:ring-n-blue-7"
+            class="flex w-full min-w-0 flex-wrap items-center gap-x-2 rounded-lg border-b border-n-blue-6 px-1 py-1 text-left hover:bg-n-blue-2 focus-visible:ring-2 focus-visible:ring-n-blue-7"
             :data-recent-event="row.id"
             @click="showDetail(row)"
           >
-            <span class="block break-words text-sm font-medium text-n-slate-12">
+            <span
+              class="flex items-center gap-2 break-words text-sm font-semibold text-n-slate-12"
+            >
+              <Icon
+                icon="i-lucide-history"
+                class="size-5 shrink-0 text-blue-600 dark:text-blue-300"
+              />
               {{
                 t('JRC_CONTACT_CENTER.RECENT_ACTIVITY.EVENT', {
                   operation: operationLabel(row),
@@ -250,11 +266,11 @@ onBeforeUnmount(() => {
             </span>
             <span
               v-if="row.after?.name || row.before?.name"
-              class="mt-1 block break-words text-sm text-n-slate-12"
+              class="block min-w-0 break-words text-sm text-n-slate-12"
             >
               {{ row.after?.name || row.before?.name }}
             </span>
-            <span class="mt-1 block break-words text-xs text-n-slate-11">
+            <span class="mt-1 block w-full break-words text-xs text-n-slate-11">
               {{
                 t('JRC_CONTACT_CENTER.RECENT_ACTIVITY.WHEN', {
                   date: date(row.created_at, window.timezone),

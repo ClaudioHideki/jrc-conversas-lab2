@@ -1,5 +1,7 @@
 <script setup>
+import { isControlDeskView } from 'dashboard/routes/dashboard/jrcContactCenter/controlDeskView';
 import { computed } from 'vue';
+import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { useAccount } from 'dashboard/composables/useAccount';
 import { useKbd } from 'dashboard/composables/utils/useKbd';
@@ -15,6 +17,8 @@ import SidebarProfileMenuStatus from 'dashboard/components-next/sidebar/SidebarP
 import { DropdownContainer, DropdownBody } from 'next/dropdown-menu/base';
 
 const { t } = useI18n();
+const route = useRoute();
+const onDesk = computed(() => isControlDeskView(route));
 const { accountId, accountScopedRoute } = useAccount();
 const searchShortcut = useKbd([`$mod`, 'k']);
 const SEARCH_PLACEHOLDER = 'Pesquisar conversas, contatos ou mensagens...';
@@ -70,26 +74,64 @@ const availability = computed(() => {
 
 <template>
   <header
+    :class="
+      onDesk &&
+      'bg-gradient-to-r from-[#e4eeff] via-[#94bafa] to-[#0a4fd2] dark:from-[#091b47] dark:via-[#133475] dark:to-[#194792] !px-4 !gap-3'
+    "
     class="hidden md:flex h-[78px] flex-shrink-0 items-center justify-between gap-3 border-b border-n-weak bg-n-solid-1 px-4 xl:gap-8 xl:px-7"
   >
+    <div v-if="onDesk" class="flex min-w-0 flex-1 items-center gap-3">
+      <span
+        class="hidden lg:grid size-12 xl:size-14 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-[#078aff] via-[#0557f8] to-[#0020be] text-white shadow-lg shadow-blue-700/30"
+      >
+        <span class="i-lucide-settings size-7" />
+      </span>
+      <div class="min-w-0 text-[#041546] dark:text-white">
+        <div
+          class="truncate text-base lg:text-2xl font-extrabold tracking-tight xl:text-3xl"
+        >
+          {{ t('JRC_CONTACT_CENTER.NAV.CONTROL_DESK') }}
+        </div>
+        <div
+          class="hidden truncate text-sm font-semibold text-[#093599] dark:text-blue-100 lg:block"
+        >
+          {{ t('JRC_CONTACT_CENTER.DESK_HOME.SUBTITLE') }}
+        </div>
+      </div>
+    </div>
+    <div
+      v-if="onDesk"
+      id="jrc-desk-provider"
+      class="hidden empty:!hidden 2xl:block"
+    />
     <RouterLink
       :to="{ name: 'search' }"
+      :class="onDesk && '!size-10 !shrink-0 !justify-center !p-0 !rounded-full'"
+      :aria-label="SEARCH_PLACEHOLDER"
+      :title="SEARCH_PLACEHOLDER"
       class="group flex h-12 min-w-0 w-full max-w-3xl items-center gap-3 rounded-xl border border-n-weak bg-n-surface-1 px-4 shadow-sm transition hover:border-n-blue-7 hover:shadow"
     >
       <span
         class="i-lucide-search size-5 flex-shrink-0 text-n-slate-10 group-hover:text-n-brand"
       />
-      <span class="flex-1 truncate text-sm text-n-slate-10">
+      <span v-if="!onDesk" class="flex-1 truncate text-sm text-n-slate-10">
         {{ SEARCH_PLACEHOLDER }}
       </span>
       <kbd
+        v-if="!onDesk"
         class="hidden rounded-md border border-n-weak bg-n-solid-2 px-2 py-0.5 text-xs text-n-slate-10 xl:block"
       >
         {{ searchShortcut }}
       </kbd>
     </RouterLink>
 
-    <div class="flex flex-shrink-0 items-center gap-3">
+    <div
+      class="flex flex-shrink-0 items-center gap-3"
+      :class="
+        onDesk &&
+        'rounded-2xl bg-n-solid-1/95 px-2 py-1 shadow-sm max-xl:!gap-1'
+      "
+    >
       <VoicePresenceControl
         :account-id="Number(accountId)"
         :user-id="Number(currentUserId)"

@@ -1,4 +1,6 @@
 <script setup>
+import ControlDeskSummary from '../components/ControlDeskSummary.vue';
+import { deskQuery } from '../controlDeskView';
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
@@ -36,8 +38,8 @@ const contextKey = computed(() =>
 const section = computed(() => route.params.section || '');
 const icons = {
   numbers: 'i-lucide-phone',
-  extensions: 'i-lucide-grid-3x3',
-  queues: 'i-lucide-layers',
+  extensions: 'i-lucide-grip',
+  queues: 'i-lucide-users',
   ivr: 'i-lucide-network',
   hours: 'i-lucide-calendar',
   audio: 'i-lucide-volume-2',
@@ -102,6 +104,41 @@ const observedAt = computed(() => {
     ? new Date(value).toISOString()
     : null;
 });
+const desk = key => t(`JRC_CONTACT_CENTER.DESK_HOME.${key}`);
+const showDetails = ref(false);
+watch([contextKey, section], () => {
+  showDetails.value = false;
+});
+const localTime = computed(
+  () =>
+    observedAt.value && new Date(observedAt.value).toLocaleTimeString('pt-BR')
+);
+const sectionTitle = computed(() => {
+  const key = section.value;
+  if (
+    !key ||
+    !(
+      selected.value ||
+      sectionOverview.value ||
+      (key === 'audit' && data.value?.capabilities.audit) ||
+      (key === 'events' && data.value?.capabilities.control)
+    )
+  )
+    return t('JRC_CONTACT_CENTER.ADMIN.TITLE');
+  return [
+    'permissions',
+    'queues',
+    'audio',
+    'pauses',
+    'closures',
+    'pabx',
+    'recordings',
+    'audit',
+    'events',
+  ].includes(key)
+    ? desk('SECTIONS.' + key)
+    : t(`JRC_CONTACT_CENTER.ADMIN.CARDS.${key}.NAME`);
+});
 const load = async () => {
   generation += 1;
   const version = generation;
@@ -139,33 +176,118 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="min-w-0 space-y-4 p-4 sm:p-6" data-control-desk>
-    <header class="rounded-2xl border border-n-blue-6 bg-n-blue-2 p-4 sm:p-5">
-      <div class="flex flex-wrap items-start justify-between gap-4">
-        <div class="flex min-w-0 items-start gap-3">
-          <Icon
-            icon="i-lucide-settings"
-            class="size-9 shrink-0 text-n-blue-11"
-          />
+  <div
+    class="min-h-full min-w-0 space-y-5 px-3 py-3 text-[#070f50] sm:px-5 xl:px-6 dark:text-blue-50"
+    data-control-desk
+  >
+    <header>
+      <div class="space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-1">
+          <div
+            class="flex flex-wrap items-center gap-1 text-xs font-semibold text-[#0c43bb] sm:gap-2 sm:text-sm dark:text-blue-200"
+          >
+            <RouterLink
+              v-if="section"
+              :to="{
+                name: 'jrc_contact_center_control_desk',
+                params: { accountId },
+                query: route.query,
+              }"
+              class="inline-flex items-center gap-1 hover:underline"
+              ><Icon icon="i-lucide-chevron-left" class="size-4" />{{
+                t('JRC_CONTACT_CENTER.NAV.CONTROL_DESK')
+              }}</RouterLink
+            ><span v-else>{{ t('JRC_CONTACT_CENTER.NAV.CONTROL_DESK') }}</span>
+            <Icon icon="i-lucide-chevron-right" class="size-4" />
+            <RouterLink
+              v-if="data && !data.desk_only"
+              :to="{
+                name: 'jrc_contact_center_cockpit',
+                params: { accountId },
+                query: route.query,
+              }"
+              class="hover:underline"
+              >{{ desk('NAV') }}</RouterLink
+            >
+            <span v-else>{{ desk('NAV') }}</span>
+            <Icon icon="i-lucide-chevron-right" class="size-4" />
+            <span
+              aria-current="page"
+              class="text-[#081737] dark:text-blue-50"
+              >{{ desk('ADMIN') }}</span
+            >
+          </div>
+          <div
+            class="flex flex-wrap items-center gap-3 text-xs font-medium text-[#304e85] dark:text-blue-100"
+          >
+            <time v-if="observedAt" :datetime="observedAt">{{
+              t('JRC_CONTACT_CENTER.DESK_HOME.UPDATED', { time: localTime })
+            }}</time>
+            <button
+              type="button"
+              class="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-white px-2.5 py-1.5 text-blue-800 shadow-sm hover:bg-blue-50 dark:border-blue-800 dark:bg-[#142443] dark:text-blue-100"
+              :disabled="loading"
+              @click="load"
+            >
+              <Icon
+                icon="i-lucide-refresh-cw"
+                class="size-4"
+                :class="loading && 'animate-spin'"
+              />
+              {{ t('JRC_CONTACT_CENTER.COMMON.REFRESH') }}
+            </button>
+            <button
+              v-if="data?.provider"
+              type="button"
+              class="inline-flex items-center gap-1 hover:underline"
+              :aria-expanded="showDetails"
+              @click="showDetails = !showDetails"
+            >
+              <Icon icon="i-lucide-info" class="size-4" />
+              {{ desk('DETAILS') }}
+            </button>
+          </div>
+        </div>
+        <div class="flex items-center gap-3 sm:gap-4">
+          <div
+            class="grid size-12 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-[#078aff] via-[#0557f8] to-[#0020be] text-white shadow-lg shadow-blue-700/30 sm:size-[76px]"
+          >
+            <Icon
+              :icon="
+                icons[section] ||
+                (section ? 'i-lucide-settings' : 'i-lucide-headset')
+              "
+              class="size-7 sm:size-11"
+            />
+          </div>
           <div class="min-w-0">
-            <h1 class="m-0 text-2xl font-bold text-n-slate-12">
-              {{ t('JRC_CONTACT_CENTER.ADMIN.TITLE') }}
+            <h1
+              class="m-0 text-xl font-extrabold leading-tight tracking-tight text-[#06124e] sm:text-2xl xl:text-[32px] dark:text-blue-50"
+            >
+              {{ sectionTitle }}
             </h1>
-            <p class="mb-0 mt-1 text-sm text-n-slate-11">
-              {{ t('JRC_CONTACT_CENTER.ADMIN.DESCRIPTION') }}
+            <p class="mb-0 mt-1 text-sm font-medium sm:text-base">
+              {{
+                selected || sectionOverview
+                  ? t(`JRC_CONTACT_CENTER.ADMIN.CARDS.${section}.DESCRIPTION`)
+                  : desk('INTRO')
+              }}
             </p>
           </div>
         </div>
-        <button
-          type="button"
-          class="rounded-lg border border-n-blue-7 px-3 py-2 text-sm text-n-blue-11"
-          :disabled="loading"
-          @click="load"
-        >
-          {{ t('JRC_CONTACT_CENTER.COMMON.REFRESH') }}
-        </button>
+        <ControlDeskSummary
+          v-if="!section && data?.provider && !data.desk_only"
+          :account-id="accountId"
+          :context="data"
+        />
       </div>
-      <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">
+      <div
+        :class="
+          showDetails
+            ? 'mt-3 flex flex-wrap items-center gap-x-4 gap-y-1'
+            : 'sr-only'
+        "
+      >
         <p class="m-0 text-sm text-n-amber-12" role="status">
           {{ t('JRC_CONTACT_CENTER.ADMIN.PROVIDER_PENDING') }}
         </p>
@@ -219,7 +341,7 @@ onBeforeUnmount(() => {
           params: { accountId },
           query: route.query,
         }"
-        class="inline-block text-sm text-n-blue-11"
+        class="inline-block rounded-lg border border-blue-200 bg-n-solid-2 px-3 py-2 text-sm font-medium text-n-blue-11"
       >
         {{ t('JRC_CONTACT_CENTER.ADMIN.BACK') }}
       </RouterLink>
@@ -228,7 +350,7 @@ onBeforeUnmount(() => {
         :to="{
           name: 'jrc_contact_center_ivr',
           params: { accountId },
-          query: route.query,
+          query: deskQuery(route),
         }"
         class="inline-flex rounded-lg border border-n-blue-6 bg-n-blue-2 px-3 py-2 text-sm text-n-blue-11"
         data-native-ivr-drafts
@@ -237,7 +359,7 @@ onBeforeUnmount(() => {
       </RouterLink>
       <div
         v-if="!section"
-        class="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5"
+        class="grid min-w-0 gap-2.5 rounded-3xl bg-white/30 min-[360px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 dark:bg-transparent"
       >
         <component
           :is="card || navigable ? 'RouterLink' : 'article'"
@@ -249,35 +371,46 @@ onBeforeUnmount(() => {
               : { 'aria-disabled': 'true' }
           "
           :data-card="key"
-          class="flex min-w-0 flex-col gap-2 rounded-xl border border-n-blue-6 bg-n-solid-2 p-3"
+          class="group relative flex min-w-0 flex-col gap-1 rounded-2xl border border-[#b6ceff] border-b-[#6799fa] bg-gradient-to-br from-white via-[#f9fbff] to-[#e9f1ff] px-3 py-3 !text-[#070f50] shadow-[0_3px_7px_#174fc533] sm:min-h-[138px] 2xl:px-5 dark:border-blue-800 dark:from-[#152a50] dark:via-[#132643] dark:to-[#10213f] dark:!text-blue-50"
+          :title="t(`JRC_CONTACT_CENTER.ADMIN.CARDS.${key}.DESCRIPTION`)"
           :class="{
-            'transition hover:border-n-blue-8 focus-visible:ring-2 focus-visible:ring-n-blue-7':
+            'transition hover:border-blue-500 hover:shadow-lg focus-visible:ring-2 focus-visible:ring-blue-600':
               card || navigable,
           }"
         >
-          <div class="flex min-w-0 items-center gap-2">
-            <Icon :icon="icons[key]" class="size-7 shrink-0 text-n-blue-11" />
-            <h2
-              class="m-0 min-w-0 break-words text-base font-semibold text-n-slate-12"
-            >
-              {{ t(`JRC_CONTACT_CENTER.ADMIN.CARDS.${key}.NAME`) }}
-            </h2>
+          <div
+            class="mb-0.5 flex items-center justify-between text-[#0059ff] dark:text-blue-300"
+          >
+            <Icon :icon="icons[key]" class="size-9 shrink-0 2xl:size-10" />
+            <Icon
+              v-if="card || navigable"
+              icon="i-lucide-chevron-right"
+              class="size-5 shrink-0 text-[#031057] dark:text-blue-100"
+            />
           </div>
-          <p class="m-0 text-sm text-n-slate-11">
-            {{ t(`JRC_CONTACT_CENTER.ADMIN.CARDS.${key}.DESCRIPTION`) }}
+          <h2
+            class="m-0 min-w-0 break-words text-lg font-extrabold leading-tight tracking-tight 2xl:text-[21px]"
+          >
+            {{
+              key === 'pabx'
+                ? desk('PABX')
+                : t(`JRC_CONTACT_CENTER.ADMIN.CARDS.${key}.NAME`)
+            }}
+          </h2>
+          <p class="m-0 text-sm leading-tight 2xl:text-base 2xl:leading-[1.16]">
+            {{
+              icons[key]
+                ? desk('CARDS.' + key)
+                : t(`JRC_CONTACT_CENTER.ADMIN.CARDS.${key}.DESCRIPTION`)
+            }}
           </p>
           <div
             v-if="card && card.count !== null && !card.count_error"
-            class="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1"
+            class="absolute right-10 top-5 max-w-[44%] truncate rounded-full bg-blue-50 px-2 text-sm text-blue-900 dark:bg-blue-900 dark:text-white"
+            :title="countLabels[key]"
           >
-            <span class="text-xl font-bold text-n-slate-12">{{
-              card.count
-            }}</span>
-            <span
-              v-if="countLabels[key]"
-              class="text-xs text-n-slate-11"
-              data-card-count-label
-            >
+            <span class="text-xl font-bold">{{ card.count }}</span>
+            <span v-if="countLabels[key]" class="sr-only" data-card-count-label>
               {{ countLabels[key] }}
             </span>
           </div>
@@ -291,7 +424,11 @@ onBeforeUnmount(() => {
           </p>
           <span
             v-if="card"
-            class="mt-auto text-xs text-n-blue-11"
+            :class="
+              (card.local_state || card.state) === 'available'
+                ? 'sr-only'
+                : 'mt-auto text-xs font-medium text-blue-800 dark:text-blue-200'
+            "
             data-card-state
             >{{ stateLabels[card.local_state || card.state] }}</span
           >
@@ -350,7 +487,7 @@ onBeforeUnmount(() => {
       />
       <section
         v-else-if="sectionOverview"
-        class="min-w-0 space-y-4 rounded-2xl border border-n-weak bg-n-solid-2 p-4 sm:p-5"
+        class="min-w-0 space-y-4 rounded-2xl border border-blue-200 bg-n-solid-2 p-4 shadow-md sm:p-5 dark:border-blue-800"
         data-administration-section
         :data-section-overview="section"
       >
@@ -368,7 +505,7 @@ onBeforeUnmount(() => {
           :to="{
             name: 'jrc_contact_center_pabx_configuration',
             params: { accountId },
-            query: route.query,
+            query: deskQuery(route),
           }"
           class="inline-block rounded-lg border border-n-blue-6 px-3 py-2 text-sm text-n-blue-11"
         >

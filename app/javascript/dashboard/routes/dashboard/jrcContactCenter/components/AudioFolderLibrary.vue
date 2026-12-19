@@ -1,4 +1,5 @@
 <script setup>
+import { useControlDeskView } from '../controlDeskView';
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
@@ -368,6 +369,7 @@ onBeforeUnmount(() => {
   generation += 1;
   parentGeneration += 1;
 });
+const inDesk = useControlDeskView();
 </script>
 
 <template>
@@ -396,6 +398,10 @@ onBeforeUnmount(() => {
     </p>
     <div
       class="grid min-w-0 grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,16rem)_minmax(0,1fr)]"
+      :class="
+        inDesk &&
+        '[&>section]:rounded-xl [&>section]:border [&>section]:border-blue-200 [&>section]:bg-n-solid-2 [&>section]:p-3 [&>section]:shadow-sm dark:[&>section]:border-blue-900'
+      "
       data-audio-library-layout
     >
       <aside
