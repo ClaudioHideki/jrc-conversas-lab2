@@ -56,17 +56,41 @@ def main():
     original=W/"prior-schema.rb"
     original.write_bytes(subprocess.check_output(["git","show",base+":db/schema.rb"],cwd=P))
     run("previous",["bundle","exec","rails","db:create","db:schema:load"],schema=original)
+    before=W/"schema-before.rb"
+    run("prior-structure",["bundle","exec","rails","db:schema:dump"],schema=before)
     upgraded=W/"upgraded-schema.rb"
     run("upgrade",["bundle","exec","rails","db:migrate","db:schema:dump"],schema=upgraded)
-    write("upgrade-check",dict(prior=base,source=S,expected=files["db/schema.rb"],actual=hashlib.sha256(upgraded.read_bytes()).hexdigest(),match=upgraded.read_bytes()==(P/"db/schema.rb").read_bytes()))
-    if upgraded.read_bytes()!=(P/"db/schema.rb").read_bytes():
+    def delta(source):
+        import re
+        changed,n=re.subn(rb"define\(version: [0-9_]+\)", b"define(version: 2026_12_19_090000)", source)
+        assert n==1 and b'jrc_module_limits' not in source
+        anchor=b'    t.jsonb "jrc_projects_permissions", default: {{}}, null: false'
+        assert changed.count(anchor)==1
+        return changed.replace(anchor,anchor+b'\n    t.jsonb "jrc_module_limits", default: {{}}, null: false')
+    expected=delta(before.read_bytes())
+    code=(P/"db/schema.rb").read_bytes()
+    assert delta(original.read_bytes())==code
+    if expected!=upgraded.read_bytes():
         import difflib
-        (O/"schema-change.log").write_text("".join(difflib.unified_diff((P/"db/schema.rb").read_text().splitlines(True),upgraded.read_text().splitlines(True),n=1)))
+        (O/"schema-change.log").write_text("".join(difflib.unified_diff(expected.decode().splitlines(True),upgraded.read_text().splitlines(True),n=1)))
     run("init",["bundle","exec","rails","db:create","db:schema:load"],schema=P/"db/schema.rb")
     run("idempotent",["bundle","exec","rails","db:migrate"])
     run("capacity",["node","--input-type=module","-e",'import {sampleResources,resourceReason} from "./script/jrc_vite_build.mjs"; const s=sampleResources(process.cwd()); console.log(JSON.stringify(s)); if(resourceReason(s,true))process.exit(1)'])
     mem=json.loads((O/'capacity.log').read_text())['availableMemory']
     assert mem>=8*1024**3
+    clean=W/"fresh-schema.rb"
+    run("fresh-structure",["bundle","exec","rails","db:schema:dump"],schema=clean)
+    write("upgrade-check",dict(prior=base,source=S,expected=files["db/schema.rb"],actual=hashlib.sha256(code).hexdigest(),upgraded=hashlib.sha256(upgraded.read_bytes()).hexdigest(),fresh=hashlib.sha256(clean.read_bytes()).hexdigest(),match=upgraded.read_bytes()==clean.read_bytes()==expected))
+    specs=["spec/requests/api/v1/accounts/jrc_contact_center/"+name+"_spec.rb" for name in ("agent_module_access","desk_read","access_authorizations","administration_security","recordings","access_scope")]
+    run("figure11",["bundle","exec","rspec",*specs,"--format","json","--out",str(O/"figure11.json")],code=0)
+    proof=json.loads((O/"figure11.json").read_bytes())
+    result=proof["summary"]
+    assert result["pending_count"]==result["errors_outside_of_examples_count"]==result["failure_count"]==0
+    assert result["example_count"]==len(proof["examples"])>=10
+    assert {r["file_path"].removeprefix("./") for r in proof["examples"]}==set(specs)
+    assert all(r["status"]=="passed" for r in proof["examples"])
+    assert json.loads((O/"upgrade-check.json").read_bytes())["match"]
+    validate()
     originals=rspec("restricted-originals",[F[0][0],F[1][0]],1)
     digest=hashlib.sha256('\n'.join(sorted(r['id'] for r in originals)).encode()).hexdigest()
     assert digest=="ada260f4ab0e237c89581b32257757847bb0e002ae4c6614b6ba577cf5fa05a3"
@@ -91,16 +115,6 @@ def main():
     print("Original restrictions enforced. Five blocked, zero original passes.",flush=True)
     service=rspec("public-service",[str(I/'script/control_desk_visual/lab2_independent_spec.rb')],0)
     assert all(r['status']=='passed' and not r.get('exception') for r in service)
-    validate()
-    specs=["spec/requests/api/v1/accounts/jrc_contact_center/"+name+"_spec.rb" for name in ("agent_module_access","desk_read","access_authorizations","administration_security","recordings","access_scope")]
-    run("figure11",["bundle","exec","rspec",*specs,"--format","json","--out",str(O/"figure11.json")])
-    proof=json.loads((O/"figure11.json").read_bytes())
-    result=proof["summary"]
-    assert result["pending_count"]==result["errors_outside_of_examples_count"]==result["failure_count"]==0
-    assert result["example_count"]==len(proof["examples"])>=10
-    assert {r["file_path"].removeprefix("./") for r in proof["examples"]}==set(specs)
-    assert all(r["status"]=="passed" for r in proof["examples"])
-    assert json.loads((O/"upgrade-check.json").read_bytes())["match"]
     validate()
     write("isolated-summary",dict(source_sha=S,infrastructure_sha=E['GITHUB_SHA'],blocked_originals=5,
           original_passes=0,independent_public_passes=5,synthetic_only=True,available_memory=mem,
