@@ -17,7 +17,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   browser_validation:
-    if: github.repository == 'ClaudioHideki/jrc-conversas-lab2' && github.repository_id == '1402004925' && github.ref_name == 'codex/control-desk-visual-browser-ci-20261217' && github.sha == inputs.expected_sha && inputs.source_sha == '896ca73af8dde782b80c159c5ff792072b852f6d' && github.run_attempt == '1'
+    if: github.repository == 'ClaudioHideki/jrc-conversas-lab2' && github.repository_id == '1402004925' && github.ref_name == 'codex/control-desk-visual-browser-ci-20261217' && github.sha == inputs.expected_sha && inputs.source_sha == 'f4bbc75dd8647b509f9e596de409662881a9a3b1' && github.run_attempt == '1'
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     permissions:
