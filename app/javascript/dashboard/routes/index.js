@@ -142,7 +142,7 @@ export const initalizeRouter = () => {
       return next();
     }
 
-    await validateAuthenticateRoutePermission(to, next, store);
+    return validateAuthenticateRoutePermission(to, next, store);
   });
 };
 

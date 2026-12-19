@@ -27,21 +27,21 @@ class JrcContactCenter::ModuleAccess
   KEYS = CATALOG.flat_map { |name, actions| actions.map { |action| "#{name}.#{action}" } }.freeze
   MODULES = {
     'attendance' => %w[conversations bulk_actions contact_inboxes],
-    'customers' => %w[customers],
+    'customers' => %w[customers companies],
     'contacts' => %w[contacts],
     'service_desk' => %w[jrc_service_desk],
     'crm' => %w[crm],
     'reports' => %w[reports live_reports summary_reports year_in_reviews csat_survey_responses],
-    'settings' => %w[settings automation_rules webhooks integrations assignment_policies custom_roles
+    'settings' => %w[settings jrc_broker jrc_broker_live_ingress automation_rules webhooks integrations assignment_policies custom_roles
                      custom_attribute_definitions agent_bots dashboard_apps email_templates],
     'approvals' => %w[approvals],
-    'pabx' => %w[call_history sip_credentials telephony_integration call_quality_analyses],
+    'pabx' => %w[call_history sip_credentials telephony_integration call_quality_analyses whatsapp_calling_configurations],
     'relationship' => %w[relationship],
     'knowledge' => %w[articles portals categories],
     'campaigns' => %w[campaigns jrc_campaigns],
     'sales' => %w[sales],
     'operator' => %w[jrc_operator],
-    'flows' => %w[jrc_flows jrc_flow_connections jrc_flow_delegation jrc_flow_effects jrc_remote_flows],
+    'flows' => %w[jrc_flows jrc_flow_connections jrc_flow_delegation jrc_flow_effects jrc_domain_commands jrc_remote_flows],
     'ai' => %w[jrc_ai jrc_nico jrc_copilot captain],
     'meetings' => %w[jrc_meetings video_conference_settings],
     'call_center' => %w[jrc_contact_center]
@@ -66,19 +66,27 @@ class JrcContactCenter::ModuleAccess
     return %w[approve] if action.match?(/approv|reject|decid|decision|vote|review_direction/) || controller.end_with?('/decisions', '/votes')
     return %w[publish] if action.match?(/publish|activate|broadcast/) || controller.end_with?('/publications')
     return %w[delete] if method == 'DELETE' || action.match?(/destroy|delete|purge|remove/)
-    return %w[create] if %w[create import duplicate bulk_create].include?(action)
+    return %w[create] if %w[create import import_definition duplicate bulk_create reserve prepare_boleto].include?(action)
     return %w[view] if %w[GET HEAD].include?(method)
 
     %w[edit]
   end
 
-  def self.enforce!(member, path, action, method)
+  def self.enforce!(member, path, action, method, params = {})
     return unless member.is_a?(AccountUser) && member.account_id == 1 && member.agent? && member.jrc_module_limits.present?
 
     name = module_for(path)
     return unless name
 
     operations = request_actions(path, action, method)
+    if path.end_with?('/bulk_actions')
+      name = params[:type].to_s.camelize == 'Contact' ? 'contacts' : 'attendance'
+      operations = params[:action_name] == 'delete' ? %w[delete] : %w[edit]
+    elsif path.end_with?('/articles') && %w[create update].include?(action)
+      article = params[:article]
+      status = article[:status] if article.is_a?(Hash) || article.is_a?(ActionController::Parameters)
+      operations << 'publish' if status.present? && status.to_s != 'draft'
+    end
     raise Pundit::NotAuthorizedError if operations.any? { |operation| blocked?(member, name, operation) }
   end
 

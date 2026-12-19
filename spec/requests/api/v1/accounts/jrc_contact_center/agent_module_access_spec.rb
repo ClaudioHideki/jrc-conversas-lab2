@@ -86,7 +86,10 @@ RSpec.describe 'Figure 11 individual module access', type: :request do
       operations.each { |op| expect(access.blocked?(member, name, op)).to be(true) }
       expect(access.blocked?(actor_link, name)).to be(false)
     end
-    member.jrc_module_limits = { 'denied' => %w[contacts.edit approvals.approve projects.export] }
+    member.jrc_module_limits = { 'denied' => %w[contacts.edit approvals.approve projects.export knowledge.publish] }
+    expect { access.enforce!(member, 'api/v1/accounts/bulk_actions', 'create', 'POST', type: 'contact') }.to raise_error(Pundit::NotAuthorizedError)
+    expect { access.enforce!(member, 'api/v1/accounts/articles', 'create', 'POST', article: { status: 'published' }) }.to raise_error(Pundit::NotAuthorizedError)
+    expect { access.enforce!(member, 'api/v1/accounts/articles', 'create', 'POST', article: { status: 'draft' }) }.not_to raise_error
     expect { access.enforce!(member, 'api/v1/accounts/contacts', 'show', 'GET') }.not_to raise_error
     expect { access.enforce!(member, 'api/v1/accounts/contacts', 'update', 'PATCH') }.to raise_error(Pundit::NotAuthorizedError)
     expect { access.enforce!(member, 'api/v1/accounts/approvals/requests', 'decide', 'POST') }.to raise_error(Pundit::NotAuthorizedError)

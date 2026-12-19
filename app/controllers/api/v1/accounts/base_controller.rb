@@ -10,7 +10,7 @@ class Api::V1::Accounts::BaseController < Api::BaseController
   private
 
   def enforce_individual_module_access
-    JrcContactCenter::ModuleAccess.enforce!(Current.account_user, controller_path, action_name, request.request_method)
+    JrcContactCenter::ModuleAccess.enforce!(Current.account_user, controller_path, action_name, request.request_method, params)
   end
 
   def execute_nico_native_command

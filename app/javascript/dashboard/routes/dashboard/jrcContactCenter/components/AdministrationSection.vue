@@ -139,13 +139,11 @@ const invalidAttributes = ref([]);
 const selectedRoleId = ref('');
 const formError = ref('');
 let generation = 0;
-const resource = computed(() =>
-  deskList.value
-    ? key.value
-    : key.value === 'queues'
-      ? tab.value
-      : { general: 'units', closures: 'acw_policy' }[key.value] || key.value
-);
+const resource = computed(() => {
+  if (deskList.value) return key.value;
+  if (key.value === 'queues') return tab.value;
+  return { general: 'units', closures: 'acw_policy' }[key.value] || key.value;
+});
 const administrationAuthority = computed(() =>
   JSON.stringify({
     actor: teamRosterReviewAuthority(currentUser.value, props.accountId),

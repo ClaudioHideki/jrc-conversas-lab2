@@ -168,9 +168,13 @@ const update = (key, action, enabled) => {
                   class="size-4 cursor-pointer disabled:cursor-default disabled:opacity-50"
                   @change="update(key, action, $event.target.checked)"
                 />
-                <span v-else class="text-n-slate-9" :aria-label="text('NA')"
-                  >—</span
+                <span
+                  v-else
+                  class="text-n-slate-9"
+                  :aria-label="text('NA')"
                 >
+                  {{ '—' }}
+                </span>
               </td>
             </tr>
           </tbody>
