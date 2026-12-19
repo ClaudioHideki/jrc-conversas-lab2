@@ -544,3 +544,13 @@ Adaptar as onze referências de organização e configurações sobre a imagem p
 ## Navegação do Control Desk em 18/12/2026
 
 - [x] Abrir as 15 seções para administradores da conta 1, mantendo os controles por recurso. [Decisão](docs/adr/20261218-control-desk-navegacao-administrativa.md).
+
+## Consulta do Control Desk em 19/12/2026
+
+- [x] Preparar [consultas administrativas](docs/adr/20261219-control-desk-consulta-administrativa.md) das 15 seções na conta 1, preservando os controles de escrita.
+- [ ] Validar as rotas no Rails isolado e conferir a matriz de acesso no navegador em homologação.
+
+## Controle de acesso por agente em 19/12/2026
+
+- [x] Integrar a [matriz da Figura 11](docs/adr/20261219-control-desk-matriz-de-acesso.md) ao vínculo e à revisão de alterações.
+- [ ] Validar as ações com os responsáveis antes de qualquer implantação.

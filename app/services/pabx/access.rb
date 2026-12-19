@@ -8,6 +8,9 @@ class Pabx::Access
   end
 
   def records
+    member = @account.account_users.find_by(user_id: @user.id)
+    raise Pabx::Error, 'FORBIDDEN' if JrcContactCenter::ModuleAccess.blocked?(member, 'pabx')
+
     integration = @account.telephony_integration
     credential = @account.sip_credentials.find_by!(user: @user)
     settings = Pabx::Settings.new(integration) if integration

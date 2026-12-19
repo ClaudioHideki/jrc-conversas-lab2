@@ -4,6 +4,8 @@ class JrcRelationship::ModulePolicy < ApplicationPolicy
                    jrc_relationship_documents_download jrc_relationship_documents_restricted].freeze
 
   def access?
+    return false if JrcContactCenter::ModuleAccess.blocked?(account_user, 'relationship')
+
     account&.active? && eligible_member? && account.feature_enabled?('jrc_relationship') &&
       JrcCustomers::DirectoryPolicy.new(user_context, :directory).access? &&
       (admin? || account_user.custom_role_id.nil? || permission?('jrc_relationship_view')) && local?('view')

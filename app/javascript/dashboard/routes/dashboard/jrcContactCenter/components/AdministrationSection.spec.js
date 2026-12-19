@@ -106,6 +106,102 @@ beforeEach(() => {
 });
 
 describe('administrative workflow', () => {
+  it.each([
+    'numbers',
+    'extensions',
+    'pabx',
+    'integrations',
+    'recordings',
+    'general',
+    'queues',
+    'ivr',
+    'audio',
+    'pauses',
+    'hours',
+    'distribution',
+    'closures',
+  ])('loads the scoped %s list without privileged mutations', async key => {
+    API.administrativeList.mockResolvedValueOnce({
+      data: { items: [{ id: 1, name: 'SYNTHETIC' }] },
+    });
+    const wrapper = mount(AdministrationSection, {
+      props: {
+        accountId: '1',
+        card: { key, state: 'read_only', desk_read: true },
+        context: { capabilities: {}, native_links: {} },
+      },
+      global: { stubs: { Dialog, RouterLink: true } },
+    });
+    await flushPromises();
+    expect(API.administrativeList).toHaveBeenCalledWith(
+      '1',
+      key,
+      expect.any(Object)
+    );
+    expect(wrapper.find('[data-resource-row]').exists()).toBe(true);
+    expect(wrapper.find('[data-create]').exists()).toBe(false);
+    expect(wrapper.find('[data-native-recordings-entry]').exists()).toBe(false);
+    expect(API.units).not.toHaveBeenCalled();
+    expect(API.queues).not.toHaveBeenCalled();
+  });
+  it('shows the existing profile matrix for consultation only', async () => {
+    CustomRoleAPI.get.mockResolvedValueOnce({
+      data: [
+        {
+          id: 2,
+          name: 'SYNTHETIC',
+          permissions: [
+            'jrc_contact_center_view',
+            'jrc_contact_center_approve',
+          ],
+        },
+      ],
+    });
+    const wrapper = mount(AdministrationSection, {
+      props: {
+        accountId: '1',
+        card: { key: 'permissions', state: 'native_module', desk_read: true },
+        context: {
+          capabilities: {},
+          native_links: {
+            access_reader: 'account',
+            permissions: true,
+            role_editor: true,
+          },
+        },
+      },
+      global: { stubs: { Dialog, RouterLink: true } },
+    });
+    await flushPromises();
+    await wrapper.get('select').setValue('2');
+    expect(wrapper.findAll('[data-role-category]')).toHaveLength(4);
+    expect(
+      wrapper.get('[data-native-role-matrix] input').element.disabled
+    ).toBe(true);
+    expect(wrapper.find('[data-edit-native-role]').exists()).toBe(false);
+    expect(wrapper.find('[data-new-native-role]').exists()).toBe(false);
+  });
+  it('keeps the native approval link dependent on current account scope', async () => {
+    const wrapper = mount(AdministrationSection, {
+      props: {
+        accountId: '1',
+        card: { key: 'approvals', state: 'native_module', desk_read: true },
+        context: { capabilities: {}, native_links: { approvals: true } },
+      },
+      global: { stubs: { Dialog, RouterLink: true } },
+    });
+    await flushPromises();
+    expect(
+      wrapper.find('[data-native-contact-center-approvals]').exists()
+    ).toBe(true);
+    await wrapper.setProps({
+      context: { capabilities: {}, native_links: { approvals: false } },
+    });
+    expect(
+      wrapper.find('[data-native-contact-center-approvals]').exists()
+    ).toBe(false);
+  });
+
   it('shows the authorized local availability and scoped count meaning without claiming an applied PABX state', async () => {
     API.administration.mockResolvedValueOnce({
       data: {

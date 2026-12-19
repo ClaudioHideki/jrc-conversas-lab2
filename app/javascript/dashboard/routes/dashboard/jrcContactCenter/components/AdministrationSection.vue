@@ -8,6 +8,7 @@ import TeamsAPI from 'dashboard/api/teams';
 import CustomRoleAPI from 'dashboard/api/customRole';
 import { useMapGetter } from 'dashboard/composables/store';
 import NativeRoleEditor from './NativeRoleEditor.vue';
+import NativeRolePermissions from './NativeRolePermissions.vue';
 import AuthorityAssignments from './AuthorityAssignments.vue';
 import ConfigurationRevisionConflict from './ConfigurationRevisionConflict.vue';
 import PauseOperationalWorkspace from './PauseOperationalWorkspace.vue';
@@ -43,16 +44,24 @@ const route = useRoute();
 const router = useRouter();
 const currentUser = useMapGetter('getCurrentUser');
 const key = computed(() => props.card.key);
+const directory = computed(() => props.context.native_links?.access_reader);
+const canBrowseAccess = computed(
+  () => props.context.native_links?.access_editor || directory.value
+);
+const scopes = computed(() =>
+  directory.value === 'self' ? ['users'] : ['profiles', 'teams', 'users']
+);
+const deskRead = computed(() => props.card.desk_read === true);
+const deskList = computed(
+  () => deskRead.value && !['permissions', 'approvals'].includes(key.value)
+);
 const permissionScope = computed({
   get: () => {
     const selected = route.query.permission_scope;
-    if (
-      ['users', 'teams'].includes(selected) &&
-      props.context.native_links?.access_editor
-    )
+    if (directory.value === 'self') return 'users';
+    if (['users', 'teams'].includes(selected) && canBrowseAccess.value)
       return selected;
-    return props.context.native_links?.access_editor &&
-      !props.context.native_links?.role_editor
+    return canBrowseAccess.value && !props.context.native_links?.role_editor
       ? 'users'
       : 'profiles';
   },
@@ -131,9 +140,11 @@ const selectedRoleId = ref('');
 const formError = ref('');
 let generation = 0;
 const resource = computed(() =>
-  key.value === 'queues'
-    ? tab.value
-    : { general: 'units', closures: 'acw_policy' }[key.value] || key.value
+  deskList.value
+    ? key.value
+    : key.value === 'queues'
+      ? tab.value
+      : { general: 'units', closures: 'acw_policy' }[key.value] || key.value
 );
 const administrationAuthority = computed(() =>
   JSON.stringify({
@@ -186,6 +197,7 @@ const local = computed(() =>
 );
 const canEdit = computed(
   () =>
+    !deskRead.value &&
     props.context.capabilities.configure &&
     local.value &&
     (resource.value !== 'teams' || teamManage.value)
@@ -212,6 +224,11 @@ watch(
     automationOpen.value = false;
   }
 );
+const roleForReview = computed(() =>
+  items.value.find(row => String(row.id) === String(selectedRoleId.value))
+);
+const permissionLabel = permission =>
+  t(`CUSTOM_ROLE.PERMISSIONS.${permission.toUpperCase()}`);
 const canEditRoles = computed(
   () => key.value === 'permissions' && props.context.native_links?.role_editor
 );
@@ -300,10 +317,11 @@ const load = async () => {
   meta.value = { page: page.value, pages: 0, total: 0 };
   failed.value = false;
   if (
-    pending.value ||
-    ['closures', 'approvals', 'pauses'].includes(key.value) ||
-    (key.value === 'permissions' &&
-      (!canEditRoles.value || permissionScope.value !== 'profiles'))
+    !deskList.value &&
+    (pending.value ||
+      ['closures', 'approvals', 'pauses'].includes(key.value) ||
+      (key.value === 'permissions' &&
+        (!canEditRoles.value || permissionScope.value !== 'profiles')))
   )
     return;
   loading.value = true;
@@ -322,7 +340,13 @@ const load = async () => {
       selectedRoleId.value = '';
       return;
     }
-    if (resource.value === 'units')
+    if (deskList.value)
+      response = await API.administrativeList(
+        props.accountId,
+        key.value,
+        params
+      );
+    else if (resource.value === 'units')
       response = await API.units(props.accountId, params);
     else if (resource.value === 'queues')
       response = await API.queues(props.accountId, params);
@@ -634,6 +658,7 @@ watch(
   [
     () => props.accountId,
     resource,
+    deskRead,
     permissionScope,
     page,
     () => queryValue('q'),
@@ -693,6 +718,18 @@ onBeforeUnmount(() => {
     >
       {{ label(card.local_state ? 'LOCAL_PROVIDER_PENDING' : 'PENDING') }}
     </p>
+    <p v-if="deskRead && key === 'numbers'" class="text-sm text-n-amber-11">
+      {{ label('NUMBER_QUEUES') }}
+    </p>
+    <p v-if="deskRead && key === 'recordings'" class="text-sm text-n-slate-11">
+      {{ label('POLICY_ONLY') }}
+    </p>
+    <p v-if="deskRead && key === 'permissions'" class="text-sm text-n-slate-11">
+      {{ label('DIRECTORY_ONLY') }}
+    </p>
+    <p v-if="deskRead && key === 'approvals'" class="text-sm text-n-slate-11">
+      {{ label('APPROVAL_SCOPE') }}
+    </p>
     <RouterLink
       v-if="key === 'recordings' && context.capabilities.recordings_view"
       :to="{
@@ -711,7 +748,7 @@ onBeforeUnmount(() => {
       :context="context"
     />
     <PauseOperationalWorkspace
-      v-if="key === 'pauses'"
+      v-if="key === 'pauses' && !deskRead"
       :account-id="accountId"
       :context="context"
       @changed="emit('changed')"
@@ -720,7 +757,7 @@ onBeforeUnmount(() => {
       {{ label('ACW_SCOPE') }}
     </p>
     <p
-      v-if="key === 'closures' && !canConfigureAcw"
+      v-if="key === 'closures' && !canConfigureAcw && !deskRead"
       class="text-sm text-n-amber-11"
     >
       {{ label('ACW_GLOBAL_DENIED') }}
@@ -759,7 +796,7 @@ onBeforeUnmount(() => {
       v-if="
         ['permissions', 'approvals'].includes(key) &&
         !context.native_links?.[key] &&
-        !(key === 'permissions' && context.native_links?.access_editor)
+        !(key === 'permissions' && canBrowseAccess)
       "
       class="text-sm text-n-amber-11"
     >
@@ -773,7 +810,9 @@ onBeforeUnmount(() => {
       {{ t('JRC_CONTACT_CENTER.COMMON.ERROR') }}
     </p>
     <RouterLink
-      v-if="key === 'permissions' && context.native_links?.permissions"
+      v-if="
+        key === 'permissions' && !deskRead && context.native_links?.permissions
+      "
       :to="{ name: 'custom_roles_list', params: { accountId } }"
       class="inline-block text-sm text-n-blue-11"
     >
@@ -792,12 +831,12 @@ onBeforeUnmount(() => {
       {{ label('NATIVE_APPROVALS') }}
     </RouterLink>
     <nav
-      v-if="key === 'permissions' && context.native_links?.access_editor"
+      v-if="key === 'permissions' && canBrowseAccess"
       class="flex flex-wrap gap-2"
       :aria-label="t('JRC_CONTACT_CENTER.ACCESS.SUBJECT')"
     >
       <button
-        v-for="scope in ['profiles', 'teams', 'users']"
+        v-for="scope in scopes"
         :key="scope"
         type="button"
         :disabled="scope === 'profiles' && !canEditRoles"
@@ -813,11 +852,12 @@ onBeforeUnmount(() => {
     <AuthorityAssignments
       v-if="
         key === 'permissions' &&
-        context.native_links?.access_editor &&
+        canBrowseAccess &&
         permissionScope !== 'profiles'
       "
       :account-id="accountId"
       :subject-type="permissionScope"
+      :read-only="!context.native_links?.access_editor"
       @changed="emit('changed')"
     />
     <template v-if="canEditRoles && permissionScope === 'profiles'">
@@ -830,9 +870,7 @@ onBeforeUnmount(() => {
       <form
         v-else
         class="flex flex-wrap items-end gap-3"
-        @submit.prevent="
-          open(items.find(row => String(row.id) === String(selectedRoleId)))
-        "
+        @submit.prevent="!deskRead && open(roleForReview)"
       >
         <label class="min-w-0 flex-1 text-sm">
           {{ label('NATIVE_ROLE') }}
@@ -848,6 +886,7 @@ onBeforeUnmount(() => {
           </select>
         </label>
         <button
+          v-if="!deskRead"
           type="submit"
           :disabled="!selectedRoleId || opening"
           class="rounded-lg border border-n-blue-6 px-3 py-2 text-sm text-n-blue-11 disabled:opacity-40"
@@ -856,6 +895,7 @@ onBeforeUnmount(() => {
           {{ label('EDIT_NATIVE_ROLE') }}
         </button>
         <button
+          v-if="!deskRead"
           type="button"
           :disabled="opening"
           class="rounded-lg border border-n-blue-6 px-3 py-2 text-sm text-n-blue-11"
@@ -865,6 +905,15 @@ onBeforeUnmount(() => {
           {{ label('NEW_NATIVE_ROLE') }}
         </button>
       </form>
+      <template v-if="deskRead && roleForReview">
+        <p class="text-sm text-n-slate-11">{{ label('PROFILE_GRANTED') }}</p>
+        <NativeRolePermissions
+          read-only
+          :permissions="roleForReview.permissions"
+          :model-value="roleForReview.permissions"
+          :permission-label="permissionLabel"
+        />
+      </template>
     </template>
     <p
       v-if="
@@ -877,7 +926,7 @@ onBeforeUnmount(() => {
       {{ label('SCOPED_ROLE_READONLY') }}
     </p>
     <nav
-      v-if="key === 'queues'"
+      v-if="key === 'queues' && !deskRead"
       class="flex flex-wrap gap-2"
       :aria-label="title"
     >
@@ -946,8 +995,9 @@ onBeforeUnmount(() => {
     />
     <template
       v-if="
-        !pending &&
-        !['closures', 'permissions', 'approvals', 'pauses'].includes(key)
+        deskList ||
+        (!pending &&
+          !['closures', 'permissions', 'approvals', 'pauses'].includes(key))
       "
     >
       <form
@@ -964,7 +1014,7 @@ onBeforeUnmount(() => {
             class="mt-1 w-full rounded-lg border border-n-weak bg-n-solid-1 p-2"
         /></label>
         <label
-          v-if="local"
+          v-if="local && !deskRead"
           class="text-sm text-n-slate-11"
           data-resource-status-filter
           >{{ label('STATUS')
@@ -1013,6 +1063,18 @@ onBeforeUnmount(() => {
               {{ row.displayName }}
             </p>
             <p class="break-words text-sm text-n-slate-11">{{ row.detail }}</p>
+            <p v-if="deskRead && row.calendars" class="text-sm text-n-slate-11">
+              {{ row.calendars.join(' · ') || label('NO_CALENDAR') }}
+            </p>
+            <p v-if="deskRead && row.version" class="text-sm text-n-slate-11">
+              {{ label('LOCAL_VERSION') }} {{ row.version }}
+            </p>
+            <p
+              v-if="deskRead && typeof row.policy_draft === 'boolean'"
+              class="text-sm text-n-slate-11"
+            >
+              {{ label(row.policy_draft ? 'DRAFT_PRESENT' : 'NO_DRAFT') }}
+            </p>
             <p
               v-if="resource === 'teams'"
               class="text-sm text-n-slate-11"
@@ -1066,7 +1128,7 @@ onBeforeUnmount(() => {
               </div>
             </dl>
             <TeamQueueSummary
-              v-if="['teams', 'queues'].includes(resource)"
+              v-if="!deskRead && ['teams', 'queues'].includes(resource)"
               :resource="resource"
               :record="row"
               :can-configure="context.capabilities.configure === true"

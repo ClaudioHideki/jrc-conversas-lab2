@@ -19,6 +19,15 @@ class JrcContactCenter::AccessAuthorization
     raise Pundit::NotAuthorizedError unless allowed
   end
 
+  # This projection is only used for index/show. All writes still require authorize! under lock.
+  def directory_scope
+    policy = JrcContactCenter::ModulePolicy.new(@context, :contact_center)
+    return unless policy.desk_read?(:administer)
+
+    scope = JrcContactCenter::OrganizationalScope.new(account: @account, account_user: @actor)
+    scope.restricted? ? :self : :account
+  end
+
   def grant_for(subject)
     raise ActiveRecord::RecordNotFound unless subject.account_id == @account.id
 
@@ -39,16 +48,23 @@ class JrcContactCenter::AccessAuthorization
   def update!(subject:, attributes:, expected:, confirmation: nil)
     JrcContactCenter::AuthorityTransaction.call(account: @account, member: @actor) do
       authorize!
-      subject.reload
+      subject.lock!
       grant = grant_for(subject)
       check_revision!(subject, grant, expected)
       values = attributes.symbolize_keys
+      limits = values.extract!(:module_denied, :projects_enabled)
+      if limits.present?
+        raise Pundit::NotAuthorizedError unless subject.is_a?(AccountUser)
+
+        JrcContactCenter::ModuleAccess.new(context: @context, member: subject).update!(limits)
+      end
       change = activity_change(subject, values, expected)
       previous = { allowed: grant.allowed.dup, effective: subject.is_a?(AccountUser) ? effective(subject) : [] }
       grant.assign_attributes(values.except(:active))
       check_grant_effects!(subject, grant, previous, change&.preview || {})
       change&.check!(confirmation: confirmation)
-      grant.save!
+      initial = grant.new_record? && !grant.eligible? && grant.allowed.empty? && grant.denied.empty?
+      grant.save! unless limits.present? && initial
       change&.save!
       grant
     end
@@ -69,6 +85,7 @@ class JrcContactCenter::AccessAuthorization
     state = [identity, JrcContactCenter::ConfigurationRevision.token(grant)]
     if subject.is_a?(AccountUser)
       state << subject.custom_role&.attributes
+      state << subject.attributes.slice('jrc_module_limits', 'jrc_projects_enabled') if @account.id == 1 && subject.agent?
       team_ids = Team.where(account: @account).joins(:team_members).where(team_members: { user_id: subject.user_id }).select(:id)
       state << JrcContactCenter::AccessGrant.where(account: @account, team_id: team_ids).order(:id).map(&:attributes)
     else

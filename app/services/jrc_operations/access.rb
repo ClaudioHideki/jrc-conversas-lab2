@@ -17,6 +17,8 @@ module JrcOperations
     end
     def self.project_access?(member)
       member = refresh(member)
+      return false if JrcContactCenter::ModuleAccess.blocked?(member, 'projects')
+
       member && enabled?(member.account, 'projects') && (admin?(member) || member.jrc_projects_enabled?)
     end
     def self.project_creator?(member)

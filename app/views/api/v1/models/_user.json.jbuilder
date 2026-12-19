@@ -26,6 +26,9 @@ json.accounts do
     json.active_at account_user.active_at
     json.role account_user.role
     json.permissions account_user.permissions
+    if account_user.agent? && account_user.jrc_module_limits.present?
+      json.module_denied account_user.jrc_module_limits.fetch('denied', [])
+    end
     # the actual availability user has configured
     json.availability account_user.availability
     # availability derived from presence

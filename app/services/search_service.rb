@@ -31,6 +31,8 @@ class SearchService
   end
 
   def filter_conversations
+    return [] if JrcContactCenter::ModuleAccess.blocked?(account_user, 'attendance')
+
     conversations_query = current_account.conversations.where(inbox_id: accessable_inbox_ids)
                                          .joins('INNER JOIN contacts ON conversations.contact_id = contacts.id')
                                          .where("cast(conversations.display_id as text) ILIKE :search OR contacts.name ILIKE :search OR contacts.email
@@ -48,6 +50,8 @@ class SearchService
   end
 
   def filter_messages
+    return [] if JrcContactCenter::ModuleAccess.blocked?(account_user, 'attendance')
+
     @messages = if use_gin_search
                   filter_messages_with_gin
                 elsif should_run_advanced_search?
@@ -177,6 +181,8 @@ class SearchService
   end
 
   def filter_contacts
+    return [] if JrcContactCenter::ModuleAccess.blocked?(account_user, 'contacts')
+
     contacts_query = JrcBroker::GroupContactAccess.new(account: current_account, user: current_user).restrict(current_account.contacts, for_read: true).where(
       "name ILIKE :search OR email ILIKE :search OR phone_number
       ILIKE :search OR identifier ILIKE :search", search: "%#{search_query}%"
@@ -190,6 +196,8 @@ class SearchService
   end
 
   def filter_articles
+    return [] if JrcContactCenter::ModuleAccess.blocked?(account_user, 'knowledge')
+
     articles_query = current_account.articles.text_search(search_query)
     articles_query = apply_time_filter(articles_query, 'updated_at') if current_account.feature_enabled?('advanced_search')
 

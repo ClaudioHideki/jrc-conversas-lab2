@@ -73,6 +73,101 @@ beforeEach(() => {
 });
 
 describe('native subject authorizations', () => {
+  it('reviews only the selected agent and retains decisions across the four categories', async () => {
+    const matrix = {
+      catalog: { contacts: ['view', 'edit'], crm: ['view'] },
+      editable: true,
+      denied: [],
+      projects_enabled: false,
+    };
+    API.configurationRecord.mockResolvedValueOnce({
+      data: { item: source({ module_access: matrix }) },
+    });
+    const wrapper = setup();
+    await flushPromises();
+    await wrapper.get('[data-edit-authority="9"]').trigger('click');
+    await flushPromises();
+    expect(wrapper.findAll('[data-matrix-tab]')).toHaveLength(4);
+    await wrapper
+      .get('[data-module-operation="contacts.edit"]')
+      .setValue(false);
+    await wrapper.get('[data-matrix-tab="special"]').trigger('click');
+    await wrapper.get('[data-matrix-tab="pabx"]').trigger('click');
+    await wrapper.get('[data-matrix-tab="additional"]').trigger('click');
+    await wrapper.get('[data-matrix-tab="modules"]').trigger('click');
+    expect(
+      wrapper.get('[data-module-operation="contacts.edit"]').element.checked
+    ).toBe(false);
+    expect(
+      wrapper.find('[data-authority-change="module:contacts.edit"]').exists()
+    ).toBe(true);
+    expect(wrapper.get('[data-submit]').element.disabled).toBe(true);
+    await wrapper.get('[data-review-authority]').setValue(true);
+    await wrapper.get('[data-submit]').trigger('submit');
+    await flushPromises();
+    expect(API.saveAccessAuthorization).toHaveBeenCalledWith(
+      '1',
+      'users',
+      9,
+      expect.objectContaining({
+        module_denied: ['contacts.edit'],
+        eligible: false,
+      }),
+      expect.objectContaining({ expected_revision: 'a'.repeat(64) })
+    );
+  });
+  it('cannot modify the module allowances when the server grants consultation only', async () => {
+    const matrix = {
+      catalog: { contacts: ['view', 'edit'] },
+      editable: false,
+      denied: ['contacts.view'],
+      projects_enabled: false,
+    };
+    API.configurationRecord.mockResolvedValueOnce({
+      data: { item: source({ module_access: matrix }) },
+    });
+    const wrapper = setup();
+    await flushPromises();
+    await wrapper.get('[data-edit-authority="9"]').trigger('click');
+    await flushPromises();
+    expect(
+      wrapper.get('[data-module-operation="contacts.view"]').element.disabled
+    ).toBe(true);
+    expect(
+      wrapper.get('[data-module-operation="contacts.edit"]').element.checked
+    ).toBe(false);
+    expect(API.saveAccessAuthorization).not.toHaveBeenCalled();
+  });
+
+  it.each(['users', 'teams'])(
+    'shows %s in read-only mode without allowing a change',
+    async type => {
+      const wrapper = mount(AuthorityAssignments, {
+        props: { accountId: '1', subjectType: type, readOnly: true },
+        global: { stubs: { Dialog } },
+      });
+      await flushPromises();
+      expect(wrapper.find('[data-team-supervision-open]').exists()).toBe(false);
+      await wrapper.get('[data-edit-authority="9"]').trigger('click');
+      await flushPromises();
+      expect(wrapper.get('[data-authority-editor]').text()).toContain(
+        'SYNTHETIC native member'
+      );
+      expect(wrapper.findAll('[data-role-category]')).toHaveLength(4);
+      expect(
+        wrapper.get('[data-native-role-matrix] input').element.disabled
+      ).toBe(true);
+      expect(
+        wrapper
+          .get('[data-allow="jrc_contact_center_monitor"]')
+          .element.matches(':disabled')
+      ).toBe(true);
+      expect(wrapper.find('[data-review-authority]').exists()).toBe(false);
+      await wrapper.get('form[role=dialog]').trigger('submit');
+      expect(API.saveAccessAuthorization).not.toHaveBeenCalled();
+    }
+  );
+
   it('keeps two exact bigint team identities distinct for supervision without rounding them through legacy numeric IDs', async () => {
     API.accessAuthorizations.mockResolvedValueOnce({
       data: {

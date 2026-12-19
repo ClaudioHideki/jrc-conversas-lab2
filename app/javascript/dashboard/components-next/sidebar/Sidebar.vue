@@ -1,4 +1,8 @@
 <script setup>
+import {
+  agentModuleBlocked,
+  sidebarModule,
+} from 'dashboard/helper/agentModuleAccess';
 import { useOperations } from 'dashboard/routes/dashboard/jrcOperations/useOperations';
 import { h, ref, computed, onMounted, watch } from 'vue';
 import { provideSidebarContext, useSidebarResize } from './provider';
@@ -1652,7 +1656,13 @@ const menuItems = computed(() => {
 });
 
 const menuSections = computed(() => {
-  const itemByName = new Map(menuItems.value.map(item => [item.name, item]));
+  const member = currentUser.value?.accounts?.find(
+    row => String(row.id) === String(accountId.value)
+  );
+  const visible = item => !agentModuleBlocked(member, sidebarModule(item.name));
+  const itemByName = new Map(
+    menuItems.value.filter(visible).map(item => [item.name, item])
+  );
   const take = names => names.map(name => itemByName.get(name)).filter(Boolean);
 
   const mappedNames = new Set([
@@ -1685,7 +1695,7 @@ const menuSections = computed(() => {
     'JRC Approvals',
   ]);
   const legacyExtras = legacyMenuItems.value
-    .filter(item => item && !mappedNames.has(item.name))
+    .filter(item => item && visible(item) && !mappedNames.has(item.name))
     .map(item => ({ ...item }))
     .filter(Boolean);
 

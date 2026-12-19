@@ -103,7 +103,7 @@ class AccountUser < ApplicationRecord
   end
 
   def filtered_unread_count_visibility_changed?
-    previous_changes.key?('role') || previous_changes.key?('custom_role_id')
+    previous_changes.key?('role') || previous_changes.key?('custom_role_id') || previous_changes.key?('jrc_module_limits')
   end
 
   def invalidate_filtered_unread_count_visibility

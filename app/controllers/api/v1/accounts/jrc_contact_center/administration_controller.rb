@@ -2,15 +2,17 @@ class Api::V1::Accounts::JrcContactCenter::AdministrationController < Api::V1::A
   def index
     authorize_contact_center!(:desk_index?)
     response.headers['Cache-Control'] = 'no-store'
-    policy = contact_center_access.policy
-    payload = policy.access? ? administration.call : { cards: [], capabilities: {}, desk_only: true }
-    payload[:desk_sections] = ::JrcContactCenter::Administration::CARDS.keys if policy.desk_navigation?
-    render json: base_payload.merge(payload)
+    render json: base_payload.merge(administration.desk_payload)
   end
 
   def show
-    authorize_contact_center!
-    administration.authorize_section!(params[:id])
+    authorize_contact_center!(:desk_index?)
+    response.headers['Cache-Control'] = 'no-store'
+    if administration.desk_read?(params[:id])
+      return render_directory if JrcContactCenter::DeskDirectory::SECTIONS.include?(params[:id])
+    else
+      administration.authorize_section!(params[:id])
+    end
     case params[:id]
     when 'extensions' then render_extensions
     when 'pabx' then render_pabx
@@ -23,6 +25,11 @@ class Api::V1::Accounts::JrcContactCenter::AdministrationController < Api::V1::A
   end
 
   private
+
+  def render_directory
+    directory = JrcContactCenter::DeskDirectory.new(context: pundit_user, params: params)
+    render json: base_payload.merge(directory.call)
+  end
 
   def render_integrations
     entries = JrcContactCenter::Providers::JrcPabxAdapter.new(account: Current.account).capabilities

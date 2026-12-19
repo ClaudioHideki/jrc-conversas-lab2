@@ -36,7 +36,7 @@ class ContactPolicy < ApplicationPolicy
   end
 
   def show?
-    true
+    !JrcContactCenter::ModuleAccess.blocked?(account_user, 'contacts')
   end
 
   def create?

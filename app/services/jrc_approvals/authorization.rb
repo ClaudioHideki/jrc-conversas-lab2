@@ -20,12 +20,17 @@ class JrcApprovals::Authorization
     raise Pundit::NotAuthorizedError unless @account.active? && @account.feature_enabled?('jrc_approvals') &&
       member && member.user.active_for_authentication?
 
+    raise Pundit::NotAuthorizedError if JrcContactCenter::ModuleAccess.blocked?(member, 'approvals')
+
     member
   end
 
   def authorize!(action, company_id:, unit_id:)
     member = member!
     self.class.scope!(@account, company_id, unit_id)
+    operation = { 'decide' => 'approve', 'request_create' => 'create', 'view_audit' => 'view' }.fetch(action, 'edit')
+    raise Pundit::NotAuthorizedError if JrcContactCenter::ModuleAccess.blocked?(member, 'approvals', operation)
+
     permission = "jrc_approvals_#{action}"
     explicit = member.permissions.include?(permission)
     native_management = member.administrator? && member.custom_role_id.nil? && %w[policy_manage request_create view_audit].include?(action)

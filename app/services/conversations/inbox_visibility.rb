@@ -13,6 +13,8 @@ class Conversations::InboxVisibility
   end
 
   def restrict(scope)
+    return scope.none if JrcContactCenter::ModuleAccess.blocked?(member, 'attendance')
+
     return scope if exclusive_inbox_ids.empty? || administrator?
     return scope.none unless member
 
@@ -24,6 +26,7 @@ class Conversations::InboxVisibility
   end
 
   def visible?(conversation)
+    return false if JrcContactCenter::ModuleAccess.blocked?(member, 'attendance')
     return false unless conversation.account_id == @account.id
     return true unless exclusive_inbox_ids.include?(conversation.inbox_id)
     return true if administrator?
@@ -38,6 +41,7 @@ class Conversations::InboxVisibility
 
   # Reading the history of a bound inbox is independent of assignment and write permissions.
   def broker_member_inbox_ids
+    return [] if JrcContactCenter::ModuleAccess.blocked?(member, 'attendance')
     return [] unless @user.is_a?(User) && member
 
     @broker_member_inbox_ids ||= JrcBrokerInboxBinding.enabled_for_account(@account).where(inbox_id: member_inbox_ids).pluck(:inbox_id)

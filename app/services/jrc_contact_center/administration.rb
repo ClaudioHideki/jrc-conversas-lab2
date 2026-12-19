@@ -29,6 +29,34 @@ class JrcContactCenter::Administration
     }
   end
 
+  def desk_payload
+    payload = @policy.access? ? call : { cards: [], capabilities: {}, native_links: native_links, desk_only: true }
+    return payload unless @policy.desk_navigation?
+
+    payload[:desk_sections] = CARDS.keys
+    if desk_read?('permissions')
+      payload[:native_links][:access_reader] = directory_scope
+      payload[:native_links][:permissions] = false if directory_scope == :self
+    end
+    existing = payload[:cards].index_by { |card| card[:key] }
+    payload[:cards] = CARDS.keys.filter_map do |key|
+      card = existing[key]
+      next card if card && key != 'numbers'
+      next card unless desk_read?(key)
+
+      state = CARDS.fetch(key).last == :native_module ? :native_module : :read_only
+      { key: key, state: state, count: nil, desk_read: true }
+    end
+    payload
+  end
+
+  # Only the 15 catalog entries have a safe read path. Never include events, audits or team administration.
+  def desk_read?(key)
+    return false unless CARDS.key?(key)
+
+    @policy.desk_read?(key == 'ivr' ? :configure : CARDS.fetch(key).first)
+  end
+
   def authorize_section!(key)
     permission = { 'audit' => :audit, 'teams' => :configure, 'events' => :control }.fetch(key) do
       CARDS.fetch(key) { raise ActiveRecord::RecordNotFound }.first
@@ -92,6 +120,10 @@ class JrcContactCenter::Administration
   def native_role_editor_available?
     coverage = JrcContactCenter::CorporateCoverage.new(account: @account, user: @context.fetch(:user))
     native_roles_available? && (!coverage.configured? || coverage.group?)
+  end
+
+  def directory_scope
+    @directory_scope ||= JrcContactCenter::AccessAuthorization.new(context: @context).directory_scope
   end
 
   def native_access_editor_available?

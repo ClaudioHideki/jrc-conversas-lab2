@@ -335,7 +335,7 @@ onBeforeUnmount(() => {
         />
       </div>
       <RoutingDraftWorkspace
-        v-if="section === 'distribution' && selected"
+        v-if="section === 'distribution' && selected && !selected.desk_read"
         :key="contextKey"
         :account-id="accountId"
         :context="data"

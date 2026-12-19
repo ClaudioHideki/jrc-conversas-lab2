@@ -1,7 +1,8 @@
 class Api::V1::Accounts::JrcContactCenter::AccessAuthorizationsController < Api::V1::Accounts::JrcContactCenter::BaseController
   rescue_from JrcContactCenter::TeamRosterWithdrawalReview::Required, with: :render_team_activity_review
 
-  before_action -> { authority.authorize! }
+  before_action :authorize_directory!, only: %i[index show]
+  before_action -> { authority.authorize! }, except: %i[index show]
   before_action -> { response.headers['Cache-Control'] = 'no-store' }
 
   def index
@@ -26,9 +27,19 @@ class Api::V1::Accounts::JrcContactCenter::AccessAuthorizationsController < Api:
 
   private
 
+  def authorize_directory!
+    scope = authority.directory_scope
+    return authority.authorize! if Current.user.is_a?(SuperAdmin) || (scope == :account && contact_center_access.policy.administer?)
+
+    @directory_scope = scope
+    return authority.authorize! unless @directory_scope
+
+    raise Pundit::NotAuthorizedError if @directory_scope == :self && !users?
+  end
+
   def access_list_payload(relation)
     payload = list_payload(relation.order(:id)) { |subject| present(subject) }
-    return payload if users?
+    return payload if users? || @directory_scope
 
     JrcContactCenter::TeamSupervisions.new(context: pundit_user).append_summaries(payload)
   end
@@ -72,6 +83,7 @@ class Api::V1::Accounts::JrcContactCenter::AccessAuthorizationsController < Api:
   end
 
   def subjects
+    return Current.account.account_users.where(id: Current.account_user.id) if @directory_scope == :self
     return Current.account.account_users.includes(:user, :custom_role) if users?
     return Current.account.teams if params[:subject_type] == 'teams'
 
@@ -96,7 +108,12 @@ class Api::V1::Accounts::JrcContactCenter::AccessAuthorizationsController < Api:
     details = {
       user_id: subject.user_id, profile: sources.profile, inherited: sources.inherited_permissions, effective: authority.effective(subject)
     }
-    details[:origins] = sources.origins if action_name == 'show'
+    if action_name == 'show'
+      details[:origins] = sources.origins
+      if Current.account.id == 1 && subject.agent?
+        details[:module_access] = JrcContactCenter::ModuleAccess.new(context: pundit_user, member: subject).presentation
+      end
+    end
     details
   end
 
@@ -104,18 +121,18 @@ class Api::V1::Accounts::JrcContactCenter::AccessAuthorizationsController < Api:
     values = params.require(:authorization)
     raise JrcContactCenter::OperationError, 'invalid_access_authorization' unless values.respond_to?(:permit)
 
-    allowed_keys = users? ? %w[eligible allowed denied] : %w[allowed active]
+    allowed_keys = users? ? %w[eligible allowed denied module_denied projects_enabled] : %w[allowed active]
     raise JrcContactCenter::OperationError, 'invalid_access_authorization' unless (values.keys - allowed_keys).empty?
 
     validate_access_types!(values)
-    values.permit(:eligible, :active, allowed: [], denied: []).to_h
+    values.permit(:eligible, :active, :projects_enabled, allowed: [], denied: [], module_denied: []).to_h
   end
 
   def validate_access_types!(values)
-    invalid = %i[eligible active].any? { |key| values.key?(key) && [true, false].exclude?(values[key]) }
+    invalid = %i[eligible active projects_enabled].any? { |key| values.key?(key) && [true, false].exclude?(values[key]) }
     raise JrcContactCenter::OperationError, 'invalid_access_authorization' if invalid
 
-    %i[allowed denied].each { |key| validate_permission_array!(values, key) }
+    %i[allowed denied module_denied].each { |key| validate_permission_array!(values, key) }
   end
 
   def validate_permission_array!(values, key)

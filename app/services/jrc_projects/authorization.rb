@@ -9,6 +9,10 @@ module JrcProjects
     def self.allowed?(account_user:, capability:, project: nil, record: nil)
       account_user = JrcOperations::Access.refresh(account_user)
       return false unless JrcOperations::Access.project_access?(account_user)
+      action = capability.split('.').last
+      action = 'edit' unless %w[view create delete export].include?(action)
+      return false if JrcContactCenter::ModuleAccess.blocked?(account_user, 'projects', action)
+
       if account_user.custom_role_id.present?
         role = account_user.custom_role
         return false unless role && role.account_id == account_user.account_id && account_user.permissions.include?('custom_role')

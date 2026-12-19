@@ -1,3 +1,7 @@
+import {
+  agentModuleBlocked,
+  routeModule,
+} from 'dashboard/helper/agentModuleAccess';
 import { createRouter, createWebHistory } from 'vue-router';
 
 import { frontendURL } from '../helper/URLHelper';
@@ -79,6 +83,9 @@ export const validateAuthenticateRoutePermission = async (to, next) => {
 
   const routeAccountId = Number(to.params?.accountId || accountId);
   const userAccount = accounts.find(a => a.id === routeAccountId);
+  if (agentModuleBlocked(userAccount, routeModule(to.path))) {
+    return next(frontendURL(`accounts/${routeAccountId}/dashboard`));
+  }
   const isAdmin = userAccount?.role === 'administrator';
   const isActive = userAccount?.status === 'active';
   const needsOnboarding =

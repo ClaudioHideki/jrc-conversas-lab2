@@ -98,6 +98,7 @@ class JrcServiceDesk::OperationalContext < JrcServiceDesk::AccessContext
   end
 
   def capability?(key)
+    return false if JrcContactCenter::ModuleAccess.blocked?(account_user, 'service_desk', service_operation(key.to_s))
     return false unless available? && capability_set.allowed?(key)
     if JrcServiceDesk::EmployeeAccess.restricted?(self) && !(administrator? && !employee_portal?)
       return JrcServiceDesk::EmployeeAccess.capabilities(self).include?(key.to_sym)
@@ -110,7 +111,7 @@ class JrcServiceDesk::OperationalContext < JrcServiceDesk::AccessContext
     return [] unless available?
 
     values = capability_set.effective
-    JrcServiceDesk::EmployeeAccess.restricted?(self) ? values.select { |key| capability?(key) } : values
+    values.select { |key| capability?(key) }
   end
 
   def reporting_allowed?(permission: 'reports_view', unit: nil)
@@ -136,6 +137,16 @@ class JrcServiceDesk::OperationalContext < JrcServiceDesk::AccessContext
   end
 
   private
+
+  def service_operation(key)
+    return 'export' if key.end_with?('_export')
+    return 'approve' if key == 'approvals_decide'
+    return 'publish' if key == 'customer_publish'
+    return 'create' if key.end_with?('_create', '_add', '_request')
+    return 'view' if key.include?('_view') || key == 'managerial_reports_indicators'
+
+    'edit'
+  end
 
   def capability_set
     return JrcServiceDesk::Capabilities.new unless available?

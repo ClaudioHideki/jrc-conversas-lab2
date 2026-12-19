@@ -3,6 +3,8 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
+import AgentModuleMatrix from './AgentModuleMatrix.vue';
+import NativeRolePermissions from './NativeRolePermissions.vue';
 import API from 'dashboard/api/jrcContactCenter';
 import { useMapGetter } from 'dashboard/composables/store';
 import TeamRosterWithdrawalConfirmation from './TeamRosterWithdrawalConfirmation.vue';
@@ -17,6 +19,7 @@ import { useConfigurationRevision } from '../composables/useConfigurationRevisio
 
 const props = defineProps({
   accountId: { type: [String, Number], required: true },
+  readOnly: { type: Boolean, default: false },
   subjectType: {
     type: String,
     required: true,
@@ -88,6 +91,42 @@ const revision = useConfigurationRevision({
   resource,
   draft,
 });
+const category = ref('modules');
+const matrixText = key => t(`JRC_CONTACT_CENTER.MODULE_MATRIX.${key}`);
+const actionCategory = key => {
+  if (/_(monitor|quality_review|recordings_\w+)$/.test(key)) return 'special';
+  if (/_(publish|approve|audit)$/.test(key)) return 'pabx';
+  return 'additional';
+};
+const accessChanges = source => {
+  if (!source.module_access || !draft.value.module_denied) return [];
+  const previous = source.module_access.denied;
+  const next = draft.value.module_denied;
+  const keys = new Set([...previous, ...next]);
+  const changes = [];
+  keys.forEach(value => {
+    if (previous.includes(value) === next.includes(value)) return;
+    const [name, action] = value.split('.');
+    changes.push({
+      key: 'module:' + value,
+      label:
+        matrixText('MODULES.' + name) + ' · ' + matrixText('ACTIONS.' + action),
+      before: matrixText(previous.includes(value) ? 'BLOCKED' : 'INHERIT'),
+      after: matrixText(next.includes(value) ? 'BLOCKED' : 'INHERIT'),
+    });
+  });
+  if (source.module_access.projects_enabled !== draft.value.projects_enabled) {
+    changes.push({
+      key: 'projects_enabled',
+      label: matrixText('PROJECTS_ENABLED'),
+      before: source.module_access.projects_enabled
+        ? reviewText.yes
+        : reviewText.no,
+      after: draft.value.projects_enabled ? reviewText.yes : reviewText.no,
+    });
+  }
+  return changes;
+};
 const reviewChanges = computed(() => {
   const source = revision.state.latest || selected.value;
   if (!source) return [];
@@ -135,10 +174,11 @@ const reviewChanges = computed(() => {
       after: label(state.after ? state.enabled : state.disabled),
     });
   }
-  return changes;
+  return [...accessChanges(source), ...changes];
 });
 const canSave = computed(
   () =>
+    !props.readOnly &&
     selected.value &&
     revision.state.required &&
     String(revision.state.id) === String(selected.value.id) &&
@@ -210,6 +250,11 @@ const open = async row => {
         ? { eligible: source.eligible, denied: [...source.denied] }
         : { active: source.active !== false }),
     };
+    category.value = 'modules';
+    if (users.value && source.module_access?.editable && !props.readOnly) {
+      draft.value.module_denied = [...source.module_access.denied];
+      draft.value.projects_enabled = source.module_access.projects_enabled;
+    }
     reviewedDraft.value = '';
     teamWithdrawal.clear();
     revision.capture(source);
@@ -254,6 +299,7 @@ const save = async () => {
 watch(
   [
     () => props.accountId,
+    () => props.readOnly,
     () =>
       JSON.stringify(
         teamRosterReviewAuthority(currentUser.value, props.accountId)
@@ -364,7 +410,7 @@ onBeforeUnmount(() => {
           data-authority-row-actions
         >
           <TeamSupervisionEditor
-            v-if="!users && teamIdentity(row)"
+            v-if="!readOnly && !users && teamIdentity(row)"
             :account-id="accountId"
             :team-id="teamIdentity(row)"
             :team-name="row.name"
@@ -378,7 +424,9 @@ onBeforeUnmount(() => {
             :data-edit-authority="row.id"
             @click="open(row)"
           >
-            {{ label('EDIT') }}
+            {{
+              readOnly ? t('JRC_CONTACT_CENTER.ADMIN.CONSULT') : label('EDIT')
+            }}
           </button>
         </div>
       </li>
@@ -413,9 +461,11 @@ onBeforeUnmount(() => {
     </nav>
     <Dialog
       ref="dialog"
-      :title="label('TITLE')"
+      :title="selected?.module_access ? matrixText('TITLE') : label('TITLE')"
+      :width="selected?.module_access ? '5xl' : '2xl'"
       :confirm-button-label="label('SAVE')"
       :cancel-button-label="label('CANCEL')"
+      :show-confirm-button="!readOnly"
       :disable-confirm-button="!canSave"
       :is-loading="saving"
       :dismissible="!saving"
@@ -439,10 +489,44 @@ onBeforeUnmount(() => {
           {{ label('PROFILE') }}:
           {{ selected.origins.profile?.name || label('NATIVE_PROFILE') }}
         </p>
+        <AgentModuleMatrix
+          v-if="users && selected.module_access"
+          :access="selected.module_access"
+          :read-only="readOnly"
+          :denied="draft.module_denied ?? selected.module_access.denied"
+          :projects-enabled="
+            draft.projects_enabled ?? selected.module_access.projects_enabled
+          "
+          :category="category"
+          @category="category = $event"
+          @change="draft.module_denied = $event"
+          @projects="draft.projects_enabled = $event"
+        />
+        <template v-if="readOnly && !selected.module_access">
+          <h4 class="text-sm font-semibold">
+            {{
+              t(
+                users
+                  ? 'JRC_CONTACT_CENTER.ADMIN.USER_RIGHTS'
+                  : 'JRC_CONTACT_CENTER.ADMIN.TEAM_RIGHTS'
+              )
+            }}
+          </h4>
+          <NativeRolePermissions
+            read-only
+            :permissions="CONTACT_CENTER_CUSTOM_ROLE_PERMISSIONS"
+            :model-value="users ? selected.effective : selected.allowed"
+            :permission-label="permissionLabel"
+          />
+          <h4 class="text-sm font-semibold">
+            {{ t('JRC_CONTACT_CENTER.ADMIN.RIGHT_SOURCES') }}
+          </h4>
+        </template>
         <p v-if="saveError" role="alert" class="text-sm text-n-ruby-11">
           {{ t('JRC_CONTACT_CENTER.ADMIN.SAVE_ERROR') }}
         </p>
         <ConfigurationRevisionConflict
+          v-if="!readOnly"
           :state="revision.state"
           :draft="draft"
           :resource="resource"
@@ -454,7 +538,12 @@ onBeforeUnmount(() => {
           v-if="users"
           class="flex items-start gap-2 rounded-lg bg-n-amber-2 p-3 text-sm text-n-amber-11"
         >
-          <input v-model="draft.eligible" type="checkbox" data-user-eligible />
+          <input
+            v-model="draft.eligible"
+            :disabled="readOnly"
+            type="checkbox"
+            data-user-eligible
+          />
           <span>{{ label('ACTIVATE') }}</span>
         </label>
         <template v-if="!users">
@@ -466,6 +555,7 @@ onBeforeUnmount(() => {
           >
             <input
               v-model="draft.active"
+              :disabled="readOnly"
               type="checkbox"
               data-team-source-active
             />
@@ -497,7 +587,11 @@ onBeforeUnmount(() => {
         </p>
         <fieldset
           v-for="permission in CONTACT_CENTER_CUSTOM_ROLE_PERMISSIONS"
+          v-show="
+            !selected.module_access || category === actionCategory(permission)
+          "
           :key="permission"
+          :disabled="readOnly"
           class="min-w-0 space-y-2 rounded-xl border border-n-weak p-3"
         >
           <legend class="px-1 text-sm font-medium">
@@ -549,49 +643,53 @@ onBeforeUnmount(() => {
             </label>
           </div>
         </fieldset>
-        <p class="text-sm text-n-slate-11">{{ label('SERVER_VALIDATES') }}</p>
-        <section
-          class="min-w-0 space-y-3 rounded-xl border border-n-blue-6 bg-n-blue-2 p-3 text-sm"
-          data-authority-review
-        >
-          <h4 class="font-semibold">{{ reviewText.title }}</h4>
-          <ul v-if="reviewChanges.length" class="space-y-3">
-            <li
-              v-for="change in reviewChanges"
-              :key="change.key"
-              class="min-w-0"
-              :data-authority-change="change.key"
-            >
-              <p class="break-words font-medium">{{ change.label }}</p>
-              <dl class="mt-2 grid min-w-0 gap-3 sm:grid-cols-2">
-                <div class="min-w-0">
-                  <dt class="text-n-slate-11">{{ reviewText.server }}</dt>
-                  <dd class="break-words" data-authority-before>
-                    {{ change.before }}
-                  </dd>
-                </div>
-                <div class="min-w-0">
-                  <dt class="text-n-slate-11">{{ reviewText.draft }}</dt>
-                  <dd class="break-words" data-authority-after>
-                    {{ change.after }}
-                  </dd>
-                </div>
-              </dl>
-            </li>
-          </ul>
-          <p v-else data-authority-unchanged>{{ reviewText.unchanged }}</p>
-        </section>
-        <label
-          class="flex items-start gap-2 rounded-lg border border-n-blue-6 p-3 text-sm"
-        >
-          <input
-            type="checkbox"
-            :checked="reviewed"
-            data-review-authority
-            @change="reviewedDraft = $event.target.checked ? fingerprint() : ''"
-          />
-          <span>{{ label('REVIEW') }}</span>
-        </label>
+        <template v-if="!readOnly">
+          <p class="text-sm text-n-slate-11">{{ label('SERVER_VALIDATES') }}</p>
+          <section
+            class="min-w-0 space-y-3 rounded-xl border border-n-blue-6 bg-n-blue-2 p-3 text-sm"
+            data-authority-review
+          >
+            <h4 class="font-semibold">{{ reviewText.title }}</h4>
+            <ul v-if="reviewChanges.length" class="space-y-3">
+              <li
+                v-for="change in reviewChanges"
+                :key="change.key"
+                class="min-w-0"
+                :data-authority-change="change.key"
+              >
+                <p class="break-words font-medium">{{ change.label }}</p>
+                <dl class="mt-2 grid min-w-0 gap-3 sm:grid-cols-2">
+                  <div class="min-w-0">
+                    <dt class="text-n-slate-11">{{ reviewText.server }}</dt>
+                    <dd class="break-words" data-authority-before>
+                      {{ change.before }}
+                    </dd>
+                  </div>
+                  <div class="min-w-0">
+                    <dt class="text-n-slate-11">{{ reviewText.draft }}</dt>
+                    <dd class="break-words" data-authority-after>
+                      {{ change.after }}
+                    </dd>
+                  </div>
+                </dl>
+              </li>
+            </ul>
+            <p v-else data-authority-unchanged>{{ reviewText.unchanged }}</p>
+          </section>
+          <label
+            class="flex items-start gap-2 rounded-lg border border-n-blue-6 p-3 text-sm"
+          >
+            <input
+              type="checkbox"
+              :checked="reviewed"
+              data-review-authority
+              @change="
+                reviewedDraft = $event.target.checked ? fingerprint() : ''
+              "
+            />
+            <span>{{ label('REVIEW') }}</span>
+          </label>
+        </template>
       </div>
     </Dialog>
   </section>

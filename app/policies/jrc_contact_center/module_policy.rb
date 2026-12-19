@@ -20,17 +20,23 @@ class JrcContactCenter::ModulePolicy < ApplicationPolicy
   ].freeze
 
   def access?
+    return false if JrcContactCenter::ModuleAccess.blocked?(account_user, 'call_center')
+
     valid_context? && account.active? && account.feature_enabled?('jrc_contact_center') &&
       sources.eligible? && allowed?('view', native: native_role?)
   end
 
-  # Navigation only. No operational permission inherits this predicate.
+  # Desk access does not grant operational or delegation authority.
   def desk_navigation?
     return false unless valid_context? && account.id == 1 && account_user.administrator?
     return false unless account.active? && account.feature_enabled?('jrc_contact_center') && user.active_for_authentication?
 
     grant = sources.individual
     (grant.nil? || grant.eligible?) && !sources.denied?('jrc_contact_center_view')
+  end
+
+  def desk_read?(permission)
+    desk_navigation? && !sources.denied?("jrc_contact_center_#{permission}")
   end
 
   def desk_index?
@@ -61,7 +67,9 @@ class JrcContactCenter::ModulePolicy < ApplicationPolicy
 
   # These are new authorities, not aliases for administrator/configure/report.
   %w[administer monitor publish approve audit].each do |action|
-    define_method("#{action}?") { access? && allowed?(action) }
+    define_method("#{action}?") do
+      access? && allowed?(action) && !JrcContactCenter::ModuleAccess.blocked?(account_user, 'call_center', action)
+    end
   end
 
   def recordings_view?

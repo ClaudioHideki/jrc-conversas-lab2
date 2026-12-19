@@ -17,6 +17,7 @@ import { APPROVAL_CUSTOM_ROLE_PERMISSIONS } from 'dashboard/constants/approvalPe
 import { nativeRoleAction, nativeRoleActions } from './nativeRoleActions';
 
 const props = defineProps({
+  readOnly: { type: Boolean, default: false },
   permissions: { type: Array, required: true },
   modelValue: { type: Array, required: true },
   permissionLabel: { type: Function, required: true },
@@ -36,7 +37,9 @@ const searchTerm = computed(() =>
 );
 const selectedPermissions = computed({
   get: () => props.modelValue,
-  set: value => emit('update:modelValue', value),
+  set: value => {
+    if (!props.readOnly) emit('update:modelValue', value);
+  },
 });
 
 // Categories only organize the native catalog. They never add or imply grants.
@@ -343,6 +346,7 @@ const navigate = (event, index) => {
                     <input
                       :id="entry.permission"
                       v-model="selectedPermissions"
+                      :disabled="readOnly"
                       type="checkbox"
                       :value="entry.permission"
                       name="permissions"
@@ -385,6 +389,7 @@ const navigate = (event, index) => {
             <input
               :id="permission"
               v-model="selectedPermissions"
+              :disabled="readOnly"
               type="checkbox"
               :value="permission"
               name="permissions"

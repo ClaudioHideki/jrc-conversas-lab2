@@ -17,6 +17,8 @@ class JrcOperator::Access
   end
 
   def authorize!(capability)
+    raise Pundit::NotAuthorizedError if JrcContactCenter::ModuleAccess.blocked?(member!, 'operator')
+
     raise Pundit::NotAuthorizedError unless CAPABILITIES.include?(capability) && member!.permissions.include?("jrc_operator_#{capability}")
   end
 

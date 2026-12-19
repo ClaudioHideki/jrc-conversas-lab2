@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_17_110000) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_19_090000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -58,6 +58,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_17_110000) do
     t.datetime "jrc_relationship_withdrawn_at"
     t.bigint "jrc_relationship_eligibility_version", default: 0, null: false
     t.jsonb "jrc_projects_permissions", default: {}, null: false
+    t.jsonb "jrc_module_limits", default: {}, null: false
     t.index ["account_id", "id"], name: "jrc_sd_ref_account_users", unique: true
     t.index ["account_id", "user_id"], name: "uniq_user_id_per_account_id", unique: true
     t.index ["account_id"], name: "index_account_users_on_account_id"
