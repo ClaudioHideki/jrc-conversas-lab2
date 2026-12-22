@@ -27,7 +27,7 @@ const { measureLocatorTextContrast } = await import(
 const session = JSON.parse(
   fs.readFileSync(process.env.JRC_CC_IMAGE_UI_SESSION, 'utf8')
 );
-assert.equal(session.source_sha, '7dd3fe12a637777366a0ed7d9cfdeb1e94b274e5');
+assert.equal(session.source_sha, '023fdafd65b589dc370a577404c5f55f563eb35e');
 assert.equal(session.source_sha, process.env.SOURCE_SHA);
 assert.equal(session.explicit_synthetic_grants_only, true);
 assert.equal(session.external_provider_connected, false);
@@ -645,6 +645,45 @@ try {
         assert.ok(calls.length >= 1 && calls.every(method => method === 'GET'));
       }
       await settleImageNavigation(page);
+      if (role === 'administrator') {
+        await page.locator('a[data-card=ivr]').click();
+        await page.locator('[data-native-ivr-drafts]').click();
+        const row = page.locator('[data-ivr-draft]').filter({ hasText: 'SYNTHETIC BRD Review' });
+        await expect(row).toBeVisible({timeout:20000});
+        const draftId = await row.getAttribute('data-ivr-draft');
+        assert.match(draftId, /^[1-9][0-9]*$/);
+        await row.locator('button').click();
+        const editor = page.locator('[data-ivr-editor]');
+        await editor.getByRole('tab',{name:/bRd/i}).click();
+        const pathName = '/api/v1/accounts/1/jrc_contact_center/ivr_drafts/' + draftId + '/brd_plan';
+        const checked = async caption => {
+          const waiting=page.waitForResponse(r=>new URL(r.url()).origin === base.origin && new URL(r.url()).pathname === pathName && r.request().method() === 'POST',{timeout:20000});
+          await editor.getByRole('button',{name:caption,exact:true}).click();
+          const r=await waiting;
+          assert.equal(r.status(),200);
+          assert.ok((r.headers()['cache-control']||'').includes('no-store'));
+          const data=await r.json();
+          assert.equal(data.revision,1);
+          assert.equal(data.plan.publishable,false);
+          assert.equal(data.plan.provider_applied,false);
+          assert.equal(data.plan.start,'sales');
+          assert.equal(data.inventory.status,'disabled');
+          return data;
+        };
+        await checked('Verificar fluxo');
+        const digits=editor.locator('input[maxlength="128"]:visible');
+        await digits.fill('1');
+        const {rehearsal}=await checked('Conferir destino no bRd');
+        assert.equal(rehearsal.outcome,'queue_destination');
+        assert.equal(rehearsal.dispatch,'inventory_required');
+        assert.equal(rehearsal.local_only,true);
+        assert.equal(rehearsal.provider_applied,false);
+        assert.equal(rehearsal.trace[0].node_id,'sales');
+        await expect(editor.locator('article').filter({hasText:'sales'}).first()).toBeVisible();
+        await settleImageNavigation(page);
+        const shot = await page.screenshot({path:path.join(output,'flow-brd.png'),animations:'disabled',caret:'hide'});
+        receipt.brd={role,local_only:rehearsal.local_only,provider_applied:rehearsal.provider_applied,dispatch:rehearsal.dispatch,outcome:rehearsal.outcome,sha256:createHash('sha256').update(shot).digest('hex')};
+      }
       await page.goto(desk + '/recordings');
       if (admin) {
         await expect(page.locator('[data-administration-section] h2')).toBeVisible();

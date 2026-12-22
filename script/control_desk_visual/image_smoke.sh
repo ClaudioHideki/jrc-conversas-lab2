@@ -9,7 +9,7 @@ test "${GITHUB_REPOSITORY:?}" = ClaudioHideki/jrc-conversas-lab2
 test "${GITHUB_REF:?}" = refs/heads/codex/control-desk-visual-image-ci-20261217
 test "${GITHUB_RUN_ATTEMPT:?}" = 1
 test "${EXPECTED_INFRA_SHA:?}" = "${GITHUB_SHA:?}"
-test "${SOURCE_SHA:?}" = 7dd3fe12a637777366a0ed7d9cfdeb1e94b274e5
+test "${SOURCE_SHA:?}" = 023fdafd65b589dc370a577404c5f55f563eb35e
 test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
 test "${IMAGE:?}" = claudiohideki/jrc-conversas-lab2
 
@@ -148,7 +148,7 @@ prefix = "jrc-bo-candidate-#{ENV.fetch('GITHUB_RUN_ID')}-#{ENV.fetch('GITHUB_RUN
 raise unless ENV['JRC_CC_IMAGE_UI'] == '1' && ENV['GITHUB_ACTIONS'] == 'true' && ENV['RUNNER_ENVIRONMENT'] == 'github-hosted'
 raise unless Rails.env.production? && ActiveRecord::Base.connection_db_config.database == 'backoffice_candidate_smoke_test'
 raise unless ENV['POSTGRES_HOST'] == "#{prefix}-pg" && ENV['REDIS_URL'] == "redis://#{prefix}-redis:6379/15"
-raise unless ENV.fetch('CANDIDATE_SHA') == '7dd3fe12a637777366a0ed7d9cfdeb1e94b274e5' && File.read('/app/.git_sha').strip == ENV.fetch('CANDIDATE_SHA')
+raise unless ENV.fetch('CANDIDATE_SHA') == '023fdafd65b589dc370a577404c5f55f563eb35e' && File.read('/app/.git_sha').strip == ENV.fetch('CANDIDATE_SHA')
 raise if ENV['SUPABASE_URL'].present? || ENV['SUPABASE_SERVICE_ROLE_KEY'].present?
 require Rails.root.join('script/jrc_call_center_synthetic_password')
 catalog = ApplicationRecord.transaction do
@@ -187,6 +187,15 @@ catalog = ApplicationRecord.transaction do
       end
     end
     raise unless allowed == (kind == 'new_administrator' ? [] : %w[queues ivr hours audio pauses closures distribution general])
+    if kind == 'administrator'
+      raise if ENV['JRC_BRD_READ_ACCOUNT_ID'].present? || account.telephony_integration.present?
+      unit = JrcContactCenter::Unit.create!(account: account, code: 'BRDTEST', name: 'SYNTHETIC BRD Unit', kind: 'sac')
+      queue = JrcContactCenter::Queue.create!(account: account, unit: unit, name: 'SYNTHETIC BRD Voice', code: 'BRD1', external_ref: 'brd:queue:61')
+      graph = { 'schema_version' => 1, 'start' => 'sales', 'nodes' => [{ 'id' => 'sales', 'type' => 'queue', 'queue_id' => queue.id.to_s }] }
+      input = JrcContactCenter::IvrDraftInput.new(name: 'SYNTHETIC BRD Review', status: 'draft', definition: graph,
+                                                  request_id: SecureRandom.uuid, expected_revision: 0)
+      JrcContactCenter::IvrDraftWrite.new(context: context).call(input: input, unit_id: unit.id)
+    end
     if kind == 'new_administrator'
       other = Account.new(id: 2)
       raise if JrcContactCenter::ModulePolicy.new(context.merge(account: other), :contact_center).desk_index?

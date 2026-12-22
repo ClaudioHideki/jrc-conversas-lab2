@@ -14,7 +14,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const BUILD_KIT =
   'mirror.gcr.io/moby/buildkit:v0.33.1@sha256:98cc6a3fc46220d00f8224ae483f3274fc874e9be8d7dd1e2e2c5481209228b5';
-export const PRODUCT_SHA = '7dd3fe12a637777366a0ed7d9cfdeb1e94b274e5';
+export const PRODUCT_SHA = '023fdafd65b589dc370a577404c5f55f563eb35e';
 const SHA = /^[0-9a-f]{40}$/;
 const DIGEST = /^sha256:[0-9a-f]{64}$/;
 const requireValue = (condition, message) => {
@@ -90,10 +90,10 @@ export function verifyProof(raw, digest, source, currentRun) {
       proof.independent_public_passes === 5 &&
       proof.prior_run === 50163904530 && proof.retest_run === 50174007843 &&
       proof.privacy_cases === 16 && proof.browser_cases === 32 && proof.additional_layout_cases === 36 && proof.restricted_browser_cases === 16 &&
-      proof.native_run === 50514925216 && proof.browser_run === 50515086450 &&
+      proof.native_run === 51143936098 && proof.browser_run === 51143978790 &&
       proof.schema_run === 50151648100 &&
       new Set([proof.native_run, proof.browser_run, proof.schema_run, Number(currentRun)]).size === 4 &&
-      proof.artifact_sha256 === 'dddbdf006b03ebc056a7139a135772455ed02fe48c8cb0ca7161b47e13880d62' && proof.browser_sha256 === '7caafa7c4312d7fdf7e9a6782bc562ece3a33f675990f6d70ccfa00950f62848' &&
+      proof.artifact_sha256 === '29b5c67a102ac9ab4ebe3ded788ea7fd48a881d39afbe26e94a5d59747511a62' && proof.browser_sha256 === '906abe307086e67910916f3d8d0c5dc98c8519a2ae456fad3ca158ef5e27c23a' &&
       proof.schema_sha256 === 'e600c71ecd6cdaa633bb2c1d97fa1b4e25cb573382b7977cefd31b6c03f85d30' &&
       JSON.stringify(proof.all_gates) === JSON.stringify(previewGates) &&
       Object.keys(proof.tests).length === 7 &&

@@ -46,7 +46,7 @@ def main():
     assert os.environ["GITHUB_RUN_ATTEMPT"]=="1" and os.environ["GITHUB_EVENT_NAME"]=="workflow_dispatch"
     assert os.environ["GITHUB_SHA"]==os.environ["EXPECTED_INFRA_SHA"]
     assert os.environ["GITHUB_REF_NAME"]=="codex/control-desk-visual-image-ci-20261217"
-    assert SOURCE=="7dd3fe12a637777366a0ed7d9cfdeb1e94b274e5" and api(API+"/branches/"+BRANCH)["commit"]["sha"]==SOURCE
+    assert SOURCE=="023fdafd65b589dc370a577404c5f55f563eb35e" and api(API+"/branches/"+BRANCH)["commit"]["sha"]==SOURCE
     assert api(API+"/branches/main")["commit"]["sha"]=="e372e2392fe6b936c7404b926df6b70689ac3b65"
     d=draft()
     assert len(d["assets"])+40<1000 and not any(a["name"].startswith(PREFIX) for a in d["assets"])
