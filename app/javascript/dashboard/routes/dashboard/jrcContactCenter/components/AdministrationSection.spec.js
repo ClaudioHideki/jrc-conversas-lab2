@@ -994,6 +994,43 @@ describe('administrative workflow', () => {
     expect(wrapper.find('[data-queue-summary]').exists()).toBe(false);
   });
 
+  it.each([
+    [null, '22', 'brd:queue:22'],
+    ['brd:queue:12', '', null],
+    ['legacy-42', null, undefined],
+  ])(
+    'edits a voice mapping and preserves reserved references %s',
+    async (externalRef, input, expected) => {
+      API.queues.mockResolvedValue({
+        data: {
+          items: [
+            {
+              id: 12,
+              revision: 'a'.repeat(64),
+              name: 'Sales',
+              code: 'VOICE',
+              unit_id: 1,
+              service_kind: 'voice',
+              strategy: 'provider',
+              status: 'active',
+              external_ref: externalRef,
+            },
+          ],
+        },
+      });
+      const wrapper = mountSection('queues');
+      await flushPromises();
+      await wrapper.get('[data-edit]').trigger('click');
+      await flushPromises();
+      const field = wrapper.find('input[name="external_ref"]');
+      if (input === null) expect(field.exists()).toBe(false);
+      else await field.setValue(input);
+      await wrapper.get('[data-dialog]').trigger('submit');
+      await flushPromises();
+      expect(API.saveQueue.mock.calls.at(-1)[1].external_ref).toBe(expected);
+    }
+  );
+
   it('preserves a non-voice queue channel while editing its name', async () => {
     API.queues.mockResolvedValue({
       data: {

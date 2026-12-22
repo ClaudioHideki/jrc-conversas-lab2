@@ -1954,6 +1954,9 @@
         "proposed": "Contrato proposto, sem homologação"
       },
       "DESCRIPTION_FIELD": "Descrição",
+      "BRD_QUEUE": "ID da fila no bRd (opcional)",
+      "BRD_QUEUE_HINT": "Confira o ID em Flow · bRd. Não use o ramal. Limpar remove o vínculo local. Nenhuma rota será alterada.",
+      "BRD_QUEUE_RESERVED": "Essa fila já usa outra referência externa. O vínculo existente será preservado.",
       "CAPABILITIES": {
         "sip_webrtc": "Ramal SIP / WebRTC",
         "acd_queues": "Filas de atendimento",
@@ -2178,6 +2181,57 @@
       "MANAGE_TEAM_SOURCE": "Situação e permissões no Call Center"
     },
     "LOCAL_IVR": {
+      "BRD": "Flow · bRd",
+      "BRD_SAVE": "Salve a URA para conferir a versão que será usada no PABX.",
+      "BRD_NOTICE": "Revisão {revision} · Prévia sem publicação. Nenhuma ligação ou fila será alterada.",
+      "BRD_CHECK": "Verificar fluxo",
+      "BRD_READ": "Consultar filas do bRd",
+      "BRD_LOADING": "Conferindo a configuração…",
+      "BRD_ERROR": "Não foi possível verificar esta versão. Reabra a URA e tente novamente.",
+      "BRD_ROUTE": "{input} → {target}",
+      "BRD_START": "Entrada",
+      "BRD_QUEUE": "Fila local {id}",
+      "BRD_QUEUES": "Filas disponíveis no bRd · {count}",
+      "BRD_STATUS": {
+        "disabled": "A consulta está desativada para esta conta ou ambiente.",
+        "unavailable": "Não foi possível confirmar o escopo ou a resposta do PABX.",
+        "unconfigured": "Configure a integração de telefonia da conta."
+      },
+      "BRD_TYPE": {
+        "menu": "Menu",
+        "queue": "Fila",
+        "calendar": "Horário",
+        "end": "Encerrar"
+      },
+      "BRD_EVENT": {
+        "on_timeout": "Sem resposta",
+        "on_invalid": "Tecla inválida",
+        "on_open": "Aberto",
+        "on_closed": "Fechado"
+      },
+      "BRD_DIGITS": "Teclas da ligação de teste",
+      "BRD_HINT": "Use dígitos, * ou #. Deixe vazio para silêncio. Consulta as filas do bRd e simula o percurso no horário atual, sem transferir chamadas.",
+      "BRD_REHEARSE": "Conferir destino no bRd",
+      "BRD_ROUTING": {
+        "ready": "Fila encontrada no bRd. Confira o atendimento antes de ativar.",
+        "inactive": "Fila indisponível nesta unidade ou fora da vigência.",
+        "unmapped": "Confira o campo ID da fila no bRd no cadastro de filas do Control Desk.",
+        "inventory_required": "O destino local foi calculado. Falta consultar o inventário autorizado do bRd.",
+        "ended": "Encerramento sem transferência.",
+        "step_limit": "Limite de etapas atingido. Revise as conexões."
+      },
+      "BRD_ISSUE": {
+        "audio_required": "Selecione um áudio de saudação.",
+        "audio_mapping": "Confirme o áudio correspondente no bRd.",
+        "timeout_range": "Use de 1 a 10 segundos de espera.",
+        "attempts_range": "Confira o limite de 1 a 5 repetições no bRd.",
+        "digit_review": "Valide a tecla especial com a operadora.",
+        "fallback_review": "Confirme o comportamento para silêncio, erro e repetições.",
+        "calendar_review": "Revise horários, intervalos e exceções.",
+        "queue_mapping": "Confira a correspondência com a fila do PABX antes de ativar.",
+        "end_review": "Confirme a função de encerramento.",
+        "unsupported": "Bloco sem equivalência."
+      },
       "TITLE": "URAs locais",
       "DESCRIPTION": "Rascunhos e revisões internos. Nenhum fluxo é aplicado no PABX por esta tela.",
       "NEW": "Novo rascunho",

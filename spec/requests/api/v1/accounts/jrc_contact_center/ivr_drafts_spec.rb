@@ -19,6 +19,31 @@ RSpec.describe 'Call Center local IVR draft API', type: :request do
 
   before { account.enable_features!('jrc_contact_center') }
 
+  it 'checks a specific revision without contacting the provider by default' do
+    id = initial.fetch('id')
+    expect(Pabx::Client).not_to receive(:new)
+    post "#{url}/#{id}/brd_plan", headers: headers, params: { revision: 1 }, as: :json
+    expect(response).to have_http_status(:ok)
+    expect(response.parsed_body.fetch('plan')).to include('start' => 'end', 'publishable' => false, 'provider_applied' => false)
+    expect(response.headers['Cache-Control']).to eq('no-store')
+    post "#{url}/#{id}/brd_plan", headers: headers, params: { revision: 1, dtmf: '', transport: true }, as: :json
+    expect(response.parsed_body.fetch('rehearsal')).to include('outcome' => 'ended', 'provider_applied' => false, 'local_only' => true)
+    post "#{url}/#{id}/brd_plan", headers: headers, params: { revision: 2 }, as: :json
+    expect(response).to have_http_status(:not_found)
+  end
+
+  it 'resolves an authorized local voice queue without dispatching a provider command' do
+    queue = JrcContactCenter::Queue.create!(account: account, unit: unit, name: 'Synthetic', code: 'Q1', external_ref: 'brd:queue:61')
+    definition[:nodes] = [{ id: 'sales', type: 'queue', queue_id: queue.id.to_s }]
+    definition[:start] = 'sales'
+    id = initial.fetch('id')
+    expect(Pabx::Client).not_to receive(:new)
+    post "#{url}/#{id}/brd_plan", headers: headers, params: { revision: 1, dtmf: '1', provider_queue_id: '99' }, as: :json
+    expect(response).to have_http_status(:ok)
+    expect(response.parsed_body.fetch('rehearsal')).to include('queue_id' => queue.id.to_s, 'dispatch' => 'inventory_required',
+                                                               'local_only' => true, 'provider_applied' => false)
+  end
+
   it 'returns creation status for a new durable local identity' do
     initial
     expect(response).to have_http_status(:created)
@@ -175,11 +200,18 @@ RSpec.describe 'Call Center local IVR draft API', type: :request do
     end
     post "#{url}/#{foreign.id}/simulate", headers: headers, params: { ivr_simulation: { revision: 1, dtmf: '' } }, as: :json
     expect(response).to have_http_status(:not_found)
+    expect(Pabx::BrdInventory).not_to receive(:new)
+    post "#{url}/#{foreign.id}/brd_plan", headers: headers, params: { revision: 1, inventory: true, dtmf: '1' }, as: :json
+    expect(response).to have_http_status(:not_found)
+    expect(response.body).not_to include('SYNTHETIC draft')
   end
 
   it 'reauthorizes every endpoint after individual eligibility is revoked with the same token' do
     original = initial
     JrcContactCenter::AccessGrant.find_by!(account_user: member).update!(eligible: false)
+    expect(Pabx::BrdInventory).not_to receive(:new)
+    post "#{url}/#{original['id']}/brd_plan", headers: headers, params: { revision: 1, inventory: true, dtmf: '1' }, as: :json
+    expect(response).to have_http_status(:unauthorized)
     get url, headers: headers
     expect(response).to have_http_status(:unauthorized)
     get "#{url}/#{original['id']}/export", headers: headers, params: { revision: 1 }

@@ -45,6 +45,7 @@
       "HTTP_WARNING": "Unencrypted HTTP: temporary LAB use requires explicit authorization. Prefer HTTPS.",
       "ENABLED": "Enable new API reads (does not change SIP softphone)",
       "BASE_URL": "API base URL",
+      "BRD_SETUP": "Use the HTTPS API origin confirmed by bRd for this company and the API service login. The server obtains the token automatically. Do not enter a SIP password or a documentation URL. Test the tenant in Diagnostics before enabling CDR synchronization.",
       "TENANT": "Expected external tenant/accountcode",
       "EXTENSION": "Human extension for diagnostics",
       "TOKEN_PATH": "Login token response field (provisional)",

@@ -45,6 +45,7 @@
       "HTTP_WARNING": "HTTP sem criptografia: uso provisório exclusivo de LAB com autorização explícita. Prefira HTTPS.",
       "ENABLED": "Ativar consultas pela nova API (não altera o softphone SIP)",
       "BASE_URL": "URL base da API",
+      "BRD_SETUP": "Use a origem HTTPS da API confirmada pelo bRd para esta empresa e o login de serviço da API. O servidor obtém o token automaticamente. Não informe senha SIP nem o endereço da documentação. Valide o tenant em Diagnóstico antes de ativar a sincronização de CDR.",
       "TENANT": "Tenant/accountcode externo esperado",
       "EXTENSION": "Ramal humano para diagnóstico",
       "TOKEN_PATH": "Campo do token na resposta de login (provisório)",

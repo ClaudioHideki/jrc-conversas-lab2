@@ -64,6 +64,23 @@ class Api::V1::Accounts::JrcContactCenter::IvrDraftsController < Api::V1::Accoun
     render json: base_payload.merge(simulation: result)
   end
 
+  def brd_plan
+    response.headers['Cache-Control'] = 'no-store'
+    draft = draft_scope.find!(params[:id])
+    row = selected_version(draft)
+    graph = authorized_graph(draft, row)
+    inventory = { status: 'disabled' }
+    if params[:inventory] == true
+      authorize_inventory!
+      inventory = Pabx::BrdInventory.new(Current.account).call
+      authorize_inventory!
+      graph = graph.authorized_copy
+    end
+    payload = base_payload.merge(revision: row.revision, plan: JrcContactCenter::BrdFlowPlan.new(graph).call, inventory: inventory)
+    payload[:rehearsal] = rehearse_destination(graph, inventory) if params.key?(:dtmf)
+    render json: payload
+  end
+
   def simulate
     draft = draft_scope.find!(params[:id])
     source = params.require(:ivr_simulation)
@@ -104,9 +121,30 @@ class Api::V1::Accounts::JrcContactCenter::IvrDraftsController < Api::V1::Accoun
     page.to_i.clamp(1, 1_000_000)
   end
 
-  def simulate_version(draft, row, input, at = nil)
+  def rehearse_destination(graph, inventory)
+    now = Time.current
+    ids = graph.nodes.values.filter_map { |node| node['queue_id'] }
+    queues = draft_scope.access.queues.where(account_id: Current.account.id, unit_id: graph.unit_id, id: ids)
+    JrcContactCenter::IvrQueueDispatch.new(graph: graph, account_id: Current.account.id, queues: queues, inventory: inventory, now: now)
+                                     .call(digits: params[:dtmf], at: now.utc.iso8601)
+  end
+
+  def authorize_inventory!
+    Current.account_user.reload
+    access = JrcContactCenter::AccessScope.new(user_context: pundit_user)
+    scope = JrcContactCenter::OrganizationalScope.new(account: Current.account, account_user: Current.account_user)
+    active = Current.account.reload.active? && Current.user.reload.active_for_authentication?
+    raise Pundit::NotAuthorizedError unless active && access.full_access? && access.policy.configure? && !scope.restricted?
+  end
+
+  def authorized_graph(draft, row)
     graph = JrcContactCenter::IvrGraph.new(row.definition, access: draft_scope.access, unit_id: draft.unit_id, origin_draft_id: draft.id)
     draft_scope.authorize_unchanged_scope!(draft, draft_scope.access.units.find(draft.unit_id))
+    graph
+  end
+
+  def simulate_version(draft, row, input, at = nil)
+    graph = authorized_graph(draft, row)
     JrcContactCenter::IvrSimulator.new(graph: graph).call(input: input, at: at)
   end
 

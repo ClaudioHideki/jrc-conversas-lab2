@@ -88,6 +88,11 @@ const teamManage = ref(false);
 const dialog = ref(null);
 const draft = ref({});
 const editing = ref(null);
+const brdQueueId = ref('');
+const canMapBrdQueue = computed(() => {
+  const original = editing.value?.external_ref;
+  return !original || /^brd:queue:[1-9]\d{0,14}$/.test(original);
+});
 const saving = ref(false);
 const opening = ref(false);
 const savingMembers = ref(false);
@@ -389,6 +394,8 @@ const open = async row => {
   const version = generation;
   opening.value = true;
   editing.value = row || null;
+  brdQueueId.value =
+    row?.external_ref?.match(/^brd:queue:([1-9]\d{0,14})$/)?.[1] || '';
   formError.value = '';
   invalidAttributes.value = [];
   membersSaved.value = false;
@@ -574,6 +581,15 @@ const save = async () => {
           status: row.status,
           strategy: row.strategy,
           service_kind: row.service_kind,
+          ...(row.service_kind === 'voice' &&
+          canMapBrdQueue.value &&
+          (brdQueueId.value || editing.value?.external_ref)
+            ? {
+                external_ref: brdQueueId.value
+                  ? 'brd:queue:' + brdQueueId.value
+                  : null,
+              }
+            : {}),
         },
         id,
         configurationRevision.options()
@@ -1508,6 +1524,22 @@ onBeforeUnmount(() => {
             </label>
           </template>
           <template v-if="resource === 'queues'">
+            <template v-if="draft.service_kind === 'voice'">
+              <label v-if="canMapBrdQueue" class="text-sm">
+                {{ label('BRD_QUEUE') }}
+                <input
+                  v-model="brdQueueId"
+                  name="external_ref"
+                  inputmode="numeric"
+                  maxlength="15"
+                  pattern="[1-9][0-9]{0,14}"
+                  :aria-invalid="invalid('external_ref')"
+                  class="mt-1 w-full rounded-lg border border-n-weak bg-n-solid-1 p-2"
+                />
+                <span class="text-xs">{{ label('BRD_QUEUE_HINT') }}</span>
+              </label>
+              <p v-else>{{ label('BRD_QUEUE_RESERVED') }}</p>
+            </template>
             <label class="text-sm"
               >{{ label('UNIT')
               }}<select
