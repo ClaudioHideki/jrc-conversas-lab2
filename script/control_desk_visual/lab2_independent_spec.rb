@@ -8,7 +8,7 @@ raise 'Wrong Lab runner' unless Rails.env.test? && ENV['GITHUB_REPOSITORY'] == '
   ENV['GITHUB_REPOSITORY_ID'] == '1402004925' && ENV['GITHUB_REF_NAME'] == 'codex/control-desk-visual-five-ci-20261218' &&
   ENV['GITHUB_RUN_ATTEMPT'] == '1' && ENV['RUNNER_ENVIRONMENT'] == 'github-hosted' &&
   ENV['GITHUB_ACTIONS'] == 'true' && ENV['GITHUB_EVENT_NAME'] == 'workflow_dispatch' &&
-  ENV.fetch('EXPECTED_INFRA_SHA') == ENV.fetch('GITHUB_SHA') && ENV.fetch('SOURCE_SHA') == '7dd3fe12a637777366a0ed7d9cfdeb1e94b274e5' &&
+  ENV.fetch('EXPECTED_INFRA_SHA') == ENV.fetch('GITHUB_SHA') && ENV.fetch('SOURCE_SHA') == '023fdafd65b589dc370a577404c5f55f563eb35e' &&
   IO.popen(%w[git rev-parse HEAD], &:read).strip == ENV.fetch('SOURCE_SHA')
 raise 'Unexpected services' unless ApplicationRecord.connection.current_database == 'jrc_sd_bc_portal_concurrency_20261025_test' &&
   ApplicationRecord.connection_db_config.configuration_hash[:host] == '127.0.0.1' &&
