@@ -1,6 +1,8 @@
 <!-- jrc-operational-init:v1 -->
 # Backlog operacional — JRC Conversas LAB2 — Grupo JRC
 
+- **Publicação no PABX.** Em central de teste autorizada, conferir os identificadores devolvidos e a leitura dos campos alterados. Validar a composição final de filas e URAs com o responsável pela operação. Manter bloqueado o reenvio de resultados inconclusivos.
+
 - **Sincronização por unidade.** Conferir as respostas de DIDs e os períodos de expediente em homologação externa. A cópia de arquivos depende do contrato de mídia e das inspeções da biblioteca.
 
 - **Catálogo do PABX.** Consulta sob demanda e vínculo local de filas com revisão. Os testes isolados cobrem a seleção de unidade, o acesso revogado e os vínculos concorrentes. Conferir os seis formatos em homologação antes de habilitar a leitura real.

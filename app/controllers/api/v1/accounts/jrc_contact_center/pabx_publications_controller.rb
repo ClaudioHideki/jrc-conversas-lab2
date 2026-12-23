@@ -1,0 +1,59 @@
+# frozen_string_literal: true
+
+class Api::V1::Accounts::JrcContactCenter::PabxPublicationsController < Api::V1::Accounts::JrcContactCenter::BaseController
+  before_action :prepare_publisher
+  rescue_from Pabx::Error, with: :unavailable
+
+  def options
+    render json: base_payload.merge(@publisher.options(unit_id: params.key?(:unit_id) ? identifier(:unit_id) : nil))
+  end
+
+  def review
+    render json: base_payload.merge(@publisher.submit(unit_id: identifier(:unit_id), input: attributes))
+  end
+
+  def publish
+    raise ActionController::BadRequest unless params[:confirm] == true && params[:revision].is_a?(String) && params[:expires].is_a?(Integer)
+
+    confirmation = { revision: params[:revision], expires: params[:expires] }
+    result = @publisher.submit(unit_id: identifier(:unit_id), input: attributes, confirmation: confirmation)
+    render json: base_payload.merge(result)
+  end
+
+  def check
+    result = @publisher.reconcile(unit_id: identifier(:unit_id), publication_id: identifier(:publication_id))
+    render json: base_payload.merge(result)
+  end
+
+  private
+
+  def prepare_publisher
+    response.headers['Cache-Control'] = 'no-store'
+    authorize_contact_center!(:publish?)
+    @publisher = JrcContactCenter::PabxPublisher.new(context: pundit_user, resource: params[:resource])
+  end
+
+  def identifier(key)
+    text = params.require(key).to_s
+    raise ActionController::BadRequest unless text.match?(/\A[1-9]\d{0,17}\z/)
+
+    text.to_i
+  end
+
+  def attributes
+    form = params.require(:draft)
+    raise ActionController::BadRequest unless form.is_a?(ActionController::Parameters) && form.to_s.bytesize <= 16_384
+
+    safe = form.permit(:source, :name, :trunk, :extension, :area, :bloqfixo, :bloqcel, :bloqinterno, :bloqintl, :destination, :target,
+                       :record, :strategy, :wait, :position, :music, :busy, :audio, :timeout, :repeat, :ddr, :kind, :asset,
+                       :start, :end, :start_saturday, :end_saturday, :start_sunday, :end_sunday,
+                       members: [], days: [], routes: %i[key type target])
+    raise ActionController::BadRequest unless safe.keys.sort == form.keys.sort && safe[:source].to_s != '0'
+
+    safe.to_h.deep_stringify_keys
+  end
+
+  def unavailable
+    render json: base_payload.merge(state: 'unavailable'), status: :bad_gateway
+  end
+end

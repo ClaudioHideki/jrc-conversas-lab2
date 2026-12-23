@@ -1,6 +1,8 @@
 <!-- jrc-operational-init:v1 -->
 # Roadmap operacional — JRC Conversas LAB2 — Grupo JRC
 
+A [publicação revisada no PABX](docs/adr/20261223-pabx-publication.md) complementa a importação. Homologar separadamente cada combinação de conta, central, unidade e recurso antes de permitir escrita.
+
 O [catálogo por unidade](docs/adr/20261223-pabx-unit-sync.md) acrescenta importação revisada de ramais, números, URAs, áudios e horários no cartão PABX JRC. A validação com uma central autorizada continua separada da homologação com dados sintéticos.
 
 Em 23/12/2026, o [catálogo de telefonia](docs/adr/20261223-control-desk-pabx-catalog.md) concentra consultas ao bRd no cartão PABX JRC e permite vincular filas a uma unidade local. Publicar rotas na central exige homologação separada.

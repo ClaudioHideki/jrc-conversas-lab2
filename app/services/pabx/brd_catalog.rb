@@ -15,7 +15,7 @@ class Pabx::BrdCatalog
     @mapping = mapping
   end
 
-  def fetch(client, resource, page: nil, excluded: [])
+  def validated_pairs(client, resource)
     path, collection, field = RESOURCES.fetch(resource)
     data = client.request(:get, path)
     rows = collection ? extract(data, collection) : data
@@ -23,6 +23,11 @@ class Pabx::BrdCatalog
 
     items = rows.map { |row| item(row, resource, field) }
     raise Pabx::Error, 'INVALID_RESPONSE' unless items.uniq { |entry| entry[:id] }.size == items.size
+    [items, rows]
+  end
+
+  def fetch(client, resource, page: nil, excluded: [])
+    items, rows = validated_pairs(client, resource)
     return items unless page
 
     visible = items.zip(rows).reject { |item, _| excluded.include?(item[:id]) }.sort_by { |item, _| item[:id].to_i }

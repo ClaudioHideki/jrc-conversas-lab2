@@ -1,0 +1,101 @@
+# frozen_string_literal: true
+
+# All selectable identifiers are local records, never untrusted provider IDs.
+class JrcContactCenter::PabxPublicationOptions
+  attr_reader :unit, :rule
+
+  def initialize(context:, unit:, origin:, scope:, rule:, access:)
+    @context = context
+    @unit = unit
+    @origin = origin
+    @scope = scope
+    @rule = rule
+    @access = access
+    @account = context.fetch(:account)
+  end
+
+  def entries(resource)
+    JrcContactCenter::PabxEntry.where(account: @account, unit: unit, origin: @origin, resource: resource, scope_snapshot: @scope)
+  end
+
+  def queues
+    @access.queues.where(account: @account, unit: unit, service_kind: 'voice')
+  end
+
+  def queue_ref(queue)
+    match = /\Abrd:queue:([1-9]\d{0,14})\z/.match(queue.external_ref.to_s)
+    return unless match && Array(rule['queues']).map(&:to_s).include?(match[1])
+
+    match[1]
+  end
+
+  def option(resource, id)
+    raise ActiveRecord::RecordNotFound unless id.to_s.match?(/\A[1-9]\d{0,17}\z/)
+
+    if resource == 'queues'
+      queue = queues.find(id)
+      remote = queue_ref(queue)
+      raise ActiveRecord::RecordNotFound unless remote || queue.external_ref.blank?
+
+      return { 'id' => queue.id, 'name' => queue.name, 'external_id' => remote, 'revision' => JrcContactCenter::ConfigurationRevision.token(queue) }
+    end
+    record = entries(resource).find(id)
+    JSON.parse(record.content).except('did').merge('id' => record.id, 'external_id' => record.external_id,
+                                                  'revision' => JrcContactCenter::ConfigurationRevision.token(record))
+  end
+
+  def media(id)
+    asset = library.catalog_assets.where(unit_id: unit.id).find(library.identifier!(id))
+    version = asset.latest_version
+    raise ActiveRecord::RecordNotFound unless playable?(version)
+
+    version
+  end
+
+  def choices(resource)
+    types = case resource
+            when 'numbers', 'ivr' then %w[extensions queues audio ivr]
+            when 'queues' then %w[extensions audio queues]
+            else []
+            end
+    result = (types + [resource]).uniq.index_with { |type| records(type) }
+    result['media'] = media_options if resource == 'audio'
+    result['trunks'] = Array(rule['trunks']).select { |id| id.is_a?(Integer) && id.positive? } if resource == 'extensions'
+    result
+  end
+
+  private
+
+  def library
+    @library ||= JrcContactCenter::AudioLibraryAccess.new(context: @context)
+  end
+
+  def playable?(version)
+    return false unless version && version.account_id == @account.id && version.unit_id == unit.id
+    return false unless %w[audio/mpeg audio/wav].include?(version.content_type) && version.byte_size.between?(1, 20.megabytes)
+
+    inspection = version.latest_inspection
+    inspection&.ready? && inspection.expected_sha256 == version.sha256 && inspection.unit_id == unit.id &&
+      inspection.account_id == @account.id && inspection.audio_version_id == version.id
+  end
+
+  def media_options
+    library.catalog_assets.where(unit_id: unit.id).order(:id).filter_map do |asset|
+      version = asset.latest_version
+      { id: asset.id, name: asset.name, version: version.number } if playable?(version)
+    end
+  end
+
+  def records(type)
+    if type == 'queues'
+      return queues.order(:name, :id).filter_map do |queue|
+        ref = queue_ref(queue)
+        { id: queue.id, name: queue.name, external_id: ref } if ref || queue.external_ref.blank?
+      end
+    end
+
+    entries(type).order(:id).map do |record|
+      JSON.parse(record.content).except('did').merge('id' => record.id, 'external_id' => record.external_id)
+    end
+  end
+end

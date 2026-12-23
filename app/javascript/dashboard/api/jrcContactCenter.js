@@ -502,6 +502,20 @@ export default {
         timeout: 60000,
       }
     ),
+  publicationOptions: (accountId, resource, params, signal) =>
+    axios.get(
+      `${base(accountId)}/pabx_publications/${encodeURIComponent(resource)}`,
+      { params, signal, timeout: 60000 }
+    ),
+  pabxPublication: (accountId, resource, action, data) => {
+    if (!['review', 'publish', 'check'].includes(action))
+      throw new Error('Invalid action');
+    return axios.post(
+      `${base(accountId)}/pabx_publications/${encodeURIComponent(resource)}/${action}`,
+      data,
+      { timeout: 90000 }
+    );
+  },
   pabxEntries: (accountId, resource, params, signal) =>
     axios.get(
       `${base(accountId)}/pabx_catalog/${encodeURIComponent(resource)}/${params.page ? 'review' : 'local'}`,

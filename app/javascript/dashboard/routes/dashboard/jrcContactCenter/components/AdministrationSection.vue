@@ -10,6 +10,7 @@ import CustomRoleAPI from 'dashboard/api/customRole';
 import { useMapGetter } from 'dashboard/composables/store';
 import NativeRoleEditor from './NativeRoleEditor.vue';
 import PabxCatalog from './PabxCatalog.vue';
+import PabxPublication from './PabxPublication.vue';
 import NativeRolePermissions from './NativeRolePermissions.vue';
 import AuthorityAssignments from './AuthorityAssignments.vue';
 import ConfigurationRevisionConflict from './ConfigurationRevisionConflict.vue';
@@ -728,6 +729,19 @@ onBeforeUnmount(() => {
       </button>
     </div>
     <p class="text-sm text-n-slate-11">{{ label('LOCAL_ONLY') }}</p>
+    <PabxPublication
+      v-if="
+        ['numbers', 'extensions', 'queues', 'ivr', 'audio', 'hours'].includes(
+          key
+        ) &&
+        context.capabilities?.configuration_global &&
+        context.capabilities?.administer &&
+        context.capabilities?.publish
+      "
+      :key="administrationAuthority"
+      :account-id="accountId"
+      :resource="key"
+    />
     <PabxCatalog
       v-if="key === 'pabx' && context.capabilities?.configuration_global"
       :key="administrationAuthority"

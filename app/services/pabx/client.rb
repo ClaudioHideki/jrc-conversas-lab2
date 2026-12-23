@@ -22,6 +22,8 @@ class Pabx::Client
       response = exchange(method, path, payload, token: token, recording: recording)
       if response[:status] == 401
         Rails.cache.delete(cache_key)
+        raise Pabx::Error, 'INVALID_CREDENTIALS' if @publication_session
+
         @token = nil
         next if attempt.zero?
       end
@@ -38,6 +40,30 @@ class Pabx::Client
     original = token
     result = yield
     raise Pabx::Error, 'TENANT_MISMATCH' unless original == @token
+
+    result
+  end
+
+  # The same authenticated session must span the tenant check, write and readback.
+  def with_publication_session
+    @publication_session = token
+    @write_used = false
+    with_verified_session { yield }
+  ensure
+    @publication_session = nil
+  end
+
+  def deliver(command)
+    raise Pabx::Error, 'FORBIDDEN' unless @publication_session && @publication_session == @token && !@write_used
+    raise Pabx::Error, 'INVALID_REQUEST' unless command.is_a?(Pabx::BrdCommand)
+
+    @write_used = true
+    response = exchange(command.verb, command.path, command, token: @publication_session)
+    validate_status!(response.fetch(:status))
+    return {} unless response[:content_type] == 'application/json' && response[:body].present?
+
+    result = parse_json(response[:body])
+    raise Pabx::Error, 'INVALID_RESPONSE' unless result.is_a?(Hash)
 
     result
   end
@@ -66,9 +92,10 @@ class Pabx::Client
     headers = { 'Content-Type' => 'application/json', 'Accept' => recording ? 'audio/*,application/octet-stream' : 'application/json' }
     headers['Authorization'] = "Bearer #{token}" if token
     result = nil
-    SsrfFilter.public_send(method, url, headers: headers, body: payload&.to_json, max_redirects: 0,
-                          http_options: { open_timeout: 3, read_timeout: @settings.value('timeout_seconds', 15),
-                                          verify_mode: OpenSSL::SSL::VERIFY_PEER }) do |response|
+    body = payload.is_a?(Pabx::BrdCommand) ? payload.encode(headers) : payload&.to_json
+    options = { open_timeout: 3, read_timeout: @settings.value('timeout_seconds', 15), verify_mode: OpenSSL::SSL::VERIFY_PEER }
+    options[:max_retries] = 0 if payload.is_a?(Pabx::BrdCommand)
+    SsrfFilter.public_send(method, url, headers: headers, body: body, max_redirects: 0, http_options: options) do |response|
       result = read_response(response, recording)
     end
     result
