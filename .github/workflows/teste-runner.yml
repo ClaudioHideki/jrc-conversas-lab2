@@ -17,7 +17,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   isolated_lab2:
-    if: github.repository == 'ClaudioHideki/jrc-conversas-lab2' && github.ref == 'refs/heads/codex/control-desk-visual-five-ci-20261218' && github.sha == inputs.expected_sha && inputs.source_sha == 'bcc1f50ee92a7182ea07ee862da067043fb568f5'
+    if: github.repository == 'ClaudioHideki/jrc-conversas-lab2' && github.ref == 'refs/heads/codex/control-desk-visual-five-ci-20261218' && github.sha == inputs.expected_sha && inputs.source_sha == '31b52c7fa4cbea7c859d1ebb2b9f68743f3adc83'
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     permissions:
@@ -34,7 +34,7 @@ jobs:
         image: redis:7.4.0-alpine@sha256:c35af3bbcef51a62c8bae5a9a563c6f1b60d7ebaea4cb5a3ccbcc157580ae098
         ports: ['6379:6379']
     env:
-      PRODUCT_SHA: bcc1f50ee92a7182ea07ee862da067043fb568f5
+      PRODUCT_SHA: 31b52c7fa4cbea7c859d1ebb2b9f68743f3adc83
       SOURCE_SHA: ${{ inputs.source_sha }}
       EXPECTED_INFRA_SHA: ${{ inputs.expected_sha }}
       RAILS_ENV: test
@@ -76,7 +76,7 @@ jobs:
           test "$(git -C ../infrastructure rev-parse HEAD)" = "$EXPECTED_INFRA_SHA"
           test "$GITHUB_REPOSITORY_ID" = 1402004925
           test "$GITHUB_EVENT_NAME" = workflow_dispatch
-          test "$SOURCE_SHA" = bcc1f50ee92a7182ea07ee862da067043fb568f5
+          test "$SOURCE_SHA" = 31b52c7fa4cbea7c859d1ebb2b9f68743f3adc83
           test "$GITHUB_REF_NAME" = codex/control-desk-visual-five-ci-20261218
           test "$GITHUB_RUN_ATTEMPT" = 1
           test "$RUNNER_ENVIRONMENT" = github-hosted
