@@ -90,10 +90,10 @@ export function verifyProof(raw, digest, source, currentRun) {
       proof.independent_public_passes === 5 &&
       proof.prior_run === 50163904530 && proof.retest_run === 50174007843 &&
       proof.privacy_cases === 16 && proof.browser_cases === 32 && proof.additional_layout_cases === 36 && proof.restricted_browser_cases === 16 &&
-      proof.native_run === 51373189936 && proof.browser_run === 51373239523 &&
+      proof.native_run === 51446987741 && proof.browser_run === 51449253800 &&
       proof.schema_run === 50151648100 &&
       new Set([proof.native_run, proof.browser_run, proof.schema_run, Number(currentRun)]).size === 4 &&
-      proof.artifact_sha256 === '0d9bf3e4554420854f0f7a859f22440697722b78fc0fb894ca1bfda36f9e1849' && proof.browser_sha256 === '6e2aaa37efefc32922c275ccb7a375cee222553619df733569b8c2f65e8d0e2f' &&
+      proof.artifact_sha256 === '8941a24f963188a9ec586be13b932a83189e0d0c61f3a0a11ae11d8f33729dec' && proof.browser_sha256 === '0a1cda7bfb2d54495f53dcef716ef94275a2178aa314e256a49668c61cd5035d' &&
       proof.schema_sha256 === 'e600c71ecd6cdaa633bb2c1d97fa1b4e25cb573382b7977cefd31b6c03f85d30' &&
       JSON.stringify(proof.all_gates) === JSON.stringify(previewGates) &&
       Object.keys(proof.tests).length === 7 &&
