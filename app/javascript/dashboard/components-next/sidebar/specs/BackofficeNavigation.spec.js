@@ -3,6 +3,10 @@ import { babelParse } from '@vue/compiler-sfc';
 import sidebarSource from '../Sidebar.vue?raw';
 import { visibleSidebarSections } from '../temporaryVisibility';
 import { universityLink } from '../university';
+import {
+  agentModuleBlocked,
+  sidebarModule,
+} from 'dashboard/helper/agentModuleAccess';
 
 const source = sidebarSource.split('<script setup>')[1].split('</script>')[0];
 const declarations = babelParse(source, { sourceType: 'module' }).program.body;
@@ -35,6 +39,10 @@ it.each([true, false])(
       `${source.slice(composer.start, composer.end)}; menuSections.value`,
       {
         computed: callback => ({ value: callback() }),
+        accountId: { value: 1 },
+        currentUser: { value: { accounts: [{ id: 1, role: 'agent' }] } },
+        agentModuleBlocked,
+        sidebarModule,
         menuItems: {
           value: [
             { name: 'CRM' },

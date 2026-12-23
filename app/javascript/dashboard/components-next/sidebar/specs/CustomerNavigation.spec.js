@@ -5,6 +5,10 @@ import { mount } from '@vue/test-utils';
 import sidebarSource from '../Sidebar.vue?raw';
 import { visibleSidebarSections } from '../temporaryVisibility';
 import { universityLink } from '../university';
+import {
+  agentModuleBlocked,
+  sidebarModule,
+} from 'dashboard/helper/agentModuleAccess';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import { routes } from 'dashboard/routes/dashboard/jrcCustomers/routes';
 import Policy from 'dashboard/components/policy.vue';
@@ -67,6 +71,10 @@ const sections = (enabled, unified) =>
     `${source.slice(composer.start, composer.end)}; menuSections.value`,
     {
       computed: callback => ({ value: callback() }),
+      accountId: { value: 1 },
+      currentUser: { value: { accounts: [{ id: 1, role: 'agent' }] } },
+      agentModuleBlocked,
+      sidebarModule,
       menuItems: {
         value: [
           { name: 'CRM' },

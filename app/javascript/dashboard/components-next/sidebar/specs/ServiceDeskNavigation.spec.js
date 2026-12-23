@@ -3,6 +3,10 @@ import { babelParse } from '@vue/compiler-sfc';
 import sidebarSource from '../Sidebar.vue?raw';
 import { visibleSidebarSections } from '../temporaryVisibility';
 import { universityLink } from '../university';
+import {
+  agentModuleBlocked,
+  sidebarModule,
+} from 'dashboard/helper/agentModuleAccess';
 
 // Execute the actual section composer: regression for a granted item silently
 // dropped between menuItems and the template's menuSections.
@@ -14,6 +18,10 @@ const sections = (items, unified = false) =>
   // The public university link is covered separately; it is not an operational grant.
   runInNewContext(`${source.slice(node.start, node.end)}; menuSections.value`, {
     computed: callback => ({ value: callback() }),
+    accountId: { value: 1 },
+    currentUser: { value: { accounts: [{ id: 1, role: 'agent' }] } },
+    agentModuleBlocked,
+    sidebarModule,
     menuItems: { value: items },
     legacyMenuItems: { value: [] },
     useUnifiedAttendanceNavigation: { value: unified },
