@@ -1,6 +1,9 @@
 {
   "JRC_CONTACT_CENTER": {
     "EXTENSION_DESK": {
+      "SIP": "SIP",
+      "EXAMPLE_NUMBER": "201",
+      "EXAMPLE_AREA": "11",
       "TOTAL": "Total de ramais",
       "ON": "Ativos",
       "OFF": "Inativos",

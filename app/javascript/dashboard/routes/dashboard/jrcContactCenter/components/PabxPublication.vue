@@ -4,11 +4,11 @@ import { useI18n } from 'vue-i18n';
 import API from 'dashboard/api/jrcContactCenter';
 import PabxPublicationFields from './PabxPublicationFields.vue';
 
-const emit = defineEmits(['removed']);
 const props = defineProps({
   accountId: { type: [String, Number], required: true },
   resource: { type: String, required: true },
 });
+const emit = defineEmits(['removed']);
 const { t } = useI18n();
 const label = (key, args = {}) =>
   t(`JRC_CONTACT_CENTER.PABX_PUBLICATION.${key}`, args);

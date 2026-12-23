@@ -81,17 +81,11 @@ const duplicate = computed(
     !editing &&
     sources.value.some(row => String(row.name) === ui.draft.extension)
 );
-const title = computed(() =>
-  text(
-    deleting
-      ? 'REMOVE'
-      : historyOnly
-        ? 'HIST_TITLE'
-        : editing
-          ? 'EDIT_TITLE'
-          : 'TITLE'
-  )
-);
+const title = computed(() => {
+  if (deleting) return text('REMOVE');
+  if (historyOnly) return text('HIST_TITLE');
+  return text(editing ? 'EDIT_TITLE' : 'TITLE');
+});
 const locked = computed(() => !!ui.busy || !!ui.review);
 const primary =
   'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-indigo-600 to-violet-700 px-5 font-semibold text-white shadow-md disabled:opacity-50';
@@ -103,6 +97,7 @@ function cancel() {
 }
 onMounted(() => modal.value.showModal());
 </script>
+
 <template>
   <dialog
     ref="modal"
@@ -139,8 +134,8 @@ onMounted(() => modal.value.showModal());
       </button>
     </header>
     <div class="space-y-4 p-5">
-      <label v-if="ui.units.length" :class="field"
-        >{{ text('UNIT') }}
+      <label v-if="ui.units.length" :class="field">
+        {{ text('UNIT') }}
         <select
           v-model="ui.unit"
           data-publish-unit
@@ -235,7 +230,10 @@ onMounted(() => modal.value.showModal());
           <p class="rounded-lg bg-red-50 p-3 text-red-900">
             {{ text('DELETE_NOTE') }}
           </p>
-          <strong>{{ target.name }} · SIP {{ target.extension }}</strong>
+          <strong
+            >{{ target.name }} · {{ text('SIP') }}
+            {{ target.extension }}</strong
+          >
           <p v-if="!candidates.length">{{ text('DELETE_MISSING') }}</p>
           <fieldset v-else :disabled="locked" class="space-y-3 border-0 p-0">
             <label :class="field"
@@ -258,8 +256,8 @@ onMounted(() => modal.value.showModal());
                 </option>
               </select>
             </label>
-            <label v-if="chosen" :class="field"
-              >{{ text('TYPE_NUMBER') }} · {{ chosen.name }}
+            <label v-if="chosen" :class="field">
+              {{ text('TYPE_NUMBER') }} · {{ chosen.name }}
               <input
                 v-model="ui.draft.extension"
                 data-removal-number
@@ -326,7 +324,7 @@ onMounted(() => modal.value.showModal());
                     inputmode="numeric"
                     pattern="[0-9]{3,4}"
                     maxlength="4"
-                    placeholder="201"
+                    :placeholder="text('EXAMPLE_NUMBER')"
                   />
                 </label>
                 <label :class="field"
@@ -349,7 +347,7 @@ onMounted(() => modal.value.showModal());
                     inputmode="numeric"
                     pattern="[0-9]{2}"
                     maxlength="2"
-                    placeholder="11"
+                    :placeholder="text('EXAMPLE_AREA')"
                   />
                 </label>
                 <label :class="field"

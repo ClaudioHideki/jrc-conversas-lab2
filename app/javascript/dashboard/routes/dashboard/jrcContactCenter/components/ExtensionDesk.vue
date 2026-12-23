@@ -25,10 +25,19 @@ const reverse = ref(false);
 const publication = ref(null);
 const mode = ref('new');
 const target = ref(null);
+function launch(action, row = null) {
+  if (!props.writable) return;
+  mode.value = action;
+  target.value = row;
+  publication.value?.load();
+}
 async function ask(row, action) {
   if (!props.writable || pending.value || !props.rows.includes(row)) return;
   notice.value = '';
-  if (action === 'REMOVE') return launch('delete', row);
+  if (action === 'REMOVE') {
+    launch('delete', row);
+    return;
+  }
   const title = text(action) + ' · ' + row.extension + ' · ' + row.name;
   if (!window.confirm(title + '\n' + text('LOCAL_NOTE'))) return;
   pending.value = true;
@@ -93,15 +102,10 @@ const start = computed(() => (page.value - 1) * size);
 const visible = computed(() =>
   results.value.slice(start.value, start.value + size)
 );
-function launch(action, row = null) {
-  if (!props.writable) return;
-  mode.value = action;
-  target.value = row;
-  publication.value?.load();
-}
 const secondary =
   'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-indigo-100 bg-white px-3 text-sm font-semibold text-indigo-800 shadow-sm hover:bg-indigo-50 disabled:opacity-40 dark:border-slate-700 dark:bg-slate-900 dark:text-indigo-200';
 </script>
+
 <template>
   <section
     data-administration-section
@@ -127,8 +131,9 @@ const secondary =
         <span
           :class="color"
           class="flex size-10 shrink-0 items-center justify-center rounded-full bg-white shadow-sm dark:bg-slate-800"
-          ><span class="size-5" :class="icon"
-        /></span>
+        >
+          <span class="size-5" :class="icon" />
+        </span>
         <div>
           <div class="text-xs font-semibold">{{ text(key) }}</div>
           <strong class="text-2xl tabular-nums">{{ n }}</strong>
@@ -157,9 +162,9 @@ const secondary =
           :account-id="accountId"
           resource="extensions"
         >
-          <template #extensions="{ flow }"
-            ><ExtensionDialog :flow="flow" :mode="mode" :target="target"
-          /></template>
+          <template #extensions="{ flow }">
+            <ExtensionDialog :flow="flow" :mode="mode" :target="target" />
+          </template>
         </PabxPublication>
       </template>
       <label
@@ -239,6 +244,7 @@ const secondary =
             <tbody class="block sm:table-row-group">
               <tr
                 v-for="row in visible"
+                data-resource-row
                 :key="row.id"
                 class="relative grid grid-cols-2 items-center gap-y-2 p-3 sm:table-row sm:p-0 border-t border-indigo-50 hover:bg-blue-50/50 dark:border-slate-800 dark:hover:bg-slate-800"
               >

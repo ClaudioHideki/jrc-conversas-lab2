@@ -348,9 +348,18 @@ const load = async () => {
       return;
     }
     if (key.value === 'extensions') {
-      response = await API.administrativeList(props.accountId, 'extensions');
+      response = await API.administrativeList(
+        props.accountId,
+        'extensions',
+        {}
+      );
       if (version !== generation) return;
-      if (String(response.data.account_id) !== String(props.accountId)) {
+      const scoped = response.data.account_id;
+      if (
+        (scoped == null &&
+          (!deskRead.value || props.context.capabilities?.publish)) ||
+        (scoped != null && String(scoped) !== String(props.accountId))
+      ) {
         failed.value = true;
         return;
       }
