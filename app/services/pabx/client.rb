@@ -32,6 +32,16 @@ class Pabx::Client
     end
   end
 
+  # The dashboard proves the tenant of one bearer only. An automatic
+  # reauthentication midway through an inventory read invalidates that proof.
+  def with_verified_session
+    original = token
+    result = yield
+    raise Pabx::Error, 'TENANT_MISMATCH' unless original == @token
+
+    result
+  end
+
   private
 
   def token

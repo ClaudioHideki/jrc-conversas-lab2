@@ -10,6 +10,8 @@ namespace :api, defaults: { format: 'json' } do
         resources :qualifications, only: %i[index create update]
         get 'supervisor', to: 'supervisor#show'
         get 'pabx_monitor', to: 'pabx_monitor#show'
+        get 'pabx_catalog/:id', to: 'pabx_catalog#show'
+        post 'pabx_catalog/queues', to: 'pabx_catalog#create'
         get 'supervisor/extensions', to: 'supervisor#extensions'
         get 'supervisor/extensions/:member_id/history', to: '/api/v1/accounts/call_history#supervised'
         resources :commands, only: %i[index show create]

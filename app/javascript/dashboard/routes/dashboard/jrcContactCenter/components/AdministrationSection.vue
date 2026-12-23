@@ -9,6 +9,7 @@ import TeamsAPI from 'dashboard/api/teams';
 import CustomRoleAPI from 'dashboard/api/customRole';
 import { useMapGetter } from 'dashboard/composables/store';
 import NativeRoleEditor from './NativeRoleEditor.vue';
+import PabxCatalog from './PabxCatalog.vue';
 import NativeRolePermissions from './NativeRolePermissions.vue';
 import AuthorityAssignments from './AuthorityAssignments.vue';
 import ConfigurationRevisionConflict from './ConfigurationRevisionConflict.vue';
@@ -727,6 +728,13 @@ onBeforeUnmount(() => {
       </button>
     </div>
     <p class="text-sm text-n-slate-11">{{ label('LOCAL_ONLY') }}</p>
+    <PabxCatalog
+      v-if="key === 'pabx' && context.capabilities?.configuration_global"
+      :key="administrationAuthority"
+      :account-id="accountId"
+      :can-administer="context.capabilities.administer === true"
+      @changed="emit('changed')"
+    />
     <p v-if="opening" role="status" class="text-sm text-n-slate-11">
       {{ t('JRC_CONTACT_CENTER.COMMON.LOADING') }}
     </p>

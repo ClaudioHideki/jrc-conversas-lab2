@@ -1,0 +1,457 @@
+<script setup>
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
+import API from 'dashboard/api/jrcContactCenter';
+
+const props = defineProps({
+  accountId: { type: [String, Number], required: true },
+  canAdminister: { type: Boolean, required: true },
+});
+const emit = defineEmits(['changed']);
+const { t } = useI18n();
+const label = (key, args = {}) =>
+  t(`JRC_CONTACT_CENTER.PABX_CATALOG.${key}`, args);
+const categories = {
+  queues: 'i-lucide-layers',
+  extensions: 'i-lucide-phone',
+  numbers: 'i-lucide-hash',
+  ivr: 'i-lucide-workflow',
+  audio: 'i-lucide-volume-2',
+  hours: 'i-lucide-clock',
+};
+const category = ref('queues');
+const queues = computed(() => category.value === 'queues');
+const pending = ref(false);
+const saving = ref(false);
+const message = ref('');
+const snapshot = ref(null);
+const query = ref('');
+const limit = ref(10);
+const selected = ref(null);
+const unit = ref('');
+const target = ref('');
+const summary = computed(() => {
+  const { items, missing } = snapshot.value;
+  const linked = items.filter(item => item.local).length;
+  return [
+    ['ON_PABX', items.length, 'i-lucide-server'],
+    ['LINKED', linked, 'i-lucide-link-2'],
+    ['REVIEW', items.length - linked, 'i-lucide-unlink'],
+    ['MISSING', missing.length, 'i-lucide-circle-alert'],
+  ];
+});
+const matches = computed(() => {
+  const text = query.value.trim().toLocaleLowerCase();
+  return (snapshot.value?.items || []).filter(row =>
+    [row.id, row.name, row.local?.name, row.local?.unit].some(value =>
+      value?.toLocaleLowerCase().includes(text)
+    )
+  );
+});
+const available = computed(() =>
+  (snapshot.value?.available || []).filter(row => row.unit_id === unit.value)
+);
+const observation = computed(() =>
+  new Date(snapshot.value.observed_at).toLocaleString('pt-BR')
+);
+let version = 0;
+let controller;
+
+function cancelLink() {
+  selected.value = null;
+  unit.value = '';
+  target.value = '';
+}
+function reset() {
+  version += 1;
+  controller?.abort();
+  pending.value = false;
+  saving.value = false;
+  snapshot.value = null;
+  message.value = '';
+  query.value = '';
+  limit.value = 10;
+  cancelLink();
+}
+function selectCategory(name) {
+  if (saving.value || name === category.value) return;
+  reset();
+  category.value = name;
+}
+watch(
+  () => [props.accountId, props.canAdminister],
+  () => {
+    reset();
+    category.value = 'queues';
+  },
+  { flush: 'sync' }
+);
+watch(query, () => {
+  limit.value = 10;
+});
+onBeforeUnmount(reset);
+
+async function consult() {
+  if (saving.value || pending.value) return;
+  reset();
+  const request = version;
+  pending.value = true;
+  controller = new AbortController();
+  try {
+    const { data } = await API.pabxCatalog(
+      props.accountId,
+      category.value,
+      controller.signal
+    );
+    if (version !== request) return;
+    if (String(data.account_id) !== String(props.accountId)) {
+      message.value = 'DENIED';
+    } else if (data.state === 'ok') {
+      snapshot.value = data;
+    } else {
+      message.value =
+        {
+          disabled: 'DISABLED',
+          unconfigured: 'UNCONFIGURED',
+          invalid: 'INVALID',
+          mismatch: 'MISMATCH',
+        }[data.state] || 'UNAVAILABLE';
+    }
+  } catch (error) {
+    if (version === request) {
+      message.value = [401, 403, 404].includes(error.response?.status)
+        ? 'DENIED'
+        : 'UNAVAILABLE';
+    }
+  } finally {
+    if (version === request) pending.value = false;
+  }
+}
+function review(row) {
+  cancelLink();
+  selected.value = row;
+}
+async function save() {
+  if (saving.value || !selected.value || !target.value || !unit.value) return;
+  const local = available.value.find(row => row.id === target.value);
+  if (!local && target.value !== 'new') return;
+  const request = version;
+  saving.value = true;
+  let result = 'UNCERTAIN';
+  try {
+    const { data } = await API.importPabxQueue(props.accountId, {
+      mode: local ? 'link' : 'create',
+      remote_id: selected.value.id,
+      revision: selected.value.revision,
+      unit_id: unit.value,
+      ...(local ? { queue_id: local.id, local_revision: local.revision } : {}),
+    });
+    if (
+      String(data.account_id) === String(props.accountId) &&
+      data.state === 'saved' &&
+      data.provider_applied === false
+    )
+      result = 'SAVED';
+  } catch (error) {
+    const status = error.response?.status;
+    if ([401, 403, 404].includes(status)) result = 'DENIED';
+    if ([409, 428].includes(status)) result = 'STALE';
+  }
+  if (version !== request) return;
+  reset();
+  message.value = result;
+  if (result === 'SAVED') emit('changed');
+}
+</script>
+
+<template>
+  <section
+    data-pabx-catalog
+    class="space-y-4 rounded-2xl border border-blue-200 bg-white p-4 text-sm text-[#102252] shadow-sm sm:p-5 dark:border-blue-800 dark:bg-[#101d38] dark:text-blue-50"
+  >
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <span
+          class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300"
+        >
+          <span class="i-lucide-refresh-cw size-6" />
+        </span>
+        <div>
+          <h3 class="flex flex-wrap items-center gap-2 text-lg font-bold">
+            {{ label('TITLE') }}
+            <span
+              class="rounded-full bg-blue-50 px-2 py-1 text-xs font-semibold text-blue-800 dark:bg-blue-900 dark:text-blue-100"
+              >{{ label('SOURCE') }}</span
+            >
+          </h3>
+          <p class="text-slate-600 dark:text-slate-300">
+            {{ label('DESCRIPTION') }}
+          </p>
+        </div>
+      </div>
+      <button
+        type="button"
+        data-consult
+        :disabled="saving || pending"
+        class="inline-flex items-center gap-2 rounded-xl bg-blue-700 px-4 py-2.5 font-semibold text-white hover:bg-blue-800 disabled:opacity-60"
+        @click="consult"
+      >
+        <span class="i-lucide-cloud-download size-5" />
+        {{ label(pending ? 'LOADING' : snapshot ? 'REFRESH' : 'CONSULT') }}
+      </button>
+    </div>
+    <div
+      class="flex flex-wrap gap-2"
+      role="group"
+      :aria-label="label('CATEGORIES')"
+    >
+      <button
+        v-for="(icon, name) in categories"
+        :key="name"
+        type="button"
+        :data-resource="name"
+        :aria-pressed="category === name"
+        :disabled="saving || (!canAdminister && name !== 'queues')"
+        class="inline-flex items-center gap-2 rounded-lg border px-3 py-2 font-semibold disabled:opacity-50"
+        :class="
+          category === name
+            ? 'border-blue-700 bg-blue-700 text-white'
+            : 'border-blue-100 bg-blue-50 text-blue-900 hover:border-blue-400 dark:border-blue-800 dark:bg-blue-950 dark:text-blue-100'
+        "
+        @click="selectCategory(name)"
+      >
+        <span class="size-4" :class="icon" />{{ label(name) }}
+      </button>
+    </div>
+    <p v-if="!canAdminister" class="text-sm text-slate-600 dark:text-slate-300">
+      {{ label('LIMITED') }}
+    </p>
+    <p
+      v-if="message"
+      :role="message === 'SAVED' ? 'status' : 'alert'"
+      class="rounded-lg p-3"
+      :class="
+        message === 'SAVED'
+          ? 'bg-emerald-50 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-100'
+          : 'bg-amber-50 text-amber-900 dark:bg-amber-950 dark:text-amber-100'
+      "
+    >
+      {{ label(message) }}
+    </p>
+    <template v-if="snapshot">
+      <div v-if="queues" class="grid grid-cols-2 gap-2 lg:grid-cols-4">
+        <div
+          v-for="[name, count, icon] in summary"
+          :key="name"
+          class="flex items-center gap-3 rounded-xl border border-blue-100 bg-slate-50 p-3 dark:border-blue-800 dark:bg-[#16294b]"
+        >
+          <span
+            class="size-5 shrink-0"
+            :class="[
+              icon,
+              name === 'REVIEW' && count
+                ? 'text-amber-600'
+                : 'text-blue-600 dark:text-blue-300',
+            ]"
+          />
+          <div>
+            <div class="text-xl font-bold leading-tight">{{ count }}</div>
+            <div class="text-xs font-semibold">{{ label(name) }}</div>
+          </div>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <input
+          v-model="query"
+          type="search"
+          class="m-0 w-full rounded-lg border border-blue-200 bg-transparent px-3 py-2 text-sm sm:max-w-xs dark:border-blue-800"
+          :placeholder="label('FILTER')"
+          :aria-label="label('FILTER')"
+          :disabled="saving"
+          @input="cancelLink"
+        />
+        <span class="text-xs text-slate-600 dark:text-slate-300">{{
+          label('AT', { time: observation })
+        }}</span>
+      </div>
+      <div
+        class="divide-y divide-blue-100 overflow-hidden rounded-xl border border-blue-100 dark:divide-blue-800 dark:border-blue-800"
+      >
+        <div
+          class="hidden items-center gap-3 bg-blue-50 p-3 text-xs font-semibold md:grid dark:bg-blue-950"
+          :class="queues ? 'grid-cols-4' : 'grid-cols-1'"
+        >
+          <span>{{ label('EXTERNAL') }}</span>
+          <template v-if="queues">
+            <span>{{ label('LOCAL') }}</span
+            ><span>{{ label('UNIT') }}</span
+            ><span>{{ label('STATUS') }}</span>
+          </template>
+        </div>
+        <div
+          v-for="row in matches.slice(0, limit)"
+          :key="row.id"
+          :data-remote-id="row.id"
+        >
+          <div
+            class="grid items-center gap-2 break-words p-3 md:gap-3"
+            :class="queues ? 'md:grid-cols-4' : 'md:grid-cols-1'"
+          >
+            <div
+              class="flex min-w-0 flex-wrap items-center gap-2 font-semibold"
+            >
+              <span>{{ row.name }}</span
+              ><span
+                class="rounded bg-slate-100 px-1.5 text-xs font-normal text-slate-600 dark:bg-slate-800 dark:text-slate-200"
+                >#{{ row.id }}</span
+              >
+            </div>
+            <template v-if="queues">
+              <div v-if="row.local">
+                <span class="md:hidden">{{ label('LOCAL') }} · </span
+                >{{ row.local.name }}
+              </div>
+              <span v-else class="hidden md:block">—</span>
+              <div v-if="row.local">
+                <span class="md:hidden">{{ label('UNIT') }} · </span
+                >{{ row.local.unit }}
+              </div>
+              <span v-else class="hidden md:block">—</span>
+              <div v-if="row.local" class="flex flex-wrap items-center gap-2">
+                <span
+                  class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-1 text-xs font-semibold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200"
+                  ><span class="i-lucide-check size-4" />{{
+                    label('LINKED_ROW')
+                  }}</span
+                >
+                <span v-if="row.local.status === 'inactive'" class="text-xs">{{
+                  label('INACTIVE')
+                }}</span>
+                <span v-if="row.local.name !== row.name" class="text-xs">{{
+                  label('OTHER_NAME')
+                }}</span>
+              </div>
+              <div v-else>
+                <button
+                  type="button"
+                  data-link
+                  :disabled="saving || !snapshot.units.length"
+                  class="inline-flex items-center gap-1 rounded-lg border border-blue-200 px-3 py-1.5 font-semibold text-blue-700 hover:bg-blue-50 disabled:opacity-50 dark:border-blue-700 dark:text-blue-200 dark:hover:bg-blue-900"
+                  @click="review(row)"
+                >
+                  <span class="i-lucide-link-2 size-4" />{{ label('LINK') }}
+                </button>
+              </div>
+            </template>
+          </div>
+          <form
+            v-if="selected?.id === row.id"
+            class="space-y-3 bg-blue-50 p-4 dark:bg-blue-950"
+            @submit.prevent="save"
+          >
+            <div class="grid gap-3 md:grid-cols-2">
+              <label class="min-w-0 font-semibold"
+                >{{ label('UNIT') }}
+                <select
+                  v-model="unit"
+                  data-unit
+                  required
+                  :disabled="saving"
+                  class="mb-0 mt-1 w-full rounded-lg border border-blue-200 bg-white p-2 text-sm font-normal dark:border-blue-700 dark:bg-slate-900"
+                  @change="target = ''"
+                >
+                  <option disabled value="">{{ label('CHOOSE') }}</option>
+                  <option
+                    v-for="item in snapshot.units"
+                    :key="item.id"
+                    :value="item.id"
+                  >
+                    {{ item.name }}
+                  </option>
+                </select>
+              </label>
+              <label class="min-w-0 font-semibold"
+                >{{ label('DESTINATION') }}
+                <select
+                  v-model="target"
+                  data-target
+                  required
+                  :disabled="!unit || saving"
+                  class="mb-0 mt-1 w-full rounded-lg border border-blue-200 bg-white p-2 text-sm font-normal dark:border-blue-700 dark:bg-slate-900"
+                >
+                  <option disabled value="">{{ label('CHOOSE_QUEUE') }}</option>
+                  <option
+                    v-for="item in available"
+                    :key="item.id"
+                    :value="item.id"
+                  >
+                    {{ item.name }}
+                  </option>
+                  <option value="new">{{ label('CREATE') }}</option>
+                </select>
+              </label>
+            </div>
+            <p v-if="target">
+              {{ label(target === 'new' ? 'CREATE_NOTE' : 'MATCH_NOTE') }}
+            </p>
+            <div class="flex flex-wrap justify-end gap-2">
+              <button
+                type="button"
+                class="rounded-lg px-3 py-2"
+                :disabled="saving"
+                @click="cancelLink"
+              >
+                {{ label('CANCEL') }}
+              </button>
+              <button
+                type="submit"
+                class="rounded-lg bg-blue-700 px-4 py-2 font-semibold text-white disabled:opacity-50"
+                :disabled="saving || !unit || !target"
+              >
+                {{ label(saving ? 'SAVING' : 'SAVE') }}
+              </button>
+            </div>
+          </form>
+        </div>
+        <p v-if="!matches.length" class="p-4">{{ label('EMPTY') }}</p>
+      </div>
+      <button
+        v-if="limit < matches.length"
+        type="button"
+        class="font-semibold text-blue-700 dark:text-blue-200"
+        @click="limit += 10"
+      >
+        {{ label('MORE') }}
+      </button>
+      <p v-if="queues && !snapshot.units.length" role="status">
+        {{ label('NO_UNIT') }}
+      </p>
+      <details v-if="queues && snapshot.missing.length">
+        <summary class="cursor-pointer">{{ label('MISSING_NOTE') }}</summary>
+        <ul>
+          <li v-for="item in snapshot.missing" :key="item.id">
+            {{ item.name }} · {{ item.unit }}
+          </li>
+        </ul>
+      </details>
+    </template>
+    <div
+      class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-300"
+    >
+      <span class="inline-flex items-center gap-2"
+        ><span
+          class="i-lucide-shield-check size-4 shrink-0 text-blue-700 dark:text-blue-300"
+        />{{ label(queues ? 'LOCAL_NOTE' : 'PREVIEW') }}</span
+      >
+      <button
+        v-if="snapshot"
+        type="button"
+        class="font-semibold text-blue-700 dark:text-blue-200"
+        :disabled="saving"
+        @click="reset"
+      >
+        {{ label('CLOSE') }}
+      </button>
+    </div>
+  </section>
+</template>

@@ -494,6 +494,15 @@ export default {
       pause_catalog: catalog,
     }),
   administration: accountId => axios.get(`${base(accountId)}/administration`),
+  pabxCatalog: (accountId, resource, signal) =>
+    axios.get(`${base(accountId)}/pabx_catalog/${encodeURIComponent(resource)}`, {
+      signal,
+      timeout: 60000,
+    }),
+  importPabxQueue: (accountId, attributes) =>
+    axios.post(`${base(accountId)}/pabx_catalog/queues`, attributes, {
+      timeout: 60000,
+    }),
   accessAuthorizations: (accountId, type, params = {}) => {
     if (!['users', 'teams'].includes(type))
       throw new Error('Invalid authority context');

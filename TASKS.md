@@ -1,6 +1,8 @@
 <!-- jrc-operational-init:v1 -->
 # Backlog operacional — JRC Conversas LAB2 — Grupo JRC
 
+- **Catálogo do PABX.** Consulta sob demanda e vínculo local de filas com revisão. Os testes isolados cobrem a seleção de unidade, o acesso revogado e os vínculos concorrentes. Conferir os seis formatos em homologação antes de habilitar a leitura real.
+
 - **Control Desk e bRd.** Integrar à base 7dd3fe12 a conferência da URA por revisão, o inventário de leitura autorizado e o ensaio de fila do 7ba02ae6. Validar o isolamento antes de qualquer consulta. A telefonia real continua pendente de homologação.
 
 - **Control Desk, layout interno.** A Figura 2 e as seções usam a área de conteúdo do Control Desk. O menu principal e a barra superior permanecem iguais aos de produção em f4bbc75d, inclusive dentro do Control Desk. A navegação do Call Center fica no cabeçalho interno. As permissões, alçadas, integrações e a Central de Aprovações continuam sob controle dos módulos nativos. A validação integrada e o aceite visual da imagem permanecem pendentes.

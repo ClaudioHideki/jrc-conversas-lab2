@@ -1,6 +1,8 @@
 <!-- jrc-operational-init:v1 -->
 # Roadmap operacional — JRC Conversas LAB2 — Grupo JRC
 
+Em 23/12/2026, o [catálogo de telefonia](docs/adr/20261223-control-desk-pabx-catalog.md) concentra consultas ao bRd no cartão PABX JRC e permite vincular filas a uma unidade local. Publicar rotas na central exige homologação separada.
+
 Em 22/12/2026, a [integração de URA e filas bRd](docs/adr/20261222-control-desk-brd.md) permite conferir destinos de voz por revisão. A próxima etapa exige validar identidade e respostas na central de homologação e medir o encaminhamento real em uma unidade isolada.
 
 Referência inicial: INIT solicitado pelo usuário em 2026-11-13. É uma trilha documental Brownfield, não uma declaração de conclusão do produto.

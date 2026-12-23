@@ -32,6 +32,23 @@ class Pabx::BrdInventory
     { status: 'unavailable' }
   end
 
+  def catalog(resource, integration)
+    raise Pabx::Error, 'FORBIDDEN' unless ENV.fetch('JRC_BRD_READ_ACCOUNT_ID', '') == @account.id.to_s && @account.id.to_i.positive?
+    raise Pabx::Error, 'FORBIDDEN' unless integration.account_id == @account.id
+
+    settings = Pabx::Settings.new(integration)
+    raise Pabx::Error, 'CONFIGURATION_MISSING' unless settings.enabled? && settings.configured?
+    raise Pabx::Error, 'INVALID_ORIGIN' unless settings.data.fetch('base_url').start_with?('https://')
+
+    client = Pabx::Client.new(integration)
+    mapping = Pabx::ScopeMapping.new(integration)
+    mapping.validate!
+    client.with_verified_session do
+      verify_identity!(read(client, 'dashboard-extension'), mapping)
+      Pabx::BrdCatalog.new(mapping).fetch(client, resource)
+    end
+  end
+
   private
 
   def read(client, path)
