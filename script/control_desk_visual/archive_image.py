@@ -1,9 +1,53 @@
 """Archive a successful preview only, into the approved unlisted draft. No registry writes."""
 import hashlib, io, json, os, re, shutil, subprocess, sys, tarfile, urllib.parse, urllib.error, time
 from pathlib import Path
-from upload_private import api, denied, recover, API, REPO, RELEASE
+from upload_private import api as request, denied, recover, API, REPO, RELEASE
+import http.client
+TRANSIENT=(urllib.error.URLError, TimeoutError, ConnectionError, http.client.IncompleteRead, json.JSONDecodeError)
 
-CHUNK=256*1024**2
+class IncompletePart(Exception):
+    pass
+
+def retryable(error):
+    return not isinstance(error,urllib.error.HTTPError) or error.code in (408, 429, 500, 502, 503, 504)
+
+def read_back(function,*args):
+    for attempt in range(4):
+        try:
+            return function(*args)
+        except TRANSIENT as error:
+            if not retryable(error) or attempt == 3:
+                raise
+            time.sleep(5 * (attempt + 1))
+
+def api(url):
+    return read_back(request,url)
+
+def upload(d,name,data,kind):
+    # Reconcile an ambiguous response against the very same restricted draft.
+    # Never replace an asset. A stranded starter requires a separate part set.
+    for attempt in range(4):
+        try:
+            return request(d["upload_url"].split("{")[0]+"?name="+name,data,kind)
+        except TRANSIENT as error:
+            if not retryable(error) and not (isinstance(error,urllib.error.HTTPError) and error.code==422):
+                raise
+        time.sleep(8 * (attempt + 1))
+        d=draft()
+        matches=[a for a in d["assets"] if a["name"]==name]
+        assert len(matches)<=1
+        if matches and matches[0]["state"]=="starter":
+            time.sleep(15)
+            d=draft()
+            matches=[a for a in d["assets"] if a["name"]==name]
+            assert len(matches)<=1
+        if matches:
+            if matches[0]["state"]=="starter" and ".tar.gz.part" in name:
+                raise IncompletePart()
+            return matches[0]
+    raise RuntimeError("No verified upload")
+
+CHUNK=96*1024**2
 P=Path(os.environ["RUNNER_TEMP"])
 RUN=os.environ["GITHUB_RUN_ID"]
 SOURCE=os.environ["SOURCE_SHA"]
@@ -43,14 +87,14 @@ def put(suffix,data,kind="application/octet-stream"):
     name=PREFIX+suffix
     assert re.fullmatch("[a-z0-9A-Z._-]+",name) and 0<len(data)<=CHUNK
     assert all(a["name"]!=name for a in d["assets"])
-    asset=api(d["upload_url"].split("{")[0]+"?name="+name,data,kind)
+    asset=upload(d,name,data,kind)
     sha=digest(data)
     assert asset["state"]=="uploaded" and asset["size"]==len(data) and asset["name"]==name
     assert asset["digest"]=="sha256:"+sha and asset["url"]==API+"/releases/assets/"+str(asset["id"])
     assert asset["browser_download_url"].startswith("https://github.com/"+REPO+"/releases/download/")
     denied(asset["url"])
     denied(asset["browser_download_url"])
-    recovered=recover(asset,len(data))
+    recovered=read_back(recover,asset,len(data))
     assert digest(recovered)==sha and recovered==data
     return dict(name=name,bytes=len(data),sha256=sha,id=asset["id"]),recovered
 
@@ -62,7 +106,7 @@ def main():
     assert SOURCE=="19d51eedbde4fc5d5252de0745ce520c89ca6a69" and api(API+"/branches/"+BRANCH)["commit"]["sha"]==SOURCE
     assert api(API+"/branches/main")["commit"]["sha"]=="e372e2392fe6b936c7404b926df6b70689ac3b65"
     d=draft()
-    assert len(d["assets"])+40<1000 and not any(a["name"].startswith(PREFIX) for a in d["assets"])
+    assert len(d["assets"])+100<1000 and not any(a["name"].startswith(PREFIX) for a in d["assets"])
     if sys.argv[1]=="preflight":
         assert not ROOT.exists()
         print("Draft access and bounded storage capacity verified before construction")
@@ -94,18 +138,34 @@ def main():
         assert "sha256:"+digest(config)==img["Id"]
         assert len(entries[0]["Layers"])==len(json.loads(config)["rootfs"]["diff_ids"])
         assert all(tar.getmember(item).isfile() for item in entries[0]["Layers"])
-    whole=hashlib.sha256()
-    restored=hashlib.sha256()
-    parts=[]
-    roundtrip=P/(PREFIX+".verified.tar.gz")
-    with target.open("rb") as f, roundtrip.open("xb") as received:
-        while data:=f.read(CHUNK):
-            whole.update(data)
-            piece,back=put(".tar.gz.part%03d"%(len(parts)+1),data)
-            parts.append(piece)
-            received.write(back)
-            restored.update(back)
-            del back
+    for series in ("",".set2",".set3"):
+        if series:
+            fresh=draft()
+            assert len(fresh["assets"])+40<1000
+            assert not any(a["name"].startswith(PREFIX+series) for a in fresh["assets"])
+            alias=P/(PREFIX+series+".tar.gz")
+            os.link(target,alias)
+            target=alias
+        try:
+            whole=hashlib.sha256()
+            restored=hashlib.sha256()
+            parts=[]
+            roundtrip=P/(PREFIX+series+".verified.tar.gz")
+            with target.open("rb") as f, roundtrip.open("xb") as received:
+                while data:=f.read(CHUNK):
+                    whole.update(data)
+                    piece,back=put(series+".tar.gz.part%03d"%(len(parts)+1),data)
+                    parts.append(piece)
+                    received.write(back)
+                    restored.update(back)
+                    del back
+            break
+        except IncompletePart:
+            if series==".set3":
+                raise
+            print("A partial upload remains isolated. Rechecking under a fresh part set.",flush=True)
+            time.sleep(15)
+    assert all(item['name']==target.name+'.part%03d'%i for i,item in enumerate(parts,1))
     assert restored.hexdigest()==whole.hexdigest() and sum(p["bytes"] for p in parts)==size
     assert roundtrip.stat().st_size==size
     with roundtrip.open('rb') as received:
