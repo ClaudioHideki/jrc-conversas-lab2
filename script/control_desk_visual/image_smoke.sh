@@ -9,7 +9,7 @@ test "${GITHUB_REPOSITORY:?}" = ClaudioHideki/jrc-conversas-lab2
 test "${GITHUB_REF:?}" = refs/heads/codex/control-desk-visual-image-ci-20261217
 test "${GITHUB_RUN_ATTEMPT:?}" = 1
 test "${EXPECTED_INFRA_SHA:?}" = "${GITHUB_SHA:?}"
-test "${SOURCE_SHA:?}" = 19d51eedbde4fc5d5252de0745ce520c89ca6a69
+test "${SOURCE_SHA:?}" = 69c67f50ec73bb3bbcb2672af58ebfed3b1630ef
 test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
 test "${IMAGE:?}" = claudiohideki/jrc-conversas-lab2
 
@@ -148,7 +148,7 @@ prefix = "jrc-bo-candidate-#{ENV.fetch('GITHUB_RUN_ID')}-#{ENV.fetch('GITHUB_RUN
 raise unless ENV['JRC_CC_IMAGE_UI'] == '1' && ENV['GITHUB_ACTIONS'] == 'true' && ENV['RUNNER_ENVIRONMENT'] == 'github-hosted'
 raise unless Rails.env.production? && ActiveRecord::Base.connection_db_config.database == 'backoffice_candidate_smoke_test'
 raise unless ENV['POSTGRES_HOST'] == "#{prefix}-pg" && ENV['REDIS_URL'] == "redis://#{prefix}-redis:6379/15"
-raise unless ENV.fetch('CANDIDATE_SHA') == '19d51eedbde4fc5d5252de0745ce520c89ca6a69' && File.read('/app/.git_sha').strip == ENV.fetch('CANDIDATE_SHA')
+raise unless ENV.fetch('CANDIDATE_SHA') == '69c67f50ec73bb3bbcb2672af58ebfed3b1630ef' && File.read('/app/.git_sha').strip == ENV.fetch('CANDIDATE_SHA')
 raise if ENV['SUPABASE_URL'].present? || ENV['SUPABASE_SERVICE_ROLE_KEY'].present?
 require Rails.root.join('script/jrc_call_center_synthetic_password')
 catalog = ApplicationRecord.transaction do

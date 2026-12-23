@@ -14,7 +14,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const BUILD_KIT =
   'mirror.gcr.io/moby/buildkit:v0.33.1@sha256:98cc6a3fc46220d00f8224ae483f3274fc874e9be8d7dd1e2e2c5481209228b5';
-export const PRODUCT_SHA = '19d51eedbde4fc5d5252de0745ce520c89ca6a69';
+export const PRODUCT_SHA = '69c67f50ec73bb3bbcb2672af58ebfed3b1630ef';
 const SHA = /^[0-9a-f]{40}$/;
 const DIGEST = /^sha256:[0-9a-f]{64}$/;
 const requireValue = (condition, message) => {
