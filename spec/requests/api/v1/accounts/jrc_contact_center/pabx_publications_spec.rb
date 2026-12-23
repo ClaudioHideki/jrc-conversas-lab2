@@ -71,6 +71,91 @@ RSpec.describe 'Control Desk explicit PABX publication', type: :request do
     post "#{base}/#{resource}/publish", headers: headers, params: body, as: :json
   end
 
+  describe 'extension lifecycle' do
+    let(:sip) { create(:sip_credential, account: account, user: actor, extension: '101', call_history_extension: '101') }
+    let(:source) { imported('extensions', 9, '101') }
+    let(:revision) { JrcContactCenter::PabxPublisher.sip_revision(sip) }
+    let(:removal) { { source: source.id, credential_id: sip.id, credential_revision: revision, remove: true, extension: '101' } }
+
+    it 'changes local access only, preserves the password and rejects stale requests' do
+      expect(client).not_to receive(:deliver)
+      password = sip.password
+      body = { credential_id: sip.id, revision: revision, enabled: false, confirm: true }
+      post "#{base}/extensions/access", headers: headers, params: body, as: :json
+      expect(response).to have_http_status(:ok)
+      expect(sip.reload.enabled?).to be(false)
+      expect(sip.password).to eq(password)
+      post "#{base}/extensions/access", headers: headers, params: body.merge(enabled: true), as: :json
+      expect(response).not_to have_http_status(:ok)
+      body.merge!(enabled: true, revision: JrcContactCenter::PabxPublisher.sip_revision(sip))
+      post "#{base}/extensions/access", headers: headers, params: body, as: :json
+      expect(sip.reload.enabled?).to be(true)
+      expect(Audited.audit_class.where(auditable: sip, associated: account, comment: 'jrc_contact_center_extension_v1').count).to eq(2)
+    end
+
+    it 'deletes only after confirmation and a second observation, never twice' do
+      body = review('extensions', removal)
+      expect(client).to receive(:deliver).once do |command|
+        expect(command.verb).to eq(:delete)
+        expect(command.path).to eq('/api/v1/admin/ramais/delete/9')
+        expect(command.encode({})).to be_nil
+        extensions.clear
+        { 'message' => 'Ramal deletado com sucesso' }
+      end
+      publish('extensions', body)
+      expect(response.parsed_body['state']).to eq('confirmed')
+      expect(account.sip_credentials.exists?(sip.id)).to be(false)
+      expect(entries.exists?(source.id)).to be(false)
+      expect(ledger.last.operation).to eq('delete')
+      publish('extensions', body)
+      expect(response).not_to have_http_status(:ok)
+    end
+
+    it 'refuses a wrong number, missing confirmation, foreign unit or foreign SIP credential' do
+      expect(client).not_to receive(:deliver)
+      foreign = create(:account)
+      outsider = create(:sip_credential, account: foreign, user: create(:user, account: foreign))
+      post "#{base}/extensions/access", headers: headers, params: { credential_id: outsider.id, enabled: false, confirm: true,
+                                                                  revision: JrcContactCenter::PabxPublisher.sip_revision(outsider) }, as: :json
+      expect(outsider.reload.enabled?).to be(true)
+      post "#{base}/extensions/review", headers: headers, params: { unit_id: other.id, draft: removal }, as: :json
+      expect(response).not_to have_http_status(:ok)
+      post "#{base}/extensions/review", headers: headers, params: { unit_id: unit.id, draft: removal.merge(extension: '102') }, as: :json
+      expect(response).not_to have_http_status(:ok)
+      publish('extensions', review('extensions', removal).merge(confirm: false))
+      expect(response).not_to have_http_status(:ok)
+    end
+
+    it 'preserves the local rows when dependencies prevent deletion' do
+      body = review('extensions', removal)
+      allow(client).to receive(:deliver).and_raise(Pabx::Error.new('INVALID_REQUEST'))
+      publish('extensions', body)
+      expect(response.parsed_body['state']).to eq('rejected')
+      expect(sip.reload).to be_persisted
+      expect(source.reload).to be_persisted
+    end
+
+    it 'keeps local data and prevents a duplicate send after transport failure' do
+      body = review('extensions', removal)
+      expect(client).to receive(:deliver).once.and_raise(Pabx::Error.new('TIMEOUT'))
+      publish('extensions', body)
+      expect(response.parsed_body['state']).to eq('uncertain')
+      publish('extensions', body)
+      expect(response).not_to have_http_status(:ok)
+      expect(sip.reload).to be_persisted
+      expect(source.reload).to be_persisted
+    end
+
+    it 'keeps the local record until the provider catalog confirms removal' do
+      body = review('extensions', removal)
+      allow(client).to receive(:deliver).and_return('message' => 'Ramal deletado com sucesso')
+      publish('extensions', body)
+      expect(response.parsed_body['state']).to eq('accepted')
+      expect(sip.reload).to be_persisted
+      expect(source.reload).to be_persisted
+    end
+  end
+
   it 'separates read opt-in, publication and native administrator access' do
     expect(client).not_to receive(:deliver)
     with_modified_env('JRC_BRD_PUBLISH_SCOPE' => nil) do

@@ -1,9 +1,10 @@
 <script setup>
-import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import API from 'dashboard/api/jrcContactCenter';
 import PabxPublicationFields from './PabxPublicationFields.vue';
 
+const emit = defineEmits(['removed']);
 const props = defineProps({
   accountId: { type: [String, Number], required: true },
   resource: { type: String, required: true },
@@ -127,6 +128,12 @@ async function submit(action, row = null) {
     ) {
       reset();
       receipt.value = data;
+      if (
+        props.resource === 'extensions' &&
+        data.operation === 'delete' &&
+        data.state === 'confirmed'
+      )
+        emit('removed');
     } else {
       reset();
       message.value = 'UNKNOWN';
@@ -140,10 +147,30 @@ async function submit(action, row = null) {
     if (request === version) busy.value = '';
   }
 }
+// Ramais uses the same review, revision, submission and reconciliation lifecycle.
+const extensionFlow = reactive({
+  unit,
+  units,
+  options,
+  message,
+  busy,
+  draft,
+  review,
+  receipt,
+  confirmed,
+  load,
+  submit,
+  close,
+  edit,
+});
+defineExpose({ load });
 </script>
 
 <template>
-  <div class="space-y-3 text-sm" data-brd-publication>
+  <template v-if="resource === 'extensions' && $slots.extensions">
+    <slot v-if="open" name="extensions" :flow="extensionFlow" />
+  </template>
+  <div v-else class="space-y-3 text-sm" data-brd-publication>
     <button
       v-if="!open"
       type="button"

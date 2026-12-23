@@ -20,6 +20,17 @@ class Pabx::BrdPublicationProbe < Pabx::BrdCatalog
       changed! if resource == 'audio' && raw['type'] != 'aud'
       [resource, item, raw['updated_at']]
     end
+    if @plan['operation'] == 'delete'
+      item, raw = find!('extensions', @plan.fetch('external_id'))
+      number = @plan.fetch('source').fetch('name')
+      sip = @plan.fetch('sip_number')
+      changed! unless item[:name] == number
+      ambiguous = rows('extensions').any? do |id, (other, data)|
+        id != item[:id] && (other[:name] == number || data['name'].to_s == sip)
+      end
+      changed! if ambiguous
+      return JrcContactCenter::ConfigurationRevision.content_token([item, raw])
+    end
     check_trunk! if @resource == 'extensions'
     id = @plan['external_id']
     if id
@@ -38,6 +49,16 @@ class Pabx::BrdPublicationProbe < Pabx::BrdCatalog
   end
 
   def after(expected_id)
+    if @plan['operation'] == 'delete'
+      return unless expected_id == @plan.fetch('external_id')
+      present = rows('extensions').any? do |id, (item, raw)|
+        id == expected_id || item[:name] == @plan['source']['name'] || raw['name'].to_s == @plan['sip_number']
+      end
+
+      return if present
+
+      return { id: expected_id }
+    end
     # An alias alone cannot attribute a file to this upload.
     return if @resource == 'audio' && !expected_id
 

@@ -15,6 +15,7 @@ namespace :api, defaults: { format: 'json' } do
         get 'pabx_catalog/:id/review', to: 'pabx_catalog#review'
         post 'pabx_catalog/:id/sync', to: 'pabx_catalog#sync'
         get 'pabx_publications/:resource', to: 'pabx_publications#options'
+        post 'pabx_publications/extensions/access', to: 'pabx_publications#access', defaults: { resource: 'extensions' }
         post 'pabx_publications/:resource/review', to: 'pabx_publications#review'
         post 'pabx_publications/:resource/publish', to: 'pabx_publications#publish'
         post 'pabx_publications/:resource/check', to: 'pabx_publications#check'

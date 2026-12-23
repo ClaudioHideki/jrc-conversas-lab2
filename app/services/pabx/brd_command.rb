@@ -15,11 +15,22 @@ class Pabx::BrdCommand
     raise Pabx::Error, 'INVALID_REQUEST' if !@id && plan['resource'] == 'numbers'
   end
 
+  def deleting?
+    return false unless @plan['operation'] == 'delete'
+    raise Pabx::Error, 'INVALID_REQUEST' unless @id && @plan['resource'] == 'extensions'
+
+    true
+  end
+
   def verb
+    return :delete if deleting?
+
     @id ? :put : :post
   end
 
   def path
+    return "/api/v1/admin/ramais/delete/#{@id}" if deleting?
+
     resource = @plan.fetch('resource')
     action = @id ? 'update' : 'store'
     if resource == 'audio'
@@ -29,6 +40,8 @@ class Pabx::BrdCommand
   end
 
   def encode(headers)
+    return nil if deleting?
+
     fields = @plan.fetch('fields')
     return fields.to_json unless @plan['resource'] == 'audio' && !@id
 

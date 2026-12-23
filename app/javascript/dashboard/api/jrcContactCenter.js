@@ -502,6 +502,8 @@ export default {
         timeout: 60000,
       }
     ),
+  extensionAccess: (accountId, data) =>
+    axios.post(`${base(accountId)}/pabx_publications/extensions/access`, data),
   publicationOptions: (accountId, resource, params, signal) =>
     axios.get(
       `${base(accountId)}/pabx_publications/${encodeURIComponent(resource)}`,

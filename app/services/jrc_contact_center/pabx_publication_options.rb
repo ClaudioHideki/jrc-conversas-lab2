@@ -60,7 +60,13 @@ class JrcContactCenter::PabxPublicationOptions
             end
     result = (types + [resource]).uniq.index_with { |type| records(type) }
     result['media'] = media_options if resource == 'audio'
-    result['trunks'] = Array(rule['trunks']).select { |id| id.is_a?(Integer) && id.positive? } if resource == 'extensions'
+    if resource == 'extensions'
+      result['trunks'] = Array(rule['trunks']).select { |id| id.is_a?(Integer) && id.positive? }
+      settings = Pabx::Settings.new(@account.telephony_integration)
+      result['extensions'].each do |row|
+        row['technical'] = settings.identity(row['name']) if row['name'].match?(/\A[0-9]{3,4}\z/)
+      end
+    end
     result
   end
 

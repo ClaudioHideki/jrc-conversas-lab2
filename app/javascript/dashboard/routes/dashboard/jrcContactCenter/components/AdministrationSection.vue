@@ -9,6 +9,7 @@ import TeamsAPI from 'dashboard/api/teams';
 import CustomRoleAPI from 'dashboard/api/customRole';
 import { useMapGetter } from 'dashboard/composables/store';
 import NativeRoleEditor from './NativeRoleEditor.vue';
+import ExtensionDesk from './ExtensionDesk.vue';
 import PabxCatalog from './PabxCatalog.vue';
 import PabxPublication from './PabxPublication.vue';
 import NativeRolePermissions from './NativeRolePermissions.vue';
@@ -346,7 +347,14 @@ const load = async () => {
       selectedRoleId.value = '';
       return;
     }
-    if (deskList.value)
+    if (key.value === 'extensions') {
+      response = await API.administrativeList(props.accountId, 'extensions');
+      if (version !== generation) return;
+      if (String(response.data.account_id) !== String(props.accountId)) {
+        failed.value = true;
+        return;
+      }
+    } else if (deskList.value)
       response = await API.administrativeList(
         props.accountId,
         key.value,
@@ -707,7 +715,24 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
+  <ExtensionDesk
+    v-if="key === 'extensions'"
+    :key="administrationAuthority"
+    :account-id="accountId"
+    :rows="items"
+    :loading="loading"
+    :failed="failed"
+    :writable="
+      !!(
+        context.capabilities?.configuration_global &&
+        context.capabilities?.administer &&
+        context.capabilities?.publish
+      )
+    "
+    @retry="load"
+  />
   <section
+    v-else
     class="min-w-0 space-y-4 rounded-2xl border border-[#bfd1f7] bg-gradient-to-br from-white to-[#f5f8ff] p-4 text-[#081950] shadow-[0_3px_10px_#174fc522] sm:p-5 dark:border-blue-900 dark:from-[#142749] dark:to-[#101d38] dark:text-blue-50"
     data-administration-section
   >
@@ -731,9 +756,7 @@ onBeforeUnmount(() => {
     <p class="text-sm text-n-slate-11">{{ label('LOCAL_ONLY') }}</p>
     <PabxPublication
       v-if="
-        ['numbers', 'extensions', 'queues', 'ivr', 'audio', 'hours'].includes(
-          key
-        ) &&
+        ['numbers', 'queues', 'ivr', 'audio', 'hours'].includes(key) &&
         context.capabilities?.configuration_global &&
         context.capabilities?.administer &&
         context.capabilities?.publish

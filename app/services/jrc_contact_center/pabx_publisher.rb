@@ -3,6 +3,28 @@
 # No transaction spans HTTP. The reservation commits before the sole write.
 # Only the read-only reconciliation endpoint can revisit an ambiguous result.
 class JrcContactCenter::PabxPublisher < JrcContactCenter::PabxCatalogSync
+  # Never include a password or authentication identity in a revision or audit.
+  def self.sip_revision(row)
+    JrcContactCenter::ConfigurationRevision.content_token(
+      [row.account_id, row.id, row.user_id, row.extension, row.enabled?, row.updated_at.iso8601(6)]
+    )
+  end
+
+  def set_access(id, revision, enabled)
+    raise Pundit::NotAuthorizedError unless @resource == 'extensions' && [true, false].include?(enabled)
+
+    JrcContactCenter::AuthorityTransaction.call(account: @account, member: @member) do
+      authorize!
+      allowed!('operation' => 'update')
+      row = @account.sip_credentials.lock.find(id)
+      conflict! unless self.class.sip_revision(row) == revision && row.enabled? != enabled
+      before = row.enabled?
+      row.update!(enabled: enabled)
+      audit_sip(row, 'update', 'enabled' => [before, enabled])
+      { state: 'confirmed', credential_id: id, enabled: enabled }
+    end
+  end
+
   def options(unit_id: nil)
     authorize!
     return { state: 'disabled' } if ENV['JRC_BRD_PUBLISH_SCOPE'].blank? || !enabled? || !@account.telephony_integration
@@ -39,6 +61,10 @@ class JrcContactCenter::PabxPublisher < JrcContactCenter::PabxCatalogSync
     return receipt(record) unless JrcContactCenter::PabxPublication::UNRESOLVED.include?(record.state)
 
     plan = JSON.parse(record.plan)
+    allowed!(plan)
+    # A missing row alone cannot prove an unacknowledged destructive request succeeded.
+    return receipt(record) if plan['operation'] == 'delete' && record.state != 'accepted'
+
     with_provider do |client, mapping|
       observed = Pabx::BrdPublicationProbe.new(client, mapping, plan).after(record.external_id)
       finish(record, plan, observed, record.state, record.external_id)
@@ -86,7 +112,7 @@ class JrcContactCenter::PabxPublisher < JrcContactCenter::PabxCatalogSync
   end
 
   def allowed!(plan)
-    action = plan['operation'] == 'create' ? 'create' : 'edit'
+    action = { 'delete' => 'delete', 'create' => 'create', 'update' => 'edit' }.fetch(plan.fetch('operation'))
     forbidden = %w[call_center pabx].any? { |name| JrcContactCenter::ModuleAccess.blocked?(@member, name, action) }
     raise Pundit::NotAuthorizedError if forbidden
   end
@@ -96,7 +122,29 @@ class JrcContactCenter::PabxPublisher < JrcContactCenter::PabxCatalogSync
   end
 
   def prepare(input)
+    return deletion(input) if input.key?('remove')
+
     JrcContactCenter::PabxPublicationPlan.new(@resource, @options, input).call
+  end
+
+  def audit_sip(row, action, changes)
+    Audited.audit_class.create!(auditable: row, associated: @account, user: @context.fetch(:user),
+                                action: action, comment: 'jrc_contact_center_extension_v1', audited_changes: changes)
+  end
+
+  def deletion(input)
+    raise Pundit::NotAuthorizedError unless @resource == 'extensions' && input['remove'] == true
+
+    source = @options.option('extensions', input.fetch('source'))
+    number = source.fetch('name')
+    conflict! unless number.match?(/\A[0-9]{3,4}\z/) && input['extension'] == number && input['credential_id'].to_s.match?(/\A[1-9]\d{0,17}\z/)
+    row = @account.sip_credentials.find(input['credential_id'])
+    conflict! unless input['credential_revision'] == self.class.sip_revision(row)
+    technical = Pabx::Settings.new(@account.telephony_integration).identity(number)
+    conflict! unless row.extension == technical
+    conflict! if @account.sip_credentials.where(extension: [row.extension, number]).where.not(id: row.id).exists?
+    { 'operation' => 'delete', 'resource' => 'extensions', 'source' => source, 'external_id' => source.fetch('external_id'),
+      'fields' => {}, 'links' => [], 'sip_id' => row.id, 'sip_number' => row.extension, 'sip_revision' => input['credential_revision'] }
   end
 
   def with_provider(&block)
@@ -127,6 +175,7 @@ class JrcContactCenter::PabxPublisher < JrcContactCenter::PabxCatalogSync
 
   def reserve(unit_id, input, plan, snapshot, confirmation)
     locked(unit_id) do
+      @account.sip_credentials.lock.find(plan['sip_id']) if plan['operation'] == 'delete'
       conflict! unless prepare(input) == plan
       allowed!(plan)
       key = target(plan)
@@ -153,9 +202,15 @@ class JrcContactCenter::PabxPublisher < JrcContactCenter::PabxCatalogSync
     id = probe.response_id(result)
     return finish(record, plan, nil, 'uncertain', id) if result['error'].present? || result['success'] == false
 
+    if plan['operation'] == 'delete' && result['message'] != 'Ramal deletado com sucesso'
+      return finish(record, plan, nil, 'uncertain', id)
+    end
+    acknowledged = plan['operation'] == 'delete'
     observed = probe.after(id)
     finish(record, plan, observed, 'accepted', id)
   rescue Pabx::Error, JrcContactCenter::OperationError => e
+    return finish(record, plan, nil, 'accepted', id) if acknowledged
+
     rejected = !result && e.is_a?(Pabx::Error) && %w[FORBIDDEN INVALID_REQUEST INVALID_CREDENTIALS].include?(e.code)
     finish(record, plan, nil, rejected ? 'rejected' : 'uncertain', id || record.external_id)
   end
@@ -165,14 +220,30 @@ class JrcContactCenter::PabxPublisher < JrcContactCenter::PabxCatalogSync
       current = publications.lock.find(record.id)
       next receipt(current) unless JrcContactCenter::PabxPublication::UNRESOLVED.include?(current.state)
 
+      if plan['operation'] == 'delete' && observation
+        allowed!(plan)
+        remove_local!(plan)
+      end
       if observation
         current.update!(state: 'confirmed', external_id: observation[:id])
-        synchronize(plan, observation)
+        synchronize(plan, observation) unless plan['operation'] == 'delete'
       elsif current.state == 'sending' && fallback != 'sending'
         current.update!(state: fallback, external_id: id)
       end
       receipt(current)
     end
+  end
+
+  def remove_local!(plan)
+    entry = @options.entries('extensions').lock.find(plan.fetch('source').fetch('id'))
+    conflict! unless entry.external_id == plan['external_id'] &&
+                     JrcContactCenter::ConfigurationRevision.token(entry) == plan['source']['revision']
+    row = @account.sip_credentials.lock.find(plan.fetch('sip_id'))
+    conflict! unless self.class.sip_revision(row) == plan['sip_revision']
+    conflict! unless row.extension == Pabx::Settings.new(@account.telephony_integration).identity(plan['source']['name'])
+    audit_sip(row, 'destroy', 'enabled' => [row.enabled?, nil], 'user_id' => [row.user_id, nil])
+    row.destroy!
+    entry.destroy!
   end
 
   def synchronize(plan, observation)

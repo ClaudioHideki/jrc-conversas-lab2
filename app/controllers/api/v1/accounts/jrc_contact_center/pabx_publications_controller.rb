@@ -8,6 +8,13 @@ class Api::V1::Accounts::JrcContactCenter::PabxPublicationsController < Api::V1:
     render json: base_payload.merge(@publisher.options(unit_id: params.key?(:unit_id) ? identifier(:unit_id) : nil))
   end
 
+  def access
+    raise ActionController::BadRequest unless [true, false].include?(params[:enabled]) && params[:confirm] == true
+
+    result = @publisher.set_access(identifier(:credential_id), params.require(:revision), params[:enabled])
+    render json: base_payload.merge(result)
+  end
+
   def review
     render json: base_payload.merge(@publisher.submit(unit_id: identifier(:unit_id), input: attributes))
   end
@@ -44,12 +51,17 @@ class Api::V1::Accounts::JrcContactCenter::PabxPublicationsController < Api::V1:
     form = params.require(:draft)
     raise ActionController::BadRequest unless form.is_a?(ActionController::Parameters) && form.to_s.bytesize <= 16_384
 
-    safe = form.permit(:source, :name, :trunk, :extension, :area, :bloqfixo, :bloqcel, :bloqinterno, :bloqintl, :destination, :target,
+    safe = form.permit(:remove, :credential_id, :credential_revision, :source, :name, :trunk, :extension, :area, :bloqfixo, :bloqcel, :bloqinterno, :bloqintl, :destination, :target,
                        :record, :strategy, :wait, :position, :music, :busy, :audio, :timeout, :repeat, :ddr, :kind, :asset,
                        :start, :end, :start_saturday, :end_saturday, :start_sunday, :end_sunday,
                        members: [], days: [], routes: %i[key type target])
     raise ActionController::BadRequest unless safe.keys.sort == form.keys.sort && safe[:source].to_s != '0'
 
+    if safe.key?(:remove) || safe.key?(:credential_id) || safe.key?(:credential_revision)
+      valid = params[:resource] == 'extensions' && safe[:remove] == true &&
+              safe.keys.sort == %w[credential_id credential_revision extension remove source]
+      raise ActionController::BadRequest unless valid
+    end
     safe.to_h.deep_stringify_keys
   end
 

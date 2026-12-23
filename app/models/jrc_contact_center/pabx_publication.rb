@@ -11,7 +11,7 @@ class JrcContactCenter::PabxPublication < JrcContactCenter::ApplicationRecord
   self.filter_attributes += [:plan, :revision]
 
   validates :resource, inclusion: { in: RESOURCES }
-  validates :operation, inclusion: { in: %w[create update] }
+  validates :operation, inclusion: { in: %w[create update delete] }
   validates :state, inclusion: { in: UNRESOLVED + %w[confirmed rejected] }
   validates :origin, :target, :revision, format: { with: /\A[0-9a-f]{64}\z/ }
   validates :scope_snapshot, :plan, :actor_id, presence: true

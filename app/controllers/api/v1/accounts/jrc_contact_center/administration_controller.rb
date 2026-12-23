@@ -90,7 +90,8 @@ class Api::V1::Accounts::JrcContactCenter::AdministrationController < Api::V1::A
     relation = search_extensions(relation) if params[:q].present?
     payload = list_payload(relation) do |credential|
       { id: credential.id, name: credential.user.available_name, extension: credential.extension,
-        enabled: credential.enabled?, configured: credential.configured? }
+        enabled: credential.enabled?, configured: credential.configured?,
+        revision: JrcContactCenter::PabxPublisher.sip_revision(credential) }
     end
     render json: payload
   end
