@@ -5,7 +5,8 @@ require 'active_support/core_ext/digest/uuid'
 class JrcBroker::HistoryBootstrap
   KEYS = %w[organization_id integration_id broker_contact_id broker_conversation_id phone name occurred_at].freeze
 
-  def initialize(inbox, input)
+  def initialize(inbox, input, standby: false)
+    @standby = standby
     @inbox = inbox
     @account = inbox.account
     @input = input
@@ -25,9 +26,13 @@ class JrcBroker::HistoryBootstrap
 
   def find_conversation(contact, route)
     identity = [@account.id, @inbox.id, @input.fetch('organization_id'), @input.fetch('integration_id'), @input.fetch('broker_conversation_id')]
+    identity << 'standby' if @standby
     uuid = Digest::UUID.uuid_v5(Digest::UUID::URL_NAMESPACE, identity.join(':'))
     lock_key("conversation:#{uuid}")
     conversation = Conversation.lock.find_by(uuid: uuid) || historical_conversation(contact, route, uuid)
+    if @standby && (!conversation.resolved? || conversation.additional_attributes['jrc_standby_integration'] != @input.fetch('integration_id'))
+      raise ArgumentError, 'standby_route_changed'
+    end
     unless conversation.account_id == @account.id && conversation.inbox_id == @inbox.id &&
            conversation.contact_id == contact.id && conversation.contact_inbox_id == route.id
       raise ArgumentError, 'historical_route_changed'
@@ -89,9 +94,11 @@ class JrcBroker::HistoryBootstrap
   end
 
   def historical_conversation(contact, route, uuid)
+    attributes = { jrc_broker_historical: true }
+    attributes[:jrc_standby_integration] = @input.fetch('integration_id') if @standby
     insert(Conversation, { account_id: @account.id, inbox_id: @inbox.id, contact_id: contact.id, contact_inbox_id: route.id,
-                           uuid: uuid, status: Conversation.statuses.fetch('pending'), last_activity_at: stamp,
-                           additional_attributes: { jrc_broker_historical: true } })
+                           uuid: uuid, status: Conversation.statuses.fetch(@standby ? 'resolved' : 'pending'), last_activity_at: stamp,
+                           additional_attributes: attributes })
   end
 
   def insert(model, attributes)

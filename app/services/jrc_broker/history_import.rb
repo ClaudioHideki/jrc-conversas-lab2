@@ -9,7 +9,7 @@ class JrcBroker::HistoryImport
 
   def capability(inbox_id, organization_id, integration_id)
     Message.transaction do
-      inbox = scope!(inbox_id, organization_id, integration_id)
+      inbox = scope!(inbox_id, organization_id, integration_id).inbox
       capability_fields(inbox, organization_id, integration_id)
     end
   end
@@ -17,9 +17,11 @@ class JrcBroker::HistoryImport
   def call(conversation_id, input)
     validate!(input)
     Message.transaction do
-      inbox = scope!(input.fetch('inbox_id'), input.fetch('organization_id'), input.fetch('integration_id'))
+      scope = scope!(input.fetch('inbox_id'), input.fetch('organization_id'), input.fetch('integration_id'))
+      inbox = scope.inbox
       conversation = @authority.account.conversations.lock.find_by!(display_id: Integer(conversation_id))
       raise ArgumentError, 'scope' unless conversation.inbox_id == inbox.id
+      validate_standby!(conversation, input) unless scope.binding
 
       message = persist_message(conversation, input)
       # The conversation is already locked: older pages/replays cannot move its
@@ -36,8 +38,9 @@ class JrcBroker::HistoryImport
     raise ArgumentError, 'historical_bootstrap_request' unless input.is_a?(Hash) && input.keys.sort == JrcBroker::HistoryBootstrap::KEYS.sort
 
     Message.transaction do
-      inbox = scope!(inbox_id, input.fetch('organization_id'), input.fetch('integration_id'))
-      receipt = JrcBroker::HistoryBootstrap.new(inbox, input).call
+      scope = scope!(inbox_id, input.fetch('organization_id'), input.fetch('integration_id'))
+      inbox = scope.inbox
+      receipt = JrcBroker::HistoryBootstrap.new(inbox, input, standby: scope.binding.nil?).call
       receipt_scope(inbox, input).merge(receipt)
     end
   end
@@ -93,7 +96,13 @@ class JrcBroker::HistoryImport
   end
 
   def scope!(inbox_id, organization_id, integration_id)
-    JrcBroker::HistoryScope.new(@authority).call(inbox_id, organization_id, integration_id).inbox
+    JrcBroker::HistoryScope.new(@authority, allow_standby: true).call(inbox_id, organization_id, integration_id)
+  end
+
+  def validate_standby!(conversation, input)
+    raise ArgumentError, 'direction' unless input['direction'] == 'incoming' && input['status'] == 'delivered'
+    raise ArgumentError, 'scope' unless conversation.resolved? &&
+                                        conversation.additional_attributes['jrc_standby_integration'] == input.fetch('integration_id')
   end
 
   def validate!(input)

@@ -1,6 +1,8 @@
 <!-- jrc-operational-init:v1 -->
 # Backlog operacional — JRC Conversas LAB2 — Grupo JRC
 
+- **Observador Meta em caixa de API.** A exigência de uma instância de controle recusava a importação. Teste em Rails com banco sintético confirmou a recusa, uma cópia após repetição, estado resolvido, zero tarefas novas e bloqueio após revogação. O controle existente manteve o histórico nos dois sentidos. Ainda faltam o aceite da versão na central e a entrega real da Meta. [Decisão](docs/adr/20261223-standby-meta.md)
+
 - **Sincronização por unidade.** Conferir as respostas de DIDs e os períodos de expediente em homologação externa. A cópia de arquivos depende do contrato de mídia e das inspeções da biblioteca.
 
 - **Catálogo do PABX.** Consulta sob demanda e vínculo local de filas com revisão. Os testes isolados cobrem a seleção de unidade, o acesso revogado e os vínculos concorrentes. Conferir os seis formatos em homologação antes de habilitar a leitura real.

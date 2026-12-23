@@ -26,6 +26,64 @@ RSpec.describe 'Broker historical message import', type: :request do
     JrcBrokerInboxBinding.create!(account: account, inbox: inbox, integration_id: integration, instance_id: SecureRandom.uuid)
   end
 
+  context 'with an expressly approved Meta observer and no control binding' do
+    let(:headers) { { 'api_access_token' => admin.access_token.token } }
+    let(:capability) { "/api/v1/accounts/#{account.id}/jrc_history_import/inboxes/#{inbox.id}" }
+    let(:identity) { { organization_id: organization, integration_id: integration } }
+    let(:target) { [organization, integration, account.id, inbox.id, 1].join('/') }
+
+    before do
+      JrcBrokerInboxBinding.find_by!(inbox: inbox).destroy!
+      inbox.channel.update_columns(webhook_url: "https://broker.example.test/v1/integrations/chatwoot/#{integration}/events",
+                                   secret: 'synthetic-test-only')
+    end
+
+    it 'refuses missing or stale approval, agents and a different callback' do
+      [nil, "#{target}0"].each do |value|
+        with_modified_env(JRC_BROKER_STANDBY_TARGET: value, JRC_BROKER_ALLOWED_ORIGINS: 'https://broker.example.test') do
+          get capability, params: identity, headers: headers
+          expect(response).to have_http_status(:not_found)
+        end
+      end
+      with_modified_env(JRC_BROKER_STANDBY_TARGET: target, JRC_BROKER_ALLOWED_ORIGINS: 'https://broker.example.test') do
+        get capability, params: identity, headers: { 'api_access_token' => agent.access_token.token }
+        expect(response).not_to have_http_status(:ok)
+        get capability, params: identity.merge(integration_id: SecureRandom.uuid), headers: headers
+        expect(response).to have_http_status(:not_found)
+        inbox.channel.update_column(:webhook_url, 'https://other.example.test/')
+        get capability, params: identity, headers: headers
+        expect(response).to have_http_status(:not_found)
+      end
+    end
+
+    it 'creates only resolved observer conversations, never enables control and refuses outgoing history and live threads' do
+      input = identity.merge(broker_contact_id: SecureRandom.uuid, broker_conversation_id: SecureRandom.uuid,
+                             phone: '15550000001', name: 'Synthetic', occurred_at: 1.minute.ago.to_i)
+      with_modified_env(JRC_BROKER_STANDBY_TARGET: target, JRC_BROKER_ALLOWED_ORIGINS: 'https://broker.example.test') do
+        get capability, params: identity, headers: headers
+        expect(response).to have_http_status(:ok)
+        post path, params: payload, headers: headers, as: :json
+        expect(response).not_to have_http_status(:ok)
+        clear_enqueued_jobs
+        post "#{capability}/bootstrap", params: input, headers: headers, as: :json
+        expect(response).to have_http_status(:ok)
+        record = account.conversations.find_by!(display_id: response.parsed_body.fetch('conversation_id'))
+        expect(record).to be_resolved
+        url = "/api/v1/accounts/#{account.id}/conversations/#{record.display_id}/jrc_history_import"
+        2.times do
+          post url, params: payload, headers: headers, as: :json
+          expect(response).to have_http_status(:ok)
+        end
+        post url, params: payload.merge(direction: 'outgoing', broker_message_id: SecureRandom.uuid), headers: headers, as: :json
+        expect(response).not_to have_http_status(:ok)
+        expect(record.messages.count).to eq(1)
+        expect(record.reload).to be_resolved
+        expect(JrcBrokerInboxBinding.exists?(inbox_id: inbox.id)).to be(false)
+        expect(enqueued_jobs).to be_empty
+      end
+    end
+  end
+
   it 'imports both directions once without reopening, updating attendance or scheduling delivery and automation' do
     headers = { 'api_access_token' => admin.access_token.token }
     before_state = conversation.reload.attributes
