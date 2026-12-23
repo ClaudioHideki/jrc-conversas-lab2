@@ -73,13 +73,14 @@ jobs:
           bundler-cache: true
       - name: Prepare disposable test schema
         env:
-          JRC_SKIP_TEST_SCHEMA_DUMP: ${{ github.ref_name == 'codex/caixa-atendimento-humano-20261130' }}
+          JRC_SKIP_TEST_SCHEMA_DUMP: ${{ github.ref_name == 'codex/caixa-atendimento-humano-20261130' || github.ref_name == 'codex/meta-standby-receptor-jrc' }}
         run: |
           bundle exec rails db:create db:schema:load
           SCHEMA="$RUNNER_TEMP/precimech-test-schema.rb" bundle exec rails db:migrate
       - name: Request regression and preserved WhatsApp paths
         run: >-
           bundle exec rspec
+          spec/requests/jrc_history_import_spec.rb
           spec/controllers/api/v1/accounts/conversations/whatsapp_retry_spec.rb
           spec/controllers/api/v1/accounts/conversations/whatsapp_eligible_retry_spec.rb
           spec/controllers/api/v1/accounts/conversations/whatsapp_batch_spec.rb
