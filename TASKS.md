@@ -1,6 +1,8 @@
 <!-- jrc-operational-init:v1 -->
 # Backlog operacional — JRC Conversas LAB2 — Grupo JRC
 
+- **Sincronização por unidade.** Conferir as respostas de DIDs e os períodos de expediente em homologação externa. A cópia de arquivos depende do contrato de mídia e das inspeções da biblioteca.
+
 - **Catálogo do PABX.** Consulta sob demanda e vínculo local de filas com revisão. Os testes isolados cobrem a seleção de unidade, o acesso revogado e os vínculos concorrentes. Conferir os seis formatos em homologação antes de habilitar a leitura real.
 
 - **Control Desk e bRd.** Integrar à base 7dd3fe12 a conferência da URA por revisão, o inventário de leitura autorizado e o ensaio de fila do 7ba02ae6. Validar o isolamento antes de qualquer consulta. A telefonia real continua pendente de homologação.

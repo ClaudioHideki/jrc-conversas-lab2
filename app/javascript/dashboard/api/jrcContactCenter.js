@@ -502,6 +502,17 @@ export default {
         timeout: 60000,
       }
     ),
+  pabxEntries: (accountId, resource, params, signal) =>
+    axios.get(
+      `${base(accountId)}/pabx_catalog/${encodeURIComponent(resource)}/${params.page ? 'review' : 'local'}`,
+      { params, signal, timeout: 60000 }
+    ),
+  syncPabxEntries: (accountId, resource, attributes) =>
+    axios.post(
+      `${base(accountId)}/pabx_catalog/${encodeURIComponent(resource)}/sync`,
+      attributes,
+      { timeout: 60000 }
+    ),
   importPabxQueue: (accountId, attributes) =>
     axios.post(`${base(accountId)}/pabx_catalog/queues`, attributes, {
       timeout: 60000,

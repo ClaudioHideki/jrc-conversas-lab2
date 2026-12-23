@@ -15,7 +15,7 @@ class Pabx::BrdCatalog
     @mapping = mapping
   end
 
-  def fetch(client, resource)
+  def fetch(client, resource, page: nil, excluded: [])
     path, collection, field = RESOURCES.fetch(resource)
     data = client.request(:get, path)
     rows = collection ? extract(data, collection) : data
@@ -23,8 +23,14 @@ class Pabx::BrdCatalog
 
     items = rows.map { |row| item(row, resource, field) }
     raise Pabx::Error, 'INVALID_RESPONSE' unless items.uniq { |entry| entry[:id] }.size == items.size
+    return items unless page
 
-    items
+    visible = items.zip(rows).reject { |item, _| excluded.include?(item[:id]) }.sort_by { |item, _| item[:id].to_i }
+    limit = resource == 'hours' ? 4 : 50
+    selected = visible.slice((page - 1) * limit, limit) || []
+    reader = Pabx::BrdDetails.new(client, method(:verify!))
+    { ids: items.pluck(:id), pages: (visible.size.to_f / limit).ceil,
+      rows: selected.map { |item, row| reader.project(resource, item, row) } }
   end
 
   private

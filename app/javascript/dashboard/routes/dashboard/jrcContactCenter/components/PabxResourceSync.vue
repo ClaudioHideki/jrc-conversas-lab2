@@ -1,0 +1,380 @@
+<script setup>
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
+import API from 'dashboard/api/jrcContactCenter';
+
+const props = defineProps({
+  accountId: { type: [String, Number], required: true },
+  resource: { type: String, required: true },
+});
+const emit = defineEmits(['saving']);
+const { t } = useI18n();
+const label = (key, args = {}) =>
+  t(`JRC_CONTACT_CENTER.PABX_CATALOG.${key}`, args);
+const units = ref([]);
+const unit = ref('');
+const snapshot = ref(null);
+const page = ref(0);
+const selected = ref([]);
+const confirming = ref(false);
+const pending = ref(false);
+const saving = ref(false);
+const message = ref('');
+const savedCount = ref(0);
+const note = computed(
+  () =>
+    ({ audio: 'AUDIO_NOTE', extensions: 'EXT_NOTE', hours: 'HOURS_NOTE' })[
+      props.resource
+    ]
+);
+const chosenUnit = computed(
+  () => units.value.find(row => row.id === unit.value)?.name
+);
+const changes = computed(() =>
+  (snapshot.value?.items || []).filter(row => row.revision)
+);
+const items = computed(() =>
+  changes.value
+    .filter(row => selected.value.includes(row.id))
+    .map(({ id, revision }) => ({ id, revision }))
+);
+const busy = computed(() => pending.value || saving.value);
+let version = 0;
+let controller;
+
+function details(row) {
+  return [
+    row.label,
+    row.via,
+    row.kind,
+    row.audio_id && label('MENU_AUDIO', { id: row.audio_id }),
+    row.timeout && label('WAIT', { time: row.timeout }),
+    row.repeat && label('REPETITIONS', { count: row.repeat }),
+    row.ddr && `DDR ${row.ddr}`,
+    ...(row.options || []).map(
+      option =>
+        `${option.key} → ${option.type || option.redirect || '—'}${option.id ? ' #' + option.id : ''}`
+    ),
+    ...(row.periods || []).map(
+      period =>
+        `${label('DAYS', { days: period.days })} · ${period.start} – ${period.end}`
+    ),
+    row.periods?.length === 0 && label('EMPTY_PERIODS'),
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+function reset() {
+  version += 1;
+  controller?.abort();
+  pending.value = false;
+  snapshot.value = null;
+  selected.value = [];
+  message.value = '';
+  confirming.value = false;
+  savedCount.value = 0;
+}
+function handleError(error, fallback) {
+  const status = error.response?.status;
+  if ([401, 403, 404].includes(status)) {
+    units.value = [];
+    unit.value = '';
+    message.value = 'DENIED';
+  } else {
+    message.value = [409, 428].includes(status) ? 'STALE' : fallback;
+  }
+}
+async function load(target = 0, count = 0) {
+  reset();
+  page.value = target;
+  const request = version;
+  pending.value = true;
+  controller = new AbortController();
+  const params = unit.value ? { unit_id: unit.value } : {};
+  if (target) params.page = target;
+  try {
+    const { data } = await API.pabxEntries(
+      props.accountId,
+      props.resource,
+      params,
+      controller.signal
+    );
+    if (request !== version) return;
+    if (String(data.account_id) !== String(props.accountId)) {
+      handleError({ response: { status: 403 } });
+    } else if (data.state !== 'ok') {
+      message.value =
+        {
+          disabled: 'DISABLED',
+          unconfigured: 'UNCONFIGURED',
+          invalid: 'INVALID',
+          mismatch: 'MISMATCH',
+        }[data.state] || 'UNAVAILABLE';
+    } else if (unit.value && data.unit_id !== unit.value) {
+      handleError({ response: { status: 403 } });
+    } else {
+      if (!target) units.value = data.units;
+      snapshot.value = data;
+      savedCount.value = count;
+    }
+  } catch (error) {
+    if (version === request) handleError(error, 'UNAVAILABLE');
+  } finally {
+    if (version === request) pending.value = false;
+  }
+}
+async function save() {
+  if (
+    !confirming.value ||
+    busy.value ||
+    !items.value.length ||
+    !unit.value ||
+    !page.value
+  )
+    return;
+  const request = version;
+  const payload = { unit_id: unit.value, page: page.value, items: items.value };
+  saving.value = true;
+  emit('saving', true);
+  let count = 0;
+  try {
+    const { data } = await API.syncPabxEntries(
+      props.accountId,
+      props.resource,
+      payload
+    );
+    if (request !== version) return;
+    if (
+      String(data.account_id) !== String(props.accountId) ||
+      data.unit_id !== unit.value ||
+      data.state !== 'saved' ||
+      data.provider_applied !== false ||
+      data.count !== payload.items.length
+    ) {
+      message.value = 'UNCERTAIN';
+    } else {
+      count = data.count;
+    }
+  } catch (error) {
+    if (version === request) handleError(error, 'UNCERTAIN');
+  } finally {
+    if (version === request) {
+      snapshot.value = null;
+      confirming.value = false;
+      selected.value = [];
+      saving.value = false;
+      emit('saving', false);
+    }
+  }
+  if (count && request === version) load(0, count);
+}
+watch(
+  () => [props.accountId, props.resource],
+  () => {
+    unit.value = '';
+    units.value = [];
+    saving.value = false;
+    load();
+  },
+  { immediate: true, flush: 'sync' }
+);
+onBeforeUnmount(reset);
+</script>
+
+<template>
+  <div class="space-y-3 text-sm">
+    <div class="flex flex-wrap items-end gap-3">
+      <label class="min-w-0 grow font-semibold"
+        >{{ label('UNIT') }}
+        <select
+          v-model="unit"
+          data-sync-unit
+          :disabled="saving || confirming"
+          class="mb-0 mt-1 w-full rounded-lg border border-blue-200 bg-white p-2 text-sm dark:border-blue-700 dark:bg-slate-900"
+          @change="load()"
+        >
+          <option value="" disabled>{{ label('CHOOSE') }}</option>
+          <option v-for="item in units" :key="item.id" :value="item.id">
+            {{ item.name }}
+          </option>
+        </select>
+      </label>
+      <button
+        type="button"
+        :disabled="busy || confirming"
+        class="rounded-lg border border-blue-200 px-3 py-2 text-blue-700 dark:text-blue-200"
+        @click="load()"
+      >
+        {{ label('LOCAL_LIST') }}
+      </button>
+      <button
+        type="button"
+        data-review
+        :disabled="!unit || busy || confirming"
+        class="inline-flex items-center gap-2 rounded-lg bg-blue-700 px-4 py-2 font-semibold text-white disabled:opacity-50"
+        @click="load(1)"
+      >
+        <span class="i-lucide-cloud-download size-4" />{{ label('CONSULT') }}
+      </button>
+    </div>
+    <p v-if="note" class="text-xs text-slate-600 dark:text-slate-300">
+      {{ label(note) }}
+    </p>
+    <p
+      v-if="message"
+      role="alert"
+      class="rounded-lg bg-amber-50 p-3 text-amber-900"
+    >
+      {{ label(message) }}
+    </p>
+    <p v-if="pending" role="status">
+      {{ label(page ? 'LOADING' : 'READING') }}
+    </p>
+    <p
+      v-if="savedCount"
+      role="status"
+      class="font-semibold text-emerald-700 dark:text-emerald-300"
+    >
+      {{ label('IMPORTED') }} · {{ savedCount }}
+    </p>
+    <p v-if="snapshot && !units.length">{{ label('NO_ACTIVE_UNIT') }}</p>
+    <template v-if="snapshot && unit">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <strong>{{
+          page
+            ? label('AT', {
+                time: new Date(snapshot.observed_at).toLocaleString('pt-BR'),
+              })
+            : label('LOCAL_LIST')
+        }}</strong>
+        <label v-if="changes.length" class="flex items-center gap-2">
+          <input
+            type="checkbox"
+            data-select-page
+            :disabled="saving || confirming"
+            :checked="selected.length === changes.length"
+            @change="
+              selected = $event.target.checked ? changes.map(row => row.id) : []
+            "
+          />
+          {{ label('SELECT_ALL') }}
+        </label>
+      </div>
+      <div
+        class="max-h-96 divide-y divide-blue-100 overflow-auto rounded-xl border border-blue-100 dark:divide-blue-800 dark:border-blue-800"
+      >
+        <div
+          v-for="row in snapshot.items"
+          :key="row.id"
+          class="flex items-start gap-3 p-3"
+        >
+          <input
+            v-if="row.revision"
+            v-model="selected"
+            :value="row.id"
+            :aria-label="row.name"
+            :disabled="saving || confirming"
+            type="checkbox"
+            class="mt-1"
+          />
+          <span
+            v-else
+            class="i-lucide-file-check-2 mt-1 size-4 shrink-0 text-blue-600"
+          />
+          <div class="min-w-0 grow break-words">
+            <strong>{{ row.name }}</strong>
+            <span class="text-xs text-slate-500">#{{ row.id }}</span>
+            <p v-if="details(row)" class="mt-1">{{ details(row) }}</p>
+            <p v-if="row.saved_at" class="text-xs">
+              {{ new Date(row.saved_at).toLocaleString('pt-BR') }}
+            </p>
+            <p
+              v-if="row.status === 'changed'"
+              class="mt-1 text-xs text-slate-600 dark:text-slate-300"
+            >
+              {{ label('CURRENT') }} · {{ row.local.name }}
+              {{ details(row.local) }}
+            </p>
+            <p v-if="page && row.status !== 'same' && !row.revision">
+              {{ label('NO_WRITE') }}
+            </p>
+          </div>
+          <span
+            v-if="page"
+            class="rounded-lg px-2 py-1 text-xs font-semibold"
+            :class="
+              row.status === 'same'
+                ? 'bg-emerald-50 text-emerald-800'
+                : 'bg-blue-50 text-blue-800'
+            "
+            >{{ label(row.status) }}</span
+          >
+        </div>
+        <p v-if="!snapshot.items.length" class="p-3">
+          {{ label(page ? 'EMPTY' : 'LOCAL_EMPTY') }}
+        </p>
+      </div>
+      <div
+        v-if="page && (page > 1 || snapshot.pages > 1)"
+        class="flex items-center justify-between gap-2"
+      >
+        <button
+          type="button"
+          :disabled="busy || page <= 1 || !!items.length"
+          class="text-blue-700 disabled:opacity-50 dark:text-blue-200"
+          @click="load(page - 1)"
+        >
+          {{ label('PREVIOUS') }}
+        </button>
+        {{ label('PAGE', { page, pages: snapshot.pages }) }}
+        <button
+          type="button"
+          :disabled="busy || page >= snapshot.pages || !!items.length"
+          class="text-blue-700 disabled:opacity-50 dark:text-blue-200"
+          @click="load(page + 1)"
+        >
+          {{ label('NEXT') }}
+        </button>
+      </div>
+      <details v-if="snapshot.missing?.length">
+        <summary class="cursor-pointer">
+          {{ label('ABSENT', { count: snapshot.missing.length }) }}
+        </summary>
+        <p v-for="row in snapshot.missing" :key="row.id">
+          {{ row.name }} #{{ row.id }}
+        </p>
+      </details>
+      <div
+        v-if="items.length"
+        class="flex flex-wrap items-center justify-end gap-3 rounded-xl bg-blue-50 p-3 dark:bg-blue-950"
+      >
+        <template v-if="confirming">
+          <p class="grow">
+            {{ label('QUESTION', { count: items.length, unit: chosenUnit }) }}
+          </p>
+          <button type="button" :disabled="saving" @click="confirming = false">
+            {{ label('CANCEL') }}
+          </button>
+          <button
+            type="button"
+            data-confirm
+            :disabled="saving"
+            class="rounded-lg bg-blue-700 px-3 py-2 font-semibold text-white"
+            @click="save"
+          >
+            {{ label(saving ? 'SAVING' : 'CONFIRM') }}
+          </button>
+        </template>
+        <button
+          v-else
+          type="button"
+          data-sync
+          class="rounded-lg bg-blue-700 px-3 py-2 font-semibold text-white"
+          @click="confirming = true"
+        >
+          {{ label('IMPORT', { count: items.length }) }}
+        </button>
+      </div>
+    </template>
+  </div>
+</template>

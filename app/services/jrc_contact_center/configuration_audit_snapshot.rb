@@ -2,10 +2,11 @@
 
 class JrcContactCenter::ConfigurationAuditSnapshot
   UNIT_SCOPED_TYPES = %w[JrcContactCenter::AudioCatalogRetirement JrcContactCenter::AudioFolder JrcContactCenter::AudioAsset
-                         JrcContactCenter::AudioVersion
+                         JrcContactCenter::AudioVersion JrcContactCenter::PabxEntry
                          JrcContactCenter::AudioInspection JrcContactCenter::AudioSynthesisRequest JrcContactCenter::AudioSynthesisVersion].freeze
   ACCOUNT_SCOPED_TYPES = %w[JrcContactCenter::AccessGrant JrcContactCenter::TeamState JrcContactCenter::TeamSupervision].freeze
   FIELDS = {
+    'JrcContactCenter::PabxEntry' => %w[unit_id resource external_id updated_at],
     'JrcContactCenter::Unit' => %w[code name kind status timezone parent_unit_id],
     'JrcContactCenter::Queue' => %w[unit_id code name service_kind strategy status max_wait_seconds active_from active_until],
     'JrcContactCenter::QueueMembership' => %w[queue_id account_user_id role priority active starts_at ends_at],

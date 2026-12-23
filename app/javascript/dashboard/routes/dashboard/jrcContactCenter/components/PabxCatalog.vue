@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import API from 'dashboard/api/jrcContactCenter';
+import PabxResourceSync from './PabxResourceSync.vue';
 
 const props = defineProps({
   accountId: { type: [String, Number], required: true },
@@ -190,6 +191,7 @@ async function save() {
         </div>
       </div>
       <button
+        v-if="queues"
         type="button"
         data-consult
         :disabled="saving || pending"
@@ -223,6 +225,13 @@ async function save() {
         <span class="size-4" :class="icon" />{{ label(name) }}
       </button>
     </div>
+    <PabxResourceSync
+      v-if="!queues && canAdminister"
+      :key="category"
+      :account-id="accountId"
+      :resource="category"
+      @saving="saving = $event"
+    />
     <p v-if="!canAdminister" class="text-sm text-slate-600 dark:text-slate-300">
       {{ label('LIMITED') }}
     </p>
@@ -441,7 +450,7 @@ async function save() {
       <span class="inline-flex items-center gap-2"
         ><span
           class="i-lucide-shield-check size-4 shrink-0 text-blue-700 dark:text-blue-300"
-        />{{ label(queues ? 'LOCAL_NOTE' : 'PREVIEW') }}</span
+        />{{ label(queues ? 'LOCAL_NOTE' : 'SYNC_NOTE') }}</span
       >
       <button
         v-if="snapshot"

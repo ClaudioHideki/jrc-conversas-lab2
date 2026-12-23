@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_19_090000) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_23_120000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -3176,6 +3176,20 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_19_090000) do
     t.index ["account_id", "call_session_id", "occurred_at"], name: "jrc_cc_ivr_journey"
     t.index ["account_id", "external_event_id"], name: "jrc_cc_ivr_external", unique: true, where: "(external_event_id IS NOT NULL)"
     t.index ["account_id", "id"], name: "jrc_cc_ivr_ref", unique: true
+  end
+
+  create_table "jrc_contact_center_pabx_entries", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "unit_id", null: false
+    t.string "origin", null: false
+    t.string "resource", null: false
+    t.string "external_id", null: false
+    t.jsonb "scope_snapshot", null: false
+    t.text "content", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "origin", "resource", "external_id"], name: "cc_pabx_entry_identity", unique: true
+    t.index ["account_id", "unit_id", "resource"], name: "cc_pabx_entry_unit"
   end
 
   create_table "jrc_contact_center_pause_approval_reviews", comment: "jrc_cc_pause_approval_v1:b78efb9796ead24be4f79e8680d0e5ad030e9cefb918abf61c171ca62b6f4b84", force: :cascade do |t|
@@ -8466,6 +8480,8 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_19_090000) do
   add_foreign_key "jrc_contact_center_ivr_drafts", "jrc_contact_center_units", column: ["unit_id", "account_id"], primary_key: ["id", "account_id"], name: "cc_ivr_draft_unit_account_fk", deferrable: :deferred
   add_foreign_key "jrc_contact_center_ivr_events", "accounts"
   add_foreign_key "jrc_contact_center_ivr_events", "jrc_contact_center_call_sessions", column: ["account_id", "call_session_id"], primary_key: ["account_id", "id"], name: "jrc_cc_ivr_session_fk"
+  add_foreign_key "jrc_contact_center_pabx_entries", "accounts", on_delete: :cascade
+  add_foreign_key "jrc_contact_center_pabx_entries", "jrc_contact_center_units", column: ["account_id", "unit_id"], primary_key: ["account_id", "id"], name: "cc_pabx_entry_unit_fk"
   add_foreign_key "jrc_contact_center_pause_approval_reviews", "accounts", on_delete: :cascade
   add_foreign_key "jrc_contact_center_pause_approval_scopes", "accounts", on_delete: :cascade
   add_foreign_key "jrc_contact_center_pause_approval_scopes", "jrc_contact_center_pause_approval_reviews", column: ["account_id", "review_id"], primary_key: ["account_id", "id"], name: "cc_pause_approval_scope_root_fk", on_delete: :cascade

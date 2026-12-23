@@ -7,6 +7,21 @@ class Api::V1::Accounts::JrcContactCenter::PabxCatalogController < Api::V1::Acco
     render json: base_payload.merge(@catalog.consult)
   end
 
+  def local
+    result = @catalog.call(unit_id: params.key?(:unit_id) ? destination_id(:unit_id) : nil)
+    render json: base_payload.merge(result)
+  end
+
+  def review
+    render json: base_payload.merge(@catalog.call(unit_id: destination_id(:unit_id), page: destination_id(:page)))
+  end
+
+  def sync
+    result = @catalog.call(unit_id: destination_id(:unit_id), page: destination_id(:page), selection: selection)
+    conflict! unless result[:state] == 'saved'
+    render json: base_payload.merge(result)
+  end
+
   def create
     snapshot = @catalog.consult
     conflict! unless snapshot[:state] == 'ok'
@@ -36,7 +51,22 @@ class Api::V1::Accounts::JrcContactCenter::PabxCatalogController < Api::V1::Acco
     response.headers['Cache-Control'] = 'no-store'
     authorize_contact_center!(:configure?)
     resource = action_name == 'create' ? 'queues' : params[:id]
-    @catalog = JrcContactCenter::PabxCatalog.new(context: pundit_user, resource: resource)
+    service = %w[local review sync].include?(action_name) ? JrcContactCenter::PabxCatalogSync : JrcContactCenter::PabxCatalog
+    @catalog = service.new(context: pundit_user, resource: resource)
+  end
+
+  def selection
+    rows = params.require(:items)
+    raise ActionController::BadRequest unless rows.is_a?(Array) && rows.size.between?(1, 50)
+
+    rows.each_with_object({}) do |row, result|
+      raise ActionController::BadRequest unless row.is_a?(ActionController::Parameters)
+
+      id = row[:id]
+      raise ActionController::BadRequest unless id.is_a?(String) && id.match?(/\A[1-9][0-9]{0,14}\z/) && !result.key?(id)
+
+      result[id] = row[:revision]
+    end
   end
 
   def destination_id(key)

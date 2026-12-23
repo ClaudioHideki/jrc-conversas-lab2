@@ -32,7 +32,7 @@ class Pabx::BrdInventory
     { status: 'unavailable' }
   end
 
-  def catalog(resource, integration)
+  def catalog(resource, integration, **options)
     raise Pabx::Error, 'FORBIDDEN' unless ENV.fetch('JRC_BRD_READ_ACCOUNT_ID', '') == @account.id.to_s && @account.id.to_i.positive?
     raise Pabx::Error, 'FORBIDDEN' unless integration.account_id == @account.id
 
@@ -45,7 +45,7 @@ class Pabx::BrdInventory
     mapping.validate!
     client.with_verified_session do
       verify_identity!(read(client, 'dashboard-extension'), mapping)
-      Pabx::BrdCatalog.new(mapping).fetch(client, resource)
+      Pabx::BrdCatalog.new(mapping).fetch(client, resource, **options)
     end
   end
 
