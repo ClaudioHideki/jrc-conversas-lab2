@@ -67,6 +67,7 @@ class Message < ApplicationRecord
 
   before_validation :ensure_content_type
   before_validation :prevent_message_flooding
+  validate :prevent_standby_message, on: :create
   before_save :ensure_processed_message_content
   before_save :ensure_in_reply_to
 
@@ -346,6 +347,11 @@ class Message < ApplicationRecord
   end
 
   private
+
+  # Authorized history import uses insert_all! and never triggers live delivery.
+  def prevent_standby_message
+    errors.add(:conversation, :invalid) if conversation&.broker_standby?
+  end
 
   def prevent_message_flooding
     # Added this to cover the validation specs in messages

@@ -80,6 +80,7 @@ class Conversation < ApplicationRecord
   validates :custom_attributes, jsonb_attributes_length: true
   validates :uuid, uniqueness: true
   validate :validate_referer_url
+  validate :protect_standby_history
 
   enum status: { open: 0, resolved: 1, pending: 2, snoozed: 3 }
   enum priority: { low: 0, medium: 1, high: 2, urgent: 3 }
@@ -141,7 +142,15 @@ class Conversation < ApplicationRecord
 
   delegate :auto_resolve_after, to: :account
 
+  # The import marks the thread permanently. Disabling the receiver must
+  # never convert a copy into an active support conversation.
+  def broker_standby?
+    additional_attributes.is_a?(Hash) && additional_attributes['jrc_standby_integration'].present?
+  end
+
   def can_reply?
+    return false if broker_standby?
+
     Conversations::MessageWindowService.new(self).can_reply?
   end
 
@@ -404,6 +413,19 @@ class Conversation < ApplicationRecord
 
     create_label_added(user_name, current_labels - previous_labels)
     create_label_removed(user_name, previous_labels - current_labels)
+  end
+
+  def protect_standby_history
+    if will_save_change_to_additional_attributes?
+      previous = additional_attributes_in_database
+      if broker_standby? || (previous.is_a?(Hash) && previous['jrc_standby_integration'].present?)
+        errors.add(:additional_attributes, :invalid)
+      end
+    end
+    return unless broker_standby?
+
+    errors.add(:status, :invalid) unless resolved?
+    errors.add(:assignee_id, :invalid) if assignee_id || assignee_agent_bot_id || team_id
   end
 
   def validate_referer_url

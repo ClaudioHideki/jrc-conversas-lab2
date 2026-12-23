@@ -208,6 +208,8 @@ class Api::V1::Accounts::ConversationsController < Api::V1::Accounts::BaseContro
   def conversation
     @conversation ||= Current.account.conversations.find_by!(display_id: params[:id])
     authorize @conversation, %w[show attachments].include?(action_name) ? :read? : :show?
+    head :forbidden if !request.get? && !request.head? && @conversation.broker_standby?
+    @conversation
   end
 
   def set_broker_read_permissions(conversations)
