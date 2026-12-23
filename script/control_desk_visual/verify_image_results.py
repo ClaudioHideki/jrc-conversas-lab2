@@ -71,7 +71,7 @@ def main():
     source = os.environ['SOURCE_SHA']
     infrastructure = os.environ['EXPECTED_INFRA_SHA']
     require(infrastructure == os.environ['GITHUB_SHA'] and re.fullmatch('[0-9a-f]{40}', infrastructure), 'Exact infrastructure SHA required')
-    require(source == '31b52c7fa4cbea7c859d1ebb2b9f68743f3adc83', 'Exact approved product SHA required')
+    require(source == '19d51eedbde4fc5d5252de0745ce520c89ca6a69', 'Exact approved product SHA required')
     root = Path(os.environ['RUNNER_TEMP']) / ('jrc-cc-image-' + os.environ['GITHUB_RUN_ID'] + '-1')
 
     def read(name):
@@ -89,8 +89,8 @@ def main():
     proof = json.loads(proof_bytes)
     require(proof['source_sha'] == source and proof['native_and_browser_evidence_verified'] is proof['native_run_completed_successfully'] is True, 'Native source admission missing')
     require(proof['preview_only'] is True and proof['privacy_cases']==16 and proof['browser_cases']==32, 'Incomplete visual checks')
-    require(proof['native_run']==51325651126 and proof['browser_run']==51325690287 and proof['schema_run']==50151648100, 'Wrong preview runs')
-    require(proof['artifact_sha256']==build['native_artifact_sha256']=='51c39af881567841d30cb1a8c77dbbb0fd173bacc4f5499f2834205ae273510f' and proof['browser_sha256']=='67934da3b13b26d4b7c137d67d358f8725c2b6bcdb5e3e7159a565c22bce2f07' and
+    require(proof['native_run']==51373189936 and proof['browser_run']==51373239523 and proof['schema_run']==50151648100, 'Wrong preview runs')
+    require(proof['artifact_sha256']==build['native_artifact_sha256']=='0d9bf3e4554420854f0f7a859f22440697722b78fc0fb894ca1bfda36f9e1849' and proof['browser_sha256']=='6e2aaa37efefc32922c275ccb7a375cee222553619df733569b8c2f65e8d0e2f' and
             proof['schema_sha256']=='e600c71ecd6cdaa633bb2c1d97fa1b4e25cb573382b7977cefd31b6c03f85d30', 'Preview receipt digest mismatch')
     require(len(proof['all_gates'])==13 and len(proof['tests'])==7 and all(positive_integer(n) for n in proof['tests'].values()), 'Missing current gates')
     require(proof['original_passes']==0 and proof['blocked_originals']==5 and proof['independent_public_passes']==5, 'Original results misreported')
@@ -113,7 +113,7 @@ def main():
         width, height = struct.unpack('>II', raw[16:24])
         require(width == (390 if case['mode'].startswith('mobile') else 1440) and height > 0, 'Actual viewport screenshot required')
     require(ui["module_view"]==dict(account=1,modules=19,categories=4,readonly=True), "Missing read-only agent matrix")
-    require(proof["matrix_tests"]>=10 and proof["upgraded_schema"]=="c183a588ad9a33cace3b75c5e0e1b7595d9c3a24a2630db5cd60f4213cdd6a34","Missing Rails matrix and schema proof")
+    require(proof["matrix_tests"]>=10 and proof["upgraded_schema"]=="3864378c72d08d716a73e4f6617d2d80ca78d78ee732950933c3a4bf365f8cf6","Missing Rails matrix and schema proof")
     result.update(matrix_tests=proof["matrix_tests"],upgraded_schema=proof["upgraded_schema"])
     require(proof["additional_layout_cases"]==36 and proof["restricted_browser_cases"]==16,"Additional integrated layout cases missing")
     require(set(ui["desk_screens"])=={"desk-"+mode+".png" for mode in ("desktop-light","desktop-dark","mobile-light","mobile-dark")},"Missing dashboard screenshots")

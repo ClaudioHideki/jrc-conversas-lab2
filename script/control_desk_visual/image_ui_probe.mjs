@@ -27,7 +27,7 @@ const { measureLocatorTextContrast } = await import(
 const session = JSON.parse(
   fs.readFileSync(process.env.JRC_CC_IMAGE_UI_SESSION, 'utf8')
 );
-assert.equal(session.source_sha, '31b52c7fa4cbea7c859d1ebb2b9f68743f3adc83');
+assert.equal(session.source_sha, '19d51eedbde4fc5d5252de0745ce520c89ca6a69');
 assert.equal(session.source_sha, process.env.SOURCE_SHA);
 assert.equal(session.explicit_synthetic_grants_only, true);
 assert.equal(session.external_provider_connected, false);
@@ -636,7 +636,7 @@ try {
           await settleImageNavigation(page);
           await page.locator('a[data-card="' + key + '"]').click();
           await expect(page.locator('[data-administration-section] h2')).toBeVisible();
-          await expect(page.locator('[data-control-desk] [role=alert], [data-section-overview], [data-administration-section] [data-create], [data-native-recordings-entry]')).toHaveCount(0);
+          await expect(page.locator('[data-control-desk] [role=alert], [data-section-overview], [data-administration-section] [data-create], [data-native-recordings-entry], [data-publish-open]')).toHaveCount(0);
           await settleImageNavigation(page);
           await page.locator('[data-control-desk] a[href$="/control-desk"]').first().click();
           await verifyGrid();

@@ -21,7 +21,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   image_candidate:
-    if: ${{ inputs.build_candidate && github.sha == inputs.expected_sha && inputs.source_sha == '31b52c7fa4cbea7c859d1ebb2b9f68743f3adc83' && github.repository == 'ClaudioHideki/jrc-conversas-lab2' && github.ref_name == 'codex/control-desk-visual-image-ci-20261217' }}
+    if: ${{ inputs.build_candidate && github.sha == inputs.expected_sha && inputs.source_sha == '19d51eedbde4fc5d5252de0745ce520c89ca6a69' && github.repository == 'ClaudioHideki/jrc-conversas-lab2' && github.ref_name == 'codex/control-desk-visual-image-ci-20261217' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 105
     permissions:
@@ -30,7 +30,7 @@ jobs:
     env:
       SOURCE_SHA: ${{ inputs.source_sha }}
       EXPECTED_SHA: ${{ inputs.expected_sha }}
-      JRC_CC_AUTHORIZED_IMAGE_SHA: 31b52c7fa4cbea7c859d1ebb2b9f68743f3adc83
+      JRC_CC_AUTHORIZED_IMAGE_SHA: 19d51eedbde4fc5d5252de0745ce520c89ca6a69
       EXPECTED_INFRA_SHA: ${{ inputs.expected_sha }}
       JRC_CC_PRODUCT_WORKSPACE: ${{ github.workspace }}/product
       JRC_CC_INFRASTRUCTURE_WORKSPACE: ${{ github.workspace }}/infrastructure
@@ -49,7 +49,7 @@ jobs:
           path: infrastructure
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: 31b52c7fa4cbea7c859d1ebb2b9f68743f3adc83
+          ref: 19d51eedbde4fc5d5252de0745ce520c89ca6a69
           fetch-depth: 0
           persist-credentials: false
           path: product
