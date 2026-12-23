@@ -141,6 +141,7 @@ async function submit(action, row = null) {
   }
 }
 </script>
+
 <template>
   <div class="space-y-3 text-sm" data-brd-publication>
     <button
@@ -171,8 +172,8 @@ async function submit(action, row = null) {
         </button>
       </div>
       <p>{{ label('INTRO') }}</p>
-      <label v-if="units.length" class="block font-semibold"
-        >{{ label('UNIT') }}
+      <label v-if="units.length" class="block font-semibold">
+        {{ label('UNIT') }}
         <select
           v-model="unit"
           data-publish-unit

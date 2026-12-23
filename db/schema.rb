@@ -3207,8 +3207,8 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_23_140000) do
     t.text "plan", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.index ["account_id", "revision"], name: "cc_brd_publication_once", unique: true
     t.index ["account_id", "origin", "resource", "target"], name: "cc_brd_publication_target"
+    t.index ["account_id", "revision"], name: "cc_brd_publication_once", unique: true
     t.index ["account_id", "unit_id", "resource"], name: "cc_brd_publication_unit"
   end
 

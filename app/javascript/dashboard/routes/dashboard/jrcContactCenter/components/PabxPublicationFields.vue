@@ -123,6 +123,7 @@ watch(form, value => emit('update:modelValue', value), {
 });
 begin();
 </script>
+
 <template>
   <div class="space-y-3">
     <label class="block font-semibold"
@@ -195,8 +196,8 @@ begin();
             </option>
           </select></label
         >
-        <label v-for="key in blocks" :key="key"
-          >{{ label(key) }}
+        <label v-for="key in blocks" :key="key">
+          {{ label(key) }}
           <select v-model="form[key]" :class="input">
             <option value="1">{{ label('BLOCK') }}</option>
             <option value="0">{{ label('ALLOW') }}</option>
@@ -227,8 +228,8 @@ begin();
         <span v-if="!choices.media.length">{{ label('NO_MEDIA') }}</span>
       </template>
       <template v-if="resource === 'queues'">
-        <label v-for="(values, key) in queueFields" :key="key"
-          >{{ label(key) }}
+        <label v-for="(values, key) in queueFields" :key="key">
+          {{ label(key) }}
           <select v-model="form[key]" required :class="input">
             <option disabled value="">{{ label('CHOOSE') }}</option>
             <option v-for="choice in values" :key="choice" :value="choice">
