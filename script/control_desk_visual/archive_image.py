@@ -7,11 +7,23 @@ CHUNK=256*1024**2
 P=Path(os.environ["RUNNER_TEMP"])
 RUN=os.environ["GITHUB_RUN_ID"]
 SOURCE=os.environ["SOURCE_SHA"]
-BRANCH="codex/control-desk-brd-20261222"
+BRANCH="codex/control-desk-pabx-cadastros-20261223"
 ROOT=P/("jrc-cc-image-"+RUN+"-1")
 PREFIX="jrc-conversas-amd64-"+SOURCE[:12]+"-"+RUN
 TAG="ghcr.io/claudiohideki/jrc-conversas-lab2:sha-"+SOURCE
 DRAFT_TAG="control-desk-visual-storage-20261217-50139356019"
+
+
+def draft_assets():
+    items=[]
+    for page in range(1,11):
+        batch=api(API+"/releases/"+str(RELEASE)+"/assets?per_page=100&page="+str(page))
+        assert type(batch) is list and len(batch)<=100
+        items.extend(batch)
+        if len(batch)<100:
+            assert len(items)==len(set(row["id"] for row in items))
+            return items
+    raise RuntimeError("Release capacity reached")
 
 def digest(data):
     return hashlib.sha256(data).hexdigest()
@@ -22,6 +34,7 @@ def draft():
     assert d["published_at"] is None and d["url"]==API+"/releases/"+str(RELEASE)
     assert d["upload_url"].split("{")[0]=="https://uploads.github.com/repos/"+REPO+"/releases/"+str(RELEASE)+"/assets"
     denied(d["url"])
+    d["assets"]=draft_assets()
     assert len(d["assets"])<1000
     return d
 
@@ -46,7 +59,7 @@ def main():
     assert os.environ["GITHUB_RUN_ATTEMPT"]=="1" and os.environ["GITHUB_EVENT_NAME"]=="workflow_dispatch"
     assert os.environ["GITHUB_SHA"]==os.environ["EXPECTED_INFRA_SHA"]
     assert os.environ["GITHUB_REF_NAME"]=="codex/control-desk-visual-image-ci-20261217"
-    assert SOURCE=="023fdafd65b589dc370a577404c5f55f563eb35e" and api(API+"/branches/"+BRANCH)["commit"]["sha"]==SOURCE
+    assert SOURCE=="31b52c7fa4cbea7c859d1ebb2b9f68743f3adc83" and api(API+"/branches/"+BRANCH)["commit"]["sha"]==SOURCE
     assert api(API+"/branches/main")["commit"]["sha"]=="e372e2392fe6b936c7404b926df6b70689ac3b65"
     d=draft()
     assert len(d["assets"])+40<1000 and not any(a["name"].startswith(PREFIX) for a in d["assets"])

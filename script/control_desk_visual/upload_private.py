@@ -9,6 +9,18 @@ TOKEN = os.environ["GH_TOKEN"]
 HEADERS = {"Authorization": "Bearer " + TOKEN, "Accept": "application/vnd.github+json",
            "X-GitHub-Api-Version": "2026-03-10", "Cache-Control": "no-cache"}
 
+
+def draft_assets():
+    items=[]
+    for page in range(1,11):
+        batch=api(API+"/releases/"+str(RELEASE)+"/assets?per_page=100&page="+str(page))
+        assert type(batch) is list and len(batch)<=100
+        items.extend(batch)
+        if len(batch)<100:
+            assert len(items)==len(set(row["id"] for row in items))
+            return items
+    raise RuntimeError("Release capacity reached")
+
 def api(url, data=None, content_type="application/json"):
     assert urllib.parse.urlparse(url).hostname in ("api.github.com", "uploads.github.com")
     request = urllib.request.Request(url, data=data, headers={**HEADERS, "Content-Type": content_type},
@@ -106,6 +118,7 @@ def main():
     root = Path(os.environ["RUNNER_TEMP"]) / ("cc-visual-" + ("native" if phase in partial else phase))
     assert root.exists() and root.is_dir() and not root.is_symlink()
     release = api(API + "/releases/" + str(RELEASE))
+    release["assets"]=draft_assets()
     assert release["draft"] is True and release["published_at"] is None
     denied(release["url"])
     name = "control-desk-" + phase + "-" + os.environ["GITHUB_RUN_ID"] + "-1.zip"
