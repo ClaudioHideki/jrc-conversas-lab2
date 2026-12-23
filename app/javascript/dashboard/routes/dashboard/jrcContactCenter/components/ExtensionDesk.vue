@@ -112,6 +112,11 @@ const secondary =
     data-extension-desk
     class="space-y-4 text-sm text-[#122051] dark:text-slate-100"
   >
+    <h2
+      class="text-xl font-extrabold tracking-tight text-[#071451] dark:text-blue-50"
+    >
+      {{ t('JRC_CONTACT_CENTER.ADMIN.CARDS.extensions.NAME') }}
+    </h2>
     <p
       v-if="notice"
       role="status"
