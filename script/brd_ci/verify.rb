@@ -1,0 +1,32 @@
+# Runs on a disposable test database in Actions only.
+raise unless Rails.env.test? && ENV['GITHUB_ACTIONS'] == 'true' && ENV['POSTGRES_HOST'] == '127.0.0.1'
+require 'webmock'
+WebMock.enable!
+WebMock.disable_net_connect!(allow_localhost: true)
+raise unless ActiveRecord::Base.connection.current_database == 'brd_audit_test'
+require Rails.root.join('db/migrate/20261228151000_add_brd_report_keys_to_telephony_call_records')
+account = FactoryBot.create(:account, name: 'Central de Teste', locale: 'pt_BR')
+record = TelephonyCallRecord.create!(account: account, provider: 'pabx_v1', external_tenant: '41', external_unique_id: 'example',
+                                      extension: '1100', synced_at: Time.current)
+original = record.attributes.except('report_did', 'report_queue')
+change = AddBrdReportKeysToTelephonyCallRecords.new
+2.times do
+  change.migrate(:down)
+  TelephonyCallRecord.reset_column_information
+  raise unless TelephonyCallRecord.find(record.id).attributes == original
+  change.migrate(:up)
+  TelephonyCallRecord.reset_column_information
+  raise unless TelephonyCallRecord.find(record.id).attributes == original.merge('report_did' => nil, 'report_queue' => nil)
+end
+puts 'BRD_MIGRATION_OK'
+actor = FactoryBot.create(:user, :contact_center_eligible, account: account, role: :administrator, email: 'operacao@example.test',
+                          name: 'Operação Sintética', display_name: 'Operação', password: ENV.fetch('LAB_PASSWORD'))
+account.enable_features!('jrc_contact_center', 'custom_roles')
+role = FactoryBot.create(:custom_role, account: account, permissions: %w[jrc_contact_center_view jrc_contact_center_administer jrc_contact_center_configure jrc_contact_center_reports jrc_contact_center_supervise])
+account.account_users.find_by!(user: actor).update!(custom_role: role)
+unit = JrcContactCenter::Unit.create!(account: account, kind: 'sac', name: 'Central de Teste', code: 'LAB')
+config = { 'enabled' => true, 'expected_tenant' => '41', 'technical_identity' => 'tenant_prefix', 'base_url' => 'https://fixture.example.test' }
+integration = FactoryBot.create(:telephony_integration, account: account, pabx_settings: config, pabx_username: 'fixture', pabx_password: SecureRandom.hex)
+FactoryBot.create(:sip_credential, user: actor, account: account, extension: '411100', enabled: true)
+File.write(File.join(ENV.fetch('RUNNER_TEMP'), 'account'), account.id.to_s)
+puts 'BRD_SEED_OK'
