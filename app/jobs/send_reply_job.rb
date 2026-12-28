@@ -18,6 +18,11 @@ class SendReplyJob < ApplicationJob
   def perform(message_id)
     message = Message.find(message_id)
     return if message.additional_attributes.to_h['whatsapp_retry'].present?
+    if ENV['JRC_META_RELAY_BOXES'].present? && JrcBroker::MetaLine.relay?(message.account_id, message.inbox_id) &&
+       message.outgoing? && !message.private? && message.sender_type == 'User' &&
+       message.conversation.additional_attributes.to_h['jrc_meta_line'].present? && message.inbox.channel_type == 'Channel::Api'
+      return JrcBroker::MetaLine.forward(message)
+    end
 
     if message.content_attributes.to_h['service_desk_delivery_id']
       return if message.inbox.channel_type == 'Channel::Api'

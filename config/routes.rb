@@ -403,6 +403,10 @@ Rails.application.routes.draw do
             post :onboarding, action: :create_onboarding
             get 'onboarding/:operation_id', action: :onboarding
             post 'onboarding/:operation_id/recover', action: :recover_onboarding
+            get 'inboxes/:inbox_id/meta-line', action: :meta_line
+            post 'inboxes/:inbox_id/meta-line/sync', action: :meta_line_sync
+            post 'inboxes/:inbox_id/meta-line/templates', action: :meta_line_template
+            get 'inboxes/:inbox_id/meta-line/receipts/:receipt_id', action: :meta_line_receipt
             get 'inboxes/:inbox_id/status', action: :status
             get 'inboxes/:inbox_id/summary', action: :connection_summary
             get 'inboxes/:inbox_id/history-sync', action: :history_sync

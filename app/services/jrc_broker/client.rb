@@ -32,6 +32,12 @@ class JrcBroker::Client
     request(:get, '/context', deadline: deadline)
   end
 
+  def meta_line(inbox_id, command)
+    raise Error.new('JRC_BROKER_INVALID_REQUEST', status: 400) unless inbox_id.is_a?(Integer) && inbox_id.positive?
+
+    request(:post, "/meta-lines/#{inbox_id}", body: command)
+  end
+
   def resources
     request(:get, '/resources')
   end

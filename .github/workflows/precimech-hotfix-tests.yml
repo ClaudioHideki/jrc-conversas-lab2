@@ -81,6 +81,7 @@ jobs:
         run: >-
           bundle exec rspec
           spec/requests/jrc_history_import_spec.rb
+          spec/services/jrc_broker/meta_line_spec.rb
           spec/controllers/api/v1/accounts/conversations/whatsapp_retry_spec.rb
           spec/controllers/api/v1/accounts/conversations/whatsapp_eligible_retry_spec.rb
           spec/controllers/api/v1/accounts/conversations/whatsapp_batch_spec.rb

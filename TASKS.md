@@ -1,6 +1,12 @@
 <!-- jrc-operational-init:v1 -->
 # Backlog operacional — JRC Conversas LAB2 — Grupo JRC
 
+## Linha oficial da Operadora em 28/12
+
+- Consulta administrativa por conta e caixa com validação da revisão da central.
+- A importação de texto delegado usa identidade estável e dispensa os callbacks da URA. Requer permissão no Broker e a mesma conta/caixa em `JRC_META_RELAY_BOXES`.
+- Não habilitar resposta nem modelo até validar a titularidade, a rota e a janela de teste da Operadora. Manter a GoPure, o agendador e as entregas existentes intocados.
+
 ## Observação da Operadora em 28/12
 
 - [x] Separar eco externo de envio manual, bloquear mutações e entregar atualização à equipe autorizada sem enfileirar automações.

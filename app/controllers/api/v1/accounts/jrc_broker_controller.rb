@@ -24,6 +24,27 @@ class Api::V1::Accounts::JrcBrokerController < Api::V1::Accounts::BaseController
     show
   end
 
+  def meta_line
+    render json: JrcBroker::MetaLine.new(broker, params[:inbox_id]).status
+  end
+
+  def meta_line_sync
+    input = body!('after')
+    render json: JrcBroker::MetaLine.new(broker, params[:inbox_id]).sync(input.fetch('after', '0'))
+  end
+
+  def meta_line_template
+    input = body!('conversation', 'campaign', 'delivery', 'name', 'language', 'variables')
+    idempotency_key!
+    render json: JrcBroker::MetaLine.new(broker, params[:inbox_id]).template(input), status: :accepted
+  rescue KeyError, ArgumentError
+    render json: { code: 'JRC_BROKER_INVALID_REQUEST' }, status: :unprocessable_entity
+  end
+
+  def meta_line_receipt
+    render json: JrcBroker::MetaLine.new(broker, params[:inbox_id]).receipt(params[:receipt_id])
+  end
+
   def resources
     data = broker.client.resources
     connections = data.fetch('connections', [])
