@@ -60,7 +60,12 @@ class Pabx::Access
   end
 
   def unit_queues
-    queues = JrcContactCenter::Queue.where(account: @account, unit_id: @filters[:unit_id], service_kind: 'voice')
+    return [] unless @filters[:unit_id].to_s.match?(/\A[1-9]\d{0,17}\z/)
+
+    member = @account.account_users.find_by!(user: @user)
+    scope = JrcContactCenter::OrganizationalScope.new(account: @account, account_user: member)
+    units = scope.units.where(id: @filters[:unit_id]).select(:id)
+    queues = JrcContactCenter::Queue.where(account: @account, unit_id: units, service_kind: 'voice')
     queues.pluck(:external_ref).filter_map { |ref| ref.to_s[/\Abrd:queue:([1-9]\d{0,14})\z/, 1] }
   end
 

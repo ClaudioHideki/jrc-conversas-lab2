@@ -30,6 +30,20 @@ RSpec.describe 'PABX stored CDR HTTP scope', :pabx, type: :request do
     expect(response.parsed_body['calls']).to be_empty
   end
 
+  it 'limits the unit filter to the call owner’s organizational coverage' do
+    unit = JrcContactCenter::Unit.create!(account: account, kind: 'sac', name: 'Central', code: 'LAB')
+    JrcContactCenter::Queue.create!(account: account, unit: unit, code: 'Q', name: 'Queue', external_ref: 'brd:queue:21', service_kind: 'voice')
+    call = TelephonyCallRecord.create!(attributes.merge(report_queue: '21'))
+    headers = user.create_new_auth_token
+    get path, params: { unit_id: unit.id }, headers: headers
+    expect(response.parsed_body.fetch('calls').pluck('id')).to eq([call.id])
+
+    scope = instance_double(JrcContactCenter::OrganizationalScope, units: JrcContactCenter::Unit.none, restricted?: true)
+    allow(JrcContactCenter::OrganizationalScope).to receive(:new).and_return(scope)
+    get path, params: { unit_id: unit.id }, headers: headers
+    expect(response.parsed_body.fetch('calls')).to be_empty
+  end
+
   it 'exports only the authorized page and enforces export restrictions' do
     member = account.account_users.find_by!(user: user)
     account.enable_features!('jrc_contact_center')
