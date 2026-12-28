@@ -92,18 +92,21 @@ class Api::V1::Accounts::CallHistoryController < Api::V1::Accounts::BaseControll
     validate_history_response!(integration, credential, authority, supervised)
     response.headers['Cache-Control'] = 'private, no-store'
     allowed = !supervised && report_export?
-    if params[:report_format].present?
-      raise Pabx::Error, 'FORBIDDEN' unless allowed && %w[csv xlsx].include?(params[:report_format])
+    return render json: payload.merge(can_export: allowed) if params[:report_format].blank?
 
-      format = params[:report_format]
-      export = Pabx::HistoryExport.new(payload.fetch(:calls))
-      content = format == 'csv' ? export.csv : export.xlsx
-      validate_history_response!(integration, credential, authority, supervised)
-      raise Pabx::Error, 'FORBIDDEN' unless report_export?
+    raise Pabx::Error, 'FORBIDDEN' unless allowed && %w[csv xlsx].include?(params[:report_format])
 
-      return send_data content, filename: "chamadas.#{format}", disposition: 'attachment'
-    end
-    render json: payload.merge(can_export: allowed)
+    export_history(payload, integration, credential, authority)
+  end
+
+  def export_history(payload, integration, credential, authority)
+    format = params[:report_format]
+    export = Pabx::HistoryExport.new(payload.fetch(:calls))
+    content = format == 'csv' ? export.csv : export.xlsx
+    validate_history_response!(integration, credential, authority, false)
+    raise Pabx::Error, 'FORBIDDEN' unless report_export?
+
+    send_data content, filename: "chamadas.#{format}", disposition: 'attachment'
   end
 
   def report_export?

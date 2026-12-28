@@ -75,35 +75,49 @@ class Pabx::BrdDetails
     if label.is_a?(String) && label.size <= 80 && !label.match?(/[[:cntrl:]]/) && label.count('0-9') < 7
       record[:description] = label.strip.presence
     end
-    field = { 'R' => 'ramais', 'Q' => 'filas', 'U' => 'uras', 'A' => 'audios' }[row['did_destino']]
-    if field && row[field].to_s.match?(/\A[1-9]\d{0,14}\z/)
-      record[:route_code] = row['did_destino']
-      record[:route_ref] = row[field].to_s
-    end
-    if row['forward_alias'].present?
-      ref = row['forward_alias'].to_s
-      if row['via'] == 'R' && ref.match?(/\A[1-9]\d{0,14}\z/) && (!row['did_destino'] || [record[:route_code], record[:route_ref]] == ['R', ref])
-        record.merge!(route_code: 'R', route_ref: ref)
-      else
-        record.except!(:route_code, :route_ref)
-        record[:unconfirmed] = true
-      end
-    end
+    legacy_route(record, row)
+    forward_route(record, row) if row['forward_alias'].present?
     record
+  end
+
+  def legacy_route(record, row)
+    field = { 'R' => 'ramais', 'Q' => 'filas', 'U' => 'uras', 'A' => 'audios' }[row['did_destino']]
+    return unless field && row[field].to_s.match?(/\A[1-9]\d{0,14}\z/)
+
+    record[:route_code] = row['did_destino']
+    record[:route_ref] = row[field].to_s
+  end
+
+  def forward_route(record, row)
+    ref = row['forward_alias'].to_s
+    consistent = !row['did_destino'] || [record[:route_code], record[:route_ref]] == ['R', ref]
+    if row['via'] == 'R' && ref.match?(/\A[1-9]\d{0,14}\z/) && consistent
+      record[:route_code] = 'R'
+      record[:route_ref] = ref
+    else
+      record.except!(:route_code, :route_ref)
+      record[:unconfirmed] = true
+    end
   end
 
   def ivr(row)
     options = row.fetch('opcoes', [])
     invalid! unless options.is_a?(Array) && options.size <= 100
-    audio = object(row['audio']) if row['audio']
-    audio_id = numeric(row['audio_id'])
-    invalid! if audio && audio_id && audio_id != numeric(audio['id'])
+    audio_id = menu_audio(row)
 
     routes = options.map { |option| route(object(option)) }.sort_by { |entry| entry[:key] }
     invalid! unless routes.pluck(:key).uniq.size == routes.size
 
     { audio_id: audio_id, timeout: numeric(row['timeout']), repeat: numeric(row['repeticao']), ddr: numeric(row['ddr']),
       options: routes }
+  end
+
+  def menu_audio(row)
+    audio = object(row['audio']) if row['audio']
+    audio_id = numeric(row['audio_id'])
+    invalid! if audio && audio_id && audio_id != numeric(audio['id'])
+
+    audio_id
   end
 
   def route(option)
@@ -113,10 +127,13 @@ class Pabx::BrdDetails
     code = text(option['redir']) || text(option['via'])
     type = text(destination['tipo'])
     route = { key: key, redirect: code, type: type, id: numeric(destination['id']) }.compact
-    expected = { 'QUEUE' => 'Q', 'FILA' => 'Q', 'SIP' => 'R', 'RAMAL' => 'R', 'URA' => 'U' }[type&.upcase]
-    conflict = (type && code != expected) || (option['via'].present? && ![type, code].include?(option['via']))
-    route[:unconfirmed] = true if conflict || (code == 'F' && option['forward_num'] != 'hangup')
+    route[:unconfirmed] = true if conflict?(option, type, code) || (code == 'F' && option['forward_num'] != 'hangup')
     route
+  end
+
+  def conflict?(option, type, code)
+    expected = { 'QUEUE' => 'Q', 'FILA' => 'Q', 'SIP' => 'R', 'RAMAL' => 'R', 'URA' => 'U' }[type&.upcase]
+    (type && code != expected) || (option['via'].present? && [type, code].exclude?(option['via']))
   end
 
   def schedule(item)

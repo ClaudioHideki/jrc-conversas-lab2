@@ -17,7 +17,8 @@ RSpec.describe Pabx::BrdResourcePages do
   end
 
   it 'accepts either dashboard location and requires agreement' do
-    [{ 'accountcode' => 17 }, { 'filters' => { 'accountcode' => 17 } }, { 'accountcode' => 17, 'filters' => { 'accountcode' => '17' } }].each do |data|
+    [{ 'accountcode' => 17 }, { 'filters' => { 'accountcode' => 17 } },
+     { 'accountcode' => 17, 'filters' => { 'accountcode' => '17' } }].each do |data|
       expect(Pabx::ScopeMapping.dashboard(data)['accountcode']).to eq(17)
     end
     [{}, { 'accountcode' => 17, 'filters' => { 'accountcode' => '18' } }, { 'accountcode' => 17, 'status' => 'error' }].each do |data|
@@ -37,12 +38,13 @@ RSpec.describe Pabx::BrdResourcePages do
   end
 
   it 'reads three menus and fifteen options and rejects a foreign nested destination' do
+    names = %w[Operadora Multitask Construtora]
     menus = [6, 6, 3].each_with_index.map do |count, i|
       options = Array.new(count) do |n|
         { 'opcao' => n + 1, 'redir' => i == 2 ? 'R' : 'Q',
           'destino' => { 'tipo' => i == 2 ? 'SIP' : 'QUEUE', 'id' => i.zero? ? n + 1 : 4, 'password' => 'discard-me' } }
       end
-      { 'id' => i + 1, 'accountcode' => 17, 'nome' => %w[Operadora Multitask Construtora][i], 'opcoes' => options }
+      { 'id' => i + 1, 'accountcode' => 17, 'nome' => names.fetch(i), 'opcoes' => options }
     end
     result = read('ivr', menus)
     expect(result.pluck(:options).flatten.size).to eq(15)

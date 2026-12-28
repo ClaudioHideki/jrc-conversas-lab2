@@ -1,7 +1,8 @@
 # frozen_string_literal: true
 
 class Pabx::BrdExtensionPages < Pabx::BrdPages
-  FIELDS = %w[id accountcode name alias alias_name ddd tronco identify gravacao sigame bloqfixo bloqcel bloqinterno bloqintl updated_at ativo register tiporamal web call_limit].freeze
+  FIELDS = %w[id accountcode name alias alias_name ddd tronco identify gravacao sigame bloqfixo bloqcel bloqinterno
+              bloqintl updated_at ativo register tiporamal web call_limit].freeze
 
   private
 

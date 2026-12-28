@@ -84,9 +84,7 @@ class Pabx::Sync
         persist(settings, row)
       end
       count += rows.size
-      if expected_last && ((index + 1 == expected_last) != (count == expected_total))
-        raise Pabx::Error, 'INVALID_PAGINATION'
-      end
+      raise Pabx::Error, 'INVALID_PAGINATION' if expected_last && ((index + 1 == expected_last) != (count == expected_total))
       return count if count == result[:total]
     end
     raise Pabx::Error, 'PAGE_LIMIT_EXCEEDED'

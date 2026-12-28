@@ -47,12 +47,16 @@ RSpec.describe Pabx::BrdLive, :pabx do
     expect(snapshot[:queues].first).to include(id: '4', name: '81', number: '6001')
     expect(snapshot[:queues].flat_map { |row| row[:members] }.size).to eq(20)
     expect(snapshot.to_json).not_to include('discard-me')
+  end
+
+  it 'reuses the validated snapshot across reads' do
+    snapshot = described_class.new(integration).call
     expect(described_class.new(integration).call).to eq(snapshot)
     expect(client).to have_received(:request).with(:get, '/api/v1/admin/filas').once
   end
 
   it 'allows only explicit state groups and counts, without exposing call or channel details' do
-    data = { 'accountcode' => 8, 'status' => 'success', 'extension_byState' => { 'RINGING' => ['81000'], 'BUSY' => 81001 },
+    data = { 'accountcode' => 8, 'status' => 'success', 'extension_byState' => { 'RINGING' => ['81000'], 'BUSY' => 81_001 },
              'calls' => [{ 'accountcode' => 8, 'number' => 'discard-me' }], 'legs' => [], 'generatedAt' => '2026-12-01T01:02:03Z' }
     allow(client).to receive(:request).with(:get, '/api/v1/admin/dashboard-extension').and_return(data)
     snapshot = described_class.new(integration).call

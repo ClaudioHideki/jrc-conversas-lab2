@@ -84,18 +84,24 @@ class Pabx::Provider
     payload = client.request(:post, '/api/v1/admin/dashboard-queue/search', { 'queue' => queue_ids }, recording: false)
     return unless payload.is_a?(Hash) && payload['status'] == 'success'
 
-    details = payload['payload']
+    return unless waiting_scope?(payload['payload'], mapping, queue_ids)
+
+    waiting = payload['waitingCalls']
+    waiting if waiting.is_a?(Integer) && waiting >= 0
+  end
+
+  def self.waiting_scope?(details, mapping, queue_ids)
     return unless details.is_a?(Hash) && details['status'] == 'ok'
 
     filters = details['filters']
     return unless filters.is_a?(Hash)
-    return if filters['accountcode'] && !mapping.matches?(filters['accountcode'])
+    return if filters.key?('accountcode') && !mapping.matches?(filters['accountcode'])
 
-    echoed = filters['queues']
-    return unless echoed.is_a?(Array) && echoed.map { |entry| monitor_queue_id(entry) }.to_set == queue_ids.to_set
+    same_queues?(filters['queues'], queue_ids)
+  end
 
-    waiting = payload['waitingCalls']
-    waiting if waiting.is_a?(Integer) && waiting >= 0
+  def self.same_queues?(echoed, queue_ids)
+    echoed.is_a?(Array) && echoed.to_set { |entry| monitor_queue_id(entry) } == queue_ids.to_set
   end
 
   def call_history(from:, to:, page:, extension: nil)
@@ -104,9 +110,8 @@ class Pabx::Provider
     raise Pabx::Error, 'CDR_PAGINATION_PENDING' if page > 1 && parameter.blank?
     raise Pabx::Error, 'INVALID_PERIOD' unless from <= to && to - from <= 31.days
     settings.identity(extension) if extension
-    if settings.data.dig('cdr_fields', 'tenant') == 'cliente_id' && settings.data['cdr_timezone'].blank?
-      raise Pabx::Error, 'INVALID_TIME_ZONE'
-    end
+    raise Pabx::Error, 'INVALID_TIME_ZONE' if settings.data.dig('cdr_fields', 'tenant') == 'cliente_id' && settings.data['cdr_timezone'].blank?
+
     zone = settings.value('cdr_timezone', 'UTC')
     first = from.in_time_zone(zone)
     last = to.in_time_zone(zone)

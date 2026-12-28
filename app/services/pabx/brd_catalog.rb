@@ -61,9 +61,7 @@ class Pabx::BrdCatalog
 
   def normalize_did(row, paginated)
     number = row['did'] || row['alias']
-    if paginated && row['did'] && row['alias'] && row['did'] != row['alias']
-      raise Pabx::Error, 'INVALID_RESPONSE'
-    end
+    raise Pabx::Error, 'INVALID_RESPONSE' if paginated && row.values_at('did', 'alias').compact.uniq.size > 1
     raise Pabx::Error, 'INVALID_RESPONSE' unless number.is_a?(String) && number.match?(/\A\+?[0-9 ()-]+\z/)
 
     row['did'] = number

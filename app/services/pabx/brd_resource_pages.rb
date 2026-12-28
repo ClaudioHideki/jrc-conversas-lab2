@@ -51,10 +51,7 @@ class Pabx::BrdResourcePages < Pabx::BrdPages
   end
 
   def queue(result, row)
-    if row.key?('selectto')
-      invalid! unless row['selectto'].is_a?(Array) && row['selectto'].all? { |id| id.to_s.match?(/\A[1-9]\d{0,14}\z/) }
-      result['selectto'] = row['selectto']
-    end
+    result['selectto'] = selected_members(row['selectto']) if row.key?('selectto')
     return unless row.key?('membros')
 
     invalid! unless row['membros'].is_a?(Array)
@@ -63,5 +60,11 @@ class Pabx::BrdResourcePages < Pabx::BrdPages
       item['ramal'] = fields(member['ramal'], %w[id name]) if member['ramal']
       item
     end
+  end
+
+  def selected_members(ids)
+    invalid! unless ids.is_a?(Array) && ids.all? { |id| id.to_s.match?(/\A[1-9]\d{0,14}\z/) }
+
+    ids
   end
 end

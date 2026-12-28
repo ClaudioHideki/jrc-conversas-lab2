@@ -48,10 +48,14 @@ class Pabx::BrdPages
   def metadata(page)
     invalid! unless page.is_a?(Hash)
     last, size, total = page.values_at('last_page', 'per_page', 'total')
-    invalid! unless [last, size, total].all?(Integer) && size.positive? && total >= 0
+    invalid! unless valid_sizes?(last, size, total)
     invalid! unless last == [1, (total + size - 1) / size].max
     invalid! if last > 500 || total > 25_000
     [last, size, total]
+  end
+
+  def valid_sizes?(last, size, total)
+    [last, size, total].all?(Integer) && size.positive? && total >= 0
   end
 
   def page_rows(page, number, pagination)

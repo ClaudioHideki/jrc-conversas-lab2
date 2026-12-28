@@ -6,18 +6,31 @@ class Pabx::ScopeMapping
   IDENTIFIER = /\A[0-9A-Za-z_-]{1,64}\z/
 
   def self.dashboard(payload)
-    raise Pabx::Error, 'INVALID_RESPONSE' unless payload.is_a?(Hash) && payload.fetch('filters', {}).is_a?(Hash)
-    raise Pabx::Error, 'INVALID_RESPONSE' if payload['error'].present? || payload['errors'].present?
-    %w[status success].each do |key|
-      raise Pabx::Error, 'INVALID_RESPONSE' if payload.key?(key) && [true, 1, '1', 'ok', 'success'].exclude?(payload[key])
-    end
+    validate_dashboard!(payload)
 
     codes = [payload, payload.fetch('filters', {})].select { |entry| entry.key?('accountcode') }.pluck('accountcode')
-    valid = codes.all? { |code| (code.is_a?(String) || code.is_a?(Integer)) && IDENTIFIER.match?(code.to_s) }
+    valid = codes.all? { |code| identifier?(code) }
     raise Pabx::Error, 'INVALID_RESPONSE' unless valid && codes.any?
     raise Pabx::Error, 'TENANT_MISMATCH' unless codes.map(&:to_s).uniq.one?
 
     payload.merge('accountcode' => codes.first)
+  end
+
+  def self.validate_dashboard!(payload)
+    raise Pabx::Error, 'INVALID_RESPONSE' unless payload.is_a?(Hash) && payload.fetch('filters', {}).is_a?(Hash)
+    raise Pabx::Error, 'INVALID_RESPONSE' if payload['error'].present? || payload['errors'].present?
+
+    validate_status!(payload)
+  end
+
+  def self.validate_status!(payload)
+    %w[status success].each do |key|
+      raise Pabx::Error, 'INVALID_RESPONSE' if payload.key?(key) && [true, 1, '1', 'ok', 'success'].exclude?(payload[key])
+    end
+  end
+
+  def self.identifier?(code)
+    (code.is_a?(String) || code.is_a?(Integer)) && IDENTIFIER.match?(code.to_s)
   end
 
   def self.authorize(integration:, actor:, accountcode:, cdr_identity:)
@@ -63,16 +76,13 @@ class Pabx::ScopeMapping
 
   def cdr_matches?(returned, customer: false)
     validate!
-    row = @settings[KEY]
-    return false unless (returned.is_a?(Integer) || returned.is_a?(String)) && IDENTIFIER.match?(returned.to_s)
-    if customer
-      return false unless row && row['cdr_identity'].start_with?('cliente_id:')
+    return false unless self.class.identifier?(returned)
 
-      return row['cdr_identity'] == "cliente_id:#{returned}"
-    end
-    return false if row && row['cdr_identity'].start_with?('cliente_id:')
+    identity = @settings.dig(KEY, 'cdr_identity')
+    return identity == "cliente_id:#{returned}" if customer
+    return false if identity&.start_with?('cliente_id:')
 
-    expected = row && row['cdr_identity'] == 'accountcode' ? accountcode : @settings.fetch('expected_tenant').to_s
+    expected = identity == 'accountcode' ? accountcode : @settings.fetch('expected_tenant').to_s
     returned.to_s == expected
   end
 

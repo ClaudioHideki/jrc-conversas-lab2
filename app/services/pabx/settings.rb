@@ -33,9 +33,13 @@ class Pabx::Settings
     raise Pabx::Error, 'INVALID_PROVIDER' unless data.fetch('provider', PROVIDER) == PROVIDER
     validate_origin! if data['base_url'].present?
     validate_values!
+    validate_scope!
+    raise Pabx::Error, 'CONFIGURATION_MISSING' if enabled? && !configured?
+  end
+
+  def validate_scope!
     Pabx::ScopeMapping.new(integration).validate!
     validate_customer! if sync_enabled? && data.dig('cdr_fields', 'tenant') == 'cliente_id'
-    raise Pabx::Error, 'CONFIGURATION_MISSING' if enabled? && !configured?
   end
 
   def validate_origin!

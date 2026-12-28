@@ -46,19 +46,28 @@ class Pabx::Access
   end
 
   def report_filters(relation, supervised)
+    relation = report_source(relation)
+    relation = relation.where(report_queue: unit_queues) if @filters[:unit_id].present?
+    relation = relation.where(has_recording: @filters[:recorded] == 'yes') if !supervised && %w[yes no].include?(@filters[:recorded])
+    filter_duration(relation)
+  end
+
+  def report_source(relation)
     relation = relation.where(report_did: @filters[:did].to_s) if @filters[:did].present?
     relation = relation.where(extension: @filters[:report_extension].to_s) if @filters[:report_extension].present?
     relation = relation.where(report_queue: @filters[:queue_id].to_s) if @filters[:queue_id].present?
-    if @filters[:unit_id].present?
-      queues = JrcContactCenter::Queue.where(account: @account, unit_id: @filters[:unit_id], service_kind: 'voice')
-      refs = queues.pluck(:external_ref).filter_map { |ref| ref.to_s[/\Abrd:queue:([1-9]\d{0,14})\z/, 1] }
-      relation = relation.where(report_queue: refs)
-    end
-    if !supervised && %w[yes no].include?(@filters[:recorded])
-      relation = relation.where(has_recording: @filters[:recorded] == 'yes')
-    end
+    relation
+  end
+
+  def unit_queues
+    queues = JrcContactCenter::Queue.where(account: @account, unit_id: @filters[:unit_id], service_kind: 'voice')
+    queues.pluck(:external_ref).filter_map { |ref| ref.to_s[/\Abrd:queue:([1-9]\d{0,14})\z/, 1] }
+  end
+
+  def filter_duration(relation)
     %i[min_seconds max_seconds].each do |key|
-      next unless @filters[key].present?
+      next if @filters[key].blank?
+
       raise Pabx::Error, 'INVALID_DURATION' unless @filters[key].to_s.match?(/\A\d{1,8}\z/)
 
       value = @filters[key].to_i

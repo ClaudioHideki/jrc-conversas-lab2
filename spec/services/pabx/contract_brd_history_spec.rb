@@ -2,9 +2,9 @@
 
 require 'rails_helper'
 
-RSpec.describe 'bRd history contract', :pabx do
+RSpec.describe Pabx::Contract, :pabx do
   let(:integration) { create(:telephony_integration, pabx_settings: pabx_settings, pabx_username: 'fixture-user', pabx_password: 'fixture-only') }
-  let(:contract) { Pabx::Contract.new(Pabx::Settings.new(integration)) }
+  let(:contract) { described_class.new(Pabx::Settings.new(integration)) }
   let(:fields) do
     { 'unique_id' => 'uniqueid', 'tenant' => 'cliente_id', 'started_at' => 'calldate', 'direction' => 'direcao', 'status' => 'status',
       'inbound_extension' => 'destino', 'outbound_extension' => 'origem', 'duration_seconds' => 'tempo_total',
@@ -18,7 +18,8 @@ RSpec.describe 'bRd history contract', :pabx do
 
   before do
     mapping = Pabx::ScopeMapping.authorize(integration: integration, actor: create(:super_admin), accountcode: '8', cdr_identity: 'cliente_id:92')
-    integration.pabx_settings = { 'expected_tenant' => '8', 'cdr_timezone' => 'America/Sao_Paulo', 'scope_mapping' => mapping, 'cdr_fields' => fields }
+    integration.pabx_settings = { 'expected_tenant' => '8', 'cdr_timezone' => 'America/Sao_Paulo',
+                                  'scope_mapping' => mapping, 'cdr_fields' => fields }
   end
 
   it 'parses an explicit local time and keeps unconfirmed durations unknown' do

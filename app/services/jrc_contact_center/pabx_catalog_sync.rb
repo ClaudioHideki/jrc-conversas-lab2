@@ -83,21 +83,23 @@ class JrcContactCenter::PabxCatalogSync < JrcContactCenter::PabxCatalog
 
   # Only resolve references within this unit and the current provider origin.
   def routing(access)
-    sources = JrcContactCenter::PabxEntry.where(account: @account, origin: @origin, unit: @unit, scope_snapshot: @scope,
-                                                 resource: %w[numbers extensions audio])
-    nodes = sources.order(:id).map do |entry|
-      value = JSON.parse(entry.content)
-      node = { id: entry.external_id, name: value.fetch('name'), resource: entry.resource }
-      if entry.resource == 'numbers'
-        node.merge!(redirect: value['route_code'], target: value['route_ref']) unless value['unconfirmed']
-      end
-      node
-    end
-    access.queues.where(account: @account, unit: @unit, service_kind: 'voice', status: 'active').each do |queue|
+    sources = JrcContactCenter::PabxEntry.where(account: @account, origin: @origin, unit: @unit, scope_snapshot: @scope)
+    nodes = sources.where(resource: %w[numbers extensions audio]).order(:id).map { |entry| routing_node(entry) }
+    access.queues.where(account: @account, unit: @unit, service_kind: 'voice', status: 'active').find_each do |queue|
       ref = queue.external_ref.to_s[/\Abrd:queue:([1-9]\d{0,14})\z/, 1]
       nodes << { resource: 'queues', id: ref, name: queue.name } if ref
     end
     nodes
+  end
+
+  def routing_node(entry)
+    value = JSON.parse(entry.content)
+    node = { id: entry.external_id, name: value.fetch('name'), resource: entry.resource }
+    if entry.resource == 'numbers' && !value['unconfirmed']
+      node[:redirect] = value['route_code']
+      node[:target] = value['route_ref']
+    end
+    node
   end
 
   def describe(entry)

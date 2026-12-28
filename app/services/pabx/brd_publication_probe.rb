@@ -165,13 +165,16 @@ class Pabx::BrdPublicationProbe < Pabx::BrdCatalog
     case @resource
     when 'numbers' then !row[:unconfirmed] && row[:did] == @plan['number'] && matching_number?(row, raw)
     when 'extensions' then same_fields?(raw, ['ramal'])
-    when 'queues'
-      raw['selectto'].is_a?(Array) && raw['selectto'].map(&:to_s) == @fields['selectto'].map(&:to_s) &&
-        same_fields?(raw, %w[qId selectto])
+    when 'queues' then same_queue?(raw)
     when 'hours' then row[:periods] == periods
     when 'ivr' then same_menu?(row, raw)
     when 'audio' then true
     end
+  end
+
+  def same_queue?(raw)
+    raw['selectto'].is_a?(Array) && raw['selectto'].map(&:to_s) == @fields['selectto'].map(&:to_s) &&
+      same_fields?(raw, %w[qId selectto])
   end
 
   def matching_number?(row, raw)
