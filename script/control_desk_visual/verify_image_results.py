@@ -113,7 +113,7 @@ def main():
         width, height = struct.unpack('>II', raw[16:24])
         require(width == (390 if case['mode'].startswith('mobile') else 1440) and height > 0, 'Actual viewport screenshot required')
     require(ui["module_view"]==dict(account=1,modules=19,categories=4,readonly=True), "Missing read-only agent matrix")
-    require(proof["matrix_tests"]>=10 and proof["upgraded_schema"]=="3864378c72d08d716a73e4f6617d2d80ca78d78ee732950933c3a4bf365f8cf6","Missing Rails matrix and schema proof")
+    require(proof["matrix_tests"]>=10 and proof["upgraded_schema"]=="2e660647b6026e17de53a985e037b81fd05aa1f22730b00b703eeca05b5759ee","Missing Rails matrix and schema proof")
     result.update(matrix_tests=proof["matrix_tests"],upgraded_schema=proof["upgraded_schema"])
     require(proof["additional_layout_cases"]==36 and proof["restricted_browser_cases"]==16,"Additional integrated layout cases missing")
     require(set(ui["desk_screens"])=={"desk-"+mode+".png" for mode in ("desktop-light","desktop-dark","mobile-light","mobile-dark")},"Missing dashboard screenshots")
