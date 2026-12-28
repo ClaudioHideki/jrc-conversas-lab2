@@ -53,6 +53,19 @@ const message = ref('');
 const lastUpdate = ref(null);
 const search = ref('');
 const team = ref('');
+const refreshSeconds = ref(10);
+const filters = ref({});
+const flag = value => (value == null ? '—' : value ? 'Sim' : 'Não');
+const live = computed(() => snapshot.value?.additional != null);
+const fields = {
+  unit: 'Unidade',
+  department: 'Departamento',
+  queues: 'Fila',
+  state: 'Situação',
+};
+const values = (row, key) => [row[key]].flat().filter(Boolean);
+const choices = key =>
+  [...new Set(agents.value.flatMap(row => values(row, key)))].sort();
 const tab = ref('overview');
 const tv = ref(false);
 const page = ref(0);
@@ -71,6 +84,8 @@ const states = {
   disconnected: 'Desconectado',
   registered: 'Registrado',
   busy: 'Ocupado',
+  dialing: 'Discando',
+  hold: 'Em espera',
   unknown: 'Não confirmado',
 };
 const agents = computed(() => snapshot.value?.agents ?? []);
@@ -78,19 +93,26 @@ const teams = computed(() =>
   [...new Set(agents.value.flatMap(agent => agent.teams))].sort()
 );
 const roster = computed(() =>
-  agents.value.filter(agent => !team.value || agent.teams.includes(team.value))
+  agents.value.filter(
+    agent =>
+      (!team.value || agent.teams.includes(team.value)) &&
+      Object.entries(filters.value).every(
+        ([key, value]) => !value || values(agent, key).includes(value)
+      )
+  )
 );
 const rows = computed(() => {
   const query = search.value.trim().toLocaleLowerCase('pt-BR');
-  return roster.value.filter(
+  return rows.value.filter(
     agent =>
       !query ||
       agent.name.toLocaleLowerCase('pt-BR').includes(query) ||
-      agent.extension.includes(query)
+      agent.extension.includes(query) ||
+      agent.technical?.includes(query)
   );
 });
 const visibleRows = computed(() =>
-  tv.value ? rows.value.slice(page.value * 8, page.value * 8 + 8) : rows.value
+  rows.value.slice(page.value * 8, page.value * 8 + 8)
 );
 const count = state => {
   if (
@@ -98,13 +120,28 @@ const count = state => {
     (state === 'in_call' && !snapshot.value.active_calls_available)
   )
     return '—';
-  if (roster.value.some(agent => agent.state === 'unknown')) return '—';
-  return roster.value.filter(agent => agent.state === state).length;
+  if (rows.value.some(agent => agent.state === 'unknown')) return '—';
+  return rows.value.filter(agent => agent.state === state).length;
 };
 const metrics = computed(() => [
   ['Em ligação', count('in_call')],
   ['Em espera', snapshot.value?.waiting_calls ?? '—'],
-  ['Maior espera', '—'],
+  ...(live.value
+    ? [
+        ['Cadastrados', rows.value.length],
+        [
+          'Registrados',
+          rows.value.some(row => row.state === 'unknown')
+            ? '—'
+            : rows.value.filter(row => row.state !== 'disconnected').length,
+        ],
+        ['Ocupados', count('busy')],
+        ['Simultâneas · central', snapshot.value.simultaneous ?? '—'],
+        ['Filas · central', snapshot.value.queues.length],
+        ['IDs adicionais', snapshot.value.additional],
+        ['Vínculo SIP', rows.value.filter(row => row.links > 0).length],
+      ]
+    : [['Maior espera', '—']]),
   ['Disponíveis', count('available')],
   ['Tocando', count('ringing')],
   ['Desconectados', count('disconnected')],
@@ -115,7 +152,7 @@ const updated = computed(() =>
     : '—'
 );
 
-watch([search, team, tv], () => {
+watch([search, team, tv, () => JSON.stringify(filters.value)], () => {
   page.value = 0;
 });
 const rotation = setInterval(() => {
@@ -126,7 +163,7 @@ const rotation = setInterval(() => {
 onBeforeUnmount(() => clearInterval(rotation));
 
 watch(
-  identity,
+  [identity, refreshSeconds],
   (_, __, onCleanup) => {
     const account = accountId.value;
     let next;
@@ -136,6 +173,7 @@ watch(
     snapshot.value = null;
     lastUpdate.value = null;
     team.value = '';
+    filters.value = {};
     search.value = '';
     message.value = 'Consultando o PABX…';
 
@@ -163,10 +201,13 @@ watch(
         lastUpdate.value = data.observed_at;
         message.value = '';
         if (page.value * 8 >= rows.value.length) page.value = 0;
-        expiry = setTimeout(() => {
-          snapshot.value = null;
-          message.value = 'Dados desatualizados. Aguardando nova coleta.';
-        }, 30000);
+        expiry = setTimeout(
+          () => {
+            snapshot.value = null;
+            message.value = 'Dados desatualizados. Aguardando nova coleta.';
+          },
+          Math.max(30000, refreshSeconds.value * 2000)
+        );
       } catch (error) {
         if (cancelled) return;
         clearTimeout(expiry);
@@ -176,7 +217,8 @@ watch(
           ? 'Falha de comunicação com o PABX.'
           : 'Acesso ao monitoramento indisponível.';
       } finally {
-        if (!cancelled && retry) next = setTimeout(refresh, 10000);
+        if (!cancelled && retry)
+          next = setTimeout(refresh, refreshSeconds.value * 1000);
       }
     }
 
@@ -219,6 +261,21 @@ async function fullscreen() {
     >
       <h1 class="text-lg font-semibold">{{ t('title') }}</h1>
       <div class="flex flex-wrap items-center gap-3 text-sm">
+        <label
+          >Atualizar
+          <select
+            v-model.number="refreshSeconds"
+            class="m-0 w-auto text-slate-900"
+          >
+            <option
+              v-for="seconds in [10, 15, 30, 60]"
+              :key="seconds"
+              :value="seconds"
+            >
+              {{ seconds }} s
+            </option>
+          </select>
+        </label>
         <span>{{ t('updated') }} {{ updated }}</span>
         <RouterLink
           :to="{
@@ -289,6 +346,20 @@ async function fullscreen() {
         <option value="">{{ t('allTeams') }}</option>
         <option v-for="name in teams" :key="name">{{ name }}</option>
       </select>
+      <template v-if="live">
+        <select
+          v-for="(title, key) in fields"
+          :key="key"
+          v-model="filters[key]"
+          :aria-label="title"
+          class="m-0 w-auto max-w-full"
+        >
+          <option value="">{{ title }} · Todos</option>
+          <option v-for="value in choices(key)" :key="value" :value="value">
+            {{ key === 'state' ? states[value] : value }}
+          </option>
+        </select>
+      </template>
       <input
         v-model="search"
         type="search"
@@ -328,14 +399,14 @@ async function fullscreen() {
                 <th class="p-3">{{ t('agent') }}</th>
                 <th class="p-3">{{ t('team') }}</th>
                 <th class="p-3">{{ t('state') }}</th>
-                <th class="p-3">{{ t('duration') }}</th>
+                <th class="p-3">{{ live ? 'Cadastro' : t('duration') }}</th>
                 <th class="p-3">{{ t('currentCall') }}</th>
               </tr>
             </thead>
             <tbody>
               <tr
                 v-for="agent in visibleRows"
-                :key="agent.extension"
+                :key="agent.id ?? agent.extension"
                 class="border-t border-n-weak"
               >
                 <td class="px-3 py-2">
@@ -343,14 +414,36 @@ async function fullscreen() {
                   ><span class="block text-n-slate-11">{{
                     t('extension', { extension: agent.extension })
                   }}</span>
+                  <template v-if="live">
+                    <span class="block text-xs"
+                      >SIP {{ agent.technical || '—' }} ·
+                      {{ agent.links }} vínculo(s) ·
+                      {{ agent.unit || 'Sem unidade' }}</span
+                    >
+                    <strong v-if="agent.links > 1" class="text-amber-700"
+                      >Ramal compartilhado</strong
+                    >
+                  </template>
                 </td>
-                <td class="px-3">{{ agent.teams.join(', ') || '—' }}</td>
+                <td class="px-3">
+                  {{ agent.teams.join(', ') || '—' }}
+                  <small v-if="live" class="block"
+                    >Filas {{ agent.queues.join(', ') || '—' }}</small
+                  >
+                </td>
                 <td class="px-3">
                   <span class="rounded-full bg-n-brand/10 px-2 py-1">{{
                     states[agent.state]
                   }}</span>
                 </td>
-                <td class="px-3">—</td>
+                <td class="px-3">
+                  <template v-if="live"
+                    >Ativo {{ flag(agent.enabled) }} · Web
+                    {{ flag(agent.web) }} · Gravação
+                    {{ flag(agent.recording) }}</template
+                  >
+                  <template v-else>—</template>
+                </td>
                 <td class="px-3">
                   {{ agent.state === 'in_call' ? 'Em andamento' : '—' }}
                 </td>
@@ -366,6 +459,16 @@ async function fullscreen() {
               </tr>
             </tbody>
           </table>
+          <div
+            v-if="!tv && rows.length > 8"
+            class="flex justify-end items-center gap-4 p-3"
+          >
+            <button :disabled="page === 0" @click="page--">Anterior</button>
+            {{ page + 1 }} / {{ Math.ceil(rows.length / 8) }}
+            <button :disabled="(page + 1) * 8 >= rows.length" @click="page++">
+              Próxima
+            </button>
+          </div>
         </div>
       </section>
       <section
@@ -376,10 +479,31 @@ async function fullscreen() {
         <ul v-if="snapshot?.queues?.length" class="mt-2 space-y-2">
           <li
             v-for="queue in snapshot.queues"
-            :key="queue.name"
+            :key="queue.id ?? queue.name"
             class="rounded-lg border border-n-weak px-3 py-2"
           >
-            {{ queue.name }}
+            <details v-if="queue.members">
+              <summary class="cursor-pointer font-medium">
+                Fila {{ queue.name }} · Nº {{ queue.number || '—' }} · ID
+                {{ queue.id }} · {{ queue.members.length }} participantes
+              </summary>
+              <p class="my-2 text-xs">
+                {{ queue.strategy || 'Estratégia não informada' }}
+              </p>
+              <p
+                v-for="(member, index) in queue.members"
+                :key="index"
+                class="border-t border-n-weak py-2 text-sm"
+              >
+                {{ member.name || 'Vínculo não confirmado' }}
+                {{ member.extension }} · {{ states[member.state] || '—' }}
+                <span class="block text-xs"
+                  >Prioridade {{ member.penalty ?? '—' }} · Pausa
+                  {{ flag(member.paused) }}</span
+                >
+              </p>
+            </details>
+            <template v-else>{{ queue.name }}</template>
           </li>
         </ul>
         <p v-else class="mt-2 text-sm">

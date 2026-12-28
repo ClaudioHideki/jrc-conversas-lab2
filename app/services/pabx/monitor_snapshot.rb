@@ -3,7 +3,7 @@
 class Pabx::MonitorSnapshot
   STATES = {
     'FREE' => 'available', 'BUSY' => 'busy', 'REGISTERED' => 'registered',
-    'RINGING' => 'ringing', 'UNREGISTERED' => 'disconnected'
+    'DIALING' => 'dialing', 'HOLD' => 'hold', 'IN_CALL' => 'in_call', 'RINGING' => 'ringing', 'UNREGISTERED' => 'disconnected'
   }.freeze
 
   def initialize(account)
