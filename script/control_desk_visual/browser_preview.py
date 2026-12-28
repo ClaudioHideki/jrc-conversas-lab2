@@ -43,7 +43,20 @@ def main(phase):
         run("owned-seed",["bundle","exec","rails","runner",str(seed)])
         run("server", ["bash", "-euo", "pipefail", "-c", "bundle exec rails runner script/jrc_call_center_ending_public_queue_control.rb\nJRC_CC_PUBLIC_QUEUE_CONTROL=\"$(cat /tmp/call-center-public-ending-control-path.txt)\"\nexport JRC_CC_PUBLIC_QUEUE_CONTROL\nqueue=\"$(python3 -c 'import json,os; print(json.load(open(os.environ[\"JRC_CC_PUBLIC_QUEUE_CONTROL\"]))[\"queue\"])')\"\nbundle exec ruby spec/integration/jrc_contact_center/owned_public_ending_worker_boot.rb -c 1 -q \"$queue\" > /tmp/call-center-public-ending-worker.private 2>&1 &\necho \"$!\" > /tmp/call-center-public-ending-worker.pid\nbundle exec rails server -c ../infrastructure/script/control_desk_visual/visual_server.ru -b 127.0.0.1 -p 5387 > /tmp/call-center-rails-server.private 2>&1 &\necho \"$!\" > /tmp/call-center-rails.pid\nnode node_modules/vite/bin/vite.js preview --config tests/playwright/fixtures/call-center-native/vite.config.mjs > /tmp/call-center-preview.private 2>&1 &\nfor attempt in $(seq 1 60); do\n  echo \"Synthetic server readiness probe $attempt/60\"\n  if ! kill -0 $(cat /tmp/call-center-rails.pid) || ! kill -0 $(cat /tmp/call-center-public-ending-worker.pid); then break; fi\n  if curl --fail --silent --output /dev/null http://127.0.0.1:5387/app/login && curl --fail --silent --output /dev/null http://127.0.0.1:5386/; then exit 0; fi\n  sleep 2\ndone\nfor f in /tmp/call-center-rails-server.private /tmp/call-center-preview.private /tmp/call-center-public-ending-worker.private; do grep -E 'Error|[.]ru:[0-9]+:|Failed|failed|exiting|cannot load|^Unhandled' $f | cut -c 1-180 | head -n 8 || true; done\necho 'Isolated servers did not become ready; no external fallback permitted'\nexit 1\n"])
     elif phase == 'test':
-        run("bootstrap", ["node", "tests/playwright/fixtures/call-center-native/probe.mjs"])
+        # Keep the original fixture pinned. Extend its check on this authorized administrator only.
+        fixture = PRODUCT / 'tests/playwright/fixtures/call-center-native/probe.mjs'
+        assert git('hash-object', str(fixture)) == '7fa17fccb63f506aecc822c0c73148ec43dbb2ae'
+        code = fixture.read_text()
+        assert code.count("report.cards === 15 &&") == code.count("  report.passed =") == 1
+        code = code.replace("report.cards === 15 &&", "report.cards === 16 && report.agentDialog &&")
+        code = code.replace("  report.passed =", '  const priorKeys = \'numbers extensions queues ivr hours audio pauses closures distribution permissions recordings pabx approvals general integrations\'.split(\' \').sort();\n  const keys = await page.locator(\'[data-card]\').evaluateAll(nodes => nodes.map(n => n.getAttribute(\'data-card\')));\n  report.legacyCards = keys.filter(k => k !== \'agents\').sort();\n  if (JSON.stringify(report.legacyCards) !== JSON.stringify(priorKeys) || report.legacyCards.length !== 15 || keys.filter(k => k === \'agents\').length !== 1) throw new Error(\'Unexpected authorized catalog\');\n  await page.locator(\'a[data-card="agents"]\').click({timeout: 15000});\n  const unit = page.locator(\'[data-agent-unit]\');\n  await unit.waitFor({state:\'visible\', timeout:15000});\n  if (!(await unit.inputValue())) await unit.selectOption({index:1},{timeout:10000});\n  await page.locator(\'[data-agent-new]\').click({timeout:15000});\n  await page.locator(\'dialog[open] [data-agent-user]\').waitFor({state:\'visible\',timeout:10000});\n  report.agentDialog = true;\n' + "  report.passed =")
+        extended = fixture.with_name('probe-with-agent.mjs')
+        with extended.open('x') as stream: stream.write(code)
+        try:
+            run("bootstrap", ["node", str(extended)])
+        finally:
+            extended.unlink()
+
         path=PRODUCT/".codex/call-center-native-e2e/results.json"
         assert not path.exists()
         try:
