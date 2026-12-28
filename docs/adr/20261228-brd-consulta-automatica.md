@@ -17,3 +17,7 @@ Exibir “PABX conectado” com o horário da leitura somente após uma resposta
 O servidor mantém o isolamento e a paginação do [catálogo bRd](20261228-brd-consolidado.md). A tela inicia pela primeira página. A navegação solicita os detalhes das páginas seguintes sob demanda. Não há sondagem periódica. Abertura e navegação não executam importações, vínculos ou publicações. Os cadastros usados pelo editor de URAs continuam dependendo da sincronização e dos vínculos confirmados na unidade.
 
 Foram aprovados 206 testes Vue em 19 arquivos com dependências locais e integrações simuladas. No Chrome offline, os seis cartões e o painel central foram exercitados com dados sintéticos. O teste de navegador de uma futura imagem deve esperar a consulta inicial antes de usar “Consultar novamente” e verificar que nenhuma escrita ocorreu até a confirmação. A validação com o fornecedor real permanece pendente.
+
+## Ajuste de lint
+
+A [primeira execução da CI](https://github.com/ClaudioHideki/jrc-conversas-lab2/actions/runs/52399124514) identificou três novas ocorrências de ESLint. A consulta de filas passa a ser declarada antes dos observadores. A escolha automática da unidade aguarda a primeira página e encerra a leitura inicial sem devolver um valor. As verificações de conta, unidade e respostas atrasadas permanecem ativas.

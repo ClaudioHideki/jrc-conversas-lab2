@@ -121,7 +121,8 @@ async function load(target = 0, count = 0) {
     if (!target) units.value = data.units;
     if (props.autoConsult && !unit.value && units.value.length === 1) {
       unit.value = units.value[0].id;
-      return load(1);
+      await load(1);
+      return;
     }
     snapshot.value = data;
     savedCount.value = count;

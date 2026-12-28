@@ -85,27 +85,6 @@ function reset() {
   limit.value = 10;
   cancelLink();
 }
-function selectCategory(name) {
-  if (embedded.value || saving.value || name === category.value) return;
-  reset();
-  category.value = name;
-  if (queues.value) consult();
-}
-watch(
-  () => [props.accountId, props.canAdminister, props.fixedResource],
-  () => {
-    reset();
-    category.value = props.fixedResource || 'queues';
-    // A delegated user opens the general hub in manual preview mode.
-    if (queues.value && (embedded.value || props.canAdminister)) consult();
-  },
-  { immediate: true }
-);
-watch(query, () => {
-  limit.value = 10;
-});
-onBeforeUnmount(reset);
-
 async function consult() {
   if (saving.value || pending.value) return;
   reset();
@@ -134,6 +113,28 @@ async function consult() {
     if (version === request) pending.value = false;
   }
 }
+
+function selectCategory(name) {
+  if (embedded.value || saving.value || name === category.value) return;
+  reset();
+  category.value = name;
+  if (queues.value) consult();
+}
+watch(
+  () => [props.accountId, props.canAdminister, props.fixedResource],
+  () => {
+    reset();
+    category.value = props.fixedResource || 'queues';
+    // A delegated user opens the general hub in manual preview mode.
+    if (queues.value && (embedded.value || props.canAdminister)) consult();
+  },
+  { immediate: true }
+);
+watch(query, () => {
+  limit.value = 10;
+});
+onBeforeUnmount(reset);
+
 function review(row) {
   cancelLink();
   selected.value = row;
