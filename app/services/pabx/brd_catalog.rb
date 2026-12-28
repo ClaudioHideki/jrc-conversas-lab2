@@ -32,6 +32,15 @@ class Pabx::BrdCatalog
     [items, rows]
   end
 
+  def administrative_queues(client)
+    resource_rows(client, '/api/v1/admin/filas', 'queues').map do |row|
+      name = row['name'].to_s
+      raise Pabx::Error, 'INVALID_RESPONSE' unless valid_name?(name)
+
+      { id: row['id'].to_s, name: name, number: row['qId'].to_s[/\A\d{1,20}\z/] }.compact
+    end
+  end
+
   def fetch(client, resource, page: nil, excluded: [])
     items, rows = validated_pairs(client, resource)
     return items unless page
@@ -53,6 +62,7 @@ class Pabx::BrdCatalog
       id = row['id'].to_s
       raise Pabx::Error, 'INVALID_RESPONSE' unless id.match?(/\A[1-9]\d{0,14}\z/) && seen.add?(id)
 
+      row[:paginated] = true if paginated && resource == 'queues'
       normalize_did(row, paginated) if resource == 'numbers'
       rows << row
     end

@@ -7,6 +7,8 @@ class Pabx::BrdExtensionPages < Pabx::BrdPages
   private
 
   def envelope(data)
+    return data if data.is_a?(Array)
+
     invalid! unless data.is_a?(Hash)
     @verify.call(data) if data.key?('accountcode')
     reject_errors!(data)

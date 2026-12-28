@@ -31,18 +31,13 @@ class Pabx::BrdPublicationProbe < Pabx::BrdCatalog
       changed! if ambiguous
       return JrcContactCenter::ConfigurationRevision.content_token([item, raw])
     end
-    check_trunk! if @resource == 'extensions'
+    check_dependencies!
     id = @plan['external_id']
     if id
       item, raw = find!(@resource, id)
       row = projection(item, raw)
       changed! unless @resource == 'queues' || @plan['source']['name'] == item[:name]
-      changed! if @resource == 'queues' && queue_number(raw) != @fields['qId']
-      if @resource == 'queues' && raw.key?('membros')
-        members = raw['membros'].map { |member| member.dig('ramal', 'id').to_s }
-        changed! unless members.all? { |ref| @fields['selectto'].map(&:to_s).include?(ref) }
-        changed! if raw.slice('timeout', 'wrapuptime', 'weight', 'redirto').values.any?(&:present?)
-      end
+      Pabx::BrdQueueGuard.new(@fields).validate!(raw) if @resource == 'queues'
       changed! if @resource == 'audio' && row[:kind] != @plan['kind']
       changed! if @resource == 'numbers' && row[:did] != @plan['number']
     else
@@ -129,6 +124,22 @@ class Pabx::BrdPublicationProbe < Pabx::BrdCatalog
     end
   end
 
+  def check_dependencies!
+    check_menus! if @resource == 'ivr'
+    check_trunk! if @resource == 'extensions'
+  end
+
+  def check_menus!
+    targets = @fields.fetch('opcao').filter_map { |option| option['ura']&.to_s }
+    return if targets.empty?
+
+    guard = Pabx::BrdMenuGuard.new(@plan['external_id'])
+    guard.validate!(targets) do |id|
+      item, raw = find!('ivr', id)
+      projection(item, raw).fetch(:options)
+    end
+  end
+
   def queue_number(raw)
     raw.fetch('qId', raw['name']).to_s
   end
@@ -167,7 +178,7 @@ class Pabx::BrdPublicationProbe < Pabx::BrdCatalog
     when 'extensions' then same_fields?(raw, ['ramal'])
     when 'queues' then same_queue?(raw)
     when 'hours' then row[:periods] == periods
-    when 'ivr' then same_menu?(row, raw)
+    when 'ivr' then Pabx::BrdMenuGuard.new(@plan['external_id']).matches?(@fields, row, raw)
     when 'audio' then true
     end
   end
@@ -186,21 +197,6 @@ class Pabx::BrdPublicationProbe < Pabx::BrdCatalog
 
   def same_fields?(raw, skip = [])
     @fields.except(*skip).all? { |key, value| raw.key?(key) && raw[key].to_s == value.to_s }
-  end
-
-  def same_menu?(row, raw)
-    return false if row[:options].any? { |route| route[:unconfirmed] }
-    return false unless row[:audio_id] == @fields['audio'].to_s && row[:timeout] == @fields['timeout'].to_s &&
-                        row[:repeat] == @fields['repeticao'].to_s && row[:ddr] == @fields['ddr'].to_s
-
-    options = raw.fetch('opcoes', [])
-    options.size == @fields['opcao'].size && @fields['opcao'].all? do |expected|
-      option = options.find { |o| o['opcao'].to_s == expected['op'].to_s && o['redir'] == expected['redir'] }
-      next false unless option
-      next option['forward_num'] == 'hangup' if expected['redir'] == 'F'
-
-      option.dig('destino', 'id').to_s == expected.except('op', 'redir').values.first.to_s
-    end
   end
 
   def periods

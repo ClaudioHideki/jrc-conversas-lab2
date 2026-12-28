@@ -21,7 +21,7 @@ class Pabx::Provider
   end
 
   def extensions
-    verified_request(:get, '/api/v1/admin/ramais')
+    verified_catalog('extensions')
   end
 
   def search_extension(extension)
@@ -51,11 +51,11 @@ class Pabx::Provider
   end
 
   def dids
-    verified_request(:get, '/api/v1/dids')
+    verified_catalog('numbers')
   end
 
   def queues
-    verified_request(:get, '/api/v1/admin/filas')
+    verified_catalog('queues')
   end
 
   def monitor_queues
@@ -160,6 +160,14 @@ class Pabx::Provider
   end
 
   private
+
+  def verified_catalog(resource)
+    @client.with_verified_session do
+      verify_scope!
+      catalog = Pabx::BrdCatalog.new(Pabx::ScopeMapping.new(@integration))
+      resource == 'queues' ? catalog.administrative_queues(@client) : catalog.fetch(@client, resource)
+    end
+  end
 
   def verified_request(...)
     @client.with_verified_session do

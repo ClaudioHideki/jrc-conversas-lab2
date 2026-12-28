@@ -85,6 +85,19 @@ RSpec.describe Pabx::Provider, :pabx do
     end
   end
 
+  it 'validates every page before reporting the extension registry as accessible' do
+    path = '/api/v1/admin/ramais'
+    first = { 'id' => 1, 'alias' => '1001', 'accountcode' => 8, 'secret' => 'discard-me' }
+    page = { 'current_page' => 1, 'last_page' => 2, 'total' => 2, 'per_page' => 1, 'data' => [first] }
+    allow(client).to receive(:request).with(:get, '/api/v1/admin/dashboard-extension').and_return('filters' => { 'accountcode' => 8 })
+    allow(client).to receive(:request).with(:get, path).and_return('ramais' => page, 'status' => {})
+    second = page.merge('current_page' => 2, 'data' => [first.merge('id' => 2, 'alias' => '1002')])
+    allow(client).to receive(:request).with(:get, "#{path}?page=2").and_return('ramais' => second)
+    expect(provider.extensions).to eq([{ id: '1', name: '1001' }, { id: '2', name: '1002' }])
+    second['data'].first['accountcode'] = 9
+    expect { provider.extensions }.to raise_error(Pabx::Error, 'TENANT_MISMATCH')
+  end
+
   it 'blocks a recording without an explicitly configured provisional lookup' do
     allow(client).to receive(:request).with(:get, '/api/v1/admin/dashboard-extension').and_return('accountcode' => '8')
     record = TelephonyCallRecord.new(account: integration.account, provider: 'pabx_v1', has_recording: true,
