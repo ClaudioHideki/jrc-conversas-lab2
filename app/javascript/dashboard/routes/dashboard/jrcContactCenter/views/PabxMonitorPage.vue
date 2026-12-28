@@ -315,13 +315,13 @@ async function fullscreen() {
     <header
       class="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-blue-950 px-4 py-3 text-white"
     >
-      <h1 class="text-lg font-semibold">{{ t('title') }}</h1>
+      <h1 class="text-lg font-semibold !text-white">{{ t('title') }}</h1>
       <div class="flex flex-wrap items-center gap-3 text-sm">
-        <label>
+        <label class="flex items-center gap-2 !text-white">
           <span>{{ t('JRC_CONTACT_CENTER.BRD_LIVE.REFRESH') }}</span>
           <select
             v-model.number="refreshSeconds"
-            class="m-0 w-auto text-slate-900"
+            class="!m-0 !w-auto !bg-white !text-slate-900"
           >
             <option
               v-for="seconds in [10, 15, 30, 60]"
@@ -448,7 +448,7 @@ async function fullscreen() {
     </div>
     <dl
       v-if="tab === 'overview'"
-      class="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-6"
+      class="grid grid-cols-[repeat(auto-fit,minmax(136px,1fr))] gap-2"
     >
       <div
         v-for="[label, value] in metrics"
@@ -563,7 +563,7 @@ async function fullscreen() {
         class="rounded-xl border border-n-weak bg-n-solid-1 p-4"
       >
         <h2 class="text-lg font-semibold">{{ t('queues') }}</h2>
-        <ul v-if="snapshot?.queues?.length" class="mt-2 space-y-2">
+        <ul v-if="snapshot?.queues?.length" class="mt-2 list-none space-y-2">
           <li
             v-for="queue in snapshot.queues"
             :key="queue.id ?? queue.name"

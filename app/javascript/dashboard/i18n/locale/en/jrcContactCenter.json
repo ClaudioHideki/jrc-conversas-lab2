@@ -1,5 +1,20 @@
 {
   "JRC_CONTACT_CENTER": {
+    "BRD_TOOLS": {
+      "TRUNKS": "Troncos autorizados",
+      "TRUNK_INFO": "Escopo de publicação da unidade e ramais importados no JRC. A disponibilidade na central é verificada na revisão do ramal.",
+      "TRUNK": "Tronco {id}",
+      "SEARCH": "Pesquisar por tronco ou ramal",
+      "COUNT": "Ramais importados · {count}",
+      "EMPTY": "Nenhum tronco encontrado nesta seleção.",
+      "FLOW": "Fluxo do menu",
+      "KEY": "Tecla {digit}",
+      "INVALID": "Confira a tecla e o destino",
+      "AUDIO": "Selecione o áudio de entrada",
+      "DRAFT": "Nova URA",
+      "TIMING": "{timeout} s · {repeat} repetições",
+      "REVIEW": "Selecione uma saída para editar a tecla e o destino."
+    },
     "BRD_LIVE": {
       "MONITOR": "Monitor ao vivo e histórico CDR",
       "REPORTS": "Relatórios",

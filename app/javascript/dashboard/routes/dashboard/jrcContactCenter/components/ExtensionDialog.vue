@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import BrdTrunks from './BrdTrunks.vue';
 const props = defineProps({
   flow: { type: Object, required: true },
   mode: { type: String, required: true },
@@ -22,7 +23,8 @@ watch(
 const modal = ref(null);
 const deleting = props.mode === 'delete';
 const editing = props.mode === 'edit';
-const historyOnly = props.mode === 'history';
+const trunksOnly = props.mode === 'trunks';
+const historyOnly = props.mode === 'history' || trunksOnly;
 const sources = computed(() => ui.options?.choices.extensions || []);
 const candidates = computed(() =>
   sources.value.filter(
@@ -58,7 +60,7 @@ function choose(row) {
 watch(
   () => ui.options,
   options => {
-    if (!options) return;
+    if (!options || historyOnly) return;
     if (deleting) {
       ui.draft = {
         remove: true,
@@ -84,6 +86,7 @@ const duplicate = computed(
 );
 const title = computed(() => {
   if (deleting) return text('REMOVE');
+  if (trunksOnly) return t('JRC_CONTACT_CENTER.BRD_TOOLS.TRUNKS');
   if (historyOnly) return text('HIST_TITLE');
   return text(editing ? 'EDIT_TITLE' : 'TITLE');
 });
@@ -198,7 +201,13 @@ onMounted(() => modal.value.showModal());
         {{ pub('RELOAD') }}
       </button>
       <template v-if="ui.options">
-        <template v-if="historyOnly">
+        <BrdTrunks
+          v-if="trunksOnly"
+          :key="ui.unit"
+          :trunks="trunks"
+          :sources="sources"
+        />
+        <template v-else-if="historyOnly">
           <p v-if="!ui.options.history.length">{{ text('NO_HISTORY') }}</p>
           <div
             v-for="item in ui.options.history"

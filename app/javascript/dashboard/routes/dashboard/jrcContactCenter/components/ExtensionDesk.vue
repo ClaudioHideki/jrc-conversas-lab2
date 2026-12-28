@@ -161,6 +161,15 @@ const secondary =
         <button type="button" :class="secondary" @click="launch('history')">
           <span class="i-lucide-history size-4" />{{ text('HISTORY') }}
         </button>
+        <button
+          type="button"
+          data-trunks
+          :class="secondary"
+          @click="launch('trunks')"
+        >
+          <span class="i-lucide-network size-4" />
+          {{ t('JRC_CONTACT_CENTER.BRD_TOOLS.TRUNKS') }}
+        </button>
         <PabxPublication
           ref="publication"
           @removed="emit('retry')"

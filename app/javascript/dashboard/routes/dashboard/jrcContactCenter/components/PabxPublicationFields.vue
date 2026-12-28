@@ -1,6 +1,7 @@
 <script setup>
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import BrdMenuMap from './BrdMenuMap.vue';
 const props = defineProps({
   resource: { type: String, required: true },
   choices: { type: Object, required: true },
@@ -45,7 +46,14 @@ const periodGroups = [
   { suffix: '_saturday', key: 'SAT', days: [6] },
   { suffix: '_sunday', key: 'SUN', days: [0] },
 ];
+const exits = ref(null);
+function focusKey(index) {
+  exits.value?.querySelectorAll('[data-ivr-key]')[index]?.focus();
+}
 function makeRoute(row = {}) {
+  if (row.unconfirmed) return { key: row.key, type: '', target: '' };
+  if (row.redirect === 'F' && !row.id)
+    return { key: row.key, type: 'hangup', target: '' };
   const type = { R: 'extensions', Q: 'queues', U: 'ivr' }[row.redirect] || '';
   return { key: row.key || '', type, target: local(type, row.id) };
 }
@@ -340,7 +348,8 @@ begin();
         >
       </template>
     </div>
-    <div v-if="resource === 'ivr'" class="space-y-3">
+    <div v-if="resource === 'ivr'" ref="exits" class="space-y-3">
+      <BrdMenuMap :draft="form" :choices="choices" @focus="focusKey" />
       <div
         v-for="(route, index) in form.routes"
         :key="index"
@@ -350,6 +359,7 @@ begin();
           >{{ label('KEY')
           }}<input
             v-model="route.key"
+            data-ivr-key
             :class="input"
             pattern="([0-9]|99)"
             required
