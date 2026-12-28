@@ -1,0 +1,187 @@
+name: LAB2 bRd bb55b8b17 - Rails and Vue
+on:
+  push:
+    branches: [codex/brd-hml-bb55b8b17]
+permissions:
+  contents: read
+jobs:
+  lab:
+    if: github.repository_id == '1402004925'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16@sha256:7b822b0aac60967beb1ea5e576b8602c94c300a157d187f385ae3e0da199b90a
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: disposable-test-only
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U postgres -d postgres" --health-interval 5s --health-timeout 5s --health-retries 12
+      redis:
+        image: redis:7.4.0-alpine@sha256:c35af3bbcef51a62c8bae5a9a563c6f1b60d7ebaea4cb5a3ccbcc157580ae098
+        ports: ['6379:6379']
+    env:
+      RAILS_ENV: test
+      JRC_QA_NOTIFICATION_HISTORY_SEED: '0'
+      POSTGRES_HOST: 127.0.0.1
+      POSTGRES_PORT: '5432'
+      POSTGRES_USERNAME: postgres
+      POSTGRES_PASSWORD: disposable-test-only
+      POSTGRES_DATABASE: brd_audit_test
+      DB_POOL_SIZE: '10'
+      REDIS_URL: redis://127.0.0.1:6379/15
+      FRONTEND_URL: http://127.0.0.1:5386
+      SECRET_KEY_BASE: isolated-visual-test-only-not-an-installation-secret
+      ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY: '11111111111111111111111111111111'
+      ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY: '22222222222222222222222222222222'
+      ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT: '33333333333333333333333333333333'
+      BUNDLE_FROZEN: 'true'
+      TZ: UTC
+      JRC_SKIP_TEST_SCHEMA_DUMP: 'true'
+      VITE_RUBY_AUTO_BUILD: 'false'
+      DEFAULT_LOCALE: pt_BR
+      RAILS_SERVE_STATIC_FILES: 'true'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 12
+      - name: Exact candidate source
+        run: |
+          test "$(git rev-parse HEAD^1)" = bb55b8b172006969ebd3abce9f770872b309065c
+          git diff --exit-code HEAD^1 HEAD -- . ':!script/brd_ci' ':!.github/workflows/brd-regression.yml'
+      - name: Packages
+        run: |
+          mkdir -p "$RUNNER_TEMP/evidence"
+          bash .github/scripts/jrc_ci_apt_setup.sh libpq-dev libvips libvips-dev fonts-dejavu-core postgresql-client poppler-utils ffmpeg libclamav12
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.4.12'
+          bundler: 2.5.16
+          bundler-cache: true
+          working-directory: .
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: .nvmrc
+      - uses: pnpm/action-setup@v4
+        with:
+          run_install: false
+          package_json_file: package.json
+      - name: Setup
+        run: |
+          pnpm install --frozen-lockfile
+          SCHEMA="$PWD/db/schema.rb" bundle exec rails db:create db:schema:load
+          bundle exec rails db:migrate
+      - name: Existing CDR migration and local accounts
+        id: seed
+        run: |
+          LAB_PASSWORD="Aa1!$(openssl rand -hex 20)"
+          echo "::add-mask::$LAB_PASSWORD"
+          echo "LAB_PASSWORD=$LAB_PASSWORD" >> "$GITHUB_ENV"
+          LAB_PASSWORD="$LAB_PASSWORD" bundle exec rails runner script/brd_ci/verify.rb
+      - name: Additional Control Desk integration scenarios with synthetic accounts
+        run: |
+          set -euo pipefail
+          root=app/javascript/dashboard/routes/dashboard/jrcContactCenter
+          cp script/brd_ci/AdministrationSection.cards.spec.js "$root/components/"
+          cp script/brd_ci/ControlDeskPage.cards.spec.js "$root/views/"
+      - name: Vue
+        if: always()
+        run: |
+          pnpm exec vitest run --maxWorkers=2 --minWorkers=1 jrcContactCenter/components/AdministrationSection jrcContactCenter/components/Pabx jrcContactCenter/components/Brd jrcContactCenter/components/Ivr jrcContactCenter/components/Audio jrcContactCenter/components/Queue webphone/CallHistoryPanel webphone/PabxSettingsPanel jrcContactCenter/views/IvrDraftsPage jrcContactCenter/views/Pabx jrcContactCenter/components/ExtensionDesk jrcContactCenter/components/RecordingAnalysis jrcContactCenter/views/BrdMonitor jrcContactCenter/views/ControlDeskPage jrcContactCenter/components/NativePabxNavigation > "$RUNNER_TEMP/vue.log" 2>&1 || { tail -30 "$RUNNER_TEMP/vue.log" |cut -c1-170; exit 1; }
+          grep -E "Test Files| Tests .*passed" "$RUNNER_TEMP/vue.log"
+      - name: Full candidate lint against original findings
+        if: always()
+        run: python3 script/brd_ci/lint.py
+      - name: Rails
+        if: always()
+        env:
+          POSTGRES_DATABASE: brd_suite_test
+        run: |
+          SCHEMA="$PWD/db/schema.rb" bundle exec rails db:create db:schema:load
+          bundle exec rspec spec/services/pabx spec/requests/api/v1/accounts/jrc_contact_center/pabx*.rb spec/requests/api/v1/accounts/pabx*.rb spec/requests/api/v1/accounts/jrc_contact_center/native_pabx_navigation_spec.rb spec/requests/api/v1/accounts/jrc_contact_center/desk_read_spec.rb --exclude-pattern spec/services/pabx/sync_concurrency_spec.rb > "$RUNNER_TEMP/rspec.log" 2>&1 || { grep -E 'examples,|[0-9]+\) |Failure/Error:|Error:|rspec ./' "$RUNNER_TEMP/rspec.log" | head -60 |cut -c1-180; exit 1; }
+          tail -5 "$RUNNER_TEMP/rspec.log"
+      - name: Synthetic bRd menus, DID routes and confirmation
+        if: always()
+        env:
+          POSTGRES_DATABASE: brd_suite_test
+        run: bundle exec rspec script/brd_ci/routing_spec.rb
+      - name: Concurrent sync
+        if: always()
+        env:
+          POSTGRES_DATABASE: corporate_gratuity_disposable
+        run: |
+          SCHEMA="$PWD/db/schema.rb" bundle exec rails db:create db:schema:load
+          bundle exec rspec spec/services/pabx/sync_concurrency_spec.rb spec/requests/api/v1/accounts/jrc_contact_center/{ivr_draft_concurrency,ivr_local_restorations}_spec.rb
+  media:
+    if: github.repository_id == '1402004925'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16@sha256:7b822b0aac60967beb1ea5e576b8602c94c300a157d187f385ae3e0da199b90a
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: disposable-test-only
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U postgres -d postgres" --health-interval 5s --health-timeout 5s --health-retries 12
+      redis:
+        image: redis:7.4.0-alpine@sha256:c35af3bbcef51a62c8bae5a9a563c6f1b60d7ebaea4cb5a3ccbcc157580ae098
+        ports: ['6379:6379']
+    env:
+      RAILS_ENV: test
+      JRC_QA_NOTIFICATION_HISTORY_SEED: '0'
+      POSTGRES_HOST: 127.0.0.1
+      POSTGRES_PORT: '5432'
+      POSTGRES_USERNAME: postgres
+      POSTGRES_PASSWORD: disposable-test-only
+      POSTGRES_DATABASE: jrc_sd_bc_portal_concurrency_20261025_test
+      PRODUCT_SHA: bb55b8b172006969ebd3abce9f770872b309065c
+      DB_POOL_SIZE: '10'
+      REDIS_URL: redis://127.0.0.1:6379/15
+      FRONTEND_URL: http://127.0.0.1:5386
+      SECRET_KEY_BASE: isolated-visual-test-only-not-an-installation-secret
+      ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY: '11111111111111111111111111111111'
+      ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY: '22222222222222222222222222222222'
+      ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT: '33333333333333333333333333333333'
+      BUNDLE_FROZEN: 'true'
+      TZ: UTC
+      JRC_SKIP_TEST_SCHEMA_DUMP: 'true'
+      VITE_RUBY_AUTO_BUILD: 'false'
+      DEFAULT_LOCALE: pt_BR
+      RAILS_SERVE_STATIC_FILES: 'true'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 12
+      - name: Exact candidate source
+        run: |
+          test "$(git rev-parse HEAD^1)" = bb55b8b172006969ebd3abce9f770872b309065c
+          git diff --exit-code HEAD^1 HEAD -- . ':!script/brd_ci' ':!.github/workflows/brd-regression.yml'
+      - name: Packages
+        run: |
+          mkdir -p "$RUNNER_TEMP/evidence"
+          bash .github/scripts/jrc_ci_apt_setup.sh libpq-dev libvips libvips-dev fonts-dejavu-core postgresql-client poppler-utils ffmpeg libclamav12
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.4.12'
+          bundler: 2.5.16
+          bundler-cache: true
+          working-directory: .
+      - name: Disposable native audio fixtures
+        run: |
+          bash script/brd_ci/audio.sh
+          SCHEMA="$PWD/db/schema.rb" bundle exec rails db:create db:schema:load
+      - name: Audio, queues and local menus
+        run: |
+          bundle exec rspec spec/requests/api/v1/accounts/jrc_contact_center/{ivr_audio_references,ivr_calendar_routing,ivr_drafts,queue_audio_bindings,queue_calendar_removals,queue_calendars,queue_withdrawal_review,audio_bytes,audio_assets,audio_inspections,audio_metadata,native_audio_inspections,local_ivr_navigation}_spec.rb > "$RUNNER_TEMP/media.log" 2>&1 || { grep -E 'examples,|[0-9]+\) |Failure/Error:|Error:|rspec ./|required|expected:' "$RUNNER_TEMP/media.log" |cut -c1-165 |head -60; exit 1; }
+          tail -6 "$RUNNER_TEMP/media.log"
+      - name: Queue audio concurrency adapted for isolated LAB2
+        if: always()
+        run: bundle exec rspec script/brd_ci/lab_queue_binding_spec.rb
+      - name: Synthetic recording links, export and quality
+        if: always()
+        run: |
+          bundle exec rspec spec/requests/api/v1/accounts/jrc_contact_center/{recordings,recording_customer_links,recording_quality_reports,recording_relationship_activities,recording_transcripts,recording_tickets,recording_report_exports}_spec.rb > "$RUNNER_TEMP/quality.log" 2>&1 || { grep -E 'examples,|[0-9]+\) |Failure/Error:|Error:|rspec ./|required|expected:' "$RUNNER_TEMP/quality.log" |cut -c1-165 |head -40; exit 1; }
+          tail -6 "$RUNNER_TEMP/quality.log"
