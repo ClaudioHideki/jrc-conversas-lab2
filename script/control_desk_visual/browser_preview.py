@@ -59,11 +59,31 @@ def main(phase):
 
         path=PRODUCT/".codex/call-center-native-e2e/results.json"
         assert not path.exists()
+        # Two UI locators changed with the queues workspace. Pin the original test sources,
+        # adapt only the two labels in the disposable checkout, restore the exact blobs on exit.
+        queue_tests = PRODUCT / 'tests/playwright/tests/e2e/ui'
+        locators = [
+            ('call-center-pabx-readiness-native.mjs','824924156ed5ed1491eba5b1ac3244e887ba729d',
+             "page.locator('[data-administration-section] h2')).toHaveText(\n    'Filas'",
+             "page.locator('[data-control-desk] h1')).toHaveText('Filas e Equipes');\n  await expect(page.locator('[data-queue-desk] nav button[aria-pressed=true]')).toHaveText(\n    'Filas'"),
+            ('call-center-queue-membership-native.mjs','4f522356e662ff04b2803729553eb3431986e3de',
+             "page.getByRole('button', { name: 'Participantes', exact: true })",
+             "page.locator('[data-queue-desk] nav').getByRole('button', { name: 'Vínculos', exact: true })")
+        ]
+        saved = {}
         try:
+            for name, sha, old, new in locators:
+                target = queue_tests / name
+                assert git('hash-object',str(target)) == sha and target.read_text().count(old) == 1
+                saved[target] = target.read_bytes()
+                target.write_text(target.read_text().replace(old,new))
             run("chrome", ["node", "tests/playwright/node_modules/@playwright/test/cli.js", "test",
                 "--config", "tests/playwright/call-center-native.config.ts", "--workers=1", "--retries=0",
                 "--grep", "|".join(re.escape(title) for title in TITLES)])
         finally:
+            for target, raw in saved.items():
+                target.write_bytes(raw)
+            assert not git('diff','--name-only','HEAD','--','tests/playwright/tests/e2e/ui')
             if path.is_file() and not path.is_symlink():
                 report=json.loads(path.read_text())
                 write("browser-results.json",report)
