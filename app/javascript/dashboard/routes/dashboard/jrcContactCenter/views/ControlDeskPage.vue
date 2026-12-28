@@ -8,6 +8,7 @@ import Icon from 'dashboard/components-next/icon/Icon.vue';
 import API from 'dashboard/api/jrcContactCenter';
 import { useMapGetter } from 'dashboard/composables/store';
 import { accountMembershipAccess } from 'dashboard/helper/accountMembershipAccess';
+import AgentDesk from '../components/AgentDesk.vue';
 import AdministrationSection from '../components/AdministrationSection.vue';
 import ConfigurationAuditPage from '../components/ConfigurationAuditPage.vue';
 import RecentConfigurationActivity from '../components/RecentConfigurationActivity.vue';
@@ -43,6 +44,7 @@ const icons = {
   ivr: 'i-lucide-network',
   hours: 'i-lucide-calendar',
   audio: 'i-lucide-volume-2',
+  agents: 'i-lucide-user-round',
   pauses: 'i-lucide-circle-pause',
   closures: 'i-lucide-flag',
   distribution: 'i-lucide-shuffle',
@@ -67,6 +69,7 @@ const overviewCards = computed(() => {
 
   const authorized = new Map(cards.map(card => [card.key, card]));
   const keys = new Set([...Object.keys(icons), ...authorized.keys()]);
+  if (!authorized.has('agents')) keys.delete('agents');
   const sections = new Set(data.value.desk_sections ?? []);
   return Array.from(keys, key => ({
     key,
@@ -476,6 +479,16 @@ onBeforeUnmount(() => {
         :key="contextKey"
         :account-id="accountId"
         :context="data"
+      />
+      <AgentDesk
+        v-else-if="
+          section === 'agents' && selected && data.native_links?.access_editor
+        "
+        :key="contextKey"
+        :account-id="accountId"
+        :units="
+          data.units.filter(unit => data.agent_unit_ids?.includes(unit.id))
+        "
       />
       <AdministrationSection
         v-else-if="section && selected"

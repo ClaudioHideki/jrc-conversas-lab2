@@ -1,11 +1,13 @@
 # frozen_string_literal: true
 
 class JrcContactCenter::ConfigurationAuditSnapshot
-  UNIT_SCOPED_TYPES = %w[JrcContactCenter::AudioCatalogRetirement JrcContactCenter::AudioFolder JrcContactCenter::AudioAsset
+  UNIT_SCOPED_TYPES = %w[JrcContactCenter::AgentProfile JrcContactCenter::AudioCatalogRetirement JrcContactCenter::AudioFolder JrcContactCenter::AudioAsset
                          JrcContactCenter::AudioVersion JrcContactCenter::PabxEntry JrcContactCenter::PabxPublication
                          JrcContactCenter::AudioInspection JrcContactCenter::AudioSynthesisRequest JrcContactCenter::AudioSynthesisVersion].freeze
   ACCOUNT_SCOPED_TYPES = %w[JrcContactCenter::AccessGrant JrcContactCenter::TeamState JrcContactCenter::TeamSupervision].freeze
   FIELDS = {
+    'JrcContactCenter::AgentProfile' => %w[unit_id account_user_id team_id sip_credential_id enabled participation receive_calls
+                                           accept_transfers voice_capacity chat_capacity updated_at],
     'JrcContactCenter::PabxPublication' => %w[unit_id actor_id resource operation external_id state updated_at],
     'JrcContactCenter::PabxEntry' => %w[unit_id resource external_id updated_at],
     'JrcContactCenter::Unit' => %w[code name kind status timezone parent_unit_id],

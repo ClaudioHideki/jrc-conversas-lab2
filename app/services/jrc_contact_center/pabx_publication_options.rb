@@ -59,11 +59,16 @@ class JrcContactCenter::PabxPublicationOptions
             else []
             end
     result = (types + [resource]).uniq.index_with { |type| records(type) }
+    if resource != 'extensions'
+      result['extensions']&.map! { |item| item.slice('id', 'external_id', 'name', 'label') }
+    end
+    number_routes(result) if resource == 'numbers'
     result['media'] = media_options if resource == 'audio'
     if resource == 'extensions'
       result['trunks'] = Array(rule['trunks']).select { |id| id.is_a?(Integer) && id.positive? }
       settings = Pabx::Settings.new(@account.telephony_integration)
       result['extensions'].each do |row|
+        row.delete('trunk') unless result['trunks'].map(&:to_s).include?(row['trunk'])
         row['technical'] = settings.identity(row['name']) if row['name'].match?(/\A[0-9]{3,4}\z/)
       end
     end
@@ -71,6 +76,28 @@ class JrcContactCenter::PabxPublicationOptions
   end
 
   private
+
+  # Resolve the remote reference only among the destinations already allowed
+  # in this account and unit. Keep the original DID in the encrypted entry.
+  def number_routes(result)
+    types = { 'Q' => 'queues', 'R' => 'extensions', 'A' => 'audio', 'U' => 'ivr' }
+    destinations = types.values.index_with do |type|
+      result.fetch(type).select { |item| item[:external_id] || item['external_id'] }
+                        .group_by { |item| (item[:external_id] || item['external_id']).to_s }
+    end
+    result.fetch('numbers').each do |row|
+      ref = row.delete('route_ref')
+      type = types[row.delete('route_code')]
+      matches = destinations.dig(type, ref)
+      next unless matches&.one?
+
+      target = matches.first
+      next if type == 'audio' && target['kind'] != 'aud'
+
+      row['destination'] = type
+      row['target'] = target[:id] || target['id']
+    end
+  end
 
   def library
     @library ||= JrcContactCenter::AudioLibraryAccess.new(context: @context)

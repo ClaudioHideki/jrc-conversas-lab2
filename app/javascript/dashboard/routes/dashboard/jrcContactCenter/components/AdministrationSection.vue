@@ -9,6 +9,8 @@ import TeamsAPI from 'dashboard/api/teams';
 import CustomRoleAPI from 'dashboard/api/customRole';
 import { useMapGetter } from 'dashboard/composables/store';
 import NativeRoleEditor from './NativeRoleEditor.vue';
+import QueueDesk from './QueueDesk.vue';
+import NumberDesk from './NumberDesk.vue';
 import ExtensionDesk from './ExtensionDesk.vue';
 import PabxCatalog from './PabxCatalog.vue';
 import PabxPublication from './PabxPublication.vue';
@@ -56,6 +58,14 @@ const scopes = computed(() =>
   directory.value === 'self' ? ['users'] : ['profiles', 'teams', 'users']
 );
 const deskRead = computed(() => props.card.desk_read === true);
+const numberEditor = computed(
+  () =>
+    key.value === 'numbers' &&
+    props.context.capabilities?.configuration_global &&
+    props.context.capabilities?.administer &&
+    props.context.capabilities?.publish
+);
+const showQueues = ref(false);
 const deskList = computed(
   () => deskRead.value && !['permissions', 'approvals'].includes(key.value)
 );
@@ -80,6 +90,31 @@ const tab = computed({
   set: value =>
     router.replace({ query: { ...route.query, queues_tab: value } }),
 });
+const queueDesk = computed(() => key.value === 'queues' && !deskRead.value);
+const queueList = computed(() => queueDesk.value && tab.value === 'queues');
+const queueFilter = computed(() => {
+  if (!queueDesk.value || tab.value !== 'memberships') return null;
+  return props.context.queues?.find(
+    item => String(item.id) === route.query.memberships_queue
+  );
+});
+function seeParticipants(row) {
+  router.replace({
+    query: {
+      ...route.query,
+      queues_tab: 'memberships',
+      memberships_queue: String(row.id),
+      memberships_q: undefined,
+      memberships_status: undefined,
+      memberships_page: 1,
+    },
+  });
+}
+function filterQueues(query, state) {
+  q.value = query;
+  status.value = state;
+  search();
+}
 const q = ref('');
 const status = ref('');
 const items = ref([]);
@@ -302,6 +337,18 @@ const search = () =>
 const clear = () => {
   q.value = '';
   status.value = '';
+  if (queueFilter.value) {
+    router.replace({
+      query: {
+        ...route.query,
+        memberships_page: 1,
+        memberships_queue: undefined,
+        memberships_q: undefined,
+        memberships_status: undefined,
+      },
+    });
+    return;
+  }
   search();
 };
 const openTeamAuthority = row =>
@@ -335,6 +382,7 @@ const load = async () => {
   const params = {
     page: page.value,
     per_page: 20,
+    ...(queueFilter.value ? { queue_id: queueFilter.value.id } : {}),
     q: queryValue('q') || '',
     status: queryValue('status') || '',
   };
@@ -433,7 +481,7 @@ const open = async row => {
         strategy: 'provider',
         service_kind: 'voice',
         unit_id: '',
-        queue_id: '',
+        queue_id: queueFilter.value?.id || '',
         account_user_id: '',
         role: 'agent',
         priority: 100,
@@ -697,6 +745,7 @@ watch(
     page,
     () => queryValue('q'),
     () => queryValue('status'),
+    () => queueFilter.value?.id,
     administrationAuthority,
   ],
   () => {
@@ -742,10 +791,18 @@ onBeforeUnmount(() => {
   />
   <section
     v-else
-    class="min-w-0 space-y-4 rounded-2xl border border-[#bfd1f7] bg-gradient-to-br from-white to-[#f5f8ff] p-4 text-[#081950] shadow-[0_3px_10px_#174fc522] sm:p-5 dark:border-blue-900 dark:from-[#142749] dark:to-[#101d38] dark:text-blue-50"
+    class="min-w-0 space-y-4 text-[#081950] dark:text-blue-50"
+    :class="
+      numberEditor || queueDesk
+        ? ''
+        : 'rounded-2xl border border-[#bfd1f7] bg-gradient-to-br from-white to-[#f5f8ff] p-4 shadow-[0_3px_10px_#174fc522] sm:p-5 dark:border-blue-900 dark:from-[#142749] dark:to-[#101d38]'
+    "
     data-administration-section
   >
-    <div class="flex flex-wrap items-center justify-between gap-3">
+    <div
+      v-if="!queueDesk && (!numberEditor || canEdit || canConfigureAcw)"
+      class="flex flex-wrap items-center justify-between gap-3"
+    >
       <h2
         class="text-xl font-extrabold tracking-tight text-[#071451] dark:text-blue-50"
       >
@@ -762,10 +819,35 @@ onBeforeUnmount(() => {
         {{ label(key === 'closures' ? 'CONFIGURE' : 'CREATE') }}
       </button>
     </div>
-    <p class="text-sm text-n-slate-11">{{ label('LOCAL_ONLY') }}</p>
+    <p v-if="!numberEditor && !queueDesk" class="text-sm text-n-slate-11">
+      {{ label('LOCAL_ONLY') }}
+    </p>
+    <PabxPublication
+      v-if="numberEditor"
+      :key="administrationAuthority"
+      :account-id="accountId"
+      resource="numbers"
+    >
+      <template #numbers="{ flow }">
+        <NumberDesk :flow="flow" :account-id="accountId" />
+      </template>
+    </PabxPublication>
+    <button
+      v-if="numberEditor && (deskList || !pending)"
+      type="button"
+      class="inline-flex items-center gap-2 text-sm font-semibold text-blue-700 dark:text-blue-300"
+      :aria-expanded="showQueues"
+      @click="showQueues = !showQueues"
+    >
+      <span
+        :class="showQueues ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'"
+        class="size-4"
+      />
+      {{ t('JRC_CONTACT_CENTER.NUMBER_DESK.QUEUES') }}
+    </button>
     <PabxPublication
       v-if="
-        ['numbers', 'queues', 'ivr', 'audio', 'hours'].includes(key) &&
+        ['ivr', 'audio', 'hours'].includes(key) &&
         context.capabilities?.configuration_global &&
         context.capabilities?.administer &&
         context.capabilities?.publish
@@ -785,13 +867,16 @@ onBeforeUnmount(() => {
       {{ t('JRC_CONTACT_CENTER.COMMON.LOADING') }}
     </p>
     <p
-      v-if="pending && key !== 'audio'"
+      v-if="!numberEditor && pending && key !== 'audio'"
       role="status"
       class="rounded-xl border border-n-amber-6 bg-n-amber-2 p-4 text-sm text-n-amber-11"
     >
       {{ label(card.local_state ? 'LOCAL_PROVIDER_PENDING' : 'PENDING') }}
     </p>
-    <p v-if="deskRead && key === 'numbers'" class="text-sm text-n-amber-11">
+    <p
+      v-if="deskRead && key === 'numbers' && (!numberEditor || showQueues)"
+      class="text-sm text-n-amber-11"
+    >
       {{ label('NUMBER_QUEUES') }}
     </p>
     <p v-if="deskRead && key === 'recordings'" class="text-sm text-n-slate-11">
@@ -1013,38 +1098,63 @@ onBeforeUnmount(() => {
     >
       {{ label('SCOPED_ROLE_READONLY') }}
     </p>
-    <nav
-      v-if="key === 'queues' && !deskRead"
-      class="flex flex-wrap gap-1 rounded-xl border border-blue-100 bg-n-solid-2 p-1 shadow-sm dark:border-blue-800"
-      :aria-label="title"
+    <QueueDesk
+      v-if="queueDesk"
+      :summary="context.queue_summary"
+      :tab="tab"
+      :rows="tableRows"
+      :labels="queueStrategyLabels"
+      :editable="canEdit"
+      :busy="loading || saving || opening"
+      :failed="failed"
+      :query="q"
+      :status="status"
+      :meta="meta"
+      :page="page"
+      @tab="tab = $event"
+      @search="filterQueues"
+      @create="open()"
+      @edit="open"
+      @links="seeParticipants"
+      @page="changePage"
     >
-      <button
-        v-for="name in ['queues', 'teams', 'memberships']"
-        :key="name"
-        type="button"
-        :aria-pressed="tab === name"
-        class="min-h-11 flex-1 rounded-lg border px-3 py-2 text-sm font-semibold focus-visible:ring-2 focus-visible:ring-blue-600"
-        :class="
-          tab === name
-            ? 'border-blue-700 bg-gradient-to-b from-[#006ee9] to-[#0037cf] text-white shadow-md'
-            : 'border-blue-100 bg-blue-50 text-blue-900 hover:bg-blue-100 dark:border-blue-800 dark:bg-blue-950 dark:text-blue-100'
-        "
-        @click="tab = name"
-      >
-        <span
-          aria-hidden="true"
-          class="mr-1 inline-block size-4 align-middle"
-          :class="
-            {
-              queues: 'i-lucide-layers',
-              teams: 'i-lucide-users',
-              memberships: 'i-lucide-link',
-            }[name]
-          "
+      <template #default="{ row }">
+        <TeamQueueSummary
+          resource="queues"
+          :record="row"
+          :can-configure="context.capabilities.configure === true"
+          :can-manage-teams="teamManage"
+          :can-manage-supervision="context.native_links?.access_editor === true"
         />
-        {{ label(`RESOURCES.${name}`) }}
+      </template>
+    </QueueDesk>
+    <div
+      v-if="queueDesk && !queueList"
+      class="flex flex-wrap items-center gap-3"
+    >
+      <strong>{{ label('RESOURCES.' + tab) }} {{ queueFilter?.name }}</strong>
+      <button
+        v-if="canEdit"
+        class="ml-auto rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white"
+        type="button"
+        data-create
+        :disabled="saving || opening || loading || savingMembers"
+        @click="open()"
+      >
+        {{ label('CREATE') }}
       </button>
-    </nav>
+    </div>
+    <PabxPublication
+      v-if="
+        key === 'queues' &&
+        context.capabilities?.configuration_global &&
+        context.capabilities?.administer &&
+        context.capabilities?.publish
+      "
+      :key="administrationAuthority"
+      :account-id="accountId"
+      :resource="key"
+    />
     <button
       v-if="canConfigureAcw"
       type="button"
@@ -1098,9 +1208,11 @@ onBeforeUnmount(() => {
     />
     <template
       v-if="
-        deskList ||
-        (!pending &&
-          !['closures', 'permissions', 'approvals', 'pauses'].includes(key))
+        !queueList &&
+        (!numberEditor || showQueues) &&
+        (deskList ||
+          (!pending &&
+            !['closures', 'permissions', 'approvals', 'pauses'].includes(key)))
       "
     >
       <form

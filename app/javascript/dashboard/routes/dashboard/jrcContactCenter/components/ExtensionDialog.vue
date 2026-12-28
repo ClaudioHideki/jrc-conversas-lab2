@@ -37,6 +37,9 @@ const chosen = computed(() =>
 const validRemoval = computed(
   () => !!chosen.value && ui.draft.extension === chosen.value.name
 );
+const sourceDetails = computed(() =>
+  sources.value.find(x => x.id === ui.draft.source)
+);
 const trunks = computed(() => ui.options?.choices.trunks || []);
 const blocks = { bloqfixo: 'FIXED', bloqcel: 'CELL', bloqinterno: 'INTERNAL' };
 function choose(row) {
@@ -44,11 +47,11 @@ function choose(row) {
     source: row?.id ?? '',
     name: row?.label || '',
     extension: row?.name || '',
-    area: '',
-    trunk: '',
-    bloqfixo: '1',
-    bloqcel: '1',
-    bloqinterno: '1',
+    area: row?.area || '',
+    trunk: trunks.value.find(id => String(id) === String(row?.trunk)) ?? '',
+    bloqfixo: row?.bloqfixo ?? '1',
+    bloqcel: row?.bloqcel ?? '1',
+    bloqinterno: row?.bloqinterno ?? '1',
     bloqintl: '1',
   };
 }
@@ -66,14 +69,12 @@ watch(
       };
       return;
     }
-    const matches =
-      editing && props.target
-        ? sources.value.filter(
-            x => String(x.name) === String(props.target.extension)
-          )
-        : [];
+    const matches = editing && props.target ? candidates.value : [];
     choose(matches.length === 1 ? matches[0] : null);
   }
+);
+const unresolved = computed(
+  () => editing && props.target && candidates.value.length !== 1
 );
 const duplicate = computed(
   () =>
@@ -88,9 +89,9 @@ const title = computed(() => {
 });
 const locked = computed(() => !!ui.busy || !!ui.review);
 const primary =
-  'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-indigo-600 to-violet-700 px-5 font-semibold text-white shadow-md disabled:opacity-50';
+  'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-blue-600 to-blue-700 px-5 font-semibold text-white shadow-md disabled:opacity-50';
 const input =
-  '!m-0 !h-10 !w-full !rounded-lg !border !border-indigo-100 !bg-white !px-3 !text-sm !font-normal !text-slate-900 focus:!border-violet-500 dark:!border-slate-600 dark:!bg-slate-800 dark:!text-white';
+  '!m-0 !h-9 !w-full !rounded-lg !border !border-slate-300 !bg-white !px-3 !text-sm !font-normal !text-slate-900 disabled:!bg-slate-50 disabled:!text-slate-600 dark:disabled:!bg-slate-800 dark:disabled:!text-slate-300 focus:!border-blue-500 dark:!border-slate-600 dark:!bg-slate-800 dark:!text-white';
 const field = 'flex min-w-0 flex-col gap-1 text-xs font-semibold';
 function cancel() {
   if (ui.busy !== 'publish') ui.close();
@@ -102,14 +103,14 @@ onMounted(() => modal.value.showModal());
   <dialog
     ref="modal"
     aria-labelledby="extension-dialog-title"
-    class="fixed inset-0 m-auto max-h-[92dvh] w-[94vw] max-w-4xl overflow-y-auto rounded-2xl border border-indigo-100 bg-white p-0 text-sm text-[#111b49] shadow-2xl backdrop:bg-[#071747]/45 backdrop:backdrop-blur-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+    class="fixed inset-0 m-auto max-h-[92dvh] w-[94vw] max-w-4xl overflow-y-auto rounded-2xl border border-blue-100 bg-white p-0 text-sm text-[#111b49] shadow-2xl backdrop:bg-[#071747]/45 backdrop:backdrop-blur-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
     @cancel.prevent="cancel"
   >
     <header
-      class="flex items-center gap-3 bg-gradient-to-r from-indigo-50 via-violet-100 to-blue-50 px-5 py-4 dark:from-slate-800 dark:via-indigo-950 dark:to-slate-800"
+      class="flex items-center gap-3 bg-gradient-to-r from-blue-50 via-blue-50 to-white px-5 py-4 dark:from-slate-800 dark:via-blue-950 dark:to-slate-800"
     >
       <span
-        class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-800 text-white shadow-md"
+        class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-blue-500 to-blue-800 text-white shadow-md"
         ><span class="i-lucide-phone size-6"
       /></span>
       <div>
@@ -152,7 +153,7 @@ onMounted(() => modal.value.showModal());
       <div
         v-if="ui.receipt"
         role="status"
-        class="rounded-lg bg-indigo-50 p-4 text-indigo-950"
+        class="rounded-lg bg-blue-50 p-4 text-blue-950"
       >
         <strong
           >{{
@@ -269,23 +270,33 @@ onMounted(() => modal.value.showModal());
             </label>
           </fieldset>
         </form>
+        <p
+          v-else-if="unresolved"
+          role="alert"
+          class="rounded-lg bg-amber-50 p-4 text-amber-900"
+        >
+          {{ text('NO_MATCH') }}
+        </p>
         <form
           v-else
           id="extension-edit-form"
-          @submit.prevent="!locked && !duplicate && ui.submit('review')"
+          @submit.prevent="
+            !locked &&
+              !duplicate &&
+              (!editing || ui.draft.source) &&
+              ui.submit('review')
+          "
         >
-          <div class="grid gap-5 md:grid-cols-[minmax(0,1fr)_216px]">
+          <div class="grid gap-5 md:grid-cols-[minmax(0,1fr)_205px]">
             <fieldset :disabled="locked" class="min-w-0 space-y-3 border-0 p-0">
-              <h3 class="flex items-center gap-2 text-base font-bold">
-                <span class="i-lucide-info size-4 text-indigo-600" />{{
+              <h3
+                class="flex items-center gap-2 border-b border-blue-100 pb-2 text-base font-bold"
+              >
+                <span class="i-lucide-info size-4 text-blue-600" />{{
                   text('DATA')
                 }}
               </h3>
-              <template v-if="editing">
-                <p v-if="target" class="text-xs">
-                  {{ text('TARGET') }} · {{ target.extension }} ·
-                  {{ target.name }}<br />{{ text('CONFIRM_SOURCE') }}
-                </p>
+              <template v-if="editing && !target">
                 <label :class="field"
                   >{{ pub('SOURCE') }}
                   <select
@@ -338,6 +349,11 @@ onMounted(() => modal.value.showModal());
                     :placeholder="text('EG')"
                   />
                 </label>
+              </div>
+              <div
+                class="grid gap-3"
+                :class="editing ? 'sm:grid-cols-3' : 'sm:grid-cols-2'"
+              >
                 <label :class="field"
                   >{{ text('AREA') }} *
                   <input
@@ -350,6 +366,14 @@ onMounted(() => modal.value.showModal());
                     :placeholder="text('EXAMPLE_AREA')"
                   />
                 </label>
+                <label v-if="editing" :class="field"
+                  >{{ text('CALLER_ID') }}
+                  <input
+                    disabled
+                    :class="input"
+                    :value="sourceDetails?.caller_hint || text('AT_PABX')"
+                  />
+                </label>
                 <label :class="field"
                   >{{ text('TRUNK') }} *
                   <select v-model="ui.draft.trunk" required :class="input">
@@ -360,6 +384,36 @@ onMounted(() => modal.value.showModal());
                   </select>
                 </label>
               </div>
+              <div v-if="editing" class="grid gap-3 sm:grid-cols-3">
+                <label :class="field"
+                  >{{ text('RECORDING') }}
+                  <input
+                    disabled
+                    :class="input"
+                    :value="
+                      sourceDetails?.recording
+                        ? text('REC_' + sourceDetails.recording)
+                        : text('AT_PABX')
+                    "
+                  />
+                </label>
+                <label :class="field"
+                  >{{ text('SHIFT')
+                  }}<input disabled :class="input" :value="text('AT_PABX')"
+                /></label>
+                <label :class="field"
+                  >{{ text('FORWARD') }}
+                  <input
+                    disabled
+                    :class="input"
+                    :value="
+                      sourceDetails?.forwarding
+                        ? text('FWD_' + sourceDetails.forwarding)
+                        : text('AT_PABX')
+                    "
+                  />
+                </label>
+              </div>
               <p
                 v-if="duplicate || !trunks.length"
                 role="alert"
@@ -368,47 +422,60 @@ onMounted(() => modal.value.showModal());
                 {{ text(duplicate ? 'DUPLICATE' : 'NO_TRUNK') }}
               </p>
               <h3
-                class="flex items-center gap-2 border-t border-indigo-100 pt-3 text-base font-bold"
+                class="flex items-center gap-2 border-t border-blue-100 pt-3 text-base font-bold"
               >
                 <span
-                  class="i-lucide-sliders-horizontal size-4 text-indigo-600"
+                  class="i-lucide-sliders-horizontal size-4 text-blue-600"
                 />{{ text('RULES') }}
               </h3>
-              <p
-                v-if="editing"
-                class="text-xs text-amber-700 dark:text-amber-300"
-              >
+              <p class="text-xs text-slate-600 dark:text-slate-300">
                 {{ text('RULE_NOTICE') }}
               </p>
-              <div class="grid gap-3 sm:grid-cols-2">
+              <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
                 <label
                   v-for="(key, fieldName) in blocks"
                   :key="key"
-                  :class="field"
-                  >{{ text(key)
-                  }}<select v-model="ui.draft[fieldName]" :class="input">
-                    <option value="1">{{ pub('BLOCK') }}</option>
-                    <option value="0">{{ pub('ALLOW') }}</option>
-                  </select></label
+                  class="inline-flex items-center gap-2 text-sm"
+                >
+                  <input
+                    v-model="ui.draft[fieldName]"
+                    type="checkbox"
+                    true-value="1"
+                    false-value="0"
+                    class="!m-0 size-4 accent-blue-700"
+                  />
+                  {{ text(key) }}
+                </label>
+                <label class="inline-flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked
+                    disabled
+                    class="!m-0 size-4 accent-blue-700"
+                  />
+                  {{ text('INTERNATIONAL') }}
+                </label>
+                <span v-if="editing" class="flex items-center gap-1 text-xs"
+                  ><span class="i-lucide-lock size-3" />{{ text('PIN') }}</span
                 >
               </div>
             </fieldset>
             <aside
-              class="rounded-xl border border-violet-100 bg-gradient-to-b from-white to-indigo-50/70 p-4 dark:border-slate-700 dark:from-slate-800 dark:to-indigo-950"
+              class="rounded-xl border border-blue-100 bg-gradient-to-b from-white to-blue-50/70 p-4 dark:border-slate-700 dark:from-slate-800 dark:to-blue-950"
             >
               <div
-                class="relative mx-auto mb-4 hidden size-24 items-center justify-center rounded-full bg-indigo-50 md:flex"
+                class="relative mx-auto mb-3 hidden size-16 items-center justify-center rounded-full bg-blue-50 md:flex"
               >
-                <span class="i-lucide-phone-call size-14 text-indigo-700" />
+                <span class="i-lucide-phone-call size-9 text-blue-700" />
                 <span
                   class="absolute bottom-0 right-0 flex size-9 items-center justify-center rounded-full border-2 border-white bg-emerald-500 text-white"
                   ><span
-                    :class="editing ? 'i-lucide-pencil' : 'i-lucide-plus'"
+                    :class="editing ? 'i-lucide-check' : 'i-lucide-plus'"
                     class="size-5"
                 /></span>
               </div>
               <h3 class="mb-3 flex items-center gap-2 font-bold">
-                <span class="i-lucide-lightbulb size-4 text-indigo-600" />{{
+                <span class="i-lucide-lightbulb size-4 text-blue-600" />{{
                   text('TIPS')
                 }}
               </h3>
@@ -425,6 +492,55 @@ onMounted(() => modal.value.showModal());
               </ul>
             </aside>
           </div>
+          <section
+            v-if="editing"
+            class="mt-4 space-y-3 border-t border-blue-100 pt-3"
+          >
+            <div class="grid gap-4 sm:grid-cols-2">
+              <div>
+                <h3 class="flex items-center gap-2 font-bold">
+                  <span class="i-lucide-monitor size-4 text-blue-700" />{{
+                    text('WEB')
+                  }}
+                </h3>
+                <p
+                  class="mt-1 text-xs leading-5 text-slate-600 dark:text-slate-300"
+                >
+                  {{ text('WEB_HINT') }}
+                </p>
+              </div>
+              <div>
+                <h3 class="flex items-center gap-2 font-bold">
+                  <span class="i-lucide-layers size-4 text-blue-700" />{{
+                    text('SIP_SETTINGS')
+                  }}
+                </h3>
+                <p
+                  class="mt-1 text-xs leading-5 text-slate-600 dark:text-slate-300"
+                >
+                  {{ text('SIP_HINT') }}
+                </p>
+              </div>
+            </div>
+            <div
+              v-if="target"
+              class="grid grid-cols-2 gap-2 rounded-xl border border-blue-100 bg-blue-50/60 p-3 text-xs sm:grid-cols-3 dark:bg-slate-800"
+            >
+              <div>
+                <span class="block">{{ text('SIP_NUMBER') }}</span
+                ><strong>{{ target.extension }}</strong>
+              </div>
+              <div>
+                <span class="block">{{ text('ACCESS') }}</span
+                ><strong>{{
+                  text(target.enabled ? 'ACTIVE' : 'INACTIVE')
+                }}</strong>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="i-lucide-lock size-4" />{{ text('SIP_PRIVATE') }}
+              </div>
+            </div>
+          </section>
         </form>
       </template>
       <div
@@ -449,11 +565,11 @@ onMounted(() => modal.value.showModal());
       </p>
     </div>
     <footer
-      class="flex flex-wrap items-center justify-between gap-2 border-t border-indigo-100 px-5 py-4"
+      class="flex flex-wrap items-center justify-between gap-2 border-t border-blue-100 px-5 py-4"
     >
       <button
         type="button"
-        class="flex items-center gap-2 rounded-lg border border-indigo-100 px-4 py-2 font-semibold"
+        class="flex items-center gap-2 rounded-lg border border-blue-100 px-4 py-2 font-semibold"
         :disabled="ui.busy === 'publish'"
         @click="cancel"
       >
@@ -485,7 +601,7 @@ onMounted(() => modal.value.showModal());
         </button>
       </template>
       <button
-        v-else-if="ui.options && !historyOnly"
+        v-else-if="ui.options && !historyOnly && !unresolved"
         data-review-write
         type="submit"
         form="extension-edit-form"

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_23_140000) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_24_183000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -2320,6 +2320,27 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_23_140000) do
     t.check_constraint "integrity_sha256::text ~ '^[0-9a-f]{64}$'::text", name: "cc_acw_form_version_digest"
     t.check_constraint "jsonb_typeof(definition) = 'object'::text AND octet_length(definition::text) <= 270336 AND definition ? 'fields'::text AND jsonb_typeof(definition -> 'fields'::text) = 'array'::text AND jsonb_array_length(definition -> 'fields'::text) >= 1 AND jsonb_array_length(definition -> 'fields'::text) <= 50 AND (definition - 'fields'::text) = '{}'::jsonb", name: "cc_acw_form_definition_object"
     t.check_constraint "revision > 0 AND btrim(name::text) <> ''::text AND (status::text = ANY (ARRAY['active'::text, 'archived'::text]))", name: "cc_acw_form_version_state"
+  end
+
+  create_table "jrc_contact_center_agent_profiles", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "unit_id", null: false
+    t.bigint "account_user_id", null: false
+    t.bigint "team_id"
+    t.bigint "sip_credential_id"
+    t.boolean "enabled", default: false, null: false
+    t.boolean "receive_calls", default: false, null: false
+    t.boolean "accept_transfers", default: false, null: false
+    t.string "participation", default: "fixed", null: false
+    t.jsonb "scope_snapshot", null: false
+    t.jsonb "skills", default: [], null: false
+    t.integer "voice_capacity", default: 1, null: false
+    t.integer "chat_capacity", default: 1, null: false
+    t.string "notes", limit: 200
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "unit_id", "account_user_id"], name: "cc_agent_unit_member", unique: true
+    t.index ["account_user_id"], name: "index_jrc_contact_center_agent_profiles_on_account_user_id"
   end
 
   create_table "jrc_contact_center_agent_state_events", force: :cascade do |t|
@@ -8377,6 +8398,10 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_23_140000) do
   add_foreign_key "jrc_contact_center_acw_form_templates", "accounts", on_delete: :cascade
   add_foreign_key "jrc_contact_center_acw_form_versions", "accounts", on_delete: :cascade
   add_foreign_key "jrc_contact_center_acw_form_versions", "jrc_contact_center_acw_form_templates", column: ["acw_form_template_id", "account_id"], primary_key: ["id", "account_id"], name: "cc_acw_form_version_account_fk", on_delete: :cascade
+  add_foreign_key "jrc_contact_center_agent_profiles", "account_users", column: ["account_user_id", "account_id"], primary_key: ["id", "account_id"], name: "cc_agent_profile_member_fk", on_delete: :cascade
+  add_foreign_key "jrc_contact_center_agent_profiles", "jrc_contact_center_units", column: ["account_id", "unit_id"], primary_key: ["account_id", "id"], name: "cc_agent_profile_unit_fk", on_delete: :cascade
+  add_foreign_key "jrc_contact_center_agent_profiles", "sip_credentials", on_delete: :nullify
+  add_foreign_key "jrc_contact_center_agent_profiles", "teams", on_delete: :nullify
   add_foreign_key "jrc_contact_center_agent_state_events", "account_users", column: ["account_id", "account_user_id"], primary_key: ["account_id", "id"], name: "jrc_cc_agent_state_user_fk"
   add_foreign_key "jrc_contact_center_agent_state_events", "accounts"
   add_foreign_key "jrc_contact_center_agent_state_events", "jrc_contact_center_queues", column: ["account_id", "queue_id"], primary_key: ["account_id", "id"], name: "jrc_cc_agent_state_queue_fk"

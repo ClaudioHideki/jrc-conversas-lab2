@@ -12,7 +12,7 @@ class Pabx::BrdDetails
 
   def project(resource, item, row)
     fields = case resource
-             when 'extensions' then { label: text(row['alias_name']) }
+             when 'extensions' then extension(row)
              when 'numbers' then number(row)
              when 'audio' then { kind: text(row['type']) }
              when 'ivr' then ivr(row)
@@ -48,10 +48,39 @@ class Pabx::BrdDetails
     value.to_s
   end
 
+  # These fields are optional on legacy providers. Omit unknown values;
+  # never persist a raw SIP config or return it to the browser.
+  def extension(row)
+    result = { label: text(row['alias_name']) }
+    result[:area] = row['ddd'].to_s if row['ddd'].to_s.match?(/\A[0-9]{2}\z/)
+    result[:trunk] = row['tronco'].to_s if row['tronco'].to_s.match?(/\A[1-9]\d{0,14}\z/)
+    result[:caller_hint] = "•••• #{row['identify'][-4..]}" if row['identify'].is_a?(String) && row['identify'].match?(/\A\d{7,15}\z/)
+    result[:recording] = row['gravacao'] if %w[Y N].include?(row['gravacao'])
+    result[:forwarding] = row['sigame'] if %w[0 C R Q E].include?(row['sigame'])
+    %w[bloqfixo bloqcel bloqinterno].each do |key|
+      result[key.to_sym] = row[key].to_s if %w[0 1].include?(row[key].to_s)
+    end
+    result
+  end
+
   def number(row)
     invalid! unless row['did'].match?(/\A\+?[0-9 ()-]+\z/)
 
-    { did: row['did'].delete(' ()-'), via: text(row['via']) }
+    record = { did: row['did'].delete(' ()-'), via: text(row['via']) }
+    state = row['status'].to_s.downcase
+    record[:status_code] = state if %w[active inactive paused].include?(state)
+    category = row['tipo'].to_s.downcase
+    record[:category] = category if %w[fixo movel móvel 0800 4004].include?(category)
+    label = row['obs']
+    if label.is_a?(String) && label.size <= 80 && !label.match?(/[[:cntrl:]]/) && label.count('0-9') < 7
+      record[:description] = label.strip.presence
+    end
+    field = { 'R' => 'ramais', 'Q' => 'filas', 'U' => 'uras', 'A' => 'audios' }[row['did_destino']]
+    if field && row[field].to_s.match?(/\A[1-9]\d{0,14}\z/)
+      record[:route_code] = row['did_destino']
+      record[:route_ref] = row[field].to_s
+    end
+    record
   end
 
   def ivr(row)

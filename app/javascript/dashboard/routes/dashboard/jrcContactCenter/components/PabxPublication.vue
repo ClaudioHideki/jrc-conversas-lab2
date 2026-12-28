@@ -147,7 +147,7 @@ async function submit(action, row = null) {
     if (request === version) busy.value = '';
   }
 }
-// Ramais uses the same review, revision, submission and reconciliation lifecycle.
+// Both custom editors use the same signed review and reconciliation lifecycle.
 const extensionFlow = reactive({
   unit,
   units,
@@ -170,6 +170,11 @@ defineExpose({ load });
   <template v-if="resource === 'extensions' && $slots.extensions">
     <slot v-if="open" name="extensions" :flow="extensionFlow" />
   </template>
+  <slot
+    v-else-if="resource === 'numbers' && $slots.numbers"
+    name="numbers"
+    :flow="extensionFlow"
+  />
   <div v-else class="space-y-3 text-sm" data-brd-publication>
     <button
       v-if="!open"

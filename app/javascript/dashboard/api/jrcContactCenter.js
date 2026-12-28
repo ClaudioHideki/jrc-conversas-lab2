@@ -493,6 +493,19 @@ export default {
       ...options,
       pause_catalog: catalog,
     }),
+  agentProfiles: (accountId, unitId) =>
+    axios.get(base(accountId) + '/agent_profiles', {
+      params: { unit_id: unitId },
+    }),
+  saveAgentProfile: (accountId, unitId, profile, id, revision) => {
+    const path = base(accountId) + '/agent_profiles';
+    const body = {
+      unit_id: unitId,
+      agent_profile: profile,
+      expected_revision: revision,
+    };
+    return id ? axios.patch(path + '/' + id, body) : axios.post(path, body);
+  },
   administration: accountId => axios.get(`${base(accountId)}/administration`),
   pabxCatalog: (accountId, resource, signal) =>
     axios.get(

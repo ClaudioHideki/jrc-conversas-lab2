@@ -3,6 +3,8 @@
 # Account-wide inventory, one owning unit per source record. Always re-read
 # outside the transaction, then validate the complete selection under lock.
 class JrcContactCenter::PabxCatalogSync < JrcContactCenter::PabxCatalog
+  PRIVATE_DETAILS = %w[did route_ref route_code description trunk area bloqfixo bloqcel bloqinterno caller_hint recording forwarding].freeze
+
   def call(unit_id: nil, page: nil, selection: nil)
     raise ActiveRecord::RecordNotFound unless JrcContactCenter::PabxEntry::RESOURCES.include?(@resource)
 
@@ -78,7 +80,7 @@ class JrcContactCenter::PabxCatalogSync < JrcContactCenter::PabxCatalog
   end
 
   def describe(entry)
-    JSON.parse(entry.content).except('did').merge('saved_at' => entry.updated_at.iso8601)
+    JSON.parse(entry.content).except(*PRIVATE_DETAILS).merge('saved_at' => entry.updated_at.iso8601)
   end
 
   def conflicts?(entry)
@@ -92,7 +94,7 @@ class JrcContactCenter::PabxCatalogSync < JrcContactCenter::PabxCatalog
       next if conflicts?(entry)
 
       state = status(entry, row)
-      detail = row.except(:did).merge(status: state, local: entry && describe(entry))
+      detail = row.except(*PRIVATE_DETAILS.map(&:to_sym)).merge(status: state, local: entry && describe(entry))
       detail[:revision] = revision(row, entry) if state != 'same' && allowed?(entry)
       detail
     end

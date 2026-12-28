@@ -76,7 +76,9 @@ class JrcContactCenter::PabxPublicationPlan
   def number
     @number = JSON.parse(@options.entries('numbers').find(@source.fetch('id')).content).fetch('did')
     kind = choice('destination', DID_FIELDS.keys)
-    { 'did_destino' => TYPES.fetch(kind), DID_FIELDS.fetch(kind) => link(kind, @input['target']) }
+    fields = { 'did_destino' => TYPES.fetch(kind), DID_FIELDS.fetch(kind) => link(kind, @input['target']) }
+    fields['obs'] = value('name') if @input['name'].present? && @input['name'] != @source['description']
+    fields
   end
 
   def queue

@@ -30,6 +30,20 @@ class JrcContactCenter::Administration
   end
 
   def desk_payload
+    payload = navigation_payload
+    return payload unless @policy.configure?
+
+    payload[:queue_summary] = queue_summary
+    # The operational editor is never enabled through the 15-card read fallback.
+    if native_access_editor_available? && JrcContactCenter::AgentDirectory.new(context: @context).authorized?
+      payload[:agent_unit_ids] = @access.units.where(status: 'active').pluck(:id)
+      position = payload[:cards].index { |card| card[:key] == 'pauses' }
+      payload[:cards].insert(position || payload[:cards].length, { key: 'agents', state: :available, count: nil })
+    end
+    payload
+  end
+
+  def navigation_payload
     payload = @policy.access? ? call : { cards: [], capabilities: {}, native_links: native_links, desk_only: true }
     return payload unless @policy.desk_navigation?
 
@@ -65,6 +79,20 @@ class JrcContactCenter::Administration
   end
 
   private
+
+  def queue_summary
+    queues = @access.queues
+    stats = { total: queues.count, active: queues.where(status: 'active').count }
+    return stats unless native_access_editor_available? && TeamPolicy.new(@context, ::Team).index?
+    return stats if JrcContactCenter::OrganizationalScope.new(account: @account, account_user: @context.fetch(:account_user)).restricted?
+
+    teams = @account.teams
+    inactive = JrcContactCenter::TeamState.where(account: @account, active: false).select(:team_id)
+    links = JrcContactCenter::TeamQueueLink.where(account: @account, queue_id: queues.select(:id), team_id: teams.select(:id))
+    names = teams.pluck(:id, :name).to_h
+    stats.merge(teams: names.length, links: links.where(queue_id: queues.where(status: 'active').select(:id)).where.not(team_id: inactive).count,
+                by_queue: links.pluck(:queue_id, :team_id).group_by(&:first).transform_values { |rows| rows.map { |_, id| names[id] }.sort })
+  end
 
   def cards
     CARDS.filter_map do |key, (permission, state)|

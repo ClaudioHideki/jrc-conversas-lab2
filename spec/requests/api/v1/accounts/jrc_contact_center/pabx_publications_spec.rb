@@ -221,6 +221,32 @@ RSpec.describe 'Control Desk explicit PABX publication', type: :request do
     expect(response.parsed_body.dig('choices', 'audio')).to be_empty
   end
 
+  it 'exposes a masked DID and resolves its route only through destinations in the selected unit' do
+    imported('numbers', 10, '•••• 1111', did: '551100001111', route_code: 'R', route_ref: '9', description: 'Support')
+    imported('extensions', 9, '101', { trunk: '5' }, other)
+    get "#{base}/numbers", headers: headers, params: { unit_id: unit.id }
+    expect(response).to have_http_status(:ok)
+    row = response.parsed_body.dig('choices', 'numbers').sole
+    expect(row).to include('name' => '•••• 1111', 'description' => 'Support')
+    expect(row.keys & %w[did route_ref route_code destination target]).to be_empty
+    expect(response.body).not_to include('551100001111')
+  end
+
+  it 'resolves the local destination and sends an updated description only after review' do
+    did = imported('numbers', 10, '•••• 1111', did: '551100001111', route_code: 'R', route_ref: '9')
+    agent = imported('extensions', 9, '101', trunk: '5')
+    get "#{base}/numbers", headers: headers, params: { unit_id: unit.id }
+    expect(response.parsed_body.dig('choices', 'numbers').sole).to include('destination' => 'extensions', 'target' => agent.id)
+    expect(response.parsed_body.dig('choices', 'extensions').sole).not_to have_key('trunk')
+    body = review('numbers', { source: did.id, destination: 'extensions', target: agent.id, name: 'Support' })
+    expect(client).to receive(:deliver).once do |command|
+      expect(JSON.parse(command.encode({}))).to eq('did_destino' => 'R', 'ramais' => 9, 'obs' => 'Support')
+      {}
+    end
+    publish('numbers', body)
+    expect(response).to have_http_status(:ok)
+  end
+
   it 'uses verified local target identifiers and keeps an unobservable DID update pending' do
     did = imported('numbers', 10, '•••• 1111', did: '551100001111')
     agent = imported('extensions', 9, '101')
