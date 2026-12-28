@@ -8,7 +8,7 @@ import JrcContactCenterAPI from 'dashboard/api/jrcContactCenter';
 import CallHistoryPanel from '../../webphone/CallHistoryPanel.vue';
 
 const labels = {
-  title: 'JRC | Monitoramento de telefonia',
+  title: 'JRC · Monitoramento de telefonia',
   updated: 'Última atualização',
   fullscreen: 'Tela cheia',
   fullscreenError: 'Tela cheia indisponível neste navegador.',
@@ -54,8 +54,11 @@ const lastUpdate = ref(null);
 const search = ref('');
 const team = ref('');
 const refreshSeconds = ref(10);
-const filters = ref({});
-const flag = value => (value == null ? '—' : value ? 'Sim' : 'Não');
+const filters = ref({ unit: '', department: '', queues: '', state: '' });
+const flag = value => {
+  if (value == null) return '—';
+  return value ? 'Sim' : 'Não';
+};
 const live = computed(() => snapshot.value?.additional != null);
 const fields = {
   unit: 'Unidade',
@@ -64,8 +67,6 @@ const fields = {
   state: 'Situação',
 };
 const values = (row, key) => [row[key]].flat().filter(Boolean);
-const choices = key =>
-  [...new Set(agents.value.flatMap(row => values(row, key)))].sort();
 const tab = ref('overview');
 const tv = ref(false);
 const page = ref(0);
@@ -89,6 +90,8 @@ const states = {
   unknown: 'Não confirmado',
 };
 const agents = computed(() => snapshot.value?.agents ?? []);
+const choices = key =>
+  [...new Set(agents.value.flatMap(row => values(row, key)))].sort();
 const teams = computed(() =>
   [...new Set(agents.value.flatMap(agent => agent.teams))].sort()
 );
@@ -103,7 +106,7 @@ const roster = computed(() =>
 );
 const rows = computed(() => {
   const query = search.value.trim().toLocaleLowerCase('pt-BR');
-  return rows.value.filter(
+  return roster.value.filter(
     agent =>
       !query ||
       agent.name.toLocaleLowerCase('pt-BR').includes(query) ||
@@ -125,7 +128,7 @@ const count = state => {
 };
 const metrics = computed(() => [
   ['Em ligação', count('in_call')],
-  ['Em espera', snapshot.value?.waiting_calls ?? '—'],
+  ['Em espera · central', snapshot.value?.waiting_calls ?? '—'],
   ...(live.value
     ? [
         ['Cadastrados', rows.value.length],
@@ -138,7 +141,7 @@ const metrics = computed(() => [
         ['Ocupados', count('busy')],
         ['Simultâneas · central', snapshot.value.simultaneous ?? '—'],
         ['Filas · central', snapshot.value.queues.length],
-        ['IDs adicionais', snapshot.value.additional],
+        ['IDs adicionais', snapshot.value.additional ?? '—'],
         ['Vínculo SIP', rows.value.filter(row => row.links > 0).length],
       ]
     : [['Maior espera', '—']]),
@@ -146,6 +149,14 @@ const metrics = computed(() => [
   ['Tocando', count('ringing')],
   ['Desconectados', count('disconnected')],
 ]);
+const diagnostics = computed(() =>
+  [
+    ['CHANNELS', snapshot.value?.channels],
+    ['ESTABLISHED', snapshot.value?.established],
+    ['CALLS', snapshot.value?.calls_count],
+    ['LEGS', snapshot.value?.legs_count],
+  ].filter(([, value]) => Number.isInteger(value))
+);
 const updated = computed(() =>
   lastUpdate.value
     ? new Date(lastUpdate.value).toLocaleTimeString('pt-BR')
@@ -173,7 +184,7 @@ watch(
     snapshot.value = null;
     lastUpdate.value = null;
     team.value = '';
-    filters.value = {};
+    filters.value = { unit: '', department: '', queues: '', state: '' };
     search.value = '';
     message.value = 'Consultando o PABX…';
 
@@ -262,7 +273,7 @@ async function fullscreen() {
       <h1 class="text-lg font-semibold">{{ t('title') }}</h1>
       <div class="flex flex-wrap items-center gap-3 text-sm">
         <label
-          >Atualizar
+          >{{ t('JRC_CONTACT_CENTER.BRD_LIVE.REFRESH') }}
           <select
             v-model.number="refreshSeconds"
             class="m-0 w-auto text-slate-900"
@@ -272,7 +283,7 @@ async function fullscreen() {
               :key="seconds"
               :value="seconds"
             >
-              {{ seconds }} s
+              {{ seconds }} {{ t('JRC_CONTACT_CENTER.BRD_LIVE.SECONDS') }}
             </option>
           </select>
         </label>
@@ -307,6 +318,21 @@ async function fullscreen() {
     <p v-if="fullscreenError" role="status" class="text-sm">
       {{ t('fullscreenError') }}
     </p>
+    <div
+      v-if="live && !tv && (diagnostics.length || snapshot.generated_at)"
+      class="flex flex-wrap gap-3 text-xs text-n-slate-11"
+    >
+      <span
+        v-for="[key, value] in diagnostics"
+        :key="key"
+        class="inline-flex items-center"
+        >{{ t('JRC_CONTACT_CENTER.BRD_LIVE.' + key) }} · {{ value }}</span
+      >
+      <span v-if="snapshot.generated_at"
+        >{{ t('JRC_CONTACT_CENTER.BRD_LIVE.GENERATED') }} ·
+        {{ new Date(snapshot.generated_at).toLocaleString('pt-BR') }}</span
+      >
+    </div>
     <nav
       v-if="!tv"
       :aria-label="t('navigation')"
@@ -354,7 +380,9 @@ async function fullscreen() {
           :aria-label="title"
           class="m-0 w-auto max-w-full"
         >
-          <option value="">{{ title }} · Todos</option>
+          <option value="">
+            {{ title }} · {{ t('JRC_CONTACT_CENTER.BRD_LIVE.ALL') }}
+          </option>
           <option v-for="value in choices(key)" :key="value" :value="value">
             {{ key === 'state' ? states[value] : value }}
           </option>
@@ -416,19 +444,23 @@ async function fullscreen() {
                   }}</span>
                   <template v-if="live">
                     <span class="block text-xs"
-                      >SIP {{ agent.technical || '—' }} ·
-                      {{ agent.links }} vínculo(s) ·
+                      >{{ t('JRC_CONTACT_CENTER.BRD_LIVE.SIP') }}
+                      {{ agent.technical || '—' }} · {{ agent.links }}
+                      {{ t('JRC_CONTACT_CENTER.BRD_LIVE.LINKS') }} ·
                       {{ agent.unit || 'Sem unidade' }}</span
                     >
-                    <strong v-if="agent.links > 1" class="text-amber-700"
-                      >Ramal compartilhado</strong
-                    >
+                    <strong v-if="agent.links > 1" class="text-amber-700">{{
+                      t('JRC_CONTACT_CENTER.BRD_LIVE.SHARED')
+                    }}</strong>
                   </template>
                 </td>
                 <td class="px-3">
                   {{ agent.teams.join(', ') || '—' }}
-                  <small v-if="live" class="block"
-                    >Filas {{ agent.queues.join(', ') || '—' }}</small
+                  <small
+                    v-if="live"
+                    class="mt-1 block break-words text-xs font-medium text-n-slate-11"
+                    >{{ t('JRC_CONTACT_CENTER.BRD_LIVE.QUEUES') }}
+                    {{ agent.queues.join(', ') || '—' }}</small
                   >
                 </td>
                 <td class="px-3">
@@ -438,9 +470,18 @@ async function fullscreen() {
                 </td>
                 <td class="px-3">
                   <template v-if="live"
-                    >Ativo {{ flag(agent.enabled) }} · Web
-                    {{ flag(agent.web) }} · Gravação
-                    {{ flag(agent.recording) }}</template
+                    >{{ t('JRC_CONTACT_CENTER.BRD_LIVE.ENABLED') }}
+                    {{ flag(agent.enabled) }} ·
+                    {{ t('JRC_CONTACT_CENTER.BRD_LIVE.WEB') }}
+                    {{ flag(agent.web) }} ·
+                    {{ t('JRC_CONTACT_CENTER.BRD_LIVE.RECORDING') }}
+                    {{ flag(agent.recording) }}
+                    <span
+                      v-if="agent.registered != null"
+                      class="mt-1 block text-xs text-n-slate-11"
+                      >{{ t('JRC_CONTACT_CENTER.BRD_LIVE.REGISTER') }} ·
+                      {{ flag(agent.registered) }}</span
+                    ></template
                   >
                   <template v-else>—</template>
                 </td>
@@ -463,10 +504,12 @@ async function fullscreen() {
             v-if="!tv && rows.length > 8"
             class="flex justify-end items-center gap-4 p-3"
           >
-            <button :disabled="page === 0" @click="page--">Anterior</button>
+            <button :disabled="page === 0" @click="page--">
+              {{ t('JRC_CONTACT_CENTER.BRD_LIVE.PREVIOUS') }}
+            </button>
             {{ page + 1 }} / {{ Math.ceil(rows.length / 8) }}
             <button :disabled="(page + 1) * 8 >= rows.length" @click="page++">
-              Próxima
+              {{ t('JRC_CONTACT_CENTER.BRD_LIVE.NEXT') }}
             </button>
           </div>
         </div>
@@ -484,8 +527,12 @@ async function fullscreen() {
           >
             <details v-if="queue.members">
               <summary class="cursor-pointer font-medium">
-                Fila {{ queue.name }} · Nº {{ queue.number || '—' }} · ID
-                {{ queue.id }} · {{ queue.members.length }} participantes
+                {{ t('JRC_CONTACT_CENTER.BRD_LIVE.QUEUE') }} {{ queue.name }} ·
+                {{ t('JRC_CONTACT_CENTER.BRD_LIVE.NUMBER') }}
+                {{ queue.number || '—' }} ·
+                {{ t('JRC_CONTACT_CENTER.BRD_LIVE.ID') }} {{ queue.id }} ·
+                {{ queue.members.length }}
+                {{ t('JRC_CONTACT_CENTER.BRD_LIVE.MEMBERS') }}
               </summary>
               <p class="my-2 text-xs">
                 {{ queue.strategy || 'Estratégia não informada' }}
@@ -498,7 +545,9 @@ async function fullscreen() {
                 {{ member.name || 'Vínculo não confirmado' }}
                 {{ member.extension }} · {{ states[member.state] || '—' }}
                 <span class="block text-xs"
-                  >Prioridade {{ member.penalty ?? '—' }} · Pausa
+                  >{{ t('JRC_CONTACT_CENTER.BRD_LIVE.PRIORITY') }}
+                  {{ member.penalty ?? '—' }} ·
+                  {{ t('JRC_CONTACT_CENTER.BRD_LIVE.PAUSE') }}
                   {{ flag(member.paused) }}</span
                 >
               </p>
@@ -513,7 +562,7 @@ async function fullscreen() {
               : 'Cadastro de filas indisponível.'
           }}
         </p>
-        <p class="mt-2 text-sm text-n-slate-11">
+        <p v-if="!live" class="mt-2 text-sm text-n-slate-11">
           {{ t('queueUnavailable') }}
         </p>
       </section>

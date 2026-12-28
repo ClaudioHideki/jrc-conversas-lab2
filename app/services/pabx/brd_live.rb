@@ -12,14 +12,13 @@ class Pabx::BrdLive < Pabx::BrdCatalog
 
   def call
     @settings.validate!
-    key = "brd/live/v1/#{@account.id}/#{@integration.id}/#{@settings.fingerprint}"
+    raise Pabx::Error, 'FORBIDDEN' unless ENV.fetch('JRC_BRD_READ_ACCOUNT_ID', '') == @account.id.to_s
+    raise Pabx::Error, 'INVALID_ORIGIN' unless @settings.data['base_url'].to_s.start_with?('https://')
+    key = "brd/live/v2/#{@account.id}/#{@integration.id}/#{@settings.fingerprint}"
     snapshot = Rails.cache.read(key)
     unless snapshot
-      # Short lease also bounds retries after an upstream failure.
-      raise Pabx::Error, 'UNAVAILABLE' unless Rails.cache.write("#{key}/poll", true, unless_exist: true, expires_in: 10.seconds)
-
-      snapshot = read_snapshot
-      Rails.cache.write(key, snapshot, expires_in: 10.seconds)
+      # A short negative cache avoids a burst of retries after failure.
+      snapshot = refresh(key)
     end
     link(snapshot.deep_dup)
   end
@@ -34,6 +33,8 @@ class Pabx::BrdLive < Pabx::BrdCatalog
 
       { status: 'ok', observed_at: Time.current.iso8601, agents: roster, queues: queues,
         additional: (@states.keys - roster.pluck(:technical)).size,
+        generated_at: generation_time(dashboard['generatedAt']),
+        calls_count: collection_count(dashboard['calls']), legs_count: collection_count(dashboard['legs']),
         active_calls_available: @active.present? || dashboard['extensionsInCall'] == [],
         simultaneous: count(summary['totalCalls']), established: count(summary['establishedCalls']),
         channels: count(summary['totalChannels']), waiting_calls: waiting(client, queues) }
@@ -42,8 +43,37 @@ class Pabx::BrdLive < Pabx::BrdCatalog
 
   private
 
+  def refresh(key)
+    lease = "#{key}/poll"
+    raise Pabx::Error, 'UNAVAILABLE' unless Rails.cache.write(lease, true, unless_exist: true, expires_in: 90.seconds)
+
+    snapshot = read_snapshot
+    Rails.cache.write(key, snapshot, expires_in: 10.seconds)
+    Rails.cache.delete(lease)
+    snapshot
+  rescue Pabx::Error => e
+    Rails.cache.write(lease, true, expires_in: 10.seconds) unless e.code == 'UNAVAILABLE'
+    raise
+  end
+
   def count(value)
     value if value.is_a?(Integer) && value >= 0
+  end
+
+  def generation_time(value)
+    value = value['date'] if value.is_a?(Hash)
+    return unless value.is_a?(String) && value.size <= 40 && /(?:Z|[+-][0-9]{2}:[0-9]{2})\z/.match?(value)
+
+    Time.iso8601(value).utc.iso8601
+  rescue ArgumentError
+    nil
+  end
+
+  def collection_count(entries)
+    return unless entries.is_a?(Array) && entries.all?(Hash)
+
+    entries.each { |entry| verify!(entry) if entry.key?('accountcode') }
+    entries.size
   end
 
   def flag(value)
@@ -92,13 +122,15 @@ class Pabx::BrdLive < Pabx::BrdCatalog
   end
 
   def live_rows(items, records, dashboard)
-    @states = dashboard['statusMap']
+    @states = dashboard.fetch('statusMap', {})
     raise Pabx::Error, 'INVALID_RESPONSE' unless @states.is_a?(Hash)
 
     @active = identifiers(dashboard['extensionsInCall'])
     @busy = identifiers(dashboard['busyExtensions'])
     extras = dashboard['extensions']
     @states = extras.merge(@states) if extras.is_a?(Hash)
+    @states.each_value { |entry| verify!(entry) if entry.is_a?(Hash) && entry.key?('accountcode') }
+    @states = grouped_states(dashboard['extension_byState']).merge(@states)
     items.zip(records).map do |item, row|
       tech = digits(row['name'])
       internal = @mapping.extension_number(tech)
@@ -107,6 +139,19 @@ class Pabx::BrdLive < Pabx::BrdCatalog
         name: valid_name?(label) ? label : item[:name], state: state_for(tech), web: flag(row['web']),
         recording: flag(row['gravacao']), enabled: flag(row['ativo']), registered: flag(row['register']), queues: [] }
     end
+  end
+
+  # Some dashboards provide only totals per state. Never assign a total to an extension.
+  def grouped_states(groups)
+    result = {}
+    return result unless groups.is_a?(Hash)
+
+    groups.each do |state, list|
+      next unless Pabx::MonitorSnapshot::STATES.key?(state)
+
+      identifiers(list)&.each { |id| result[id] = result.key?(id) ? nil : state }
+    end
+    result
   end
 
   def state_for(tech)
@@ -145,6 +190,8 @@ class Pabx::BrdLive < Pabx::BrdCatalog
     candidates = roster.select { |row| row[:internal] }.group_by { |row| row[:technical] }
     links = Hash.new { |hash, key| hash[key] = [] }
     credentials.each do |sip|
+      next unless digits(sip.extension)
+
       matches = [sip.extension, @settings.identity(sip.extension)].uniq.flat_map { |id| candidates.fetch(id, []) }
       links[matches.first[:id]] << sip if matches.one?
     end
@@ -158,7 +205,8 @@ class Pabx::BrdLive < Pabx::BrdCatalog
     snapshot.fetch(:queues).each do |queue|
       queue[:members]&.each do |member|
         agent = by_id[member.delete(:ref)]
-        next unless agent && agent[:technical] && agent[:technical] == member.delete(:technical)
+        technical = member.delete(:technical)
+        next unless agent && agent[:technical] && agent[:technical] == technical
 
         agent[:queues] << queue[:name]
         member.merge!(agent.slice(:extension, :name, :state))

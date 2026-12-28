@@ -51,6 +51,18 @@ RSpec.describe Pabx::BrdLive, :pabx do
     expect(client).to have_received(:request).with(:get, '/api/v1/admin/filas').once
   end
 
+  it 'allows only explicit state groups and counts, without exposing call or channel details' do
+    data = { 'accountcode' => 8, 'status' => 'success', 'extension_byState' => { 'RINGING' => ['81000'], 'BUSY' => 81001 },
+             'calls' => [{ 'accountcode' => 8, 'number' => 'discard-me' }], 'legs' => [], 'generatedAt' => '2026-12-01T01:02:03Z' }
+    allow(client).to receive(:request).with(:get, '/api/v1/admin/dashboard-extension').and_return(data)
+    snapshot = described_class.new(integration).call
+    expect(snapshot).to include(calls_count: 1, legs_count: 0, generated_at: '2026-12-01T01:02:03Z')
+    expect(snapshot[:agents].take(2).pluck(:state)).to eq(%w[ringing unknown])
+    expect(snapshot.to_json).not_to include('discard-me')
+    data['calls'][0]['accountcode'] = 99
+    expect { described_class.new(integration).read_snapshot }.to raise_error(Pabx::Error, 'TENANT_MISMATCH')
+  end
+
   it 'keeps two owners without assigning a single agent and preserves unknown states' do
     2.times do
       user = create(:user, account: account)

@@ -545,6 +545,23 @@ onBeforeUnmount(() => {
         {{ t('JRC_CONTACT_CENTER.ADMIN.DENIED') }}
       </p>
       <RouterLink
+        v-if="
+          !section &&
+          (data.capabilities.configure || data.capabilities.supervise)
+        "
+        :to="{ name: 'jrc_contact_center_pabx', params: { accountId } }"
+        class="inline-block rounded-lg border border-n-blue-6 px-4 py-2 text-sm text-n-blue-11"
+      >
+        {{ t('JRC_CONTACT_CENTER.BRD_LIVE.MONITOR') }}
+      </RouterLink>
+      <RouterLink
+        v-if="!section && data.capabilities.reports"
+        :to="{ name: 'jrc_contact_center_reports', params: { accountId } }"
+        class="inline-block rounded-lg border border-n-blue-6 px-4 py-2 text-sm text-n-blue-11"
+      >
+        {{ t('JRC_CONTACT_CENTER.BRD_LIVE.REPORTS') }}
+      </RouterLink>
+      <RouterLink
         v-if="!section && data.capabilities.audit"
         :to="destination('audit')"
         class="inline-block rounded-lg border border-n-blue-6 px-4 py-2 text-sm text-n-blue-11"

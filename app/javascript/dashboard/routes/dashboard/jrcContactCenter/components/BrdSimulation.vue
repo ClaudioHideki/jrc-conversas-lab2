@@ -55,6 +55,7 @@ function start(index) {
     follow({ redirect: root.redirect, id: root.target });
 }
 </script>
+
 <template>
   <section
     class="my-3 rounded-xl border border-blue-200 bg-n-solid-1 p-4"
@@ -86,7 +87,8 @@ function start(index) {
       <p class="text-sm">
         {{ label('audio') }} ·
         {{ lookup('A', current.audio_id)?.name || label('UNKNOWN') }} ·
-        {{ current.timeout ?? '—' }} s · {{ label('REPEAT') }}
+        {{ current.timeout ?? '—' }}
+        {{ t('JRC_CONTACT_CENTER.BRD_LIVE.SECONDS') }} · {{ label('REPEAT') }}
         {{ current.repeat ?? '—' }}
       </p>
       <div
