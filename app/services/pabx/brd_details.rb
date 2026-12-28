@@ -80,6 +80,15 @@ class Pabx::BrdDetails
       record[:route_code] = row['did_destino']
       record[:route_ref] = row[field].to_s
     end
+    if row['forward_alias'].present?
+      ref = row['forward_alias'].to_s
+      if row['via'] == 'R' && ref.match?(/\A[1-9]\d{0,14}\z/) && (!row['did_destino'] || [record[:route_code], record[:route_ref]] == ['R', ref])
+        record.merge!(route_code: 'R', route_ref: ref)
+      else
+        record.except!(:route_code, :route_ref)
+        record[:unconfirmed] = true
+      end
+    end
     record
   end
 
@@ -90,15 +99,23 @@ class Pabx::BrdDetails
     audio_id = numeric(row['audio_id'])
     invalid! if audio && audio_id && audio_id != numeric(audio['id'])
 
+    routes = options.map { |option| route(object(option)) }.sort_by { |entry| entry[:key] }
+    invalid! unless routes.pluck(:key).uniq.size == routes.size
+
     { audio_id: audio_id, timeout: numeric(row['timeout']), repeat: numeric(row['repeticao']), ddr: numeric(row['ddr']),
-      options: options.map { |option| route(object(option)) }.sort_by { |entry| entry[:key] } }
+      options: routes }
   end
 
   def route(option)
     key = option['opcao'].to_s
     invalid! unless key.match?(/\A[0-9*#]{1,12}\z/)
     destination = option['destino'].nil? ? {} : object(option['destino'])
-    { key: key, redirect: text(option['redir']), type: text(destination['tipo']), id: numeric(destination['id']) }.compact
+    code = text(option['redir']) || text(option['via'])
+    type = text(destination['tipo'])
+    route = { key: key, redirect: code, type: type, id: numeric(destination['id']) }.compact
+    expected = { 'QUEUE' => 'Q', 'SIP' => 'R', 'URA' => 'U' }[type]
+    route[:unconfirmed] = true if (expected && code != expected) || (code == 'F' && option['forward_num'] != 'hangup')
+    route
   end
 
   def schedule(item)

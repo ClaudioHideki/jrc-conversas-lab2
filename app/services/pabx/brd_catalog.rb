@@ -19,8 +19,11 @@ class Pabx::BrdCatalog
     path, collection, field = RESOURCES.fetch(resource)
     return extension_pairs(client, path, field) if resource == 'extensions'
 
-    data = client.request(:get, path)
-    rows = collection ? extract(data, collection) : data
+    rows = if collection
+             extract(client.request(:get, path), collection)
+           else
+             resource_rows(client, path, resource)
+           end
     raise Pabx::Error, 'INVALID_RESPONSE' unless rows.is_a?(Array)
 
     items = rows.map { |row| item(row, resource, field) }
@@ -42,6 +45,29 @@ class Pabx::BrdCatalog
   end
 
   private
+
+  def resource_rows(client, path, resource)
+    rows = []
+    seen = Set.new
+    Pabx::BrdResourcePages.new(client, path, method(:verify!), resource).each do |row, paginated|
+      id = row['id'].to_s
+      raise Pabx::Error, 'INVALID_RESPONSE' unless id.match?(/\A[1-9]\d{0,14}\z/) && seen.add?(id)
+
+      normalize_did(row, paginated) if resource == 'numbers'
+      rows << row
+    end
+    rows
+  end
+
+  def normalize_did(row, paginated)
+    number = row['did'] || row['alias']
+    if paginated && row['did'] && row['alias'] && row['did'] != row['alias']
+      raise Pabx::Error, 'INVALID_RESPONSE'
+    end
+    raise Pabx::Error, 'INVALID_RESPONSE' unless number.is_a?(String) && number.match?(/\A\+?[0-9 ()-]+\z/)
+
+    row['did'] = number
+  end
 
   def extension_pairs(client, path, field)
     seen = Set.new

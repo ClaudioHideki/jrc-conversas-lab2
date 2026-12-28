@@ -37,7 +37,12 @@ class Pabx::BrdPublicationProbe < Pabx::BrdCatalog
       item, raw = find!(@resource, id)
       row = projection(item, raw)
       changed! unless @resource == 'queues' || @plan['source']['name'] == item[:name]
-      changed! if @resource == 'queues' && raw['name'].to_s != @fields['qId']
+      changed! if @resource == 'queues' && queue_number(raw) != @fields['qId']
+      if @resource == 'queues' && raw.key?('membros')
+        members = raw['membros'].map { |member| member.dig('ramal', 'id').to_s }
+        changed! unless members.all? { |ref| @fields['selectto'].map(&:to_s).include?(ref) }
+        changed! if raw.slice('timeout', 'wrapuptime', 'weight', 'redirto').values.any?(&:present?)
+      end
       changed! if @resource == 'audio' && row[:kind] != @plan['kind']
       changed! if @resource == 'numbers' && row[:did] != @plan['number']
     else
@@ -111,7 +116,7 @@ class Pabx::BrdPublicationProbe < Pabx::BrdCatalog
   end
 
   def queue_details(dashboard)
-    payload = @client.request(:get, '/api/v1/admin/filas')
+    payload = resource_rows(@client, '/api/v1/admin/filas', 'queues')
     verify_tree!(payload)
     raise Pabx::Error, 'INVALID_RESPONSE' unless payload.is_a?(Array) && payload.all?(Hash)
 
@@ -122,6 +127,10 @@ class Pabx::BrdPublicationProbe < Pabx::BrdCatalog
       changed! unless dashboard.key?(id)
       [id, [dashboard.fetch(id).first, raw]]
     end
+  end
+
+  def queue_number(raw)
+    raw.fetch('qId', raw['name']).to_s
   end
 
   def find!(type, id)
@@ -145,7 +154,7 @@ class Pabx::BrdPublicationProbe < Pabx::BrdCatalog
     case @resource
     when 'numbers' then item[:id] == @plan['external_id']
     when 'extensions' then item[:name] == @fields['ramal']
-    when 'queues' then raw['name'].to_s == @fields['qId']
+    when 'queues' then queue_number(raw) == @fields['qId']
     when 'ivr' then item[:name] == @fields['descricao']
     when 'audio' then item[:name] == @fields['alias'] && raw['type'] == @plan['kind']
     when 'hours' then item[:name] == @fields['nome']

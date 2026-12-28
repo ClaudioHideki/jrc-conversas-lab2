@@ -16,18 +16,15 @@ class Pabx::BrdInventory
     settings = Pabx::Settings.new(integration)
     return { status: 'unconfigured' } unless settings.enabled? && settings.configured?
 
-    client = Pabx::Client.new(integration)
-    mapping = Pabx::ScopeMapping.new(integration)
-    mapping.validate!
-    dashboard = read(client, 'dashboard-extension')
-    verify_identity!(dashboard, mapping)
-    queues = read(client, 'dashboard-queue')['queues']
-    raise Pabx::Error, 'INVALID_RESPONSE' unless queues.is_a?(Array)
+    with_catalog(integration) do |client, mapping|
+      queues = read(client, 'dashboard-queue')['queues']
+      raise Pabx::Error, 'INVALID_RESPONSE' unless queues.is_a?(Array)
 
-    rows = queues.map { |row| queue(row, mapping) }
-    raise Pabx::Error, 'INVALID_RESPONSE' unless rows.uniq { |row| row[:id] }.size == rows.size
+      rows = queues.map { |row| queue(row, mapping) }
+      raise Pabx::Error, 'INVALID_RESPONSE' unless rows.uniq { |row| row[:id] }.size == rows.size
 
-    { status: 'ok', queues: rows }
+      { status: 'ok', queues: rows }
+    end
   rescue Pabx::Error
     { status: 'unavailable' }
   end
@@ -51,8 +48,9 @@ class Pabx::BrdInventory
     mapping.validate!
     session = publication ? :with_publication_session : :with_verified_session
     client.public_send(session) do
-      verify_identity!(read(client, 'dashboard-extension'), mapping)
-      yield client, mapping
+      dashboard = Pabx::ScopeMapping.dashboard(read(client, 'dashboard-extension'))
+      verify_code!(dashboard['accountcode'], mapping)
+      yield client, mapping, dashboard
     end
   end
 
@@ -63,16 +61,6 @@ class Pabx::BrdInventory
     raise Pabx::Error, 'INVALID_RESPONSE' unless payload.is_a?(Hash) && [true, 1, '1', 'ok', 'success'].include?(payload['status'])
 
     payload
-  end
-
-  def verify_identity!(dashboard, mapping)
-    filters = dashboard.fetch('filters', {})
-    raise Pabx::Error, 'INVALID_RESPONSE' unless filters.is_a?(Hash)
-
-    keys = [dashboard, filters].select { |item| item.key?('accountcode') }
-    raise Pabx::Error, 'TENANT_MISMATCH' if keys.empty?
-
-    keys.each { |item| verify_code!(item['accountcode'], mapping) }
   end
 
   def verify_code!(code, mapping)

@@ -4,7 +4,10 @@ RSpec.describe Pabx::Provider, :pabx do
   let(:integration) { create(:telephony_integration, pabx_settings: pabx_settings, pabx_username: 'synthetic-user', pabx_password: 'synthetic-password') }
   let(:client) { instance_double(Pabx::Client) }
   let(:provider) { described_class.new(integration) }
-  before { allow(Pabx::Client).to receive(:new).with(integration).and_return(client) }
+  before do
+    allow(Pabx::Client).to receive(:new).with(integration).and_return(client)
+    allow(client).to receive(:with_verified_session).and_yield
+  end
 
   describe '#monitor_waiting_calls' do
     let(:path) { '/api/v1/admin/dashboard-queue/search' }

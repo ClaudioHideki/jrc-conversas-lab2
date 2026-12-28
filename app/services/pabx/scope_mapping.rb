@@ -5,6 +5,21 @@ class Pabx::ScopeMapping
   FIELDS = %w[account_id tenant accountcode cdr_identity authorized_by_id authorized_at].freeze
   IDENTIFIER = /\A[0-9A-Za-z_-]{1,64}\z/
 
+  def self.dashboard(payload)
+    raise Pabx::Error, 'INVALID_RESPONSE' unless payload.is_a?(Hash) && payload.fetch('filters', {}).is_a?(Hash)
+    raise Pabx::Error, 'INVALID_RESPONSE' if payload['error'].present? || payload['errors'].present?
+    %w[status success].each do |key|
+      raise Pabx::Error, 'INVALID_RESPONSE' if payload.key?(key) && [true, 1, '1', 'ok', 'success'].exclude?(payload[key])
+    end
+
+    codes = [payload, payload.fetch('filters', {})].select { |entry| entry.key?('accountcode') }.pluck('accountcode')
+    valid = codes.all? { |code| (code.is_a?(String) || code.is_a?(Integer)) && IDENTIFIER.match?(code.to_s) }
+    raise Pabx::Error, 'INVALID_RESPONSE' unless valid && codes.any?
+    raise Pabx::Error, 'TENANT_MISMATCH' unless codes.map(&:to_s).uniq.one?
+
+    payload.merge('accountcode' => codes.first)
+  end
+
   def self.authorize(integration:, actor:, accountcode:, cdr_identity:)
     raise Pundit::NotAuthorizedError unless actor.is_a?(SuperAdmin)
 

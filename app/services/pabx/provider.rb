@@ -10,11 +10,7 @@ class Pabx::Provider
 
   def dashboard
     payload = @client.request(:get, '/api/v1/admin/dashboard-extension')
-    accountcode = payload['accountcode'] if payload.is_a?(Hash)
-    valid = (accountcode.is_a?(String) || accountcode.is_a?(Integer)) && /\A[0-9A-Za-z_-]{1,64}\z/.match?(accountcode.to_s)
-    raise Pabx::Error, 'INVALID_RESPONSE' unless valid
-
-    payload
+    Pabx::ScopeMapping.dashboard(payload)
   end
 
   def verify_scope!
@@ -25,24 +21,20 @@ class Pabx::Provider
   end
 
   def extensions
-    verify_scope!
-    @client.request(:get, '/api/v1/admin/ramais')
+    verified_request(:get, '/api/v1/admin/ramais')
   end
 
   def search_extension(extension)
     settings.identity(extension)
-    verify_scope!
-    @client.request(:post, '/api/v1/admin/ramais/search', { search: extension.to_s })
+    verified_request(:post, '/api/v1/admin/ramais/search', { search: extension.to_s })
   end
 
   def web_extensions
-    verify_scope!
-    @client.request(:get, '/api/v1/admin/ramais/web')
+    verified_request(:get, '/api/v1/admin/ramais/web')
   end
 
   def trunks
-    verify_scope!
-    @client.request(:get, '/api/v1/admin/ramais/my-trunks')
+    verified_request(:get, '/api/v1/admin/ramais/my-trunks')
   end
 
   def extension_status(dashboard, extension)
@@ -59,18 +51,16 @@ class Pabx::Provider
   end
 
   def dids
-    verify_scope!
-    @client.request(:get, '/api/v1/dids')
+    verified_request(:get, '/api/v1/dids')
   end
 
   def queues
-    verify_scope!
-    @client.request(:get, '/api/v1/admin/filas')
+    verified_request(:get, '/api/v1/admin/filas')
   end
 
   def monitor_queues
     payload = @client.request(:get, '/api/v1/admin/dashboard-queue')
-    expected = settings.data.fetch('expected_tenant').to_s
+    expected = Pabx::ScopeMapping.new(@integration).accountcode
     rows = payload['queues'] if payload.is_a?(Hash)
     raise Pabx::Error, 'INVALID_RESPONSE' unless rows.is_a?(Array)
     raise Pabx::Error, 'INVALID_RESPONSE' if [false, 0, '0', 'error', 'failed'].include?(payload['status'])
@@ -80,14 +70,18 @@ class Pabx::Provider
       name = row['name']
       raise Pabx::Error, 'INVALID_RESPONSE' unless name.is_a?(String) && name.present? && name.length <= 120
 
-      { id: monitor_queue_id(row['id']), name: name }
+      { id: self.class.monitor_queue_id(row['id']), name: name }
     end.uniq
   end
 
   def monitor_waiting_calls(queue_ids)
+    self.class.waiting_calls(@client, Pabx::ScopeMapping.new(@integration), queue_ids)
+  end
+
+  def self.waiting_calls(client, mapping, queue_ids)
     return if queue_ids.empty?
 
-    payload = @client.request(:post, '/api/v1/admin/dashboard-queue/search', { 'queue' => queue_ids }, recording: false)
+    payload = client.request(:post, '/api/v1/admin/dashboard-queue/search', { 'queue' => queue_ids }, recording: false)
     return unless payload.is_a?(Hash) && payload['status'] == 'success'
 
     details = payload['payload']
@@ -95,7 +89,7 @@ class Pabx::Provider
 
     filters = details['filters']
     return unless filters.is_a?(Hash)
-    return if filters['accountcode'] && filters['accountcode'].to_s != settings.data.fetch('expected_tenant').to_s
+    return if filters['accountcode'] && !mapping.matches?(filters['accountcode'])
 
     echoed = filters['queues']
     return unless echoed.is_a?(Array) && echoed.map { |entry| monitor_queue_id(entry) }.to_set == queue_ids.to_set
@@ -110,7 +104,6 @@ class Pabx::Provider
     raise Pabx::Error, 'CDR_PAGINATION_PENDING' if page > 1 && parameter.blank?
     raise Pabx::Error, 'INVALID_PERIOD' unless from <= to && to - from <= 31.days
     settings.identity(extension) if extension
-    verify_scope!
     zone = settings.value('cdr_timezone', 'UTC')
     first = from.in_time_zone(zone)
     last = to.in_time_zone(zone)
@@ -118,13 +111,12 @@ class Pabx::Provider
                horainicial: first.strftime('%H:%M'), horafinal: last.strftime('%H:%M'), paginacao: settings.value('cdr_page_size', 20) }
     params[parameter.to_sym] = page if parameter.present?
     params[:ramais] = extension.to_s if extension
-    Pabx::Contract.new(settings).page(@client.request(:post, '/api/v1/admin/relatorio-cdr/search', params))
+    Pabx::Contract.new(settings).page(verified_request(:post, '/api/v1/admin/relatorio-cdr/search', params))
   end
 
   def recordings_access
     raise Pabx::Error, 'HISTORY_DISABLED' unless settings.enabled?
-    verify_scope!
-    result = @client.request(:get, '/api/v1/admin/relatorio-cdr/gravacoes-solicitadas')
+    result = verified_request(:get, '/api/v1/admin/relatorio-cdr/gravacoes-solicitadas')
     valid = result.is_a?(Hash) && result['solicitacoes'].is_a?(Hash) && result['solicitacoes']['data'].is_a?(Array)
     raise Pabx::Error, 'INVALID_RESPONSE' unless valid
 
@@ -141,9 +133,7 @@ class Pabx::Provider
     unless settings.value('recording_lookup', '') == 'link' && Pabx::Contract.recording_link?(record.recording_reference)
       raise Pabx::Error, 'RECORDING_MAPPING_PENDING'
     end
-    verify_scope!
-
-    result = @client.request(:post, '/api/v1/admin/relatorio-cdr/download', { link: record.recording_reference }, recording: true)
+    result = verified_request(:post, '/api/v1/admin/relatorio-cdr/download', { link: record.recording_reference }, recording: true)
     supported = %w[audio/wav audio/x-wav audio/mpeg audio/ogg audio/webm audio/mp4 audio/flac application/octet-stream]
     body = result[:body]
     known_audio = (body.start_with?('RIFF') && body.byteslice(8, 4) == 'WAVE') || body.start_with?('ID3', 'OggS', 'fLaC') ||
@@ -156,7 +146,14 @@ class Pabx::Provider
 
   private
 
-  def monitor_queue_id(value)
+  def verified_request(...)
+    @client.with_verified_session do
+      verify_scope!
+      @client.request(...)
+    end
+  end
+
+  def self.monitor_queue_id(value)
     return unless value.is_a?(Integer) || value.is_a?(String)
     return unless /\A[1-9][0-9]{0,14}\z/.match?(value.to_s)
 
