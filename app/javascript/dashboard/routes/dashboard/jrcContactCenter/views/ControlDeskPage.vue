@@ -88,6 +88,15 @@ const stateLabels = computed(() => ({
   native_module: t('JRC_CONTACT_CENTER.ADMIN.STATES.native_module'),
   pending_contract: t('JRC_CONTACT_CENTER.ADMIN.STATES.pending_contract'),
 }));
+const hasRoutingEditor = key => {
+  const access = data.value?.capabilities;
+  return (
+    ['numbers', 'ivr'].includes(key) &&
+    access?.configuration_global &&
+    access.administer &&
+    access.publish
+  );
+};
 const destination = key => ({
   name: 'jrc_contact_center_admin_section',
   params: { accountId: accountId.value, section: key },
@@ -426,7 +435,7 @@ onBeforeUnmount(() => {
             {{ t('JRC_CONTACT_CENTER.ADMIN.COUNTER_UNAVAILABLE') }}
           </p>
           <span
-            v-if="card"
+            v-if="card && !hasRoutingEditor(key)"
             :class="
               (card.local_state || card.state) === 'available'
                 ? 'sr-only'

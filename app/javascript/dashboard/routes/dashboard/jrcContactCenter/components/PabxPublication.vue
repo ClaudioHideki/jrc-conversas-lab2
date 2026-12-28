@@ -7,6 +7,7 @@ import PabxPublicationFields from './PabxPublicationFields.vue';
 const props = defineProps({
   accountId: { type: [String, Number], required: true },
   resource: { type: String, required: true },
+  routingReadOnly: Boolean,
 });
 const emit = defineEmits(['removed']);
 const { t } = useI18n();
@@ -59,6 +60,35 @@ function errorMessage(error, action) {
   if ([400, 422].includes(status)) return 'INVALID';
   return action === 'publish' ? 'UNKNOWN' : 'UNAVAILABLE';
 }
+// A unit may have a synchronized catalog without an enabled write scope.
+// Read only the existing local snapshot, through its own authorization checks.
+async function loadRoutingSnapshot(request, params) {
+  const { data } = await API.pabxEntries(
+    props.accountId,
+    props.resource,
+    params,
+    controller.signal
+  );
+  if (request !== version) return;
+  if (!valid(data) || data.state !== 'ok') {
+    message.value = 'DENIED';
+    return;
+  }
+  units.value = data.units;
+  message.value = 'READ_ONLY';
+  if (!unit.value) return;
+  const rows = data.items.map(row => ({ ...row, external_id: row.id }));
+  options.value = {
+    readOnly: true,
+    choices: {
+      [props.resource]: rows,
+      audio:
+        data.routing
+          ?.filter(row => row.resource === 'audio')
+          .map(row => ({ ...row, external_id: row.id })) || [],
+    },
+  };
+}
 async function load() {
   reset();
   open.value = true;
@@ -67,6 +97,11 @@ async function load() {
   controller = new AbortController();
   try {
     const params = unit.value ? { unit_id: unit.value } : {};
+    const routing = ['ivr', 'numbers'].includes(props.resource);
+    if (routing && props.routingReadOnly) {
+      await loadRoutingSnapshot(request, params);
+      return;
+    }
     const { data } = await API.publicationOptions(
       props.accountId,
       props.resource,
@@ -74,6 +109,14 @@ async function load() {
       controller.signal
     );
     if (request !== version) return;
+    if (
+      routing &&
+      data.state === 'disabled' &&
+      String(data.account_id) === String(props.accountId)
+    ) {
+      await loadRoutingSnapshot(request, params);
+      return;
+    }
     if (data.state === 'disabled') message.value = 'DISABLED';
     else if (!valid(data) || data.state !== 'ready') message.value = 'DENIED';
     else {
@@ -91,7 +134,8 @@ function edit() {
   confirmed.value = false;
 }
 async function submit(action, row = null) {
-  if (busy.value || !options.value || !unit.value) return;
+  if (busy.value || !options.value || options.value.readOnly || !unit.value)
+    return;
   const request = version;
   const body = { unit_id: unit.value };
   if (action === 'check') body.publication_id = row.id;
@@ -171,8 +215,8 @@ defineExpose({ load });
     <slot v-if="open" name="extensions" :flow="extensionFlow" />
   </template>
   <slot
-    v-else-if="resource === 'numbers' && $slots.numbers"
-    name="numbers"
+    v-else-if="['numbers', 'ivr'].includes(resource) && $slots.routing"
+    name="routing"
     :flow="extensionFlow"
   />
   <div v-else class="space-y-3 text-sm" data-brd-publication>

@@ -132,7 +132,22 @@ class JrcContactCenter::PabxPublisher < JrcContactCenter::PabxCatalogSync
                                 action: action, comment: 'jrc_contact_center_extension_v1', audited_changes: changes)
   end
 
+  def catalog_deletion(input)
+    raise Pundit::NotAuthorizedError unless input['remove'] == true
+
+    source = @options.option(@resource, input.fetch('source'))
+    raise Pundit::NotAuthorizedError if source['deletable'] == false
+
+    conflict! unless source.fetch('external_id') == input['confirm_id'] && source.fetch('revision') == input['catalog_revision']
+    plan = { 'operation' => 'delete', 'resource' => @resource, 'source' => source, 'external_id' => source.fetch('external_id'),
+             'fields' => {}, 'links' => [] }
+    plan['number'] = JSON.parse(@options.entries('numbers').find(source.fetch('id')).content).fetch('did') if @resource == 'numbers'
+    plan
+  end
+
   def deletion(input)
+    return catalog_deletion(input) if %w[ivr numbers].include?(@resource)
+
     raise Pundit::NotAuthorizedError unless @resource == 'extensions' && input['remove'] == true
 
     source = @options.option('extensions', input.fetch('source'))
@@ -175,7 +190,7 @@ class JrcContactCenter::PabxPublisher < JrcContactCenter::PabxCatalogSync
 
   def reserve(unit_id, input, plan, snapshot, confirmation)
     locked(unit_id) do
-      @account.sip_credentials.lock.find(plan['sip_id']) if plan['operation'] == 'delete'
+      @account.sip_credentials.lock.find(plan['sip_id']) if plan['sip_id']
       conflict! unless prepare(input) == plan
       allowed!(plan)
       key = target(plan)
@@ -202,7 +217,7 @@ class JrcContactCenter::PabxPublisher < JrcContactCenter::PabxCatalogSync
     id = probe.response_id(result)
     return finish(record, plan, nil, 'uncertain', id) if result['error'].present? || result['success'] == false
 
-    if plan['operation'] == 'delete' && result['message'] != 'Ramal deletado com sucesso'
+    if plan['operation'] == 'delete' && !Pabx::BrdCommand.deletion_confirmed?(@resource, result)
       return finish(record, plan, nil, 'uncertain', id)
     end
     acknowledged = plan['operation'] == 'delete'
@@ -235,9 +250,11 @@ class JrcContactCenter::PabxPublisher < JrcContactCenter::PabxCatalogSync
   end
 
   def remove_local!(plan)
-    entry = @options.entries('extensions').lock.find(plan.fetch('source').fetch('id'))
+    entry = @options.entries(@resource).lock.find(plan.fetch('source').fetch('id'))
     conflict! unless entry.external_id == plan['external_id'] &&
                      JrcContactCenter::ConfigurationRevision.token(entry) == plan['source']['revision']
+    return entry.destroy! if %w[ivr numbers].include?(@resource)
+
     row = @account.sip_credentials.lock.find(plan.fetch('sip_id'))
     conflict! unless self.class.sip_revision(row) == plan['sip_revision']
     conflict! unless row.extension == Pabx::Settings.new(@account.telephony_integration).identity(plan['source']['name'])

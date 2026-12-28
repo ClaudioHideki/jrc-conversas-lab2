@@ -54,11 +54,14 @@ class JrcContactCenter::PabxPublicationOptions
 
   def choices(resource)
     types = case resource
-            when 'numbers', 'ivr' then %w[extensions queues audio ivr]
+            when 'numbers', 'ivr' then %w[extensions queues audio ivr hours]
             when 'queues' then %w[extensions audio queues]
             else []
             end
-    result = (types + [resource]).uniq.index_with { |type| records(type) }
+    deletion = %w[ivr numbers].include?(resource) && %w[call_center pabx].none? do |area|
+      JrcContactCenter::ModuleAccess.blocked?(@context.fetch(:account_user), area, 'delete')
+    end
+    result = (types + [resource]).uniq.index_with { |type| records(type, deletion: deletion && type == resource) }
     if resource != 'extensions'
       result['extensions']&.map! { |item| item.slice('id', 'external_id', 'name', 'label') }
     end
@@ -80,7 +83,7 @@ class JrcContactCenter::PabxPublicationOptions
   # Resolve the remote reference only among the destinations already allowed
   # in this account and unit. Keep the original DID in the encrypted entry.
   def number_routes(result)
-    types = { 'Q' => 'queues', 'R' => 'extensions', 'A' => 'audio', 'U' => 'ivr' }
+    types = { 'Q' => 'queues', 'R' => 'extensions', 'A' => 'audio', 'U' => 'ivr', 'T' => 'hours' }
     destinations = types.values.index_with do |type|
       result.fetch(type).select { |item| item[:external_id] || item['external_id'] }
                         .group_by { |item| (item[:external_id] || item['external_id']).to_s }
@@ -119,7 +122,7 @@ class JrcContactCenter::PabxPublicationOptions
     end
   end
 
-  def records(type)
+  def records(type, deletion:)
     if type == 'queues'
       return queues.order(:name, :id).filter_map do |queue|
         ref = queue_ref(queue)
@@ -128,7 +131,11 @@ class JrcContactCenter::PabxPublicationOptions
     end
 
     entries(type).order(:id).map do |record|
-      JSON.parse(record.content).except('did').merge('id' => record.id, 'external_id' => record.external_id)
+      row = JSON.parse(record.content).except('did').merge('id' => record.id, 'external_id' => record.external_id)
+      if deletion && row['deletable'] != false
+        row['catalog_revision'] = JrcContactCenter::ConfigurationRevision.token(record)
+      end
+      row
     end
   end
 end

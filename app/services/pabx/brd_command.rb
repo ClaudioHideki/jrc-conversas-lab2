@@ -15,9 +15,21 @@ class Pabx::BrdCommand
     raise Pabx::Error, 'INVALID_REQUEST' if !@id && plan['resource'] == 'numbers'
   end
 
+  REMOVAL_MESSAGES = {
+    'extensions' => 'Ramal deletado com sucesso', 'numbers' => 'DID deletado com sucesso.', 'ivr' => 'URA excluída com sucesso.'
+  }.freeze
+
+  def self.deletion_confirmed?(resource, result)
+    return false if result['error'].present? || result['errors'].present?
+
+    result['message'] == REMOVAL_MESSAGES.fetch(resource) &&
+      (!result.key?('success') || result['success'] == true) &&
+      (!result.key?('status') || [true, 1, '1', 'ok', 'success'].include?(result['status']))
+  end
+
   def deleting?
     return false unless @plan['operation'] == 'delete'
-    raise Pabx::Error, 'INVALID_REQUEST' unless @id && @plan['resource'] == 'extensions'
+    raise Pabx::Error, 'INVALID_REQUEST' unless @id && REMOVAL_MESSAGES.key?(@plan['resource'])
 
     true
   end
@@ -29,7 +41,7 @@ class Pabx::BrdCommand
   end
 
   def path
-    return "/api/v1/admin/ramais/delete/#{@id}" if deleting?
+    return "/api/v1/#{ROUTES.fetch(@plan['resource'])}/delete/#{@id}" if deleting?
 
     resource = @plan.fetch('resource')
     action = @id ? 'update' : 'store'

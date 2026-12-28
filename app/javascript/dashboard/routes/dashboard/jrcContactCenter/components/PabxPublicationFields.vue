@@ -5,12 +5,18 @@ import BrdMenuMap from './BrdMenuMap.vue';
 const props = defineProps({
   resource: { type: String, required: true },
   choices: { type: Object, required: true },
+  initialSource: { type: [String, Number], default: '' },
+  lockSource: Boolean,
   modelValue: { type: Object, required: true },
 });
 const emit = defineEmits(['update:modelValue']);
 const { t } = useI18n();
-const label = key => t(`JRC_CONTACT_CENTER.PABX_PUBLICATION.${key}`);
-const category = key => t(`JRC_CONTACT_CENTER.PABX_CATALOG.${key}`);
+const translate = scope => key => t(`JRC_CONTACT_CENTER.${scope}.${key}`);
+const label = translate('PABX_PUBLICATION');
+const category = translate('PABX_CATALOG');
+const menu = translate('IVR_DESK');
+const routeTypes = ['extensions', 'queues', 'ivr', 'hangup', 'hours'];
+const menuKeys = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '99'];
 const input =
   'mb-0 mt-1 w-full rounded-lg border border-blue-200 bg-transparent p-2 text-sm dark:border-blue-700 dark:bg-slate-900';
 const form = ref({ ...props.modelValue });
@@ -30,8 +36,14 @@ const linked = type =>
       !(type === props.resource && row.id === form.value.source) &&
       (type !== 'audio' || row.kind === 'aud')
   );
-const local = (type, id) =>
-  linked(type).find(row => row.external_id === String(id))?.id || '';
+const local = (type, id, sourceId) => {
+  const matches = linked(type).filter(
+    row =>
+      String(row.external_id) === String(id) &&
+      (type !== props.resource || row.id !== sourceId)
+  );
+  return matches.length === 1 ? matches[0].id : '';
+};
 const queueFields = {
   strategy: ['ringall', 'random', 'rrmemory', 'linear'],
   wait: ['0', '15', '45', '90', '120', '180'],
@@ -50,12 +62,17 @@ const exits = ref(null);
 function focusKey(index) {
   exits.value?.querySelectorAll('[data-ivr-key]')[index]?.focus();
 }
-function makeRoute(row = {}) {
+function makeRoute(row = {}, sourceId = '') {
   if (row.unconfirmed) return { key: row.key, type: '', target: '' };
   if (row.redirect === 'F' && !row.id)
     return { key: row.key, type: 'hangup', target: '' };
-  const type = { R: 'extensions', Q: 'queues', U: 'ivr' }[row.redirect] || '';
-  return { key: row.key || '', type, target: local(type, row.id) };
+  const type =
+    { R: 'extensions', Q: 'queues', U: 'ivr', H: 'hours' }[row.redirect] || '';
+  return {
+    key: row.key == null ? '' : String(row.key),
+    type,
+    target: local(type, row.id, sourceId),
+  };
 }
 function begin(id = '') {
   const row = options.value.find(entry => entry.id === id);
@@ -97,11 +114,11 @@ function begin(id = '') {
       Object.assign(values, {
         name: row?.name || '',
         audio: local('audio', row?.audio_id),
-        timeout: row?.timeout || '5',
-        repeat: row?.repeat || '2',
-        ddr: row?.ddr || '0',
+        timeout: row ? (row.timeout ?? '') : '5',
+        repeat: row ? (row.repeat ?? '') : '2',
+        ddr: row ? (row.ddr ?? '') : '0',
         routes: row?.options?.length
-          ? row.options.map(makeRoute)
+          ? row.options.map(route => makeRoute(route, id))
           : [makeRoute()],
       });
       break;
@@ -129,13 +146,29 @@ watch(form, value => emit('update:modelValue', value), {
   deep: true,
   flush: 'sync',
 });
-begin();
+begin(props.initialSource);
+const duplicateKeys = computed(() => {
+  const keys = (form.value.routes || [])
+    .map(route => String(route.key))
+    .filter(Boolean);
+  return new Set(keys).size !== keys.length;
+});
+const pendingRoute = computed(() =>
+  form.value.routes?.some(
+    route => !route.type || (route.type !== 'hangup' && !route.target)
+  )
+);
+function chooseType(route, type) {
+  if (route.type === type) return;
+  route.type = type;
+  route.target = '';
+}
 </script>
 
 <template>
   <div class="space-y-3">
-    <label class="block font-semibold"
-      >{{ label('SOURCE') }}
+    <label v-if="!lockSource" class="block font-semibold">
+      {{ label('SOURCE') }}
       <select
         v-model="form.source"
         data-source
@@ -157,7 +190,7 @@ begin();
         </option>
       </select>
     </label>
-    <p v-if="!options.length" class="text-xs">
+    <p v-if="!options.length && resource !== 'ivr'" class="text-xs">
       {{ label(resource === 'queues' ? 'EMPTY_QUEUE' : 'EMPTY') }}
     </p>
     <p
@@ -165,9 +198,18 @@ begin();
     >
       {{ label('HINT_' + resource) }}
     </p>
-    <div class="grid gap-3 md:grid-cols-2">
-      <label v-if="!['queues', 'numbers'].includes(resource)"
-        >{{ label('NAME')
+    <div
+      class="grid gap-3"
+      :class="
+        resource === 'ivr'
+          ? 'sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr]'
+          : 'md:grid-cols-2'
+      "
+    >
+      <label
+        v-if="!['queues', 'numbers'].includes(resource)"
+        :class="{ 'sm:col-span-full': resource === 'ivr' }"
+        >{{ resource === 'ivr' ? menu('NAME') : label('NAME')
         }}<input
           v-model.trim="form.name"
           :class="input"
@@ -265,7 +307,7 @@ begin();
         </div>
       </template>
       <label v-if="resource === 'ivr' || resource === 'queues'"
-        >{{ category('audio')
+        >{{ resource === 'ivr' ? menu('GREETING') : category('audio')
         }}<select
           v-model="form.audio"
           :required="resource === 'ivr'"
@@ -319,101 +361,147 @@ begin();
         >
       </template>
       <template v-if="resource === 'ivr'">
-        <label
-          >{{ label('TIMEOUT')
-          }}<input
-            v-model="form.timeout"
-            type="number"
-            min="1"
-            max="10"
-            :class="input"
-            required
-        /></label>
-        <label
-          >{{ label('REPEAT')
-          }}<input
-            v-model="form.repeat"
-            type="number"
-            min="1"
-            max="5"
-            :class="input"
-            required
-        /></label>
+        <label>
+          {{ menu('TIMEOUT') }}
+          <select v-model="form.timeout" required :class="input">
+            <option disabled value="">{{ label('CHOOSE') }}</option>
+            <option v-for="n in 10" :key="n" :value="String(n)">{{ n }}</option>
+          </select>
+        </label>
+        <label>
+          {{ menu('REPEAT') }}
+          <select v-model="form.repeat" required :class="input">
+            <option disabled value="">{{ label('CHOOSE') }}</option>
+            <option v-for="n in 5" :key="n" :value="String(n)">{{ n }}</option>
+          </select>
+        </label>
         <label
           >{{ label('DDR')
-          }}<select v-model="form.ddr" :class="input">
+          }}<select v-model="form.ddr" required :class="input">
+            <option disabled value="">{{ label('CHOOSE') }}</option>
             <option value="0">{{ label('V_no') }}</option>
             <option value="1">{{ label('V_yes') }}</option>
           </select></label
         >
       </template>
     </div>
-    <div v-if="resource === 'ivr'" ref="exits" class="space-y-3">
-      <BrdMenuMap :draft="form" :choices="choices" @focus="focusKey" />
+    <section v-if="resource === 'ivr'" ref="exits" class="space-y-3">
+      <header
+        class="flex flex-wrap items-center justify-between gap-2 border-t border-blue-100 pt-3"
+      >
+        <h3 class="text-base font-bold">{{ menu('OPTIONS') }}</h3>
+        <button
+          type="button"
+          class="inline-flex items-center gap-2 rounded-lg bg-blue-700 px-3 py-2 font-semibold text-white disabled:opacity-40"
+          :disabled="form.routes.length >= 11"
+          data-add-key
+          @click="form.routes.push(makeRoute())"
+        >
+          <span class="i-lucide-plus size-4" />{{ menu('ADD') }}
+        </button>
+      </header>
+      <p v-if="duplicateKeys" role="alert" class="text-red-700">
+        {{ menu('DUPLICATE') }}
+      </p>
+      <p
+        v-if="source && pendingRoute"
+        role="status"
+        class="rounded-lg bg-amber-50 p-3 text-amber-950"
+      >
+        {{ menu('UNRESOLVED') }}
+      </p>
       <div
         v-for="(route, index) in form.routes"
         :key="index"
-        class="grid items-end gap-3 rounded-lg border border-blue-100 p-3 md:grid-cols-4"
+        data-ivr-option
+        class="grid items-start gap-3 rounded-xl border border-blue-100 bg-blue-50/40 p-3 sm:grid-cols-[6rem_1fr_auto] dark:border-blue-900 dark:bg-blue-950/30"
       >
-        <label
-          >{{ label('KEY')
-          }}<input
-            v-model="route.key"
-            data-ivr-key
-            :class="input"
-            pattern="([0-9]|99)"
-            required
-        /></label>
-        <label
-          >{{ label('DESTINATION')
-          }}<select
-            v-model="route.type"
-            :class="input"
-            required
-            @change="route.target = ''"
-          >
-            <option disabled value="">{{ label('CHOOSE') }}</option>
-            <option
-              v-for="type in ['extensions', 'queues', 'ivr']"
-              :key="type"
-              :value="type"
-            >
-              {{ category(type) }}
-            </option>
-            <option value="hangup">{{ label('HANGUP') }}</option>
-          </select></label
-        >
-        <label v-if="route.type !== 'hangup'"
-          >{{ label('TARGET')
-          }}<select v-model="route.target" :class="input" required>
+        <label class="font-semibold"
+          >{{ menu('OPTION') }}
+          <select v-model="route.key" data-ivr-key :class="input" required>
             <option value="" disabled>{{ label('CHOOSE') }}</option>
             <option
-              v-for="item in linked(route.type)"
-              :key="item.id"
-              :value="item.id"
+              v-for="digit in menuKeys"
+              :key="digit"
+              :value="digit"
+              :disabled="
+                form.routes.some(
+                  (item, i) => i !== index && String(item.key) === digit
+                )
+              "
             >
-              {{ item.name }} · #{{ item.external_id }}
+              {{ digit }}
             </option>
-          </select></label
-        >
+          </select>
+        </label>
+        <fieldset class="m-0 min-w-0 space-y-1 border-0 p-0">
+          <legend class="sr-only">{{ menu('DEST') }} {{ route.key }}</legend>
+          <div
+            v-for="type in routeTypes"
+            :key="type"
+            class="grid items-center gap-1 sm:grid-cols-[10.5rem_1fr]"
+          >
+            <label
+              class="flex cursor-pointer items-center gap-2 text-sm font-medium"
+            >
+              <input
+                type="radio"
+                :name="'ivr-type-' + index"
+                class="!m-0 accent-blue-700"
+                required
+                :value="type"
+                :checked="route.type === type"
+                @change="chooseType(route, type)"
+              />
+              {{ menu(type) }}
+            </label>
+            <select
+              v-if="type !== 'hangup'"
+              :aria-label="menu(type) + ' · ' + route.key"
+              :disabled="route.type !== type"
+              :required="route.type === type"
+              :value="route.type === type ? route.target : ''"
+              class="!my-0 disabled:opacity-50"
+              :class="input"
+              @change="
+                route.target =
+                  linked(type).find(x => String(x.id) === $event.target.value)
+                    ?.id || ''
+              "
+            >
+              <option value="" disabled>
+                {{ linked(type).length ? label('CHOOSE') : menu('NO_TARGET') }}
+              </option>
+              <option
+                v-for="item in linked(type)"
+                :key="item.id"
+                :value="item.id"
+              >
+                {{ item.name }} {{ item.label }} · #{{ item.external_id }}
+              </option>
+            </select>
+            <span
+              v-else
+              class="rounded-lg border border-blue-100 p-2 text-sm"
+              :class="{ 'opacity-50': route.type !== type }"
+              >{{ label('HANGUP') }}</span
+            >
+          </div>
+        </fieldset>
         <button
           type="button"
           :disabled="form.routes.length === 1"
-          class="p-2 text-red-700 dark:text-red-300"
+          class="inline-flex items-center gap-1 rounded-lg p-2 text-red-700 hover:bg-red-50 disabled:opacity-40"
+          :aria-label="label('REMOVE') + ' ' + route.key"
+          :title="label('REMOVE')"
+          data-remove-key
           @click="form.routes.splice(index, 1)"
         >
-          {{ label('REMOVE') }}
+          <span class="i-lucide-circle-minus size-5" />
         </button>
       </div>
-      <button
-        type="button"
-        class="text-blue-700 dark:text-blue-300"
-        :disabled="form.routes.length >= 11"
-        @click="form.routes.push(makeRoute())"
-      >
-        {{ label('ADD') }}
-      </button>
-    </div>
+      <BrdMenuMap :draft="form" :choices="choices" @focus="focusKey" />
+    </section>
     <div v-if="resource === 'hours'" class="space-y-3">
       <div
         v-for="group in periodGroups"

@@ -3,9 +3,9 @@
 # Translate a typed Control Desk form. There is no client-provided path, verb,
 # accountcode, credential, tenant, audio URL or arbitrary provider payload.
 class JrcContactCenter::PabxPublicationPlan
-  TYPES = { 'extensions' => 'R', 'queues' => 'Q', 'ivr' => 'U', 'audio' => 'A' }.freeze
-  DID_FIELDS = { 'extensions' => 'ramais', 'queues' => 'filas', 'audio' => 'audios', 'ivr' => 'uras' }.freeze
-  IVR_FIELDS = { 'extensions' => 'ramal', 'queues' => 'queue', 'ivr' => 'ura' }.freeze
+  TYPES = { 'extensions' => 'R', 'queues' => 'Q', 'ivr' => 'U', 'audio' => 'A', 'hours' => 'T' }.freeze
+  DID_FIELDS = { 'extensions' => 'ramais', 'queues' => 'filas', 'audio' => 'audios', 'ivr' => 'uras', 'hours' => 'times' }.freeze
+  IVR_FIELDS = { 'extensions' => 'ramal', 'queues' => 'queue', 'ivr' => 'ura', 'hours' => 'horario' }.freeze
 
   def initialize(resource, options, input)
     @resource = resource
@@ -109,7 +109,8 @@ class JrcContactCenter::PabxPublicationPlan
       next { 'op' => route['key'].to_i, 'redir' => 'F', 'funcao_interna' => 'hangup' } if kind == 'hangup'
 
       invalid! unless IVR_FIELDS.key?(kind)
-      { 'op' => route['key'].to_i, 'redir' => TYPES.fetch(kind), IVR_FIELDS.fetch(kind) => link(kind, route['target']) }
+      redirect = kind == 'hours' ? 'H' : TYPES.fetch(kind)
+      { 'op' => route['key'].to_i, 'redir' => redirect, IVR_FIELDS.fetch(kind) => link(kind, route['target']) }
     end
     invalid! unless routes.pluck('op').uniq.size == routes.size
 

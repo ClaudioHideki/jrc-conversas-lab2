@@ -10,7 +10,7 @@ import CustomRoleAPI from 'dashboard/api/customRole';
 import { useMapGetter } from 'dashboard/composables/store';
 import NativeRoleEditor from './NativeRoleEditor.vue';
 import QueueDesk from './QueueDesk.vue';
-import NumberDesk from './NumberDesk.vue';
+import PabxRoutingDesk from './PabxRoutingDesk.vue';
 import ExtensionDesk from './ExtensionDesk.vue';
 import PabxCatalog from './PabxCatalog.vue';
 import PabxPublication from './PabxPublication.vue';
@@ -58,12 +58,11 @@ const scopes = computed(() =>
   directory.value === 'self' ? ['users'] : ['profiles', 'teams', 'users']
 );
 const deskRead = computed(() => props.card.desk_read === true);
-const numberEditor = computed(
+const routingEditor = computed(
   () =>
-    key.value === 'numbers' &&
+    ['numbers', 'ivr'].includes(key.value) &&
     props.context.capabilities?.configuration_global &&
-    props.context.capabilities?.administer &&
-    props.context.capabilities?.publish
+    props.context.capabilities?.administer
 );
 const showQueues = ref(false);
 const deskList = computed(
@@ -793,14 +792,14 @@ onBeforeUnmount(() => {
     v-else
     class="min-w-0 space-y-4 text-[#081950] dark:text-blue-50"
     :class="
-      numberEditor || queueDesk
+      routingEditor || queueDesk
         ? ''
         : 'rounded-2xl border border-[#bfd1f7] bg-gradient-to-br from-white to-[#f5f8ff] p-4 shadow-[0_3px_10px_#174fc522] sm:p-5 dark:border-blue-900 dark:from-[#142749] dark:to-[#101d38]'
     "
     data-administration-section
   >
     <div
-      v-if="!queueDesk && (!numberEditor || canEdit || canConfigureAcw)"
+      v-if="!queueDesk && (!routingEditor || canEdit || canConfigureAcw)"
       class="flex flex-wrap items-center justify-between gap-3"
     >
       <h2
@@ -819,21 +818,22 @@ onBeforeUnmount(() => {
         {{ label(key === 'closures' ? 'CONFIGURE' : 'CREATE') }}
       </button>
     </div>
-    <p v-if="!numberEditor && !queueDesk" class="text-sm text-n-slate-11">
+    <p v-if="!routingEditor && !queueDesk" class="text-sm text-n-slate-11">
       {{ label('LOCAL_ONLY') }}
     </p>
     <PabxPublication
-      v-if="numberEditor"
-      :key="administrationAuthority"
+      v-if="routingEditor"
+      :key="key + administrationAuthority"
+      :routing-read-only="!context.capabilities?.publish"
       :account-id="accountId"
-      resource="numbers"
+      :resource="key"
     >
-      <template #numbers="{ flow }">
-        <NumberDesk :flow="flow" :account-id="accountId" />
+      <template #routing="{ flow }">
+        <PabxRoutingDesk :resource="key" :flow="flow" :account-id="accountId" />
       </template>
     </PabxPublication>
     <button
-      v-if="numberEditor && (deskList || !pending)"
+      v-if="key === 'numbers' && routingEditor && (deskList || !pending)"
       type="button"
       class="inline-flex items-center gap-2 text-sm font-semibold text-blue-700 dark:text-blue-300"
       :aria-expanded="showQueues"
@@ -847,7 +847,7 @@ onBeforeUnmount(() => {
     </button>
     <PabxPublication
       v-if="
-        ['ivr', 'audio', 'hours'].includes(key) &&
+        ['audio', 'hours'].includes(key) &&
         context.capabilities?.configuration_global &&
         context.capabilities?.administer &&
         context.capabilities?.publish
@@ -867,14 +867,14 @@ onBeforeUnmount(() => {
       {{ t('JRC_CONTACT_CENTER.COMMON.LOADING') }}
     </p>
     <p
-      v-if="!numberEditor && pending && key !== 'audio'"
+      v-if="!routingEditor && pending && key !== 'audio'"
       role="status"
       class="rounded-xl border border-n-amber-6 bg-n-amber-2 p-4 text-sm text-n-amber-11"
     >
       {{ label(card.local_state ? 'LOCAL_PROVIDER_PENDING' : 'PENDING') }}
     </p>
     <p
-      v-if="deskRead && key === 'numbers' && (!numberEditor || showQueues)"
+      v-if="deskRead && key === 'numbers' && (!routingEditor || showQueues)"
       class="text-sm text-n-amber-11"
     >
       {{ label('NUMBER_QUEUES') }}
@@ -1209,7 +1209,7 @@ onBeforeUnmount(() => {
     <template
       v-if="
         !queueList &&
-        (!numberEditor || showQueues) &&
+        (!routingEditor || showQueues) &&
         (deskList ||
           (!pending &&
             !['closures', 'permissions', 'approvals', 'pauses'].includes(key)))

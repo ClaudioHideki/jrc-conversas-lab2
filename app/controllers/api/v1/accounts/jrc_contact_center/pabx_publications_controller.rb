@@ -51,13 +51,18 @@ class Api::V1::Accounts::JrcContactCenter::PabxPublicationsController < Api::V1:
     form = params.require(:draft)
     raise ActionController::BadRequest unless form.is_a?(ActionController::Parameters) && form.to_s.bytesize <= 16_384
 
-    safe = form.permit(:remove, :credential_id, :credential_revision, :source, :name, :trunk, :extension, :area, :bloqfixo, :bloqcel, :bloqinterno, :bloqintl, :destination, :target,
+    safe = form.permit(:remove, :confirm_id, :catalog_revision, :credential_id, :credential_revision, :source, :name, :trunk, :extension, :area,
+                       :bloqfixo, :bloqcel, :bloqinterno, :bloqintl, :destination, :target,
                        :record, :strategy, :wait, :position, :music, :busy, :audio, :timeout, :repeat, :ddr, :kind, :asset,
                        :start, :end, :start_saturday, :end_saturday, :start_sunday, :end_sunday,
                        members: [], days: [], routes: %i[key type target])
     raise ActionController::BadRequest unless safe.keys.sort == form.keys.sort && safe[:source].to_s != '0'
 
-    if safe.key?(:remove) || safe.key?(:credential_id) || safe.key?(:credential_revision)
+    if safe.key?(:confirm_id) || safe.key?(:catalog_revision)
+      valid = %w[ivr numbers].include?(params[:resource]) && safe[:remove] == true &&
+              safe.keys.sort == %w[catalog_revision confirm_id remove source]
+      raise ActionController::BadRequest unless valid
+    elsif safe.key?(:remove) || safe.key?(:credential_id) || safe.key?(:credential_revision)
       valid = params[:resource] == 'extensions' && safe[:remove] == true &&
               safe.keys.sort == %w[credential_id credential_revision extension remove source]
       raise ActionController::BadRequest unless valid

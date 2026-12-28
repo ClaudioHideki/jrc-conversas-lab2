@@ -18,9 +18,13 @@ class Pabx::BrdPublicationProbe < Pabx::BrdCatalog
       item, raw = find!(resource, link.fetch('external_id'))
       changed! unless resource == 'queues' || item[:name] == link.fetch('name')
       changed! if resource == 'audio' && raw['type'] != 'aud'
-      [resource, item, raw['updated_at']]
+      evidence = [resource, item, raw['updated_at']]
+      evidence << verified_schedule(item) if resource == 'hours'
+      evidence
     end
     if @plan['operation'] == 'delete'
+      return catalog_removal if %w[numbers ivr].include?(@resource)
+
       item, raw = find!('extensions', @plan.fetch('external_id'))
       number = @plan.fetch('source').fetch('name')
       sip = @plan.fetch('sip_number')
@@ -40,6 +44,7 @@ class Pabx::BrdPublicationProbe < Pabx::BrdCatalog
       Pabx::BrdQueueGuard.new(@fields).validate!(raw) if @resource == 'queues'
       changed! if @resource == 'audio' && row[:kind] != @plan['kind']
       changed! if @resource == 'numbers' && row[:did] != @plan['number']
+      compare_menu!(row) if @resource == 'ivr'
     else
       changed! if rows(@resource).values.any? { |pair| matches_identity?(*pair) }
     end
@@ -51,6 +56,11 @@ class Pabx::BrdPublicationProbe < Pabx::BrdCatalog
   def after(expected_id)
     if @plan['operation'] == 'delete'
       return unless expected_id == @plan.fetch('external_id')
+      if %w[numbers ivr].include?(@resource)
+        return if catalog_record_present?(expected_id)
+
+        return { id: expected_id }
+      end
       present = rows('extensions').any? do |id, (item, raw)|
         id == expected_id || item[:name] == @plan['source']['name'] || raw['name'].to_s == @plan['sip_number']
       end
@@ -87,6 +97,47 @@ class Pabx::BrdPublicationProbe < Pabx::BrdCatalog
   end
 
   private
+
+  def catalog_record_present?(expected_id)
+    rows(@resource).any? do |id, (item, raw)|
+      next true if id == expected_id.to_s
+      next item[:name] == @plan['source']['name'] if @resource == 'ivr'
+
+      projection(item, raw)[:did] == @plan.fetch('number')
+    end
+  end
+
+  def catalog_removal
+    item, raw = find!(@resource, @plan.fetch('external_id'))
+    verify!(raw)
+    row = projection(item, raw)
+    changed! if row[:deletable] == false || row[:name] != @plan['source']['name']
+    if @resource == 'numbers'
+      changed! unless row[:did] == @plan.fetch('number')
+    else
+      compare_menu!(row)
+    end
+    JrcContactCenter::ConfigurationRevision.content_token([row, raw])
+  end
+
+  # Updating a menu replaces every key, even if the upstream change predates the review.
+  def compare_menu!(row)
+    keys = %w[audio_id timeout repeat ddr options]
+    changed! unless row.deep_stringify_keys.slice(*keys) == @plan['source'].slice(*keys)
+  end
+
+  # Only publish a schedule when the routing API confirms the same scoped
+  # identifier and name as the imported operating hours.
+  def verified_schedule(item)
+    result = @client.request(:get, "/api/v1/admin/times/#{item.fetch(:id)}")
+    changed! unless result.is_a?(Hash) && result['error'].blank? && result['errors'].blank?
+    changed! if %w[status success].any? { |key| result.key?(key) && !Pabx::BrdPages::SUCCESS.include?(result[key]) }
+    verify!(result)
+    verify_tree!(result)
+    changed! unless result['id'].to_s == item[:id] && result['nome'] == item[:name]
+
+    JrcContactCenter::ConfigurationRevision.content_token(result)
+  end
 
   def changed!
     raise JrcContactCenter::OperationError.new('pabx_catalog_changed', status: :conflict)
@@ -191,8 +242,9 @@ class Pabx::BrdPublicationProbe < Pabx::BrdCatalog
   def matching_number?(row, raw)
     return same_fields?(raw) unless raw.key?('forward_alias')
 
-    @fields['did_destino'] == 'R' && row[:route_code] == 'R' && row[:route_ref] == @fields['ramais'].to_s &&
-      same_fields?(raw, %w[did_destino ramais])
+    code = @fields['did_destino']
+    target = { 'R' => 'ramais', 'U' => 'uras', 'T' => 'times', 'Q' => 'filas', 'A' => 'audios' }.fetch(code)
+    row[:route_code] == code && row[:route_ref] == @fields[target].to_s && same_fields?(raw, ['did_destino', target])
   end
 
   def same_fields?(raw, skip = [])

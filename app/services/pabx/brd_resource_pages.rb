@@ -3,10 +3,10 @@
 class Pabx::BrdResourcePages < Pabx::BrdPages
   COMMON = %w[id accountcode updated_at].freeze
   FIELDS = {
-    'numbers' => %w[alias did via forward_alias obs tipo status did_destino ramais filas uras audios],
+    'numbers' => %w[alias did via forward_alias obs tipo status did_destino ramais filas uras audios times regras can_delete],
     'audio' => %w[alias type categoria_id created_at],
     'hours' => %w[nome],
-    'ivr' => %w[nome audio_id timeout repeticao ddr next interacao tipo],
+    'ivr' => %w[nome audio_id timeout repeticao ddr next interacao tipo can_delete],
     'queues' => %w[name qId descricao strategy timeout wrapuptime qtimeout weight record ringinuse musiconhold
                    announce_position redirto announce redir redirRamal redirFila]
   }.freeze
@@ -39,7 +39,7 @@ class Pabx::BrdResourcePages < Pabx::BrdPages
   end
 
   def menu(result, row)
-    result['audio'] = fields(row['audio'], %w[id]) if row['audio']
+    result['audio'] = fields(row['audio'], %w[id alias]) if row['audio']
     options = row.fetch('opcoes', [])
     invalid! unless options.is_a?(Array) && options.size <= 100
     result['opcoes'] = options.map do |option|

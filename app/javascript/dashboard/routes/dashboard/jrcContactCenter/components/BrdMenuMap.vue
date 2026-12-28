@@ -16,6 +16,7 @@ const icons = {
   queues: 'i-lucide-users',
   extensions: 'i-lucide-phone',
   hangup: 'i-lucide-phone-off',
+  hours: 'i-lucide-clock',
 };
 const exits = computed(() =>
   props.draft.routes.map(route => {

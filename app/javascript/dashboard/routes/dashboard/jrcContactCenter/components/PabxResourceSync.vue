@@ -7,6 +7,7 @@ import API from 'dashboard/api/jrcContactCenter';
 const props = defineProps({
   accountId: { type: [String, Number], required: true },
   resource: { type: String, required: true },
+  initialUnit: { type: [Number, String], default: '' },
 });
 const emit = defineEmits(['saving']);
 const { t } = useI18n();
@@ -172,7 +173,7 @@ async function save() {
 watch(
   () => [props.accountId, props.resource],
   () => {
-    unit.value = '';
+    unit.value = props.initialUnit;
     units.value = [];
     saving.value = false;
     load();

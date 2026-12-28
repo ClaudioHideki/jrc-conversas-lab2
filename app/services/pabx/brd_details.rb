@@ -3,6 +3,10 @@
 # Only project documented configuration. No SIP secrets, file paths, media,
 # forwarding numbers or executable dial strings cross this boundary.
 class Pabx::BrdDetails
+  ROUTE_NAMES = {
+    'Q' => %w[QUEUE FILA GRUPODERAMAIS], 'R' => %w[SIP RAMAL], 'U' => %w[URA],
+    'F' => %w[FUNCAOINTERNA FUCAOINTERNA], 'H' => %w[HORARIO REGRASDEHORARIO REGRADEHORARIO]
+  }.freeze
   DAYS = %w[semana sabado domingo].freeze
 
   def initialize(client, verifier)
@@ -19,6 +23,10 @@ class Pabx::BrdDetails
              when 'hours' then schedule(item)
              else invalid!
              end
+    denied = row.key?('can_delete') && [true, 1, '1'].exclude?(row['can_delete'])
+    if %w[numbers ivr].include?(resource) && (denied || !row.key?('accountcode'))
+      fields[:deletable] = false
+    end
     item.merge(fields.compact)
   end
 
@@ -81,7 +89,8 @@ class Pabx::BrdDetails
   end
 
   def legacy_route(record, row)
-    field = { 'R' => 'ramais', 'Q' => 'filas', 'U' => 'uras', 'A' => 'audios' }[row['did_destino']]
+    field = { 'R' => 'ramais', 'Q' => 'filas', 'U' => 'uras', 'A' => 'audios', 'T' => 'times', 'P' => 'regras' }[row['did_destino']]
+    record[:route_kind] = row['did_destino'] if field
     return unless field && row[field].to_s.match?(/\A[1-9]\d{0,14}\z/)
 
     record[:route_code] = row['did_destino']
@@ -90,9 +99,12 @@ class Pabx::BrdDetails
 
   def forward_route(record, row)
     ref = row['forward_alias'].to_s
-    consistent = !row['did_destino'] || [record[:route_code], record[:route_ref]] == ['R', ref]
-    if row['via'] == 'R' && ref.match?(/\A[1-9]\d{0,14}\z/) && consistent
-      record[:route_code] = 'R'
+    code = row['via']
+    consistent = !row['did_destino'] || [record[:route_code], record[:route_ref]] == [code, ref]
+    # A bare T/P via describes the route, not which schedule owns it.
+    verified = code == 'R' || (row['did_destino'] && record[:route_ref])
+    if verified && ref.match?(/\A[1-9]\d{0,14}\z/) && consistent
+      record[:route_code] = code
       record[:route_ref] = ref
     else
       record.except!(:route_code, :route_ref)
@@ -108,16 +120,17 @@ class Pabx::BrdDetails
     routes = options.map { |option| route(object(option)) }.sort_by { |entry| entry[:key] }
     invalid! unless routes.pluck(:key).uniq.size == routes.size
 
-    { audio_id: audio_id, timeout: numeric(row['timeout']), repeat: numeric(row['repeticao']), ddr: numeric(row['ddr']),
+    { audio_id: audio_id, audio_label: text(row.dig('audio', 'alias')),
+      timeout: numeric(row['timeout']), repeat: numeric(row['repeticao']), ddr: numeric(row['ddr']),
       options: routes }
   end
 
   def menu_audio(row)
     audio = object(row['audio']) if row['audio']
     audio_id = numeric(row['audio_id'])
-    invalid! if audio && audio_id && audio_id != numeric(audio['id'])
+    invalid! if audio&.key?('id') && audio_id && audio_id != numeric(audio['id'])
 
-    audio_id
+    audio_id || numeric(audio&.fetch('id', nil))
   end
 
   def route(option)
@@ -132,8 +145,10 @@ class Pabx::BrdDetails
   end
 
   def conflict?(option, type, code)
-    expected = { 'QUEUE' => 'Q', 'FILA' => 'Q', 'SIP' => 'R', 'RAMAL' => 'R', 'URA' => 'U' }[type&.upcase]
-    (type && code != expected) || (option['via'].present? && [type, code].exclude?(option['via']))
+    [type, text(option['via'])].compact.any? do |kind|
+      token = kind.upcase.tr('ÁÇÃÕ', 'ACAO').delete(' _-')
+      code != token && !ROUTE_NAMES.fetch(code, []).include?(token)
+    end
   end
 
   def schedule(item)
