@@ -1,6 +1,8 @@
 <!-- jrc-operational-init:v1 -->
 # Roadmap operacional — JRC Conversas LAB2 — Grupo JRC
 
+- O atendimento da Operadora permanece com o canal atual. A [observação pelo Broker](docs/adr/20261228-observacao.md) usa uma caixa API exclusiva e conversas resolvidas.
+
 A [publicação revisada no PABX](docs/adr/20261223-pabx-publication.md) complementa a importação. Homologar separadamente cada combinação de conta, central, unidade e recurso antes de permitir escrita.
 
 O [catálogo por unidade](docs/adr/20261223-pabx-unit-sync.md) acrescenta importação revisada de ramais, números, URAs, áudios e horários no cartão PABX JRC. A validação com uma central autorizada continua separada da homologação com dados sintéticos.

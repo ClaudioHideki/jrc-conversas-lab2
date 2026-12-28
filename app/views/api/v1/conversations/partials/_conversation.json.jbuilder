@@ -59,7 +59,7 @@ json.created_at conversation.created_at.to_i
 json.updated_at conversation.updated_at.to_f
 json.timestamp conversation.last_activity_at.to_i
 json.first_reply_created_at conversation.first_reply_created_at.to_i
-json.unread_count conversation.unread_incoming_messages.count
+json.unread_count(conversation.broker_standby? ? 0 : conversation.unread_incoming_messages.count)
 last_non_activity_message = conversation.messages.where(account_id: conversation.account_id).with_broker_delivery_display.non_activity_messages.first
 json.last_non_activity_message last_non_activity_message.try(:push_event_data)
 json.last_activity_at conversation.last_activity_at.to_i

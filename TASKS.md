@@ -1,6 +1,11 @@
 <!-- jrc-operational-init:v1 -->
 # Backlog operacional — JRC Conversas LAB2 — Grupo JRC
 
+## Observação da Operadora em 28/12
+
+- [x] Separar eco externo de envio manual, bloquear mutações e entregar atualização à equipe autorizada sem enfileirar automações.
+- [ ] Conferir revisão publicada, receptor, painel, política de visibilidade e leitura real na janela do titular. [Decisão](docs/adr/20261228-observacao.md)
+
 - **Publicação no PABX.** Em central de teste autorizada, conferir os identificadores devolvidos e a leitura dos campos alterados. Validar a composição final de filas e URAs com o responsável pela operação. Manter bloqueado o reenvio de resultados inconclusivos.
 
 - **Sincronização por unidade.** Conferir as respostas de DIDs e os períodos de expediente em homologação externa. A cópia de arquivos depende do contrato de mídia e das inspeções da biblioteca.
