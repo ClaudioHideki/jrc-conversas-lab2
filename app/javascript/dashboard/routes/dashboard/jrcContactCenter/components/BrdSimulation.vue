@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 const props = defineProps({
@@ -7,7 +7,25 @@ const props = defineProps({
   routing: { type: Array, required: true },
 });
 const { t } = useI18n();
-const label = key => t('JRC_CONTACT_CENTER.SIMULATION.' + key);
+const labels = computed(() => ({
+  TITLE: t('JRC_CONTACT_CENTER.SIMULATION.TITLE'),
+  HINT: t('JRC_CONTACT_CENTER.SIMULATION.HINT'),
+  START: t('JRC_CONTACT_CENTER.SIMULATION.START'),
+  END: t('JRC_CONTACT_CENTER.SIMULATION.END'),
+  UNKNOWN: t('JRC_CONTACT_CENTER.SIMULATION.UNKNOWN'),
+  CYCLE: t('JRC_CONTACT_CENTER.SIMULATION.CYCLE'),
+  REPEAT: t('JRC_CONTACT_CENTER.SIMULATION.REPEAT'),
+  BACK: t('JRC_CONTACT_CENTER.SIMULATION.BACK'),
+  numbers: t('JRC_CONTACT_CENTER.SIMULATION.numbers'),
+  ivr: t('JRC_CONTACT_CENTER.SIMULATION.ivr'),
+  queues: t('JRC_CONTACT_CENTER.SIMULATION.queues'),
+  extensions: t('JRC_CONTACT_CENTER.SIMULATION.extensions'),
+  audio: t('JRC_CONTACT_CENTER.SIMULATION.audio'),
+  end: t('JRC_CONTACT_CENTER.SIMULATION.end'),
+}));
+const label = key => labels.value[key];
+const describe = node =>
+  [node.key, label(node.resource), node.name].filter(Boolean).join(' · ');
 const types = { Q: 'queues', R: 'extensions', U: 'ivr', A: 'audio' };
 const path = ref([]);
 const warning = ref('');
@@ -47,6 +65,26 @@ function follow(option) {
   warning.value = '';
   path.value.push({ ...node, key: option.key });
 }
+const menuSummary = computed(() => {
+  const menu = current.value;
+  if (menu?.resource !== 'ivr') return '';
+  return [
+    label('audio'),
+    lookup('A', menu.audio_id)?.name || label('UNKNOWN'),
+    [menu.timeout ?? '—', t('JRC_CONTACT_CENTER.BRD_LIVE.SECONDS')].join(' '),
+    [label('REPEAT'), menu.repeat ?? '—'].join(' '),
+  ].join(' · ');
+});
+const selection = ref('');
+watch(roots, () => {
+  selection.value = '';
+  path.value = [];
+  warning.value = '';
+});
+function backTo(index) {
+  path.value = path.value.slice(0, index + 1);
+  warning.value = '';
+}
 function start(index) {
   warning.value = '';
   const root = roots.value[index];
@@ -64,13 +102,14 @@ function start(index) {
     <h3 class="font-semibold text-n-brand">{{ label('TITLE') }}</h3>
     <p class="mb-3 text-sm text-n-slate-11">{{ label('HINT') }}</p>
     <select
+      v-model="selection"
       :aria-label="label('START')"
       class="m-0 max-w-full"
       @change="start($event.target.value)"
     >
       <option value="">{{ label('START') }}</option>
       <option v-for="(root, index) in roots" :key="index" :value="index">
-        {{ label(root.resource) }} · {{ root.name }} #{{ root.id }}
+        {{ describe(root) + ' #' + root.id }}
       </option>
     </select>
     <ol class="my-3 flex flex-wrap items-center gap-2">
@@ -79,26 +118,33 @@ function start(index) {
         :key="index"
         class="rounded-lg bg-blue-50 p-2 text-sm text-blue-900"
       >
-        {{ index ? '→ ' : '' }}{{ node.key ? node.key + ' · ' : ''
-        }}{{ label(node.resource) }} · {{ node.name }}
+        <button
+          v-if="index < path.length - 1"
+          type="button"
+          class="font-semibold underline underline-offset-2"
+          @click="backTo(index)"
+        >
+          {{ describe(node) }}
+        </button>
+        <strong v-else aria-current="step">{{ describe(node) }}</strong>
       </li>
     </ol>
     <template v-if="current?.resource === 'ivr'">
-      <p class="text-sm">
-        {{ label('audio') }} ·
-        {{ lookup('A', current.audio_id)?.name || label('UNKNOWN') }} ·
-        {{ current.timeout ?? '—' }}
-        {{ t('JRC_CONTACT_CENTER.BRD_LIVE.SECONDS') }} · {{ label('REPEAT') }}
-        {{ current.repeat ?? '—' }}
-      </p>
+      <p class="text-sm">{{ menuSummary }}</p>
       <div
         class="mt-3 grid gap-2 border-t border-blue-200 pt-3 sm:grid-cols-2 lg:grid-cols-3"
       >
         <button
           v-for="option in current.options"
           :key="option.key"
+          :data-sim-key="option.key"
           type="button"
-          class="rounded-lg border border-n-weak p-3 text-left hover:bg-n-brand/10"
+          class="relative rounded-lg border p-3 text-left hover:bg-n-brand/10"
+          :class="
+            target(option)
+              ? 'border-n-weak'
+              : 'border-amber-400 bg-amber-50 text-amber-950'
+          "
           @click="follow(option)"
         >
           <strong class="mr-2 rounded bg-blue-700 px-2 py-1 text-white">{{
@@ -124,10 +170,7 @@ function start(index) {
       v-if="path.length > 1"
       type="button"
       class="mt-3 text-n-brand"
-      @click="
-        path.pop();
-        warning = '';
-      "
+      @click="backTo(path.length - 2)"
     >
       {{ label('BACK') }}
     </button>

@@ -27,6 +27,16 @@ const labels = {
   queueUnavailable: 'Métricas e alertas de fila indisponíveis.',
   today: 'Resultado de hoje',
   seriesUnavailable: 'Série horária indisponível.',
+  registration: 'Cadastro',
+  noUnit: 'Sem unidade',
+  unknownLink: 'Vínculo não confirmado',
+  tv: 'Modo TV',
+  leaveTV: 'Sair do modo TV',
+  ongoing: 'Em andamento',
+  noExtensions: 'Nenhum ramal encontrado.',
+  unavailable: 'Dados indisponíveis.',
+  noQueues: 'Nenhuma fila encontrada.',
+  noQueueData: 'Cadastro de filas indisponível.',
 };
 const { t } = useI18n({
   useScope: 'local',
@@ -149,12 +159,47 @@ const metrics = computed(() => [
   ['Tocando', count('ringing')],
   ['Desconectados', count('disconnected')],
 ]);
+const join = (...parts) => parts.join(' · ');
+const placeholder = '—';
+const sipInfo = agent =>
+  join(
+    [t('JRC_CONTACT_CENTER.BRD_LIVE.SIP'), agent.technical || placeholder].join(
+      ' '
+    ),
+    [agent.links, t('JRC_CONTACT_CENTER.BRD_LIVE.LINKS')].join(' '),
+    agent.unit || t('noUnit')
+  );
+const configuration = agent =>
+  join(
+    [t('JRC_CONTACT_CENTER.BRD_LIVE.ENABLED'), flag(agent.enabled)].join(' '),
+    [t('JRC_CONTACT_CENTER.BRD_LIVE.WEB'), flag(agent.web)].join(' '),
+    [t('JRC_CONTACT_CENTER.BRD_LIVE.RECORDING'), flag(agent.recording)].join(
+      ' '
+    )
+  );
+const queueSummary = queue =>
+  join(
+    [t('JRC_CONTACT_CENTER.BRD_LIVE.QUEUE'), queue.name].join(' '),
+    [t('JRC_CONTACT_CENTER.BRD_LIVE.NUMBER'), queue.number || placeholder].join(
+      ' '
+    ),
+    [t('JRC_CONTACT_CENTER.BRD_LIVE.ID'), queue.id].join(' '),
+    [queue.members.length, t('JRC_CONTACT_CENTER.BRD_LIVE.MEMBERS')].join(' ')
+  );
+const memberInfo = member =>
+  join(
+    [
+      t('JRC_CONTACT_CENTER.BRD_LIVE.PRIORITY'),
+      member.penalty ?? placeholder,
+    ].join(' '),
+    [t('JRC_CONTACT_CENTER.BRD_LIVE.PAUSE'), flag(member.paused)].join(' ')
+  );
 const diagnostics = computed(() =>
   [
-    ['CHANNELS', snapshot.value?.channels],
-    ['ESTABLISHED', snapshot.value?.established],
-    ['CALLS', snapshot.value?.calls_count],
-    ['LEGS', snapshot.value?.legs_count],
+    [t('JRC_CONTACT_CENTER.BRD_LIVE.CHANNELS'), snapshot.value?.channels],
+    [t('JRC_CONTACT_CENTER.BRD_LIVE.ESTABLISHED'), snapshot.value?.established],
+    [t('JRC_CONTACT_CENTER.BRD_LIVE.CALLS'), snapshot.value?.calls_count],
+    [t('JRC_CONTACT_CENTER.BRD_LIVE.LEGS'), snapshot.value?.legs_count],
   ].filter(([, value]) => Number.isInteger(value))
 );
 const updated = computed(() =>
@@ -272,8 +317,8 @@ async function fullscreen() {
     >
       <h1 class="text-lg font-semibold">{{ t('title') }}</h1>
       <div class="flex flex-wrap items-center gap-3 text-sm">
-        <label
-          >{{ t('JRC_CONTACT_CENTER.BRD_LIVE.REFRESH') }}
+        <label>
+          <span>{{ t('JRC_CONTACT_CENTER.BRD_LIVE.REFRESH') }}</span>
           <select
             v-model.number="refreshSeconds"
             class="m-0 w-auto text-slate-900"
@@ -304,7 +349,7 @@ async function fullscreen() {
           :aria-pressed="tv"
           @click="toggleTV"
         >
-          {{ tv ? 'Sair do modo TV' : 'Modo TV' }}
+          {{ tv ? t('leaveTV') : t('tv') }}
         </button>
         <button
           type="button"
@@ -326,12 +371,17 @@ async function fullscreen() {
         v-for="[key, value] in diagnostics"
         :key="key"
         class="inline-flex items-center"
-        >{{ t('JRC_CONTACT_CENTER.BRD_LIVE.' + key) }} · {{ value }}</span
       >
-      <span v-if="snapshot.generated_at"
-        >{{ t('JRC_CONTACT_CENTER.BRD_LIVE.GENERATED') }} ·
-        {{ new Date(snapshot.generated_at).toLocaleString('pt-BR') }}</span
-      >
+        {{ join(key, value) }}
+      </span>
+      <span v-if="snapshot.generated_at">
+        {{
+          join(
+            t('JRC_CONTACT_CENTER.BRD_LIVE.GENERATED'),
+            new Date(snapshot.generated_at).toLocaleString('pt-BR')
+          )
+        }}
+      </span>
     </div>
     <nav
       v-if="!tv"
@@ -381,7 +431,7 @@ async function fullscreen() {
           class="m-0 w-auto max-w-full"
         >
           <option value="">
-            {{ title }} · {{ t('JRC_CONTACT_CENTER.BRD_LIVE.ALL') }}
+            {{ join(title, t('JRC_CONTACT_CENTER.BRD_LIVE.ALL')) }}
           </option>
           <option v-for="value in choices(key)" :key="value" :value="value">
             {{ key === 'state' ? states[value] : value }}
@@ -427,7 +477,9 @@ async function fullscreen() {
                 <th class="p-3">{{ t('agent') }}</th>
                 <th class="p-3">{{ t('team') }}</th>
                 <th class="p-3">{{ t('state') }}</th>
-                <th class="p-3">{{ live ? 'Cadastro' : t('duration') }}</th>
+                <th class="p-3">
+                  {{ live ? t('registration') : t('duration') }}
+                </th>
                 <th class="p-3">{{ t('currentCall') }}</th>
               </tr>
             </thead>
@@ -438,17 +490,12 @@ async function fullscreen() {
                 class="border-t border-n-weak"
               >
                 <td class="px-3 py-2">
-                  <strong>{{ agent.name }}</strong
-                  ><span class="block text-n-slate-11">{{
-                    t('extension', { extension: agent.extension })
-                  }}</span>
+                  <div class="font-bold">{{ agent.name }}</div>
+                  <div class="text-n-slate-11">
+                    {{ t('extension', { extension: agent.extension }) }}
+                  </div>
                   <template v-if="live">
-                    <span class="block text-xs"
-                      >{{ t('JRC_CONTACT_CENTER.BRD_LIVE.SIP') }}
-                      {{ agent.technical || '—' }} · {{ agent.links }}
-                      {{ t('JRC_CONTACT_CENTER.BRD_LIVE.LINKS') }} ·
-                      {{ agent.unit || 'Sem unidade' }}</span
-                    >
+                    <div class="text-xs">{{ sipInfo(agent) }}</div>
                     <strong v-if="agent.links > 1" class="text-amber-700">{{
                       t('JRC_CONTACT_CENTER.BRD_LIVE.SHARED')
                     }}</strong>
@@ -456,12 +503,13 @@ async function fullscreen() {
                 </td>
                 <td class="px-3">
                   {{ agent.teams.join(', ') || '—' }}
-                  <small
+                  <div
                     v-if="live"
-                    class="mt-1 block break-words text-xs font-medium text-n-slate-11"
-                    >{{ t('JRC_CONTACT_CENTER.BRD_LIVE.QUEUES') }}
-                    {{ agent.queues.join(', ') || '—' }}</small
+                    class="mt-1 break-words text-xs font-medium text-n-slate-11"
                   >
+                    {{ t('JRC_CONTACT_CENTER.BRD_LIVE.QUEUES') }}
+                    {{ agent.queues.join(', ') || placeholder }}
+                  </div>
                 </td>
                 <td class="px-3">
                   <span class="rounded-full bg-n-brand/10 px-2 py-1">{{
@@ -469,33 +517,29 @@ async function fullscreen() {
                   }}</span>
                 </td>
                 <td class="px-3">
-                  <template v-if="live"
-                    >{{ t('JRC_CONTACT_CENTER.BRD_LIVE.ENABLED') }}
-                    {{ flag(agent.enabled) }} ·
-                    {{ t('JRC_CONTACT_CENTER.BRD_LIVE.WEB') }}
-                    {{ flag(agent.web) }} ·
-                    {{ t('JRC_CONTACT_CENTER.BRD_LIVE.RECORDING') }}
-                    {{ flag(agent.recording) }}
-                    <span
+                  <template v-if="live">
+                    <div>{{ configuration(agent) }}</div>
+                    <div
                       v-if="agent.registered != null"
-                      class="mt-1 block text-xs text-n-slate-11"
-                      >{{ t('JRC_CONTACT_CENTER.BRD_LIVE.REGISTER') }} ·
-                      {{ flag(agent.registered) }}</span
-                    ></template
-                  >
-                  <template v-else>—</template>
+                      class="mt-1 text-xs text-n-slate-11"
+                    >
+                      {{
+                        join(
+                          t('JRC_CONTACT_CENTER.BRD_LIVE.REGISTER'),
+                          flag(agent.registered)
+                        )
+                      }}
+                    </div>
+                  </template>
+                  <template v-else>{{ placeholder }}</template>
                 </td>
                 <td class="px-3">
-                  {{ agent.state === 'in_call' ? 'Em andamento' : '—' }}
+                  {{ agent.state === 'in_call' ? t('ongoing') : placeholder }}
                 </td>
               </tr>
               <tr v-if="!visibleRows.length">
                 <td colspan="5" class="p-4">
-                  {{
-                    snapshot
-                      ? 'Nenhum ramal encontrado.'
-                      : 'Dados indisponíveis.'
-                  }}
+                  {{ snapshot ? t('noExtensions') : t('unavailable') }}
                 </td>
               </tr>
             </tbody>
@@ -507,7 +551,7 @@ async function fullscreen() {
             <button :disabled="page === 0" @click="page--">
               {{ t('JRC_CONTACT_CENTER.BRD_LIVE.PREVIOUS') }}
             </button>
-            {{ page + 1 }} / {{ Math.ceil(rows.length / 8) }}
+            {{ [page + 1, Math.ceil(rows.length / 8)].join(' / ') }}
             <button :disabled="(page + 1) * 8 >= rows.length" @click="page++">
               {{ t('JRC_CONTACT_CENTER.BRD_LIVE.NEXT') }}
             </button>
@@ -527,40 +571,28 @@ async function fullscreen() {
           >
             <details v-if="queue.members">
               <summary class="cursor-pointer font-medium">
-                {{ t('JRC_CONTACT_CENTER.BRD_LIVE.QUEUE') }} {{ queue.name }} ·
-                {{ t('JRC_CONTACT_CENTER.BRD_LIVE.NUMBER') }}
-                {{ queue.number || '—' }} ·
-                {{ t('JRC_CONTACT_CENTER.BRD_LIVE.ID') }} {{ queue.id }} ·
-                {{ queue.members.length }}
-                {{ t('JRC_CONTACT_CENTER.BRD_LIVE.MEMBERS') }}
+                {{ queueSummary(queue) }}
               </summary>
               <p class="my-2 text-xs">
                 {{ queue.strategy || 'Estratégia não informada' }}
               </p>
-              <p
+              <div
                 v-for="(member, index) in queue.members"
                 :key="index"
                 class="border-t border-n-weak py-2 text-sm"
               >
-                {{ member.name || 'Vínculo não confirmado' }}
-                {{ member.extension }} · {{ states[member.state] || '—' }}
-                <span class="block text-xs"
-                  >{{ t('JRC_CONTACT_CENTER.BRD_LIVE.PRIORITY') }}
-                  {{ member.penalty ?? '—' }} ·
-                  {{ t('JRC_CONTACT_CENTER.BRD_LIVE.PAUSE') }}
-                  {{ flag(member.paused) }}</span
-                >
-              </p>
+                {{ member.name || t('unknownLink') }}
+                {{
+                  join(member.extension, states[member.state] || placeholder)
+                }}
+                <div class="text-xs">{{ memberInfo(member) }}</div>
+              </div>
             </details>
             <template v-else>{{ queue.name }}</template>
           </li>
         </ul>
         <p v-else class="mt-2 text-sm">
-          {{
-            snapshot?.queues
-              ? 'Nenhuma fila encontrada.'
-              : 'Cadastro de filas indisponível.'
-          }}
+          {{ snapshot?.queues ? t('noQueues') : t('noQueueData') }}
         </p>
         <p v-if="!live" class="mt-2 text-sm text-n-slate-11">
           {{ t('queueUnavailable') }}
@@ -583,7 +615,7 @@ async function fullscreen() {
           :key="label"
         >
           <dt>{{ label }}</dt>
-          <dd>—</dd>
+          <dd>{{ placeholder }}</dd>
         </div>
       </dl>
       <p class="mt-2 text-sm text-n-slate-11">{{ t('seriesUnavailable') }}</p>

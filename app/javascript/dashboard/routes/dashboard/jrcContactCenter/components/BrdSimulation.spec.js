@@ -29,19 +29,28 @@ describe('Scoped local simulation', () => {
   it('follows the selected DID, warns on a cycle, and resolves a unique destination', async () => {
     const wrapper = mount(BrdSimulation, { props: { menus, routing } });
     await wrapper.get('select').setValue('0');
-    await wrapper.get('button').trigger('click');
-    await wrapper.get('button').trigger('click');
+    await wrapper.get('[data-sim-key="1"]').trigger('click');
+    await wrapper.get('[data-sim-key="1"]').trigger('click');
     expect(wrapper.get('[role=alert]').text()).toContain('Ciclo');
-    await wrapper.findAll('button')[1].trigger('click');
+    await wrapper.get('[data-sim-key="2"]').trigger('click');
     expect(wrapper.get('ol').text()).toContain('101');
     expect(wrapper.find('[role=alert]').exists()).toBe(false);
+  });
+  it('returns to an earlier menu and resets when the source changes', async () => {
+    const wrapper = mount(BrdSimulation, { props: { menus, routing } });
+    await wrapper.get('select').setValue('2');
+    await wrapper.get('[data-sim-key="1"]').trigger('click');
+    await wrapper.get('ol button').trigger('click');
+    expect(wrapper.get('ol').text()).not.toContain('Menu B');
+    await wrapper.setProps({ routing: [] });
+    expect(wrapper.get('ol').text()).toBe('');
   });
   it('never guesses T or resolves a queue by extension ID', async () => {
     const wrapper = mount(BrdSimulation, { props: { menus, routing } });
     await wrapper.get('select').setValue('1');
     expect(wrapper.get('[role=alert]').text()).toContain('indisponível');
     await wrapper.get('select').setValue('2');
-    await wrapper.findAll('button')[1].trigger('click');
+    await wrapper.get('[data-sim-key="2"]').trigger('click');
     expect(wrapper.get('[role=alert]').text()).toContain('indisponível');
     expect(wrapper.get('ol').text()).not.toContain('101');
   });

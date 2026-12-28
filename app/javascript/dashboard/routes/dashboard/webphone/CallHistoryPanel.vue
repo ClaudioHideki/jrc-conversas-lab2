@@ -642,8 +642,8 @@ onUnmounted(() => {
               inputmode="numeric"
             />
           </label>
-          <label v-if="!fetchSupervisedHistory"
-            >{{ t('JRC_CONTACT_CENTER.BRD_LIVE.RECORDING') }}
+          <label v-if="!fetchSupervisedHistory">
+            <span>{{ t('JRC_CONTACT_CENTER.BRD_LIVE.RECORDING') }}</span>
             <select v-model="report.recorded" class="jrc-history-field">
               <option value="">
                 {{ t('JRC_CONTACT_CENTER.BRD_LIVE.ALL_RECORDS') }}
