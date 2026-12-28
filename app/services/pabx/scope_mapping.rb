@@ -61,9 +61,17 @@ class Pabx::ScopeMapping
     number if number.match?(/\A[0-9]{3,4}\z/) && settings.identity(number) == technical.to_s
   end
 
-  def cdr_matches?(returned)
+  def cdr_matches?(returned, customer: false)
     validate!
     row = @settings[KEY]
+    return false unless (returned.is_a?(Integer) || returned.is_a?(String)) && IDENTIFIER.match?(returned.to_s)
+    if customer
+      return false unless row && row['cdr_identity'].start_with?('cliente_id:')
+
+      return row['cdr_identity'] == "cliente_id:#{returned}"
+    end
+    return false if row && row['cdr_identity'].start_with?('cliente_id:')
+
     expected = row && row['cdr_identity'] == 'accountcode' ? accountcode : @settings.fetch('expected_tenant').to_s
     returned.to_s == expected
   end
@@ -80,6 +88,7 @@ class Pabx::ScopeMapping
 
   def valid_contract?(row)
     row['tenant'] == @settings['expected_tenant'].to_s && IDENTIFIER.match?(row['tenant'].to_s) &&
-      IDENTIFIER.match?(row['accountcode'].to_s) && %w[tenant accountcode].include?(row['cdr_identity'])
+      IDENTIFIER.match?(row['accountcode'].to_s) &&
+      (%w[tenant accountcode].include?(row['cdr_identity']) || /\Acliente_id:[1-9]\d{0,17}\z/.match?(row['cdr_identity'].to_s))
   end
 end

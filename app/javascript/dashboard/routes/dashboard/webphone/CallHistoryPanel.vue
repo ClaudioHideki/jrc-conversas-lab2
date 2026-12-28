@@ -123,6 +123,39 @@ const loading = ref(false);
 const loaded = ref(false);
 const errorMessage = ref('');
 const calls = ref([]);
+const report = ref({});
+const lastQuery = ref(null);
+const exporting = ref(false);
+const fields = {
+  report_extension: 'Ramal',
+  did: 'DID',
+  queue_id: 'ID da fila bRd',
+  unit_id: 'ID da unidade',
+  min_seconds: 'Mínimo (s)',
+  max_seconds: 'Máximo (s)',
+};
+const exportPage = async format => {
+  if (!lastQuery.value || exporting.value || loading.value) return;
+  exporting.value = true;
+  const source = lastQuery.value;
+  try {
+    const { data } = await CallHistoryAPI.exportPage({
+      ...source,
+      report_format: format,
+    });
+    if (disposed || source !== lastQuery.value) return;
+    const url = URL.createObjectURL(data);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'chamadas.' + format;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  } catch {
+    errorMessage.value = 'Não foi possível exportar as chamadas.';
+  } finally {
+    exporting.value = false;
+  }
+};
 const total = ref(0);
 const summary = ref({ total: 0, answered: 0, unanswered: 0 });
 const loadedExtension = ref('');
@@ -191,8 +224,10 @@ const fetchHistory = async () => {
   loading.value = true;
   errorMessage.value = '';
   try {
+    lastQuery.value = null;
     const params = {
       ...queryDates.value,
+      ...(provider.value === 'pabx_v1' ? report.value : {}),
       direction: direction.value || undefined,
       status: status.value || undefined,
       per_page: 100,
@@ -206,6 +241,8 @@ const fetchHistory = async () => {
     clearRecordings();
     recordingErrors.value = {};
     calls.value = data.calls;
+    if (data.can_export && !props.fetchSupervisedHistory)
+      lastQuery.value = params;
     provider.value = data.provider || '';
     sync.value = data.sync || {};
     total.value = data.count;
@@ -589,6 +626,54 @@ onUnmounted(() => {
         </select>
       </div>
 
+      <details v-if="provider === 'pabx_v1'" class="mb-2 text-sm">
+        <summary class="cursor-pointer font-medium">
+          {{ t('JRC_CONTACT_CENTER.BRD_LIVE.REPORT') }}
+        </summary>
+        <div class="mt-2 grid gap-2 sm:grid-cols-2">
+          <label
+            v-for="(label, key) in fields"
+            :key="key"
+            class="text-xs text-n-slate-11"
+            >{{ label }}
+            <input
+              v-model.trim="report[key]"
+              class="jrc-history-field"
+              inputmode="numeric"
+            />
+          </label>
+          <label v-if="!fetchSupervisedHistory"
+            >{{ t('JRC_CONTACT_CENTER.BRD_LIVE.RECORDING') }}
+            <select v-model="report.recorded" class="jrc-history-field">
+              <option value="">
+                {{ t('JRC_CONTACT_CENTER.BRD_LIVE.ALL_RECORDS') }}
+              </option>
+              <option value="yes">
+                {{ t('JRC_CONTACT_CENTER.BRD_LIVE.WITH') }}
+              </option>
+              <option value="no">
+                {{ t('JRC_CONTACT_CENTER.BRD_LIVE.WITHOUT') }}
+              </option>
+            </select>
+          </label>
+        </div>
+        <p class="my-2 text-xs">
+          {{ t('JRC_CONTACT_CENTER.BRD_LIVE.NOTICE') }}
+        </p>
+        <div v-if="lastQuery && calls.length" class="my-2 flex flex-wrap gap-3">
+          {{ t('JRC_CONTACT_CENTER.BRD_LIVE.EXPORT') }}
+          <button
+            v-for="format in ['csv', 'xlsx']"
+            :key="format"
+            type="button"
+            class="text-n-brand"
+            :disabled="exporting || loading"
+            @click="exportPage(format)"
+          >
+            {{ format.toUpperCase() }}
+          </button>
+        </div>
+      </details>
       <button
         type="button"
         class="w-full rounded-xl bg-n-brand px-4 py-2.5 text-sm font-semibold text-white hover:brightness-110 disabled:opacity-50"

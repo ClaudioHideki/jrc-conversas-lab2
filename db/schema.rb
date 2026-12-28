@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_24_183000) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_28_151000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -8017,6 +8017,8 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_24_183000) do
     t.datetime "synced_at", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "report_did"
+    t.string "report_queue"
     t.index ["account_id", "provider", "external_tenant", "extension", "started_at"], name: "idx_telephony_cdr_extension_history"
     t.index ["account_id", "provider", "external_tenant", "external_unique_id"], name: "idx_telephony_cdr_external_identity", unique: true
     t.index ["account_id"], name: "index_telephony_call_records_on_account_id"

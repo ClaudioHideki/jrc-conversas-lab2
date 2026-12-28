@@ -19,6 +19,33 @@ RSpec.describe 'PABX stored CDR HTTP scope', :pabx, type: :request do
     expect(Pabx::Client).not_to receive(:new)
   end
 
+  it 'filters the authorized history on the server without including a recording path or another user' do
+    example = TelephonyCallRecord.create!(attributes.merge(report_did: '5550012', report_queue: '21', duration_seconds: 80, has_recording: true))
+    TelephonyCallRecord.create!(attributes.merge(external_unique_id: 'other', report_did: '5550012', report_queue: '21', duration_seconds: 10))
+    filters = { did: '5550012', queue_id: '21', min_seconds: '60', max_seconds: '90', recorded: 'yes' }
+    get path, params: filters, headers: user.create_new_auth_token
+    expect(response.parsed_body['calls'].pluck('id')).to eq([example.id])
+    expect(response.body).not_to include('recording_reference')
+    get path, params: filters.merge(report_extension: '9999'), headers: user.create_new_auth_token
+    expect(response.parsed_body['calls']).to be_empty
+  end
+
+  it 'exports only the authorized page and enforces export restrictions' do
+    member = account.account_users.find_by!(user: user)
+    account.enable_features!('jrc_contact_center')
+    member.update!(role: :administrator)
+    JrcContactCenter::AccessGrant.find_or_initialize_by(account: account, account_user: member).update!(eligible: true)
+    TelephonyCallRecord.create!(attributes)
+    get path, params: { report_format: 'csv' }, headers: user.create_new_auth_token
+    expect(response).to have_http_status(:ok)
+    expect(response.body).to include('1410')
+    expect(response.body).not_to include('recording_reference', 'external_tenant')
+    allow(JrcContactCenter::ModuleAccess).to receive(:blocked?).and_call_original
+    allow(JrcContactCenter::ModuleAccess).to receive(:blocked?).with(anything, 'pabx', 'export').and_return(true)
+    get path, params: { report_format: 'csv' }, headers: user.create_new_auth_token
+    expect(response).to have_http_status(:forbidden)
+  end
+
   it 'shows only the authorized personal extension and current Account and tenant' do
     allowed = TelephonyCallRecord.create!(attributes)
     TelephonyCallRecord.create!(attributes.merge(account: create(:account)))

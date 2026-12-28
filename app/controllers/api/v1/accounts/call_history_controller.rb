@@ -90,7 +90,26 @@ class Api::V1::Accounts::CallHistoryController < Api::V1::Accounts::BaseControll
       period: period, filters: params, supervised: supervised
     )
     validate_history_response!(integration, credential, authority, supervised)
-    render json: payload
+    response.headers['Cache-Control'] = 'private, no-store'
+    allowed = !supervised && report_export?
+    if params[:report_format].present?
+      raise Pabx::Error, 'FORBIDDEN' unless allowed && %w[csv xlsx].include?(params[:report_format])
+
+      format = params[:report_format]
+      export = Pabx::HistoryExport.new(payload.fetch(:calls))
+      content = format == 'csv' ? export.csv : export.xlsx
+      validate_history_response!(integration, credential, authority, supervised)
+      raise Pabx::Error, 'FORBIDDEN' unless report_export?
+
+      return send_data content, filename: "chamadas.#{format}", disposition: 'attachment'
+    end
+    render json: payload.merge(can_export: allowed)
+  end
+
+  def report_export?
+    member = Current.account_user.reload
+    %w[pabx call_center reports].none? { |name| JrcContactCenter::ModuleAccess.blocked?(member, name, 'export') } &&
+      JrcContactCenter::AccessScope.new(user_context: pundit_user).policy.reports?
   end
 
   def date_range(integration)

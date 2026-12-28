@@ -29,6 +29,7 @@ class Pabx::Access
   def history(period:, filters:, supervised: false)
     @filters = filters
     relation = history_period(period)
+    relation = report_filters(relation, supervised)
     relation = filter_history(relation)
     page = [@filters.fetch(:page, 1).to_i, 1].max
     per_page = @filters.fetch(:per_page, 30).to_i.clamp(1, MAX_PER_PAGE)
@@ -42,6 +43,28 @@ class Pabx::Access
     zone = Time.find_zone!(@filters[:time_zone].presence || 'UTC')
     records.where(started_at: period.first.in_time_zone(zone).beginning_of_day..period.last.in_time_zone(zone).end_of_day)
            .order(started_at: :desc, id: :desc)
+  end
+
+  def report_filters(relation, supervised)
+    relation = relation.where(report_did: @filters[:did].to_s) if @filters[:did].present?
+    relation = relation.where(extension: @filters[:report_extension].to_s) if @filters[:report_extension].present?
+    relation = relation.where(report_queue: @filters[:queue_id].to_s) if @filters[:queue_id].present?
+    if @filters[:unit_id].present?
+      queues = JrcContactCenter::Queue.where(account: @account, unit_id: @filters[:unit_id], service_kind: 'voice')
+      refs = queues.pluck(:external_ref).filter_map { |ref| ref.to_s[/\Abrd:queue:([1-9]\d{0,14})\z/, 1] }
+      relation = relation.where(report_queue: refs)
+    end
+    if !supervised && %w[yes no].include?(@filters[:recorded])
+      relation = relation.where(has_recording: @filters[:recorded] == 'yes')
+    end
+    %i[min_seconds max_seconds].each do |key|
+      next unless @filters[key].present?
+      raise Pabx::Error, 'INVALID_DURATION' unless @filters[key].to_s.match?(/\A\d{1,8}\z/)
+
+      value = @filters[key].to_i
+      relation = relation.where(duration_seconds: key == :min_seconds ? (value..) : (..value))
+    end
+    relation
   end
 
   def filter_history(relation)

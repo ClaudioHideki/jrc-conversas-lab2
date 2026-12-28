@@ -66,13 +66,19 @@ const defaults = () => ({
   cdr_extension_identity: 'plain',
   cdr_page_parameter: '',
   cdr_page_size: 20,
-  cdr_timezone: 'UTC',
+  cdr_timezone: '',
+  cdr_seconds_confirmed: false,
   recording_lookup: '',
 });
 const form = reactive(defaults());
 const username = ref('');
 const password = ref('');
 const mapping = ref('{}');
+const customerId = ref('');
+const approvedCustomer = computed(() => {
+  const id = form.scope_mapping?.cdr_identity || '';
+  return id.startsWith('cliente_id:') ? id.slice(11) : '';
+});
 const busy = ref(false);
 const feedback = ref('');
 const saved = ref('');
@@ -80,7 +86,13 @@ const configured = ref(false);
 const diagnostic = ref(null);
 const sync = ref({});
 const snapshot = () =>
-  JSON.stringify([form, mapping.value, username.value, password.value]);
+  JSON.stringify([
+    form,
+    mapping.value,
+    customerId.value,
+    username.value,
+    password.value,
+  ]);
 const dirty = computed(() => snapshot() !== saved.value);
 const fields = computed(() => [
   { key: 'base_url', label: t('SOFTPHONE.PABX.BASE_URL'), type: 'url' },
@@ -187,7 +199,10 @@ const diagnosticRows = computed(() =>
 
 const apply = data => {
   loaded.value = true;
+  delete form.scope_mapping;
+  delete form.cdr_fields;
   Object.assign(form, defaults(), data.settings);
+  customerId.value = '';
   mapping.value = JSON.stringify(data.settings.cdr_fields || {}, null, 2);
   configured.value = data.configured;
   diagnostic.value = data.sync.diagnostic || null;
@@ -216,11 +231,30 @@ const save = () => {
     const settings = Object.fromEntries(
       Object.entries(form).filter(([, value]) => value !== '')
     );
+    delete settings.scope_mapping;
     settings.cdr_fields = JSON.parse(mapping.value);
+    const changes = {};
+    if (customerId.value && customerId.value !== approvedCustomer.value) {
+      if (
+        !/^[1-9][0-9]{0,17}$/.test(customerId.value) ||
+        settings.cdr_fields.tenant !== 'cliente_id' ||
+        !settings.cdr_timezone ||
+        settings.sync_enabled
+      ) {
+        feedback.value = t('JRC_CONTACT_CENTER.BRD_LIVE.CUSTOMER_HELP');
+        return;
+      }
+      changes.scope_mapping = {
+        accountcode:
+          form.scope_mapping?.accountcode || settings.expected_tenant,
+        cdr_identity: 'cliente_id:' + customerId.value,
+      };
+    }
     apply(
       (
         await TelephonyIntegrationAPI.save({
           settings,
+          ...changes,
           api_username: username.value,
           api_password: password.value,
         })
@@ -429,6 +463,24 @@ onMounted(load);
               />
             </label>
           </div>
+          <label class="block text-sm">
+            {{ t('JRC_CONTACT_CENTER.BRD_LIVE.CUSTOMER') }}
+            <input
+              v-model.trim="customerId"
+              inputmode="numeric"
+              maxlength="18"
+              data-testid="cdr-customer"
+              :placeholder="approvedCustomer || '—'"
+              class="mt-1 w-full rounded-lg border border-n-weak bg-n-solid-1 p-2"
+            />
+            <span class="text-xs text-n-slate-11">{{
+              t('JRC_CONTACT_CENTER.BRD_LIVE.CUSTOMER_HELP')
+            }}</span>
+          </label>
+          <label class="flex items-center gap-2 text-sm">
+            <input v-model="form.cdr_seconds_confirmed" type="checkbox" />
+            {{ t('JRC_CONTACT_CENTER.BRD_LIVE.CONFIRM') }}
+          </label>
           <label class="block text-sm">
             <span>{{ t('SOFTPHONE.PABX.MAPPING') }}</span>
             <textarea

@@ -63,7 +63,7 @@ class TelephonyIntegration < ApplicationRecord
 
   def revoke_grants_on_provider_scope_change
     previous = pabx_settings_before_last_save || {}
-    keys = %w[enabled base_url expected_tenant technical_identity cdr_extension_identity cdr_timezone cdr_fields]
+    keys = %w[enabled base_url expected_tenant technical_identity cdr_extension_identity cdr_timezone cdr_fields scope_mapping]
     changed = saved_change_to_pabx_settings? && previous.slice(*keys) != pabx_settings.to_h.slice(*keys)
     return unless changed || saved_change_to_cdr_base_url? || saved_change_to_tenant_type? ||
                  saved_change_to_cdr_api_version? || saved_change_to_cdr_token? || saved_change_to_pabx_username?

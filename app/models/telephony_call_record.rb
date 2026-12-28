@@ -1,5 +1,6 @@
 class TelephonyCallRecord < ApplicationRecord
   belongs_to :account
+  self.filter_attributes += %i[recording_reference caller callee report_did]
 
   validates :provider, :external_tenant, :external_unique_id, :extension, :synced_at, presence: true
   validates :provider, inclusion: { in: [Pabx::Settings::PROVIDER] }

@@ -49,6 +49,33 @@ describe('PABX configuration and extension diagnosis', () => {
     wrapper.unmount();
   });
 
+  it('requires explicit customer authority without inferring the CDR customer from the tenant', async () => {
+    payload.settings = {
+      expected_tenant: '8',
+      cdr_fields: { tenant: 'cliente_id' },
+    };
+    TelephonyIntegrationAPI.save.mockResolvedValue({ data: payload });
+    const wrapper = mount(PabxSettingsPanel, {
+      global: { plugins: plugins() },
+    });
+    await flushPromises();
+    const input = wrapper.get('[data-testid="cdr-customer"]');
+    expect(input.element.value).toBe('');
+    await input.setValue('92');
+    await wrapper.get('form').trigger('submit');
+    await flushPromises();
+    expect(TelephonyIntegrationAPI.save).not.toHaveBeenCalled();
+    wrapper.vm.form.cdr_timezone = 'America/Sao_Paulo';
+    await wrapper.get('form').trigger('submit');
+    await flushPromises();
+    expect(TelephonyIntegrationAPI.save).toHaveBeenCalledWith(
+      expect.objectContaining({
+        scope_mapping: { accountcode: '8', cdr_identity: 'cliente_id:92' },
+      })
+    );
+    wrapper.unmount();
+  });
+
   it('displays expected 8 versus returned 12 clearly without claiming overall success or changing the saved tenant', async () => {
     payload = {
       settings: { expected_tenant: '8', base_url: 'https://pbx.example.test' },

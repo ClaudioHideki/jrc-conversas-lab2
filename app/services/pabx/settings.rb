@@ -2,9 +2,9 @@ class Pabx::Settings
   PROVIDER = 'pabx_v1'.freeze
   KEYS = %w[enabled provider base_url allow_http_lab expected_tenant test_extension technical_identity timeout_seconds
             sync_enabled interval_seconds window_days overlap_seconds token_path cdr_rows_path cdr_total_path cdr_fields recording_lookup
-            cdr_extension_identity cdr_page_parameter cdr_page_size cdr_timezone scope_mapping].freeze
+            cdr_extension_identity cdr_page_parameter cdr_page_size cdr_timezone cdr_seconds_confirmed scope_mapping].freeze
   CDR_FIELDS = %w[unique_id tenant extension caller callee direction status started_at duration_seconds answered_seconds
-                  has_recording recording_reference].freeze
+                  has_recording recording_reference segment_id did queue_id inbound_extension outbound_extension local_extension].freeze
 
   attr_reader :integration
 
@@ -34,6 +34,7 @@ class Pabx::Settings
     validate_origin! if data['base_url'].present?
     validate_values!
     Pabx::ScopeMapping.new(integration).validate!
+    validate_customer! if sync_enabled? && data.dig('cdr_fields', 'tenant') == 'cliente_id'
     raise Pabx::Error, 'CONFIGURATION_MISSING' if enabled? && !configured?
   end
 
@@ -69,8 +70,14 @@ class Pabx::Settings
 
   private
 
+  def validate_customer!
+    identity = data.dig('scope_mapping', 'cdr_identity')
+    raise Pabx::Error, 'INVALID_SCOPE_MAPPING' unless identity.to_s.start_with?('cliente_id:')
+    raise Pabx::Error, 'INVALID_TIME_ZONE' if data['cdr_timezone'].blank?
+  end
+
   def validate_values!
-    %w[enabled sync_enabled allow_http_lab].each do |key|
+    %w[enabled sync_enabled allow_http_lab cdr_seconds_confirmed].each do |key|
       raise Pabx::Error, 'INVALID_BOOLEAN' if data.key?(key) && ![true, false].include?(data[key])
     end
     { 'timeout_seconds' => 1..30, 'interval_seconds' => 60..86_400, 'window_days' => 1..31, 'overlap_seconds' => 0..600 }.each do |key, range|
@@ -87,6 +94,9 @@ class Pabx::Settings
     identity(data['test_extension']) if data['test_extension'].present?
     fields = data.fetch('cdr_fields', {})
     raise Pabx::Error, 'INVALID_MAPPING' unless fields.is_a?(Hash) && (fields.keys - CDR_FIELDS).empty?
+    forbidden = /(?:secret|password|pass_web|two_factor|token|credential|^ramais\.|^ramal\.)/i
+    raise Pabx::Error, 'INVALID_MAPPING' if fields.values.any? { |path| forbidden.match?(path.to_s) }
+
     paths = fields.values + %w[token_path cdr_rows_path cdr_total_path].filter_map { |key| data[key] }
     raise Pabx::Error, 'INVALID_MAPPING' unless paths.all? { |path| path.is_a?(String) && /\A[a-zA-Z0-9_]+(?:\.[a-zA-Z0-9_]+)*\z/.match?(path) }
     raise Pabx::Error, 'INVALID_RECORDING_LOOKUP' unless ['', 'uniqueId', 'gravacao', 'link'].include?(value('recording_lookup', ''))

@@ -58,11 +58,15 @@ class Pabx::Sync
     count = 0
     seen = Set.new
     expected_total = nil
+    expected_last = nil
     deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + MAX_SECONDS
     MAX_PAGES.times do |index|
       raise Pabx::Error, 'TIME_LIMIT_EXCEEDED' if Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
       result = provider.call_history(from: start, to: finish, page: index + 1)
       raise Pabx::Error, 'TIME_LIMIT_EXCEEDED' if Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
+      expected_last = result[:last_page] if index.zero?
+      raise Pabx::Error, 'INVALID_PAGINATION' unless result[:last_page] == expected_last
+
       expected_total ||= result[:total]
       raise Pabx::Error, 'INVALID_PAGINATION' unless expected_total == result[:total]
       if result[:current_page] && result[:current_page] != index + 1
@@ -80,6 +84,9 @@ class Pabx::Sync
         persist(settings, row)
       end
       count += rows.size
+      if expected_last && ((index + 1 == expected_last) != (count == expected_total))
+        raise Pabx::Error, 'INVALID_PAGINATION'
+      end
       return count if count == result[:total]
     end
     raise Pabx::Error, 'PAGE_LIMIT_EXCEEDED'

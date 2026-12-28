@@ -11,6 +11,10 @@ class CallHistoryAPI extends ApiClient {
     return axios.get(this.url, { params });
   }
 
+  exportPage(params) {
+    return axios.get(this.url, { params, responseType: 'blob' });
+  }
+
   recording(id, options = {}) {
     return axios.get(`${this.url}/${id}/playback`, {
       responseType: 'blob',
