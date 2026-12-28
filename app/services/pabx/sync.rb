@@ -55,39 +55,51 @@ class Pabx::Sync
   end
 
   def import_pages(provider, settings, start, finish)
-    count = 0
     seen = Set.new
-    expected_total = nil
-    expected_last = nil
+    expected = nil
     deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + MAX_SECONDS
-    MAX_PAGES.times do |index|
-      raise Pabx::Error, 'TIME_LIMIT_EXCEEDED' if Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
-      result = provider.call_history(from: start, to: finish, page: index + 1)
-      raise Pabx::Error, 'TIME_LIMIT_EXCEEDED' if Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
-      expected_last = result[:last_page] if index.zero?
-      raise Pabx::Error, 'INVALID_PAGINATION' unless result[:last_page] == expected_last
-
-      expected_total ||= result[:total]
-      raise Pabx::Error, 'INVALID_PAGINATION' unless expected_total == result[:total]
-      if result[:current_page] && result[:current_page] != index + 1
-        raise Pabx::Error, 'INVALID_PAGINATION'
-      end
+    1.upto(MAX_PAGES) do |page|
+      check_time!(deadline)
+      result = provider.call_history(from: start, to: finish, page: page)
+      check_time!(deadline)
+      expected ||= result.values_at(:total, :last_page)
+      check_page!(result, expected, page)
       rows = result.fetch(:rows)
-      raise Pabx::Error, 'INVALID_PAGINATION' if rows.empty? && count < result[:total]
-      raise Pabx::Error, 'INVALID_PAGINATION' if count + rows.size > result[:total]
-      raise Pabx::Error, 'INVALID_PAGINATION' if rows.size > settings.value('cdr_page_size', 20)
-
-      rows.each do |row|
-        raise Pabx::Error, 'TIME_LIMIT_EXCEEDED' if Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
-        raise Pabx::Error, 'REPEATED_PAGE' unless seen.add?(row.fetch(:external_unique_id))
-
-        persist(settings, row)
-      end
-      count += rows.size
-      raise Pabx::Error, 'INVALID_PAGINATION' if expected_last && ((index + 1 == expected_last) != (count == expected_total))
-      return count if count == result[:total]
+      check_size!(rows.size, settings.value('cdr_page_size', 20), seen.size, result[:total])
+      import_rows(rows, seen, deadline, settings)
+      return seen.size if complete?(page, expected, seen.size)
     end
     raise Pabx::Error, 'PAGE_LIMIT_EXCEEDED'
+  end
+
+  def check_time!(deadline)
+    raise Pabx::Error, 'TIME_LIMIT_EXCEEDED' if Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
+  end
+
+  def check_page!(result, expected, page)
+    raise Pabx::Error, 'INVALID_PAGINATION' unless result.values_at(:total, :last_page) == expected
+    raise Pabx::Error, 'INVALID_PAGINATION' if result[:current_page] && result[:current_page] != page
+  end
+
+  def check_size!(size, limit, count, total)
+    raise Pabx::Error, 'INVALID_PAGINATION' if size.zero? && count < total
+    raise Pabx::Error, 'INVALID_PAGINATION' if count + size > total || size > limit
+  end
+
+  def import_rows(rows, seen, deadline, settings)
+    rows.each do |row|
+      check_time!(deadline)
+      raise Pabx::Error, 'REPEATED_PAGE' unless seen.add?(row.fetch(:external_unique_id))
+
+      persist(settings, row)
+    end
+  end
+
+  def complete?(page, expected, count)
+    total, last = expected
+    raise Pabx::Error, 'INVALID_PAGINATION' if last && ((page == last) != (count == total))
+
+    count == total
   end
 
   def persist(settings, row)

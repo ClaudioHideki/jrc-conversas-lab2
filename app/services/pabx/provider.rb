@@ -105,14 +105,9 @@ class Pabx::Provider
   end
 
   def call_history(from:, to:, page:, extension: nil)
-    raise Pabx::Error, 'INVALID_PAGINATION' unless page.is_a?(Integer) && page.positive?
-    parameter = settings.value('cdr_page_parameter', '')
-    raise Pabx::Error, 'CDR_PAGINATION_PENDING' if page > 1 && parameter.blank?
-    raise Pabx::Error, 'INVALID_PERIOD' unless from <= to && to - from <= 31.days
+    parameter = validate_history!(from, to, page)
     settings.identity(extension) if extension
-    raise Pabx::Error, 'INVALID_TIME_ZONE' if settings.data.dig('cdr_fields', 'tenant') == 'cliente_id' && settings.data['cdr_timezone'].blank?
-
-    zone = settings.value('cdr_timezone', 'UTC')
+    zone = history_zone
     first = from.in_time_zone(zone)
     last = to.in_time_zone(zone)
     params = { datainicial: first.to_date.iso8601, datafinal: last.to_date.iso8601,
@@ -160,6 +155,22 @@ class Pabx::Provider
   end
 
   private
+
+  def validate_history!(from, to, page)
+    raise Pabx::Error, 'INVALID_PAGINATION' unless page.is_a?(Integer) && page.positive?
+
+    parameter = settings.value('cdr_page_parameter', '')
+    raise Pabx::Error, 'CDR_PAGINATION_PENDING' if page > 1 && parameter.blank?
+    raise Pabx::Error, 'INVALID_PERIOD' unless from <= to && to - from <= 31.days
+
+    parameter
+  end
+
+  def history_zone
+    raise Pabx::Error, 'INVALID_TIME_ZONE' if settings.data.dig('cdr_fields', 'tenant') == 'cliente_id' && settings.data['cdr_timezone'].blank?
+
+    settings.value('cdr_timezone', 'UTC')
+  end
 
   def verified_catalog(resource)
     @client.with_verified_session do

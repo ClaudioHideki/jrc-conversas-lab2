@@ -36,12 +36,7 @@ class Pabx::BrdInventory
   end
 
   def with_catalog(integration, publication: false)
-    raise Pabx::Error, 'FORBIDDEN' unless ENV.fetch('JRC_BRD_READ_ACCOUNT_ID', '') == @account.id.to_s && @account.id.to_i.positive?
-    raise Pabx::Error, 'FORBIDDEN' unless integration.account_id == @account.id
-
-    settings = Pabx::Settings.new(integration)
-    raise Pabx::Error, 'CONFIGURATION_MISSING' unless settings.enabled? && settings.configured?
-    raise Pabx::Error, 'INVALID_ORIGIN' unless settings.data.fetch('base_url').start_with?('https://')
+    authorize!(integration)
 
     client = Pabx::Client.new(integration)
     mapping = Pabx::ScopeMapping.new(integration)
@@ -55,6 +50,15 @@ class Pabx::BrdInventory
   end
 
   private
+
+  def authorize!(integration)
+    raise Pabx::Error, 'FORBIDDEN' unless ENV.fetch('JRC_BRD_READ_ACCOUNT_ID', '') == @account.id.to_s && @account.id.to_i.positive?
+    raise Pabx::Error, 'FORBIDDEN' unless integration.account_id == @account.id
+
+    settings = Pabx::Settings.new(integration)
+    raise Pabx::Error, 'CONFIGURATION_MISSING' unless settings.enabled? && settings.configured?
+    raise Pabx::Error, 'INVALID_ORIGIN' unless settings.data.fetch('base_url').start_with?('https://')
+  end
 
   def read(client, path)
     payload = client.request(:get, "/api/v1/admin/#{path}")

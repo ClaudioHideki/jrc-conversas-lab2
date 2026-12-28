@@ -81,28 +81,61 @@ class Pabx::Settings
   end
 
   def validate_values!
+    validate_limits!
+    validate_pagination!
+    validate_identity!
+    validate_mapping!
+    raise Pabx::Error, 'INVALID_RECORDING_LOOKUP' unless ['', 'uniqueId', 'gravacao', 'link'].include?(value('recording_lookup', ''))
+  end
+
+  def validate_limits!
+    validate_flags!
+    limits = { 'timeout_seconds' => 1..30, 'interval_seconds' => 60..86_400, 'window_days' => 1..31, 'overlap_seconds' => 0..600 }
+    limits.each do |key, range|
+      next unless data.key?(key)
+
+      raise Pabx::Error, 'INVALID_LIMIT' unless data[key].is_a?(Integer) && range.cover?(data[key])
+    end
+  end
+
+  def validate_flags!
     %w[enabled sync_enabled allow_http_lab cdr_seconds_confirmed].each do |key|
-      raise Pabx::Error, 'INVALID_BOOLEAN' if data.key?(key) && ![true, false].include?(data[key])
+      raise Pabx::Error, 'INVALID_BOOLEAN' if data.key?(key) && [true, false].exclude?(data[key])
     end
-    { 'timeout_seconds' => 1..30, 'interval_seconds' => 60..86_400, 'window_days' => 1..31, 'overlap_seconds' => 0..600 }.each do |key, range|
-      raise Pabx::Error, 'INVALID_LIMIT' if data.key?(key) && !(data[key].is_a?(Integer) && range.cover?(data[key]))
-    end
+  end
+
+  def validate_pagination!
+    raise Pabx::Error, 'INVALID_PAGINATION' unless [5, 10, 20, 35].include?(value('cdr_page_size', 20))
+    raise Pabx::Error, 'INVALID_PAGINATION' unless ['', 'page'].include?(value('cdr_page_parameter', ''))
+  end
+
+  def validate_identity!
     raise Pabx::Error, 'INVALID_IDENTITY_MODE' unless %w[plain tenant_prefix].include?(value('technical_identity', 'plain'))
     raise Pabx::Error, 'INVALID_IDENTITY_MODE' unless %w[plain tenant_prefix].include?(value('cdr_extension_identity', 'plain'))
-    raise Pabx::Error, 'INVALID_PAGINATION' unless [5, 10, 20, 35].include?(value('cdr_page_size', 20))
-    parameter = value('cdr_page_parameter', '')
-    raise Pabx::Error, 'INVALID_PAGINATION' unless parameter.is_a?(String) && (parameter.empty? || /\Apage\z/.match?(parameter))
+
+    validate_zone!
+    raise Pabx::Error, 'INVALID_TENANT' if data['expected_tenant'].present? && !/\A[0-9A-Za-z_-]{1,64}\z/.match?(data['expected_tenant'].to_s)
+
+    identity(data['test_extension']) if data['test_extension'].present?
+  end
+
+  def validate_zone!
     zone = value('cdr_timezone', 'UTC')
     raise Pabx::Error, 'INVALID_TIME_ZONE' unless zone.is_a?(String) && ActiveSupport::TimeZone[zone]
-    raise Pabx::Error, 'INVALID_TENANT' if data['expected_tenant'].present? && !/\A[0-9A-Za-z_-]{1,64}\z/.match?(data['expected_tenant'].to_s)
-    identity(data['test_extension']) if data['test_extension'].present?
+  end
+
+  def validate_mapping!
     fields = data.fetch('cdr_fields', {})
     raise Pabx::Error, 'INVALID_MAPPING' unless fields.is_a?(Hash) && (fields.keys - CDR_FIELDS).empty?
+
     forbidden = /(?:secret|password|pass_web|two_factor|token|credential|^ramais\.|^ramal\.)/i
     raise Pabx::Error, 'INVALID_MAPPING' if fields.values.any? { |path| forbidden.match?(path.to_s) }
 
+    validate_paths!(fields)
+  end
+
+  def validate_paths!(fields)
     paths = fields.values + %w[token_path cdr_rows_path cdr_total_path].filter_map { |key| data[key] }
     raise Pabx::Error, 'INVALID_MAPPING' unless paths.all? { |path| path.is_a?(String) && /\A[a-zA-Z0-9_]+(?:\.[a-zA-Z0-9_]+)*\z/.match?(path) }
-    raise Pabx::Error, 'INVALID_RECORDING_LOOKUP' unless ['', 'uniqueId', 'gravacao', 'link'].include?(value('recording_lookup', ''))
   end
 end
