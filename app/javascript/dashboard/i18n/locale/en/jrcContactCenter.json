@@ -1,5 +1,21 @@
 {
   "JRC_CONTACT_CENTER": {
+    "SIMULATION": {
+      "TITLE": "Simulador de roteamento",
+      "HINT": "Somente cadastros salvos nesta unidade. A simulação não realiza chamadas nem altera a central.",
+      "START": "Selecione um DID ou uma URA",
+      "END": "Encerrar chamada",
+      "UNKNOWN": "Destino indisponível ou não confirmado",
+      "CYCLE": "Ciclo detectado. Revise as teclas antes de publicar.",
+      "REPEAT": "Repetições",
+      "BACK": "Voltar uma etapa",
+      "numbers": "DID",
+      "ivr": "URA",
+      "queues": "Fila",
+      "extensions": "Ramal",
+      "audio": "Áudio",
+      "end": "Fim"
+    },
     "STAFF": {
       "UNIT": "Unidade",
       "CHOOSE": "Selecione",

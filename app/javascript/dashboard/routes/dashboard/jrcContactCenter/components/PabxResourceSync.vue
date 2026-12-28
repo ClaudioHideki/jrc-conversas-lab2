@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import BrdSimulation from './BrdSimulation.vue';
 import API from 'dashboard/api/jrcContactCenter';
 
 const props = defineProps({
@@ -239,6 +240,15 @@ onBeforeUnmount(reset);
     </p>
     <p v-if="snapshot && !units.length">{{ label('NO_ACTIVE_UNIT') }}</p>
     <template v-if="snapshot && unit">
+      <BrdSimulation
+        v-if="
+          resource === 'ivr' &&
+          !page &&
+          snapshot.routing?.length + snapshot.items.length > 0
+        "
+        :menus="snapshot.items"
+        :routing="snapshot.routing"
+      />
       <div class="flex flex-wrap items-center justify-between gap-3">
         <strong>{{
           page
