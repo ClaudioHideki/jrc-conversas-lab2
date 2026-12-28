@@ -1,7 +1,7 @@
 <!-- jrc-operational-init:v1 -->
 # Roadmap operacional — JRC Conversas LAB2 — Grupo JRC
 
-A [versão consolidada do Contact Center](docs/adr/20261228-brd-consolidado.md) reúne o catálogo, as filas, o monitor, a simulação de URA e o histórico CDR. O aceite externo de cada operação continua separado das verificações locais.
+A [versão consolidada do Contact Center](docs/adr/20261228-brd-consolidado.md) reúne o catálogo, a pesquisa de participantes, o monitor, os troncos autorizados, o mapa e a simulação de URA e os relatórios CDR. O aceite externo de cada operação continua separado das verificações sintéticas.
 
 A [leitura paginada de ramais bRd](docs/adr/20261228-brd-extension-pages.md) preserva a revisão por unidade. Falta conferir em homologação autorizada a lista da central e a correspondência com os ramais SIP locais.
 
