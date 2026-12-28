@@ -1,6 +1,6 @@
 <script setup>
 import ControlDeskSummary from '../components/ControlDeskSummary.vue';
-import { deskQuery } from '../controlDeskView';
+import { deskQuery, showCatalogSync } from '../controlDeskView';
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
@@ -88,15 +88,6 @@ const stateLabels = computed(() => ({
   native_module: t('JRC_CONTACT_CENTER.ADMIN.STATES.native_module'),
   pending_contract: t('JRC_CONTACT_CENTER.ADMIN.STATES.pending_contract'),
 }));
-const hasRoutingEditor = key => {
-  const access = data.value?.capabilities;
-  return (
-    ['numbers', 'ivr'].includes(key) &&
-    access?.configuration_global &&
-    access.administer &&
-    access.publish
-  );
-};
 const destination = key => ({
   name: 'jrc_contact_center_admin_section',
   params: { accountId: accountId.value, section: key },
@@ -151,13 +142,16 @@ const sectionTitle = computed(() => {
     ? desk('SECTIONS.' + key)
     : t(`JRC_CONTACT_CENTER.ADMIN.CARDS.${key}.NAME`);
 });
-const load = async () => {
+const load = async (change = null) => {
   generation += 1;
   const version = generation;
-  loading.value = true;
+  // Keep the success message and filters while updating the queue counters.
+  const retainQueues = change === 'queue-sync' && section.value === 'queues';
+  loading.value = !retainQueues;
   failed.value = false;
-  data.value = null;
+  if (!retainQueues) data.value = null;
   if (!currentUser.value?.id) {
+    data.value = null;
     failed.value = true;
     loading.value = false;
     return;
@@ -170,12 +164,16 @@ const load = async () => {
       responseAccount !== undefined &&
       String(responseAccount) !== String(accountId.value)
     ) {
+      data.value = null;
       failed.value = true;
       return;
     }
     data.value = response.data;
   } catch {
-    if (generation === version) failed.value = true;
+    if (generation === version) {
+      data.value = null;
+      failed.value = true;
+    }
   } finally {
     if (generation === version) loading.value = false;
   }
@@ -435,7 +433,15 @@ onBeforeUnmount(() => {
             {{ t('JRC_CONTACT_CENTER.ADMIN.COUNTER_UNAVAILABLE') }}
           </p>
           <span
-            v-if="card && !hasRoutingEditor(key)"
+            v-if="card && showCatalogSync(data, key)"
+            class="mt-auto inline-flex items-center gap-1 text-xs font-medium text-blue-800 dark:text-blue-200"
+            data-card-sync
+          >
+            <span class="i-lucide-refresh-cw size-3" aria-hidden="true" />
+            {{ t('JRC_CONTACT_CENTER.PABX_CATALOG.TITLE') }}
+          </span>
+          <span
+            v-else-if="card"
             :class="
               (card.local_state || card.state) === 'available'
                 ? 'sr-only'

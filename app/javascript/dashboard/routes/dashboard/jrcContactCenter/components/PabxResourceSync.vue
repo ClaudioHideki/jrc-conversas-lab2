@@ -8,8 +8,10 @@ const props = defineProps({
   accountId: { type: [String, Number], required: true },
   resource: { type: String, required: true },
   initialUnit: { type: [Number, String], default: '' },
+  embedded: Boolean,
+  activeUnit: { type: Object, default: null },
 });
-const emit = defineEmits(['saving']);
+const emit = defineEmits(['saving', 'saved']);
 const { t } = useI18n();
 const label = (key, args = {}) =>
   t(`JRC_CONTACT_CENTER.PABX_CATALOG.${key}`, args);
@@ -30,7 +32,9 @@ const note = computed(
     ]
 );
 const chosenUnit = computed(
-  () => units.value.find(row => row.id === unit.value)?.name
+  () =>
+    props.activeUnit?.name ||
+    units.value.find(row => row.id === unit.value)?.name
 );
 const changes = computed(() =>
   (snapshot.value?.items || []).filter(row => row.revision)
@@ -116,6 +120,10 @@ async function load(target = 0, count = 0) {
       handleError({ response: { status: 403 } });
     } else {
       if (!target) units.value = data.units;
+      if (props.embedded && !unit.value && units.value.length === 1) {
+        unit.value = units.value[0].id;
+        return;
+      }
       snapshot.value = data;
       savedCount.value = count;
     }
@@ -168,15 +176,24 @@ async function save() {
       emit('saving', false);
     }
   }
-  if (count && request === version) load(0, count);
+  if (!count || request !== version) return;
+  emit('saved');
+  if (props.activeUnit) {
+    page.value = 0;
+    savedCount.value = count;
+  } else {
+    load(0, count);
+  }
 }
 watch(
-  () => [props.accountId, props.resource],
+  [() => props.accountId, () => props.resource, () => props.activeUnit?.id],
   () => {
-    unit.value = props.initialUnit;
+    reset();
+    page.value = 0;
+    unit.value = props.activeUnit?.id ?? props.initialUnit;
     units.value = [];
     saving.value = false;
-    load();
+    if (!props.activeUnit) load();
   },
   { immediate: true, flush: 'sync' }
 );
@@ -184,16 +201,21 @@ onBeforeUnmount(reset);
 </script>
 
 <template>
-  <div class="space-y-3 text-sm">
+  <div
+    class="text-sm"
+    :class="
+      activeUnit ? 'contents [&>*:not(:first-child)]:w-full' : 'space-y-3'
+    "
+  >
     <div class="flex flex-wrap items-end gap-3">
-      <label class="min-w-0 grow font-semibold"
-        >{{ label('UNIT') }}
+      <label v-if="!activeUnit" class="min-w-0 grow font-semibold">
+        <span>{{ label('UNIT') }}</span>
         <select
           v-model="unit"
           data-sync-unit
           :disabled="saving || confirming"
           class="mb-0 mt-1 w-full rounded-lg border border-blue-200 bg-white p-2 text-sm dark:border-blue-700 dark:bg-slate-900"
-          @change="load()"
+          @change="embedded ? reset() : load()"
         >
           <option value="" disabled>{{ label('CHOOSE') }}</option>
           <option v-for="item in units" :key="item.id" :value="item.id">
@@ -203,7 +225,8 @@ onBeforeUnmount(reset);
       </label>
       <button
         type="button"
-        :disabled="busy || confirming"
+        data-local-list
+        :disabled="busy || confirming || (embedded && !unit)"
         class="rounded-lg border border-blue-200 px-3 py-2 text-blue-700 dark:text-blue-200"
         @click="load()"
       >
@@ -217,6 +240,16 @@ onBeforeUnmount(reset);
         @click="load(1)"
       >
         <span class="i-lucide-cloud-download size-4" />{{ label('CONSULT') }}
+      </button>
+      <button
+        v-if="embedded && snapshot && unit && snapshot.unit_id === unit"
+        type="button"
+        :disabled="busy"
+        data-close-sync
+        class="rounded-lg px-2 py-2 font-semibold text-blue-700 hover:bg-blue-50 disabled:opacity-50 dark:text-blue-200 dark:hover:bg-blue-900"
+        @click="reset"
+      >
+        {{ label('CLOSE') }}
       </button>
     </div>
     <p v-if="note" class="text-xs text-slate-600 dark:text-slate-300">
@@ -239,8 +272,10 @@ onBeforeUnmount(reset);
     >
       {{ label('IMPORTED') }} · {{ savedCount }}
     </p>
-    <p v-if="snapshot && !units.length">{{ label('NO_ACTIVE_UNIT') }}</p>
-    <template v-if="snapshot && unit">
+    <p v-if="snapshot && !activeUnit && !units.length">
+      {{ label('NO_ACTIVE_UNIT') }}
+    </p>
+    <template v-if="snapshot && unit && snapshot.unit_id === unit">
       <BrdSimulation
         v-if="
           resource === 'ivr' &&
@@ -294,7 +329,7 @@ onBeforeUnmount(reset);
           />
           <div class="min-w-0 grow break-words">
             <strong>{{ row.name }}</strong>
-            <span class="text-xs text-slate-500">#{{ row.id }}</span>
+            <span class="ml-1 text-xs text-slate-500">#{{ row.id }}</span>
             <p v-if="details(row)" class="mt-1">{{ details(row) }}</p>
             <p v-if="row.saved_at" class="text-xs">
               {{ new Date(row.saved_at).toLocaleString('pt-BR') }}

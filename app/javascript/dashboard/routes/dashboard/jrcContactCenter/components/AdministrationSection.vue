@@ -1,5 +1,5 @@
 <script setup>
-import { deskQuery } from '../controlDeskView';
+import { deskQuery, showCatalogSync } from '../controlDeskView';
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
@@ -61,8 +61,7 @@ const deskRead = computed(() => props.card.desk_read === true);
 const routingEditor = computed(
   () =>
     ['numbers', 'ivr'].includes(key.value) &&
-    props.context.capabilities?.configuration_global &&
-    props.context.capabilities?.administer
+    showCatalogSync(props.context, key.value)
 );
 const showQueues = ref(false);
 const deskList = computed(
@@ -182,6 +181,12 @@ const resource = computed(() => {
   if (key.value === 'queues') return tab.value;
   return { general: 'units', closures: 'acw_policy' }[key.value] || key.value;
 });
+const syncCard = computed(
+  () =>
+    (key.value === 'extensions' ||
+      (key.value === 'queues' && resource.value === 'queues')) &&
+    showCatalogSync(props.context, key.value)
+);
 const administrationAuthority = computed(() =>
   JSON.stringify({
     actor: teamRosterReviewAuthority(currentUser.value, props.accountId),
@@ -729,6 +734,10 @@ const save = async () => {
     saving.value = false;
   }
 };
+function onCatalogChange() {
+  load();
+  if (key.value === 'queues') emit('changed', 'queue-sync');
+}
 const closeRoleEditor = async () => {
   if (savingRole.value) return;
   dialog.value.close();
@@ -772,6 +781,15 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
+  <PabxCatalog
+    v-if="syncCard"
+    :key="key + administrationAuthority"
+    :account-id="accountId"
+    :fixed-resource="key"
+    :can-administer="context.capabilities.administer === true"
+    class="mb-4"
+    @changed="onCatalogChange"
+  />
   <ExtensionDesk
     v-if="key === 'extensions'"
     :key="administrationAuthority"

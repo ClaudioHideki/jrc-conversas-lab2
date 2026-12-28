@@ -177,7 +177,7 @@
       "SEARCH": "Pesquisar por nome, áudio ou ID…",
       "SORT": "Ordenar por nome",
       "RELOAD": "Atualizar lista de URAs",
-      "EMPTY": "Nenhuma URA importada nesta unidade. Use Importar para consultar a central.",
+      "EMPTY": "Nenhuma URA salva nesta unidade. Clique em Consultar PABX para comparar os menus.",
       "SELECT": "Selecione a unidade para consultar as URAs.",
       "OPTION": "Opção",
       "OPTIONS": "Menu de opções da URA",
@@ -471,6 +471,18 @@
     },
     "PABX_CATALOG": {
       "TITLE": "Sincronizar cadastros",
+      "SYNC": {
+        "numbers": "Sincronizar números",
+        "extensions": "Sincronizar ramais",
+        "queues": "Sincronizar filas",
+        "ivr": "Sincronizar URAs"
+      },
+      "SYNC_DESCRIPTION": {
+        "numbers": "Compare os números virtuais e seus destinos antes de salvar no JRC.",
+        "extensions": "Confira os ramais da central antes de salvar na unidade.",
+        "queues": "Vincule cada fila da central a uma fila de voz do JRC.",
+        "ivr": "Compare as saudações e as opções dos menus antes de salvar no JRC."
+      },
       "DESCRIPTION": "Consulte uma lista da central e confira os vínculos antes de salvar no JRC.",
       "SOURCE": "PABX → JRC",
       "CATEGORIES": "Cadastros da central",

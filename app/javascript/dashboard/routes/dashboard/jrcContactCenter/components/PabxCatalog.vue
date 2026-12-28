@@ -7,8 +7,10 @@ import PabxResourceSync from './PabxResourceSync.vue';
 const props = defineProps({
   accountId: { type: [String, Number], required: true },
   canAdminister: { type: Boolean, required: true },
+  fixedResource: { type: String, default: '' },
+  activeUnit: { type: Object, default: null },
 });
-const emit = defineEmits(['changed']);
+const emit = defineEmits(['changed', 'saving']);
 const { t } = useI18n();
 const label = (key, args = {}) =>
   t(`JRC_CONTACT_CENTER.PABX_CATALOG.${key}`, args);
@@ -20,7 +22,8 @@ const categories = {
   audio: 'i-lucide-volume-2',
   hours: 'i-lucide-clock',
 };
-const category = ref('queues');
+const category = ref(props.fixedResource || 'queues');
+const embedded = computed(() => !!props.fixedResource);
 const queues = computed(() => category.value === 'queues');
 const pending = ref(false);
 const saving = ref(false);
@@ -63,6 +66,13 @@ function cancelLink() {
   unit.value = '';
   target.value = '';
 }
+function onSaving(value) {
+  saving.value = value;
+  emit('saving', value);
+}
+function onSaved() {
+  if (embedded.value) emit('changed');
+}
 function reset() {
   version += 1;
   controller?.abort();
@@ -75,15 +85,15 @@ function reset() {
   cancelLink();
 }
 function selectCategory(name) {
-  if (saving.value || name === category.value) return;
+  if (embedded.value || saving.value || name === category.value) return;
   reset();
   category.value = name;
 }
 watch(
-  () => [props.accountId, props.canAdminister],
+  () => [props.accountId, props.canAdminister, props.fixedResource],
   () => {
     reset();
-    category.value = 'queues';
+    category.value = props.fixedResource || 'queues';
   },
   { flush: 'sync' }
 );
@@ -168,25 +178,36 @@ async function save() {
 <template>
   <section
     data-pabx-catalog
-    class="space-y-4 rounded-2xl border border-blue-200 bg-white p-4 text-sm text-[#102252] shadow-sm sm:p-5 dark:border-blue-800 dark:bg-[#101d38] dark:text-blue-50"
+    :data-sync-resource="fixedResource || undefined"
+    :class="
+      activeUnit
+        ? 'flex flex-wrap items-center justify-between gap-4'
+        : 'space-y-4'
+    "
+    class="rounded-2xl border border-blue-200 bg-white p-4 text-sm text-[#102252] shadow-sm sm:p-5 dark:border-blue-800 dark:bg-[#101d38] dark:text-blue-50"
   >
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
         <span
           class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300"
         >
-          <span class="i-lucide-refresh-cw size-6" />
+          <span
+            class="size-6"
+            :class="embedded ? categories[category] : 'i-lucide-refresh-cw'"
+          />
         </span>
         <div>
           <h3 class="flex flex-wrap items-center gap-2 text-lg font-bold">
-            {{ label('TITLE') }}
+            {{ label(embedded ? 'SYNC.' + category : 'TITLE') }}
             <span
               class="rounded-full bg-blue-50 px-2 py-1 text-xs font-semibold text-blue-800 dark:bg-blue-900 dark:text-blue-100"
               >{{ label('SOURCE') }}</span
             >
           </h3>
           <p class="text-slate-600 dark:text-slate-300">
-            {{ label('DESCRIPTION') }}
+            {{
+              label(embedded ? 'SYNC_DESCRIPTION.' + category : 'DESCRIPTION')
+            }}
           </p>
         </div>
       </div>
@@ -203,6 +224,7 @@ async function save() {
       </button>
     </div>
     <div
+      v-if="!embedded"
       class="flex flex-wrap gap-2"
       role="group"
       :aria-label="label('CATEGORIES')"
@@ -230,9 +252,15 @@ async function save() {
       :key="category"
       :account-id="accountId"
       :resource="category"
-      @saving="saving = $event"
+      :embedded="embedded"
+      :active-unit="activeUnit"
+      @saving="onSaving"
+      @saved="onSaved"
     />
-    <p v-if="!canAdminister" class="text-sm text-slate-600 dark:text-slate-300">
+    <p
+      v-if="!canAdminister && !embedded"
+      class="text-sm text-slate-600 dark:text-slate-300"
+    >
       {{ label('LIMITED') }}
     </p>
     <p
@@ -445,7 +473,7 @@ async function save() {
       </details>
     </template>
     <div
-      class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-300"
+      class="flex w-full flex-wrap items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-300"
     >
       <span class="inline-flex items-center gap-2"
         ><span

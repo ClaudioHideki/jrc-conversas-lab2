@@ -3,6 +3,7 @@ import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import PabxPublicationFields from './PabxPublicationFields.vue';
 import PabxResourceSync from './PabxResourceSync.vue';
+import PabxCatalog from './PabxCatalog.vue';
 
 const props = defineProps({
   accountId: { type: [String, Number], required: true },
@@ -25,6 +26,7 @@ const panel = ref('');
 const dialog = ref(null);
 const current = ref(null);
 const saving = ref(false);
+const activeUnit = computed(() => ui.units.find(item => item.id === ui.unit));
 const page = ref(1);
 const query = ref('');
 const kind = ref('');
@@ -224,8 +226,7 @@ function reload() {
   ui.load();
 }
 async function open(mode, row = null) {
-  if (ui.busy || panel.value) return;
-  if (mode !== 'IMPORT' && !writable.value) return;
+  if (ui.busy || saving.value || panel.value || !writable.value) return;
   current.value = row;
   ui.edit();
   if (mode === 'DELETE') {
@@ -251,11 +252,7 @@ async function open(mode, row = null) {
 }
 function close() {
   if (saving.value || ui.busy) return;
-  const refresh =
-    panel.value === 'IMPORT' ||
-    panel.value === 'NEW' ||
-    ui.receipt ||
-    ui.message;
+  const refresh = panel.value === 'NEW' || ui.receipt || ui.message;
   dialog.value.close();
   panel.value = '';
   current.value = null;
@@ -287,7 +284,7 @@ function review() {
           v-model="ui.unit"
           :data-number-unit="!ivr || undefined"
           :data-publish-unit="ivr || undefined"
-          :disabled="!!ui.busy"
+          :disabled="saving || !!ui.busy"
           class="!m-0 !h-10 !w-auto !max-w-full !rounded-lg !border !border-blue-100 !bg-white !text-sm dark:!bg-slate-800"
           @change="reload"
         >
@@ -302,12 +299,22 @@ function review() {
         class="ml-auto rounded-lg p-2 text-blue-700 dark:text-blue-300"
         :aria-label="caption('RELOAD')"
         :title="caption('RELOAD')"
-        :disabled="!!ui.busy"
+        :disabled="saving || !!ui.busy"
         @click="reload"
       >
         <span class="i-lucide-refresh-cw size-4" />
       </button>
     </div>
+    <PabxCatalog
+      v-if="!panel && activeUnit && (ui.options || ui.busy)"
+      :key="activeUnit.id"
+      :fixed-resource="resource"
+      :active-unit="activeUnit"
+      :account-id="accountId"
+      can-administer
+      @saving="saving = $event"
+      @changed="reload"
+    />
     <div
       v-if="ui.options && !ivr"
       class="grid grid-cols-2 gap-2 md:grid-cols-3 lg:grid-cols-6"
@@ -330,6 +337,7 @@ function review() {
       </div>
     </div>
     <div
+      :inert="saving && !panel"
       class="space-y-3 rounded-2xl border border-blue-100 bg-white p-3 shadow-sm dark:border-slate-700 dark:bg-slate-900"
     >
       <div class="flex flex-wrap justify-end gap-2">
@@ -351,14 +359,6 @@ function review() {
           @click="open('NEW')"
         >
           <span class="i-lucide-plus size-4" />{{ caption('NEW') }}
-        </button>
-        <button
-          type="button"
-          :class="button"
-          :disabled="!!ui.busy"
-          @click="open('IMPORT')"
-        >
-          <span class="i-lucide-download size-4" />{{ text('IMPORT') }}
         </button>
       </div>
       <p
@@ -668,11 +668,8 @@ function review() {
             }}
           </p>
         </div>
-        <template v-else-if="(!ivr && panel === 'NEW') || panel === 'IMPORT'">
-          <p
-            v-if="panel === 'NEW'"
-            class="rounded-xl bg-blue-50 p-3 text-blue-900"
-          >
+        <template v-else-if="!ivr && panel === 'NEW'">
+          <p class="rounded-xl bg-blue-50 p-3 text-blue-900">
             {{ text('IMPORT_NOTE') }}
           </p>
           <PabxResourceSync
