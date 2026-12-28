@@ -23,14 +23,17 @@ class Pabx::BrdDetails
              when 'hours' then schedule(item)
              else invalid!
              end
-    denied = row.key?('can_delete') && [true, 1, '1'].exclude?(row['can_delete'])
-    if %w[numbers ivr].include?(resource) && (denied || !row.key?('accountcode'))
-      fields[:deletable] = false
-    end
+    fields[:deletable] = false if deletion_restricted?(resource, row)
     item.merge(fields.compact)
   end
 
   private
+
+  def deletion_restricted?(resource, row)
+    return false unless %w[numbers ivr].include?(resource)
+
+    !row.key?('accountcode') || (row.key?('can_delete') && [true, 1, '1'].exclude?(row['can_delete']))
+  end
 
   def invalid!
     raise Pabx::Error, 'INVALID_RESPONSE'
@@ -147,7 +150,7 @@ class Pabx::BrdDetails
   def conflict?(option, type, code)
     [type, text(option['via'])].compact.any? do |kind|
       token = kind.upcase.tr('ÁÇÃÕ', 'ACAO').delete(' _-')
-      code != token && !ROUTE_NAMES.fetch(code, []).include?(token)
+      code != token && ROUTE_NAMES.fetch(code, []).exclude?(token)
     end
   end
 

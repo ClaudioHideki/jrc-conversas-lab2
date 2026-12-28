@@ -3,6 +3,8 @@
 # The provider's acknowledgement may describe validation only. A second
 # observation is required before marking a publication confirmed.
 class Pabx::BrdPublicationProbe < Pabx::BrdCatalog
+  include Pabx::BrdRemovalChecks
+
   def initialize(client, mapping, plan)
     super(mapping)
     @client = client
@@ -22,19 +24,8 @@ class Pabx::BrdPublicationProbe < Pabx::BrdCatalog
       evidence << verified_schedule(item) if resource == 'hours'
       evidence
     end
-    if @plan['operation'] == 'delete'
-      return catalog_removal if %w[numbers ivr].include?(@resource)
+    return catalog_removal? ? catalog_removal : extension_removal if @plan['operation'] == 'delete'
 
-      item, raw = find!('extensions', @plan.fetch('external_id'))
-      number = @plan.fetch('source').fetch('name')
-      sip = @plan.fetch('sip_number')
-      changed! unless item[:name] == number
-      ambiguous = rows('extensions').any? do |id, (other, data)|
-        id != item[:id] && (other[:name] == number || data['name'].to_s == sip)
-      end
-      changed! if ambiguous
-      return JrcContactCenter::ConfigurationRevision.content_token([item, raw])
-    end
     check_dependencies!
     id = @plan['external_id']
     if id
@@ -54,21 +45,8 @@ class Pabx::BrdPublicationProbe < Pabx::BrdCatalog
   end
 
   def after(expected_id)
-    if @plan['operation'] == 'delete'
-      return unless expected_id == @plan.fetch('external_id')
-      if %w[numbers ivr].include?(@resource)
-        return if catalog_record_present?(expected_id)
+    return confirmed_removal(expected_id) if @plan['operation'] == 'delete'
 
-        return { id: expected_id }
-      end
-      present = rows('extensions').any? do |id, (item, raw)|
-        id == expected_id || item[:name] == @plan['source']['name'] || raw['name'].to_s == @plan['sip_number']
-      end
-
-      return if present
-
-      return { id: expected_id }
-    end
     # An alias alone cannot attribute a file to this upload.
     return if @resource == 'audio' && !expected_id
 
@@ -98,28 +76,6 @@ class Pabx::BrdPublicationProbe < Pabx::BrdCatalog
 
   private
 
-  def catalog_record_present?(expected_id)
-    rows(@resource).any? do |id, (item, raw)|
-      next true if id == expected_id.to_s
-      next item[:name] == @plan['source']['name'] if @resource == 'ivr'
-
-      projection(item, raw)[:did] == @plan.fetch('number')
-    end
-  end
-
-  def catalog_removal
-    item, raw = find!(@resource, @plan.fetch('external_id'))
-    verify!(raw)
-    row = projection(item, raw)
-    changed! if row[:deletable] == false || row[:name] != @plan['source']['name']
-    if @resource == 'numbers'
-      changed! unless row[:did] == @plan.fetch('number')
-    else
-      compare_menu!(row)
-    end
-    JrcContactCenter::ConfigurationRevision.content_token([row, raw])
-  end
-
   # Updating a menu replaces every key, even if the upstream change predates the review.
   def compare_menu!(row)
     keys = %w[audio_id timeout repeat ddr options]
@@ -130,13 +86,17 @@ class Pabx::BrdPublicationProbe < Pabx::BrdCatalog
   # identifier and name as the imported operating hours.
   def verified_schedule(item)
     result = @client.request(:get, "/api/v1/admin/times/#{item.fetch(:id)}")
-    changed! unless result.is_a?(Hash) && result['error'].blank? && result['errors'].blank?
-    changed! if %w[status success].any? { |key| result.key?(key) && !Pabx::BrdPages::SUCCESS.include?(result[key]) }
+    validate_schedule_response!(result)
     verify!(result)
     verify_tree!(result)
     changed! unless result['id'].to_s == item[:id] && result['nome'] == item[:name]
 
     JrcContactCenter::ConfigurationRevision.content_token(result)
+  end
+
+  def validate_schedule_response!(result)
+    changed! unless result.is_a?(Hash) && result['error'].blank? && result['errors'].blank?
+    changed! if %w[status success].any? { |key| result.key?(key) && Pabx::BrdPages::SUCCESS.exclude?(result[key]) }
   end
 
   def changed!

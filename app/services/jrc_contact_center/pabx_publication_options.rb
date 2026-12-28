@@ -58,9 +58,7 @@ class JrcContactCenter::PabxPublicationOptions
             when 'queues' then %w[extensions audio queues]
             else []
             end
-    deletion = %w[ivr numbers].include?(resource) && %w[call_center pabx].none? do |area|
-      JrcContactCenter::ModuleAccess.blocked?(@context.fetch(:account_user), area, 'delete')
-    end
+    deletion = deletion_allowed?(resource)
     result = (types + [resource]).uniq.index_with { |type| records(type, deletion: deletion && type == resource) }
     if resource != 'extensions'
       result['extensions']&.map! { |item| item.slice('id', 'external_id', 'name', 'label') }
@@ -122,19 +120,27 @@ class JrcContactCenter::PabxPublicationOptions
     end
   end
 
-  def records(type, deletion:)
-    if type == 'queues'
-      return queues.order(:name, :id).filter_map do |queue|
-        ref = queue_ref(queue)
-        { id: queue.id, name: queue.name, external_id: ref } if ref || queue.external_ref.blank?
-      end
+  def deletion_allowed?(resource)
+    return false unless %w[ivr numbers].include?(resource)
+
+    %w[call_center pabx].none? do |area|
+      JrcContactCenter::ModuleAccess.blocked?(@context.fetch(:account_user), area, 'delete')
     end
+  end
+
+  def queue_records
+    queues.order(:name, :id).filter_map do |queue|
+      ref = queue_ref(queue)
+      { id: queue.id, name: queue.name, external_id: ref } if ref || queue.external_ref.blank?
+    end
+  end
+
+  def records(type, deletion:)
+    return queue_records if type == 'queues'
 
     entries(type).order(:id).map do |record|
       row = JSON.parse(record.content).except('did').merge('id' => record.id, 'external_id' => record.external_id)
-      if deletion && row['deletable'] != false
-        row['catalog_revision'] = JrcContactCenter::ConfigurationRevision.token(record)
-      end
+      row['catalog_revision'] = JrcContactCenter::ConfigurationRevision.token(record) if deletion && row['deletable'] != false
       row
     end
   end
