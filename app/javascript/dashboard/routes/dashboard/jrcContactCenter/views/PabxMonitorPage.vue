@@ -177,6 +177,23 @@ const configuration = agent =>
       ' '
     )
   );
+const queueSearch = ref('');
+const matchingQueues = computed(() => {
+  const queues = snapshot.value?.queues || [];
+  const query = queueSearch.value.trim().toLocaleLowerCase('pt-BR');
+  if (!query || tab.value !== 'queues') return queues;
+  const matches = field =>
+    String(field ?? '')
+      .toLocaleLowerCase('pt-BR')
+      .includes(query);
+  return queues.filter(
+    queue =>
+      [queue.name, queue.number, queue.id].some(matches) ||
+      queue.members?.some(
+        member => matches(member.name) || matches(member.extension)
+      )
+  );
+});
 const queueSummary = queue =>
   join(
     [t('JRC_CONTACT_CENTER.BRD_LIVE.QUEUE'), queue.name].join(' '),
@@ -184,7 +201,12 @@ const queueSummary = queue =>
       ' '
     ),
     [t('JRC_CONTACT_CENTER.BRD_LIVE.ID'), queue.id].join(' '),
-    [queue.members.length, t('JRC_CONTACT_CENTER.BRD_LIVE.MEMBERS')].join(' ')
+    [
+      queue.members.length,
+      queue.members.length === 1
+        ? t('JRC_CONTACT_CENTER.BRD_LIVE.MEMBER')
+        : t('JRC_CONTACT_CENTER.BRD_LIVE.MEMBERS'),
+    ].join(' ')
   );
 const memberInfo = member =>
   join(
@@ -231,6 +253,7 @@ watch(
     team.value = '';
     filters.value = { unit: '', department: '', queues: '', state: '' };
     search.value = '';
+    queueSearch.value = '';
     message.value = 'Consultando o PABX…';
 
     async function refresh() {
@@ -563,9 +586,18 @@ async function fullscreen() {
         class="rounded-xl border border-n-weak bg-n-solid-1 p-4"
       >
         <h2 class="text-lg font-semibold">{{ t('queues') }}</h2>
-        <ul v-if="snapshot?.queues?.length" class="mt-2 list-none space-y-2">
+        <input
+          v-if="tab === 'queues' && live && snapshot?.queues?.length"
+          v-model="queueSearch"
+          type="search"
+          data-queue-search
+          class="mt-3 w-full rounded-lg"
+          :placeholder="t('JRC_CONTACT_CENTER.BRD_LIVE.QUEUE_SEARCH')"
+          :aria-label="t('JRC_CONTACT_CENTER.BRD_LIVE.QUEUE_SEARCH')"
+        />
+        <ul v-if="matchingQueues.length" class="mt-2 list-none space-y-2">
           <li
-            v-for="queue in snapshot.queues"
+            v-for="queue in matchingQueues"
             :key="queue.id ?? queue.name"
             class="rounded-lg border border-n-weak px-3 py-2"
           >
@@ -574,7 +606,10 @@ async function fullscreen() {
                 {{ queueSummary(queue) }}
               </summary>
               <p class="my-2 text-xs">
-                {{ queue.strategy || 'Estratégia não informada' }}
+                {{
+                  queue.strategy ||
+                  t('JRC_CONTACT_CENTER.BRD_LIVE.STRATEGY_MISSING')
+                }}
               </p>
               <div
                 v-for="(member, index) in queue.members"
@@ -592,7 +627,13 @@ async function fullscreen() {
           </li>
         </ul>
         <p v-else class="mt-2 text-sm">
-          {{ snapshot?.queues ? t('noQueues') : t('noQueueData') }}
+          {{
+            snapshot?.queues?.length
+              ? t('JRC_CONTACT_CENTER.BRD_LIVE.QUEUE_EMPTY')
+              : snapshot?.queues
+                ? t('noQueues')
+                : t('noQueueData')
+          }}
         </p>
         <p v-if="!live" class="mt-2 text-sm text-n-slate-11">
           {{ t('queueUnavailable') }}

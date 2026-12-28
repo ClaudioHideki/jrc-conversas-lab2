@@ -38,7 +38,21 @@ it('filters, pages and masks unavailable observations instead of counting an out
         status: 'ok',
         observed_at: new Date().toISOString(),
         agents,
-        queues: [],
+        queues: [
+          {
+            id: 5,
+            name: '81',
+            number: '6001',
+            members: [
+              {
+                name: 'Agente de Teste',
+                extension: '1100',
+                state: 'available',
+              },
+            ],
+          },
+          { id: 6, name: '82', number: '6008', members: null },
+        ],
         additional: 8,
       },
     })
@@ -53,6 +67,22 @@ it('filters, pages and masks unavailable observations instead of counting an out
     await view.get('input[type=search]').setValue('81012');
     expect(view.findAll('tbody tr')).toHaveLength(1);
     expect(view.text()).toContain('Agent 13');
+    await view
+      .findAll('button')
+      .find(b => b.text() === 'Filas')
+      .trigger('click');
+    const query = view.get('[data-queue-search]');
+    await query.setValue('de teste');
+    expect(view.get('summary').text()).toContain('1 participante');
+    await query.setValue('6008');
+    expect(view.find('summary').exists()).toBe(false);
+    expect(view.text()).toContain('82');
+    await query.setValue('999999');
+    expect(view.text()).toContain('Nenhuma fila corresponde');
+    await view
+      .findAll('button')
+      .find(b => b.text() === 'Visão geral')
+      .trigger('click');
     await vi.advanceTimersByTimeAsync(10000);
     await flushPromises();
     expect(view.text()).toContain('Falha de comunicação');

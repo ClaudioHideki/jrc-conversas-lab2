@@ -60,11 +60,11 @@ const rows = computed(() => {
             })
           }}
         </p>
-        <ul class="mt-2 flex flex-wrap gap-2">
+        <ul class="mt-2 flex list-none flex-wrap gap-2 p-0">
           <li
             v-for="(number, index) in row.extensions"
             :key="index"
-            class="rounded-md bg-blue-50 px-2 py-1 font-mono text-blue-900"
+            class="list-none rounded-md bg-blue-50 px-2 py-1 font-mono text-blue-900"
           >
             {{ number }}
           </li>

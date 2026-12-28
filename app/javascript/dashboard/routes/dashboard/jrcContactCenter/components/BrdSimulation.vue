@@ -112,7 +112,7 @@ function start(index) {
         {{ describe(root) + ' #' + root.id }}
       </option>
     </select>
-    <ol class="my-3 flex flex-wrap items-center gap-2">
+    <ol class="my-3 flex list-none flex-wrap items-center gap-2 p-0">
       <li
         v-for="(node, index) in path"
         :key="index"

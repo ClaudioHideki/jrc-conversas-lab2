@@ -73,28 +73,28 @@ onUnmounted(() => {
 
 const TEXT = Object.freeze({
   kicker: 'TELEFONIA',
-  title: 'Historico de chamadas',
-  refresh: 'Atualizar historico',
-  allDirections: 'Todas as direcoes',
+  title: 'Histórico de chamadas',
+  refresh: 'Atualizar histórico',
+  allDirections: 'Todas as direções',
   inbound: 'Recebidas',
   outbound: 'Realizadas',
   local: 'Internas',
   allStatuses: 'Todos os status',
   answered: 'Atendidas',
-  unanswered: 'Nao atendidas',
+  unanswered: 'Não atendidas',
   busy: 'Ocupado',
   cancelled: 'Canceladas',
   failed: 'Falhas',
   analyzeQuality: 'Analisar qualidade',
   analyzingQuality: 'Analisando...',
   analyzedQuality: 'Analisada',
-  analysisError: 'Erro na analise',
-  viewAnalysis: 'Ver analise',
-  hideAnalysis: 'Ocultar analise',
+  analysisError: 'Erro na análise',
+  viewAnalysis: 'Ver análise',
+  hideAnalysis: 'Ocultar análise',
   consultTitle: 'Consulte quando precisar',
   consultDescription:
-    'O historico permanece no PABX e so e buscado ao abrir esta consulta.',
-  empty: 'Nenhuma chamada encontrada no periodo.',
+    'Abra a consulta para carregar o histórico autorizado deste ramal.',
+  empty: 'Nenhuma chamada encontrada no período.',
   totalCalls: 'Total de chamadas',
   summaryAnswered: 'Atendidas',
   summaryUnanswered: 'Não atendidas',
@@ -123,7 +123,7 @@ const loading = ref(false);
 const loaded = ref(false);
 const errorMessage = ref('');
 const calls = ref([]);
-const report = ref({});
+const report = ref({ recorded: '' });
 const lastQuery = ref(null);
 const exporting = ref(false);
 const fields = {
