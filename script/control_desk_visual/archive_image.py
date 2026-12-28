@@ -7,7 +7,7 @@ CHUNK=256*1024**2
 P=Path(os.environ["RUNNER_TEMP"])
 RUN=os.environ["GITHUB_RUN_ID"]
 SOURCE=os.environ["SOURCE_SHA"]
-BRANCH="codex/control-desk-ramais-acoes-19d51eed"
+BRANCH="codex/control-desk-agentes-69c67f50"
 ROOT=P/("jrc-cc-image-"+RUN+"-1")
 PREFIX="jrc-conversas-amd64-"+SOURCE[:12]+"-"+RUN
 TAG="ghcr.io/claudiohideki/jrc-conversas-lab2:sha-"+SOURCE
@@ -59,7 +59,7 @@ def main():
     assert os.environ["GITHUB_RUN_ATTEMPT"]=="1" and os.environ["GITHUB_EVENT_NAME"]=="workflow_dispatch"
     assert os.environ["GITHUB_SHA"]==os.environ["EXPECTED_INFRA_SHA"]
     assert os.environ["GITHUB_REF_NAME"]=="codex/control-desk-visual-image-ci-20261217"
-    assert SOURCE=="69c67f50ec73bb3bbcb2672af58ebfed3b1630ef" and api(API+"/branches/"+BRANCH)["commit"]["sha"]==SOURCE
+    assert SOURCE=="8a7ef0447249b83e42f4047aeb838e361e3b70d8" and api(API+"/branches/"+BRANCH)["commit"]["sha"]==SOURCE
     assert api(API+"/branches/main")["commit"]["sha"]=="e372e2392fe6b936c7404b926df6b70689ac3b65"
     d=draft()
     assert len(d["assets"])+40<1000 and not any(a["name"].startswith(PREFIX) for a in d["assets"])

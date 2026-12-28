@@ -27,7 +27,7 @@ const { measureLocatorTextContrast } = await import(
 const session = JSON.parse(
   fs.readFileSync(process.env.JRC_CC_IMAGE_UI_SESSION, 'utf8')
 );
-assert.equal(session.source_sha, '69c67f50ec73bb3bbcb2672af58ebfed3b1630ef');
+assert.equal(session.source_sha, '8a7ef0447249b83e42f4047aeb838e361e3b70d8');
 assert.equal(session.source_sha, process.env.SOURCE_SHA);
 assert.equal(session.explicit_synthetic_grants_only, true);
 assert.equal(session.external_provider_connected, false);

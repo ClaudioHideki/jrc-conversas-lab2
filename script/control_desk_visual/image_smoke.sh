@@ -9,7 +9,7 @@ test "${GITHUB_REPOSITORY:?}" = ClaudioHideki/jrc-conversas-lab2
 test "${GITHUB_REF:?}" = refs/heads/codex/control-desk-visual-image-ci-20261217
 test "${GITHUB_RUN_ATTEMPT:?}" = 1
 test "${EXPECTED_INFRA_SHA:?}" = "${GITHUB_SHA:?}"
-test "${SOURCE_SHA:?}" = 69c67f50ec73bb3bbcb2672af58ebfed3b1630ef
+test "${SOURCE_SHA:?}" = 8a7ef0447249b83e42f4047aeb838e361e3b70d8
 test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
 test "${IMAGE:?}" = claudiohideki/jrc-conversas-lab2
 
@@ -148,7 +148,7 @@ prefix = "jrc-bo-candidate-#{ENV.fetch('GITHUB_RUN_ID')}-#{ENV.fetch('GITHUB_RUN
 raise unless ENV['JRC_CC_IMAGE_UI'] == '1' && ENV['GITHUB_ACTIONS'] == 'true' && ENV['RUNNER_ENVIRONMENT'] == 'github-hosted'
 raise unless Rails.env.production? && ActiveRecord::Base.connection_db_config.database == 'backoffice_candidate_smoke_test'
 raise unless ENV['POSTGRES_HOST'] == "#{prefix}-pg" && ENV['REDIS_URL'] == "redis://#{prefix}-redis:6379/15"
-raise unless ENV.fetch('CANDIDATE_SHA') == '69c67f50ec73bb3bbcb2672af58ebfed3b1630ef' && File.read('/app/.git_sha').strip == ENV.fetch('CANDIDATE_SHA')
+raise unless ENV.fetch('CANDIDATE_SHA') == '8a7ef0447249b83e42f4047aeb838e361e3b70d8' && File.read('/app/.git_sha').strip == ENV.fetch('CANDIDATE_SHA')
 raise if ENV['SUPABASE_URL'].present? || ENV['SUPABASE_SERVICE_ROLE_KEY'].present?
 require Rails.root.join('script/jrc_call_center_synthetic_password')
 catalog = ApplicationRecord.transaction do
@@ -203,6 +203,29 @@ catalog = ApplicationRecord.transaction do
       input = JrcContactCenter::IvrDraftInput.new(name: 'SYNTHETIC BRD Review', status: 'draft', definition: graph,
                                                   request_id: SecureRandom.uuid, expected_revision: 0)
       JrcContactCenter::IvrDraftWrite.new(context: context).call(input: input, unit_id: unit.id)
+      raise unless JrcContactCenter::AgentProfile.table_exists?
+      raise if desk.desk_payload[:cards].any? { |card| card[:key] == 'agents' }
+      validated_directory = false
+      ApplicationRecord.transaction(requires_new: true) do
+        manager = User.new(name: 'SYNTHETIC directory manager', email: "cc-directory-#{SecureRandom.hex(8)}@example.test",
+                           password: JrcContactCenter::SyntheticPassword.generate, confirmed_at: Time.current)
+        manager.skip_confirmation_notification!
+        manager.save!
+        link = AccountUser.create!(account: account, user: manager, role: :administrator)
+        JrcContactCenter::AccessGrant.create!(account: account, account_user: link, eligible: true, allowed: %w[jrc_contact_center_administer])
+        JrcCrm::UserBusinessUnit.create!(account: account, user: manager, scope: 'GROUP', active: true, structure_managed: true)
+        ctx = { account: account, user: manager, account_user: link.reload }
+        scope = JrcContactCenter::AccessScope.new(user_context: ctx)
+        payload = JrcContactCenter::Administration.new(context: ctx, access: scope).desk_payload
+        raise unless payload[:cards].map { |card| card[:key] }.sort == (JrcContactCenter::Administration::CARDS.keys + ['agents']).sort
+        raise unless payload[:agent_unit_ids].include?(unit.id) && payload[:native_links][:access_editor]
+        directory = JrcContactCenter::AgentDirectory.new(context: ctx)
+        directory.select_unit!(unit.id)
+        raise unless directory.list[:items].any? { |row| row[:member_id] == member.id }
+        validated_directory = true
+        raise ActiveRecord::Rollback
+      end
+      raise unless validated_directory
     end
     if kind == 'new_administrator'
       other = Account.new(id: 2)

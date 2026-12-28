@@ -50,15 +50,15 @@ test('tool-only identity checks reject Windows, shared environments and unapprov
 test('image admission binds the exact independently verified proof bytes and complete inventory', () => {
   const proof = {
     source_sha: source,
-    native_run: 51446987741,
+    native_run: 52194139663,
     native_run_completed_successfully: true,
     native_and_browser_evidence_verified: true,
     blocked_originals: 5, original_passes: 0, independent_public_passes: 5,
     prior_run: 50163904530, retest_run: 50174007843,
     preview_only: true, browser_cases: 32, additional_layout_cases: 36, restricted_browser_cases: 16, privacy_cases: 16,
-    schema_run: 50151648100, browser_run: 51449253800,
-    artifact_sha256: '8941a24f963188a9ec586be13b932a83189e0d0c61f3a0a11ae11d8f33729dec',
-    schema_sha256: 'e600c71ecd6cdaa633bb2c1d97fa1b4e25cb573382b7977cefd31b6c03f85d30', browser_sha256: '0a1cda7bfb2d54495f53dcef716ef94275a2178aa314e256a49668c61cd5035d',
+    schema_run: 50151648100, browser_run: 52198542779,
+    artifact_sha256: 'b3fea890318edacb71c3def2272a6a8f1719dd0e06725feedce95cd67e7bbf0c',
+    schema_sha256: 'e600c71ecd6cdaa633bb2c1d97fa1b4e25cb573382b7977cefd31b6c03f85d30', browser_sha256: '2426ee1f636a9ddc6b43290124c8dcbdea34da4561ea43c15a3c76b798492c50',
     all_gates: previewGates, tests: Object.fromEntries(previewGates.slice(0, 7).map(k => [k, 1])),
   };
   const check = value => {
@@ -70,7 +70,7 @@ test('image admission binds the exact independently verified proof bytes and com
       '100'
     );
   };
-  assert.equal(check(proof).native_run, 51446987741);
+  assert.equal(check(proof).native_run, 52194139663);
   for (const changes of [
     { source_sha: 'b'.repeat(40) },
     { native_run: 100 },

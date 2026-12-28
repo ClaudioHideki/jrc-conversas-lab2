@@ -71,7 +71,7 @@ def main():
     source = os.environ['SOURCE_SHA']
     infrastructure = os.environ['EXPECTED_INFRA_SHA']
     require(infrastructure == os.environ['GITHUB_SHA'] and re.fullmatch('[0-9a-f]{40}', infrastructure), 'Exact infrastructure SHA required')
-    require(source == '69c67f50ec73bb3bbcb2672af58ebfed3b1630ef', 'Exact approved product SHA required')
+    require(source == '8a7ef0447249b83e42f4047aeb838e361e3b70d8', 'Exact approved product SHA required')
     root = Path(os.environ['RUNNER_TEMP']) / ('jrc-cc-image-' + os.environ['GITHUB_RUN_ID'] + '-1')
 
     def read(name):
@@ -89,8 +89,8 @@ def main():
     proof = json.loads(proof_bytes)
     require(proof['source_sha'] == source and proof['native_and_browser_evidence_verified'] is proof['native_run_completed_successfully'] is True, 'Native source admission missing')
     require(proof['preview_only'] is True and proof['privacy_cases']==16 and proof['browser_cases']==32, 'Incomplete visual checks')
-    require(proof['native_run']==51446987741 and proof['browser_run']==51449253800 and proof['schema_run']==50151648100, 'Wrong preview runs')
-    require(proof['artifact_sha256']==build['native_artifact_sha256']=='8941a24f963188a9ec586be13b932a83189e0d0c61f3a0a11ae11d8f33729dec' and proof['browser_sha256']=='0a1cda7bfb2d54495f53dcef716ef94275a2178aa314e256a49668c61cd5035d' and
+    require(proof['native_run']==52194139663 and proof['browser_run']==52198542779 and proof['schema_run']==50151648100, 'Wrong preview runs')
+    require(proof['artifact_sha256']==build['native_artifact_sha256']=='b3fea890318edacb71c3def2272a6a8f1719dd0e06725feedce95cd67e7bbf0c' and proof['browser_sha256']=='2426ee1f636a9ddc6b43290124c8dcbdea34da4561ea43c15a3c76b798492c50' and
             proof['schema_sha256']=='e600c71ecd6cdaa633bb2c1d97fa1b4e25cb573382b7977cefd31b6c03f85d30', 'Preview receipt digest mismatch')
     require(len(proof['all_gates'])==13 and len(proof['tests'])==7 and all(positive_integer(n) for n in proof['tests'].values()), 'Missing current gates')
     require(proof['original_passes']==0 and proof['blocked_originals']==5 and proof['independent_public_passes']==5, 'Original results misreported')
