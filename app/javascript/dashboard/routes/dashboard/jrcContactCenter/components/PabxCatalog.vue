@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import API from 'dashboard/api/jrcContactCenter';
 import PabxResourceSync from './PabxResourceSync.vue';
+import { catalogError } from './pabxCatalogState';
 
 const props = defineProps({
   accountId: { type: [String, Number], required: true },
@@ -88,14 +89,17 @@ function selectCategory(name) {
   if (embedded.value || saving.value || name === category.value) return;
   reset();
   category.value = name;
+  if (queues.value) consult();
 }
 watch(
   () => [props.accountId, props.canAdminister, props.fixedResource],
   () => {
     reset();
     category.value = props.fixedResource || 'queues';
+    // A delegated user opens the general hub in manual preview mode.
+    if (queues.value && (embedded.value || props.canAdminister)) consult();
   },
-  { flush: 'sync' }
+  { immediate: true }
 );
 watch(query, () => {
   limit.value = 10;
@@ -115,19 +119,11 @@ async function consult() {
       controller.signal
     );
     if (version !== request) return;
-    if (String(data.account_id) !== String(props.accountId)) {
-      message.value = 'DENIED';
-    } else if (data.state === 'ok') {
-      snapshot.value = data;
-    } else {
-      message.value =
-        {
-          disabled: 'DISABLED',
-          unconfigured: 'UNCONFIGURED',
-          invalid: 'INVALID',
-          mismatch: 'MISMATCH',
-        }[data.state] || 'UNAVAILABLE';
-    }
+    message.value = catalogError(data, props.accountId, {
+      remote: true,
+      queues: true,
+    });
+    if (!message.value) snapshot.value = data;
   } catch (error) {
     if (version === request) {
       message.value = [401, 403, 404].includes(error.response?.status)
@@ -252,6 +248,7 @@ async function save() {
       :key="category"
       :account-id="accountId"
       :resource="category"
+      auto-consult
       :embedded="embedded"
       :active-unit="activeUnit"
       @saving="onSaving"
@@ -307,9 +304,13 @@ async function save() {
           :disabled="saving"
           @input="cancelLink"
         />
-        <span class="text-xs text-slate-600 dark:text-slate-300">{{
-          label('AT', { time: observation })
-        }}</span>
+        <span
+          data-pabx-connected
+          role="status"
+          class="text-xs font-semibold text-emerald-700 dark:text-emerald-300"
+        >
+          {{ label('READ_OK', { time: observation }) }}
+        </span>
       </div>
       <div
         class="divide-y divide-blue-100 overflow-hidden rounded-xl border border-blue-100 dark:divide-blue-800 dark:border-blue-800"

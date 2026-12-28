@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BrdSimulation from './BrdSimulation.vue';
+import { catalogError } from './pabxCatalogState';
 import API from 'dashboard/api/jrcContactCenter';
 
 const props = defineProps({
@@ -9,6 +10,7 @@ const props = defineProps({
   resource: { type: String, required: true },
   initialUnit: { type: [Number, String], default: '' },
   embedded: Boolean,
+  autoConsult: Boolean,
   activeUnit: { type: Object, default: null },
 });
 const emit = defineEmits(['saving', 'saved']);
@@ -80,15 +82,17 @@ function reset() {
   confirming.value = false;
   savedCount.value = 0;
 }
+function showIssue(issue) {
+  if (issue === 'DENIED') {
+    units.value = [];
+    unit.value = props.activeUnit?.id ?? '';
+  }
+  message.value = issue;
+}
 function handleError(error, fallback) {
   const status = error.response?.status;
-  if ([401, 403, 404].includes(status)) {
-    units.value = [];
-    unit.value = '';
-    message.value = 'DENIED';
-  } else {
-    message.value = [409, 428].includes(status) ? 'STALE' : fallback;
-  }
+  if ([401, 403, 404].includes(status)) showIssue('DENIED');
+  else showIssue([409, 428].includes(status) ? 'STALE' : fallback);
 }
 async function load(target = 0, count = 0) {
   reset();
@@ -106,27 +110,21 @@ async function load(target = 0, count = 0) {
       controller.signal
     );
     if (request !== version) return;
-    if (String(data.account_id) !== String(props.accountId)) {
-      handleError({ response: { status: 403 } });
-    } else if (data.state !== 'ok') {
-      message.value =
-        {
-          disabled: 'DISABLED',
-          unconfigured: 'UNCONFIGURED',
-          invalid: 'INVALID',
-          mismatch: 'MISMATCH',
-        }[data.state] || 'UNAVAILABLE';
-    } else if (unit.value && data.unit_id !== unit.value) {
-      handleError({ response: { status: 403 } });
-    } else {
-      if (!target) units.value = data.units;
-      if (props.embedded && !unit.value && units.value.length === 1) {
-        unit.value = units.value[0].id;
-        return;
-      }
-      snapshot.value = data;
-      savedCount.value = count;
+    const issue = catalogError(data, props.accountId, {
+      unitId: unit.value,
+      remote: !!target,
+    });
+    if (issue) {
+      showIssue(issue);
+      return;
     }
+    if (!target) units.value = data.units;
+    if (props.autoConsult && !unit.value && units.value.length === 1) {
+      unit.value = units.value[0].id;
+      return load(1);
+    }
+    snapshot.value = data;
+    savedCount.value = count;
   } catch (error) {
     if (version === request) handleError(error, 'UNAVAILABLE');
   } finally {
@@ -193,9 +191,10 @@ watch(
     unit.value = props.activeUnit?.id ?? props.initialUnit;
     units.value = [];
     saving.value = false;
-    if (!props.activeUnit) load();
+    if (props.autoConsult && unit.value) load(1);
+    else if (!props.activeUnit) load();
   },
-  { immediate: true, flush: 'sync' }
+  { immediate: true }
 );
 onBeforeUnmount(reset);
 </script>
@@ -215,7 +214,7 @@ onBeforeUnmount(reset);
           data-sync-unit
           :disabled="saving || confirming"
           class="mb-0 mt-1 w-full rounded-lg border border-blue-200 bg-white p-2 text-sm dark:border-blue-700 dark:bg-slate-900"
-          @change="embedded ? reset() : load()"
+          @change="load(autoConsult ? 1 : 0)"
         >
           <option value="" disabled>{{ label('CHOOSE') }}</option>
           <option v-for="item in units" :key="item.id" :value="item.id">
@@ -235,11 +234,12 @@ onBeforeUnmount(reset);
       <button
         type="button"
         data-review
-        :disabled="!unit || busy || confirming"
+        :disabled="busy || confirming || (!unit && !message)"
         class="inline-flex items-center gap-2 rounded-lg bg-blue-700 px-4 py-2 font-semibold text-white disabled:opacity-50"
-        @click="load(1)"
+        @click="load(unit ? 1 : 0)"
       >
-        <span class="i-lucide-cloud-download size-4" />{{ label('CONSULT') }}
+        <span class="i-lucide-cloud-download size-4" />
+        {{ label(page && snapshot ? 'REFRESH' : 'CONSULT') }}
       </button>
       <button
         v-if="embedded && snapshot && unit && snapshot.unit_id === unit"
@@ -275,6 +275,14 @@ onBeforeUnmount(reset);
     <p v-if="snapshot && !activeUnit && !units.length">
       {{ label('NO_ACTIVE_UNIT') }}
     </p>
+    <p
+      v-else-if="
+        autoConsult && !message && !pending && !unit && units.length > 1
+      "
+      role="status"
+    >
+      {{ label('UNIT_REQUIRED') }}
+    </p>
     <template v-if="snapshot && unit && snapshot.unit_id === unit">
       <BrdSimulation
         v-if="
@@ -286,13 +294,19 @@ onBeforeUnmount(reset);
         :routing="snapshot.routing"
       />
       <div class="flex flex-wrap items-center justify-between gap-3">
-        <strong>{{
-          page
-            ? label('AT', {
-                time: new Date(snapshot.observed_at).toLocaleString('pt-BR'),
-              })
-            : label('LOCAL_LIST')
-        }}</strong>
+        <strong
+          v-if="page"
+          data-pabx-connected
+          role="status"
+          class="text-emerald-700 dark:text-emerald-300"
+        >
+          {{
+            label('READ_OK', {
+              time: new Date(snapshot.observed_at).toLocaleString('pt-BR'),
+            })
+          }}
+        </strong>
+        <strong v-else>{{ label('LOCAL_LIST') }}</strong>
         <label v-if="changes.length" class="flex items-center gap-2">
           <input
             type="checkbox"

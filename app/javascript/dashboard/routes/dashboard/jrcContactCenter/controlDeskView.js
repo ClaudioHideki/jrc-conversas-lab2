@@ -32,7 +32,7 @@ export const showCatalogSync = (context, resource) => {
     );
   }
   return (
-    ['numbers', 'extensions', 'ivr'].includes(resource) &&
+    ['numbers', 'extensions', 'ivr', 'audio', 'hours'].includes(resource) &&
     access.administer === true
   );
 };

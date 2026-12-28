@@ -1,6 +1,8 @@
 <!-- jrc-operational-init:v1 -->
 # Backlog operacional — JRC Conversas LAB2 — Grupo JRC
 
+- **Consulta automática dos cartões.** [Implementação e validação sintética concluídas](docs/adr/20261228-brd-consulta-automatica.md). Na próxima homologação, conferir a leitura por unidade e as mensagens de configuração com o fornecedor autorizado.
+
 - **Homologação consolidada bRd.** [Conferir os contratos por unidade](docs/adr/20261228-brd-consolidado.md), validar os destinos T, os atributos de filas, a autorização de troncos e o mapeamento CDR e obter uma referência de gravação homologada antes de permitir a reprodução.
 
 - **Ramais paginados.** [Correção local e regressão sintética](docs/adr/20261228-brd-extension-pages.md). Após autorização, validar a consulta da unidade, conferir a contagem e revisar as diferenças antes de importar. A CI isolada usa dados sintéticos. Publicação e implantação pendentes.

@@ -24,6 +24,12 @@ vi.mock('dashboard/api/jrcContactCenter', () => ({
     queues: vi.fn(),
     queueMemberships: vi.fn(),
     administrativeList: vi.fn(),
+    pabxCatalog: vi.fn(),
+    pabxEntries: vi.fn(),
+    syncPabxEntries: vi.fn(),
+    importPabxQueue: vi.fn(),
+    publicationOptions: vi.fn(),
+    pabxPublication: vi.fn(),
     configurationRecord: vi.fn(),
     saveUnit: vi.fn(),
     saveQueue: vi.fn(),
@@ -143,6 +149,8 @@ describe('administrative workflow', () => {
     expect(wrapper.find('[data-native-recordings-entry]').exists()).toBe(false);
     expect(API.units).not.toHaveBeenCalled();
     expect(API.queues).not.toHaveBeenCalled();
+    expect(API.pabxEntries).not.toHaveBeenCalled();
+    expect(API.pabxCatalog).not.toHaveBeenCalled();
   });
   it('shows the existing profile matrix for consultation only', async () => {
     CustomRoleAPI.get.mockResolvedValueOnce({
@@ -1798,4 +1806,90 @@ describe('native administrative counter errors remain independent from panel acc
       expect(wrapper.get('[data-card="queues"] .text-xl').text()).toBe('0');
     }
   );
+});
+
+describe('automatic PABX reads in the Control Desk', () => {
+  const authorized = {
+    ...context,
+    capabilities: { ...context.capabilities, administer: true },
+  };
+  const local = {
+    account_id: 1,
+    state: 'ok',
+    items: [],
+    units: [{ id: 4, name: 'Unit' }],
+  };
+  beforeEach(() => {
+    API.administrativeList.mockResolvedValue({
+      data: { account_id: 1, items: [] },
+    });
+    API.pabxEntries.mockImplementation(async (_, resource, params) => ({
+      data: {
+        ...local,
+        unit_id: params.unit_id,
+        observed_at: '2026-12-28T18:00:00Z',
+        items: params.page
+          ? [{ id: '7', name: resource + ' remote', status: 'same' }]
+          : [],
+      },
+    }));
+    API.pabxCatalog.mockResolvedValue({
+      data: { ...local, missing: [], observed_at: '2026-12-28T18:00:00Z' },
+    });
+  });
+
+  it.each(['numbers', 'ivr', 'extensions', 'queues', 'audio', 'hours'])(
+    'opens %s with only its own remote review',
+    async key => {
+      const wrapper = mountSection(key, 'available', authorized, {
+        AudioFolderLibrary: true,
+        CalendarLibrary: true,
+        ExtensionDesk: true,
+      });
+      await flushPromises();
+      const panel = wrapper.get('[data-sync-resource="' + key + '"]');
+      expect(panel.get('[data-pabx-connected]').text()).toContain('READ_OK');
+      const reviews = API.pabxEntries.mock.calls.filter(call => call[2].page);
+      if (key === 'queues') {
+        expect(API.pabxCatalog).toHaveBeenCalledTimes(1);
+        expect(reviews).toHaveLength(0);
+      } else {
+        expect(API.pabxCatalog).not.toHaveBeenCalled();
+        expect(reviews).toHaveLength(1);
+        expect(reviews[0].slice(0, 3)).toEqual([
+          '1',
+          key,
+          { unit_id: 4, page: 1 },
+        ]);
+        expect(panel.text()).toContain(key + ' remote');
+      }
+      expect(API.syncPabxEntries).not.toHaveBeenCalled();
+      expect(API.importPabxQueue).not.toHaveBeenCalled();
+      expect(API.pabxPublication).not.toHaveBeenCalled();
+    }
+  );
+
+  it('distinguishes missing connection settings from a publication denial', async () => {
+    API.pabxEntries.mockResolvedValueOnce({
+      data: { account_id: 1, state: 'unconfigured' },
+    });
+    const page = mountSection('numbers', 'available', authorized);
+    await flushPromises();
+    expect(page.text()).toContain('PABX_CATALOG.UNCONFIGURED');
+    expect(page.text()).not.toContain('PABX_PUBLICATION.DENIED');
+    expect(page.find('[data-pabx-connected]').exists()).toBe(false);
+  });
+
+  it('shows actual read status instead of the legacy pending label', async () => {
+    API.administrativeList.mockResolvedValueOnce({
+      data: {
+        items: [{ configured: true, state: 'pending_external_homologation' }],
+      },
+    });
+    const page = mountSection('pabx', 'available', authorized);
+    await flushPromises();
+    expect(page.text()).toContain('READ_OK');
+    expect(page.text()).toContain('PABX_CONFIGURED');
+    expect(page.text()).not.toContain('pending_external_homologation');
+  });
 });

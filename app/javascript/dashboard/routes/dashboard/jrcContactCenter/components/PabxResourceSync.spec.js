@@ -4,7 +4,11 @@ import API from 'dashboard/api/jrcContactCenter';
 import PabxCatalog from './PabxCatalog.vue';
 
 vi.mock('dashboard/api/jrcContactCenter', () => ({
-  default: { pabxEntries: vi.fn(), syncPabxEntries: vi.fn() },
+  default: {
+    pabxCatalog: vi.fn(),
+    pabxEntries: vi.fn(),
+    syncPabxEntries: vi.fn(),
+  },
 }));
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: key => key }) }));
 enableAutoUnmount(afterEach);
@@ -54,8 +58,6 @@ async function open(resource) {
   return view;
 }
 async function choose(view) {
-  await view.get('[data-review]').trigger('click');
-  await flushPromises();
   await view.get('[data-select-page]').setValue(true);
   await view.get('[data-sync]').trigger('click');
   expect(API.syncPabxEntries).not.toHaveBeenCalled();
@@ -97,7 +99,11 @@ describe('unit catalog', () => {
         })
     );
     await view.get('[data-review]').trigger('click');
+    API.pabxEntries.mockResolvedValueOnce({
+      data: { ...result({ unit_id: 5, page: 1 }).data, items: [] },
+    });
     await view.get('[data-sync-unit]').setValue('5');
+    expect(API.pabxEntries.mock.calls.at(-2)[3].aborted).toBe(true);
     finish(result({ unit_id: 4, page: 1 }));
     await flushPromises();
     expect(view.text()).not.toContain('Synthetic');
@@ -109,5 +115,140 @@ describe('unit catalog', () => {
     await view.setProps({ canAdminister: false });
     expect(view.find('[data-confirm]').exists()).toBe(false);
     expect(view.text()).not.toContain('Synthetic');
+  });
+});
+
+const card = (fixedResource, activeUnit = null) =>
+  mount(PabxCatalog, {
+    props: { accountId: 1, canAdminister: true, fixedResource, activeUnit },
+  });
+
+describe('automatic unit review', () => {
+  it.each(['numbers', 'ivr', 'extensions', 'audio', 'hours'])(
+    'consults only the open %s card and keeps selection manual',
+    async resource => {
+      const routed = ['numbers', 'ivr'].includes(resource);
+      if (!routed) {
+        API.pabxEntries.mockResolvedValueOnce({
+          data: { ...result().data, units: [units[0]] },
+        });
+      }
+      const page = card(resource, routed ? units[0] : null);
+      await flushPromises();
+      expect(API.pabxCatalog).not.toHaveBeenCalled();
+      expect(API.pabxEntries).toHaveBeenCalledTimes(routed ? 1 : 2);
+      expect(API.pabxEntries).toHaveBeenLastCalledWith(
+        1,
+        resource,
+        { unit_id: 4, page: 1 },
+        expect.anything()
+      );
+      expect(page.get('[data-pabx-connected]').text()).toContain('READ_OK');
+      expect(page.text()).toContain('Synthetic');
+      expect(page.get('[data-select-page]').element.checked).toBe(false);
+      expect(API.syncPabxEntries).not.toHaveBeenCalled();
+      await page.get('[data-local-list]').trigger('click');
+      await flushPromises();
+      expect(page.find('[data-pabx-connected]').exists()).toBe(false);
+      expect(page.text()).toContain('LOCAL_EMPTY');
+    }
+  );
+
+  it('never guesses a unit and clears prior data on a scope change', async () => {
+    const page = card('extensions');
+    await flushPromises();
+    expect(API.pabxEntries).toHaveBeenCalledTimes(1);
+    expect(page.find('[data-pabx-connected]').exists()).toBe(false);
+    await page.get('[data-sync-unit]').setValue('4');
+    await flushPromises();
+    expect(page.text()).toContain('Synthetic');
+    API.pabxEntries.mockResolvedValueOnce(result({ unit_id: 4, page: 1 }));
+    await page.get('[data-sync-unit]').setValue('5');
+    await flushPromises();
+    expect(page.text()).toContain('DENIED');
+    expect(page.text()).not.toContain('Synthetic');
+    expect(page.find('[data-pabx-connected]').exists()).toBe(false);
+  });
+
+  it.each(['disabled', 'unconfigured', 'mismatch', 'invalid', 'unavailable'])(
+    'reports %s without claiming a connection or disclosing response details',
+    async state => {
+      API.pabxEntries.mockResolvedValueOnce({
+        data: { account_id: 1, state, detail: 'private data' },
+      });
+      const page = card('numbers', units[0]);
+      await flushPromises();
+      expect(page.get('[role="alert"]').text()).toContain(state.toUpperCase());
+      expect(page.text()).not.toContain('private data');
+      expect(page.find('[data-pabx-connected]').exists()).toBe(false);
+      expect(API.syncPabxEntries).not.toHaveBeenCalled();
+    }
+  );
+
+  it('distinguishes an empty response from an unavailable provider', async () => {
+    API.pabxEntries.mockResolvedValueOnce({
+      data: { ...result({ unit_id: 4, page: 1 }).data, items: [], pages: 0 },
+    });
+    const page = card('ivr', units[0]);
+    await flushPromises();
+    expect(page.get('[data-pabx-connected]').text()).toContain('READ_OK');
+    expect(page.text()).toContain('CATALOG.EMPTY');
+    expect(page.find('[data-sync]').exists()).toBe(false);
+  });
+
+  it('keeps page navigation scoped and selection tied to the current revision', async () => {
+    API.pabxEntries.mockResolvedValueOnce({
+      data: { ...result({ unit_id: 4, page: 1 }).data, pages: 2 },
+    });
+    const page = card('numbers', units[0]);
+    await flushPromises();
+    const next = page
+      .findAll('button')
+      .find(button => button.text().endsWith('.NEXT'));
+    await page.get('[data-select-page]').setValue(true);
+    expect(next.attributes('disabled')).toBeDefined();
+    await page.get('[data-select-page]').setValue(false);
+    await next.trigger('click');
+    await flushPromises();
+    expect(API.pabxEntries).toHaveBeenLastCalledWith(
+      1,
+      'numbers',
+      { unit_id: 4, page: 2 },
+      expect.anything()
+    );
+    expect(API.syncPabxEntries).not.toHaveBeenCalled();
+  });
+
+  it('never reuses a timestamp from a prior review or a local response', async () => {
+    const page = card('ivr', units[0]);
+    await flushPromises();
+    expect(page.find('[data-pabx-connected]').exists()).toBe(true);
+    API.pabxEntries.mockResolvedValueOnce({
+      data: { ...result({ unit_id: 5, page: 1 }).data, observed_at: null },
+    });
+    await page.setProps({ activeUnit: units[1] });
+    await flushPromises();
+    expect(page.text()).toContain('INVALID');
+    expect(page.find('[data-pabx-connected]').exists()).toBe(false);
+    expect(page.text()).not.toContain('Synthetic');
+  });
+
+  it('cancels an unfinished review when leaving the card', async () => {
+    let finish;
+    API.pabxEntries.mockImplementationOnce(
+      () =>
+        new Promise(resolve => {
+          finish = resolve;
+        })
+    );
+    const page = card('numbers', units[0]);
+    const signal = API.pabxEntries.mock.calls[0][3];
+    expect(page.text()).toContain('LOADING');
+    await page.setProps({ canAdminister: false });
+    expect(signal.aborted).toBe(true);
+    finish(result({ unit_id: 4, page: 1 }));
+    await flushPromises();
+    expect(page.find('[data-pabx-connected]').exists()).toBe(false);
+    expect(page.text()).not.toContain('Synthetic');
   });
 });

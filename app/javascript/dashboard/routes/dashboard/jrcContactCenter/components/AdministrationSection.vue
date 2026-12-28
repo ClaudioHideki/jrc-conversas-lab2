@@ -183,7 +183,7 @@ const resource = computed(() => {
 });
 const syncCard = computed(
   () =>
-    (key.value === 'extensions' ||
+    (['extensions', 'audio', 'hours'].includes(key.value) ||
       (key.value === 'queues' && resource.value === 'queues')) &&
     showCatalogSync(props.context, key.value)
 );
@@ -311,13 +311,15 @@ const tableRows = computed(() =>
       row.event_type ||
       label('PABX_CONNECTION'),
     detail:
-      row.code ||
-      row.extension ||
-      row.queue_name ||
-      row.description ||
-      (row.state || row.status
-        ? label(`STATES.${row.state || row.status}`)
-        : ''),
+      resource.value === 'pabx'
+        ? label(row.configured ? 'PABX_CONFIGURED' : 'PABX_NOT_CONFIGURED')
+        : row.code ||
+          row.extension ||
+          row.queue_name ||
+          row.description ||
+          (row.state || row.status
+            ? label(`STATES.${row.state || row.status}`)
+            : ''),
   }))
 );
 const changePage = value =>
@@ -892,8 +894,8 @@ onBeforeUnmount(() => {
       {{ label(card.local_state ? 'LOCAL_PROVIDER_PENDING' : 'PENDING') }}
     </p>
     <p
-      v-if="deskRead && key === 'numbers' && (!routingEditor || showQueues)"
-      class="text-sm text-n-amber-11"
+      v-if="deskRead && key === 'numbers' && !routingEditor"
+      class="text-sm text-n-slate-11"
     >
       {{ label('NUMBER_QUEUES') }}
     </p>

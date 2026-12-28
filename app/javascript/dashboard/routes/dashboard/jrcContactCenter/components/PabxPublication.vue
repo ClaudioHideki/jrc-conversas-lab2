@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import API from 'dashboard/api/jrcContactCenter';
+import { catalogError } from './pabxCatalogState';
 import PabxPublicationFields from './PabxPublicationFields.vue';
 
 const props = defineProps({
@@ -18,6 +19,7 @@ const unit = ref('');
 const units = ref([]);
 const busy = ref('');
 const message = ref('');
+const catalogIssue = ref('');
 const options = ref(null);
 const review = ref(null);
 const draft = ref({});
@@ -33,6 +35,7 @@ function reset() {
   controller?.abort();
   busy.value = '';
   message.value = '';
+  catalogIssue.value = '';
   review.value = null;
   receipt.value = null;
   confirmed.value = false;
@@ -70,10 +73,10 @@ async function loadRoutingSnapshot(request, params) {
     controller.signal
   );
   if (request !== version) return;
-  if (!valid(data) || data.state !== 'ok') {
-    message.value = 'DENIED';
-    return;
-  }
+  catalogIssue.value = catalogError(data, props.accountId, {
+    unitId: unit.value,
+  });
+  if (catalogIssue.value) return;
   units.value = data.units;
   message.value = 'READ_ONLY';
   if (!unit.value) return;
@@ -196,6 +199,7 @@ const extensionFlow = reactive({
   unit,
   units,
   options,
+  catalogIssue,
   message,
   busy,
   draft,

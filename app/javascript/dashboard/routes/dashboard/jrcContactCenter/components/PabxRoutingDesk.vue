@@ -306,7 +306,8 @@ function review() {
       </button>
     </div>
     <PabxCatalog
-      v-if="!panel && activeUnit && (ui.options || ui.busy)"
+      v-if="activeUnit && (ui.options || ui.busy)"
+      v-show="!panel"
       :key="activeUnit.id"
       :fixed-resource="resource"
       :active-unit="activeUnit"
@@ -362,7 +363,14 @@ function review() {
         </button>
       </div>
       <p
-        v-if="!panel && ui.message"
+        v-if="!panel && ui.catalogIssue"
+        role="alert"
+        class="rounded-lg bg-amber-50 p-3 text-amber-900"
+      >
+        {{ t('JRC_CONTACT_CENTER.PABX_CATALOG.' + ui.catalogIssue) }}
+      </p>
+      <p
+        v-else-if="!panel && ui.message"
         role="status"
         class="rounded-lg bg-amber-50 p-3 text-amber-900"
       >

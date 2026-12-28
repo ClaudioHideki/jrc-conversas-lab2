@@ -39,7 +39,7 @@ beforeEach(() => {
 });
 
 describe('PABX catalog', () => {
-  it('only reads after explicit action and does not reassign linked rows', async () => {
+  it('keeps the delegated hub manual and does not reassign linked rows', async () => {
     const page = render(false);
     expect(API.pabxCatalog).not.toHaveBeenCalled();
     expect(
@@ -98,8 +98,10 @@ describe('PABX catalog', () => {
         })
     );
     const page = render();
-    await page.get('[data-consult]').trigger('click');
+    expect(API.pabxCatalog).toHaveBeenCalledTimes(1);
+    const signal = API.pabxCatalog.mock.calls[0][2];
     await page.setProps({ accountId: 2 });
+    expect(signal.aborted).toBe(true);
     release(response());
     await flushPromises();
     expect(page.text()).not.toContain('Synthetic');
@@ -107,10 +109,45 @@ describe('PABX catalog', () => {
     await flushPromises();
     expect(page.get('[role="alert"]').text()).toContain('DENIED');
     await page.setProps({ accountId: 1 });
-    await page.get('[data-consult]').trigger('click');
     await flushPromises();
     expect(page.text()).toContain('Synthetic');
     await page.setProps({ canAdminister: false });
     expect(page.text()).not.toContain('Synthetic');
+  });
+});
+
+describe('automatic PABX queues', () => {
+  it('shows a verified queue list on opening, without creating or linking', async () => {
+    const page = mount(PabxCatalog, {
+      props: { accountId: 1, canAdminister: false, fixedResource: 'queues' },
+    });
+    expect(page.text()).toContain('LOADING');
+    await flushPromises();
+    expect(API.pabxCatalog).toHaveBeenCalledTimes(1);
+    expect(API.pabxCatalog).toHaveBeenCalledWith(
+      1,
+      'queues',
+      expect.anything()
+    );
+    expect(page.get('[data-pabx-connected]').text()).toContain('READ_OK');
+    expect(page.text()).toContain('Synthetic');
+    await page.get('[data-link]').trigger('click');
+    expect(API.importPabxQueue).not.toHaveBeenCalled();
+  });
+
+  it('replaces a successful result on a failed refresh and supports retry', async () => {
+    const page = render();
+    await flushPromises();
+    expect(page.find('[data-pabx-connected]').exists()).toBe(true);
+    API.pabxCatalog.mockRejectedValueOnce(new Error('private diagnostics'));
+    await page.get('[data-consult]').trigger('click');
+    await flushPromises();
+    expect(page.text()).not.toContain('Synthetic');
+    expect(page.text()).not.toContain('private diagnostics');
+    expect(page.find('[data-pabx-connected]').exists()).toBe(false);
+    expect(page.text()).toContain('UNAVAILABLE');
+    await page.get('[data-consult]').trigger('click');
+    await flushPromises();
+    expect(page.find('[data-pabx-connected]').exists()).toBe(true);
   });
 });
