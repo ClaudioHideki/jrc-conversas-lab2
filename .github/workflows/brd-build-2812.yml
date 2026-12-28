@@ -1,0 +1,71 @@
+name: LAB2 isolated Docker candidate
+on:
+  push:
+    branches: [codex/brd-candidate-2812]
+permissions:
+  contents: read
+env:
+  SOURCE_SHA: fb3c57267f2c58d496c2e1c29986a7930e233470
+  PRODUCT_BRANCH: codex/brd-ramais-paginados
+  IMAGE: ghcr.io/claudiohideki/jrc-conversas-lab2:sha-fb3c57267f2c58d496c2e1c29986a7930e233470
+jobs:
+  build:
+    if: github.repository_id == '1402004925' && github.ref_name == 'codex/brd-candidate-2812'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 110
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          path: infra
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: fb3c57267f2c58d496c2e1c29986a7930e233470
+          persist-credentials: false
+          fetch-depth: 22
+          path: product
+      - name: Source, approved regression and private storage
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          test "$GITHUB_REPOSITORY" = ClaudioHideki/jrc-conversas-lab2
+          test "$(git -C product rev-parse HEAD)" = "$SOURCE_SHA"
+          git -C product merge-base --is-ancestor 8a7ef0447249b83e42f4047aeb838e361e3b70d8 HEAD
+          git -C product merge-base --is-ancestor b4d553687b6594e99755f228da94385472285e26 HEAD
+          git -C product diff --exit-code 942bf24e46ce1c8027df53bbd92fcc2766dd0099 HEAD -- . ':!ROADMAP.md' ':!TASKS.md' ':!docs/adr/20261228-brd-consolidado.md'
+          test -z "$(git -C product status --porcelain)"
+          python3 -B infra/script/brd_image/store.py preflight
+      - name: Build only the clean product checkout for linux amd64
+        working-directory: product
+        run: |
+          set -euo pipefail
+          node --input-type=module -e 'import {sampleResources,resourceReason} from "./script/jrc_vite_build.mjs"; const s=sampleResources(process.cwd()); console.log(JSON.stringify(s)); const reason=resourceReason(s,true); if(reason)throw new Error(reason)'
+          docker buildx create --name "jrc-$GITHUB_RUN_ID" --driver docker-container --driver-opt "image=mirror.gcr.io/moby/buildkit:v0.33.1@sha256:98cc6a3fc46220d00f8224ae483f3274fc874e9be8d7dd1e2e2c5481209228b5" --bootstrap
+          docker buildx build --builder "jrc-$GITHUB_RUN_ID" --platform linux/amd64 --load --progress plain \
+            --tag "$IMAGE" --label "org.opencontainers.image.revision=$SOURCE_SHA" \
+            --label "org.opencontainers.image.source=https://github.com/ClaudioHideki/jrc-conversas-lab2" \
+            --label "io.jrc.control-desk.native-run=52337808069" --build-arg "GIT_SHA=$SOURCE_SHA" \
+            --metadata-file "$RUNNER_TEMP/metadata.json" --iidfile "$RUNNER_TEMP/image-id.txt" \
+            -f docker/Dockerfile . > "$RUNNER_TEMP/build.log" 2>&1 || { tail -36 "$RUNNER_TEMP/build.log" | cut -c1-220; exit 1; }
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          test -z "$(git status --porcelain)"
+          docker image inspect "$IMAGE" --format '{{.Id}} · {{.Os}}/{{.Architecture}} · {{len .RootFS.Layers}} layers'
+      - name: Confirm baked revision, migration, assets and runtime
+        run: |
+          docker run --rm --network none --read-only --tmpfs /tmp "$IMAGE" sh -ec '
+            test "$(cat .git_sha)" = "fb3c57267f2c58d496c2e1c29986a7930e233470"
+            test -f db/migrate/20261228151000_add_brd_report_keys_to_telephony_call_records.rb
+            test -f app/services/pabx/brd_extension_pages.rb
+            test ! -e script/brd_image && test ! -e script/brd_ci && test ! -e .env && test ! -e .git
+            ls public/vite/assets/ControlDeskPage-*.js public/vite/assets/dashboard-*.js
+            ruby -v
+            bundle check'
+      - name: Archive unpublished candidate, verify each protected part
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B infra/script/brd_image/store.py save
