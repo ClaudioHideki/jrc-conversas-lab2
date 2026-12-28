@@ -56,6 +56,7 @@ const input =
 const primary =
   'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-gradient-to-b from-blue-600 to-blue-800 px-4 text-sm font-semibold text-white shadow-md disabled:opacity-50';
 </script>
+
 <template>
   <section class="space-y-4 text-[#091d4c] dark:text-blue-50" data-queue-desk>
     <nav
@@ -104,8 +105,8 @@ const primary =
           :aria-label="tr('FIND_QUEUE')"
           :placeholder="tr('FIND_QUEUE')"
         />
-        <label class="min-w-36" data-resource-status-filter
-          ><span class="sr-only">{{ tr('STATUS') }}</span
+        <label class="min-w-36" data-resource-status-filter>
+          <span class="sr-only">{{ tr('STATUS') }}</span
           ><select v-model="filter" :class="input">
             <option value="">{{ tr('ALL_STATUS') }}</option>
             <option value="active">{{ tr('ON') }}</option>

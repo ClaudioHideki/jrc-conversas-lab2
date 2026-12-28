@@ -1,6 +1,7 @@
 <script setup>
 defineProps({ items: { type: Array, required: true } });
 </script>
+
 <template>
   <div class="grid grid-cols-2 gap-2 lg:grid-cols-4">
     <div
@@ -11,8 +12,9 @@ defineProps({ items: { type: Array, required: true } });
       <span
         class="inline-flex size-10 shrink-0 items-center justify-center rounded-full"
         :class="color"
-        ><span class="size-6" :class="icon"
-      /></span>
+      >
+        <span class="size-6" :class="icon" />
+      </span>
       <div>
         <strong class="block text-xl leading-6 tabular-nums">{{
           value ?? '—'

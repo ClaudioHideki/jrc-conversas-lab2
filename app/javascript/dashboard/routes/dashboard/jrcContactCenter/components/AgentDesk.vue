@@ -106,16 +106,15 @@ const available = computed(() => rows.value.filter(x => !x.profile));
 const suggestions = computed(() =>
   [...new Set(rows.value.flatMap(x => x.profile?.skills || []))].sort()
 );
-const link = (section, row) => ({
-  name: 'jrc_contact_center_admin_section',
-  params: { accountId: props.accountId, section },
-  query:
-    section === 'queues'
-      ? { queues_tab: 'memberships', memberships_q: row.name }
-      : section === 'permissions'
-        ? { permission_scope: 'users', access_users_q: row.name }
-        : {},
-});
+function link(section, row) {
+  const params = { accountId: props.accountId, section };
+  const target = { name: 'jrc_contact_center_admin_section', params };
+  if (section === 'queues')
+    target.query = { queues_tab: 'memberships', memberships_q: row.name };
+  if (section === 'permissions')
+    target.query = { permission_scope: 'users', access_users_q: row.name };
+  return target;
+}
 const initials = name =>
   name
     .split(/\s+/)
@@ -134,7 +133,8 @@ function clear() {
 }
 let version = 0;
 async function load() {
-  const id = ++version;
+  version += 1;
+  const id = version;
   modal.value?.close();
   draft.value = null;
   rows.value = [];
@@ -246,6 +246,7 @@ async function save() {
   }
 }
 </script>
+
 <template>
   <section
     class="min-w-0 space-y-4 text-sm text-[#091d4c] dark:text-blue-50"
@@ -503,8 +504,8 @@ async function save() {
           class="m-0 grid min-w-0 gap-3 border-0 p-5 sm:grid-cols-6"
           :disabled="saving"
         >
-          <label class="sm:col-span-3" :class="field"
-            >{{ tr('USER')
+          <label class="sm:col-span-3" :class="field">
+            {{ tr('USER')
             }}<select
               data-agent-user
               required
@@ -529,13 +530,13 @@ async function save() {
               </option>
             </select></label
           >
-          <label class="sm:col-span-3" :class="field"
-            >{{ tr('NAME')
-            }}<input readonly :class="input" :value="selected?.name"
-          /></label>
+          <label class="sm:col-span-3" :class="field">
+            {{ tr('NAME') }}
+            <input readonly :class="input" :value="selected?.name" />
+          </label>
           <template v-if="selected">
-            <label class="sm:col-span-2" :class="field"
-              >{{ tr('SIP')
+            <label class="sm:col-span-2" :class="field">
+              {{ tr('SIP')
               }}<select :class="input" v-model="draft.sip_credential_id">
                 <option :value="null">{{ tr('UNLINKED') }}</option>
                 <option v-if="selected.sip" :value="selected.sip.id">
@@ -543,8 +544,8 @@ async function save() {
                 </option>
               </select></label
             >
-            <label class="sm:col-span-2" :class="field"
-              >{{ tr('PRIMARY')
+            <label class="sm:col-span-2" :class="field">
+              {{ tr('PRIMARY')
               }}<select :class="input" v-model="draft.team_id">
                 <option :value="null">{{ tr('UNLINKED') }}</option>
                 <option
@@ -556,8 +557,8 @@ async function save() {
                 </option>
               </select></label
             >
-            <label class="sm:col-span-2" :class="field"
-              >{{ tr('HEAD')
+            <label class="sm:col-span-2" :class="field">
+              {{ tr('HEAD')
               }}<input
                 disabled
                 :class="input"
@@ -688,8 +689,8 @@ async function save() {
                   v-model.number="draft[key]"
                   :class="input"
               /></label>
-              <label class="col-span-2" :class="field"
-                >{{ tr('NOTES')
+              <label class="col-span-2" :class="field">
+                {{ tr('NOTES')
                 }}<textarea
                   :class="input"
                   class="!h-16 !py-2"

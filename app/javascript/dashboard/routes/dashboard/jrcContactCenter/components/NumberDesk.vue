@@ -243,8 +243,9 @@ function review() {
         <span
           :class="color"
           class="inline-flex size-9 shrink-0 items-center justify-center rounded-full"
-          ><span :class="icon" class="size-5"
-        /></span>
+        >
+          <span :class="icon" class="size-5" />
+        </span>
         <div>
           <span class="block text-xs font-semibold">{{ text(key) }}</span
           ><strong class="text-xl tabular-nums">{{ n }}</strong>
@@ -580,15 +581,15 @@ function review() {
             :disabled="locked"
             class="m-0 grid min-w-0 gap-4 border-0 p-0 sm:grid-cols-6"
           >
-            <label :class="field" class="sm:col-span-3"
-              >{{ text('DID')
+            <label :class="field" class="sm:col-span-3">
+              {{ text('DID')
               }}<input
                 :value="current.name + '  #' + current.external_id"
                 readonly
                 :class="input"
             /></label>
-            <label :class="field" class="sm:col-span-3"
-              >{{ text('DESC')
+            <label :class="field" class="sm:col-span-3">
+              {{ text('DESC')
               }}<input
                 v-model.trim="ui.draft.name"
                 data-number-description
@@ -596,16 +597,16 @@ function review() {
                 :class="input"
                 :placeholder="text('ORIGINAL')"
             /></label>
-            <label :class="field" class="sm:col-span-2"
-              >{{ text('KIND')
+            <label :class="field" class="sm:col-span-2">
+              {{ text('KIND')
               }}<input
                 class="capitalize"
                 :value="current.category || text('UNKNOWN')"
                 disabled
                 :class="input"
             /></label>
-            <label :class="field" class="sm:col-span-2"
-              >{{ text('ORIGIN')
+            <label :class="field" class="sm:col-span-2">
+              {{ text('ORIGIN')
               }}<input
                 :value="current.via || text('UNKNOWN')"
                 disabled
@@ -669,9 +670,9 @@ function review() {
                 </select></label
               >
               <label :class="field"
-                >{{ text('HOURS')
-                }}<input :class="input" :value="text('MANAGED')" disabled
-              /></label>
+                >{{ text('HOURS') }}
+                <input :class="input" :value="text('MANAGED')" disabled />
+              </label>
             </div>
             <p
               v-if="

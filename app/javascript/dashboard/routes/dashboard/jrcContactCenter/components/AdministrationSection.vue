@@ -110,11 +110,6 @@ function seeParticipants(row) {
     },
   });
 }
-function filterQueues(query, state) {
-  q.value = query;
-  status.value = state;
-  search();
-}
 const q = ref('');
 const status = ref('');
 const items = ref([]);
@@ -334,6 +329,11 @@ const search = () =>
       [`${resource.value}_page`]: 1,
     },
   });
+function filterQueues(query, state) {
+  q.value = query;
+  status.value = state;
+  search();
+}
 const clear = () => {
   q.value = '';
   status.value = '';

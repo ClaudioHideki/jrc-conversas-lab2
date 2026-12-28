@@ -366,8 +366,8 @@ onMounted(() => modal.value.showModal());
                     :placeholder="text('EXAMPLE_AREA')"
                   />
                 </label>
-                <label v-if="editing" :class="field"
-                  >{{ text('CALLER_ID') }}
+                <label v-if="editing" :class="field">
+                  {{ text('CALLER_ID') }}
                   <input
                     disabled
                     :class="input"
@@ -398,9 +398,9 @@ onMounted(() => modal.value.showModal());
                   />
                 </label>
                 <label :class="field"
-                  >{{ text('SHIFT')
-                  }}<input disabled :class="input" :value="text('AT_PABX')"
-                /></label>
+                  >{{ text('SHIFT') }}
+                  <input disabled :class="input" :value="text('AT_PABX')" />
+                </label>
                 <label :class="field"
                   >{{ text('FORWARD') }}
                   <input
@@ -455,8 +455,8 @@ onMounted(() => modal.value.showModal());
                   />
                   {{ text('INTERNATIONAL') }}
                 </label>
-                <span v-if="editing" class="flex items-center gap-1 text-xs"
-                  ><span class="i-lucide-lock size-3" />{{ text('PIN') }}</span
+                <span v-if="editing" class="flex items-center gap-1 text-xs">
+                  <span class="i-lucide-lock size-3" />{{ text('PIN') }}</span
                 >
               </div>
             </fieldset>
