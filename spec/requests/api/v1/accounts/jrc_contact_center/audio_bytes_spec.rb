@@ -75,10 +75,10 @@ RSpec.describe 'Institutional audio byte access uses current native authority an
     foreign = create(:user, account: other)
     get endpoint, headers: foreign.create_new_auth_token
     expect(response).to have_http_status(:unauthorized)
-    expect(response.body).not_to include(bytes)
+    expect(response.body.b).not_to include(bytes)
     get endpoint
     expect(response).to have_http_status(:unauthorized)
-    expect(response.body).not_to include(bytes)
+    expect(response.body.b).not_to include(bytes)
   end
 
   it 'rechecks permission on every request without reusing recording-listen permission' do
