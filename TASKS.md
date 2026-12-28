@@ -1,6 +1,8 @@
 <!-- jrc-operational-init:v1 -->
 # Backlog operacional — JRC Conversas LAB2 — Grupo JRC
 
+- **Ramais paginados.** [Correção local e regressão sintética](docs/adr/20261228-brd-extension-pages.md). Após autorização, validar a consulta da unidade, conferir a contagem e revisar as diferenças antes de importar. CI, publicação e implantação pendentes.
+
 - **Publicação no PABX.** Em central de teste autorizada, conferir os identificadores devolvidos e a leitura dos campos alterados. Validar a composição final de filas e URAs com o responsável pela operação. Manter bloqueado o reenvio de resultados inconclusivos.
 
 - **Sincronização por unidade.** Conferir as respostas de DIDs e os períodos de expediente em homologação externa. A cópia de arquivos depende do contrato de mídia e das inspeções da biblioteca.

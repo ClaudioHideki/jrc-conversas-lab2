@@ -78,6 +78,32 @@ RSpec.describe 'Unit catalog synchronization', type: :request do
     expect(JrcContactCenter::AudioAsset.where(account: account)).to be_empty
   end
 
+  it 'reviews and imports the 40 paginated extensions without storing or logging private fields' do
+    secrets = %w[secret md5secret remotesecret password pass_web two_factor_secret two_factor_recovery_codes remember_token]
+    private_values = secrets.index_with { |key| "private-fixture-#{key}" }
+    rows = Array.new(40) do |index|
+      { 'id' => index + 1, 'accountcode' => 41, 'name' => (1000 + index).to_s, 'alias' => "Team #{index}" }.merge(private_values)
+    end
+    payload = { 'ramais' => { 'current_page' => 1, 'last_page' => 1, 'total' => 40, 'per_page' => 50, 'data' => rows },
+                'status' => { '1000' => private_values }, 'config' => private_values, 'ramais_status' => private_values }
+    allow(client).to receive(:request).with(:get, '/api/v1/admin/ramais').and_return(payload)
+    output = StringIO.new
+    logger = ActiveSupport::TaggedLogging.new(ActiveSupport::Logger.new(output))
+    allow(Rails).to receive(:logger).and_return(logger)
+    items = selection('extensions')
+    expect(items.size).to eq(40)
+    preview = response.body
+    save('extensions', items)
+    expect(response.parsed_body).to include('state' => 'saved', 'count' => 40, 'provider_applied' => false)
+    expect(entries.count).to eq(40)
+    audits = Audited.audit_class.where(auditable: entries.to_a).map(&:audited_changes)
+    expect(audits.size).to eq(40)
+    expect([entries.map(&:content), audits].to_json).not_to include('private-fixture-')
+    get "#{base}/extensions/local", params: { unit_id: unit.id }, headers: headers
+    expect(response.parsed_body.fetch('items').pluck('name')).to match_array((1000..1039).map(&:to_s))
+    expect([preview, response.body, output.string].join).not_to include('private-fixture-')
+  end
+
   it 'updates by external id, refuses replay and keeps missing rows' do
     first = selection('extensions')
     save('extensions', first)

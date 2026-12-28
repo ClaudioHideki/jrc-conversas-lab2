@@ -17,12 +17,15 @@ class Pabx::BrdCatalog
 
   def validated_pairs(client, resource)
     path, collection, field = RESOURCES.fetch(resource)
+    return extension_pairs(client, path, field) if resource == 'extensions'
+
     data = client.request(:get, path)
     rows = collection ? extract(data, collection) : data
     raise Pabx::Error, 'INVALID_RESPONSE' unless rows.is_a?(Array)
 
     items = rows.map { |row| item(row, resource, field) }
     raise Pabx::Error, 'INVALID_RESPONSE' unless items.uniq { |entry| entry[:id] }.size == items.size
+
     [items, rows]
   end
 
@@ -40,9 +43,36 @@ class Pabx::BrdCatalog
 
   private
 
+  def extension_pairs(client, path, field)
+    seen = Set.new
+    items = []
+    rows = []
+    Pabx::BrdExtensionPages.new(client, path, method(:verify!)).each do |row, paginated|
+      entry = item(row, 'extensions', field)
+      raise Pabx::Error, 'INVALID_RESPONSE' unless seen.add?(entry[:id])
+
+      normalize_extension(entry, row) if paginated
+      items << entry
+      rows << row
+    end
+    [items, rows]
+  end
+
+  # A paginated alias can be a description. Only use a technical number that
+  # round-trips through the configured adapter. Never infer a tenant from a row.
+  def normalize_extension(entry, row)
+    return if entry[:name].match?(/\A[0-9]{3,4}\z/)
+
+    number = @mapping.extension_number(row['name'])
+    return unless number
+
+    row['alias_name'] = entry[:name] if row['alias_name'].nil?
+    entry[:name] = number
+  end
+
   def extract(data, key)
     raise Pabx::Error, 'INVALID_RESPONSE' unless data.is_a?(Hash)
-    raise Pabx::Error, 'INVALID_RESPONSE' if (key == 'queues' || data.key?('status')) && ![true, 1, '1', 'ok', 'success'].include?(data['status'])
+    raise Pabx::Error, 'INVALID_RESPONSE' if (key == 'queues' || data.key?('status')) && [true, 1, '1', 'ok', 'success'].exclude?(data['status'])
 
     verify!(data) if data.key?('accountcode')
     data[key]
@@ -60,10 +90,13 @@ class Pabx::BrdCatalog
     verify!(row) if row.key?('accountcode') || %w[queues ivr hours].include?(resource)
     id = row['id'].to_s
     name = row[field]
-    valid = id.match?(/\A[1-9][0-9]{0,14}\z/) && name.is_a?(String) && name.strip.length.between?(1, 120)
-    raise Pabx::Error, 'INVALID_RESPONSE' unless valid && !name.match?(/[[:cntrl:]]/)
+    raise Pabx::Error, 'INVALID_RESPONSE' unless id.match?(/\A[1-9][0-9]{0,14}\z/) && valid_name?(name)
 
     { id: id, name: resource == 'numbers' ? masked_number(name) : name.strip }
+  end
+
+  def valid_name?(name)
+    name.is_a?(String) && name.strip.length.between?(1, 120) && !name.match?(/[[:cntrl:]]/)
   end
 
   def masked_number(value)

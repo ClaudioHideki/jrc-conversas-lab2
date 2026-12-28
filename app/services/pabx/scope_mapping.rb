@@ -39,6 +39,13 @@ class Pabx::ScopeMapping
     returned.to_s == accountcode
   end
 
+  def extension_number(technical)
+    settings = Pabx::Settings.new(@integration)
+    prefix = settings.value('technical_identity', 'plain') == 'tenant_prefix' ? @settings.fetch('expected_tenant').to_s : ''
+    number = technical.to_s.delete_prefix(prefix)
+    number if number.match?(/\A[0-9]{3,4}\z/) && settings.identity(number) == technical.to_s
+  end
+
   def cdr_matches?(returned)
     validate!
     row = @settings[KEY]
