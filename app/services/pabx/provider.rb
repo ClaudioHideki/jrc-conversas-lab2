@@ -104,6 +104,9 @@ class Pabx::Provider
     raise Pabx::Error, 'CDR_PAGINATION_PENDING' if page > 1 && parameter.blank?
     raise Pabx::Error, 'INVALID_PERIOD' unless from <= to && to - from <= 31.days
     settings.identity(extension) if extension
+    if settings.data.dig('cdr_fields', 'tenant') == 'cliente_id' && settings.data['cdr_timezone'].blank?
+      raise Pabx::Error, 'INVALID_TIME_ZONE'
+    end
     zone = settings.value('cdr_timezone', 'UTC')
     first = from.in_time_zone(zone)
     last = to.in_time_zone(zone)
@@ -144,6 +147,13 @@ class Pabx::Provider
     result
   end
 
+  def self.monitor_queue_id(value)
+    return unless value.is_a?(Integer) || value.is_a?(String)
+    return unless /\A[1-9][0-9]{0,14}\z/.match?(value.to_s)
+
+    value.to_i
+  end
+
   private
 
   def verified_request(...)
@@ -151,12 +161,5 @@ class Pabx::Provider
       verify_scope!
       @client.request(...)
     end
-  end
-
-  def self.monitor_queue_id(value)
-    return unless value.is_a?(Integer) || value.is_a?(String)
-    return unless /\A[1-9][0-9]{0,14}\z/.match?(value.to_s)
-
-    value.to_i
   end
 end

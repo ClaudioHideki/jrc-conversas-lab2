@@ -163,7 +163,7 @@ class Pabx::BrdPublicationProbe < Pabx::BrdCatalog
 
   def matches_fields?(row, raw)
     case @resource
-    when 'numbers' then row[:did] == @plan['number'] && same_fields?(raw)
+    when 'numbers' then !row[:unconfirmed] && row[:did] == @plan['number'] && matching_number?(row, raw)
     when 'extensions' then same_fields?(raw, ['ramal'])
     when 'queues'
       raw['selectto'].is_a?(Array) && raw['selectto'].map(&:to_s) == @fields['selectto'].map(&:to_s) &&
@@ -174,11 +174,19 @@ class Pabx::BrdPublicationProbe < Pabx::BrdCatalog
     end
   end
 
+  def matching_number?(row, raw)
+    return same_fields?(raw) unless raw.key?('forward_alias')
+
+    @fields['did_destino'] == 'R' && row[:route_code] == 'R' && row[:route_ref] == @fields['ramais'].to_s &&
+      same_fields?(raw, %w[did_destino ramais])
+  end
+
   def same_fields?(raw, skip = [])
     @fields.except(*skip).all? { |key, value| raw.key?(key) && raw[key].to_s == value.to_s }
   end
 
   def same_menu?(row, raw)
+    return false if row[:options].any? { |route| route[:unconfirmed] }
     return false unless row[:audio_id] == @fields['audio'].to_s && row[:timeout] == @fields['timeout'].to_s &&
                         row[:repeat] == @fields['repeticao'].to_s && row[:ddr] == @fields['ddr'].to_s
 

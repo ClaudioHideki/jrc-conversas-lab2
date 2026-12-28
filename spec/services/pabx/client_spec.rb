@@ -12,6 +12,14 @@ RSpec.describe Pabx::Client, :pabx do
       .to_return(body: { token: 'synthetic-bearer' }.to_json)
   end
 
+  it 'never retries an authenticated read under another bearer in a verified session' do
+    stub_request(:get, url).to_return(status: 401)
+    stub_request(:post, login_url).to_return(body: { token: 'test-one' }.to_json).then.to_return(body: { token: 'test-two' }.to_json)
+    expect { client.with_verified_session { client.request(:get, '/api/v1/admin/dids') } }.to raise_error(Pabx::Error, 'TENANT_MISMATCH')
+    expect(a_request(:post, login_url)).to have_been_made.twice
+    expect(a_request(:get, url)).to have_been_made.once
+  end
+
   it 'authenticates automatically, reuses an encrypted temporary token and sends Bearer only to the configured API' do
     stub_request(:get, url).with(headers: { 'Authorization' => 'Bearer synthetic-bearer' }).to_return(body: '[]')
     2.times { expect(client.request(:get, '/api/v1/admin/dids')).to eq([]) }

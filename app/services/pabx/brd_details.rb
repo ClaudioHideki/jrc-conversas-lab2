@@ -113,8 +113,9 @@ class Pabx::BrdDetails
     code = text(option['redir']) || text(option['via'])
     type = text(destination['tipo'])
     route = { key: key, redirect: code, type: type, id: numeric(destination['id']) }.compact
-    expected = { 'QUEUE' => 'Q', 'SIP' => 'R', 'URA' => 'U' }[type]
-    route[:unconfirmed] = true if (expected && code != expected) || (code == 'F' && option['forward_num'] != 'hangup')
+    expected = { 'QUEUE' => 'Q', 'FILA' => 'Q', 'SIP' => 'R', 'RAMAL' => 'R', 'URA' => 'U' }[type&.upcase]
+    conflict = (type && code != expected) || (option['via'].present? && ![type, code].include?(option['via']))
+    route[:unconfirmed] = true if conflict || (code == 'F' && option['forward_num'] != 'hangup')
     route
   end
 

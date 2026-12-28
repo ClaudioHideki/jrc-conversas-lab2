@@ -19,7 +19,10 @@ class Pabx::Client
 
   def request(method, path, payload = nil, recording: false)
     2.times do |attempt|
-      response = exchange(method, path, payload, token: token, recording: recording)
+      bearer = token
+      raise Pabx::Error, 'TENANT_MISMATCH' if @verified_session && bearer != @verified_session
+
+      response = exchange(method, path, payload, token: bearer, recording: recording)
       if response[:status] == 401
         Rails.cache.delete(cache_key)
         raise Pabx::Error, 'INVALID_CREDENTIALS' if @publication_session
@@ -37,11 +40,14 @@ class Pabx::Client
   # The dashboard proves the tenant of one bearer only. An automatic
   # reauthentication midway through an inventory read invalidates that proof.
   def with_verified_session
-    original = token
+    previous = @verified_session
+    original = @verified_session = token
     result = yield
     raise Pabx::Error, 'TENANT_MISMATCH' unless original == @token
 
     result
+  ensure
+    @verified_session = previous
   end
 
   # The same authenticated session must span the tenant check, write and readback.
