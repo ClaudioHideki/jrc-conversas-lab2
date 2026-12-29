@@ -1,6 +1,8 @@
 <!-- jrc-operational-init:v1 -->
 # Backlog operacional — JRC Conversas LAB2 — Grupo JRC
 
+- **Números do PABX.** [Exibição administrativa dos DIDs](docs/adr/20261229-brd-exibicao-did.md). Conferir em CI com as versões fixadas e validar o acesso autenticado por perfil antes de liberar a versão.
+
 - **Filas e destinos bRd.** [Revisão de importação e horários](docs/adr/20261229-brd-filas-horarios.md). Repetir em CI isolada com as dependências fixadas e os 31 casos protegidos de áudio institucional. Validar o fluxo autenticado antes de uma homologação externa.
 
 - **Integração bRd por operação.** [Escopo e limites da validação sintética](docs/adr/20261229-brd-integracao.md). Validar os requests, as reservas concorrentes e o fluxo autenticado em CI isolada. Faltam 11 operações de identidade, OAuth e credenciais, além de respostas externas e opções específicas de ramal.

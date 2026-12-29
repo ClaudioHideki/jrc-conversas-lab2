@@ -100,3 +100,5 @@ Não marcar uma proposta como aceita sem a decisão correspondente. Preserve os 
 - [Consulta automática dos catálogos do PABX](20261228-brd-consulta-automatica.md) com indicação da leitura por conta e unidade.
 
 - [Filas em lote e destinos de atendimento](20261229-brd-filas-horarios.md) com revisão por unidade e catálogos de horários separados.
+
+- [Identificação do número virtual na consulta administrativa](20261229-brd-exibicao-did.md) com destino por extenso e isolamento por unidade.
