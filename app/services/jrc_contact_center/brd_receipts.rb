@@ -16,21 +16,25 @@ module JrcContactCenter::BrdReceipts
     plan = JSON.parse(record.plan)
     forbidden! unless plan['operation_id'] == id && checkable?(record, plan, targets(@operation))
 
-    verified = compare_receipt(record, plan)
+    reconcile_current(record, compare_receipt(record, plan))
+  end
+
+  private
+
+  def reconcile_current(record, verified)
     JrcContactCenter::AuthorityTransaction.call(account: @account, member: @member) do
       current!(lock: true)
-      current = receipts.lock.find(receipt_id)
+      current = receipts.lock.find(record.id)
       conflict! unless current.state == record.state && current.plan == record.plan && latest?(current)
       current.update!(state: 'confirmed') if verified
       { state: current.state, receipt_id: current.id }
     end
   end
 
-  private
-
   def receipts
-    JrcContactCenter::PabxPublication.where(account: @account, origin: @origin, resource: @resource, unit: @unit,
-                                           scope_snapshot: @scope, actor_id: @member.user_id)
+    JrcContactCenter::PabxPublication.where(
+      account: @account, origin: @origin, resource: @resource, unit: @unit, scope_snapshot: @scope, actor_id: @member.user_id
+    )
   end
 
   def latest?(record)

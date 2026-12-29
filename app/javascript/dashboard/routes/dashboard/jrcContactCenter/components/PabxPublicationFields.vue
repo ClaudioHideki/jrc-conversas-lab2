@@ -265,7 +265,7 @@ function chooseType(route, type) {
         <select v-model="form.category" :class="input">
           <option value="">{{ label('CHOOSE') }}</option>
           <option v-for="id in choices.categories" :key="id" :value="id">
-            #{{ id }}
+            {{ '#' + id }}
           </option>
         </select>
       </label>
@@ -302,7 +302,7 @@ function chooseType(route, type) {
               :key="id"
               :value="id"
             >
-              {{ label('BRD_CATEGORY') }} #{{ id }}
+              {{ label('BRD_CATEGORY') + ' #' + id }}
             </option>
             <option v-for="choice in values" :key="choice" :value="choice">
               {{ key === 'wait' ? choice : label('V_' + choice) }}

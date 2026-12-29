@@ -3,12 +3,12 @@
 # Only the signed-in owner can rotate an already provisioned device. Never
 # distribute an existing password or write a credential to a catalog entry.
 class JrcContactCenter::BrdCredentialRotation
-  def initialize(account:, user_id:, unit:, scope:, origin:, domain:)
+  def initialize(account:, user_id:, unit:, source:, domain:)
     @account = account
     @user_id = user_id
     @unit = unit
-    @scope = scope
-    @origin = origin
+    @scope = source.fetch(:scope)
+    @origin = source.fetch(:origin)
     @domain = domain
   end
 
@@ -19,7 +19,8 @@ class JrcContactCenter::BrdCredentialRotation
 
     @technical = row['name'].to_s
     @number = mapping.extension_number(@technical)
-    forbidden! unless @number && @number == item[:name] && rows.count { |other| other['name'].to_s == @technical } == 1
+    forbidden! unless @number && @number == item[:name]
+    forbidden! unless unique_device?(rows)
 
     @external_id = external_id
     @binding = binding_for(false)
@@ -39,6 +40,10 @@ class JrcContactCenter::BrdCredentialRotation
   end
 
   private
+
+  def unique_device?(rows)
+    rows.one? { |other| other['name'].to_s == @technical }
+  end
 
   def binding_for(lock)
     row = JrcContactCenter::PabxEntry.where(account: @account, unit: @unit, scope_snapshot: @scope,

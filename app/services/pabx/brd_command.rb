@@ -57,6 +57,10 @@ class Pabx::BrdCommand
     fields = @plan.fetch('retained', {}).merge(@plan.fetch('fields'))
     return fields.to_json unless @plan['resource'] == 'audio' && !@id
 
+    encode_audio(headers, fields)
+  end
+
+  def encode_audio(headers, fields)
     media = @plan.fetch('media')
     raise Pabx::Error, 'INVALID_REQUEST' unless @bytes && Digest::SHA256.hexdigest(@bytes) == media.fetch('sha256')
 
@@ -71,6 +75,8 @@ class Pabx::BrdCommand
     body << "--#{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"audio.#{extension}\"\r\n"
     body << "Content-Type: #{mime}\r\n\r\n" << @bytes.b << "\r\n--#{boundary}--\r\n"
   end
+
+  private :encode_audio
 
   def inspect
     '#<Pabx::BrdCommand [FILTERED]>'

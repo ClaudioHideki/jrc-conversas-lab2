@@ -46,7 +46,7 @@ RSpec.describe Pabx::BrdOperatorClient, :pabx do
     admin = Pabx::BrdTransport.new(Pabx::BrdOperations.new('A003'), {})
     tenant = Pabx::BrdTransport.new(Pabx::BrdOperations.new('C001'), {})
     stub_request(:get, "#{uri}/auth/2fa/status").with(headers: { 'Authorization' => 'Bearer synthetic-only' })
-                                               .to_return(body: { enabled: true }.to_json)
+                                                .to_return(body: { enabled: true }.to_json)
     client.with_verified_session do
       expect { client.perform_operation(tenant) }.to raise_error(Pabx::Error, 'FORBIDDEN')
       expect(client.perform_operation(admin)).to eq('enabled' => true)

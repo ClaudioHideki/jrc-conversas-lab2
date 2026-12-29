@@ -32,8 +32,10 @@ module JrcContactCenter::BrdOperatorAccess
     end
     permissions = Array(values['permissoes'])
     forbidden! if (permissions - Array(@rule.dig('references', 'permissoes'))).any?
-    return unless @operation.identifiers.many?
+    verify_operator_pair!(values) if @operation.identifiers.many?
+  end
 
+  def verify_operator_pair!(values)
     pair = values.values_at(*@operation.identifiers).join('/')
     forbidden! unless Array(@rule.dig('pairs', @operation.id)).include?(pair)
   end

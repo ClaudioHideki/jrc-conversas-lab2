@@ -3,6 +3,8 @@
 # The provider's acknowledgement may describe validation only. A second
 # observation is required before marking a publication confirmed.
 class Pabx::BrdPublicationProbe < Pabx::BrdCatalog
+  include Pabx::BrdPublicationMatch
+
   include Pabx::BrdRemovalChecks
 
   def initialize(client, mapping, plan)
@@ -17,14 +19,11 @@ class Pabx::BrdPublicationProbe < Pabx::BrdCatalog
   def before
     dependencies = @plan['links'].map do |link|
       resource = link.fetch('resource')
-      if link['routing_catalog']
-        next verified_schedule({ id: link.fetch('external_id'), name: link.fetch('name') }, link['routing_catalog'])
-      end
+      next verified_schedule({ id: link.fetch('external_id'), name: link.fetch('name') }, link['routing_catalog']) if link['routing_catalog']
+
       item, raw = find!(resource, link.fetch('external_id'))
       changed! unless resource == 'queues' || item[:name] == link.fetch('name')
-      if link['verified_technical']
-        changed! unless raw['name'].to_s == link['verified_technical'] && raw['sigame'].to_s == '0'
-      end
+      verify_technical!(raw, link['verified_technical']) if link['verified_technical']
       changed! if resource == 'audio' && raw['type'] != 'aud'
       evidence = [resource, item, raw['updated_at']]
       evidence << verified_schedule(item) if resource == 'hours' && @resource != 'extensions'
@@ -82,6 +81,10 @@ class Pabx::BrdPublicationProbe < Pabx::BrdCatalog
   end
 
   private
+
+  def verify_technical!(raw, technical)
+    changed! unless raw['name'].to_s == technical && raw['sigame'].to_s == '0'
+  end
 
   # Updating a menu replaces every key, even if the upstream change predates the review.
   def compare_menu!(row)
@@ -179,61 +182,5 @@ class Pabx::BrdPublicationProbe < Pabx::BrdCatalog
     return item if @resource == 'queues'
 
     Pabx::BrdDetails.new(@client, method(:verify!)).project(@resource, item, raw)
-  end
-
-  def matches_identity?(item, raw)
-    case @resource
-    when 'numbers' then item[:id] == @plan['external_id']
-    when 'extensions' then item[:name] == @fields['ramal']
-    when 'queues' then queue_number(raw) == @fields['qId']
-    when 'ivr' then item[:name] == @fields['descricao']
-    when 'audio' then item[:name] == @fields['alias'] && raw['type'] == @plan['kind']
-    when 'hours' then item[:name] == @fields['nome']
-    end
-  end
-
-  def matches_fields?(row, raw)
-    case @resource
-    when 'numbers' then !row[:unconfirmed] && row[:did] == @plan['number'] && matching_number?(row, raw)
-    when 'extensions' then same_fields?(raw, ['ramal'])
-    when 'queues' then same_queue?(raw)
-    when 'hours' then row[:periods] == periods
-    when 'ivr' then Pabx::BrdMenuGuard.new(@plan['external_id']).matches?(@fields, row, raw)
-    when 'audio' then same_fields?(raw, ['alias'])
-    end
-  end
-
-  def check_audio!(row, raw)
-    changed! unless row[:kind] == @plan['kind']
-    return unless row[:kind] == 'moh' && !@fields.key?('categoria_id') && !raw['categoria_id'].nil?
-
-    category = raw['categoria_id'].to_s
-    changed! unless category.match?(/\A[1-9]\d{0,14}\z/)
-    @plan['retained'] = { 'categoria_id' => category.to_i }
-  end
-
-  def same_queue?(raw)
-    raw['selectto'].is_a?(Array) && raw['selectto'].map(&:to_s) == @fields['selectto'].map(&:to_s) &&
-      same_fields?(raw, %w[qId selectto])
-  end
-
-  def matching_number?(row, raw)
-    return same_fields?(raw) unless raw.key?('forward_alias')
-
-    code = @fields['did_destino']
-    target = { 'R' => 'ramais', 'U' => 'uras', 'T' => 'times', 'P' => 'regras', 'Q' => 'filas', 'A' => 'audios' }.fetch(code)
-    row[:route_code] == code && row[:route_ref] == @fields[target].to_s && same_fields?(raw, ['did_destino', target])
-  end
-
-  def same_fields?(raw, skip = [])
-    @plan.fetch('retained', {}).merge(@fields).except(*skip).all? { |key, value| raw.key?(key) && raw[key].to_s == value.to_s }
-  end
-
-  def periods
-    { '' => @fields['semana'].join(','), '_saturday' => @fields['sabado'], '_sunday' => @fields['domingo'] }.filter_map do |suffix, days|
-      next if days.blank?
-
-      { days: days, start: @fields.fetch("hour_ini#{suffix}") + ':00', end: @fields.fetch("hour_fin#{suffix}") + ':00' }
-    end
   end
 end

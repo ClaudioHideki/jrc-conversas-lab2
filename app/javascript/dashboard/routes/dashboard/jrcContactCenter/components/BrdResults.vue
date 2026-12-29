@@ -3,11 +3,12 @@ import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 const props = defineProps({ result: { type: Object, required: true } });
-const { t, te } = useI18n();
+const { t, tm, rt } = useI18n();
+const labels = computed(() => tm('JRC_CONTACT_CENTER.BRD_SUITE.FIELDS'));
 function columnLabel(key) {
-  const translation = 'JRC_CONTACT_CENTER.BRD_SUITE.FIELDS.' + key;
-  return te(translation)
-    ? t(translation)
+  const translation = labels.value[key];
+  return Object.hasOwn(labels.value, key)
+    ? rt(translation)
     : key.charAt(0).toUpperCase() + key.slice(1).replaceAll('_', ' ');
 }
 const query = ref('');
@@ -53,6 +54,7 @@ function download() {
   setTimeout(() => URL.revokeObjectURL(link.href), 5000);
 }
 </script>
+
 <template>
   <div class="mt-3 min-w-0">
     <audio v-if="audio" controls preload="none" :src="audio" class="w-full" />

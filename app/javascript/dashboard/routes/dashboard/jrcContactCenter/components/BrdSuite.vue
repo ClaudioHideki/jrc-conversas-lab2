@@ -9,8 +9,14 @@ const props = defineProps({
   accountId: { type: [String, Number], required: true },
   resource: { type: String, required: true },
 });
-const { t, te } = useI18n();
-const tr = key => t('JRC_CONTACT_CENTER.BRD_SUITE.' + key);
+const { tm, rt, te } = useI18n();
+const messages = computed(() => tm('JRC_CONTACT_CENTER.BRD_SUITE'));
+const tr = key => {
+  const value = key
+    .split('.')
+    .reduce((obj, part) => obj?.[part], messages.value);
+  return value ? rt(value) : key;
+};
 const fieldName = key =>
   te('JRC_CONTACT_CENTER.BRD_SUITE.FIELDS.' + key)
     ? tr('FIELDS.' + key)
@@ -28,10 +34,10 @@ const unit = ref('');
 const area = ref('');
 const actions = ref([]);
 const receipts = ref([]);
+const operation = ref('');
 const history = computed(() =>
   receipts.value.filter(item => item.operation === operation.value)
 );
-const operation = ref('');
 const input = ref({});
 const result = ref(null);
 const message = ref('');
@@ -110,7 +116,8 @@ watch(
   { deep: true, flush: 'sync' }
 );
 async function perform(task, receive, sending = false) {
-  const current = ++generation;
+  generation += 1;
+  const current = generation;
   request = new AbortController();
   busy.value = true;
   message.value = '';
@@ -266,6 +273,7 @@ function submit(confirm = false) {
   );
 }
 </script>
+
 <template>
   <section
     class="mb-3 rounded-xl border border-n-weak bg-n-solid-1 p-3 text-sm"
@@ -285,27 +293,27 @@ function submit(confirm = false) {
     <template v-if="open">
       <p class="my-2 text-xs text-n-slate-11">{{ tr('INFO') }}</p>
       <div class="grid gap-3 md:grid-cols-3">
-        <label
-          >{{ tr('UNIT')
-          }}<select v-model="unit" :disabled="busy" @change="load">
+        <label>
+          <span>{{ tr('UNIT') }}</span>
+          <select v-model="unit" :disabled="busy" @change="load">
             <option value="">{{ tr('SELECT') }}</option>
             <option v-for="item in units" :key="item.id" :value="item.id">
               {{ item.name }}
             </option>
           </select></label
         >
-        <label
-          >{{ tr('AREA')
-          }}<select v-model="area" :disabled="busy || !unit">
+        <label>
+          <span>{{ tr('AREA') }}</span>
+          <select v-model="area" :disabled="busy || !unit">
             <option value="">{{ tr('SELECT') }}</option>
             <option v-for="item in areas" :key="item" :value="item">
               {{ item }}
             </option>
           </select></label
         >
-        <label
-          >{{ tr('OPERATION')
-          }}<select v-model="operation" :disabled="busy || !area">
+        <label>
+          <span>{{ tr('OPERATION') }}</span>
+          <select v-model="operation" :disabled="busy || !area">
             <option value="">{{ tr('SELECT') }}</option>
             <option v-for="item in options" :key="item.id" :value="item.id">
               {{ item.title }}
@@ -434,7 +442,7 @@ function submit(confirm = false) {
           :key="entry.id"
           class="flex flex-wrap items-center gap-2 border-b border-n-weak py-2"
         >
-          <strong>#{{ entry.id }}</strong>
+          <strong>{{ '#' + entry.id }}</strong>
           <time v-if="entry.at" :datetime="entry.at">{{
             new Date(entry.at).toLocaleString('pt-BR')
           }}</time>

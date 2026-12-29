@@ -788,7 +788,15 @@ onBeforeUnmount(() => {
     v-if="
       context.capabilities.administer &&
       context.capabilities.configure &&
-      ['pabx', 'extensions', 'queues', 'numbers', 'audio', 'hours', 'ivr'].includes(key)
+      [
+        'pabx',
+        'extensions',
+        'queues',
+        'numbers',
+        'audio',
+        'hours',
+        'ivr',
+      ].includes(key)
     "
     :key="'brd' + accountId + key + administrationAuthority"
     :account-id="accountId"

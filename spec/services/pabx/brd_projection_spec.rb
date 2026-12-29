@@ -3,7 +3,7 @@
 require 'rails_helper'
 
 RSpec.describe Pabx::BrdProjection do
-  let(:mapping) { double(matches?: true) }
+  let(:mapping) { instance_double(Pabx::ScopeMapping, matches?: true) }
   let(:reader) { described_class.new(mapping) }
 
   it 'drops secrets in every layer and masks personal numbers' do

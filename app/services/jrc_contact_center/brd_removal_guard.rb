@@ -16,10 +16,9 @@ class JrcContactCenter::BrdRemovalGuard
     return unless @kind
 
     @id = id
-    conflict! if @kind == 'Q' && JrcContactCenter::Queue.where(account: @account, external_ref: "brd:queue:#{id}").exists?
+    conflict! if queue_linked?
     entries = JrcContactCenter::PabxEntry.where(account: @account, origin: @origin)
-    resource = CATALOG[@kind]
-    conflict! if resource && entries.exists?(resource: resource, external_id: id)
+    conflict! if imported?(entries)
     entries.where(resource: %w[numbers ivr]).find_each do |item|
       conflict! if linked?(JSON.parse(item.content))
     end
@@ -29,6 +28,15 @@ class JrcContactCenter::BrdRemovalGuard
 
   private
 
+  def imported?(entries)
+    resource = CATALOG[@kind]
+    resource && entries.exists?(resource: resource, external_id: @id)
+  end
+
+  def queue_linked?
+    @kind == 'Q' && JrcContactCenter::Queue.exists?(account: @account, external_ref: "brd:queue:#{@id}")
+  end
+
   def conflict!
     raise JrcContactCenter::OperationError.new('pabx_catalog_changed', status: :conflict)
   end
@@ -37,6 +45,10 @@ class JrcContactCenter::BrdRemovalGuard
     return true if row['route_code'] == @kind && row['route_ref'].to_s == @id
     return true if @kind == 'A' && row['audio_id'].to_s == @id
 
+    option_linked?(row)
+  end
+
+  def option_linked?(row)
     code = @kind == 'T' ? 'H' : @kind
     Array(row['options']).any? { |route| route['redirect'] == code && route['id'].to_s == @id }
   end

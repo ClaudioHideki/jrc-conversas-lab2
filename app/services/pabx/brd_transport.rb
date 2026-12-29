@@ -31,8 +31,9 @@ class Pabx::BrdTransport
 
     boundary = "brd#{SecureRandom.hex(24)}"
     headers['Content-Type'] = "multipart/form-data; boundary=#{boundary}"
+    files = { 'key' => 'public.key', 'arquivo' => 'numbers.csv' }
     chunks = @body.map do |name, value|
-      file = { 'key' => 'public.key', 'arquivo' => 'numbers.csv' }[name]
+      file = files[name]
       part = %(Content-Disposition: form-data; name="#{name}")
       part += %(; filename="#{file}"\r\nContent-Type: application/octet-stream) if file
       "--#{boundary}\r\n#{part}\r\n\r\n#{value}\r\n"

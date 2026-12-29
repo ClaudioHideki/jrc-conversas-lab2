@@ -15,7 +15,7 @@ RSpec.describe Pabx::BrdOperations do
       expect(record['path']).to start_with('/api/v1/')
       expect(record.fetch('required', []) - operation.fields.keys).to be_empty
       expect(record.fetch('query', []) - operation.fields.keys).to be_empty
-      expect(record['mode']).to satisfy { |mode| %w[native restricted read write].include?(mode) }
+      expect(%w[native restricted read write]).to include(record['mode'])
     end
   end
 

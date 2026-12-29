@@ -4,7 +4,8 @@
 # accountcode, credential, tenant, audio URL or arbitrary provider payload.
 class JrcContactCenter::PabxPublicationPlan
   TYPES = { 'extensions' => 'R', 'queues' => 'Q', 'ivr' => 'U', 'audio' => 'A', 'hours' => 'T', 'custom' => 'P' }.freeze
-  DID_FIELDS = { 'extensions' => 'ramais', 'queues' => 'filas', 'audio' => 'audios', 'ivr' => 'uras', 'hours' => 'times', 'custom' => 'regras' }.freeze
+  DID_FIELDS = { 'extensions' => 'ramais', 'queues' => 'filas', 'audio' => 'audios', 'ivr' => 'uras',
+                 'hours' => 'times', 'custom' => 'regras' }.freeze
   IVR_FIELDS = { 'extensions' => 'ramal', 'queues' => 'queue', 'ivr' => 'ura', 'hours' => 'horario' }.freeze
 
   def initialize(resource, options, input)
@@ -91,6 +92,7 @@ class JrcContactCenter::PabxPublicationPlan
   def forward_target(mode, number)
     target = @input['forward_target']
     return link('queues', target).to_s if mode == 'Q'
+
     if mode == 'E'
       digits = value('forward_target', /\A[1-9]\d{7,14}\z/)
       invalid! unless Array(@options.rule['forward_numbers']).include?(digits)
@@ -132,7 +134,8 @@ class JrcContactCenter::PabxPublicationPlan
     fields = { 'descricao' => @source['name'], 'qId' => value('extension', /\A[0-9]{3,4}\z/),
                'record' => choice('record', %w[0 1]), 'strategy' => choice('strategy', %w[ringall random rrmemory linear]),
                'qtimeout' => choice('wait', %w[0 15 45 90 120 180]), 'announce_position' => choice('position', %w[yes no]),
-               'musiconhold' => choice('music', %w[default not custom] + @options.category_ids), 'ringinuse' => choice('busy', %w[0 1]), 'selectto' => agents }
+               'musiconhold' => choice('music', %w[default not custom] + @options.category_ids),
+               'ringinuse' => choice('busy', %w[0 1]), 'selectto' => agents }
     fields['announce'] = link('audio', @input['audio']) if @input['audio'].present?
     unless fields['qtimeout'] == '0'
       kind = choice('destination', %w[extensions queues])

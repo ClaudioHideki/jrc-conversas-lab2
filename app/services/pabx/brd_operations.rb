@@ -38,8 +38,9 @@ class Pabx::BrdOperations
 
   def describe
     if recording?
-      return spec.slice('area', 'title', 'mode').merge('id' => id, 'fields' => { 'record_id' => 'integer' },
-                                                      'required' => ['record_id'], 'operator' => false)
+      return spec.slice('area', 'title', 'mode').merge(
+        'id' => id, 'fields' => { 'record_id' => 'integer' }, 'required' => ['record_id'], 'operator' => false
+      )
     end
     if id == 'C011'
       return { 'id' => id, 'area' => 'Sessão', 'mode' => 'read', 'fields' => { 'two_factor_code' => 'private' }, 'required' => ['two_factor_code'],

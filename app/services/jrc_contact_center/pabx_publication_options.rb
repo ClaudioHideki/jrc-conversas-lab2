@@ -32,19 +32,9 @@ class JrcContactCenter::PabxPublicationOptions
   def option(resource, id, routing: false)
     raise ActiveRecord::RecordNotFound unless id.to_s.match?(/\A[1-9]\d{0,17}\z/)
 
-    if resource == 'custom' || (routing && resource == 'hours' && rule.key?('times'))
-      row = routing_options(resource).find { |item| item['id'].to_s == id.to_s }
-      raise ActiveRecord::RecordNotFound unless row
+    return routing_option(resource, id) if resource == 'custom' || (routing && resource == 'hours' && rule.key?('times'))
+    return queue_option(id) if resource == 'queues'
 
-      return row
-    end
-    if resource == 'queues'
-      queue = queues.find(id)
-      remote = queue_ref(queue)
-      raise ActiveRecord::RecordNotFound unless remote || queue.external_ref.blank?
-
-      return { 'id' => queue.id, 'name' => queue.name, 'external_id' => remote, 'revision' => JrcContactCenter::ConfigurationRevision.token(queue) }
-    end
     record = entries(resource).find(id)
     JSON.parse(record.content).except('did').merge('id' => record.id, 'external_id' => record.external_id,
                                                   'revision' => JrcContactCenter::ConfigurationRevision.token(record))
@@ -59,31 +49,10 @@ class JrcContactCenter::PabxPublicationOptions
   end
 
   def choices(resource)
-    types = case resource
-            when 'numbers', 'ivr' then %w[extensions queues audio ivr hours]
-            when 'queues' then %w[extensions audio queues]
-            when 'extensions' then %w[queues]
-            else []
-            end
+    types = related_types(resource)
     deletion = deletion_allowed?(resource)
     result = (types + [resource]).uniq.index_with { |type| records(type, deletion: deletion && type == resource) }
-    if resource != 'extensions'
-      result['extensions']&.map! { |item| item.slice('id', 'external_id', 'name', 'label') }
-    end
-    result['hours'] = routing_options('hours') if %w[numbers ivr].include?(resource) && rule.key?('times')
-    result['custom'] = routing_options('custom') if resource == 'numbers'
-    result['categories'] = category_ids if %w[queues audio].include?(resource)
-    number_routes(result) if resource == 'numbers'
-    result['media'] = media_options if resource == 'audio'
-    if resource == 'extensions'
-      result['shifts'] = entries('hours').map { |row| { id: row.id, name: JSON.parse(row.content).fetch('name') } }
-      result['trunks'] = Array(rule['trunks']).select { |id| id.is_a?(Integer) && id.positive? }
-      settings = Pabx::Settings.new(@account.telephony_integration)
-      result['extensions'].each do |row|
-        row.delete('trunk') unless result['trunks'].map(&:to_s).include?(row['trunk'])
-        row['technical'] = settings.identity(row['name']) if row['name'].match?(/\A[0-9]{3,4}\z/)
-      end
-    end
+    decorate_choices(resource, result)
     result
   end
 
@@ -99,10 +68,65 @@ class JrcContactCenter::PabxPublicationOptions
 
   private
 
+  def routing_option(resource, id)
+    row = routing_options(resource).find { |item| item['id'].to_s == id.to_s }
+    raise ActiveRecord::RecordNotFound unless row
+
+    row
+  end
+
+  def queue_option(id)
+    queue = queues.find(id)
+    remote = queue_ref(queue)
+    raise ActiveRecord::RecordNotFound unless remote || queue.external_ref.blank?
+
+    { 'id' => queue.id, 'name' => queue.name, 'external_id' => remote, 'revision' => JrcContactCenter::ConfigurationRevision.token(queue) }
+  end
+
+  def related_types(resource)
+    case resource
+    when 'numbers', 'ivr' then %w[extensions queues audio ivr hours]
+    when 'queues' then %w[extensions audio queues]
+    when 'extensions' then %w[queues]
+    else []
+    end
+  end
+
+  def decorate_choices(resource, result)
+    if resource == 'extensions'
+      extension_choices(result)
+    else
+      result['extensions']&.map! { |item| item.slice('id', 'external_id', 'name', 'label') }
+    end
+    decorate_routes(resource, result)
+  end
+
+  def decorate_routes(resource, result)
+    result['hours'] = routing_options('hours') if %w[numbers ivr].include?(resource) && rule.key?('times')
+    result['custom'] = routing_options('custom') if resource == 'numbers'
+    result['categories'] = category_ids if %w[queues audio].include?(resource)
+    number_routes(result) if resource == 'numbers'
+    result['media'] = media_options if resource == 'audio'
+  end
+
+  def extension_choices(result)
+    result['shifts'] = entries('hours').map { |row| { id: row.id, name: JSON.parse(row.content).fetch('name') } }
+    result['trunks'] = Array(rule['trunks']).select { |id| id.is_a?(Integer) && id.positive? }
+    settings = Pabx::Settings.new(@account.telephony_integration)
+    result['extensions'].each do |row|
+      row.delete('trunk') unless result['trunks'].map(&:to_s).include?(row['trunk'])
+      row['technical'] = settings.identity(row['name']) if row['name'].match?(/\A[0-9]{3,4}\z/)
+    end
+  end
+
+  def valid_route?(row)
+    row.is_a?(Hash) && row['id'].is_a?(Integer) && row['id'].positive? && row['name'].is_a?(String) && row['name'].present?
+  end
+
   def routing_options(type)
     key = type == 'hours' ? 'times' : 'custom_groups'
     Array(rule[key]).filter_map do |row|
-      next unless row.is_a?(Hash) && row['id'].is_a?(Integer) && row['id'].positive? && row['name'].is_a?(String) && row['name'].present?
+      next unless valid_route?(row)
 
       { 'id' => row['id'], 'name' => row['name'], 'external_id' => row['id'].to_s, 'routing_catalog' => key }
     end
@@ -112,10 +136,7 @@ class JrcContactCenter::PabxPublicationOptions
   # in this account and unit. Keep the original DID in the encrypted entry.
   def number_routes(result)
     types = { 'Q' => 'queues', 'R' => 'extensions', 'A' => 'audio', 'U' => 'ivr', 'T' => 'hours', 'P' => 'custom' }
-    destinations = types.values.index_with do |type|
-      result.fetch(type).select { |item| item[:external_id] || item['external_id'] }
-                        .group_by { |item| (item[:external_id] || item['external_id']).to_s }
-    end
+    destinations = types.values.index_with { |type| route_index(result.fetch(type)) }
     result.fetch('numbers').each do |row|
       ref = row.delete('route_ref')
       type = types[row.delete('route_code')]
@@ -130,6 +151,11 @@ class JrcContactCenter::PabxPublicationOptions
     end
   end
 
+  def route_index(rows)
+    rows.select { |item| item[:external_id] || item['external_id'] }
+        .group_by { |item| (item[:external_id] || item['external_id']).to_s }
+  end
+
   def library
     @library ||= JrcContactCenter::AudioLibraryAccess.new(context: @context)
   end
@@ -138,6 +164,10 @@ class JrcContactCenter::PabxPublicationOptions
     return false unless version && version.account_id == @account.id && version.unit_id == unit.id
     return false unless %w[audio/mpeg audio/wav].include?(version.content_type) && version.byte_size.between?(1, 20.megabytes)
 
+    inspected?(version)
+  end
+
+  def inspected?(version)
     inspection = version.latest_inspection
     inspection&.ready? && inspection.expected_sha256 == version.sha256 && inspection.unit_id == unit.id &&
       inspection.account_id == @account.id && inspection.audio_version_id == version.id

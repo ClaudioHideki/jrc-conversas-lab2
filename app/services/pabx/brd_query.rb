@@ -22,6 +22,12 @@ class Pabx::BrdQuery
     page = pagination(first)
     return @result.call(first) unless page
 
+    collect_pages(first, page)
+  end
+
+  private
+
+  def collect_pages(first, page)
     @seen = Set.new
     @metadata = metadata(page)
     rows = extract(first, page, 1)
@@ -32,8 +38,6 @@ class Pabx::BrdQuery
     end
     { rows: rows }
   end
-
-  private
 
   def catalog(key)
     reader = Pabx::BrdCatalog.new(@mapping)
@@ -56,11 +60,15 @@ class Pabx::BrdQuery
   end
 
   def metadata(page)
-    invalid! unless page && (PAGE_FIELDS - page.keys).empty?
+    validate_page!(page)
     last, size, total = page.values_at('last_page', 'per_page', 'total')
     invalid! unless [last, size, total].all?(Integer) && size.positive? && total.between?(0, 25_000)
     invalid! unless last.between?(1, 500) && last == [1, (total + size - 1) / size].max
     [last, size, total]
+  end
+
+  def validate_page!(page)
+    invalid! unless page && (PAGE_FIELDS - page.keys).empty?
   end
 
   def extract(response, page, number)
@@ -70,10 +78,12 @@ class Pabx::BrdQuery
     invalid! unless items.is_a?(Array) && items.size == [size, total - ((number - 1) * size)].min
 
     @result.call(response)
-    items.each do |row|
-      invalid! unless row.is_a?(Hash)
-      invalid! if row.key?('id') && (row['id'].blank? || !@seen.add?(row['id'].to_s))
-    end
+    items.each { |row| validate_identity!(row) }
     @result.call(items).fetch(:rows)
+  end
+
+  def validate_identity!(row)
+    invalid! unless row.is_a?(Hash)
+    invalid! if row.key?('id') && (row['id'].blank? || !@seen.add?(row['id'].to_s))
   end
 end

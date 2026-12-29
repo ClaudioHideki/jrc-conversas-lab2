@@ -36,13 +36,24 @@ class JrcContactCenter::BrdSuite < JrcContactCenter::PabxCatalogSync
     forbidden! if @operator_code && !@operation.operator?
     return authenticate(input) if id == 'C011' && !confirmation
 
+    prepare_command(input)
+    return write(confirmation) if @operation.writing?
+
+    forbidden! if confirmation
+
+    query
+  end
+
+  private
+
+  def prepare_command(input)
     input = recording_input(input) if @operation.recording?
     input = speech.resolve(input) if @operation.id == 'C055'
     @command = Pabx::BrdTransport.new(@operation, input)
     verify_targets!
-    return write(confirmation) if @operation.writing?
+  end
 
-    forbidden! if confirmation
+  def query
     result = remote do |client, mapping|
       Pabx::BrdQuery.new(client, mapping, @command).call
     end
@@ -52,8 +63,6 @@ class JrcContactCenter::BrdSuite < JrcContactCenter::PabxCatalogSync
     end
     result.merge(state: 'observed', observed_at: Time.current.iso8601)
   end
-
-  private
 
   def start!
     access = authorize!
@@ -82,17 +91,29 @@ class JrcContactCenter::BrdSuite < JrcContactCenter::PabxCatalogSync
     raise Pundit::NotAuthorizedError
   end
 
+  def export_restricted?(id)
+    %w[C105 C106].include?(id) && Array(@rule['recording_export_operators']).exclude?(@member.user_id)
+  end
+
+  def available?(operation)
+    return false if export_restricted?(operation.id)
+    return false if operation.id == 'C082' && @rule['self_service_sip_domain'].blank?
+
+    operation.recording? || operation.identifiers.empty? || targets(operation).any?
+  end
+
   def permitted?(operation, access)
     return false unless operation.direct? || operation.id == 'C011'
-    return false if %w[C105 C106].include?(operation.id) && !Array(@rule['recording_export_operators']).include?(@member.user_id)
-    return false if operation.id == 'C082' && @rule['self_service_sip_domain'].blank?
-    return false if !operation.recording? && operation.identifiers.any? && targets(operation).empty?
+    return false unless available?(operation)
     return false if operation.operator? && !operator_allowed?
-
     category = operation.writing? ? 'write_operations' : 'read_operations'
     return false unless Array(@rule[category]).include?(operation.id)
     return true unless operation.writing?
 
+    publication_allowed?(operation, access)
+  end
+
+  def publication_allowed?(operation, access)
     action = { 'POST' => 'create', 'DELETE' => 'delete' }.fetch(operation.spec['method'], 'edit')
     access.policy.publish? && %w[call_center pabx].none? { |name| JrcContactCenter::ModuleAccess.blocked?(@member, name, action) }
   end
@@ -106,20 +127,33 @@ class JrcContactCenter::BrdSuite < JrcContactCenter::PabxCatalogSync
     verify_operator_targets!(values) if @operation.operator?
     return if @operation.recording?
 
-    @operation.identifiers.each { |key| forbidden! unless targets(@operation).include?(values.fetch(key).to_s) }
-    forbidden! if values['id'] && !targets(@operation).include?(values['id'].to_s)
+    verify_identifiers!(values)
+    verify_routing!(values)
+    verify_dependencies!(values)
+  end
+
+  def verify_identifiers!(values)
+    allowed = targets(@operation)
+    @operation.identifiers.each { |key| forbidden! unless allowed.include?(values.fetch(key).to_s) }
+    forbidden! if values['id'] && allowed.exclude?(values['id'].to_s)
+  end
+
+  def verify_routing!(values)
     if values.key?('accountcode')
       mapping = Pabx::ScopeMapping.new(@account.telephony_integration)
       forbidden! unless mapping.matches?(values['accountcode'])
     end
-    forbidden! if values['tronco'] && !Array(@rule['trunks']).include?(values['tronco'])
+    forbidden! if values['tronco'] && Array(@rule['trunks']).exclude?(values['tronco'])
     forbidden! if values['queue'] && (values['queue'] - Array(@rule['queues'])).any?
-    verify_dependencies!(values)
+  end
+
+  def dependency?(key)
+    key.match?(/\Adestino_(out_)?(ramal|audio|ura|fila|time)\z/) || %w[role_id extension].include?(key)
   end
 
   def verify_dependencies!(values)
     values.each do |key, value|
-      next unless key.match?(/\Adestino_(out_)?(ramal|audio|ura|fila|time)\z/) || %w[role_id extension].include?(key)
+      next unless dependency?(key)
 
       forbidden! unless Array(@rule.dig('references', key)).map(&:to_s).include?(value.to_s)
     end
@@ -144,16 +178,16 @@ class JrcContactCenter::BrdSuite < JrcContactCenter::PabxCatalogSync
   def authorized_recording
     allowed = Pabx::Access.new(account: @account, user: @context.fetch(:user)).records
     record = allowed.find_by!(id: @record_id, has_recording: true)
-    forbidden! unless record.recording_reference.present?
+    forbidden! if record.recording_reference.blank?
 
     record.recording_reference
   end
 
-  def remote(&block)
-    return operator_request(&block) if @operation.operator?
+  def remote(&)
+    return operator_request(&) if @operation.operator?
 
     integration = @account.telephony_integration
-    Pabx::BrdInventory.new(@account).with_catalog(integration, publication: @operation.writing?, &block)
+    Pabx::BrdInventory.new(@account).with_catalog(integration, publication: @operation.writing?, &)
   end
 
   def authenticate(input)

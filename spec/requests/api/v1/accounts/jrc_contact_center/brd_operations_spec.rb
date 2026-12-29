@@ -4,9 +4,8 @@ RSpec.describe 'Control Desk scoped bRd operations', type: :request do
   let(:account) { create(:account) }
   let(:actor) { create(:user, :contact_center_eligible, account: account, role: :administrator) }
   let(:member) { account.account_users.find_by!(user: actor) }
-  let(:grants) { %w[jrc_contact_center_view jrc_contact_center_administer jrc_contact_center_publish] }
-  let(:role) { create(:custom_role, account: account, permissions: grants) }
   let(:headers) { actor.create_new_auth_token }
+  let(:role) { create(:custom_role, account: account, permissions: grants) }
   let(:base) { "/api/v1/accounts/#{account.id}/jrc_contact_center/brd_operations" }
   let(:unit) { JrcContactCenter::Unit.create!(account: account, kind: 'sac', name: 'Synthetic', code: 'SYN') }
   let(:other) { JrcContactCenter::Unit.create!(account: account, kind: 'sac', name: 'Other', code: 'OTH') }
@@ -38,8 +37,22 @@ RSpec.describe 'Control Desk scoped bRd operations', type: :request do
     allow(client).to receive(:request).with(:get, '/api/v1/admin/dashboard-extension').and_return(dashboard)
   end
 
+  def grants
+    %w[jrc_contact_center_view jrc_contact_center_administer jrc_contact_center_publish]
+  end
+
   def run_operation(operation, input, extra = {})
     post base, headers: headers, params: { unit_id: unit.id, operation: operation, brd_input: input }.merge(extra), as: :json
+  end
+
+  it 'filters the full bRd input and proof without shadowing the separate manager review filter' do
+    filter = ActiveSupport::ParameterFilter.new(Rails.application.config.filter_parameters)
+    params = { 'brd_input' => { 'numero' => 'sample' }, 'confirmation' => { 'nonce' => 'sample' },
+               'manager_confirmation' => { 'review_token' => 'sample' } }
+    result = filter.filter(params)
+    expect(result.values_at('brd_input', 'confirmation')).to eq(['[FILTERED]', '[FILTERED]'])
+    expect(result.dig('manager_confirmation', 'review_token')).to eq('[FILTERED]')
+    expect(result.to_json).not_to include('sample')
   end
 
   it 'hides operator tools, denies unassigned units and enforces target scope before transmission' do
@@ -48,9 +61,11 @@ RSpec.describe 'Control Desk scoped bRd operations', type: :request do
     expect(response.parsed_body['actions'].pluck('id')).to match_array(%w[C013 C070 C084])
     expect(client).not_to receive(:perform_operation)
     run_operation('C084', id: 7, web: 'S', webrtc: 'normal')
-    expect(response).to have_http_status(:forbidden)
+    expect(response).to have_http_status(:unauthorized)
+    expect(response.parsed_body.fetch('error')).to eq('You are not authorized to do this action')
     run_operation('C013', {}, unit_id: other.id)
-    expect(response).to have_http_status(:forbidden)
+    expect(response).to have_http_status(:unauthorized)
+    expect(response.parsed_body.fetch('error')).to eq('You are not authorized to do this action')
   end
 
   it 'uses the verified dashboard and excludes secrets in successful responses' do

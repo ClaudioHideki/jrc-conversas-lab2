@@ -24,10 +24,7 @@ class Pabx::Client
 
       response = exchange(method, path, payload, token: bearer, recording: recording)
       if response[:status] == 401
-        Rails.cache.delete(cache_key)
-        raise Pabx::Error, 'INVALID_CREDENTIALS' if @publication_session || @second_factor
-
-        @token = nil
+        expire_session!
         next if attempt.zero?
       end
       validate_status!(response[:status])
@@ -60,7 +57,7 @@ class Pabx::Client
   end
 
   def deliver(command)
-    raise Pabx::Error, 'FORBIDDEN' unless @publication_session && @publication_session == @token && !@write_used
+    authorize_delivery!
     raise Pabx::Error, 'INVALID_REQUEST' unless command.is_a?(Pabx::BrdCommand)
 
     @write_used = true
@@ -81,11 +78,7 @@ class Pabx::Client
     fields = { email: @integration.pabx_username, password: @integration.pabx_password, two_factor_code: code }
     response = exchange(:post, '/api/v1/auth/login', fields)
     validate_status!(response[:status])
-    result = Pabx::Contract.at(parse_json(response[:body]), @settings.value('token_path', 'token'))
-    raise Pabx::Error, 'INVALID_TOKEN_RESPONSE' unless result.is_a?(String) && result.match?(/\A[!-~]{1,8192}\z/)
-
-    @token = result
-    @second_factor = true
+    accept_login_code(response)
   end
 
   def remember_verified_login!
@@ -95,18 +88,45 @@ class Pabx::Client
   end
 
   def perform_operation(command)
-    raise Pabx::Error, 'INVALID_REQUEST' unless command.is_a?(Pabx::BrdTransport)
-    raise Pabx::Error, 'FORBIDDEN' unless @verified_session && @token == @verified_session
-    raise Pabx::Error, 'FORBIDDEN' unless command.operation.operator? == operator_session?
-
-    if command.operation.writing?
-      raise Pabx::Error, 'FORBIDDEN' unless @publication_session == @token && !@write_used
-
-      @write_used = true
-    end
+    authorize_operation!(command)
     reply = exchange(command.verb, command.path, command, token: @token, recording: command.media?)
     validate_status!(reply.fetch(:status))
     Rails.cache.delete(cache_key) if command.operation.id == 'C012'
+    operation_result(command, reply)
+  end
+
+  private
+
+  def expire_session!
+    Rails.cache.delete(cache_key)
+    raise Pabx::Error, 'INVALID_CREDENTIALS' if @publication_session || @second_factor
+
+    @token = nil
+  end
+
+  def accept_login_code(response)
+    result = Pabx::Contract.at(parse_json(response[:body]), @settings.value('token_path', 'token'))
+    raise Pabx::Error, 'INVALID_TOKEN_RESPONSE' unless result.is_a?(String) && result.match?(/\A[!-~]{1,8192}\z/)
+
+    @token = result
+    @second_factor = true
+  end
+
+  def authorize_delivery!
+    raise Pabx::Error, 'FORBIDDEN' unless @publication_session && @publication_session == @token && !@write_used
+  end
+
+  def authorize_operation!(command)
+    raise Pabx::Error, 'INVALID_REQUEST' unless command.is_a?(Pabx::BrdTransport)
+    raise Pabx::Error, 'FORBIDDEN' unless @verified_session && @token == @verified_session
+    raise Pabx::Error, 'FORBIDDEN' unless command.operation.operator? == operator_session?
+    return unless command.operation.writing?
+
+    authorize_delivery!
+    @write_used = true
+  end
+
+  def operation_result(command, reply)
     return reply if command.media?
     if %w[C066 C104 C109 C113 C123].include?(command.operation.id) && %w[text/csv application/csv].include?(reply[:content_type])
       return reply.fetch(:body)
@@ -115,8 +135,6 @@ class Pabx::Client
 
     parse_json(reply.fetch(:body))
   end
-
-  private
 
   def operator_session?
     false
@@ -137,6 +155,10 @@ class Pabx::Client
     "pabx/token/#{@integration.account_id}/#{@integration.id}/#{@settings.fingerprint}"
   end
 
+  def command_payload?(payload)
+    payload.is_a?(Pabx::BrdCommand) || payload.is_a?(Pabx::BrdTransport)
+  end
+
   def exchange(method, path, payload, token: nil, recording: false)
     url = @settings.data.fetch('base_url').delete_suffix('/') + path
     raise Pabx::Error, 'INVALID_ENDPOINT' unless path.start_with?('/api/v1/') && !path.include?('..')
@@ -144,7 +166,7 @@ class Pabx::Client
     headers = { 'Content-Type' => 'application/json', 'Accept' => recording ? 'audio/*,application/octet-stream' : 'application/json' }
     headers['Authorization'] = "Bearer #{token}" if token
     result = nil
-    command = payload.is_a?(Pabx::BrdCommand) || payload.is_a?(Pabx::BrdTransport)
+    command = command_payload?(payload)
     body = command ? payload.encode(headers) : payload&.to_json
     options = { open_timeout: 3, read_timeout: @settings.value('timeout_seconds', 15), verify_mode: OpenSSL::SSL::VERIFY_PEER }
     options[:max_retries] = 0 if command

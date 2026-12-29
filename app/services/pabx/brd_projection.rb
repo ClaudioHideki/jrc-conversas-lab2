@@ -43,12 +43,11 @@ class Pabx::BrdProjection
 
   def failed?(value)
     value['error'].present? || value['errors'].present? || [false, 0, '0', 'error', 'failed', 'fail'].include?(value['status']) ||
-      (value.key?('success') && ![true, 1, '1', 'ok', 'success'].include?(value['success']))
+      (value.key?('success') && [true, 1, '1', 'ok', 'success'].exclude?(value['success']))
   end
 
   def visit(value, group, depth)
-    @nodes += 1
-    invalid! if depth > 14 || @nodes > 60_000
+    count_node!(depth)
     if value.is_a?(Array)
       value.each { |item| visit(item, group, depth + 1) }
     elsif value.is_a?(Hash)
@@ -56,6 +55,11 @@ class Pabx::BrdProjection
       project(value, group) if group
       value.each { |key, child| descend(child, key, group, depth) }
     end
+  end
+
+  def count_node!(depth)
+    @nodes += 1
+    invalid! if depth > 14 || @nodes > 60_000
   end
 
   def descend(child, key, group, depth)
@@ -71,20 +75,22 @@ class Pabx::BrdProjection
   end
 
   def project(row, group)
-    selected = row.slice(*FIELDS, *MASK, 'alias').filter_map do |key, value|
-      next if value.nil? || value.is_a?(Hash) || value.is_a?(Array)
-      next if key == 'status' && !value.to_s.match?(/\A[\w -]{1,30}\z/)
-
-      [key, display(key, value)]
-    end.to_h
-    if %w[languages voices].include?(group) && row['value'].is_a?(String)
-      selected['value'] = display('value', row['value'])
-    end
+    selected = project_fields(row)
+    selected['value'] = display('value', row['value']) if %w[languages voices].include?(group) && row['value'].is_a?(String)
     return if selected.empty?
 
     selected['grupo'] = group unless group == 'root' || group == 'data'
     @rows << selected
     invalid! if @rows.size > 25_000
+  end
+
+  def project_fields(row)
+    row.slice(*FIELDS, *MASK, 'alias').filter_map do |key, value|
+      next if value.nil? || value.is_a?(Hash) || value.is_a?(Array)
+      next if key == 'status' && !value.to_s.match?(/\A[\w -]{1,30}\z/)
+
+      [key, display(key, value)]
+    end.to_h
   end
 
   def display(key, value)

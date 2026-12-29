@@ -408,8 +408,8 @@ onMounted(() => modal.value.showModal());
                     "
                   />
                 </label>
-                <label :class="field"
-                  >{{ text('SHIFT') }}
+                <label :class="field">
+                  <span>{{ text('SHIFT') }}</span>
                   <input disabled :class="input" :value="text('AT_PABX')" />
                 </label>
                 <label :class="field"
@@ -433,8 +433,8 @@ onMounted(() => modal.value.showModal());
                 </summary>
                 <p class="my-2 text-xs">{{ text('MORE_NOTE') }}</p>
                 <div class="grid gap-3 sm:grid-cols-2">
-                  <label :class="field"
-                    >{{ text('NEW_BINA') }}
+                  <label :class="field">
+                    <span>{{ text('NEW_BINA') }}</span>
                     <input
                       v-model.trim="ui.draft.identify"
                       :class="input"
@@ -443,8 +443,8 @@ onMounted(() => modal.value.showModal());
                       :placeholder="text('LEAVE')"
                     />
                   </label>
-                  <label :class="field"
-                    >{{ text('SHIFT') }}
+                  <label :class="field">
+                    <span>{{ text('SHIFT') }}</span>
                     <select v-model="ui.draft.expediente" :class="input">
                       <option value="">{{ text('LEAVE') }}</option>
                       <option
@@ -479,11 +479,11 @@ onMounted(() => modal.value.showModal());
                     >
                       <option value="">{{ text('LEAVE') }}</option>
                       <option
-                        v-for="mode in ['0', 'R', 'Q', 'E']"
-                        :key="mode"
-                        :value="mode"
+                        v-for="forwardMode in ['0', 'R', 'Q', 'E']"
+                        :key="forwardMode"
+                        :value="forwardMode"
                       >
-                        {{ text('FORWARD_' + mode) }}
+                        {{ text('FORWARD_' + forwardMode) }}
                       </option>
                     </select>
                   </label>

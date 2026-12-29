@@ -42,17 +42,25 @@ class Pabx::BrdExtensionGuard
     mode = @row['sigame'].to_s
     return { 'sigame' => '0' } if mode == '0' && DESTINATIONS.values.none? { |key| @row[key].present? }
 
-    key = DESTINATIONS[mode]
-    conflict! unless key && @row[key].to_s.match?(/\A\+?\d{1,20}\z/)
-    conflict! if (DESTINATIONS.values - [key]).any? { |field| @row[field].present? }
-
-    conditions = @row['fw_qdo']
-    conflict! unless conditions.is_a?(Array) && conditions.any? && conditions.uniq == conditions && (conditions - %w[O D N]).empty?
-
+    key = forward_key(mode)
+    conditions = forward_conditions
     route = { 'sigame' => mode, key => @row[key].to_s, 'fw_qdo' => conditions }
     return route unless conditions.include?('N')
 
     conflict! unless @row['segsqdo'].to_s.match?(/\A[1-9]\d{0,3}\z/)
     route.merge('segsqdo' => @row['segsqdo'].to_i)
+  end
+
+  def forward_key(mode)
+    key = DESTINATIONS[mode]
+    conflict! unless key && @row[key].to_s.match?(/\A\+?\d{1,20}\z/)
+    conflict! if (DESTINATIONS.values - [key]).any? { |field| @row[field].present? }
+    key
+  end
+
+  def forward_conditions
+    conditions = @row['fw_qdo']
+    conflict! unless conditions.is_a?(Array) && conditions.any? && conditions.uniq == conditions && (conditions - %w[O D N]).empty?
+    conditions
   end
 end

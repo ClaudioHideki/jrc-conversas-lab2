@@ -64,14 +64,7 @@ class Pabx::Provider
     rows = payload['queues'] if payload.is_a?(Hash)
     raise Pabx::Error, 'INVALID_RESPONSE' unless rows.is_a?(Array)
     raise Pabx::Error, 'INVALID_RESPONSE' if [false, 0, '0', 'error', 'failed'].include?(payload['status'])
-    rows.map do |row|
-      raise Pabx::Error, 'TENANT_MISMATCH' unless row.is_a?(Hash) && row['accountcode'].to_s == expected
-
-      name = row['name']
-      raise Pabx::Error, 'INVALID_RESPONSE' unless name.is_a?(String) && name.present? && name.length <= 120
-
-      { id: self.class.monitor_queue_id(row['id']), name: name }
-    end.uniq
+    rows.map { |row| monitor_queue(row, expected) }.uniq
   end
 
   def monitor_waiting_calls(queue_ids)
@@ -90,6 +83,10 @@ class Pabx::Provider
 
     return unless waiting_scope?(payload['payload'], mapping, queue_ids)
 
+    queue_metrics(payload)
+  end
+
+  def self.queue_metrics(payload)
     fields = { waiting_calls: 'waitingCalls', participants_count: 'totalAgent', distinct_agents: 'totalAgentUnique' }
     fields.transform_values do |key|
       value = payload[key]
@@ -134,6 +131,26 @@ class Pabx::Provider
   end
 
   def recording(record)
+    authorize_recording!(record)
+    result = verified_request(:post, '/api/v1/admin/relatorio-cdr/download', { link: record.recording_reference }, recording: true)
+    validate_recording!(result)
+  end
+
+  def validate_recording!(result)
+    supported = %w[audio/wav audio/x-wav audio/mpeg audio/ogg audio/webm audio/mp4 audio/flac application/octet-stream]
+    body = result[:body]
+    raise Pabx::Error, 'INVALID_RECORDING' unless supported.include?(result[:content_type]) && known_audio?(body)
+
+    result
+  end
+
+  def known_audio?(body)
+    (body.start_with?('RIFF') && body.byteslice(8, 4) == 'WAVE') || body.start_with?('ID3', 'OggS', 'fLaC') ||
+      body.start_with?("\x1A\x45\xDF\xA3".b) || (body.byteslice(4, 4) == 'ftyp') ||
+      (body.bytesize >= 2 && body.getbyte(0) == 0xFF && (body.getbyte(1) & 0xE0) == 0xE0)
+  end
+
+  def authorize_recording!(record)
     raise Pabx::Error, 'HISTORY_DISABLED' unless settings.enabled?
     unless record.account_id == @integration.account_id && record.provider == Pabx::Settings::PROVIDER
       raise Pabx::Error, 'RECORDING_FORBIDDEN'
@@ -143,16 +160,19 @@ class Pabx::Provider
     unless settings.value('recording_lookup', '') == 'link' && Pabx::Contract.recording_link?(record.recording_reference)
       raise Pabx::Error, 'RECORDING_MAPPING_PENDING'
     end
-    result = verified_request(:post, '/api/v1/admin/relatorio-cdr/download', { link: record.recording_reference }, recording: true)
-    supported = %w[audio/wav audio/x-wav audio/mpeg audio/ogg audio/webm audio/mp4 audio/flac application/octet-stream]
-    body = result[:body]
-    known_audio = (body.start_with?('RIFF') && body.byteslice(8, 4) == 'WAVE') || body.start_with?('ID3', 'OggS', 'fLaC') ||
-                  body.start_with?("\x1A\x45\xDF\xA3".b) || (body.byteslice(4, 4) == 'ftyp') ||
-                  (body.bytesize >= 2 && body.getbyte(0) == 0xFF && (body.getbyte(1) & 0xE0) == 0xE0)
-    raise Pabx::Error, 'INVALID_RECORDING' unless supported.include?(result[:content_type]) && known_audio
-
-    result
   end
+
+  def monitor_queue(row, expected)
+    raise Pabx::Error, 'TENANT_MISMATCH' unless row.is_a?(Hash) && row['accountcode'].to_s == expected
+
+    name = row['name']
+    raise Pabx::Error, 'INVALID_RESPONSE' unless name.is_a?(String) && name.present? && name.length <= 120
+
+    { id: self.class.monitor_queue_id(row['id']), name: name }
+  end
+
+  private :known_audio?, :validate_recording!, :authorize_recording!, :monitor_queue
+  private_class_method :queue_metrics
 
   def self.monitor_queue_id(value)
     return unless value.is_a?(Integer) || value.is_a?(String)

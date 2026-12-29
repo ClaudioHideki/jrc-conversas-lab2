@@ -3,14 +3,18 @@
 require 'rails_helper'
 
 RSpec.describe JrcContactCenter::BrdSuite do
-  let(:member) { double(id: 8, user_id: 71) }
-  let(:account) { double(id: 1) }
-  let(:unit) { double(id: 15, updated_at: Time.current) }
+  let(:member) { instance_double(AccountUser, id: 8, user_id: 71) }
+  let(:account) { instance_double(Account, id: 1) }
+  let(:unit) { instance_double(JrcContactCenter::Unit, id: 15, updated_at: Time.current) }
   let(:client) { instance_double(Pabx::Client) }
   let(:mapping) { instance_double(Pabx::ScopeMapping) }
   let(:rule) { { 'operators' => [71], 'targets' => { 'C084' => [3] }, 'queues' => [8], 'trunks' => [2] } }
   let(:suite) { described_class.new(context: { account: account, account_user: member, user: double }) }
   let(:fields) { { 'id' => '3', 'web' => 'S', 'webrtc' => 'webrtc' } }
+
+  def receipt(attributes)
+    instance_double(JrcContactCenter::PabxPublication, attributes)
+  end
 
   def select_action(id, values)
     operation = Pabx::BrdOperations.new(id)
@@ -28,7 +32,7 @@ RSpec.describe JrcContactCenter::BrdSuite do
     review = suite.send(:signature, nil, { snapshot: 'first' }, nil).stringify_keys
     expect(suite.send(:signature, review, { snapshot: 'first' }, nil)[:revision]).to eq(review['revision'])
     expect(suite.send(:signature, review, { snapshot: 'second' }, nil)[:revision]).not_to eq(review['revision'])
-    expect(suite.send(:signature, review, { snapshot: 'first' }, double(id: 4))[:revision]).not_to eq(review['revision'])
+    expect(suite.send(:signature, review, { snapshot: 'first' }, receipt(id: 4))[:revision]).not_to eq(review['revision'])
     select_action('C084', fields.merge('password' => 'changed-only'))
     expect(suite.send(:signature, review, { snapshot: 'first' }, nil)[:revision]).not_to eq(review['revision'])
     expect { suite.send(:signature, review.merge('expires' => 1), nil, nil) }.to raise_error(JrcContactCenter::OperationError)
@@ -48,8 +52,8 @@ RSpec.describe JrcContactCenter::BrdSuite do
     expect(plan['expected']).to eq(suite.send(:evidence, '3', fields.merge('name' => 'synthetic')))
     expect(plan['expected']).not_to eq(suite.send(:evidence, '4', fields))
     expect(plan['expected']).not_to eq(suite.send(:evidence, '3', fields.merge('web' => 'N')))
-    expect(suite.send(:checkable?, double(state: 'uncertain'), plan, ['3'])).to be(true)
-    expect(suite.send(:checkable?, double(state: 'accepted'), plan, ['9'])).to be(false)
+    expect(suite.send(:checkable?, receipt(state: 'uncertain'), plan, ['3'])).to be(true)
+    expect(suite.send(:checkable?, receipt(state: 'accepted'), plan, ['9'])).to be(false)
     select_action('C084', fields.merge('password' => 'synthetic-test'))
     expect(suite.send(:receipt_plan)).to eq('operation_id' => 'C084')
   end

@@ -42,9 +42,12 @@ class Pabx::BrdResult
     blob = reply.fetch(:body).b
     audio = AUDIO[reply.fetch(:content_type)]
     wav = blob.start_with?('RIFF') && blob[8, 4] == 'WAVE'
-    mp3 = blob.start_with?('ID3') || (blob.getbyte(0) == 255 && blob.getbyte(1).to_i >= 224)
-    raise Pabx::Error, 'INVALID_RESPONSE' unless (wav && audio == 'audio/wav') || (mp3 && audio == 'audio/mpeg')
+    raise Pabx::Error, 'INVALID_RESPONSE' unless (wav && audio == 'audio/wav') || (mp3?(blob) && audio == 'audio/mpeg')
 
     { rows: [], media: { mime: audio, data: Base64.strict_encode64(blob) } }
+  end
+
+  def mp3?(blob)
+    blob.start_with?('ID3') || (blob.getbyte(0) == 255 && blob.getbyte(1).to_i >= 224)
   end
 end
