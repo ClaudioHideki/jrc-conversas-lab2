@@ -29,7 +29,7 @@ class Pabx::BrdOperations
   end
 
   def fields
-    identifiers.index_with { 'identifier' }.merge(spec.fetch('fields', {}))
+    spec.fetch('fields', {}).merge(identifiers.index_with { 'identifier' })
   end
 
   def describe

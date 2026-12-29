@@ -1,0 +1,65 @@
+# frozen_string_literal: true
+
+class Api::V1::Accounts::JrcContactCenter::BrdOperationsController < Api::V1::Accounts::JrcContactCenter::BaseController
+  before_action :prepare_suite
+  rescue_from Pabx::Error, with: :unavailable
+
+  def index
+    render json: base_payload.merge(@suite.index(params.key?(:unit_id) ? unit_id : nil))
+  end
+
+  def create
+    operation = params.require(:operation)
+    raise ActionController::BadRequest unless operation.is_a?(String)
+
+    result = @suite.execute(operation, unit_id, attributes(operation), confirmation)
+    render json: base_payload.merge(result)
+  end
+
+  private
+
+  def prepare_suite
+    response.headers['Cache-Control'] = 'no-store'
+    authorize_contact_center!(:configure?)
+    @suite = JrcContactCenter::BrdSuite.new(context: pundit_user)
+  end
+
+  def unit_id
+    value = params.require(:unit_id).to_s
+    raise ActionController::BadRequest unless value.match?(/\A[1-9]\d{0,17}\z/)
+
+    value.to_i
+  end
+
+  def attributes(id)
+    raw = params.fetch(:brd_input, ActionController::Parameters.new)
+    raise ActionController::BadRequest unless raw.is_a?(ActionController::Parameters) && raw.to_s.bytesize <= 180_000
+
+    fields = Pabx::BrdOperations.new(id).fields
+    allowed = fields.map do |key, kind|
+      case kind
+      when 'array' then { key => [] }
+      when 'object' then { key => {} }
+      else key
+      end
+    end
+    clean = raw.permit(*allowed)
+    raise ActionController::BadRequest unless clean.keys.sort == raw.keys.sort
+
+    clean.to_h.deep_stringify_keys
+  end
+
+  def confirmation
+    return unless params.key?(:confirmation)
+
+    data = params.require(:confirmation)
+    raise ActionController::BadRequest unless data.is_a?(ActionController::Parameters) && data[:confirm] == true
+
+    data.permit(:revision, :expires, :nonce).to_h.stringify_keys
+  end
+
+  def unavailable(error)
+    status = %w[INVALID_REQUEST FORBIDDEN].include?(error.code) ? :unprocessable_entity : :bad_gateway
+    render json: base_payload.merge(error: error.code), status: status
+  end
+end

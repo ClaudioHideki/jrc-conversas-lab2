@@ -87,6 +87,9 @@ class Pabx::Client
     reply = exchange(command.verb, command.path, command, token: @token, recording: command.media?)
     validate_status!(reply.fetch(:status))
     return reply if command.media?
+    if %w[C066 C104 C109 C113 C123].include?(command.operation.id) && %w[text/csv application/csv].include?(reply[:content_type])
+      return reply.fetch(:body)
+    end
     return {} if reply[:status] == 204
 
     parse_json(reply.fetch(:body))

@@ -12,6 +12,7 @@ import NativeRoleEditor from './NativeRoleEditor.vue';
 import QueueDesk from './QueueDesk.vue';
 import PabxRoutingDesk from './PabxRoutingDesk.vue';
 import ExtensionDesk from './ExtensionDesk.vue';
+import BrdSuite from './BrdSuite.vue';
 import PabxCatalog from './PabxCatalog.vue';
 import PabxPublication from './PabxPublication.vue';
 import NativeRolePermissions from './NativeRolePermissions.vue';
@@ -783,6 +784,16 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
+  <BrdSuite
+    v-if="
+      context.capabilities.administer &&
+      context.capabilities.configure &&
+      ['pabx', 'extensions', 'queues', 'numbers', 'audio', 'hours', 'ivr'].includes(key)
+    "
+    :key="'brd' + accountId + key + administrationAuthority"
+    :account-id="accountId"
+    :resource="key"
+  />
   <PabxCatalog
     v-if="syncCard"
     :key="key + administrationAuthority"

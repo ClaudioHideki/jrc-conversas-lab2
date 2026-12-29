@@ -55,6 +55,14 @@ const speechPath = (accountId, key) => {
 };
 
 export default {
+  brdOperations: (accountId, unitId, signal) =>
+    axios.get(`${base(accountId)}/brd_operations`, {
+      params: unitId ? { unit_id: recordIdentity(unitId) } : {},
+      signal,
+      timeout: 20000,
+    }),
+  runBrdOperation: (accountId, body, signal) =>
+    axios.post(`${base(accountId)}/brd_operations`, body, { signal, timeout: 90000 }),
   institutionalSpeechConfiguration: (accountId, unitId, signal) =>
     axios.get(`${base(accountId)}/audio_synthesis/configuration`, {
       params: { unit_id: recordIdentity(unitId) },

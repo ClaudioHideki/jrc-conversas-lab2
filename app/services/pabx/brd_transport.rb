@@ -16,6 +16,15 @@ class Pabx::BrdTransport
     @body = @values.except(*operation.identifiers, *query.keys)
   end
 
+  def page(number)
+    valid = operation.spec['mode'] == 'read' && number.is_a?(Integer) && number.between?(2, 500)
+    raise Pabx::Error, 'INVALID_REQUEST' unless valid
+
+    copy = self.class.new(operation, @values)
+    copy.path << (copy.path.include?('?') ? '&' : '?') << "page=#{number}"
+    copy
+  end
+
   def encode(headers)
     return if @body.empty?
     return @body.to_json unless operation.spec['multipart']

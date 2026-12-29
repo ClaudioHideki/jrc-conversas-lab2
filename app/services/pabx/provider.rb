@@ -79,6 +79,10 @@ class Pabx::Provider
   end
 
   def self.waiting_calls(client, mapping, queue_ids)
+    queue_totals(client, mapping, queue_ids)&.fetch(:waiting_calls, nil)
+  end
+
+  def self.queue_totals(client, mapping, queue_ids)
     return if queue_ids.empty?
 
     payload = client.request(:post, '/api/v1/admin/dashboard-queue/search', { 'queue' => queue_ids }, recording: false)
@@ -86,8 +90,11 @@ class Pabx::Provider
 
     return unless waiting_scope?(payload['payload'], mapping, queue_ids)
 
-    waiting = payload['waitingCalls']
-    waiting if waiting.is_a?(Integer) && waiting >= 0
+    fields = { waiting_calls: 'waitingCalls', participants_count: 'totalAgent', distinct_agents: 'totalAgentUnique' }
+    fields.transform_values do |key|
+      value = payload[key]
+      value if value.is_a?(Integer) && value >= 0
+    end
   end
 
   def self.waiting_scope?(details, mapping, queue_ids)

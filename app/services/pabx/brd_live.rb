@@ -15,7 +15,7 @@ class Pabx::BrdLive < Pabx::BrdCatalog
     raise Pabx::Error, 'FORBIDDEN' unless ENV.fetch('JRC_BRD_READ_ACCOUNT_ID', '') == @account.id.to_s
     raise Pabx::Error, 'INVALID_ORIGIN' unless @settings.data['base_url'].to_s.start_with?('https://')
 
-    key = "brd/live/v3/#{@account.id}/#{@integration.id}/#{@settings.fingerprint}"
+    key = "brd/live/v4/#{@account.id}/#{@integration.id}/#{@settings.fingerprint}"
     snapshot = Rails.cache.read(key) || refresh(key)
     Pabx::BrdLiveRoster.new(@integration).call(snapshot.deep_dup)
   end
@@ -26,8 +26,9 @@ class Pabx::BrdLive < Pabx::BrdCatalog
       queues = resource_rows(client, '/api/v1/admin/filas', 'queues').map { |raw| queue(raw) }
       roster = live_rows(items, records, dashboard)
       summary = dashboard_counts(dashboard)
+      summary.merge!(waiting(client, queues) || { waiting_calls: nil })
       summary.merge(status: 'ok', observed_at: Time.current.iso8601, agents: roster, queues: queues,
-                    additional: (@states.keys - roster.pluck(:technical)).size, waiting_calls: waiting(client, queues))
+                    additional: (@states.keys - roster.pluck(:technical)).size)
     end
   end
 
@@ -83,7 +84,7 @@ class Pabx::BrdLive < Pabx::BrdCatalog
   end
 
   def waiting(client, queues)
-    Pabx::Provider.waiting_calls(client, @mapping, queues.pluck(:id).map(&:to_i))
+    Pabx::Provider.queue_totals(client, @mapping, queues.pluck(:id).map(&:to_i))
   rescue Pabx::Error
     nil
   end

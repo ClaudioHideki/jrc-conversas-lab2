@@ -1,0 +1,357 @@
+<script setup>
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
+import API from 'dashboard/api/jrcContactCenter';
+import BrdResults from './BrdResults.vue';
+import { inputType, resources, serialize, visibleInput } from './brdFields';
+
+const props = defineProps({
+  accountId: { type: [String, Number], required: true },
+  resource: { type: String, required: true },
+});
+const { t, te } = useI18n();
+const tr = key => t('JRC_CONTACT_CENTER.BRD_SUITE.' + key);
+const fieldName = key =>
+  te('JRC_CONTACT_CENTER.BRD_SUITE.FIELDS.' + key)
+    ? tr('FIELDS.' + key)
+    : key.replaceAll('_', ' ');
+const open = ref(false);
+const busy = ref(false);
+const units = ref([]);
+const unit = ref('');
+const area = ref('');
+const actions = ref([]);
+const operation = ref('');
+const input = ref({});
+const result = ref(null);
+const message = ref('');
+const review = ref(null);
+const loadingFile = ref(false);
+const operator = ref(false);
+let request;
+let generation = 0;
+const available = computed(() =>
+  actions.value.filter(item => Boolean(item.operator) === operator.value)
+);
+const areas = computed(() =>
+  [...new Set(available.value.map(item => item.area))].sort()
+);
+const options = computed(() =>
+  available.value.filter(item => item.area === area.value)
+);
+const action = computed(() =>
+  options.value.find(item => item.id === operation.value)
+);
+const writing = computed(() => action.value?.mode === 'write');
+const fields = computed(() =>
+  Object.entries(action.value?.fields || {}).filter(([key]) =>
+    visibleInput(key, input.value)
+  )
+);
+const choices = (key, kind) => {
+  if (kind === 'identifier') return action.value.targets;
+  if (kind === 'boolean') return ['true', 'false'];
+  return action.value.choices?.[key];
+};
+function reset() {
+  generation += 1;
+  request?.abort();
+  busy.value = false;
+  loadingFile.value = false;
+  input.value = {};
+  result.value = null;
+  review.value = null;
+  message.value = '';
+}
+function close() {
+  reset();
+  open.value = false;
+  units.value = [];
+  unit.value = '';
+  actions.value = [];
+  area.value = '';
+  operation.value = '';
+  operator.value = false;
+}
+watch(() => [props.accountId, props.resource], close, { flush: 'sync' });
+onBeforeUnmount(close);
+watch(
+  [operator, area],
+  () => {
+    operation.value = '';
+    reset();
+  },
+  { flush: 'sync' }
+);
+watch(operation, reset, { flush: 'sync' });
+watch(
+  input,
+  () => {
+    review.value = null;
+    result.value = null;
+    message.value = '';
+  },
+  { deep: true, flush: 'sync' }
+);
+async function perform(task, receive, sending = false) {
+  const current = ++generation;
+  request = new AbortController();
+  busy.value = true;
+  message.value = '';
+  try {
+    const { data } = await task(request.signal);
+    if (current !== generation) return;
+    if (
+      data.contract_version !== 1 ||
+      data.account_id !== String(props.accountId)
+    )
+      throw new Error('scope');
+    receive(data);
+  } catch (error) {
+    if (current !== generation) return;
+    review.value = null;
+    const status = error.response?.status;
+    const known = {
+      403: 'DENIED',
+      409: 'STALE',
+      422: 'INVALID',
+      400: 'INVALID',
+    };
+    message.value = known[status] || (sending ? 'UNCERTAIN' : 'ERROR');
+  } finally {
+    if (current === generation) busy.value = false;
+  }
+}
+function load() {
+  reset();
+  area.value = '';
+  operation.value = '';
+  actions.value = [];
+  operator.value = false;
+  open.value = true;
+  perform(
+    signal => API.brdOperations(props.accountId, unit.value, signal),
+    data => {
+      if (unit.value && String(data.unit_id) !== String(unit.value))
+        throw new Error('unit');
+      units.value = data.units;
+      const allowed = resources[props.resource] || [];
+      actions.value = (data.actions || []).filter(
+        item =>
+          props.resource === 'pabx' ||
+          (!item.operator && allowed.includes(item.area))
+      );
+      if (!units.value.length || (unit.value && !actions.value.length))
+        message.value = 'DENIED';
+    }
+  );
+}
+async function upload(event, key) {
+  const file = event.target.files[0];
+  const current = generation;
+  input.value[key] = '';
+  if (!file) return;
+  loadingFile.value = true;
+  try {
+    if (file.size > 131072) throw new Error('file');
+    const text = await file.text();
+    if (current === generation) input.value[key] = text;
+  } catch {
+    if (current === generation) {
+      message.value = 'INVALID';
+      event.target.value = '';
+    }
+  } finally {
+    if (current === generation) loadingFile.value = false;
+  }
+}
+function submit(confirm = false) {
+  if (
+    busy.value ||
+    !action.value ||
+    loadingFile.value ||
+    (confirm && !review.value) ||
+    (!confirm && review.value)
+  )
+    return;
+  result.value = null;
+  const body = { unit_id: unit.value, operation: operation.value };
+  try {
+    body.brd_input = serialize(action.value.fields, input.value);
+  } catch {
+    message.value = 'INVALID';
+    return;
+  }
+  if (confirm) body.confirmation = { ...review.value, confirm: true };
+  perform(
+    signal => API.runBrdOperation(props.accountId, body, signal),
+    data => {
+      if (data.state === 'review' && writing.value && !confirm) {
+        const { revision, nonce, expires } = data;
+        review.value = { revision, nonce, expires };
+        return;
+      }
+      if (data.state === 'observed' && !writing.value) {
+        result.value = data;
+        return;
+      }
+      if (
+        !confirm ||
+        !['accepted', 'confirmed', 'uncertain'].includes(data.state)
+      )
+        throw new Error('result');
+      review.value = null;
+      input.value = {};
+      message.value = data.state.toUpperCase();
+    },
+    confirm
+  );
+}
+</script>
+<template>
+  <section
+    class="mb-3 rounded-xl border border-n-weak bg-n-solid-1 p-3 text-sm"
+  >
+    <button
+      type="button"
+      class="flex w-full items-center gap-2 font-semibold text-n-blue-11"
+      :aria-expanded="open"
+      @click="open ? close() : load()"
+    >
+      <span class="i-lucide-sliders-horizontal size-4" />{{ tr('TITLE')
+      }}<span
+        class="ms-auto size-4"
+        :class="open ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'"
+      />
+    </button>
+    <template v-if="open">
+      <p class="my-2 text-xs text-n-slate-11">{{ tr('INFO') }}</p>
+      <div class="grid gap-3 md:grid-cols-3">
+        <label
+          >{{ tr('UNIT')
+          }}<select v-model="unit" :disabled="busy" @change="load">
+            <option value="">{{ tr('SELECT') }}</option>
+            <option v-for="item in units" :key="item.id" :value="item.id">
+              {{ item.name }}
+            </option>
+          </select></label
+        >
+        <label
+          >{{ tr('AREA')
+          }}<select v-model="area" :disabled="busy || !unit">
+            <option value="">{{ tr('SELECT') }}</option>
+            <option v-for="item in areas" :key="item" :value="item">
+              {{ item }}
+            </option>
+          </select></label
+        >
+        <label
+          >{{ tr('OPERATION')
+          }}<select v-model="operation" :disabled="busy || !area">
+            <option value="">{{ tr('SELECT') }}</option>
+            <option v-for="item in options" :key="item.id" :value="item.id">
+              {{ item.title }}
+            </option>
+          </select></label
+        >
+      </div>
+      <label
+        v-if="actions.some(item => item.operator)"
+        class="mb-2 flex items-center gap-2"
+      >
+        <input
+          v-model="operator"
+          :disabled="busy"
+          type="checkbox"
+          @change="area = ''"
+        />{{ tr('OPERATOR') }}
+      </label>
+      <form
+        v-if="action"
+        :key="operation"
+        autocomplete="off"
+        @submit.prevent="submit()"
+      >
+        <p
+          v-if="operator"
+          class="mb-2 rounded-lg bg-n-amber-2 p-2 text-n-amber-11"
+        >
+          {{ tr('GLOBAL') }}
+        </p>
+        <fieldset
+          class="grid gap-x-3 md:grid-cols-3"
+          :disabled="busy || loadingFile"
+        >
+          <label v-for="[key, kind] in fields" :key="key">
+            {{ fieldName(key)
+            }}<span v-if="action.required?.includes(key)">{{
+              tr('REQUIRED')
+            }}</span>
+            <select
+              v-if="choices(key, kind)"
+              v-model="input[key]"
+              :required="action.required?.includes(key)"
+            >
+              <option value="">{{ tr('SELECT') }}</option>
+              <option
+                v-for="item in choices(key, kind)"
+                :key="item"
+                :value="item"
+              >
+                {{ item }}
+              </option>
+            </select>
+            <input
+              v-else-if="kind === 'file'"
+              type="file"
+              :required="action.required?.includes(key)"
+              :accept="key === 'key' ? '.asc,.pub,.key' : '.csv,.txt'"
+              @change="upload($event, key)"
+            />
+            <textarea
+              v-else-if="['object', 'array'].includes(kind)"
+              v-model="input[key]"
+              :required="action.required?.includes(key)"
+              :placeholder="tr(kind.toUpperCase())"
+            />
+            <input
+              v-else
+              v-model="input[key]"
+              :required="action.required?.includes(key)"
+              :type="inputType(kind)"
+              :step="kind === 'number' ? 'any' : undefined"
+              :autocomplete="kind === 'private' ? 'new-password' : 'off'"
+            />
+          </label>
+        </fieldset>
+        <div v-if="review" class="rounded-lg bg-n-amber-2 p-3">
+          <strong>{{ action.title }}</strong>
+          <p>{{ tr('WARNING') }}</p>
+          <button type="button" class="me-3" @click="reset">
+            {{ tr('CANCEL') }}
+          </button>
+          <button
+            type="button"
+            class="rounded-lg bg-n-ruby-9 px-3 py-2 text-white"
+            :disabled="busy"
+            @click="submit(true)"
+          >
+            {{ tr('CONFIRM') }}
+          </button>
+        </div>
+        <button
+          v-else
+          type="submit"
+          class="rounded-lg bg-n-blue-9 px-3 py-2 text-white"
+          :disabled="busy || loadingFile"
+        >
+          {{ tr(writing ? 'REVIEW' : 'QUERY') }}
+        </button>
+      </form>
+      <p v-if="busy || message" class="mt-2" role="status">
+        {{ tr(busy ? 'LOADING' : message) }}
+      </p>
+      <BrdResults v-if="result" :result="result" />
+    </template>
+  </section>
+</template>
