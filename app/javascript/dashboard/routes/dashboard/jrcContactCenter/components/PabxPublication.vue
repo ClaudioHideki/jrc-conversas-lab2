@@ -9,8 +9,10 @@ const props = defineProps({
   accountId: { type: [String, Number], required: true },
   resource: { type: String, required: true },
   routingReadOnly: Boolean,
+  queueMode: { type: String, default: '' },
+  queueTarget: { type: Object, default: null },
 });
-const emit = defineEmits(['removed']);
+const emit = defineEmits(['removed', 'closed']);
 const { t } = useI18n();
 const label = (key, args = {}) =>
   t(`JRC_CONTACT_CENTER.PABX_PUBLICATION.${key}`, args);
@@ -26,6 +28,26 @@ const draft = ref({});
 const receipt = ref(null);
 const confirmed = ref(false);
 const chosen = computed(() => units.value.find(row => row.id === unit.value));
+const queueSources = computed(() => {
+  const rows = options.value?.choices.queues || [];
+  const row = props.queueTarget;
+  if (props.queueMode === 'new')
+    return rows.filter(
+      item =>
+        !item.external_id &&
+        (!row ||
+          (item.id === row.local?.id && row.local?.unit_id === unit.value))
+    );
+  if (props.queueMode !== 'edit') return rows;
+  const matches = rows.filter(
+    item => String(item.external_id) === String(row?.id)
+  );
+  return matches.length === 1 &&
+    matches[0].id === row?.local?.id &&
+    unit.value === row?.local?.unit_id
+    ? matches
+    : [];
+});
 const button =
   'inline-flex items-center justify-center gap-2 rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-50';
 let version = 0;
@@ -43,10 +65,12 @@ function reset() {
   draft.value = {};
 }
 function close() {
+  const refresh = !!receipt.value;
   reset();
   units.value = [];
   unit.value = '';
   open.value = false;
+  emit('closed', refresh);
 }
 watch(() => [props.accountId, props.resource], close, { flush: 'sync' });
 onBeforeUnmount(reset);
@@ -124,6 +148,11 @@ async function load() {
     else if (!valid(data) || data.state !== 'ready') message.value = 'DENIED';
     else {
       units.value = data.units;
+      if (props.queueMode === 'new' && !unit.value && data.units.length === 1) {
+        unit.value = data.units[0].id;
+        await load();
+        return;
+      }
       if (unit.value) options.value = data;
     }
   } catch (error) {
@@ -211,7 +240,14 @@ const extensionFlow = reactive({
   close,
   edit,
 });
-defineExpose({ load });
+function openUnit(id) {
+  unit.value = id || '';
+  return load();
+}
+function dismiss() {
+  if (busy.value !== 'publish') close();
+}
+defineExpose({ load, openUnit, dismiss });
 </script>
 
 <template>
@@ -257,7 +293,7 @@ defineExpose({ load });
         <select
           v-model="unit"
           data-publish-unit
-          :disabled="!!busy || !!review"
+          :disabled="!!busy || !!review || !!queueTarget"
           class="mb-0 mt-1 w-full rounded-lg border border-blue-200 bg-transparent p-2 text-sm dark:border-blue-700 dark:bg-slate-900"
           @change="load"
         >
@@ -291,6 +327,11 @@ defineExpose({ load });
         {{ label('RELOAD') }}
       </button>
       <template v-if="options">
+        <slot
+          v-if="queueMode === 'new' && !queueTarget && !busy && !review"
+          name="register"
+          :unit="unit"
+        />
         <details
           v-if="options.history.length"
           class="rounded-lg bg-slate-50 p-3 dark:bg-slate-900"
@@ -319,25 +360,48 @@ defineExpose({ load });
             </button>
           </div>
         </details>
-        <form class="space-y-3" @submit.prevent="submit('review')">
+        <p
+          v-if="queueTarget && queueSources.length !== 1"
+          role="alert"
+          class="rounded-lg bg-amber-50 p-3 text-amber-900"
+        >
+          {{ t('JRC_CONTACT_CENTER.PABX_CATALOG.UNMATCHED') }}
+        </p>
+        <form
+          v-else-if="!queueMode || queueSources.length"
+          class="space-y-3"
+          @submit.prevent="submit('review')"
+        >
+          <p v-if="queueTarget" class="font-semibold">
+            {{
+              t('JRC_CONTACT_CENTER.PABX_CATALOG.QUEUE_SOURCE', {
+                name: queueSources[0].name,
+              })
+            }}
+          </p>
           <fieldset :disabled="!!busy || !!review" class="min-w-0">
             <PabxPublicationFields
               :key="unit"
               v-model="draft"
               :choices="options.choices"
+              :source-options="queueMode ? queueSources : null"
+              :initial-source="queueTarget ? queueSources[0].id : ''"
+              :initial-number="queueTarget?.number"
+              :lock-source="!!queueTarget"
               :resource="resource"
             />
           </fieldset>
           <button
             v-if="!review"
             type="submit"
-            :disabled="!!busy"
+            :disabled="!!busy || (!!queueMode && !draft.members?.length)"
             :class="button"
             data-review-write
           >
             {{ label('REVIEW') }}
           </button>
         </form>
+        <p v-else>{{ label('EMPTY_QUEUE') }}</p>
         <div
           v-if="review"
           class="space-y-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-950"

@@ -13,6 +13,8 @@ import QueueDesk from './QueueDesk.vue';
 import PabxRoutingDesk from './PabxRoutingDesk.vue';
 import ExtensionDesk from './ExtensionDesk.vue';
 import BrdSuite from './BrdSuite.vue';
+import PabxLineDesk from './PabxLineDesk.vue';
+import { usePabxCatalogLabel } from './usePabxCatalogLabel';
 import PabxCatalog from './PabxCatalog.vue';
 import PabxPublication from './PabxPublication.vue';
 import NativeRolePermissions from './NativeRolePermissions.vue';
@@ -187,6 +189,22 @@ const syncCard = computed(
     (['extensions', 'audio', 'hours'].includes(key.value) ||
       (key.value === 'queues' && resource.value === 'queues')) &&
     showCatalogSync(props.context, key.value)
+);
+const catalogLabel = usePabxCatalogLabel();
+const localView = ref(false);
+const lines = ref(null);
+const registering = ref(false);
+const lineDesk = computed(
+  () => syncCard.value && ['queues', 'extensions'].includes(key.value)
+);
+const remoteLines = computed(() => lineDesk.value && !localView.value);
+const canPublish = computed(
+  () =>
+    !!(
+      props.context.capabilities?.configuration_global &&
+      props.context.capabilities?.administer &&
+      props.context.capabilities?.publish
+    )
 );
 const administrationAuthority = computed(() =>
   JSON.stringify({
@@ -467,6 +485,7 @@ const open = async row => {
   if (opening.value || saving.value || savingMembers.value) return;
   const version = generation;
   opening.value = true;
+  registering.value = false;
   editing.value = row || null;
   brdQueueId.value =
     row?.external_ref?.match(/^brd:queue:([1-9]\d{0,14})$/)?.[1] || '';
@@ -607,6 +626,7 @@ const save = async () => {
   try {
     const row = draft.value;
     const id = editing.value?.id;
+    let registered;
     if (key.value === 'closures') {
       const seconds = value => {
         if (!/^\d{2}:[0-5]\d$/.test(value))
@@ -645,8 +665,8 @@ const save = async () => {
         id,
         configurationRevision.options()
       );
-    else if (resource.value === 'queues')
-      await API.saveQueue(
+    else if (resource.value === 'queues') {
+      const response = await API.saveQueue(
         account,
         {
           name: row.name,
@@ -668,7 +688,18 @@ const save = async () => {
         id,
         configurationRevision.options()
       );
-    else if (resource.value === 'memberships')
+      const item = response?.data?.item;
+      if (
+        registering.value &&
+        !id &&
+        String(response?.data?.account_id) === String(account) &&
+        item?.id &&
+        item.service_kind === 'voice' &&
+        !item.external_ref &&
+        String(item.unit_id) === String(row.unit_id)
+      )
+        registered = item;
+    } else if (resource.value === 'memberships')
       await API.saveQueueMembership(
         account,
         {
@@ -689,7 +720,12 @@ const save = async () => {
     }
     if (version !== generation) return;
     dialog.value.close();
-    emit('changed');
+    if (registered && canPublish.value && lineDesk.value) {
+      localView.value = false;
+      emit('changed', 'queue-sync');
+      await nextTick();
+      if (version === generation) lines.value?.prepareQueue(registered);
+    } else emit('changed');
     await load();
   } catch (error) {
     if (version === generation) {
@@ -737,6 +773,21 @@ const save = async () => {
     saving.value = false;
   }
 };
+watch([() => props.accountId, key, administrationAuthority], () => {
+  localView.value = false;
+  showQueues.value = false;
+});
+async function registerVoiceQueue(unitId) {
+  if (!canEdit.value || !queueList.value || !canPublish.value) return;
+  localView.value = true;
+  await nextTick();
+  if (!canEdit.value || !queueList.value || !localView.value) return;
+  await open();
+  if (resource.value === 'queues' && !editing.value && localView.value) {
+    registering.value = true;
+    draft.value.unit_id = unitId;
+  }
+}
 function onCatalogChange() {
   load();
   if (key.value === 'queues') emit('changed', 'queue-sync');
@@ -788,22 +839,41 @@ onBeforeUnmount(() => {
     v-if="
       context.capabilities.administer &&
       context.capabilities.configure &&
-      [
-        'pabx',
-        'extensions',
-        'queues',
-        'numbers',
-        'audio',
-        'hours',
-        'ivr',
-      ].includes(key)
+      ['pabx', 'audio', 'hours'].includes(key)
     "
     :key="'brd' + accountId + key + administrationAuthority"
     :account-id="accountId"
     :resource="key"
   />
+  <PabxLineDesk
+    v-if="remoteLines"
+    :key="accountId + key + administrationAuthority"
+    ref="lines"
+    :account-id="accountId"
+    :resource="key"
+    :can-administer="context.capabilities.administer === true"
+    :can-register="canEdit && queueList"
+    :can-monitor="
+      context.capabilities.monitor === true &&
+      context.capabilities.configure === true
+    "
+    :writable="canPublish"
+    @changed="onCatalogChange"
+    @local="localView = true"
+    @register="registerVoiceQueue"
+  />
+  <button
+    v-else-if="lineDesk"
+    type="button"
+    data-show-remote
+    class="mb-3 inline-flex items-center gap-2 rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white"
+    @click="localView = false"
+  >
+    <span class="i-lucide-arrow-left size-4" />
+    {{ catalogLabel('RETURN') }}
+  </button>
   <PabxCatalog
-    v-if="syncCard"
+    v-else-if="syncCard"
     :key="key + administrationAuthority"
     :account-id="accountId"
     :fixed-resource="key"
@@ -812,23 +882,17 @@ onBeforeUnmount(() => {
     @changed="onCatalogChange"
   />
   <ExtensionDesk
-    v-if="key === 'extensions'"
+    v-if="key === 'extensions' && !remoteLines"
     :key="administrationAuthority"
     :account-id="accountId"
     :rows="items"
     :loading="loading"
     :failed="failed"
-    :writable="
-      !!(
-        context.capabilities?.configuration_global &&
-        context.capabilities?.administer &&
-        context.capabilities?.publish
-      )
-    "
+    :writable="canPublish"
     @retry="load"
   />
   <section
-    v-else
+    v-else-if="!remoteLines"
     class="min-w-0 space-y-4 text-[#081950] dark:text-blue-50"
     :class="
       routingEditor || queueDesk
@@ -1729,7 +1793,13 @@ onBeforeUnmount(() => {
             </label>
           </template>
           <template v-if="resource === 'queues'">
-            <template v-if="draft.service_kind === 'voice'">
+            <p
+              v-if="registering"
+              class="rounded-lg bg-blue-50 p-3 text-sm text-blue-900"
+            >
+              {{ catalogLabel('QUEUE_LOCAL_FIRST') }}
+            </p>
+            <template v-else-if="draft.service_kind === 'voice'">
               <label v-if="canMapBrdQueue" class="text-sm">
                 {{ label('BRD_QUEUE') }}
                 <input

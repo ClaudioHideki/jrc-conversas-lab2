@@ -52,6 +52,10 @@ const button =
 const primary =
   'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-gradient-to-b from-blue-600 to-blue-700 px-4 text-sm font-semibold text-white shadow-md disabled:opacity-50';
 const directory = ref(null);
+const localView = ref(false);
+const editIssue = ref(false);
+const refreshKey = ref(0);
+const added = ref(false);
 const catalog = translate('PABX_CATALOG');
 const choices = computed(() => {
   const result = { ...ui.options?.choices, unavailable: {} };
@@ -250,15 +254,25 @@ watch(
 );
 watch([() => ui.unit, () => props.accountId, () => props.resource], () => {
   directory.value = null;
+  localView.value = false;
+  added.value = false;
+  editIssue.value = false;
   clear();
 });
 onMounted(() => ui.load());
 function reload() {
   clear();
+  editIssue.value = false;
   ui.load();
+}
+function refreshDesk() {
+  refreshKey.value += 1;
+  directory.value = null;
+  reload();
 }
 async function open(mode, row = null) {
   if (ui.busy || saving.value || panel.value || !writable.value) return;
+  added.value = false;
   current.value = row;
   ui.edit();
   if (mode === 'DELETE') {
@@ -282,6 +296,28 @@ async function open(mode, row = null) {
   dialog.value?.showModal();
   if (dialog.value) dialog.value.scrollTop = 0;
 }
+async function editRemote({ row, unitId, imported }) {
+  if (!writable.value || ui.unit !== unitId || ui.busy || panel.value) return;
+  const account = props.accountId;
+  const resource = props.resource;
+  editIssue.value = false;
+  if (imported) await ui.load();
+  if (
+    account !== props.accountId ||
+    resource !== props.resource ||
+    ui.unit !== unitId ||
+    !writable.value
+  )
+    return;
+  const matches = rows.value.filter(
+    item => String(item.external_id) === String(row.id)
+  );
+  if (matches.length !== 1 || !matches[0].id || matches[0].name !== row.name) {
+    editIssue.value = true;
+    return;
+  }
+  open('EDIT', matches[0]);
+}
 function close() {
   if (saving.value || ui.busy) return;
   const refresh = panel.value === 'NEW' || ui.receipt || ui.message;
@@ -290,7 +326,7 @@ function close() {
   current.value = null;
   ui.edit();
   ui.draft = {};
-  if (refresh) reload();
+  if (refresh) refreshDesk();
 }
 function review() {
   if (locked.value || !valid.value) return;
@@ -316,7 +352,7 @@ function review() {
           v-model="ui.unit"
           :data-number-unit="!ivr || undefined"
           :data-publish-unit="ivr || undefined"
-          :disabled="saving || !!ui.busy"
+          :disabled="saving || !!ui.busy || !!panel"
           class="!m-0 !h-10 !w-auto !max-w-full !rounded-lg !border !border-blue-100 !bg-white !text-sm dark:!bg-slate-800"
           @change="reload"
         >
@@ -327,30 +363,91 @@ function review() {
         </select>
       </label>
       <button
+        v-if="localView || !ui.options"
         type="button"
         class="ml-auto rounded-lg p-2 text-blue-700 dark:text-blue-300"
         :aria-label="caption('RELOAD')"
         :title="caption('RELOAD')"
         :disabled="saving || !!ui.busy"
-        @click="reload"
+        @click="refreshDesk"
       >
         <span class="i-lucide-refresh-cw size-4" />
       </button>
     </div>
+    <div
+      v-if="ui.options && !panel"
+      class="flex flex-wrap justify-end gap-2"
+      :inert="saving"
+    >
+      <button
+        type="button"
+        data-show-local
+        :class="button"
+        @click="
+          localView = !localView;
+          editIssue = false;
+        "
+      >
+        <span
+          :class="localView ? 'i-lucide-arrow-left' : 'i-lucide-database'"
+          class="size-4"
+        />
+        {{ catalog(localView ? 'RETURN' : 'SHOW_LOCAL') }}
+      </button>
+      <button
+        v-if="writable"
+        type="button"
+        :class="button"
+        class="mr-auto"
+        @click="open('HISTORY')"
+      >
+        <span class="i-lucide-history size-4" />{{ text('HISTORY') }}
+      </button>
+      <button
+        v-if="writable"
+        type="button"
+        :class="primary"
+        :disabled="!!ui.busy"
+        :data-publish-open="ivr || undefined"
+        @click="open('NEW')"
+      >
+        <span class="i-lucide-plus size-4" />{{
+          ivr ? caption('NEW') : catalog('ADD_NUMBER')
+        }}
+      </button>
+    </div>
+    <p
+      v-if="added"
+      role="status"
+      class="font-semibold text-emerald-700 dark:text-emerald-300"
+    >
+      {{ catalog('ADDED') }}
+    </p>
+    <p
+      v-if="editIssue"
+      role="alert"
+      class="rounded-xl bg-amber-50 p-3 text-amber-900"
+    >
+      {{ catalog('UNMATCHED') }}
+    </p>
     <PabxCatalog
       v-if="activeUnit && (ui.options || ui.busy)"
-      v-show="!panel"
-      :key="activeUnit.id"
+      v-show="!panel && !localView"
+      :key="activeUnit.id + '-' + refreshKey"
+      unified
+      :editable="writable"
+      :choices="choices"
       :fixed-resource="resource"
       :active-unit="activeUnit"
       :account-id="accountId"
       can-administer
+      @edit="editRemote"
       @saving="saving = $event"
       @changed="reload"
       @directories="directory = $event"
     />
     <div
-      v-if="ui.options && !ivr"
+      v-if="localView && ui.options && !ivr"
       class="grid grid-cols-2 gap-2 md:grid-cols-3 lg:grid-cols-6"
     >
       <div
@@ -371,30 +468,12 @@ function review() {
       </div>
     </div>
     <div
-      :inert="saving && !panel"
+      v-if="
+        !panel && (localView || !ui.options || ui.message || ui.catalogIssue)
+      "
+      :inert="saving"
       class="space-y-3 rounded-2xl border border-blue-100 bg-white p-3 shadow-sm dark:border-slate-700 dark:bg-slate-900"
     >
-      <div class="flex flex-wrap justify-end gap-2">
-        <button
-          v-if="writable"
-          type="button"
-          :class="button"
-          class="mr-auto"
-          @click="open('HISTORY')"
-        >
-          <span class="i-lucide-history size-4" />{{ text('HISTORY') }}
-        </button>
-        <button
-          v-if="writable"
-          type="button"
-          :class="primary"
-          :disabled="!!ui.busy"
-          :data-publish-open="ivr || undefined"
-          @click="open('NEW')"
-        >
-          <span class="i-lucide-plus size-4" />{{ caption('NEW') }}
-        </button>
-      </div>
       <p
         v-if="!panel && ui.catalogIssue"
         role="alert"
@@ -411,7 +490,7 @@ function review() {
       </p>
       <p v-else-if="!panel && ui.busy" role="status">{{ pub('READING') }}</p>
       <p v-else-if="!ui.unit">{{ caption('SELECT') }}</p>
-      <template v-if="ui.options">
+      <template v-if="localView && ui.options">
         <div
           class="grid items-center gap-2"
           :class="
@@ -659,7 +738,9 @@ function review() {
                 ? menu(ivr ? 'DELETE_IVR' : 'DELETE_NUMBER')
                 : editing
                   ? caption(panel)
-                  : text(panel)
+                  : panel === 'NEW'
+                    ? catalog('ADD_NUMBER')
+                    : text(panel)
             }}
           </h2>
           <p v-if="!ivr && !deleting && current" class="text-xs">
@@ -703,7 +784,14 @@ function review() {
           <PabxResourceSync
             :account-id="accountId"
             :resource="resource"
+            adding
+            :active-unit="activeUnit"
             :initial-unit="ui.unit"
+            auto-consult
+            @saved="
+              added = true;
+              close();
+            "
             @saving="saving = $event"
           />
         </template>

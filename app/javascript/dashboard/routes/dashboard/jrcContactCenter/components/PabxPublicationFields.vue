@@ -7,6 +7,8 @@ const props = defineProps({
   choices: { type: Object, required: true },
   initialSource: { type: [String, Number], default: '' },
   lockSource: Boolean,
+  sourceOptions: { type: Array, default: null },
+  initialNumber: { type: [String, Number], default: '' },
   modelValue: { type: Object, required: true },
 });
 const emit = defineEmits(['update:modelValue']);
@@ -20,7 +22,9 @@ const menuKeys = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '99'];
 const input =
   'mb-0 mt-1 w-full rounded-lg border border-blue-200 bg-transparent p-2 text-sm dark:border-blue-700 dark:bg-slate-900';
 const form = ref({ ...props.modelValue });
-const options = computed(() => props.choices[props.resource] || []);
+const options = computed(
+  () => props.sourceOptions || props.choices[props.resource] || []
+);
 const source = computed(() =>
   options.value.find(row => row.id === form.value.source)
 );
@@ -124,7 +128,9 @@ function begin(id = '') {
       break;
     case 'queues':
       Object.assign(values, {
-        extension: '',
+        extension: /^\d{3,4}$/.test(props.initialNumber)
+          ? String(props.initialNumber)
+          : '',
         members: [],
         strategy: '',
         record: '',
@@ -320,7 +326,11 @@ function chooseType(route, type) {
                 v-model="form.members"
                 type="checkbox"
                 :value="item.id"
-              />{{ item.name }} {{ item.label }}</label
+              />{{
+                item.label?.startsWith(item.name + ' - ')
+                  ? item.label
+                  : [item.name, item.label].filter(Boolean).join(' · ')
+              }}</label
             >
             <span v-if="!linked('extensions').length">{{
               label('EMPTY')

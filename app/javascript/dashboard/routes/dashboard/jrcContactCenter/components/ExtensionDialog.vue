@@ -30,7 +30,11 @@ const candidates = computed(() =>
   sources.value.filter(
     x =>
       /^\d{3,4}$/.test(x.name) &&
-      String(props.target?.extension) === x.technical
+      (props.target?.remoteId
+        ? String(x.external_id) === String(props.target.remoteId) &&
+          x.name === props.target.number
+        : !!props.target?.extension &&
+          String(props.target.extension) === x.technical)
   )
 );
 const chosen = computed(() =>
@@ -75,7 +79,8 @@ watch(
     }
     const matches = editing && props.target ? candidates.value : [];
     choose(matches.length === 1 ? matches[0] : null);
-  }
+  },
+  { immediate: true }
 );
 const unresolved = computed(
   () => editing && props.target && candidates.value.length !== 1
@@ -145,7 +150,7 @@ onMounted(() => modal.value.showModal());
         <select
           v-model="ui.unit"
           data-publish-unit
-          :disabled="locked"
+          :disabled="locked || !!target?.remoteId"
           :class="input"
           @change="ui.load()"
         >
@@ -661,7 +666,7 @@ onMounted(() => modal.value.showModal());
               </div>
             </div>
             <div
-              v-if="target"
+              v-if="target && !target.remoteId"
               class="grid grid-cols-2 gap-2 rounded-xl border border-blue-100 bg-blue-50/60 p-3 text-xs sm:grid-cols-3 dark:bg-slate-800"
             >
               <div>

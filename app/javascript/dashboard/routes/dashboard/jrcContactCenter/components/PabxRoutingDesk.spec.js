@@ -80,6 +80,8 @@ const mountDesk = async resource => {
 
 it('shows exact authorized hours and disables mismatched groups in number routing', async () => {
   const page = await mountDesk('numbers');
+  expect(page.find('[data-number-edit]').exists()).toBe(false);
+  await page.get('[data-show-local]').trigger('click');
   await page.get('[data-number-edit]').trigger('click');
   await page.get('[data-destination]').setValue('hours');
   expect(page.get('[data-target] option[value="7"]').text()).toContain(
@@ -115,6 +117,8 @@ it('shows the saved DID and route type without choosing a schedule or submitting
     { id: 1, name: '08000001234', external_id: '50', via: 'T' },
   ];
   await flushPromises();
+  expect(page.find('[data-resource-row]').exists()).toBe(false);
+  await page.get('[data-show-local]').trigger('click');
   expect(page.get('[data-resource-row]').text()).toContain('08000001234');
   await page.get('[data-number-edit]').trigger('click');
   expect(page.findAll('dialog input').map(el => el.element.value)).toContain(

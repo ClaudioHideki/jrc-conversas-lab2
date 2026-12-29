@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { usePabxCatalogLabel } from './usePabxCatalogLabel';
 import API from 'dashboard/api/jrcContactCenter';
 import PabxQueueBatch from './PabxQueueBatch.vue';
@@ -10,10 +11,25 @@ const props = defineProps({
   accountId: { type: [String, Number], required: true },
   canAdminister: { type: Boolean, required: true },
   fixedResource: { type: String, default: '' },
+  unified: Boolean,
+  canMonitor: Boolean,
+  editable: Boolean,
+  choices: { type: Object, default: () => ({}) },
   activeUnit: { type: Object, default: null },
 });
-const emit = defineEmits(['changed', 'saving', 'directories']);
+const emit = defineEmits(['changed', 'saving', 'directories', 'edit', 'unit']);
 const label = usePabxCatalogLabel();
+const { t } = useI18n();
+const strategies = computed(() => ({
+  ringall: t('JRC_CONTACT_CENTER.PABX_PUBLICATION.V_ringall'),
+  rrmemory: t('JRC_CONTACT_CENTER.PABX_PUBLICATION.V_rrmemory'),
+  random: t('JRC_CONTACT_CENTER.PABX_PUBLICATION.V_random'),
+  linear: t('JRC_CONTACT_CENTER.PABX_PUBLICATION.V_linear'),
+}));
+const queueInfo = ref(new Map());
+const showQueueInfo = computed(
+  () => props.unified && props.canAdminister && props.canMonitor
+);
 const categories = {
   queues: 'i-lucide-layers',
   extensions: 'i-lucide-phone',
@@ -33,6 +49,7 @@ const query = ref('');
 const limit = ref(10);
 const selected = ref(null);
 const batch = ref(false);
+const editAfterLink = ref(false);
 const imported = ref(0);
 const unit = ref('');
 const target = ref('');
@@ -75,6 +92,7 @@ let controller;
 
 function cancelLink() {
   batch.value = false;
+  editAfterLink.value = false;
   selected.value = null;
   unit.value = '';
   target.value = '';
@@ -92,11 +110,53 @@ function reset() {
   pending.value = false;
   saving.value = false;
   snapshot.value = null;
+  queueInfo.value = new Map();
   message.value = '';
   imported.value = 0;
   query.value = '';
   limit.value = 10;
   cancelLink();
+}
+// The monitor is informational only. Never turn its agents into draft IDs.
+async function readQueueInfo(request) {
+  try {
+    const { data } = await API.pabxMonitor(props.accountId, controller.signal);
+    if (
+      version !== request ||
+      !showQueueInfo.value ||
+      data.status !== 'ok' ||
+      String(data.account_id) !== String(props.accountId) ||
+      !Number.isFinite(Date.parse(data.observed_at)) ||
+      !Array.isArray(data.queues)
+    )
+      return;
+    const info = new Map();
+    const byId = new Map();
+    data.queues.forEach(item => {
+      byId.set(item.id, byId.has(item.id) ? null : item);
+    });
+    snapshot.value.items.forEach(row => {
+      if (!row.number || !row.technical_name) return;
+      const observed = byId.get(row.id);
+      if (
+        !observed ||
+        observed.number !== row.number ||
+        observed.name !== row.technical_name
+      )
+        return;
+      info.set(row.id, {
+        strategy: Object.hasOwn(strategies.value, observed.strategy)
+          ? strategies.value[observed.strategy]
+          : '—',
+        members: Array.isArray(observed.members)
+          ? observed.members.length
+          : '—',
+      });
+    });
+    queueInfo.value = info;
+  } catch {
+    // A missing monitor must not turn a successful catalog read into a failure.
+  }
 }
 async function consult(count = 0) {
   if (saving.value || pending.value) return;
@@ -116,7 +176,10 @@ async function consult(count = 0) {
       remote: true,
       queues: true,
     });
-    if (!message.value) snapshot.value = data;
+    if (!message.value) {
+      snapshot.value = data;
+      if (showQueueInfo.value && data.items.length) readQueueInfo(request);
+    }
   } catch (error) {
     if (version === request) {
       message.value = [401, 403, 404].includes(error.response?.status)
@@ -149,8 +212,11 @@ watch(query, () => {
 });
 onBeforeUnmount(reset);
 
-function review(row) {
+function review(row, edit = false) {
   cancelLink();
+  editAfterLink.value = edit;
+  if (props.unified && snapshot.value.units.length === 1)
+    unit.value = snapshot.value.units[0].id;
   selected.value = row;
 }
 async function persist(payload) {
@@ -180,6 +246,26 @@ async function persist(payload) {
     const refresh = consult(payload.items.length);
     emit('changed');
     await refresh;
+    return;
+  }
+  if (result === 'SAVED' && props.unified) {
+    const openEditor = editAfterLink.value;
+    const refresh = consult();
+    const current = version;
+    emit('changed');
+    await refresh;
+    if (version !== current || !snapshot.value) return;
+    const row = snapshot.value.items.find(
+      item => item.id === payload.remote_id
+    );
+    if (
+      openEditor &&
+      props.editable &&
+      row?.local?.unit_id === payload.unit_id &&
+      (!payload.queue_id || row.local.id === payload.queue_id)
+    ) {
+      emit('edit', { row, unitId: payload.unit_id });
+    } else message.value = openEditor ? 'UNMATCHED' : result;
     return;
   }
   reset();
@@ -223,13 +309,18 @@ async function save() {
         </span>
         <div>
           <h3 class="flex flex-wrap items-center gap-2 text-lg font-bold">
-            {{ label(embedded ? 'SYNC.' + category : 'TITLE') }}
+            {{
+              label(
+                unified ? 'REMOTE' : embedded ? 'SYNC.' + category : 'TITLE'
+              )
+            }}
             <span
+              v-if="!unified"
               class="rounded-full bg-blue-50 px-2 py-1 text-xs font-semibold text-blue-800 dark:bg-blue-900 dark:text-blue-100"
               >{{ label('SOURCE') }}</span
             >
           </h3>
-          <p class="text-slate-600 dark:text-slate-300">
+          <p v-if="!unified" class="text-slate-600 dark:text-slate-300">
             {{
               label(embedded ? 'SYNC_DESCRIPTION.' + category : 'DESCRIPTION')
             }}
@@ -279,7 +370,12 @@ async function save() {
       :resource="category"
       auto-consult
       :embedded="embedded"
+      :unified="unified"
+      :editable="editable"
+      :choices="choices"
       :active-unit="activeUnit"
+      @unit="emit('unit', $event)"
+      @edit="emit('edit', $event)"
       @saving="onSaving"
       @saved="onSaved"
       @directories="emit('directories', $event)"
@@ -381,9 +477,15 @@ async function save() {
         >
           <span>{{ label('EXTERNAL') }}</span>
           <template v-if="queues">
-            <span>{{ label('LOCAL') }}</span
-            ><span>{{ label('UNIT') }}</span
-            ><span>{{ label('STATUS') }}</span>
+            <template v-if="showQueueInfo">
+              <span>{{ label('STRATEGY') }}</span>
+              <span>{{ label('MEMBER_COUNT') }}</span>
+            </template>
+            <template v-else>
+              <span>{{ label('LOCAL') }}</span>
+              <span>{{ label('UNIT') }}</span>
+            </template>
+            <span>{{ label('STATUS') }}</span>
           </template>
         </div>
         <div
@@ -423,23 +525,51 @@ async function save() {
               </span>
             </div>
             <template v-if="queues">
-              <div v-if="row.local">
-                <span class="md:hidden">{{ label('LOCAL') }} · </span
-                >{{ row.local.name }}
-              </div>
-              <span v-else class="hidden md:block">—</span>
-              <div v-if="row.local">
-                <span class="md:hidden">{{ label('UNIT') }} · </span
-                >{{ row.local.unit }}
-              </div>
-              <span v-else class="hidden md:block">—</span>
+              <template v-if="showQueueInfo">
+                <div>
+                  <span class="md:hidden">{{ label('STRATEGY') }}</span>
+                  {{ queueInfo.get(row.id)?.strategy ?? '—' }}
+                </div>
+                <div>
+                  <span class="md:hidden">{{ label('MEMBER_COUNT') }}</span>
+                  {{ queueInfo.get(row.id)?.members ?? '—' }}
+                </div>
+              </template>
+              <template v-else>
+                <div v-if="row.local">
+                  <span class="md:hidden">{{ label('LOCAL') }} · </span
+                  >{{ row.local.name }}
+                </div>
+                <span v-else class="hidden md:block">—</span>
+                <div v-if="row.local">
+                  <span class="md:hidden">{{ label('UNIT') }} · </span
+                  >{{ row.local.unit }}
+                </div>
+                <span v-else class="hidden md:block">—</span>
+              </template>
               <div v-if="row.local" class="flex flex-wrap items-center gap-2">
+                <span
+                  v-if="showQueueInfo"
+                  class="w-full text-xs text-slate-600 dark:text-slate-300"
+                  >{{ [row.local.name, row.local.unit].join(' · ') }}</span
+                >
                 <span
                   class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-1 text-xs font-semibold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200"
                   ><span class="i-lucide-check size-4" />{{
                     label('LINKED_ROW')
                   }}</span
                 >
+                <button
+                  v-if="unified && editable"
+                  type="button"
+                  data-remote-edit
+                  :disabled="saving"
+                  :aria-label="label('EDIT_LABEL', { name: row.name })"
+                  class="inline-flex items-center gap-1 rounded-lg px-2 py-1.5 font-semibold text-blue-700 hover:bg-blue-100 dark:text-blue-200 dark:hover:bg-blue-900"
+                  @click="emit('edit', { row, unitId: row.local.unit_id })"
+                >
+                  <span class="i-lucide-pencil size-4" />{{ label('EDIT_ROW') }}
+                </button>
                 <span v-if="row.local.status === 'inactive'" class="text-xs">{{
                   label('INACTIVE')
                 }}</span>
@@ -456,6 +586,18 @@ async function save() {
                   @click="review(row)"
                 >
                   <span class="i-lucide-link-2 size-4" />{{ label('LINK') }}
+                </button>
+                <button
+                  v-if="unified && editable"
+                  type="button"
+                  data-link-edit
+                  :disabled="saving || !snapshot.units.length"
+                  class="inline-flex items-center gap-1 rounded-lg px-2 py-1.5 font-semibold text-blue-700 hover:bg-blue-100 dark:text-blue-200 dark:hover:bg-blue-900"
+                  @click="review(row, true)"
+                >
+                  <span class="i-lucide-pencil size-4" />{{
+                    label('LINK_EDIT')
+                  }}
                 </button>
               </div>
             </template>
@@ -557,10 +699,12 @@ async function save() {
       <span class="inline-flex items-center gap-2"
         ><span
           class="i-lucide-shield-check size-4 shrink-0 text-blue-700 dark:text-blue-300"
-        />{{ label(queues ? 'LOCAL_NOTE' : 'SYNC_NOTE') }}</span
+        />{{
+          label(unified ? 'DISPLAY_NOTE' : queues ? 'LOCAL_NOTE' : 'SYNC_NOTE')
+        }}</span
       >
       <button
-        v-if="snapshot"
+        v-if="snapshot && !unified"
         type="button"
         class="font-semibold text-blue-700 dark:text-blue-200"
         :disabled="saving"

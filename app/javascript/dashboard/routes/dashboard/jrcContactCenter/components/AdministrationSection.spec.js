@@ -25,6 +25,7 @@ vi.mock('dashboard/api/jrcContactCenter', () => ({
     queueMemberships: vi.fn(),
     administrativeList: vi.fn(),
     pabxCatalog: vi.fn(),
+    pabxMonitor: vi.fn(),
     pabxEntries: vi.fn(),
     syncPabxEntries: vi.fn(),
     importPabxQueue: vi.fn(),
@@ -1892,4 +1893,493 @@ describe('automatic PABX reads in the Control Desk', () => {
     expect(page.text()).toContain('PABX_CONFIGURED');
     expect(page.text()).not.toContain('pending_external_homologation');
   });
+});
+
+describe('One PABX list per administrative card', () => {
+  const dialogMethods = {
+    showModal: HTMLDialogElement.prototype.showModal,
+    close: HTMLDialogElement.prototype.close,
+  };
+  const unit = { id: 4, name: 'North' };
+  const connection = {
+    account_id: 1,
+    state: 'ok',
+    units: [unit],
+    observed_at: '2026-12-29T11:30:00Z',
+    missing: [],
+    pages: 1,
+  };
+  const remote = {
+    extensions: { id: '7', name: '3001', label: '3001 - Synthetic' },
+    numbers: { id: '7', name: '08000000123', via: 'T', route_name: 'Morning' },
+    ivr: {
+      id: '7',
+      name: 'Welcome',
+      audio_id: '2',
+      timeout: '5',
+      ddr: '0',
+      repeat: '2',
+      options: [{ key: '1', redirect: 'F' }],
+    },
+    queues: {
+      id: '7',
+      name: 'Support',
+      number: '6001',
+      technical_name: '91',
+      revision: 'r1',
+      local: { id: 17, name: 'Support', unit: 'North', unit_id: 4 },
+    },
+  };
+  const choices = {
+    audio: [{ id: 8, external_id: '2', name: 'Audio', kind: 'aud' }],
+    trunks: [8],
+    categories: [],
+    queues: [
+      { id: 17, external_id: '7', name: 'Support' },
+      { id: 18, external_id: null, name: 'Unlinked' },
+    ],
+    numbers: [
+      {
+        id: 17,
+        external_id: '7',
+        name: remote.numbers.name,
+        description: 'Phone',
+      },
+    ],
+    ivr: [{ ...remote.ivr, id: 17, external_id: '7' }],
+    extensions: [
+      {
+        id: 17,
+        external_id: '7',
+        name: '3001',
+        label: 'Synthetic',
+        trunk: '8',
+        recording: 'Y',
+        area: '11',
+      },
+    ],
+  };
+  const render = async (resource, publish = true, monitor = false) => {
+    const page = mountSection(resource, 'available', {
+      ...context,
+      units: [unit],
+      capabilities: {
+        ...context.capabilities,
+        administer: true,
+        publish,
+        monitor,
+      },
+    });
+    await flushPromises();
+    return page;
+  };
+  const setupOptions = (options = choices) => {
+    API.publicationOptions.mockImplementation(async (_, resource, params) => ({
+      data: {
+        ...connection,
+        state: 'ready',
+        unit_id: params.unit_id,
+        choices: options,
+        history: [],
+      },
+    }));
+  };
+  const entries = rows => {
+    API.pabxEntries.mockImplementation(async (_, resource, params) => ({
+      data: {
+        ...connection,
+        unit_id: params.unit_id,
+        items: params.page ? rows() : [],
+      },
+    }));
+  };
+  beforeEach(() => {
+    HTMLDialogElement.prototype.showModal = vi.fn();
+    HTMLDialogElement.prototype.close = vi.fn();
+    API.administrativeList.mockResolvedValue({
+      data: {
+        account_id: 1,
+        items: [{ id: 41, extension: '83001', name: 'Private SIP' }],
+      },
+    });
+    API.pabxEntries.mockImplementation(async (_, resource, params) => ({
+      data: {
+        ...connection,
+        unit_id: params.unit_id,
+        items: params.page ? [{ ...remote[resource], status: 'same' }] : [],
+      },
+    }));
+    API.pabxCatalog.mockResolvedValue({
+      data: { ...connection, items: [remote.queues], available: [] },
+    });
+    setupOptions();
+  });
+  afterEach(() => Object.assign(HTMLDialogElement.prototype, dialogMethods));
+
+  it.each([
+    ['extensions', '[data-name]', 'Synthetic'],
+    ['numbers', '[data-number-description]', 'Phone'],
+    ['queues', 'dialog input[inputmode="numeric"]', '6001'],
+    ['ivr', '[data-ivr-key]', '1'],
+  ])(
+    'opens only the selected %s record in a scoped editor',
+    async (resource, selector, value) => {
+      const page = await render(resource);
+      expect(page.text()).not.toContain('BRD_SUITE.TITLE');
+      expect(page.text()).not.toContain('Private SIP');
+      expect(page.find('[data-resource-row]').exists()).toBe(false);
+      expect(page.findAll('[data-remote-id]')).toHaveLength(1);
+      await page.get('[data-remote-edit]').trigger('click');
+      await flushPromises();
+      expect(page.get(selector).element.value).toBe(value);
+      expect(API.publicationOptions).toHaveBeenLastCalledWith(
+        '1',
+        resource,
+        { unit_id: 4 },
+        expect.anything()
+      );
+      expect(API.syncPabxEntries).not.toHaveBeenCalled();
+      expect(API.importPabxQueue).not.toHaveBeenCalled();
+      expect(API.pabxPublication).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each(['extensions', 'numbers', 'ivr', 'queues'])(
+    'keeps %s consultable when publication is forbidden',
+    async resource => {
+      const page = await render(resource, false);
+      expect(page.get('[data-remote-id]').text()).toContain(
+        remote[resource].name
+      );
+      expect(
+        page
+          .find('[data-remote-edit], [data-publish-open], [data-create-remote]')
+          .exists()
+      ).toBe(false);
+      expect(API.publicationOptions).not.toHaveBeenCalled();
+    }
+  );
+  it('shows scoped recording and trunk settings only for an exact imported extension', async () => {
+    const page = await render('extensions');
+    const row = page.get('[data-remote-id]');
+    expect(row.text()).toContain('#8');
+    expect(row.text()).toContain('PABX_CATALOG.YES');
+    setupOptions({
+      ...choices,
+      trunks: [9],
+      extensions: [{ ...choices.extensions[0], name: '3901' }],
+    });
+    await page.get('[data-review]').trigger('click');
+    await flushPromises();
+    expect(page.get('[data-remote-id]').text()).not.toContain('#8');
+    expect(page.get('[data-remote-id]').text()).not.toContain(
+      'PABX_CATALOG.YES'
+    );
+  });
+  it('enriches an exact queue from a permitted monitor without exposing agent fields or keeping stale counts', async () => {
+    const queue = {
+      id: '7',
+      name: '91',
+      number: '6001',
+      strategy: 'ringall',
+      members: [{ name: 'Sensitive' }],
+    };
+    API.pabxMonitor
+      .mockResolvedValueOnce({
+        data: { ...connection, status: 'ok', queues: [queue] },
+      })
+      .mockResolvedValueOnce({
+        data: {
+          ...connection,
+          status: 'ok',
+          queues: [{ ...queue, number: '6002' }],
+        },
+      });
+    const page = await render('queues', true, true);
+    expect(page.get('[data-remote-id]').text()).toContain('V_ringall');
+    expect(page.text()).not.toContain('Sensitive');
+    await page.get('[data-consult]').trigger('click');
+    await flushPromises();
+    expect(page.get('[data-remote-id]').text()).not.toContain('V_ringall');
+    expect(page.get('[data-remote-id]').text()).toContain('Support');
+  });
+  it('does not load live member data without the monitor capability', async () => {
+    await render('queues');
+    expect(API.pabxMonitor).not.toHaveBeenCalled();
+  });
+  it('prepares the signed review for a matched extension but requires consent before sending', async () => {
+    const page = await render('extensions');
+    await page.get('[data-remote-edit]').trigger('click');
+    await flushPromises();
+    API.pabxPublication.mockResolvedValueOnce({
+      data: {
+        state: 'review',
+        account_id: 1,
+        unit_id: 4,
+        operation: 'update',
+        revision: 'v2',
+        expires: 1000,
+      },
+    });
+    await page.get('[data-name]').setValue('Edited');
+    await page.get('#extension-edit-form').trigger('submit');
+    await flushPromises();
+    expect(API.pabxPublication).toHaveBeenCalledWith(
+      '1',
+      'extensions',
+      'review',
+      {
+        unit_id: 4,
+        draft: expect.objectContaining({
+          source: 17,
+          extension: '3001',
+          name: 'Edited',
+        }),
+      }
+    );
+    expect(page.get('[data-send]').element.disabled).toBe(true);
+    expect(API.pabxPublication).toHaveBeenCalledTimes(1);
+  });
+  it('limits addition to new numbers in the selected unit', async () => {
+    entries(() => [
+      { ...remote.numbers, status: 'same' },
+      { id: '8', name: '08000000124', revision: 'r2', status: 'new' },
+    ]);
+    const page = await render('numbers');
+    const add = page
+      .findAll('button')
+      .find(b => b.text().includes('ADD_NUMBER'));
+    await add.trigger('click');
+    await flushPromises();
+    expect(page.findAll('dialog [data-did]')).toHaveLength(1);
+    expect(page.get('dialog [data-did]').text()).toContain('08000000124');
+    expect(page.find('dialog [data-sync-unit]').exists()).toBe(false);
+    expect(API.syncPabxEntries).not.toHaveBeenCalled();
+    expect(API.pabxPublication).not.toHaveBeenCalled();
+  });
+  it('keeps the legacy SIP controls accessible separately', async () => {
+    const page = await render('extensions');
+    await page.get('[data-show-local]').trigger('click');
+    expect(page.find('[data-remote-table]').exists()).toBe(false);
+    expect(page.find('[data-resource-row]').exists()).toBe(true);
+    await page.get('[data-show-remote]').trigger('click');
+    await flushPromises();
+    expect(page.find('[data-remote-table]').exists()).toBe(true);
+  });
+  it('requires explicit confirmation for exactly one local import and rechecks the link before editing', async () => {
+    let saved = false;
+    entries(() => [
+      {
+        ...remote.extensions,
+        ...(saved ? { status: 'same' } : { status: 'new', revision: 'r1' }),
+      },
+      { id: '9', name: '3002', status: 'new', revision: 'r2' },
+    ]);
+    API.syncPabxEntries.mockImplementation(async () => {
+      saved = true;
+      return {
+        data: {
+          account_id: 1,
+          unit_id: 4,
+          count: 1,
+          state: 'saved',
+          provider_applied: false,
+        },
+      };
+    });
+    const page = await render('extensions');
+    await page.get('[data-remote-edit]').trigger('click');
+    expect(API.syncPabxEntries).not.toHaveBeenCalled();
+    expect(API.publicationOptions).not.toHaveBeenCalled();
+    await page.get('[data-confirm-edit]').trigger('click');
+    await flushPromises();
+    expect(API.syncPabxEntries).toHaveBeenCalledTimes(1);
+    expect(API.syncPabxEntries).toHaveBeenCalledWith('1', 'extensions', {
+      unit_id: 4,
+      page: 1,
+      items: [{ id: '7', revision: 'r1' }],
+    });
+    expect(page.get('[data-name]').element.value).toBe('Synthetic');
+    expect(API.pabxPublication).not.toHaveBeenCalled();
+  });
+  it.each(['numbers', 'ivr'])(
+    'reloads the authorized %s sources after saving a remote change',
+    async resource => {
+      let saved = false;
+      const change = {
+        ...remote[resource],
+        revision: 'v3',
+        status: 'changed',
+        local: { name: 'Previous' },
+      };
+      entries(() => [saved ? { ...remote[resource], status: 'same' } : change]);
+      setupOptions({ ...choices, [resource]: [] });
+      API.syncPabxEntries.mockImplementationOnce(async () => {
+        saved = true;
+        setupOptions();
+        return {
+          data: {
+            account_id: 1,
+            unit_id: 4,
+            count: 1,
+            state: 'saved',
+            provider_applied: false,
+          },
+        };
+      });
+      const page = await render(resource);
+      await page.get('[data-remote-edit]').trigger('click');
+      expect(API.syncPabxEntries).not.toHaveBeenCalled();
+      await page.get('[data-confirm-edit]').trigger('click');
+      await flushPromises();
+      expect(
+        page
+          .find(
+            resource === 'numbers'
+              ? '[data-number-description]'
+              : '[data-ivr-key]'
+          )
+          .exists()
+      ).toBe(true);
+      expect(API.pabxPublication).not.toHaveBeenCalled();
+    }
+  );
+  it('refuses to edit when the remote record changes again during import', async () => {
+    entries(() => [{ ...remote.extensions, status: 'new', revision: 'r1' }]);
+    API.syncPabxEntries.mockResolvedValueOnce({
+      data: {
+        account_id: 1,
+        unit_id: 4,
+        count: 1,
+        state: 'saved',
+        provider_applied: false,
+      },
+    });
+    const page = await render('extensions');
+    await page.get('[data-remote-edit]').trigger('click');
+    await page.get('[data-confirm-edit]').trigger('click');
+    await flushPromises();
+    expect(page.get('[role="alert"]').text()).toContain('STALE');
+    expect(API.publicationOptions).not.toHaveBeenCalled();
+  });
+  it('does not start an edit on a stale receipt or another unit', async () => {
+    entries(() => [{ ...remote.extensions, status: 'new', revision: 'r1' }]);
+    API.syncPabxEntries.mockResolvedValue({
+      data: {
+        account_id: 1,
+        unit_id: 9,
+        count: 1,
+        state: 'saved',
+        provider_applied: false,
+      },
+    });
+    const page = await render('extensions');
+    await page.get('[data-remote-edit]').trigger('click');
+    await page.get('[data-confirm-edit]').trigger('click');
+    await flushPromises();
+    expect(page.get('[role="alert"]').text()).toContain('UNCERTAIN');
+    expect(API.publicationOptions).not.toHaveBeenCalled();
+  });
+  it('restricts selection to visible matches and clears it on account change', async () => {
+    entries(() => [
+      { ...remote.extensions, status: 'new', revision: 'r1' },
+      { id: '9', name: '3002', status: 'new', revision: 'r2' },
+    ]);
+    const page = await render('extensions');
+    await page.get('[data-search-page]').setValue('synthetic');
+    await page.get('[data-select-page]').setValue(true);
+    await page.get('[data-search-page]').setValue('');
+    const boxes = page.findAll('tbody input');
+    expect(boxes.map(input => input.element.checked)).toEqual([true, false]);
+    await page.setProps({ accountId: '2' });
+    await flushPromises();
+    expect(page.find('[data-sync]').exists()).toBe(false);
+    expect(page.text()).not.toContain('3001');
+  });
+  it('only offers new voice sources for creation, keeping the linked queues available as destinations', async () => {
+    const page = await render('queues');
+    await page.get('[data-create-remote]').trigger('click');
+    await flushPromises();
+    const source = page.get('[data-source]');
+    expect(source.text()).toContain('Unlinked');
+    expect(source.text()).not.toContain('Support');
+    await source.setValue('18');
+    expect(page.get('[data-review-write]').element.disabled).toBe(true);
+    await page.get('[data-register-queue]').trigger('click');
+    await flushPromises();
+    expect(page.find('[data-dialog]').exists()).toBe(true);
+    expect(page.find('[name="external_ref"]').exists()).toBe(false);
+    expect(API.saveQueue).not.toHaveBeenCalled();
+    await page.get('[data-dialog] input[name="name"]').setValue('Synthetic');
+    await page.get('[data-dialog] input[name="code"]').setValue('synthetic');
+    const item = {
+      id: 99,
+      unit_id: 4,
+      service_kind: 'voice',
+      name: 'Synthetic',
+      external_ref: null,
+    };
+    API.saveQueue.mockResolvedValueOnce({ data: { account_id: 1, item } });
+    setupOptions({
+      ...choices,
+      queues: [
+        ...choices.queues,
+        { id: 99, name: item.name, external_id: null },
+      ],
+    });
+    await page.get('[data-dialog]').trigger('submit');
+    await flushPromises();
+    expect(API.saveQueue).toHaveBeenCalledTimes(1);
+    expect(page.get('dialog').text()).toContain('QUEUE_REGISTERED');
+    expect(page.find('[data-source]').exists()).toBe(false);
+    expect(API.pabxPublication).not.toHaveBeenCalled();
+  });
+  it('confirms the new queue link and re-reads the remote queue before opening the editor', async () => {
+    API.pabxCatalog.mockResolvedValueOnce({
+      data: {
+        ...connection,
+        items: [{ ...remote.queues, local: null }],
+        available: [],
+      },
+    });
+    API.importPabxQueue.mockResolvedValueOnce({
+      data: { account_id: 1, state: 'saved', provider_applied: false },
+    });
+    const page = await render('queues');
+    await page.get('[data-link-edit]').trigger('click');
+    expect(API.importPabxQueue).not.toHaveBeenCalled();
+    await page.get('[data-target]').setValue('new');
+    await page.get('[data-remote-id] form').trigger('submit');
+    await flushPromises();
+    expect(API.importPabxQueue).toHaveBeenCalledWith('1', {
+      mode: 'create',
+      remote_id: '7',
+      revision: 'r1',
+      unit_id: 4,
+    });
+    expect(page.get('dialog input[inputmode="numeric"]').element.value).toBe(
+      '6001'
+    );
+    expect(API.pabxPublication).not.toHaveBeenCalled();
+  });
+  it.each(['queues', 'extensions', 'numbers', 'ivr'])(
+    'refuses a mismatched %s publication source',
+    async resource => {
+      setupOptions({
+        ...choices,
+        [resource]: [{ ...choices[resource][0], external_id: '77' }],
+      });
+      const page = await render(resource);
+      await page.get('[data-remote-edit]').trigger('click');
+      await flushPromises();
+      expect(
+        page
+          .find(
+            '[data-name], [data-number-description], [data-ivr-key], dialog input[inputmode="numeric"]'
+          )
+          .exists()
+      ).toBe(false);
+      expect(API.pabxPublication).not.toHaveBeenCalled();
+    }
+  );
 });
