@@ -1,0 +1,59 @@
+name: LAB2 promote verified 6e122657c to a new GHCR staging tag
+on:
+  push:
+    branches: [codex/brd-ghcr-6e122657c-52564786315]
+permissions:
+  contents: read
+concurrency:
+  group: ghcr-jrc-conversas-app
+  cancel-in-progress: false
+env:
+  SOURCE_SHA: 6e122657c22c99e2f543ef5073d2b2aa96916bf0
+  PRODUCT_BRANCH: codex/brd-hml-6e122657c
+  IMAGE: ghcr.io/claudiohideki/jrc-conversas-lab2:sha-6e122657c22c99e2f543ef5073d2b2aa96916bf0
+  BUILD_ID: '52548821137'
+  BUILD_COMMIT: '67a11395eddb7d319bbb8c60b9f593f7eb78cbc8'
+  MANIFEST_ID: '966193522'
+  MANIFEST_HASH: 'c9236b1491926fae6c73b2250d3c13fbc432bdc3dd4b1b3d6e84f3cdcf96cc65'
+jobs:
+  promote:
+    if: github.repository_id == '1402004925' && github.ref_name == 'codex/brd-ghcr-6e122657c-52564786315' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    permissions:
+      contents: write
+      actions: read
+      packages: write
+    outputs:
+      digest: ${{ steps.ship.outputs.digest }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          sparse-checkout: script/brd_promote
+      - name: Verify successful QA and retrieve four restricted draft assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B script/brd_promote/restore.py recover
+      - name: Validate loaded image identity and 13 uncompressed layer hashes
+        run: bash script/brd_promote/verify.sh
+      - name: Check rollback and tag inventory, then push only the new staging tag
+        id: ship
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B script/brd_promote/ship.py push
+  pull:
+    needs: promote
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          sparse-checkout: script/brd_promote
+      - name: Recover digest on clean runner and verify config, layers, SHA and assets
+        env:
+          PUBLISHED_DIGEST: ${{ needs.promote.outputs.digest }}
+        run: python3 -B script/brd_promote/ship.py pull
