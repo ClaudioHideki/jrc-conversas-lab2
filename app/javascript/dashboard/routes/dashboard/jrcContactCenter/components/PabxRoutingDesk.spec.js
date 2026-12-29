@@ -107,3 +107,24 @@ it('offers approved IVR schedules and marks pending options as unavailable', asy
   ).toBe(true);
   expect(hours.text()).not.toContain('Weekend');
 });
+
+it('shows the saved DID and route type without choosing a schedule or submitting the number', async () => {
+  const page = await mountDesk('numbers');
+  const flow = page.props('flow');
+  flow.options.choices.numbers = [
+    { id: 1, name: '08000001234', external_id: '50', via: 'T' },
+  ];
+  await flushPromises();
+  expect(page.get('[data-resource-row]').text()).toContain('08000001234');
+  await page.get('[data-number-edit]').trigger('click');
+  expect(page.findAll('dialog input').map(el => el.element.value)).toContain(
+    'JRC_CONTACT_CENTER.NUMBER_DESK.hours'
+  );
+  expect(flow.draft).toEqual({
+    source: 1,
+    destination: '',
+    target: '',
+    name: '',
+  });
+  expect(flow.submit).not.toHaveBeenCalled();
+});

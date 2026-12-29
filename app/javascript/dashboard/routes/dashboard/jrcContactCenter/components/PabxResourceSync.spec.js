@@ -280,3 +280,43 @@ it('separates schedules and groups from an empty shift list and filters by name 
   expect(page.text()).not.toContain('Comércio');
   expect(API.syncPabxEntries).not.toHaveBeenCalled();
 });
+
+it('identifies complete DIDs and explains routes without guessing a missing schedule', async () => {
+  API.pabxEntries.mockImplementation((_account, _resource, params) => {
+    const { data } = result(params);
+    data.items = [
+      { ...change, name: '08000001234', via: 'T', unconfirmed: true },
+      {
+        id: '3',
+        name: '+551100001234',
+        route_kind: 'T',
+        route_name: 'Comercial',
+        status: 'changed',
+        local: { name: '08000005678', via: 'P' },
+      },
+      { id: '4', name: '40040000', via: 'unknown-code', status: 'same' },
+      { id: '5', name: '40041111', via: 'Q', route_kind: 'T', status: 'same' },
+    ];
+    return Promise.resolve({ data });
+  });
+  const view = await open('numbers');
+  const rows = view.findAll('[data-did]');
+  expect(rows[0].text()).toContain('08000001234');
+  expect(rows[0].get('[data-did-route]').text()).toBe(
+    'JRC_CONTACT_CENTER.NUMBER_DESK.hours'
+  );
+  expect(rows[1].text()).toContain('+551100001234');
+  expect(rows[1].text()).toContain('hours · Comercial');
+  expect(view.text()).toContain('NUMBER_DESK.custom');
+  expect(rows[2].text()).toContain('NO_ROUTE');
+  expect(rows[3].text()).toContain('NO_ROUTE');
+  expect(view.text()).not.toContain('unknown-code');
+  await choose(view);
+  await view.get('[data-confirm]').trigger('click');
+  await flushPromises();
+  expect(API.syncPabxEntries).toHaveBeenCalledWith(1, 'numbers', {
+    unit_id: 4,
+    page: 1,
+    items: [{ id: '2', revision: 'v1' }],
+  });
+});

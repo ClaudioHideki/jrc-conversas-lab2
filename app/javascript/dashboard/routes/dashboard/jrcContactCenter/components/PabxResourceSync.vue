@@ -1,5 +1,7 @@
 <script setup>
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { numberRoute, routeIcons } from './pabxNumberRoute';
 import { usePabxCatalogLabel } from './usePabxCatalogLabel';
 import PabxRoutingDirectory from './PabxRoutingDirectory.vue';
 import BrdSimulation from './BrdSimulation.vue';
@@ -16,6 +18,16 @@ const props = defineProps({
 });
 const emit = defineEmits(['saving', 'saved', 'directories']);
 const label = usePabxCatalogLabel();
+const { t } = useI18n();
+const routeLabels = computed(() => ({
+  queues: t('JRC_CONTACT_CENTER.NUMBER_DESK.queues'),
+  extensions: t('JRC_CONTACT_CENTER.NUMBER_DESK.extensions'),
+  ivr: t('JRC_CONTACT_CENTER.NUMBER_DESK.ivr'),
+  audio: t('JRC_CONTACT_CENTER.NUMBER_DESK.audio'),
+  hours: t('JRC_CONTACT_CENTER.NUMBER_DESK.hours'),
+  custom: t('JRC_CONTACT_CENTER.NUMBER_DESK.custom'),
+}));
+const numbers = computed(() => props.resource === 'numbers');
 const units = ref([]);
 const unit = ref('');
 const snapshot = ref(null);
@@ -50,9 +62,13 @@ let version = 0;
 let controller;
 
 function details(row) {
+  if (numbers.value) {
+    const route = routeLabels.value[numberRoute(row)];
+    if (!route) return t('JRC_CONTACT_CENTER.NUMBER_DESK.NO_ROUTE');
+    return [route, row.route_name].filter(Boolean).join(' · ');
+  }
   return [
     row.label,
-    row.via,
     row.kind,
     row.audio_id && label('MENU_AUDIO', { id: row.audio_id }),
     row.timeout && label('WAIT', { time: row.timeout }),
@@ -337,6 +353,11 @@ onBeforeUnmount(reset);
           v-for="row in snapshot.items"
           :key="row.id"
           class="flex items-start gap-3 p-3"
+          :class="{
+            'hover:bg-blue-50/50 dark:hover:bg-slate-800': numbers,
+            'bg-blue-50/60 dark:bg-blue-950':
+              numbers && selected.includes(row.id),
+          }"
         >
           <input
             v-if="row.revision"
@@ -352,9 +373,42 @@ onBeforeUnmount(reset);
             class="i-lucide-file-check-2 mt-1 size-4 shrink-0 text-blue-600"
           />
           <div class="min-w-0 grow break-words">
-            <strong>{{ row.name }}</strong>
-            <span class="ml-1 text-xs text-slate-500">#{{ row.id }}</span>
-            <p v-if="details(row)" class="mt-1">{{ details(row) }}</p>
+            <div
+              v-if="numbers"
+              data-did
+              class="flex flex-wrap items-center gap-x-5 gap-y-1.5"
+            >
+              <div class="w-full min-w-0 sm:w-48">
+                <strong class="block text-base tabular-nums">
+                  {{ row.name }}
+                </strong>
+                <span class="text-xs text-slate-500 dark:text-slate-300">
+                  {{
+                    t('JRC_CONTACT_CENTER.NUMBER_DESK.PABX_ID', {
+                      id: row.id,
+                    })
+                  }}
+                </span>
+              </div>
+              <span
+                data-did-route
+                class="flex min-w-0 grow basis-48 items-center gap-1.5 text-sm font-medium text-blue-800 dark:text-blue-200"
+              >
+                <span
+                  aria-hidden="true"
+                  class="size-4 shrink-0"
+                  :class="
+                    routeIcons[numberRoute(row)] || 'i-lucide-circle-help'
+                  "
+                />
+                <span class="min-w-0">{{ details(row) }}</span>
+              </span>
+            </div>
+            <template v-else>
+              <strong>{{ row.name }}</strong>
+              <span class="ml-1 text-xs text-slate-500">#{{ row.id }}</span>
+              <p v-if="details(row)" class="mt-1">{{ details(row) }}</p>
+            </template>
             <p v-if="row.saved_at" class="text-xs">
               {{ new Date(row.saved_at).toLocaleString('pt-BR') }}
             </p>

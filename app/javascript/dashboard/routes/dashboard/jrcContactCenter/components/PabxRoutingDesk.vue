@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import PabxPublicationFields from './PabxPublicationFields.vue';
 import PabxResourceSync from './PabxResourceSync.vue';
 import PabxCatalog from './PabxCatalog.vue';
+import { numberRoute, routeIcons } from './pabxNumberRoute';
 
 const props = defineProps({
   accountId: { type: [String, Number], required: true },
@@ -102,14 +103,6 @@ const audioNames = computed(
       )
     )
 );
-const routes = {
-  Q: 'queues',
-  R: 'extensions',
-  U: 'ivr',
-  A: 'audio',
-  T: 'hours',
-  P: 'custom',
-};
 const rows = computed(() => {
   if (ivr.value)
     return (choices.value.ivr || []).map(row => ({
@@ -121,7 +114,7 @@ const rows = computed(() => {
     }));
   return (choices.value.numbers || []).map(row => {
     const linked = targets(row.destination).find(x => x.id === row.target);
-    const destination = row.destination || routes[row.route_kind || row.via];
+    const destination = numberRoute(row);
     return {
       ...row,
       kind: destination,
@@ -188,7 +181,6 @@ const filtered = computed(() => {
             row.description,
             row.route,
             row.routeLabel,
-            row.via,
             row.sound,
           ].join(' ')
         ).includes(q)
@@ -562,16 +554,7 @@ function review() {
                   <span
                     v-if="row.routeLabel"
                     class="mr-1 size-4 align-middle text-blue-700"
-                    :class="
-                      {
-                        queues: 'i-lucide-users',
-                        extensions: 'i-lucide-phone',
-                        ivr: 'i-lucide-workflow',
-                        audio: 'i-lucide-volume-2',
-                        hours: 'i-lucide-clock',
-                        custom: 'i-lucide-calendar-clock',
-                      }[row.kind]
-                    "
+                    :class="routeIcons[row.kind]"
                   />{{ row.route || row.routeLabel || '—' }}
                 </td>
               </template>
@@ -648,7 +631,7 @@ function review() {
           </div>
         </footer>
         <p v-if="!ivr" class="text-xs text-slate-500 dark:text-slate-300">
-          {{ text('MASK') }}
+          {{ text('ID_NOTE') }}
         </p>
       </template>
     </div>
@@ -835,9 +818,9 @@ function review() {
                 :class="input"
             /></label>
             <label :class="field" class="sm:col-span-2">
-              {{ text('ORIGIN')
+              {{ text('ROUTE_TYPE')
               }}<input
-                :value="current.via || text('UNKNOWN')"
+                :value="current.routeLabel || text('UNKNOWN')"
                 disabled
                 :class="input"
             /></label>

@@ -12,6 +12,15 @@ const base = accountId => {
   return `/api/v1/accounts/${value}/jrc_contact_center`;
 };
 
+const catalogParams = (resource, params) => {
+  const query = { ...params };
+  if (resource === 'numbers' && query.unit_id) query.display_did = 1;
+  if (query.page && ['hours', 'numbers', 'ivr'].includes(resource)) {
+    query.include_routing = 1;
+  }
+  return query;
+};
+
 const recordIdentity = id => {
   const value = String(id);
   if (typeof id === 'number' && !Number.isSafeInteger(id))
@@ -531,7 +540,7 @@ export default {
   publicationOptions: (accountId, resource, params, signal) =>
     axios.get(
       `${base(accountId)}/pabx_publications/${encodeURIComponent(resource)}`,
-      { params, signal, timeout: 60000 }
+      { params: catalogParams(resource, params), signal, timeout: 60000 }
     ),
   pabxPublication: (accountId, resource, action, data) => {
     if (!['review', 'publish', 'check'].includes(action))
@@ -546,10 +555,7 @@ export default {
     axios.get(
       `${base(accountId)}/pabx_catalog/${encodeURIComponent(resource)}/${params.page ? 'review' : 'local'}`,
       {
-        params:
-          params.page && ['hours', 'numbers', 'ivr'].includes(resource)
-            ? { ...params, include_routing: 1 }
-            : params,
+        params: catalogParams(resource, params),
         signal,
         timeout: 60000,
       }
