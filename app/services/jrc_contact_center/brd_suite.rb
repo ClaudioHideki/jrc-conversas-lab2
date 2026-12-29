@@ -84,6 +84,7 @@ class JrcContactCenter::BrdSuite < JrcContactCenter::PabxCatalogSync
 
   def permitted?(operation, access)
     return false unless operation.direct? || operation.id == 'C011'
+    return false if %w[C105 C106].include?(operation.id) && !Array(@rule['recording_export_operators']).include?(@member.user_id)
     return false if operation.id == 'C082' && @rule['self_service_sip_domain'].blank?
     return false if !operation.recording? && operation.identifiers.any? && targets(operation).empty?
     return false if operation.operator? && !operator_allowed?

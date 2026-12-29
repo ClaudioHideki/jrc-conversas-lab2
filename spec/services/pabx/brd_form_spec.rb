@@ -15,6 +15,13 @@ RSpec.describe Pabx::BrdForm do
     end
   end
 
+  it 'limits bulk requests to a maximum of 90 calendar days including both endpoints' do
+    dates = { 'datainicial' => '2026-01-01', 'datafinal' => '2026-03-31' }
+    expect(form('C105', dates)).to eq(dates)
+    expect { form('C105', dates.merge('datafinal' => '2026-04-01')) }.to raise_error(Pabx::Error)
+    expect { form('C105', dates.merge('datafinal' => '2025-12-31')) }.to raise_error(Pabx::Error)
+  end
+
   it 'rejects private key blocks before transport' do
     fields = { 'name' => 'Test', 'email' => 'agent@example.test', 'key' => '-----BEGIN PGP PRIVATE KEY BLOCK-----' }
     expect { form('C049', fields) }.to raise_error(Pabx::Error)

@@ -72,6 +72,14 @@ RSpec.describe JrcContactCenter::BrdSuite do
     expect { suite.send(:compare_receipt, record, plan) }.to raise_error(JrcContactCenter::OperationError)
   end
 
+  it 'requires explicit authority for account-wide recording exports even on the list screen' do
+    rule['read_operations'] = ['C106']
+    operation = Pabx::BrdOperations.new('C106')
+    expect(suite.send(:permitted?, operation, double)).to be(false)
+    rule['recording_export_operators'] = [member.user_id]
+    expect(suite.send(:permitted?, operation, double)).to be(true)
+  end
+
   it 'never confirms a Web action without reading the same extension' do
     reply = { 'data' => fields.merge('password' => 'discard') }
     expect(client).to receive(:perform_operation).twice.and_return({ 'success' => true }, reply)

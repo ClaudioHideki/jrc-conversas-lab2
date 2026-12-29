@@ -155,6 +155,7 @@ class Pabx::BrdForm
     when 'C076' then batch
     when 'C084' then invalid! if @values['web'] == 'N' && @values['password']
     when 'C090', 'C091', 'C094', 'C095', 'C100', 'C102' then schedule
+    when 'C105' then invalid! if (Date.iso8601(@values['datafinal']) - Date.iso8601(@values['datainicial'])).to_i >= 90
     when 'C109' then invalid! unless REPORT_TYPES.include?(@values['r_tp'])
     when 'C016', 'C017', 'C117' then invalid! unless @values['numero'].match?(/\A\+?\d{7,16}\z/)
     when 'C116' then numbers!(@values['numero'])
