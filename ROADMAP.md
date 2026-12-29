@@ -1,6 +1,8 @@
 <!-- jrc-operational-init:v1 -->
 # Roadmap operacional — JRC Conversas LAB2 — Grupo JRC
 
+O [incremento do Control Desk para a API bRd](docs/adr/20261229-brd-integracao.md) separa as operações do cliente e as da operadora, com revisão, histórico e conferência por leitura. A próxima validação integrada deve cobrir a conta sintética e a aplicação autenticada antes de habilitar operações externas.
+
 O [Control Desk consulta o PABX ao abrir cada cartão de catálogo](docs/adr/20261228-brd-consulta-automatica.md). A interface identifica o horário da leitura e preserva a confirmação antes de salvar. A validação em CI inclui a escolha da unidade e a atualização manual.
 
 A [versão consolidada do Contact Center](docs/adr/20261228-brd-consolidado.md) reúne o catálogo, a pesquisa de participantes, o monitor, os troncos autorizados, o mapa e a simulação de URA e os relatórios CDR. O aceite externo de cada operação continua separado das verificações sintéticas.
