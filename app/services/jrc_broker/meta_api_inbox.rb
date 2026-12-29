@@ -77,15 +77,19 @@ class JrcBroker::MetaApiInbox
   def self.window_open?(conversation)
     return false unless enabled?(conversation.inbox) && !standby?(conversation)
 
-    # Use the latest verified provider clock. A retry or an imported history row
-    # may be persisted much later and cannot extend the free-form service window.
-    now = Time.current.to_i
-    timestamp = conversation.messages.incoming.where(account_id: conversation.account_id, inbox_id: conversation.inbox_id, private: false)
-                            .where("content_attributes->>'jrc_meta_clock_version' = '1'")
-                            .where("content_attributes->>'jrc_meta_received_at' ~ '^[1-9][0-9]{0,11}$'")
-                            .where("COALESCE(content_attributes->>'jrc_broker_historical', 'false') = 'false'")
-                            .maximum(Arel.sql("(content_attributes->>'jrc_meta_received_at')::bigint"))
-    open_at?(timestamp, now)
+    # Message uses a JSON store on top of a JSON column. Let its coder read
+    # serialized and object values alike. The indexed local timestamp only
+    # bounds the search. The signed provider clock alone authorizes a reply.
+    now = Time.current
+    messages = conversation.messages.incoming.where(account_id: conversation.account_id, inbox_id: conversation.inbox_id, private: false)
+                           .where('messages.created_at >= ?', now - WINDOW_SECONDS)
+                           .reorder(nil).select(:id, :content_attributes, :additional_attributes)
+    messages.find_each(batch_size: 32, order: :desc).any? do |message|
+      attrs = message.content_attributes.to_h
+      attrs['jrc_meta_clock_version'] == 1 && attrs['jrc_broker_message_id'].present? &&
+        attrs['jrc_broker_historical'].to_s != 'true' && message.additional_attributes.to_h['jrc_broker_historical'].to_s != 'true' &&
+        open_at?(attrs['jrc_meta_received_at'], now.to_i)
+    end
   end
 
   def self.validate_message(message)
