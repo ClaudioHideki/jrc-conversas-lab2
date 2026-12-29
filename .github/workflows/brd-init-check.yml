@@ -1,0 +1,19 @@
+name: LAB2 cd92dce78 - synthetic init sequence
+on:
+  push:
+    branches: [codex/brd-hml-cd92dce78-init]
+permissions:
+  contents: read
+jobs:
+  init:
+    if: github.repository_id == '1402004925' && github.ref_name == 'codex/brd-hml-cd92dce78-init'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          sparse-checkout: script/brd_ci
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Check immutable images and run four inits in a private disposable network
+        run: bash script/brd_ci/init-check.sh
