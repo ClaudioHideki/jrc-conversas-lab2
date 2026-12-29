@@ -98,3 +98,5 @@ Não marcar uma proposta como aceita sem a decisão correspondente. Preserve os 
 - [CRM somente layout — 11 telas](crm-layout-11-telas-20261130.md) — reaproveitamento dos cadastros e limites dos controles na base publicada.
 
 - [Consulta automática dos catálogos do PABX](20261228-brd-consulta-automatica.md) com indicação da leitura por conta e unidade.
+
+- [Filas em lote e destinos de atendimento](20261229-brd-filas-horarios.md) com revisão por unidade e catálogos de horários separados.

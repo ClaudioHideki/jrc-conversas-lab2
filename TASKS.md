@@ -1,6 +1,8 @@
 <!-- jrc-operational-init:v1 -->
 # Backlog operacional — JRC Conversas LAB2 — Grupo JRC
 
+- **Filas e destinos bRd.** [Revisão de importação e horários](docs/adr/20261229-brd-filas-horarios.md). Repetir em CI isolada com as dependências fixadas e os 31 casos protegidos de áudio institucional. Validar o fluxo autenticado antes de uma homologação externa.
+
 - **Integração bRd por operação.** [Escopo e limites da validação sintética](docs/adr/20261229-brd-integracao.md). Validar os requests, as reservas concorrentes e o fluxo autenticado em CI isolada. Faltam 11 operações de identidade, OAuth e credenciais, além de respostas externas e opções específicas de ramal.
 
 - **Consulta automática dos cartões.** [Implementação e validação sintética concluídas](docs/adr/20261228-brd-consulta-automatica.md). Revalidar os ajustes de lint da consulta em CI. Na homologação externa, conferir a leitura por unidade e as mensagens de configuração com o fornecedor autorizado.
