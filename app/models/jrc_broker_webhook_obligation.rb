@@ -10,7 +10,7 @@ class JrcBrokerWebhookObligation < ApplicationRecord
     return unless binding && channel.is_a?(Channel::Api) && channel.webhook_url.present?
 
     identity = campaign_identity(message).fetch(:delivery_id) { SecureRandom.uuid }
-    mark_pending!(message, binding, identity)
+    mark_pending!(message, binding.integration_id, identity)
     create!(delivery_id: identity, account_id: message.account_id, message_id: message.id, inbox_id: message.inbox_id, binding_id: binding.id,
             integration_id: binding.integration_id, instance_id: binding.instance_id, url: channel.webhook_url,
             available_at: Time.current, payload: callback_payload(message))
@@ -28,6 +28,12 @@ class JrcBrokerWebhookObligation < ApplicationRecord
   end
   private_class_method :callback_payload
 
+  # Meta channels do not have a QR instance. Share only the signed wire format.
+  def self.prepare_meta_reply!(message, integration_id, identity)
+    mark_pending!(message, integration_id, identity, meta: true)
+    callback_payload(message)
+  end
+
   def self.human_reply?(message)
     return false unless message.outgoing? && !message.private? && message.sender_type == 'User' && message.sender_id
 
@@ -37,13 +43,14 @@ class JrcBrokerWebhookObligation < ApplicationRecord
       attributes['jrc_broker_historical'].to_s != 'true' && additional['jrc_broker_historical'].to_s != 'true' &&
       additional['campaign_id'].nil? && additional['jrc_campaign_broker'] != true
   end
-  private_class_method :human_reply?
 
-  def self.mark_pending!(message, binding, identity)
+  def self.mark_pending!(message, integration_id, identity, meta: false)
     outbound = { 'version' => 1, 'state' => 'PENDING', 'intent_id' => identity,
-                 'integration_id' => binding.integration_id, 'inbox_id' => message.inbox_id }
+                 'integration_id' => integration_id, 'inbox_id' => message.inbox_id }
     # This runs in the message creation transaction, before message_created is dispatched.
-    message.update_columns(content_attributes: message.content_attributes.to_h.merge('jrc_broker_outbound' => outbound)) # rubocop:disable Rails/SkipsModelValidations
+    attributes = message.content_attributes.to_h.merge('jrc_broker_outbound' => outbound)
+    attributes['jrc_meta_delivery_version'] = 1 if meta
+    message.update_columns(content_attributes: attributes) # rubocop:disable Rails/SkipsModelValidations
   end
   private_class_method :mark_pending!
 

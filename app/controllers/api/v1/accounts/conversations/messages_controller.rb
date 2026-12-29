@@ -8,12 +8,16 @@ class Api::V1::Accounts::Conversations::MessagesController < Api::V1::Accounts::
   def create
     user = Current.user || @resource
     mb = Messages::MessageBuilder.new(user, @conversation, params)
-    @message = mb.perform
+    @message = mb.perform { |message| message.jrc_meta_token_id = @access_token&.id }
   rescue StandardError => e
     render_could_not_create_error(e.message)
   end
 
   def update
+    if JrcBroker::MetaApiInbox.selected?(@conversation.inbox) && !broker_token?
+      return head :forbidden
+    end
+
     if params.key?(:broker_delivery)
       check_admin_authorization?
       proof = params[:broker_delivery]
@@ -37,7 +41,8 @@ class Api::V1::Accounts::Conversations::MessagesController < Api::V1::Accounts::
 
   def retry
     return if message.blank?
-    if JrcBrokerWebhookObligation.exists?(message_id: message.id) || JrcBroker::ProjectionReceipt.current(message, message.content_attributes.to_h)
+    if JrcBroker::MetaApiInbox.selected?(message.inbox) || message.content_attributes['jrc_meta_delivery_version'] == 1 ||
+       JrcBrokerWebhookObligation.exists?(message_id: message.id) || JrcBroker::ProjectionReceipt.current(message, message.content_attributes.to_h)
       return render json: { error: 'JRC_BROKER_RETRY_REQUIRES_RECONCILIATION' }, status: :conflict
     end
 
@@ -82,6 +87,10 @@ class Api::V1::Accounts::Conversations::MessagesController < Api::V1::Accounts::
   end
 
   private
+
+  def broker_token?
+    @access_token && ENV['JRC_META_API_INGRESS_TOKEN_ID'] == @access_token.id.to_s
+  end
 
   def retry_generic_message
     Messages::StatusUpdateService.new(message, 'sent').perform

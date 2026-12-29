@@ -127,6 +127,11 @@ class WebhookListener < BaseListener
     return if payload.dig(:additional_attributes, 'jrc_campaign_evolution') == true
     return if inbox.channel.webhook_url.blank?
     return if payload[:event] == 'message_created' && JrcBrokerWebhookObligation.exists?(message_id: payload[:id], account_id: inbox.account_id)
+    if payload[:event] == 'message_created'
+      return if JrcBroker::MetaApiInbox.selected?(inbox)
+      return if payload.dig(:content_attributes, 'jrc_meta_delivery_version') == 1 &&
+                JrcBrokerMetaDelivery.exists?(message_id: payload[:id], account_id: inbox.account_id, inbox_id: inbox.id)
+    end
 
     callback_id = if payload[:event] == 'message_created' && payload.dig(:additional_attributes, 'jrc_campaign_broker') == true
                     payload.dig(:additional_attributes, 'jrc_campaign_webhook_delivery_id')

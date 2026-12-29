@@ -69,6 +69,14 @@ class JrcBroker::OutboundReceipt
   end
 
   def validate_context!
+    if JrcBroker::MetaApiInbox.selected?(@message.inbox)
+      @message.inbox.reload.channel.lock!
+      meta = JrcBrokerMetaDelivery.find_by(message_id: @message.id, account_id: @message.account_id, inbox_id: @message.inbox_id)
+      return if meta&.valid_receipt_context? && JrcBrokerWebhookObligation.deliverable_message?(@message)
+
+      raise Error, 'broker_delivery_context_changed'
+    end
+
     obligation = JrcBrokerWebhookObligation.find_by(message_id: @message.id, account_id: @message.account_id, inbox_id: @message.inbox_id)
     binding = obligation && JrcBrokerInboxBinding.lock.find_by(id: obligation.binding_id, account_id: @message.account_id,
                                                                inbox_id: @message.inbox_id)

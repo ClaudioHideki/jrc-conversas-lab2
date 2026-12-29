@@ -71,6 +71,8 @@ class Message < ApplicationRecord
   before_save :ensure_in_reply_to
 
   validates :account_id, presence: true
+  attr_accessor :jrc_meta_token_id
+  validate -> { JrcBroker::MetaApiInbox.validate_message(self) }, on: :create, if: -> { ENV['JRC_META_API_INBOX'].present? }
   validates :inbox_id, presence: true
   validates :conversation_id, presence: true
   validates_with ContentAttributeValidator
@@ -396,10 +398,17 @@ class Message < ApplicationRecord
   end
 
   def capture_broker_webhook_obligation
+    if ENV['JRC_META_API_INBOX'].present? && JrcBroker::MetaApiInbox.selected?(inbox)
+      @jrc_meta_delivery = JrcBrokerMetaDelivery.capture!(self)
+      return
+    end
+
     JrcBrokerWebhookObligation.capture!(self)
   end
 
   def enqueue_broker_webhook_obligation
+    return JrcBroker::MetaDeliveryJob.perform_later(@jrc_meta_delivery.id) if @jrc_meta_delivery
+
     id = JrcBrokerWebhookObligation.find_by(message_id: self.id)&.id
     JrcBroker::WebhookObligationJob.perform_later(id) if id
   rescue StandardError

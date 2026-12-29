@@ -7,6 +7,8 @@ class Conversations::MessageWindowService
   end
 
   def can_reply?
+    return JrcBroker::MetaApiInbox.window_open?(@conversation) if JrcBroker::MetaApiInbox.selected?(@conversation.inbox)
+
     return true if messaging_window.blank?
 
     last_message_in_messaging_window?(messaging_window)
