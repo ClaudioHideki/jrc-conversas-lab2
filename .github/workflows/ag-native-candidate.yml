@@ -692,6 +692,11 @@ jobs:
             -e JRC_CANDIDATE_IMAGE_SMOKE=1 -e SCOUT_MONITOR=false \
             --mount "type=bind,src=$GITHUB_WORKSPACE/test/jrc_runtime/image_smoke.rb,dst=/tmp/jrc-image-smoke.rb,readonly" \
             --entrypoint ruby "$CANDIDATE_IMAGE" /tmp/jrc-image-smoke.rb | tee /tmp/image-smoke.json
+      - name: Validar init do Dokploy em banco vazio e na atualização
+        run: |
+          set -euo pipefail
+          bash .github/scripts/dokploy_init.sh "$CANDIDATE_IMAGE" "$GITHUB_SHA" clean
+          bash .github/scripts/dokploy_init.sh "$CANDIDATE_IMAGE" "$GITHUB_SHA" upgrade
       - name: Authenticate to GHCR only after the exact image passed
         if: inputs.publish_candidate
         uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9

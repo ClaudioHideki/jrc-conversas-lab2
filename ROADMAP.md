@@ -1,6 +1,8 @@
 <!-- jrc-operational-init:v1 -->
 # Roadmap operacional — JRC Conversas LAB2 — Grupo JRC
 
+O [teste de atualização do Dokploy](docs/adr/20261229-dokploy-init.md) verifica instalação limpa e duas inicializações com a imagem candidata antes da liberação.
+
 O [cartão Números](docs/adr/20261229-brd-exibicao-did.md) identifica o DID completo para administradores da unidade e explica o destino informado pelo PABX. A validação local usa dados sintéticos.
 
 A [importação de filas e a leitura dos destinos de atendimento](docs/adr/20261229-brd-filas-horarios.md) passaram pela validação sintética local. A próxima etapa é conferir o conjunto em CI isolada e validar os destinos autorizados por unidade.
