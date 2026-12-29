@@ -65,6 +65,9 @@ class Pabx::BrdCommand
     boundary = "jrc#{SecureRandom.hex(24)}"
     headers['Content-Type'] = "multipart/form-data; boundary=#{boundary}"
     body = "--#{boundary}\r\nContent-Disposition: form-data; name=\"alias\"\r\n\r\n#{fields.fetch('alias')}\r\n".b
+    if fields['categoria_id']
+      body << "--#{boundary}\r\nContent-Disposition: form-data; name=\"categoria_id\"\r\n\r\n#{fields.fetch('categoria_id')}\r\n".b
+    end
     body << "--#{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"audio.#{extension}\"\r\n"
     body << "Content-Type: #{mime}\r\n\r\n" << @bytes.b << "\r\n--#{boundary}--\r\n"
   end

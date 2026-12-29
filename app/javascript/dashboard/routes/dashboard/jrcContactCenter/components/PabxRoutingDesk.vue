@@ -34,7 +34,7 @@ const status = ref('');
 const route = ref('');
 const descending = ref(false);
 const size = 10;
-const types = ['queues', 'extensions', 'ivr', 'audio', 'hours'];
+const types = ['queues', 'extensions', 'ivr', 'audio', 'hours', 'custom'];
 const states = ['active', 'paused', 'inactive'];
 const numberIcon = type => {
   if (type === '0800') return 'i-lucide-headset text-violet-700';
@@ -415,7 +415,7 @@ function review() {
             <select v-model="route" :class="input" :aria-label="text('DEST')">
               <option value="">{{ text('ALL_ROUTES') }}</option>
               <option
-                v-for="key in [...types, 'custom']"
+                v-for="key in types"
                 :key="key"
                 :value="key"
               >

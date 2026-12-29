@@ -267,6 +267,13 @@
       "RELOAD": "Atualizar números"
     },
     "EXTENSION_DESK": {
+      "MORE_SETTINGS": "Opções de telefonia",
+      "LEAVE": "Manter configuração da central",
+      "NEW_BINA": "Nova BINA",
+      "NEW_PIN": "Exigir PIN",
+      "YES_PIN": "Sim",
+      "NO_PIN": "Não",
+      "MORE_NOTE": "Campos vazios mantêm os valores disponíveis. Desvios incompletos bloqueiam o envio.",
       "SIP_NUMBER": "Ramal SIP",
       "SIP_PRIVATE": "Senha protegida",
       "SIP_HINT": "As credenciais SIP são gerenciadas nas configurações de telefonia.",
@@ -374,6 +381,7 @@
       "HIST_TITLE": "Histórico de ramais"
     },
     "PABX_PUBLICATION": {
+      "BRD_CATEGORY": "Categoria de música",
       "OPEN": "Publicar no PABX",
       "DIRECTION": "JRC → PABX",
       "CLOSE": "Fechar",

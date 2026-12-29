@@ -17,11 +17,14 @@ class Pabx::BrdPublicationProbe < Pabx::BrdCatalog
   def before
     dependencies = @plan['links'].map do |link|
       resource = link.fetch('resource')
+      if link['routing_catalog']
+        next verified_schedule({ id: link.fetch('external_id'), name: link.fetch('name') }, link['routing_catalog'])
+      end
       item, raw = find!(resource, link.fetch('external_id'))
       changed! unless resource == 'queues' || item[:name] == link.fetch('name')
       changed! if resource == 'audio' && raw['type'] != 'aud'
       evidence = [resource, item, raw['updated_at']]
-      evidence << verified_schedule(item) if resource == 'hours'
+      evidence << verified_schedule(item) if resource == 'hours' && @resource != 'extensions'
       evidence
     end
     return catalog_removal? ? catalog_removal : extension_removal if @plan['operation'] == 'delete'
@@ -85,12 +88,14 @@ class Pabx::BrdPublicationProbe < Pabx::BrdCatalog
 
   # Only publish a schedule when the routing API confirms the same scoped
   # identifier and name as the imported operating hours.
-  def verified_schedule(item)
-    result = @client.request(:get, "/api/v1/admin/times/#{item.fetch(:id)}")
+  def verified_schedule(item, catalog = 'times')
+    group = catalog == 'custom_groups'
+    path = group ? 'grupos-customizados' : 'times'
+    result = @client.request(:get, "/api/v1/admin/#{path}/#{item.fetch(:id)}")
     validate_schedule_response!(result)
     verify!(result)
     verify_tree!(result)
-    changed! unless result['id'].to_s == item[:id] && result['nome'] == item[:name]
+    changed! unless result['id'].to_s == item[:id] && result[group ? 'name' : 'nome'] == item[:name]
 
     JrcContactCenter::ConfigurationRevision.content_token(result)
   end
@@ -191,7 +196,7 @@ class Pabx::BrdPublicationProbe < Pabx::BrdCatalog
     when 'queues' then same_queue?(raw)
     when 'hours' then row[:periods] == periods
     when 'ivr' then Pabx::BrdMenuGuard.new(@plan['external_id']).matches?(@fields, row, raw)
-    when 'audio' then true
+    when 'audio' then !@fields.key?('categoria_id') || @fields['categoria_id'].to_s == raw['categoria_id'].to_s
     end
   end
 
@@ -204,7 +209,7 @@ class Pabx::BrdPublicationProbe < Pabx::BrdCatalog
     return same_fields?(raw) unless raw.key?('forward_alias')
 
     code = @fields['did_destino']
-    target = { 'R' => 'ramais', 'U' => 'uras', 'T' => 'times', 'Q' => 'filas', 'A' => 'audios' }.fetch(code)
+    target = { 'R' => 'ramais', 'U' => 'uras', 'T' => 'times', 'P' => 'regras', 'Q' => 'filas', 'A' => 'audios' }.fetch(code)
     row[:route_code] == code && row[:route_ref] == @fields[target].to_s && same_fields?(raw, ['did_destino', target])
   end
 

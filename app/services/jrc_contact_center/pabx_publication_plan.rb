@@ -3,8 +3,8 @@
 # Translate a typed Control Desk form. There is no client-provided path, verb,
 # accountcode, credential, tenant, audio URL or arbitrary provider payload.
 class JrcContactCenter::PabxPublicationPlan
-  TYPES = { 'extensions' => 'R', 'queues' => 'Q', 'ivr' => 'U', 'audio' => 'A', 'hours' => 'T' }.freeze
-  DID_FIELDS = { 'extensions' => 'ramais', 'queues' => 'filas', 'audio' => 'audios', 'ivr' => 'uras', 'hours' => 'times' }.freeze
+  TYPES = { 'extensions' => 'R', 'queues' => 'Q', 'ivr' => 'U', 'audio' => 'A', 'hours' => 'T', 'custom' => 'P' }.freeze
+  DID_FIELDS = { 'extensions' => 'ramais', 'queues' => 'filas', 'audio' => 'audios', 'ivr' => 'uras', 'hours' => 'times', 'custom' => 'regras' }.freeze
   IVR_FIELDS = { 'extensions' => 'ramal', 'queues' => 'queue', 'ivr' => 'ura', 'hours' => 'horario' }.freeze
 
   def initialize(resource, options, input)
@@ -70,7 +70,19 @@ class JrcContactCenter::PabxPublicationPlan
     # Unspecified dial restrictions default to open at the provider.
     blocks = %w[bloqfixo bloqcel bloqinterno bloqintl].index_with { |key| choice(key, %w[0 1]) }
     invalid! if blocks['bloqintl'] != '1'
+    blocks.merge!(extension_options)
     blocks.merge('tronco' => trunk, 'ramal' => number, 'ddd' => value('area', /\A[0-9]{2}\z/), 'alias_name' => value('name'))
+  end
+
+  def extension_options
+    values = @input.slice(*Pabx::BrdExtensionGuard::OPTIONAL.keys).compact_blank
+    selected = values.delete('expediente')
+    if selected
+      shift = @options.entries('hours').find(selected)
+      values['expediente'] = shift.external_id.to_s
+      @links << { 'resource' => 'hours', 'external_id' => shift.external_id.to_s, 'name' => JSON.parse(shift.content).fetch('name') }
+    end
+    Pabx::BrdExtensionGuard.options(values)
   end
 
   def number
@@ -90,7 +102,7 @@ class JrcContactCenter::PabxPublicationPlan
     fields = { 'descricao' => @source['name'], 'qId' => value('extension', /\A[0-9]{3,4}\z/),
                'record' => choice('record', %w[0 1]), 'strategy' => choice('strategy', %w[ringall random rrmemory linear]),
                'qtimeout' => choice('wait', %w[0 15 45 90 120 180]), 'announce_position' => choice('position', %w[yes no]),
-               'musiconhold' => choice('music', %w[default not custom]), 'ringinuse' => choice('busy', %w[0 1]), 'selectto' => agents }
+               'musiconhold' => choice('music', %w[default not custom] + @options.category_ids), 'ringinuse' => choice('busy', %w[0 1]), 'selectto' => agents }
     fields['announce'] = link('audio', @input['audio']) if @input['audio'].present?
     unless fields['qtimeout'] == '0'
       kind = choice('destination', %w[extensions queues])
@@ -144,6 +156,8 @@ class JrcContactCenter::PabxPublicationPlan
       @media = { 'asset' => version.audio_asset_id, 'version' => version.id, 'sha256' => version.sha256,
                  'mime' => version.content_type, 'size' => version.byte_size, 'inspection' => version.latest_inspection.id }
     end
-    { 'alias' => value('name') }
+    fields = { 'alias' => value('name') }
+    fields['categoria_id'] = choice('category', @options.category_ids).to_i if @kind == 'moh' && @input['category'].present?
+    fields
   end
 end

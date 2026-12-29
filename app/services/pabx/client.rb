@@ -74,7 +74,29 @@ class Pabx::Client
     result
   end
 
+  def perform_operation(command)
+    raise Pabx::Error, 'INVALID_REQUEST' unless command.is_a?(Pabx::BrdTransport)
+    raise Pabx::Error, 'FORBIDDEN' unless @verified_session && @token == @verified_session
+    raise Pabx::Error, 'FORBIDDEN' unless command.operation.operator? == operator_session?
+
+    if command.operation.writing?
+      raise Pabx::Error, 'FORBIDDEN' unless @publication_session == @token && !@write_used
+
+      @write_used = true
+    end
+    reply = exchange(command.verb, command.path, command, token: @token, recording: command.media?)
+    validate_status!(reply.fetch(:status))
+    return reply if command.media?
+    return {} if reply[:status] == 204
+
+    parse_json(reply.fetch(:body))
+  end
+
   private
+
+  def operator_session?
+    false
+  end
 
   def token
     @token ||= Rails.cache.fetch(cache_key, expires_in: 5.minutes) do
@@ -98,9 +120,10 @@ class Pabx::Client
     headers = { 'Content-Type' => 'application/json', 'Accept' => recording ? 'audio/*,application/octet-stream' : 'application/json' }
     headers['Authorization'] = "Bearer #{token}" if token
     result = nil
-    body = payload.is_a?(Pabx::BrdCommand) ? payload.encode(headers) : payload&.to_json
+    command = payload.is_a?(Pabx::BrdCommand) || payload.is_a?(Pabx::BrdTransport)
+    body = command ? payload.encode(headers) : payload&.to_json
     options = { open_timeout: 3, read_timeout: @settings.value('timeout_seconds', 15), verify_mode: OpenSSL::SSL::VERIFY_PEER }
-    options[:max_retries] = 0 if payload.is_a?(Pabx::BrdCommand)
+    options[:max_retries] = 0 if command
     SsrfFilter.public_send(method, url, headers: headers, body: body, max_redirects: 0, http_options: options) do |response|
       result = read_response(response, recording)
     end

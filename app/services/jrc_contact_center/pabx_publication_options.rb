@@ -32,6 +32,12 @@ class JrcContactCenter::PabxPublicationOptions
   def option(resource, id)
     raise ActiveRecord::RecordNotFound unless id.to_s.match?(/\A[1-9]\d{0,17}\z/)
 
+    if resource == 'custom' || (resource == 'hours' && rule.key?('times'))
+      row = routing_options(resource).find { |item| item['id'].to_s == id.to_s }
+      raise ActiveRecord::RecordNotFound unless row
+
+      return row
+    end
     if resource == 'queues'
       queue = queues.find(id)
       remote = queue_ref(queue)
@@ -63,9 +69,13 @@ class JrcContactCenter::PabxPublicationOptions
     if resource != 'extensions'
       result['extensions']&.map! { |item| item.slice('id', 'external_id', 'name', 'label') }
     end
+    result['hours'] = routing_options('hours') if %w[numbers ivr].include?(resource) && rule.key?('times')
+    result['custom'] = routing_options('custom') if resource == 'numbers'
+    result['categories'] = category_ids if %w[queues audio].include?(resource)
     number_routes(result) if resource == 'numbers'
     result['media'] = media_options if resource == 'audio'
     if resource == 'extensions'
+      result['shifts'] = entries('hours').map { |row| { id: row.id, name: JSON.parse(row.content).fetch('name') } }
       result['trunks'] = Array(rule['trunks']).select { |id| id.is_a?(Integer) && id.positive? }
       settings = Pabx::Settings.new(@account.telephony_integration)
       result['extensions'].each do |row|
@@ -76,12 +86,25 @@ class JrcContactCenter::PabxPublicationOptions
     result
   end
 
+  def category_ids
+    Array(rule['audio_categories']).select { |id| id.is_a?(Integer) && id.positive? }.map(&:to_s)
+  end
+
   private
+
+  def routing_options(type)
+    key = type == 'hours' ? 'times' : 'custom_groups'
+    Array(rule[key]).filter_map do |row|
+      next unless row.is_a?(Hash) && row['id'].is_a?(Integer) && row['id'].positive? && row['name'].is_a?(String) && row['name'].present?
+
+      { 'id' => row['id'], 'name' => row['name'], 'external_id' => row['id'].to_s, 'routing_catalog' => key }
+    end
+  end
 
   # Resolve the remote reference only among the destinations already allowed
   # in this account and unit. Keep the original DID in the encrypted entry.
   def number_routes(result)
-    types = { 'Q' => 'queues', 'R' => 'extensions', 'A' => 'audio', 'U' => 'ivr', 'T' => 'hours' }
+    types = { 'Q' => 'queues', 'R' => 'extensions', 'A' => 'audio', 'U' => 'ivr', 'T' => 'hours', 'P' => 'custom' }
     destinations = types.values.index_with do |type|
       result.fetch(type).select { |item| item[:external_id] || item['external_id'] }
                         .group_by { |item| (item[:external_id] || item['external_id']).to_s }

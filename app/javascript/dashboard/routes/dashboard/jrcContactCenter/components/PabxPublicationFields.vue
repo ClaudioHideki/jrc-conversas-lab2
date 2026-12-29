@@ -254,6 +254,13 @@ function chooseType(route, type) {
           </select>
         </label>
       </template>
+      <label v-if="resource === 'audio' && form.kind === 'moh' && choices.categories?.length">
+        {{ label('BRD_CATEGORY') }}
+        <select v-model="form.category" :class="input">
+          <option value="">{{ label('CHOOSE') }}</option>
+          <option v-for="id in choices.categories" :key="id" :value="id">#{{ id }}</option>
+        </select>
+      </label>
       <template v-if="resource === 'audio' && !source">
         <label
           >{{ label('KIND')
@@ -282,6 +289,13 @@ function chooseType(route, type) {
           {{ label(key) }}
           <select v-model="form[key]" required :class="input">
             <option disabled value="">{{ label('CHOOSE') }}</option>
+            <option
+              v-for="id in key === 'music' ? choices.categories : []"
+              :key="id"
+              :value="id"
+            >
+              {{ label('BRD_CATEGORY') }} #{{ id }}
+            </option>
             <option v-for="choice in values" :key="choice" :value="choice">
               {{ key === 'wait' ? choice : label('V_' + choice) }}
             </option>
