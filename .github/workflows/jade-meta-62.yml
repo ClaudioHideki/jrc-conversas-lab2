@@ -1,7 +1,7 @@
 name: JRC Conversas • Jade e entrega Meta
 on:
   push:
-    branches: [codex/jade-retomada-62]
+    branches: [codex/jade-62-compat-dbc3a2b]
 permissions:
   contents: read
 jobs:
@@ -38,6 +38,14 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
+      - name: Confirm the immutable source behind the deployed LAB2 image
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = refs/heads/codex/jade-62-compat-dbc3a2b
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          base=dbc3a2b62cf1d8be8b07b00884838b450b83cfaf
+          git merge-base --is-ancestor "$base" "$GITHUB_SHA"
+          git show "$base:db/schema.rb" > "$SCHEMA"
       - name: Native Rails dependencies
         run: |
           sudo apt-get update
@@ -52,9 +60,16 @@ jobs:
           set -euo pipefail
           test "$RAILS_ENV" = test
           test "$POSTGRES_DATABASE" = jrc_delivery_reliability_test
-          git show cd92dce7858d4466adc2df87573155e1a025ca5a:db/schema.rb > "$SCHEMA"
+          test -s "$SCHEMA"
           bundle exec rails db:create db:schema:load
           bundle exec rails db:migrate:up VERSION=20261229184000
-      - name: Verify opt-in and persisted human replies
+      - name: Check current Broker delivery alongside opt-in human replies
         run: |
-          bundle exec rspec spec/services/jrc_broker/meta_api_inbox_spec.rb spec/models/jrc_broker_meta_delivery_spec.rb --format documentation
+          bundle exec rspec \
+            spec/models/jrc_broker_webhook_obligation_spec.rb \
+            spec/services/jrc_broker/outbound_receipt_spec.rb \
+            spec/requests/jrc_broker_delivery_receipt_spec.rb \
+            spec/services/conversations/message_window_service_spec.rb \
+            spec/services/jrc_broker/meta_api_inbox_spec.rb \
+            spec/models/jrc_broker_meta_delivery_spec.rb \
+            --format documentation

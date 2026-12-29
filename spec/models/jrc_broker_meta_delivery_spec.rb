@@ -103,4 +103,14 @@ RSpec.describe JrcBrokerMetaDelivery do
   it 'does not create an official intent when disabled' do
     with_modified_env('JRC_META_API_INBOX' => nil) { expect { reply }.not_to change(described_class, :count) }
   end
+
+  it 'refuses a second delivery path when the inbox already has an instance binding' do
+    JrcBrokerInboxBinding.create!(account: account, inbox: inbox, integration_id: integration, instance_id: SecureRandom.uuid)
+    with_modified_env(scope) do
+      expect(JrcBroker::MetaApiInbox.current_binding(inbox)).to be_nil
+      message = build(:message, account: account, inbox: inbox, conversation: conversation, sender: agent, message_type: :outgoing, private: false)
+      expect(message).not_to be_valid
+      expect(message.errors[:base]).to include('JRC_META_REPLY_NOT_AUTHORIZED')
+    end
+  end
 end
