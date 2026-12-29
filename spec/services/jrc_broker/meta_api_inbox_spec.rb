@@ -84,7 +84,28 @@ RSpec.describe JrcBroker::MetaApiInbox, type: :request do
                               content_attributes: attrs.merge('jrc_broker_message_id' => SecureRandom.uuid, 'jrc_meta_received_at' => 1.minute.ago.to_i))
       fresh.jrc_meta_token_id = 73
       fresh.save!
+      expect(fresh.reload.content_attributes['jrc_meta_received_at']).to be_an(Integer)
       expect(conversation.can_reply?).to be(true)
+      travel 24.hours do
+        expect(conversation.can_reply?).to be(false)
+      end
+    end
+  end
+
+  it 'does not open the window for a verified clock on a private, historical or unrelated message' do
+    with_modified_env(scope.merge('JRC_META_API_INGRESS_TOKEN_ID' => '73')) do
+      other = create(:conversation, account: account, inbox: inbox, status: :open)
+      [{ private: true }, { content_attributes: { 'jrc_broker_historical' => true } },
+       { additional_attributes: { 'jrc_broker_historical' => true } }, { conversation: other }].each do |overrides|
+        clock = { 'jrc_broker_message_id' => SecureRandom.uuid, 'jrc_meta_clock_version' => 1, 'jrc_meta_received_at' => 1.minute.ago.to_i }
+        attrs = clock.merge(overrides.fetch(:content_attributes, {}))
+        message = build(:message, account: account, inbox: inbox, conversation: overrides.fetch(:conversation, conversation),
+                                  message_type: :incoming, content_attributes: attrs, **overrides.except(:conversation, :content_attributes))
+        message.jrc_meta_token_id = 73
+        message.save!
+      end
+      expect(conversation.can_reply?).to be(false)
+      expect(other.can_reply?).to be(true)
     end
   end
 
