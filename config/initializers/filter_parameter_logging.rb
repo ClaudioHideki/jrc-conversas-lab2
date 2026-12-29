@@ -46,4 +46,4 @@ Rails.application.config.filter_parameters += [:acw_form_answers]
 Rails.application.config.filter_parameters += [:institutional_speech_parameters, :institutional_speech_key]
 Rails.application.config.filter_parameters += [:envelope, :staged_bytes]
 
-Rails.application.config.filter_parameters += [:brd_input, :confirmation, :pinCode, :identify, :two_factor_code]
+Rails.application.config.filter_parameters += [:brd_input, :confirmation, :pinCode, :identify, :two_factor_code, :nova_senha, :eai_key]

@@ -27,6 +27,7 @@ const result = ref(null);
 const message = ref('');
 const review = ref(null);
 const loadingFile = ref(false);
+const speechReference = ref('');
 const operator = ref(false);
 let request;
 let generation = 0;
@@ -65,6 +66,7 @@ function reset() {
 }
 function close() {
   reset();
+  speechReference.value = '';
   open.value = false;
   units.value = [];
   unit.value = '';
@@ -128,6 +130,7 @@ function load() {
   operation.value = '';
   actions.value = [];
   operator.value = false;
+  speechReference.value = '';
   open.value = true;
   perform(
     signal => API.brdOperations(props.accountId, unit.value, signal),
@@ -178,6 +181,7 @@ function submit(confirm = false) {
   const body = { unit_id: unit.value, operation: operation.value };
   try {
     body.brd_input = serialize(action.value.fields, input.value);
+    if (operation.value === 'C055') body.brd_input.arquive = speechReference.value;
   } catch {
     message.value = 'INVALID';
     return;
@@ -202,6 +206,8 @@ function submit(confirm = false) {
         throw new Error('result');
       review.value = null;
       input.value = {};
+      if (operation.value === 'C054') speechReference.value = data.speech_reference || '';
+      if (operation.value === 'C055') speechReference.value = '';
       message.value = data.state.toUpperCase();
     },
     confirm
@@ -287,8 +293,9 @@ function submit(confirm = false) {
             }}<span v-if="action.required?.includes(key)">{{
               tr('REQUIRED')
             }}</span>
-            <select
-              v-if="choices(key, kind)"
+            <span v-if="key === 'arquive'" class="block text-xs">{{ tr(speechReference ? 'READY' : 'NEED_SPEECH') }}</span>
+          <select
+            v-else-if="choices(key, kind)"
               v-model="input[key]"
               :required="action.required?.includes(key)"
             >
@@ -327,6 +334,8 @@ function submit(confirm = false) {
         <div v-if="review" class="rounded-lg bg-n-amber-2 p-3">
           <strong>{{ action.title }}</strong>
           <p>{{ tr('WARNING') }}</p>
+          <p v-if="operation === 'C082'">{{ tr('ROTATE') }}</p>
+          <p v-if="operation === 'C083'">{{ tr('ENCRYPTION') }}</p>
           <button type="button" class="me-3" @click="reset">
             {{ tr('CANCEL') }}
           </button>

@@ -78,6 +78,7 @@ class JrcContactCenter::PabxPublicationPlan
     values = @input.slice(*Pabx::BrdExtensionGuard::OPTIONAL.keys).compact_blank
     selected = values.delete('expediente')
     if selected
+      invalid! unless selected.to_s.match?(/\A[1-9]\d{0,17}\z/)
       shift = @options.entries('hours').find(selected)
       values['expediente'] = shift.external_id.to_s
       @links << { 'resource' => 'hours', 'external_id' => shift.external_id.to_s, 'name' => JSON.parse(shift.content).fetch('name') }

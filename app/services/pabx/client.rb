@@ -86,6 +86,7 @@ class Pabx::Client
     end
     reply = exchange(command.verb, command.path, command, token: @token, recording: command.media?)
     validate_status!(reply.fetch(:status))
+    Rails.cache.delete(cache_key) if command.operation.id == 'C012'
     return reply if command.media?
     if %w[C066 C104 C109 C113 C123].include?(command.operation.id) && %w[text/csv application/csv].include?(reply[:content_type])
       return reply.fetch(:body)

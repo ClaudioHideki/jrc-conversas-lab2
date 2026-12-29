@@ -126,6 +126,7 @@ class Pabx::BrdForm
       invalid! unless raw.start_with?('-----BEGIN PGP PUBLIC KEY BLOCK-----') && raw.rstrip.end_with?('-----END PGP PUBLIC KEY BLOCK-----')
       invalid! if raw.include?('PRIVATE KEY')
     else
+      invalid! if raw.lines.map(&:strip).uniq.length != raw.lines.length
       invalid! unless raw.lines.size.between?(1, 500) && raw.lines.all? { |line| line.strip.match?(/\A\+?\d{7,16}\z/) }
     end
     raw
@@ -136,6 +137,7 @@ class Pabx::BrdForm
       from, to = @values.values_at(*keys)
       invalid! if from && to && from > to && keys.first != 'horainicial'
     end
+    invalid! if @values['email'] && !@values['email'].match?(/\A[^@\s]+@[^@\s]+\.[^@\s]+\z/)
     invalid! if @values.key?('paginacao') && !@values['paginacao'].to_i.between?(1, 100)
     invalid! if @values.key?('password_confirmation') && @values['password'] != @values['password_confirmation']
     invalid! if @values['password'] && @values['password'].length < 8
@@ -148,7 +150,10 @@ class Pabx::BrdForm
     when 'C084' then invalid! if @values['web'] == 'N' && @values['password']
     when 'C090', 'C091', 'C094', 'C095', 'C100', 'C102' then schedule
     when 'C109' then invalid! unless REPORT_TYPES.include?(@values['r_tp'])
-    when 'C116', 'C117' then invalid! unless @values['numero'].match?(/\A\+?\d{7,16}\z/)
+    when 'C016', 'C017', 'C117' then invalid! unless @values['numero'].match?(/\A\+?\d{7,16}\z/)
+    when 'C116' then numbers!(@values['numero'])
+    when 'C070', 'C071' then pin
+    when 'C062', 'C063' then invalid! unless @values['funcionalidade'].match?(/\A\d{1,15}\z/)
     when 'C118' then sms
     when 'C108', 'C111', 'C115' then compact_link
     when 'C110', 'C114' then invalid! unless Pabx::Contract.recording_link?(@values['link'])
@@ -178,7 +183,15 @@ class Pabx::BrdForm
     return invalid! if @values['type'] == 'csv' && !@values.key?('arquivo')
     return if @values['type'] == 'csv'
 
-    numbers = @values.fetch('numeros', '').split(',', -1)
+    numbers!(@values.fetch('numeros', ''))
+  end
+
+  def pin
+    invalid! unless @values['pinDesc'].match?(/\A[A-Za-z0-9 ]{1,120}\z/) && @values['pinCode'].match?(/\A\d{1,6}\z/)
+  end
+
+  def numbers!(value)
+    numbers = value.split(',', -1)
     invalid! unless numbers.size.between?(1, 100) && numbers.uniq == numbers && numbers.all? { |n| n.match?(/\A\+?\d{7,16}\z/) }
   end
 

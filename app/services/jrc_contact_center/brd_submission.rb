@@ -25,6 +25,12 @@ module JrcContactCenter::BrdSubmission
   end
 
   def observe(client, mapping)
+    if @operation.id == 'C082'
+      @rotation = JrcContactCenter::BrdCredentialRotation.new(account: @account, user_id: @member.user_id, unit: @unit,
+                                                             scope: @scope, origin: @origin, domain: @rule['self_service_sip_domain'])
+      return @rotation.bind!(client, mapping, @command.values.fetch('id'))
+    end
+
     id = PROBES[@operation.id]
     return unless id
 
@@ -47,6 +53,7 @@ module JrcContactCenter::BrdSubmission
     JrcContactCenter::AuthorityTransaction.call(account: @account, member: @member) do
       current!(lock: true)
       verify_targets!
+      @rotation&.check!
       history = JrcContactCenter::PabxPublication.where(account: @account, origin: @origin, resource: @resource, target: request_target)
       previous = history.order(:id).last
       conflict! if previous && %w[sending uncertain].include?(previous.state)
@@ -84,12 +91,33 @@ module JrcContactCenter::BrdSubmission
   def submit(client, mapping, record)
     state = send_once(client, mapping)
     record.update!(state: state)
-    { state: state, receipt_id: record.id }
+    receipt = { state: state, receipt_id: record.id }
+    if @speech_reference
+      AccountUser.uncached { current! }
+      receipt[:speech_reference] = @speech_reference
+    end
+    receipt
+  end
+
+  def speech
+    Pabx::BrdSpeech.new(origin: @origin, actor: @member.user_id, unit: @unit.id, scope: @scope)
+  end
+
+  def rotate_credential(reply)
+    JrcContactCenter::AuthorityTransaction.call(account: @account, member: @member) do
+      current!(lock: true)
+      @rotation.apply!(reply)
+    end
+    'accepted'
+  rescue Pundit::NotAuthorizedError, ActiveRecord::ActiveRecordError
+    'uncertain'
   end
 
   def send_once(client, mapping)
     reply = client.perform_operation(@command)
     Pabx::BrdProjection.new(mapping).call(reply)
+    @speech_reference = speech.issue(reply) if @operation.id == 'C054'
+    return rotate_credential(reply) if @rotation
     return 'accepted' unless PROBES.key?(@operation.id) && @command.verb != :delete
 
     observed = observe(client, mapping).fetch(:row)

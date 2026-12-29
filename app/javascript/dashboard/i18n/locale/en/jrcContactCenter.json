@@ -1,6 +1,10 @@
 {
   "JRC_CONTACT_CENTER": {
     "BRD_SUITE": {
+      "ROTATE": "Ao redefinir sua senha, outros aparelhos podem perder o acesso. A nova senha ficará protegida na configuração SIP do JRC.",
+      "ENCRYPTION": "A central alterna a criptografia. Verifique primeiro a compatibilidade de todos os telefones.",
+      "READY": "Arquivo da última conversão disponível por dez minutos.",
+      "NEED_SPEECH": "Use Converter texto em áudio nesta unidade antes de salvar.",
       "TITLE": "Mais operações do PABX",
       "UNIT": "Unidade no JRC",
       "AREA": "Recurso",

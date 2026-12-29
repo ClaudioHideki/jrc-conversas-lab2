@@ -30,6 +30,7 @@ class JrcContactCenter::BrdSuite < JrcContactCenter::PabxCatalogSync
     @operation = Pabx::BrdOperations.new(id)
     forbidden! unless permitted?(@operation, access)
 
+    input = speech.resolve(input) if @operation.id == 'C055'
     @command = Pabx::BrdTransport.new(@operation, input)
     verify_targets!
     return write(confirmation) if @operation.writing?
@@ -46,6 +47,7 @@ class JrcContactCenter::BrdSuite < JrcContactCenter::PabxCatalogSync
 
   def start!
     access = authorize!
+    forbidden! if JrcContactCenter::ModuleAccess.blocked?(@member, 'call_center')
     forbidden! unless enabled? && @account.telephony_integration
 
     prepare_source!(@account.telephony_integration)
@@ -61,6 +63,7 @@ class JrcContactCenter::BrdSuite < JrcContactCenter::PabxCatalogSync
   def current!(lock: false)
     prior = [@rule, @scope]
     access = authorize_current!(lock: lock)
+    forbidden! if JrcContactCenter::ModuleAccess.blocked?(@member, 'call_center')
     select!(access, @unit.id, lock: lock)
     forbidden! unless prior == [@rule, @scope] && permitted?(@operation, access)
   end
@@ -71,6 +74,8 @@ class JrcContactCenter::BrdSuite < JrcContactCenter::PabxCatalogSync
 
   def permitted?(operation, access)
     return false unless operation.direct?
+    return false if operation.id == 'C082' && @rule['self_service_sip_domain'].blank?
+    return false if operation.identifiers.any? && targets(operation).empty?
     return false if operation.operator? && !operator_allowed?
 
     category = operation.writing? ? 'write_operations' : 'read_operations'
