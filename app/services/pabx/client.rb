@@ -25,7 +25,7 @@ class Pabx::Client
       response = exchange(method, path, payload, token: bearer, recording: recording)
       if response[:status] == 401
         Rails.cache.delete(cache_key)
-        raise Pabx::Error, 'INVALID_CREDENTIALS' if @publication_session
+        raise Pabx::Error, 'INVALID_CREDENTIALS' if @publication_session || @second_factor
 
         @token = nil
         next if attempt.zero?
@@ -72,6 +72,26 @@ class Pabx::Client
     raise Pabx::Error, 'INVALID_RESPONSE' unless result.is_a?(Hash)
 
     result
+  end
+
+  def login_with_code!(code)
+    raise Pabx::Error, 'FORBIDDEN' if operator_session? || @verified_session || @token
+    raise Pabx::Error, 'INVALID_REQUEST' unless code.is_a?(String) && code.match?(/\A\d{6}\z/)
+
+    fields = { email: @integration.pabx_username, password: @integration.pabx_password, two_factor_code: code }
+    response = exchange(:post, '/api/v1/auth/login', fields)
+    validate_status!(response[:status])
+    result = Pabx::Contract.at(parse_json(response[:body]), @settings.value('token_path', 'token'))
+    raise Pabx::Error, 'INVALID_TOKEN_RESPONSE' unless result.is_a?(String) && result.match?(/\A[!-~]{1,8192}\z/)
+
+    @token = result
+    @second_factor = true
+  end
+
+  def remember_verified_login!
+    raise Pabx::Error, 'FORBIDDEN' unless @second_factor && @verified_session && @verified_session == @token
+
+    Rails.cache.write(cache_key, ActiveRecord::Encryption.encryptor.encrypt(@token), expires_in: 5.minutes)
   end
 
   def perform_operation(command)

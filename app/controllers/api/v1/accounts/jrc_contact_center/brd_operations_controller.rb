@@ -12,7 +12,7 @@ class Api::V1::Accounts::JrcContactCenter::BrdOperationsController < Api::V1::Ac
     operation = params.require(:operation)
     raise ActionController::BadRequest unless operation.is_a?(String)
 
-    result = @suite.execute(operation, unit_id, attributes(operation), confirmation)
+    result = @suite.execute(operation, unit_id, attributes(operation), confirmation, operator_code: params[:two_factor_code])
     render json: base_payload.merge(result)
   end
 
@@ -35,7 +35,7 @@ class Api::V1::Accounts::JrcContactCenter::BrdOperationsController < Api::V1::Ac
     raw = params.fetch(:brd_input, ActionController::Parameters.new)
     raise ActionController::BadRequest unless raw.is_a?(ActionController::Parameters) && raw.to_s.bytesize <= 180_000
 
-    fields = Pabx::BrdOperations.new(id).fields
+    fields = Pabx::BrdOperations.new(id).describe.fetch('fields')
     allowed = fields.map do |key, kind|
       case kind
       when 'array' then { key => [] }

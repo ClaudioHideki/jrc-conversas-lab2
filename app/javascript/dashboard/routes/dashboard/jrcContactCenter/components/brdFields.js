@@ -13,10 +13,10 @@ export const resources = {
   ],
   ivr: ['URA', 'Satisfação'],
 };
-export function visibleInput(key, form) {
+export function visibleInput(key, form, fields = {}) {
   const parts = key.match(/^(destino(?:_out)?)_(ramal|ura|audio|time|fila)$/);
   if (parts) return destinations[form[parts[1]]] === parts[2];
-  if (key === 'arquivo') return form.type === 'csv';
+  if (key === 'arquivo' && fields[key] === 'file') return form.type === 'csv';
   if (key === 'numeros') return form.type !== 'csv';
   return true;
 }
@@ -24,7 +24,8 @@ export function serialize(fields, form) {
   const result = {};
   Object.entries(fields).forEach(([key, kind]) => {
     const value = form[key];
-    if (!visibleInput(key, form) || value == null || value === '') return;
+    if (!visibleInput(key, form, fields) || value == null || value === '')
+      return;
     if (kind === 'array') result[key] = value.split(/[,\n]/).map(x => x.trim());
     else if (kind === 'object') {
       const pairs = value.split(/[,\n]/).map(x => x.trim().split('='));

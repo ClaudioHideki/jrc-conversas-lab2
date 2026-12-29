@@ -32,7 +32,19 @@ class Pabx::BrdOperations
     spec.fetch('fields', {}).merge(identifiers.index_with { 'identifier' })
   end
 
+  def recording?
+    %w[C108 C110 C111 C114 C115].include?(id)
+  end
+
   def describe
+    if recording?
+      return spec.slice('area', 'title', 'mode').merge('id' => id, 'fields' => { 'record_id' => 'integer' },
+                                                      'required' => ['record_id'], 'operator' => false)
+    end
+    if id == 'C011'
+      return { 'id' => id, 'area' => 'Sessão', 'mode' => 'read', 'fields' => { 'two_factor_code' => 'private' }, 'required' => ['two_factor_code'],
+               'operator' => false, 'title' => 'Autenticar integração com segundo fator' }
+    end
     spec.slice('area', 'title', 'mode', 'required', 'choices').merge('id' => id, 'fields' => fields, 'operator' => operator?)
   end
 

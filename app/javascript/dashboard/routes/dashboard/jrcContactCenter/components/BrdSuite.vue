@@ -29,6 +29,7 @@ const review = ref(null);
 const loadingFile = ref(false);
 const speechReference = ref('');
 const operator = ref(false);
+const code = ref('');
 let request;
 let generation = 0;
 const available = computed(() =>
@@ -46,7 +47,7 @@ const action = computed(() =>
 const writing = computed(() => action.value?.mode === 'write');
 const fields = computed(() =>
   Object.entries(action.value?.fields || {}).filter(([key]) =>
-    visibleInput(key, input.value)
+    visibleInput(key, input.value, action.value.fields)
   )
 );
 const choices = (key, kind) => {
@@ -59,6 +60,7 @@ function reset() {
   request?.abort();
   busy.value = false;
   loadingFile.value = false;
+  code.value = '';
   input.value = {};
   result.value = null;
   review.value = null;
@@ -181,11 +183,14 @@ function submit(confirm = false) {
   const body = { unit_id: unit.value, operation: operation.value };
   try {
     body.brd_input = serialize(action.value.fields, input.value);
-    if (operation.value === 'C055') body.brd_input.arquive = speechReference.value;
+    if (operation.value === 'C055')
+      body.brd_input.arquive = speechReference.value;
   } catch {
     message.value = 'INVALID';
     return;
   }
+  if (operator.value && code.value) body.two_factor_code = code.value;
+  code.value = '';
   if (confirm) body.confirmation = { ...review.value, confirm: true };
   perform(
     signal => API.runBrdOperation(props.accountId, body, signal),
@@ -196,6 +201,7 @@ function submit(confirm = false) {
         return;
       }
       if (data.state === 'observed' && !writing.value) {
+        if (operation.value === 'C011') input.value = {};
         result.value = data;
         return;
       }
@@ -206,7 +212,8 @@ function submit(confirm = false) {
         throw new Error('result');
       review.value = null;
       input.value = {};
-      if (operation.value === 'C054') speechReference.value = data.speech_reference || '';
+      if (operation.value === 'C054')
+        speechReference.value = data.speech_reference || '';
       if (operation.value === 'C055') speechReference.value = '';
       message.value = data.state.toUpperCase();
     },
@@ -288,14 +295,27 @@ function submit(confirm = false) {
           class="grid gap-x-3 md:grid-cols-3"
           :disabled="busy || loadingFile"
         >
+          <label v-if="operator">
+            {{ tr('OTP') }}
+            <input
+              v-model="code"
+              type="password"
+              autocomplete="one-time-code"
+              inputmode="numeric"
+              pattern="[0-9]{6}"
+              maxlength="6"
+            />
+          </label>
           <label v-for="[key, kind] in fields" :key="key">
             {{ fieldName(key)
             }}<span v-if="action.required?.includes(key)">{{
               tr('REQUIRED')
             }}</span>
-            <span v-if="key === 'arquive'" class="block text-xs">{{ tr(speechReference ? 'READY' : 'NEED_SPEECH') }}</span>
-          <select
-            v-else-if="choices(key, kind)"
+            <span v-if="key === 'arquive'" class="block text-xs">{{
+              tr(speechReference ? 'READY' : 'NEED_SPEECH')
+            }}</span>
+            <select
+              v-else-if="choices(key, kind)"
               v-model="input[key]"
               :required="action.required?.includes(key)"
             >

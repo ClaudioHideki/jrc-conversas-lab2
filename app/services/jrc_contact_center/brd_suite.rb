@@ -4,6 +4,7 @@
 # An opt-in rule binds each action and its addressable objects to one unit.
 class JrcContactCenter::BrdSuite < JrcContactCenter::PabxCatalogSync
   include JrcContactCenter::BrdSubmission
+  include JrcContactCenter::BrdOperatorAccess
 
   def initialize(context:)
     super(context: context, resource: 'operations')
@@ -24,12 +25,17 @@ class JrcContactCenter::BrdSuite < JrcContactCenter::PabxCatalogSync
     { units: units, unit_id: unit_id, actions: actions }
   end
 
-  def execute(id, unit_id, input, confirmation)
+  def execute(id, unit_id, input, confirmation, operator_code: nil)
     access = start!
     select!(access, unit_id)
     @operation = Pabx::BrdOperations.new(id)
     forbidden! unless permitted?(@operation, access)
 
+    @operator_code = operator_code
+    forbidden! if @operator_code && !@operation.operator?
+    return authenticate(input) if id == 'C011' && !confirmation
+
+    input = recording_input(input) if @operation.recording?
     input = speech.resolve(input) if @operation.id == 'C055'
     @command = Pabx::BrdTransport.new(@operation, input)
     verify_targets!
@@ -39,7 +45,10 @@ class JrcContactCenter::BrdSuite < JrcContactCenter::PabxCatalogSync
     result = remote do |client, mapping|
       Pabx::BrdQuery.new(client, mapping, @command).call
     end
-    AccountUser.uncached { current! }
+    AccountUser.uncached do
+      current!
+      verify_recording! if @operation.recording?
+    end
     result.merge(state: 'observed', observed_at: Time.current.iso8601)
   end
 
@@ -73,9 +82,9 @@ class JrcContactCenter::BrdSuite < JrcContactCenter::PabxCatalogSync
   end
 
   def permitted?(operation, access)
-    return false unless operation.direct?
+    return false unless operation.direct? || operation.id == 'C011'
     return false if operation.id == 'C082' && @rule['self_service_sip_domain'].blank?
-    return false if operation.identifiers.any? && targets(operation).empty?
+    return false if !operation.recording? && operation.identifiers.any? && targets(operation).empty?
     return false if operation.operator? && !operator_allowed?
 
     category = operation.writing? ? 'write_operations' : 'read_operations'
@@ -92,6 +101,9 @@ class JrcContactCenter::BrdSuite < JrcContactCenter::PabxCatalogSync
 
   def verify_targets!
     values = @command.values
+    verify_operator_targets!(values) if @operation.operator?
+    return if @operation.recording?
+
     @operation.identifiers.each { |key| forbidden! unless targets(@operation).include?(values.fetch(key).to_s) }
     forbidden! if values['id'] && !targets(@operation).include?(values['id'].to_s)
     if values.key?('accountcode')
@@ -101,7 +113,6 @@ class JrcContactCenter::BrdSuite < JrcContactCenter::PabxCatalogSync
     forbidden! if values['tronco'] && !Array(@rule['trunks']).include?(values['tronco'])
     forbidden! if values['queue'] && (values['queue'] - Array(@rule['queues'])).any?
     verify_dependencies!(values)
-    verify_media!(values) if @command.media? && @operation.id != 'C010'
   end
 
   def verify_dependencies!(values)
@@ -115,10 +126,25 @@ class JrcContactCenter::BrdSuite < JrcContactCenter::PabxCatalogSync
     forbidden! unless (values['order'].keys - targets(@operation)).empty?
   end
 
-  def verify_media!(values)
-    reference = values['link'] || values['nome'] || values['name']
+  def recording_input(input)
+    @record_id = input['record_id'].to_s
+    forbidden! unless @record_id.match?(/\A[1-9]\d{0,17}\z/)
+
+    @recording_reference = authorized_recording
+    field = %w[C110 C114].include?(@operation.id) ? 'link' : 'name'
+    { field => @recording_reference }
+  end
+
+  def verify_recording!
+    forbidden! unless @recording_reference == authorized_recording
+  end
+
+  def authorized_recording
     allowed = Pabx::Access.new(account: @account, user: @context.fetch(:user)).records
-    forbidden! unless reference && allowed.exists?(recording_reference: reference)
+    record = allowed.find_by!(id: @record_id, has_recording: true)
+    forbidden! unless record.recording_reference.present?
+
+    record.recording_reference
   end
 
   def remote(&block)
@@ -128,7 +154,12 @@ class JrcContactCenter::BrdSuite < JrcContactCenter::PabxCatalogSync
     Pabx::BrdInventory.new(@account).with_catalog(integration, publication: @operation.writing?, &block)
   end
 
-  def operator_allowed?
-    false
+  def authenticate(input)
+    integration = @account.telephony_integration
+    Pabx::BrdInventory.new(@account).with_catalog(integration, two_factor_code: input.fetch('two_factor_code', '')) do |client, _|
+      AccountUser.uncached { current! }
+      client.remember_verified_login!
+      { state: 'observed', rows: [{ 'status' => 'Autenticação e empresa verificadas' }] }
+    end
   end
 end

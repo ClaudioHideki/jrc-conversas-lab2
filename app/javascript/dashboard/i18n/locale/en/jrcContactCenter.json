@@ -1,6 +1,7 @@
 {
   "JRC_CONTACT_CENTER": {
     "BRD_SUITE": {
+      "OTP": "Código de segundo fator da operadora, se exigido",
       "ROTATE": "Ao redefinir sua senha, outros aparelhos podem perder o acesso. A nova senha ficará protegida na configuração SIP do JRC.",
       "ENCRYPTION": "A central alterna a criptografia. Verifique primeiro a compatibilidade de todos os telefones.",
       "READY": "Arquivo da última conversão disponível por dez minutos.",
@@ -36,6 +37,10 @@
       "EMPTY": "Nenhum registro disponível para exibição.",
       "SEARCH": "Pesquisar nos resultados",
       "FIELDS": {
+        "record_id": "ID da sua chamada no JRC",
+        "two_factor_code": "Código de segundo fator",
+        "arquive": "Conversão de voz",
+        "name_arquive": "Nome do áudio",
         "id": "Cadastro na central",
         "queue": "Filas",
         "di": "Data inicial",

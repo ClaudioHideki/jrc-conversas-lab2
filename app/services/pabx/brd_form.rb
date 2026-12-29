@@ -108,9 +108,13 @@ class Pabx::BrdForm
     invalid! if values.uniq.size != values.size
     return values if key == 'perguntas'
 
-    ids = values.map { |item| identifier('id', item).to_i }
-    invalid! if key == 'semana' && (ids - (1..7).to_a).any?
-    ids
+    if key == 'semana'
+      allowed = %w[C094 C095].include?(operation.id) ? (0..6) : (1..5)
+      invalid! unless values.all? { |value| value.length == 1 && allowed.cover?(integer(value)) }
+      return values.map(&:to_i)
+    end
+
+    values.map { |item| identifier('id', item).to_i }
   end
 
   def order(raw)
@@ -146,6 +150,7 @@ class Pabx::BrdForm
 
   def validate_operation
     case operation.id
+    when 'A044', 'A045' then site
     when 'C076' then batch
     when 'C084' then invalid! if @values['web'] == 'N' && @values['password']
     when 'C090', 'C091', 'C094', 'C095', 'C100', 'C102' then schedule
@@ -159,6 +164,12 @@ class Pabx::BrdForm
     when 'C110', 'C114' then invalid! unless Pabx::Contract.recording_link?(@values['link'])
     when 'C054', 'C055' then safe_file
     end
+  end
+
+  def site
+    invalid! unless @values['arquivo'].match?(/\A[a-z0-9_-]{1,80}\.json\z/i)
+    invalid! unless @values['favicon'].match?(/\A[a-z0-9_-]{1,80}\.(?:ico|png)\z/i)
+    invalid! unless integer(@values['sipPort']).between?(1, 65_535)
   end
 
   def safe_file

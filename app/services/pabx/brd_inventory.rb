@@ -35,10 +35,11 @@ class Pabx::BrdInventory
     end
   end
 
-  def with_catalog(integration, publication: false)
+  def with_catalog(integration, publication: false, two_factor_code: nil)
     authorize!(integration)
 
     client = Pabx::Client.new(integration)
+    client.login_with_code!(two_factor_code) unless two_factor_code.nil?
     mapping = Pabx::ScopeMapping.new(integration)
     mapping.validate!
     session = publication ? :with_publication_session : :with_verified_session
