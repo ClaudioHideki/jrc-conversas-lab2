@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_28_151000) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_29_184000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -1940,6 +1940,31 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_28_151000) do
     t.index ["user_id"], name: "index_jrc_broker_live_receipts_on_user_id"
     t.check_constraint "request_hash::text ~ '^[a-f0-9]{64}$'::text AND access_token_sha256::text ~ '^[a-f0-9]{64}$'::text AND destination_revision > 0 AND conversation_id > 0 AND attempts >= 0", name: "jrc_live_identity_bounds"
     t.check_constraint "state::text = 'MEDIA_PENDING'::text AND message_id IS NULL AND blob_id IS NOT NULL AND staged_bytes IS NOT NULL AND published_at IS NULL AND octet_length(staged_bytes) >= 1 AND octet_length(staged_bytes) <= 16777216 OR state::text = 'PERSISTED'::text AND message_id IS NOT NULL AND staged_bytes IS NULL", name: "jrc_live_custody"
+  end
+
+  create_table "jrc_broker_meta_deliveries", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "message_id", null: false
+    t.bigint "inbox_id", null: false
+    t.bigint "team_id", null: false
+    t.uuid "integration_id", null: false
+    t.string "binding_digest", null: false
+    t.text "url", null: false
+    t.jsonb "payload", null: false
+    t.uuid "delivery_id", null: false
+    t.string "state", default: "pending", null: false
+    t.integer "attempts", default: 0, null: false
+    t.datetime "available_at", default: -> { "CURRENT_TIMESTAMP" }, null: false
+    t.uuid "lease_token"
+    t.datetime "lease_until"
+    t.string "last_error_code"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "inbox_id", "state", "available_at"], name: "idx_jrc_meta_due"
+    t.index ["account_id"], name: "index_jrc_broker_meta_deliveries_on_account_id"
+    t.index ["delivery_id"], name: "index_jrc_broker_meta_deliveries_on_delivery_id", unique: true
+    t.index ["message_id"], name: "index_jrc_broker_meta_deliveries_on_message_id", unique: true
+    t.check_constraint "(state::text = ANY (ARRAY['pending'::character varying::text, 'running'::character varying::text, 'delivered'::character varying::text, 'rejected'::character varying::text, 'failed'::character varying::text])) AND attempts >= 0", name: "jrc_meta_delivery_state"
   end
 
   create_table "jrc_broker_webhook_obligations", force: :cascade do |t|
@@ -8354,6 +8379,8 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_28_151000) do
   add_foreign_key "jrc_broker_live_receipts", "inboxes"
   add_foreign_key "jrc_broker_live_receipts", "messages"
   add_foreign_key "jrc_broker_live_receipts", "users", on_delete: :nullify
+  add_foreign_key "jrc_broker_meta_deliveries", "accounts", on_delete: :cascade
+  add_foreign_key "jrc_broker_meta_deliveries", "messages", on_delete: :cascade
   add_foreign_key "jrc_broker_webhook_obligations", "accounts", on_delete: :cascade
   add_foreign_key "jrc_broker_webhook_obligations", "messages", on_delete: :cascade
   add_foreign_key "jrc_campaign_blacklists", "accounts"
