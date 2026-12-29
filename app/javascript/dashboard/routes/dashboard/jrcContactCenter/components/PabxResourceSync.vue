@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
-import { useI18n } from 'vue-i18n';
+import { usePabxCatalogLabel } from './usePabxCatalogLabel';
+import PabxRoutingDirectory from './PabxRoutingDirectory.vue';
 import BrdSimulation from './BrdSimulation.vue';
 import { catalogError } from './pabxCatalogState';
 import API from 'dashboard/api/jrcContactCenter';
@@ -13,10 +14,8 @@ const props = defineProps({
   autoConsult: Boolean,
   activeUnit: { type: Object, default: null },
 });
-const emit = defineEmits(['saving', 'saved']);
-const { t } = useI18n();
-const label = (key, args = {}) =>
-  t(`JRC_CONTACT_CENTER.PABX_CATALOG.${key}`, args);
+const emit = defineEmits(['saving', 'saved', 'directories']);
+const label = usePabxCatalogLabel();
 const units = ref([]);
 const unit = ref('');
 const snapshot = ref(null);
@@ -77,6 +76,7 @@ function reset() {
   controller?.abort();
   pending.value = false;
   snapshot.value = null;
+  emit('directories', null);
   selected.value = [];
   message.value = '';
   confirming.value = false;
@@ -125,6 +125,7 @@ async function load(target = 0, count = 0) {
       return;
     }
     snapshot.value = data;
+    if (target && data.directories) emit('directories', data.directories);
     savedCount.value = count;
   } catch (error) {
     if (version === request) handleError(error, 'UNAVAILABLE');
@@ -285,6 +286,14 @@ onBeforeUnmount(reset);
       {{ label('UNIT_REQUIRED') }}
     </p>
     <template v-if="snapshot && unit && snapshot.unit_id === unit">
+      <PabxRoutingDirectory
+        v-if="page && snapshot.directories"
+        :resource="resource"
+        :directories="snapshot.directories"
+      />
+      <h4 v-if="resource === 'hours'" class="font-semibold">
+        {{ label('ROUTE_SHIFTS') }}
+      </h4>
       <BrdSimulation
         v-if="
           resource === 'ivr' &&
@@ -372,7 +381,15 @@ onBeforeUnmount(reset);
           >
         </div>
         <p v-if="!snapshot.items.length" class="p-3">
-          {{ label(page ? 'EMPTY' : 'LOCAL_EMPTY') }}
+          {{
+            label(
+              page
+                ? resource === 'hours'
+                  ? 'NO_SHIFTS'
+                  : 'EMPTY'
+                : 'LOCAL_EMPTY'
+            )
+          }}
         </p>
       </div>
       <div

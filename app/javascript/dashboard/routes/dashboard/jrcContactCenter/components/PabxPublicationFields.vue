@@ -501,6 +501,14 @@ function chooseType(route, type) {
               >
                 {{ item.name }} {{ item.label }} · #{{ item.external_id }}
               </option>
+              <option
+                v-for="item in choices.unavailable?.[type]"
+                :key="'pending-' + item.id"
+                disabled
+                value=""
+              >
+                {{ t('JRC_CONTACT_CENTER.PABX_CATALOG.ROUTE_DISABLED', item) }}
+              </option>
             </select>
             <span
               v-else

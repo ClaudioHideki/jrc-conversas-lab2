@@ -545,7 +545,14 @@ export default {
   pabxEntries: (accountId, resource, params, signal) =>
     axios.get(
       `${base(accountId)}/pabx_catalog/${encodeURIComponent(resource)}/${params.page ? 'review' : 'local'}`,
-      { params, signal, timeout: 60000 }
+      {
+        params:
+          params.page && ['hours', 'numbers', 'ivr'].includes(resource)
+            ? { ...params, include_routing: 1 }
+            : params,
+        signal,
+        timeout: 60000,
+      }
     ),
   syncPabxEntries: (accountId, resource, attributes) =>
     axios.post(

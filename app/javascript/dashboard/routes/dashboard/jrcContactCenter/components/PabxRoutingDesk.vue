@@ -50,7 +50,40 @@ const button =
   'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-blue-100 bg-white px-4 text-sm font-semibold text-blue-800 shadow-sm hover:bg-blue-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-blue-100';
 const primary =
   'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-gradient-to-b from-blue-600 to-blue-700 px-4 text-sm font-semibold text-white shadow-md disabled:opacity-50';
-const choices = computed(() => ui.options?.choices || {});
+const directory = ref(null);
+const catalog = translate('PABX_CATALOG');
+const choices = computed(() => {
+  const result = { ...ui.options?.choices, unavailable: {} };
+  [
+    ['hours', 'times'],
+    ['custom', 'custom_groups'],
+  ].forEach(([type, key]) => {
+    const list = directory.value?.[key];
+    if (list?.state !== 'ok') return;
+    // An observation may restrict the editor. Only server-issued options can be submitted.
+    const allowed = (result[type] || []).filter(
+      item =>
+        !item.routing_catalog ||
+        list.items.some(
+          row =>
+            row.configured &&
+            row.id === String(item.external_id) &&
+            row.name === item.name
+        )
+    );
+    result[type] = allowed.map(item =>
+      item.routing_catalog ? item : { ...item, label: catalog('ROUTE_LEGACY') }
+    );
+    result.unavailable[type] = list.items.filter(
+      row =>
+        !allowed.some(
+          item =>
+            item.routing_catalog === key && String(item.external_id) === row.id
+        )
+    );
+  });
+  return result;
+});
 const targets = type =>
   types.includes(type)
     ? (choices.value[type] || []).filter(
@@ -192,7 +225,11 @@ const valid = computed(() => {
       new Set(keys).size === keys.length &&
       ui.draft.routes.every(
         routeEntry =>
-          routeEntry.type === 'hangup' || (routeEntry.type && routeEntry.target)
+          routeEntry.type === 'hangup' ||
+          (routeEntry.type &&
+            targets(routeEntry.type).some(
+              item => item.id === routeEntry.target
+            ))
       )
     );
   }
@@ -219,7 +256,10 @@ watch(
     }
   }
 );
-watch(() => ui.unit, clear);
+watch([() => ui.unit, () => props.accountId, () => props.resource], () => {
+  directory.value = null;
+  clear();
+});
 onMounted(() => ui.load());
 function reload() {
   clear();
@@ -315,6 +355,7 @@ function review() {
       can-administer
       @saving="saving = $event"
       @changed="reload"
+      @directories="directory = $event"
     />
     <div
       v-if="ui.options && !ivr"
@@ -864,6 +905,14 @@ function review() {
                     :value="item.id"
                   >
                     {{ item.name }} {{ item.label }}
+                  </option>
+                  <option
+                    v-for="item in choices.unavailable[ui.draft.destination]"
+                    :key="'pending-' + item.id"
+                    disabled
+                    value=""
+                  >
+                    {{ catalog('ROUTE_DISABLED', item) }}
                   </option>
                 </select>
               </label>

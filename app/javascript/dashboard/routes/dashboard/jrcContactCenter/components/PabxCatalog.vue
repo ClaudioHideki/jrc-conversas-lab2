@@ -1,7 +1,8 @@
 <script setup>
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
-import { useI18n } from 'vue-i18n';
+import { usePabxCatalogLabel } from './usePabxCatalogLabel';
 import API from 'dashboard/api/jrcContactCenter';
+import PabxQueueBatch from './PabxQueueBatch.vue';
 import PabxResourceSync from './PabxResourceSync.vue';
 import { catalogError } from './pabxCatalogState';
 
@@ -11,10 +12,8 @@ const props = defineProps({
   fixedResource: { type: String, default: '' },
   activeUnit: { type: Object, default: null },
 });
-const emit = defineEmits(['changed', 'saving']);
-const { t } = useI18n();
-const label = (key, args = {}) =>
-  t(`JRC_CONTACT_CENTER.PABX_CATALOG.${key}`, args);
+const emit = defineEmits(['changed', 'saving', 'directories']);
+const label = usePabxCatalogLabel();
 const categories = {
   queues: 'i-lucide-layers',
   extensions: 'i-lucide-phone',
@@ -33,6 +32,8 @@ const snapshot = ref(null);
 const query = ref('');
 const limit = ref(10);
 const selected = ref(null);
+const batch = ref(false);
+const imported = ref(0);
 const unit = ref('');
 const target = ref('');
 const summary = computed(() => {
@@ -48,11 +49,21 @@ const summary = computed(() => {
 const matches = computed(() => {
   const text = query.value.trim().toLocaleLowerCase();
   return (snapshot.value?.items || []).filter(row =>
-    [row.id, row.name, row.local?.name, row.local?.unit].some(value =>
-      value?.toLocaleLowerCase().includes(text)
+    [
+      row.id,
+      row.name,
+      row.number,
+      row.technical_name,
+      row.local?.name,
+      row.local?.unit,
+    ].some(value =>
+      String(value ?? '')
+        .toLocaleLowerCase()
+        .includes(text)
     )
   );
 });
+const unlinked = computed(() => matches.value.filter(row => !row.local));
 const available = computed(() =>
   (snapshot.value?.available || []).filter(row => row.unit_id === unit.value)
 );
@@ -63,6 +74,7 @@ let version = 0;
 let controller;
 
 function cancelLink() {
+  batch.value = false;
   selected.value = null;
   unit.value = '';
   target.value = '';
@@ -81,13 +93,15 @@ function reset() {
   saving.value = false;
   snapshot.value = null;
   message.value = '';
+  imported.value = 0;
   query.value = '';
   limit.value = 10;
   cancelLink();
 }
-async function consult() {
+async function consult(count = 0) {
   if (saving.value || pending.value) return;
   reset();
+  imported.value = count;
   const request = version;
   pending.value = true;
   controller = new AbortController();
@@ -139,25 +153,20 @@ function review(row) {
   cancelLink();
   selected.value = row;
 }
-async function save() {
-  if (saving.value || !selected.value || !target.value || !unit.value) return;
-  const local = available.value.find(row => row.id === target.value);
-  if (!local && target.value !== 'new') return;
+async function persist(payload) {
+  if (saving.value) return;
   const request = version;
-  saving.value = true;
+  onSaving(true);
   let result = 'UNCERTAIN';
   try {
-    const { data } = await API.importPabxQueue(props.accountId, {
-      mode: local ? 'link' : 'create',
-      remote_id: selected.value.id,
-      revision: selected.value.revision,
-      unit_id: unit.value,
-      ...(local ? { queue_id: local.id, local_revision: local.revision } : {}),
-    });
+    const { data } = await API.importPabxQueue(props.accountId, payload);
     if (
       String(data.account_id) === String(props.accountId) &&
       data.state === 'saved' &&
-      data.provider_applied === false
+      data.provider_applied === false &&
+      (!payload.items ||
+        (data.count === payload.items.length &&
+          data.unit_id === payload.unit_id))
     )
       result = 'SAVED';
   } catch (error) {
@@ -166,9 +175,28 @@ async function save() {
     if ([409, 428].includes(status)) result = 'STALE';
   }
   if (version !== request) return;
+  onSaving(false);
+  if (result === 'SAVED' && payload.items) {
+    const refresh = consult(payload.items.length);
+    emit('changed');
+    await refresh;
+    return;
+  }
   reset();
   message.value = result;
   if (result === 'SAVED') emit('changed');
+}
+async function save() {
+  if (saving.value || !selected.value || !target.value || !unit.value) return;
+  const local = available.value.find(row => row.id === target.value);
+  if (!local && target.value !== 'new') return;
+  await persist({
+    mode: local ? 'link' : 'create',
+    remote_id: selected.value.id,
+    revision: selected.value.revision,
+    unit_id: unit.value,
+    ...(local ? { queue_id: local.id, local_revision: local.revision } : {}),
+  });
 }
 </script>
 
@@ -214,7 +242,7 @@ async function save() {
         data-consult
         :disabled="saving || pending"
         class="inline-flex items-center gap-2 rounded-xl bg-blue-700 px-4 py-2.5 font-semibold text-white hover:bg-blue-800 disabled:opacity-60"
-        @click="consult"
+        @click="consult()"
       >
         <span class="i-lucide-cloud-download size-5" />
         {{ label(pending ? 'LOADING' : snapshot ? 'REFRESH' : 'CONSULT') }}
@@ -254,6 +282,7 @@ async function save() {
       :active-unit="activeUnit"
       @saving="onSaving"
       @saved="onSaved"
+      @directories="emit('directories', $event)"
     />
     <p
       v-if="!canAdminister && !embedded"
@@ -272,6 +301,13 @@ async function save() {
       "
     >
       {{ label(message) }}
+    </p>
+    <p
+      v-if="imported"
+      role="status"
+      class="rounded-lg bg-emerald-50 p-3 text-emerald-900"
+    >
+      {{ label('BATCH_DONE', { count: imported }) }}
     </p>
     <template v-if="snapshot">
       <div v-if="queues" class="grid grid-cols-2 gap-2 lg:grid-cols-4">
@@ -305,6 +341,19 @@ async function save() {
           :disabled="saving"
           @input="cancelLink"
         />
+        <button
+          v-if="queues && !batch && unlinked.length && snapshot.units.length"
+          data-batch-open
+          type="button"
+          :disabled="saving"
+          class="inline-flex items-center gap-2 rounded-lg bg-blue-700 px-4 py-2 font-semibold text-white"
+          @click="
+            cancelLink();
+            batch = true;
+          "
+        >
+          <span class="i-lucide-list-checks size-4" />{{ label('BATCH_OPEN') }}
+        </button>
         <span
           data-pabx-connected
           role="status"
@@ -313,7 +362,17 @@ async function save() {
           {{ label('READ_OK', { time: observation }) }}
         </span>
       </div>
+      <PabxQueueBatch
+        v-if="batch"
+        :rows="unlinked"
+        :units="snapshot.units"
+        :available="snapshot.available"
+        :saving="saving"
+        @cancel="cancelLink"
+        @save="persist"
+      />
       <div
+        v-else
         class="divide-y divide-blue-100 overflow-hidden rounded-xl border border-blue-100 dark:divide-blue-800 dark:border-blue-800"
       >
         <div
@@ -344,6 +403,24 @@ async function save() {
                 class="rounded bg-slate-100 px-1.5 text-xs font-normal text-slate-600 dark:bg-slate-800 dark:text-slate-200"
                 >#{{ row.id }}</span
               >
+              <span
+                v-if="
+                  row.number ||
+                  (row.technical_name && row.name !== row.technical_name)
+                "
+                class="w-full text-xs font-normal text-slate-600 dark:text-slate-300"
+              >
+                {{
+                  [
+                    row.number && label('QUEUE_NUMBER', { number: row.number }),
+                    row.technical_name &&
+                      row.name !== row.technical_name &&
+                      label('QUEUE_TECH', { name: row.technical_name }),
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')
+                }}
+              </span>
             </div>
             <template v-if="queues">
               <div v-if="row.local">
@@ -455,7 +532,7 @@ async function save() {
         <p v-if="!matches.length" class="p-4">{{ label('EMPTY') }}</p>
       </div>
       <button
-        v-if="limit < matches.length"
+        v-if="!batch && limit < matches.length"
         type="button"
         class="font-semibold text-blue-700 dark:text-blue-200"
         @click="limit += 10"

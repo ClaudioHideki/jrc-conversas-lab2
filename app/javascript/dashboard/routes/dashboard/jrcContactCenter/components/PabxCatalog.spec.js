@@ -151,3 +151,88 @@ describe('automatic PABX queues', () => {
     expect(page.find('[data-pabx-connected]').exists()).toBe(true);
   });
 });
+
+describe('reviewed queue batches', () => {
+  async function startBatch() {
+    const snapshot = response();
+    snapshot.data.items[0].number = '6001';
+    snapshot.data.items[0].technical_name = '71';
+    snapshot.data.items.push({ id: '12', name: 'Sales', revision: 'r2' });
+    API.pabxCatalog.mockResolvedValueOnce(snapshot);
+    const page = render();
+    await flushPromises();
+    await page.get('[data-batch-open]').trigger('click');
+    await page.get('[data-batch-unit]').setValue('4');
+    await page.get('[data-batch-all]').setValue(true);
+    return page;
+  }
+
+  it('reviews only pending queues, proposes exact matches and submits once before refreshing', async () => {
+    const page = await startBatch();
+    expect(page.findAll('[data-batch-id]')).toHaveLength(2);
+    expect(page.get('[data-batch-target="12"]').element.value).toBe('7');
+    expect(page.get('[data-batch-target="10"]').element.value).toBe('new');
+    expect(page.get('[data-queue-batch]').text()).not.toContain('Other');
+    await page.get('form').trigger('submit');
+    expect(API.importPabxQueue).not.toHaveBeenCalled();
+    expect(page.text()).toContain('BATCH_CHECK');
+    API.importPabxQueue.mockResolvedValueOnce({
+      data: {
+        state: 'saved',
+        account_id: 1,
+        provider_applied: false,
+        unit_id: 4,
+        count: 2,
+      },
+    });
+    await page.get('form').trigger('submit');
+    await flushPromises();
+    expect(API.importPabxQueue).toHaveBeenCalledTimes(1);
+    expect(API.importPabxQueue).toHaveBeenCalledWith(1, {
+      unit_id: 4,
+      items: [
+        { remote_id: '10', mode: 'create', revision: 'remote' },
+        {
+          remote_id: '12',
+          mode: 'link',
+          revision: 'r2',
+          queue_id: 7,
+          local_revision: 'local',
+        },
+      ],
+    });
+    expect(API.pabxCatalog).toHaveBeenCalledTimes(2);
+    expect(page.text()).toContain('BATCH_DONE');
+    expect(page.emitted('changed')).toHaveLength(1);
+  });
+
+  it('prevents duplicate targets, isolates units and cancels the batch on filter changes', async () => {
+    const page = await startBatch();
+    await page.get('[data-batch-target="10"]').setValue('7');
+    expect(page.text()).toContain('BATCH_INVALID');
+    await page.get('form').trigger('submit');
+    expect(page.text()).not.toContain('BATCH_CHECK');
+    await page.get('[data-batch-unit]').setValue('5');
+    expect(page.find('[data-batch-target]').exists()).toBe(false);
+    await page.get('input[type="search"]').setValue('6001');
+    expect(page.find('[data-queue-batch]').exists()).toBe(false);
+    expect(page.findAll('[data-remote-id]')).toHaveLength(1);
+    await page.get('input[type="search"]').setValue('71');
+    expect(page.get('[data-remote-id]').attributes('data-remote-id')).toBe(
+      '10'
+    );
+    expect(API.importPabxQueue).not.toHaveBeenCalled();
+  });
+
+  it('discards the stale selection without retrying or claiming success', async () => {
+    const page = await startBatch();
+    API.importPabxQueue.mockRejectedValueOnce({ response: { status: 409 } });
+    await page.get('form').trigger('submit');
+    await page.get('form').trigger('submit');
+    await flushPromises();
+    expect(page.text()).toContain('STALE');
+    expect(page.find('[data-queue-batch]').exists()).toBe(false);
+    expect(page.emitted('changed')).toBeUndefined();
+    expect(API.importPabxQueue).toHaveBeenCalledTimes(1);
+  });
+});

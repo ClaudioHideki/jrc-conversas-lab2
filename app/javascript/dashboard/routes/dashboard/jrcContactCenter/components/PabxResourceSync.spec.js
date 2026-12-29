@@ -252,3 +252,31 @@ describe('automatic unit review', () => {
     expect(page.text()).not.toContain('Synthetic');
   });
 });
+
+it('separates schedules and groups from an empty shift list and filters by name or id', async () => {
+  API.pabxEntries.mockImplementation((_account, _resource, params) => {
+    const { data } = result(params);
+    data.items = [];
+    data.directories = {
+      times: {
+        state: 'ok',
+        items: [{ id: '4', name: 'Comércio', configured: true }],
+      },
+      custom_groups: {
+        state: 'ok',
+        items: [{ id: '4', name: 'Plantão', configured: false }],
+      },
+    };
+    return Promise.resolve({ data });
+  });
+  const page = await open('hours');
+  expect(page.text()).toContain('ROUTE_SHIFTS');
+  expect(page.get('[data-directory="times"]').text()).toContain('ROUTE_OK');
+  expect(page.get('[data-directory="custom_groups"]').text()).toContain(
+    'ROUTE_PENDING'
+  );
+  await page.get('[data-route-filter]').setValue('plantao');
+  expect(page.text()).toContain('Plantão');
+  expect(page.text()).not.toContain('Comércio');
+  expect(API.syncPabxEntries).not.toHaveBeenCalled();
+});
