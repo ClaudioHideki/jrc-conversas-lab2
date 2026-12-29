@@ -25,6 +25,7 @@ RSpec.describe Pabx::BrdTransport do
                'sipPort' => '5060', 'link' => '/var/spool/asterisk/monitor/test.wav', 'funcionalidade' => '101' }
     data.merge!(custom.slice(*data.keys))
     data['key'] = "-----BEGIN PGP PUBLIC KEY BLOCK-----\nfixture\n-----END PGP PUBLIC KEY BLOCK-----" if operation.id == 'C049'
+    data['code'] = '000123' if operation.id == 'A005'
     data['name'] = 'fixture' if %w[C108 C111].include?(operation.id)
     data.merge!('type' => 'number', 'numeros' => '11999999999') if operation.id == 'C118'
     %w[destino destino_out].each do |field|

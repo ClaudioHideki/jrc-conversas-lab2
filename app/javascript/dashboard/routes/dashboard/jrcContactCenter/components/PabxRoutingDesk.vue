@@ -414,11 +414,7 @@ function review() {
             </select>
             <select v-model="route" :class="input" :aria-label="text('DEST')">
               <option value="">{{ text('ALL_ROUTES') }}</option>
-              <option
-                v-for="key in types"
-                :key="key"
-                :value="key"
-              >
+              <option v-for="key in types" :key="key" :value="key">
                 {{ text(key) }}
               </option>
             </select>

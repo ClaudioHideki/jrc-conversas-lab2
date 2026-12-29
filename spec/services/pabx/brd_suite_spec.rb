@@ -42,6 +42,36 @@ RSpec.describe JrcContactCenter::BrdSuite do
     expect { suite.send(:verify_targets!) }.to raise_error(Pundit::NotAuthorizedError)
   end
 
+  it 'only keeps the public target and a bound fingerprint for verifiable changes' do
+    plan = suite.send(:receipt_plan)
+    expect(plan.keys.sort).to eq(%w[expected id operation_id])
+    expect(plan['expected']).to eq(suite.send(:evidence, '3', fields.merge('name' => 'synthetic')))
+    expect(plan['expected']).not_to eq(suite.send(:evidence, '4', fields))
+    expect(plan['expected']).not_to eq(suite.send(:evidence, '3', fields.merge('web' => 'N')))
+    expect(suite.send(:checkable?, double(state: 'uncertain'), plan, ['3'])).to be(true)
+    expect(suite.send(:checkable?, double(state: 'accepted'), plan, ['9'])).to be(false)
+    select_action('C084', fields.merge('password' => 'synthetic-test'))
+    expect(suite.send(:receipt_plan)).to eq('operation_id' => 'C084')
+  end
+
+  it 'compares a pending receipt by GET without authorizing another submission' do
+    plan = suite.send(:receipt_plan)
+    inventory = instance_double(Pabx::BrdInventory)
+    allow(account).to receive(:telephony_integration).and_return(:integration)
+    allow(Pabx::BrdInventory).to receive(:new).with(account).and_return(inventory)
+    allow(inventory).to receive(:with_catalog).with(:integration).and_yield(client, mapping)
+    record = double
+    allow(suite).to receive(:latest?).with(record).and_return(true)
+    expect(client).to receive(:perform_operation).once do |query|
+      expect(query.verb).to eq(:get)
+      expect(query.path).to eq('/api/v1/admin/ramais/web/3')
+      { 'data' => fields }
+    end
+    expect(suite.send(:compare_receipt, record, plan)).to be(true)
+    allow(suite).to receive(:latest?).with(record).and_return(false)
+    expect { suite.send(:compare_receipt, record, plan) }.to raise_error(JrcContactCenter::OperationError)
+  end
+
   it 'never confirms a Web action without reading the same extension' do
     reply = { 'data' => fields.merge('password' => 'discard') }
     expect(client).to receive(:perform_operation).twice.and_return({ 'success' => true }, reply)

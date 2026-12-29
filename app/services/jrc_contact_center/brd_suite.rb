@@ -4,6 +4,7 @@
 # An opt-in rule binds each action and its addressable objects to one unit.
 class JrcContactCenter::BrdSuite < JrcContactCenter::PabxCatalogSync
   include JrcContactCenter::BrdSubmission
+  include JrcContactCenter::BrdReceipts
   include JrcContactCenter::BrdOperatorAccess
 
   def initialize(context:)
@@ -22,7 +23,7 @@ class JrcContactCenter::BrdSuite < JrcContactCenter::PabxCatalogSync
 
       operation.describe.merge('targets' => targets(operation))
     end
-    { units: units, unit_id: unit_id, actions: actions }
+    { units: units, unit_id: unit_id, actions: actions, receipts: recent_receipts(actions) }
   end
 
   def execute(id, unit_id, input, confirmation, operator_code: nil)

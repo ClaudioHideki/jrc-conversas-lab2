@@ -125,6 +125,39 @@ describe('BrdSuite', () => {
     expect(wrapper.text()).toContain('Solicitação recebida');
     expect(wrapper.get('input[type="password"]').element.value).toBe('');
   });
+  it('rechecks a recent submission without sending input or confirmation', async () => {
+    const wrapper = render();
+    const web = {
+      area: 'PINs',
+      id: 'C084',
+      title: 'Web',
+      mode: 'write',
+      fields: {},
+    };
+    const receipts = [
+      { operation: 'C084', id: 72, state: 'uncertain', checkable: true },
+    ];
+    API.brdOperations
+      .mockReset()
+      .mockResolvedValueOnce(response({ units }))
+      .mockResolvedValueOnce(
+        response({ units, unit_id: 2, actions: [web], receipts })
+      );
+    await select(wrapper, 'C084');
+    API.runBrdOperation.mockResolvedValue(
+      response({ state: 'confirmed', receipt_id: 72 })
+    );
+    await wrapper.get('details button').trigger('click');
+    await flushPromises();
+    expect(API.runBrdOperation).toHaveBeenCalledTimes(1);
+    expect(API.runBrdOperation.mock.calls[0][1]).toEqual({
+      operation: 'C084',
+      unit_id: 2,
+      receipt_id: 72,
+    });
+    expect(wrapper.find('details button').exists()).toBe(false);
+    expect(wrapper.get('details').text()).toContain('Alteração conferida');
+  });
   it('omits hidden destinations and rejects repeated rule ids', () => {
     expect(
       serialize(

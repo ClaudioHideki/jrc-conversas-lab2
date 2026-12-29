@@ -28,7 +28,8 @@ class Pabx::BrdExtensionGuard
 
   def retained(fields)
     options = @row.slice(*OPTIONAL.keys).reject { |_, value| value.to_s.empty? }
-    self.class.options(options).except(*fields.keys).merge(forwarding)
+    previous = forwarding
+    self.class.options(options).except(*fields.keys).merge(fields.key?('sigame') ? {} : previous)
   end
 
   private

@@ -150,6 +150,7 @@ class Pabx::BrdForm
 
   def validate_operation
     case operation.id
+    when 'A005' then invalid! unless @values['code'].match?(/\A\d{6}\z/)
     when 'A044', 'A045' then site
     when 'C076' then batch
     when 'C084' then invalid! if @values['web'] == 'N' && @values['password']

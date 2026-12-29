@@ -55,6 +55,8 @@ function choose(row) {
     bloqcel: row?.bloqcel ?? '1',
     bloqinterno: row?.bloqinterno ?? '1',
     bloqintl: '1',
+    forwarding: '',
+    forward_when: [],
   };
 }
 watch(
@@ -424,24 +426,41 @@ onMounted(() => modal.value.showModal());
                 </label>
               </div>
               <details class="rounded-xl border border-blue-200 p-3">
-                <summary class="cursor-pointer text-sm font-semibold text-blue-700">
+                <summary
+                  class="cursor-pointer text-sm font-semibold text-blue-700"
+                >
                   {{ text('MORE_SETTINGS') }}
                 </summary>
                 <p class="my-2 text-xs">{{ text('MORE_NOTE') }}</p>
                 <div class="grid gap-3 sm:grid-cols-2">
-                  <label :class="field">{{ text('NEW_BINA') }}
-                    <input v-model.trim="ui.draft.identify" :class="input" inputmode="tel"
-                      pattern="[+]?[0-9]{3,20}" :placeholder="text('LEAVE')" />
+                  <label :class="field"
+                    >{{ text('NEW_BINA') }}
+                    <input
+                      v-model.trim="ui.draft.identify"
+                      :class="input"
+                      inputmode="tel"
+                      pattern="[+]?[0-9]{3,20}"
+                      :placeholder="text('LEAVE')"
+                    />
                   </label>
-                  <label :class="field">{{ text('SHIFT') }}
+                  <label :class="field"
+                    >{{ text('SHIFT') }}
                     <select v-model="ui.draft.expediente" :class="input">
                       <option value="">{{ text('LEAVE') }}</option>
-                      <option v-for="shift in ui.options?.choices.shifts" :key="shift.id" :value="shift.id">
+                      <option
+                        v-for="shift in ui.options?.choices.shifts"
+                        :key="shift.id"
+                        :value="shift.id"
+                      >
                         {{ shift.name }}
                       </option>
                     </select>
                   </label>
-                  <label v-for="key in ['gravacao', 'pinCode']" :key="key" :class="field">
+                  <label
+                    v-for="key in ['gravacao', 'pinCode']"
+                    :key="key"
+                    :class="field"
+                  >
                     {{ text(key === 'gravacao' ? 'RECORDING' : 'NEW_PIN') }}
                     <select v-model="ui.draft[key]" :class="input">
                       <option value="">{{ text('LEAVE') }}</option>
@@ -449,6 +468,88 @@ onMounted(() => modal.value.showModal());
                       <option value="N">{{ text('NO_PIN') }}</option>
                     </select>
                   </label>
+                </div>
+                <div class="mt-3 grid gap-3 sm:grid-cols-2">
+                  <label :class="field">
+                    {{ text('FORWARD_MODE') }}
+                    <select
+                      v-model="ui.draft.forwarding"
+                      :class="input"
+                      @change="ui.draft.forward_target = ''"
+                    >
+                      <option value="">{{ text('LEAVE') }}</option>
+                      <option
+                        v-for="mode in ['0', 'R', 'Q', 'E']"
+                        :key="mode"
+                        :value="mode"
+                      >
+                        {{ text('FORWARD_' + mode) }}
+                      </option>
+                    </select>
+                  </label>
+                  <template
+                    v-if="['R', 'Q', 'E'].includes(ui.draft.forwarding)"
+                  >
+                    <label :class="field">
+                      {{ text('FORWARD_TARGET') }}
+                      <input
+                        v-if="ui.draft.forwarding === 'E'"
+                        v-model="ui.draft.forward_target"
+                        required
+                        inputmode="tel"
+                        pattern="[1-9][0-9]{7,14}"
+                        :class="input"
+                      />
+                      <select
+                        v-else
+                        v-model="ui.draft.forward_target"
+                        required
+                        :class="input"
+                      >
+                        <option value="">{{ text('FORWARD_CHOOSE') }}</option>
+                        <option
+                          v-for="row in ui.draft.forwarding === 'R'
+                            ? sources.filter(x => x.id !== ui.draft.source)
+                            : ui.options.choices.queues?.filter(
+                                x => x.external_id
+                              )"
+                          :key="row.id"
+                          :value="row.id"
+                        >
+                          {{ row.name }}
+                        </option>
+                      </select>
+                    </label>
+                    <fieldset class="flex flex-wrap items-center gap-3">
+                      <legend class="mb-2">{{ text('FORWARD_WHEN') }}</legend>
+                      <label
+                        v-for="reason in ['O', 'D', 'N']"
+                        :key="reason"
+                        class="flex items-center gap-1"
+                      >
+                        <input
+                          v-model="ui.draft.forward_when"
+                          type="checkbox"
+                          :value="reason"
+                        />
+                        {{ text('FORWARD_' + reason) }}
+                      </label>
+                    </fieldset>
+                    <label
+                      v-if="ui.draft.forward_when.includes('N')"
+                      :class="field"
+                    >
+                      {{ text('FORWARD_WAIT') }}
+                      <input
+                        v-model="ui.draft.forward_after"
+                        :class="input"
+                        type="number"
+                        required
+                        min="1"
+                        max="9999"
+                      />
+                    </label>
+                  </template>
                 </div>
               </details>
               <p

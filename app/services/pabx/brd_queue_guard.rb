@@ -27,7 +27,7 @@ class Pabx::BrdQueueGuard
   end
 
   def preserve!(members)
-    changed! unless members.uniq.size == members.size && (members - @proposed).empty?
+    changed! unless members.uniq.size == members.size && @proposed.select { |id| members.include?(id) } == members
   end
 
   def extension(member, code)

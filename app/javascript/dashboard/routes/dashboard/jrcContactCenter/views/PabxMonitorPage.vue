@@ -218,8 +218,14 @@ const memberInfo = member =>
   );
 const diagnostics = computed(() =>
   [
-    [t('JRC_CONTACT_CENTER.BRD_LIVE.REMOTE_AGENTS'), snapshot.value?.distinct_agents],
-    [t('JRC_CONTACT_CENTER.BRD_LIVE.REMOTE_MEMBERS'), snapshot.value?.participants_count],
+    [
+      t('JRC_CONTACT_CENTER.BRD_LIVE.REMOTE_AGENTS'),
+      snapshot.value?.distinct_agents,
+    ],
+    [
+      t('JRC_CONTACT_CENTER.BRD_LIVE.REMOTE_MEMBERS'),
+      snapshot.value?.participants_count,
+    ],
     [t('JRC_CONTACT_CENTER.BRD_LIVE.CHANNELS'), snapshot.value?.channels],
     [t('JRC_CONTACT_CENTER.BRD_LIVE.ESTABLISHED'), snapshot.value?.established],
     [t('JRC_CONTACT_CENTER.BRD_LIVE.CALLS'), snapshot.value?.calls_count],

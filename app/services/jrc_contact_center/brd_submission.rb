@@ -25,6 +25,10 @@ module JrcContactCenter::BrdSubmission
   end
 
   def observe(client, mapping)
+    if @operation.id == 'C076'
+      @batch = Pabx::BrdBatch.new(@command.values, mapping)
+      return @batch.before(client)
+    end
     if @operation.id == 'C082'
       @rotation = JrcContactCenter::BrdCredentialRotation.new(account: @account, user_id: @member.user_id, unit: @unit,
                                                              scope: @scope, origin: @origin, domain: @rule['self_service_sip_domain'])
@@ -34,7 +38,10 @@ module JrcContactCenter::BrdSubmission
     id = PROBES[@operation.id]
     return unless id
 
-    input = @command.values.slice('id')
+    read_probe(client, mapping, id, @command.values.slice('id'))
+  end
+
+  def read_probe(client, mapping, id, input)
     request = Pabx::BrdTransport.new(Pabx::BrdOperations.new(id), input)
     data = client.perform_operation(request)
     result = Pabx::BrdResult.new(mapping, request).call(data)
@@ -53,6 +60,7 @@ module JrcContactCenter::BrdSubmission
     JrcContactCenter::AuthorityTransaction.call(account: @account, member: @member) do
       current!(lock: true)
       verify_targets!
+      JrcContactCenter::BrdRemovalGuard.new(@account, @origin).check!(@operation.id, @command.values['id']) if @command.verb == :delete
       @rotation&.check!
       history = JrcContactCenter::PabxPublication.where(account: @account, origin: @origin, resource: @resource, target: request_target)
       previous = history.order(:id).last
@@ -62,7 +70,7 @@ module JrcContactCenter::BrdSubmission
 
       JrcContactCenter::ConfigurationRevision.check_token!(review[:revision], confirmation['revision'])
       history.create!(unit: @unit, scope_snapshot: @scope, actor_id: @member.user_id, operation: request_kind,
-                      plan: { operation_id: @operation.id }.to_json, revision: review[:revision], state: 'sending')
+                      plan: receipt_plan.to_json, revision: review[:revision], state: 'sending')
     end
   rescue ActiveRecord::RecordNotUnique
     conflict!
@@ -91,7 +99,7 @@ module JrcContactCenter::BrdSubmission
   def submit(client, mapping, record)
     state = send_once(client, mapping)
     record.update!(state: state)
-    receipt = { state: state, receipt_id: record.id }
+    receipt = { state: state, receipt_id: record.id, checkable: checkable?(record, receipt_plan, targets(@operation)) }
     if @speech_reference
       AccountUser.uncached { current! }
       receipt[:speech_reference] = @speech_reference
@@ -118,6 +126,7 @@ module JrcContactCenter::BrdSubmission
     Pabx::BrdProjection.new(mapping).call(reply)
     @speech_reference = speech.issue(reply) if @operation.id == 'C054'
     return rotate_credential(reply) if @rotation
+    return @batch.after(client) if @batch
     return 'accepted' unless PROBES.key?(@operation.id) && @command.verb != :delete
 
     observed = observe(client, mapping).fetch(:row)

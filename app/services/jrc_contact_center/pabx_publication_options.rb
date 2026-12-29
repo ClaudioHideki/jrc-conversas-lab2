@@ -29,10 +29,10 @@ class JrcContactCenter::PabxPublicationOptions
     match[1]
   end
 
-  def option(resource, id)
+  def option(resource, id, routing: false)
     raise ActiveRecord::RecordNotFound unless id.to_s.match?(/\A[1-9]\d{0,17}\z/)
 
-    if resource == 'custom' || (resource == 'hours' && rule.key?('times'))
+    if resource == 'custom' || (routing && resource == 'hours' && rule.key?('times'))
       row = routing_options(resource).find { |item| item['id'].to_s == id.to_s }
       raise ActiveRecord::RecordNotFound unless row
 
@@ -62,6 +62,7 @@ class JrcContactCenter::PabxPublicationOptions
     types = case resource
             when 'numbers', 'ivr' then %w[extensions queues audio ivr hours]
             when 'queues' then %w[extensions audio queues]
+            when 'extensions' then %w[queues]
             else []
             end
     deletion = deletion_allowed?(resource)
@@ -84,6 +85,12 @@ class JrcContactCenter::PabxPublicationOptions
       end
     end
     result
+  end
+
+  def technical_number(number)
+    raise Pabx::Error, 'INVALID_REQUEST' unless number.to_s.match?(/\A[0-9]{3,4}\z/)
+
+    Pabx::Settings.new(@account.telephony_integration).identity(number.to_s)
   end
 
   def category_ids

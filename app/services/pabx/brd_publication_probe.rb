@@ -22,6 +22,9 @@ class Pabx::BrdPublicationProbe < Pabx::BrdCatalog
       end
       item, raw = find!(resource, link.fetch('external_id'))
       changed! unless resource == 'queues' || item[:name] == link.fetch('name')
+      if link['verified_technical']
+        changed! unless raw['name'].to_s == link['verified_technical'] && raw['sigame'].to_s == '0'
+      end
       changed! if resource == 'audio' && raw['type'] != 'aud'
       evidence = [resource, item, raw['updated_at']]
       evidence << verified_schedule(item) if resource == 'hours' && @resource != 'extensions'
@@ -37,7 +40,7 @@ class Pabx::BrdPublicationProbe < Pabx::BrdCatalog
       changed! unless @resource == 'queues' || @plan['source']['name'] == item[:name]
       @plan['retained'] = Pabx::BrdExtensionGuard.new(raw).retained(@fields) if @resource == 'extensions'
       Pabx::BrdQueueGuard.new(@fields).validate!(raw) if @resource == 'queues'
-      changed! if @resource == 'audio' && row[:kind] != @plan['kind']
+      check_audio!(row, raw) if @resource == 'audio'
       changed! if @resource == 'numbers' && row[:did] != @plan['number']
       compare_menu!(row) if @resource == 'ivr'
     else
@@ -196,8 +199,17 @@ class Pabx::BrdPublicationProbe < Pabx::BrdCatalog
     when 'queues' then same_queue?(raw)
     when 'hours' then row[:periods] == periods
     when 'ivr' then Pabx::BrdMenuGuard.new(@plan['external_id']).matches?(@fields, row, raw)
-    when 'audio' then !@fields.key?('categoria_id') || @fields['categoria_id'].to_s == raw['categoria_id'].to_s
+    when 'audio' then same_fields?(raw, ['alias'])
     end
+  end
+
+  def check_audio!(row, raw)
+    changed! unless row[:kind] == @plan['kind']
+    return unless row[:kind] == 'moh' && !@fields.key?('categoria_id') && !raw['categoria_id'].nil?
+
+    category = raw['categoria_id'].to_s
+    changed! unless category.match?(/\A[1-9]\d{0,14}\z/)
+    @plan['retained'] = { 'categoria_id' => category.to_i }
   end
 
   def same_queue?(raw)

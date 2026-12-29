@@ -39,7 +39,8 @@ RSpec.describe Pabx::BrdOperations do
   end
 
   it 'validates bounded contiguous extension ranges' do
-    batch = { 'qtde' => '3', 'inicial' => '3100', 'final' => '3102', 'ddd' => '11', 'gravacao' => 'Y', 'mediaencryption' => 'y' }
+    batch = { 'qtde' => '3', 'inicial' => '3100', 'final' => '3102', 'ddd' => '11', 'gravacao' => 'Y', 'mediaencryption' => 'y', 'tronco' => 7 }
+    expect { described_class.new('C076').prepare(batch.except('tronco')) }.to raise_error(Pabx::Error)
     expect(described_class.new('C076').prepare(batch)['qtde']).to eq(3)
     expect { described_class.new('C076').prepare(batch.merge('final' => '3120')) }.to raise_error(Pabx::Error)
   end

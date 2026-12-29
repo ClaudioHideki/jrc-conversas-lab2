@@ -8,14 +8,14 @@ class Pabx::BrdProjection
     strategy qtimeout qId record ringinuse paused penalty announce_position ramal pinDesc funcionalidade nota
     repeticao timeout ddr opcao redir redir_id redir_out redir_out_id via audio_id categoria_id ordem regra_id grupo_id
     dias hora_inicio hora_fim pausa_ativa pausa_inicio pausa_fim hour_ini hour_fin created_at updated_at
-    value label language voice saldo duracao total total_horas total_segundos totalAgent totalAgentUnique
+    label language voice saldo duracao total total_horas total_segundos totalAgent totalAgentUnique
     waitingCalls totalQueues totalCalls establishedCalls current_page per_page last_page calldate disposition
     duration billsec tempo atendidas abandonadas chamadas atendimentos quantidade media tma tme tta tte
     siteName companyName smallName retention_days call_limit versao locale context status enabled
   ].freeze
   MASK = %w[numero did number origem destino destination caller callee identify src dst].freeze
   GROUPS = %w[
-    data rows items membros queues filters summary ramais ramal filas audio audios uras opcoes grupo grupos cliente
+    data rows items artigos membros queues filters summary ramais ramal filas audio audios uras opcoes grupo grupos cliente
     resultado dados pesquisa solicitacoes troncos agenda semana sabado domingo destino destino_out payload statusMap
     languages voices dids admins users roles permissions subusuarios aliases results regras records contatos agents
     calls legs reports report totalizadores agentes filasQuery
@@ -77,6 +77,9 @@ class Pabx::BrdProjection
 
       [key, display(key, value)]
     end.to_h
+    if %w[languages voices].include?(group) && row['value'].is_a?(String)
+      selected['value'] = display('value', row['value'])
+    end
     return if selected.empty?
 
     selected['grupo'] = group unless group == 'root' || group == 'data'

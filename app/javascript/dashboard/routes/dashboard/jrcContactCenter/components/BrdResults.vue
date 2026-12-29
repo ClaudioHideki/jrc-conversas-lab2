@@ -3,7 +3,13 @@ import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 const props = defineProps({ result: { type: Object, required: true } });
-const { t } = useI18n();
+const { t, te } = useI18n();
+function columnLabel(key) {
+  const translation = 'JRC_CONTACT_CENTER.BRD_SUITE.FIELDS.' + key;
+  return te(translation)
+    ? t(translation)
+    : key.charAt(0).toUpperCase() + key.slice(1).replaceAll('_', ' ');
+}
 const query = ref('');
 const page = ref(1);
 const limit = 20;
@@ -80,7 +86,7 @@ function download() {
                 :key="key"
                 class="px-3 py-2 text-start"
               >
-                {{ key }}
+                {{ columnLabel(key) }}
               </th>
             </tr>
           </thead>

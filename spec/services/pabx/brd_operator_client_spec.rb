@@ -27,6 +27,21 @@ RSpec.describe Pabx::BrdOperatorClient, :pabx do
     expect { client.request(:get, '/api/v1/admin/users') }.to raise_error(Pabx::Error, 'FORBIDDEN')
   end
 
+  it 'confirms only a pending enrollment on the verified operator session with a six-digit code' do
+    operation = Pabx::BrdOperations.new('A005')
+    expect { operation.prepare('code' => '1234') }.to raise_error(Pabx::Error)
+    command = Pabx::BrdTransport.new(operation, 'code' => '000321')
+    stub_request(:post, "#{uri}/auth/2fa/confirm").with(body: { code: '000321' }).to_return(body: '{"success":true}')
+    expect(command.inspect).not_to include('000321')
+    client.with_verified_session do
+      expect { client.perform_operation(command) }.to raise_error(Pabx::Error, 'FORBIDDEN')
+    end
+    client.with_publication_session do
+      expect(client.perform_operation(command)).to eq('success' => true)
+      expect { client.perform_operation(command) }.to raise_error(Pabx::Error, 'FORBIDDEN')
+    end
+  end
+
   it 'uses an isolated identity and rejects tenant operations' do
     admin = Pabx::BrdTransport.new(Pabx::BrdOperations.new('A003'), {})
     tenant = Pabx::BrdTransport.new(Pabx::BrdOperations.new('C001'), {})

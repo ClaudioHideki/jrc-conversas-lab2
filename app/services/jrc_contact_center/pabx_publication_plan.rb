@@ -53,7 +53,7 @@ class JrcContactCenter::PabxPublicationPlan
   end
 
   def link(resource, local)
-    record = @options.option(resource, local)
+    record = resource == 'hours' ? @options.option(resource, local, routing: true) : @options.option(resource, local)
     invalid! if !record['external_id'] || (resource == @resource && record['external_id'] == @id)
     invalid! if resource == 'audio' && record['kind'] != 'aud'
 
@@ -71,7 +71,36 @@ class JrcContactCenter::PabxPublicationPlan
     blocks = %w[bloqfixo bloqcel bloqinterno bloqintl].index_with { |key| choice(key, %w[0 1]) }
     invalid! if blocks['bloqintl'] != '1'
     blocks.merge!(extension_options)
+    blocks.merge!(forwarding(number)) if @input['forwarding'].present?
     blocks.merge('tronco' => trunk, 'ramal' => number, 'ddd' => value('area', /\A[0-9]{2}\z/), 'alias_name' => value('name'))
+  end
+
+  def forwarding(number)
+    mode = choice('forwarding', %w[0 R Q E])
+    return { 'sigame' => '0' } if mode == '0'
+
+    target = forward_target(mode, number)
+    conditions = @input['forward_when']
+    invalid! unless conditions.is_a?(Array) && conditions.any? && conditions.uniq == conditions && (conditions - %w[O D N]).empty?
+
+    fields = { 'sigame' => mode, Pabx::BrdExtensionGuard::DESTINATIONS.fetch(mode) => target, 'fw_qdo' => conditions }
+    fields['segsqdo'] = value('forward_after', /\A[1-9]\d{0,3}\z/).to_i if conditions.include?('N')
+    fields
+  end
+
+  def forward_target(mode, number)
+    target = @input['forward_target']
+    return link('queues', target).to_s if mode == 'Q'
+    if mode == 'E'
+      digits = value('forward_target', /\A[1-9]\d{7,14}\z/)
+      invalid! unless Array(@options.rule['forward_numbers']).include?(digits)
+      return digits
+    end
+
+    link('extensions', target)
+    destination = @links.last
+    invalid! if destination['name'] == number
+    destination['verified_technical'] = @options.technical_number(destination['name'])
   end
 
   def extension_options

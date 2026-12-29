@@ -62,7 +62,10 @@ export default {
       timeout: 20000,
     }),
   runBrdOperation: (accountId, body, signal) =>
-    axios.post(`${base(accountId)}/brd_operations`, body, { signal, timeout: 90000 }),
+    axios.post(`${base(accountId)}/brd_operations`, body, {
+      signal,
+      timeout: 90000,
+    }),
   institutionalSpeechConfiguration: (accountId, unitId, signal) =>
     axios.get(`${base(accountId)}/audio_synthesis/configuration`, {
       params: { unit_id: recordIdentity(unitId) },

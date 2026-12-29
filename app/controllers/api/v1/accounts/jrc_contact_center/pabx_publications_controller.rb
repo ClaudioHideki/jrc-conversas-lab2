@@ -52,11 +52,11 @@ class Api::V1::Accounts::JrcContactCenter::PabxPublicationsController < Api::V1:
     raise ActionController::BadRequest unless form.is_a?(ActionController::Parameters) && form.to_s.bytesize <= 16_384
 
     safe = form.permit(:remove, :confirm_id, :catalog_revision, :credential_id, :credential_revision, :source, :name, :trunk, :extension, :area,
-                       :category, :gravacao, :identify, :pinCode, :expediente, :hubId, :exactStatus, :movidesk_status, :movidesk_queue,
+                       :forwarding, :forward_target, :forward_after, :category, :gravacao, :identify, :pinCode, :expediente, :hubId, :exactStatus, :movidesk_status, :movidesk_queue,
                        :bloqfixo, :bloqcel, :bloqinterno, :bloqintl, :destination, :target,
                        :record, :strategy, :wait, :position, :music, :busy, :audio, :timeout, :repeat, :ddr, :kind, :asset,
                        :start, :end, :start_saturday, :end_saturday, :start_sunday, :end_sunday,
-                       members: [], days: [], routes: %i[key type target])
+                       forward_when: [], members: [], days: [], routes: %i[key type target])
     raise ActionController::BadRequest unless safe.keys.sort == form.keys.sort && safe[:source].to_s != '0'
 
     if safe.key?(:confirm_id) || safe.key?(:catalog_revision)

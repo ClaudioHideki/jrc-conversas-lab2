@@ -12,11 +12,22 @@ class Api::V1::Accounts::JrcContactCenter::BrdOperationsController < Api::V1::Ac
     operation = params.require(:operation)
     raise ActionController::BadRequest unless operation.is_a?(String)
 
-    result = @suite.execute(operation, unit_id, attributes(operation), confirmation, operator_code: params[:two_factor_code])
+    result = if params.key?(:receipt_id)
+               reconcile(operation)
+             else
+               @suite.execute(operation, unit_id, attributes(operation), confirmation, operator_code: params[:two_factor_code])
+             end
     render json: base_payload.merge(result)
   end
 
   private
+
+  def reconcile(operation)
+    id = params.require(:receipt_id).to_s
+    raise ActionController::BadRequest if params.key?(:confirmation) || params.key?(:brd_input) || !id.match?(/\A[1-9]\d{0,17}\z/)
+
+    @suite.reconcile(operation, unit_id, id.to_i)
+  end
 
   def prepare_suite
     response.headers['Cache-Control'] = 'no-store'

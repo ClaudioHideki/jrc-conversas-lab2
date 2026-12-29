@@ -14,13 +14,23 @@ const tr = key => t('JRC_CONTACT_CENTER.BRD_SUITE.' + key);
 const fieldName = key =>
   te('JRC_CONTACT_CENTER.BRD_SUITE.FIELDS.' + key)
     ? tr('FIELDS.' + key)
-    : key.replaceAll('_', ' ');
+    : key.charAt(0).toUpperCase() + key.slice(1).replaceAll('_', ' ');
+const optionName = (key, value) => {
+  if (key === 'xls') return tr('OPTIONS.xls');
+  return te('JRC_CONTACT_CENTER.BRD_SUITE.OPTIONS.' + value)
+    ? tr('OPTIONS.' + value)
+    : value;
+};
 const open = ref(false);
 const busy = ref(false);
 const units = ref([]);
 const unit = ref('');
 const area = ref('');
 const actions = ref([]);
+const receipts = ref([]);
+const history = computed(() =>
+  receipts.value.filter(item => item.operation === operation.value)
+);
 const operation = ref('');
 const input = ref({});
 const result = ref(null);
@@ -52,7 +62,8 @@ const fields = computed(() =>
 );
 const choices = (key, kind) => {
   if (kind === 'identifier') return action.value.targets;
-  if (kind === 'boolean') return ['true', 'false'];
+  if (kind === 'boolean')
+    return action.value.choices?.[key] || ['true', 'false'];
   return action.value.choices?.[key];
 };
 function reset() {
@@ -71,6 +82,7 @@ function close() {
   speechReference.value = '';
   open.value = false;
   units.value = [];
+  receipts.value = [];
   unit.value = '';
   actions.value = [];
   area.value = '';
@@ -114,6 +126,7 @@ async function perform(task, receive, sending = false) {
   } catch (error) {
     if (current !== generation) return;
     review.value = null;
+    if (['C011', 'A005'].includes(operation.value)) input.value = {};
     const status = error.response?.status;
     const known = {
       403: 'DENIED',
@@ -128,6 +141,7 @@ async function perform(task, receive, sending = false) {
 }
 function load() {
   reset();
+  receipts.value = [];
   area.value = '';
   operation.value = '';
   actions.value = [];
@@ -140,6 +154,7 @@ function load() {
       if (unit.value && String(data.unit_id) !== String(unit.value))
         throw new Error('unit');
       units.value = data.units;
+      receipts.value = data.receipts || [];
       const allowed = resources[props.resource] || [];
       actions.value = (data.actions || []).filter(
         item =>
@@ -169,6 +184,27 @@ async function upload(event, key) {
   } finally {
     if (current === generation) loadingFile.value = false;
   }
+}
+function checkReceipt(entry) {
+  if (busy.value || review.value || !entry.checkable) return;
+  const body = {
+    receipt_id: entry.id,
+    unit_id: unit.value,
+    operation: operation.value,
+  };
+  perform(
+    signal => API.runBrdOperation(props.accountId, body, signal),
+    data => {
+      if (
+        data.receipt_id !== entry.id ||
+        !['accepted', 'confirmed', 'uncertain'].includes(data.state)
+      )
+        throw new Error('receipt');
+      entry.state = data.state;
+      entry.checkable = data.state !== 'confirmed';
+      message.value = data.state.toUpperCase();
+    }
+  );
 }
 function submit(confirm = false) {
   if (
@@ -215,6 +251,15 @@ function submit(confirm = false) {
       if (operation.value === 'C054')
         speechReference.value = data.speech_reference || '';
       if (operation.value === 'C055') speechReference.value = '';
+      if (data.receipt_id) {
+        receipts.value.unshift({
+          id: data.receipt_id,
+          operation: operation.value,
+          state: data.state,
+          checkable: data.checkable,
+        });
+        receipts.value = receipts.value.slice(0, 10);
+      }
       message.value = data.state.toUpperCase();
     },
     confirm
@@ -325,7 +370,7 @@ function submit(confirm = false) {
                 :key="item"
                 :value="item"
               >
-                {{ item }}
+                {{ optionName(key, item) }}
               </option>
             </select>
             <input
@@ -380,6 +425,31 @@ function submit(confirm = false) {
       <p v-if="busy || message" class="mt-2" role="status">
         {{ tr(busy ? 'LOADING' : message) }}
       </p>
+      <details v-if="history.length" class="mt-3 text-xs">
+        <summary class="cursor-pointer font-semibold">
+          {{ tr('HISTORY') }}
+        </summary>
+        <div
+          v-for="entry in history"
+          :key="entry.id"
+          class="flex flex-wrap items-center gap-2 border-b border-n-weak py-2"
+        >
+          <strong>#{{ entry.id }}</strong>
+          <time v-if="entry.at" :datetime="entry.at">{{
+            new Date(entry.at).toLocaleString('pt-BR')
+          }}</time>
+          <span>{{ tr(entry.state.toUpperCase()) }}</span>
+          <button
+            v-if="entry.checkable"
+            type="button"
+            class="text-n-blue-11 underline"
+            :disabled="busy || !!review"
+            @click="checkReceipt(entry)"
+          >
+            {{ tr('CHECK') }}
+          </button>
+        </div>
+      </details>
       <BrdResults v-if="result" :result="result" />
     </template>
   </section>
