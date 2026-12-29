@@ -1,0 +1,59 @@
+name: LAB2 cd92dce78 - independent image validation
+on:
+  push:
+    branches: [codex/brd-hml-cd92dce78]
+permissions:
+  contents: read
+env:
+  SOURCE_SHA: cd92dce7858d4466adc2df87573155e1a025ca5a
+  PRODUCT_BRANCH: codex/brd-hml-cd92dce78
+  IMAGE: ghcr.io/claudiohideki/jrc-conversas-lab2:sha-cd92dce7858d4466adc2df87573155e1a025ca5a
+  BUILD_ID: '52513041170'
+  BUILD_COMMIT: 'c57fd967963006a2b8ce3a04963e2bdf1686508c'
+  MANIFEST_ID: '964853016'
+  MANIFEST_HASH: 'b7f15641e6cb5c86170a0351067a5273ec7ac156af4509d7340fbdaa5900df28'
+jobs:
+  recover:
+    if: github.repository_id == '1402004925' && github.ref_name == 'codex/brd-hml-cd92dce78'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 105
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          path: infra
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: cd92dce7858d4466adc2df87573155e1a025ca5a
+          persist-credentials: false
+          path: product
+      - name: Recover authenticated draft by manifest SHA and verify each byte
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git -C product rev-parse HEAD)" = "$SOURCE_SHA"
+          python3 -B infra/script/brd_image/restore.py recover
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: product/.nvmrc
+      - uses: pnpm/action-setup@v4
+        with:
+          run_install: false
+          package_json_file: product/package.json
+      - name: Install locked browser test driver only
+        working-directory: product
+        run: |
+          pnpm --dir tests/playwright install --frozen-lockfile --ignore-scripts
+          node --check ../infra/script/brd_image/check.mjs
+          bash -n ../infra/script/brd_image/qa.sh
+      - name: Docker load, byte comparison, Rails, Sidekiq, migration and Chrome in pt-BR
+        working-directory: product
+        run: bash ../infra/script/brd_image/qa.sh
+      - name: Verify restricted report and screenshots
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B infra/script/brd_image/restore.py report
