@@ -5,7 +5,7 @@
 class JrcContactCenter::PabxCatalogSync < JrcContactCenter::PabxCatalog
   PRIVATE_DETAILS = %w[did route_ref route_code description trunk area bloqfixo bloqcel bloqinterno caller_hint recording forwarding].freeze
 
-  def call(unit_id: nil, page: nil, selection: nil)
+  def call(unit_id: nil, page: nil, selection: nil, include_routing: false)
     raise ActiveRecord::RecordNotFound unless JrcContactCenter::PabxEntry::RESOURCES.include?(@resource)
 
     access = authorize!
@@ -18,19 +18,11 @@ class JrcContactCenter::PabxCatalogSync < JrcContactCenter::PabxCatalog
     return local(access, unit_id) unless page
 
     bind_unit(access, unit_id)
-    excluded = entries.where.not(unit_id: unit_id).pluck(:external_id).to_set
-    catalog = Pabx::BrdInventory.new(@account).catalog(@resource, integration, page: page, excluded: excluded)
-    if selection
-      JrcContactCenter::AuthorityTransaction.call(account: @account, member: @member) do
-        refresh!(unit_id, lock: true)
-        save!(catalog, selection)
-      end
-    else
-      AccountUser.uncached do
-        refresh!(unit_id)
-        review(catalog)
-      end
-    end
+    return apply_selection(unit_id, remote_catalog(integration, page, false), selection) if selection
+
+    catalog = remote_catalog(integration, page, include_routing)
+
+    AccountUser.uncached { review_current(unit_id, catalog) }
   rescue Pabx::Error => e
     state = { 'CONFIGURATION_MISSING' => 'unconfigured', 'TENANT_MISMATCH' => 'mismatch',
               'INVALID_SCOPE_MAPPING' => 'mismatch', 'INVALID_RESPONSE' => 'invalid' }.fetch(e.code, 'unavailable')
@@ -40,6 +32,27 @@ class JrcContactCenter::PabxCatalogSync < JrcContactCenter::PabxCatalog
   end
 
   private
+
+  def remote_catalog(integration, page, include_routing)
+    excluded = entries.where.not(unit_id: @unit.id).pluck(:external_id).to_set
+    options = { page: page, excluded: excluded }
+    options[:include_routing] = true if include_routing
+    Pabx::BrdInventory.new(@account).catalog(@resource, integration, **options)
+  end
+
+  def apply_selection(unit_id, catalog, selection)
+    JrcContactCenter::AuthorityTransaction.call(account: @account, member: @member) do
+      refresh!(unit_id, lock: true)
+      save!(catalog, selection)
+    end
+  end
+
+  def review_current(unit_id, catalog)
+    refresh!(unit_id)
+    result = review(catalog)
+    result[:directories] = route_status(catalog[:directories]) if catalog[:directories]
+    result
+  end
 
   def prepare_source!(integration)
     settings = Pabx::Settings.new(integration)
@@ -112,19 +125,38 @@ class JrcContactCenter::PabxCatalogSync < JrcContactCenter::PabxCatalog
 
   def review(catalog)
     records = entries.index_by(&:external_id)
-    items = catalog[:rows].filter_map do |row|
-      entry = records[row[:id]]
-      next if conflicts?(entry)
-
-      state = status(entry, row)
-      detail = row.except(*PRIVATE_DETAILS.map(&:to_sym)).merge(status: state, local: entry && describe(entry))
-      detail[:revision] = revision(row, entry) if state != 'same' && allowed?(entry)
-      detail
-    end
+    items = catalog[:rows].filter_map { |row| review_item(row, records[row[:id]]) }
     ids = catalog[:ids].to_set
     missing = records.values.reject { |entry| conflicts?(entry) || ids.include?(entry.external_id) }
     { state: 'ok', items: items, unit_id: @unit.id, pages: catalog[:pages],
       observed_at: Time.current.iso8601, missing: missing.map { |entry| describe(entry) } }
+  end
+
+  def review_item(row, entry)
+    return if conflicts?(entry)
+
+    state = status(entry, row)
+    detail = row.except(*PRIVATE_DETAILS.map(&:to_sym)).merge(status: state, local: entry && describe(entry))
+    detail[:revision] = revision(row, entry) if state != 'same' && allowed?(entry)
+    detail
+  end
+
+  # Matching a read-only directory never grants permission to publish a route.
+  def route_status(directories)
+    rule = routing_rule
+    directories.each do |type, directory|
+      allowed = Array(rule[type]).select { |item| item.is_a?(Hash) && item['id'].is_a?(Integer) }.group_by { |item| item['id'].to_s }
+      directory[:items].each do |row|
+        matches = allowed.fetch(row[:id], [])
+        row[:configured] = matches.one? && matches.first['name'] == row[:name]
+      end
+    end
+  end
+
+  def routing_rule
+    JrcContactCenter::PabxPublicationScope.new(@account.telephony_integration, @resource).for_unit(@unit) || {}
+  rescue Pundit::NotAuthorizedError
+    {}
   end
 
   def status(entry, row)

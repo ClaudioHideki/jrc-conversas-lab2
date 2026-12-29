@@ -24,6 +24,7 @@ RSpec.describe 'Control Desk bRd catalog', type: :request do
     allow(client).to receive(:with_verified_session).and_yield
     allow(client).to receive(:request).with(:get, '/api/v1/admin/dashboard-extension').and_return(dashboard)
     allow(client).to receive(:request).with(:get, '/api/v1/admin/dashboard-queue').and_return(payload)
+    allow(client).to receive(:request).with(:get, '/api/v1/admin/filas').and_return([])
   end
 
   around do |example|
@@ -144,5 +145,112 @@ RSpec.describe 'Control Desk bRd catalog', type: :request do
     expect(local.reload).to have_attributes(name: 'Kept local', external_ref: 'brd:queue:27')
   end
 
-  let(:response_revision) { JrcContactCenter::ConfigurationRevision.token(local.reload) }
+  def response_revision
+    JrcContactCenter::ConfigurationRevision.token(local.reload)
+  end
+
+  describe 'reviewed queue imports' do
+    def directory
+      @directory ||= [
+        { 'id' => 28, 'accountcode' => 41, 'qId' => 7012, 'descricao' => 'Loja' },
+        { 'id' => 27, 'accountcode' => 41, 'qId' => 6001, 'descricao' => 'Suporte (0800 000 0000 / 11999990000)', 'secret' => 'never-return-this' }
+      ]
+    end
+
+    before do
+      local
+      queue['name'] = '71'
+      rows << queue.merge('name' => '72', 'id' => 28)
+      allow(client).to receive(:request).with(:get, '/api/v1/admin/filas').and_return('filas' => directory)
+    end
+
+    def batch
+      get "#{base}/queues", headers: headers
+      response.parsed_body.fetch('items').map { |item| { remote_id: item.fetch('id'), mode: 'create', revision: item.fetch('revision') } }
+    end
+
+    def submit_batch(items)
+      post "#{base}/queues", headers: headers, params: { unit_id: unit.id, items: items }, as: :json
+    end
+
+    it 'joins by provider ID and exposes only safe labels, numbers and references' do
+      get "#{base}/queues", headers: headers
+      expect(response.parsed_body.fetch('items').first).to include('id' => '27', 'technical_name' => '71', 'name' => 'Suporte', 'number' => '6001')
+      expect(response.body).not_to match(/0800|1199999|never-return-this/)
+    end
+
+    it 'creates and links in one recheck, preserves the local configuration' do
+      items = batch
+      items.last.merge!(mode: 'link', queue_id: local.id, local_revision: response_revision)
+      expect(client).to receive(:request).with(:get, '/api/v1/admin/filas').once.and_return(directory)
+      submit_batch(items)
+      expect(response.parsed_body).to include('state' => 'saved', 'count' => 2, 'provider_applied' => false)
+      created = JrcContactCenter::Queue.find_by!(account: account, external_ref: 'brd:queue:27')
+      expect(created).to have_attributes(name: 'Suporte', status: 'inactive', code: 'BRD-27', unit_id: unit.id)
+      expect(local.reload).to have_attributes(name: 'Kept local', external_ref: 'brd:queue:28')
+    end
+
+    it 'imports ten once and reports existing links instead of duplicating them' do
+      8.times { |i| rows << queue.merge('id' => i + 30, 'name' => "Synthetic #{i}") }
+      items = batch
+      submit_batch(items)
+      expect(response.parsed_body['count']).to eq(10)
+      submit_batch(items)
+      expect(response).to have_http_status(:conflict)
+      get "#{base}/queues", headers: headers
+      expect(response.parsed_body.fetch('items').pluck('local').compact.length).to eq(10)
+    end
+
+    it 'rolls back an earlier creation if the last label changed' do
+      items = batch
+      directory.first['descricao'] = 'Different'
+      expect { submit_batch(items) }.not_to change(JrcContactCenter::Queue, :count)
+      expect(response).to have_http_status(:conflict)
+    end
+
+    it 'rolls back links and audits if a later local queue has changed' do
+      items = batch
+      items.last.merge!(mode: 'link', queue_id: local.id, local_revision: response_revision)
+      local.update!(name: 'Edited before confirmation')
+      expect { submit_batch(items) }.not_to change(Audited.audit_class, :count)
+      expect(response).to have_http_status(:conflict)
+      expect(JrcContactCenter::Queue.where(account: account).count).to eq(1)
+      expect(local.reload.external_ref).to be_blank
+    end
+
+    it 'rejects a different unit even with a matching queue revision' do
+      items = batch
+      items.last.merge!(mode: 'link', queue_id: local.id, local_revision: response_revision)
+      other = JrcContactCenter::Unit.create!(account: account, kind: 'sac', name: 'Other', code: 'B')
+      post "#{base}/queues", headers: headers, params: { unit_id: other.id, items: items }, as: :json
+      expect(response).to have_http_status(:conflict)
+      expect(JrcContactCenter::Queue.where(unit: other)).to be_empty
+      expect(local.reload.external_ref).to be_blank
+    end
+
+    it 'rejects duplicate remote or local IDs and excessive or empty selections' do
+      items = batch
+      links = items.map { |item| item.merge(mode: 'link', queue_id: local.id, local_revision: response_revision) }
+      [[], items * 26, items * 2, links].each do |selection|
+        submit_batch(selection)
+        expect(response).to have_http_status(:bad_request)
+      end
+      expect(local.reload.external_ref).to be_blank
+    end
+
+    it 'fails closed on mismatched tenants and ambiguous administrative results' do
+      directory << directory.first.dup
+      get "#{base}/queues", headers: headers
+      expect(response.parsed_body['state']).to eq('invalid')
+      directory.last['accountcode'] = 42
+      get "#{base}/queues", headers: headers
+      expect(response.parsed_body['state']).to eq('mismatch')
+    end
+
+    it 'keeps the verified dashboard usable without administrative read access' do
+      allow(client).to receive(:request).with(:get, '/api/v1/admin/filas').and_raise(Pabx::Error, 'FORBIDDEN')
+      get "#{base}/queues", headers: headers
+      expect(response.parsed_body.fetch('items').pluck('name')).to eq(%w[71 72])
+    end
+  end
 end

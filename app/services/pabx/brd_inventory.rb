@@ -29,9 +29,16 @@ class Pabx::BrdInventory
     { status: 'unavailable' }
   end
 
-  def catalog(resource, integration, **options)
+  def catalog(resource, integration, include_routing: false, **options)
     with_catalog(integration) do |client, mapping|
-      Pabx::BrdCatalog.new(mapping).fetch(client, resource, **options)
+      result = Pabx::BrdCatalog.new(mapping).fetch(client, resource, **options)
+      next Pabx::BrdDirectory.new(client, mapping, 'queues').enrich(result) if resource == 'queues' && !options[:page]
+
+      if include_routing && options[:page] && %w[hours ivr numbers].include?(resource)
+        types = resource == 'ivr' ? %w[times] : %w[times custom_groups]
+        result[:directories] = types.index_with { |type| Pabx::BrdDirectory.new(client, mapping, type).routes }
+      end
+      result
     end
   end
 

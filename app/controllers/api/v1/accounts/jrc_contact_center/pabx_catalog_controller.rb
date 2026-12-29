@@ -13,7 +13,8 @@ class Api::V1::Accounts::JrcContactCenter::PabxCatalogController < Api::V1::Acco
   end
 
   def review
-    render json: base_payload.merge(@catalog.call(unit_id: destination_id(:unit_id), page: destination_id(:page)))
+    result = @catalog.call(unit_id: destination_id(:unit_id), page: destination_id(:page), include_routing: params[:include_routing] == '1')
+    render json: base_payload.merge(result)
   end
 
   def sync
@@ -23,24 +24,11 @@ class Api::V1::Accounts::JrcContactCenter::PabxCatalogController < Api::V1::Acco
   end
 
   def create
-    snapshot = @catalog.consult
-    conflict! unless snapshot[:state] == 'ok'
-    source = snapshot.fetch(:items).find { |row| row[:id] == params[:remote_id] }
-    conflict! unless source && !source[:local]
-    JrcContactCenter::ConfigurationRevision.check_token!(source.fetch(:revision), params[:revision])
-
-    writer = JrcContactCenter::ConfigurationWrite.new(account: Current.account, access: contact_center_access,
-                                                       reauthorize: @catalog.method(:verify_write!))
-    reference = "brd:queue:#{source.fetch(:id)}"
     target = destination_id(:unit_id)
-    conflict! unless snapshot.fetch(:units).any? { |row| row[:id] == target }
-
-    case params[:mode]
-    when 'link' then link_queue(writer, snapshot, target, reference)
-    when 'create' then create_queue(writer, source, target, reference)
-    else raise ActionController::BadRequest
-    end
-    render json: base_payload.merge(state: 'saved', provider_applied: false)
+    items = queue_items
+    importer = JrcContactCenter::PabxQueueImport.new(catalog: @catalog, context: pundit_user, access: contact_center_access)
+    importer.call(target, items)
+    render json: base_payload.merge(state: 'saved', unit_id: target, count: items.size, provider_applied: false)
   rescue ActiveRecord::RecordNotUnique, ActiveRecord::RecordInvalid
     conflict!
   end
@@ -56,10 +44,7 @@ class Api::V1::Accounts::JrcContactCenter::PabxCatalogController < Api::V1::Acco
   end
 
   def selection
-    rows = params.require(:items)
-    raise ActionController::BadRequest unless rows.is_a?(Array) && rows.size.between?(1, 50)
-
-    rows.each_with_object({}) do |row, result|
+    validated_rows(params.require(:items)).each_with_object({}) do |row, result|
       raise ActionController::BadRequest unless row.is_a?(ActionController::Parameters)
 
       id = row[:id]
@@ -69,26 +54,38 @@ class Api::V1::Accounts::JrcContactCenter::PabxCatalogController < Api::V1::Acco
     end
   end
 
-  def destination_id(key)
-    value = params.require(key).to_s
+  def destination_id(key, row = params)
+    value = row.require(key).to_s
     raise ActionController::BadRequest unless value.match?(/\A[1-9][0-9]{0,17}\z/)
 
     value.to_i
   end
 
-  def link_queue(writer, snapshot, unit_id, reference)
-    id = destination_id(:queue_id)
-    candidate = snapshot.fetch(:available).find { |row| row[:id] == id && row[:unit_id] == unit_id }
-    conflict! unless candidate
-    JrcContactCenter::ConfigurationRevision.check_token!(candidate[:revision], params[:local_revision])
-    writer.update!(contact_center_access.queues, id, expected_revision: candidate.fetch(:revision)) { { external_ref: reference } }
+  def validated_rows(rows)
+    raise ActionController::BadRequest unless rows.is_a?(Array) && rows.size.between?(1, 50)
+
+    rows
   end
 
-  def create_queue(writer, source, unit_id, reference)
-    writer.create!(JrcContactCenter::Queue) do
-      { unit_id: unit_id, code: "BRD-#{source.fetch(:id)}", name: source.fetch(:name), external_ref: reference,
-        service_kind: 'voice', strategy: 'provider', status: 'inactive' }
-    end
+  def queue_items
+    rows = params.key?(:items) ? validated_rows(params[:items]) : [params]
+    items = rows.map { |row| queue_item(row) }
+    ids = items.pluck(:queue_id).compact
+    raise ActionController::BadRequest unless ids.uniq == ids && items.uniq { |item| item[:remote_id] }.size == items.size
+
+    items
+  end
+
+  def queue_item(row)
+    raise ActionController::BadRequest unless row.is_a?(ActionController::Parameters)
+
+    id = row[:remote_id]
+    raise ActionController::BadRequest unless id.is_a?(String) && id.match?(/\A[1-9]\d{0,14}\z/) && %w[link create].include?(row[:mode])
+
+    item = { remote_id: id, revision: row[:revision] }
+    return item if row[:mode] == 'create'
+
+    item.merge(queue_id: destination_id(:queue_id, row), local_revision: row[:local_revision])
   end
 
   def conflict!

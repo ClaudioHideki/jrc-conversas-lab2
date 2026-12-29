@@ -28,6 +28,8 @@ RSpec.describe 'Unit catalog synchronization', type: :request do
     create(:telephony_integration, account: account, pabx_settings: configuration, pabx_username: 'synthetic', pabx_password: SecureRandom.hex)
     allow(Pabx::Client).to receive(:new).and_return(client)
     allow(client).to receive(:with_verified_session).and_yield
+    allow(client).to receive(:request).with(:get, '/api/v1/admin/times').and_return('times' => [schedule])
+    allow(client).to receive(:request).with(:get, '/api/v1/admin/grupos-customizados').and_return([custom])
     {
       'admin/dashboard-extension' => dashboard, 'admin/ramais' => { 'ramais' => extensions }, 'dids' => numbers,
       'admin/audios' => audio, 'admin/uras' => ivr, 'admin/expediente' => [group], 'admin/expediente/4' => detail
@@ -189,5 +191,72 @@ RSpec.describe 'Unit catalog synchronization', type: :request do
     save('audio', items)
     expect(response).to have_http_status(:unauthorized)
     expect(entries).to be_empty
+  end
+
+  def schedule
+    @schedule ||= group.merge('nome' => 'Comercial', 'secret' => 'never-store')
+  end
+
+  def custom
+    @custom ||= { 'id' => 4, 'name' => 'Plantão', 'accountcode' => 41, 'password' => 'never-store' }
+  end
+
+  def directories(resource = 'hours', target = unit)
+    get "#{base}/#{resource}/review", params: { unit_id: target.id, page: 1, include_routing: 1 }, headers: headers
+    expect(response.body).not_to include('never-store')
+    response.parsed_body
+  end
+
+  it 'keeps the three ID namespaces separate without saving remote routes' do
+    result = directories
+    expect(result.fetch('items').sole['name']).to eq('Hours')
+    data = result.fetch('directories')
+    expect(data.dig('times', 'items').sole).to eq('id' => '4', 'name' => 'Comercial', 'configured' => false)
+    expect(data.dig('custom_groups', 'items').sole).to eq('id' => '4', 'name' => 'Plantão', 'configured' => false)
+    expect(entries).to be_empty
+  end
+
+  it 'uses exact IDs and names with unit-specific publication scope and never includes groups in an IVR' do
+    rule = { resources: %w[numbers ivr], issuer_company_id: nil, business_unit_id: nil,
+             times: [{ id: 4, name: 'Comercial' }], custom_groups: [{ id: 4, name: 'Outro' }] }
+    scope = { account_id: account.id, integration_id: account.telephony_integration.id, url: 'https://synthetic.example.test',
+              accountcode: '41', units: { unit.id => rule } }
+    with_modified_env('JRC_BRD_PUBLISH_SCOPE' => scope.to_json) do
+      result = directories('numbers').fetch('directories')
+      expect(result.dig('times', 'items').sole['configured']).to be(true)
+      expect(result.dig('custom_groups', 'items').sole['configured']).to be(false)
+      expect(directories('ivr').fetch('directories').keys).to eq(['times'])
+      expect(directories('ivr', other).dig('directories', 'times', 'items').sole['configured']).to be(false)
+    end
+  end
+
+  it 'reads all pages even if the extension shift list is empty, rejects duplicates and isolates a failed list' do
+    allow(client).to receive(:request).with(:get, '/api/v1/admin/expediente').and_return([])
+    page = { 'current_page' => 1, 'total' => 2, 'per_page' => 1, 'last_page' => 2, 'data' => [schedule] }
+    last = page.merge('current_page' => 2, 'data' => [schedule.merge('id' => 7)])
+    allow(client).to receive(:request).with(:get, '/api/v1/admin/times').and_return('regras' => page)
+    allow(client).to receive(:request).with(:get, '/api/v1/admin/times?page=2').and_return('regras' => last)
+    expect(directories.dig('directories', 'times', 'items').pluck('id')).to eq(%w[4 7])
+    last['data'] = [schedule]
+    result = directories.fetch('directories')
+    expect(result.fetch('times')).to eq('state' => 'invalid', 'items' => [])
+    expect(result.dig('custom_groups', 'state')).to eq('ok')
+  end
+
+  it 'preserves shifts when one directory is unavailable and only reads the requested catalogs' do
+    allow(client).to receive(:request).with(:get, '/api/v1/admin/times').and_raise(Pabx::Error, 'FORBIDDEN')
+    result = directories
+    expect(result.fetch('items').sole['name']).to eq('Hours')
+    expect(result.dig('directories', 'times')).to eq('state' => 'unavailable', 'items' => [])
+    expect(result.dig('directories', 'custom_groups', 'state')).to eq('ok')
+    expect(directories('audio')).not_to have_key('directories')
+  end
+
+  it 'rejects missing and nested foreign account codes' do
+    schedule.delete('accountcode')
+    expect(directories['state']).to eq('mismatch')
+    schedule['accountcode'] = 41
+    custom['nested'] = { 'accountcode' => 42 }
+    expect(directories['state']).to eq('mismatch')
   end
 end
