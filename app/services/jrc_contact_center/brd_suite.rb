@@ -27,13 +27,7 @@ class JrcContactCenter::BrdSuite < JrcContactCenter::PabxCatalogSync
   end
 
   def execute(id, unit_id, input, confirmation, operator_code: nil)
-    access = start!
-    select!(access, unit_id)
-    @operation = Pabx::BrdOperations.new(id)
-    forbidden! unless permitted?(@operation, access)
-
-    @operator_code = operator_code
-    forbidden! if @operator_code && !@operation.operator?
+    select_operation!(id, unit_id, operator_code)
     return authenticate(input) if id == 'C011' && !confirmation
 
     prepare_command(input)
@@ -45,6 +39,16 @@ class JrcContactCenter::BrdSuite < JrcContactCenter::PabxCatalogSync
   end
 
   private
+
+  def select_operation!(id, unit_id, operator_code)
+    access = start!
+    select!(access, unit_id)
+    @operation = Pabx::BrdOperations.new(id)
+    forbidden! unless permitted?(@operation, access)
+
+    @operator_code = operator_code
+    forbidden! if @operator_code && !@operation.operator?
+  end
 
   def prepare_command(input)
     input = recording_input(input) if @operation.recording?
@@ -105,12 +109,17 @@ class JrcContactCenter::BrdSuite < JrcContactCenter::PabxCatalogSync
   def permitted?(operation, access)
     return false unless operation.direct? || operation.id == 'C011'
     return false unless available?(operation)
-    return false if operation.operator? && !operator_allowed?
-    category = operation.writing? ? 'write_operations' : 'read_operations'
-    return false unless Array(@rule[category]).include?(operation.id)
+    return false unless enabled_for_rule?(operation)
     return true unless operation.writing?
 
     publication_allowed?(operation, access)
+  end
+
+  def enabled_for_rule?(operation)
+    return false if operation.operator? && !operator_allowed?
+
+    category = operation.writing? ? 'write_operations' : 'read_operations'
+    Array(@rule[category]).include?(operation.id)
   end
 
   def publication_allowed?(operation, access)

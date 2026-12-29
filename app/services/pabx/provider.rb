@@ -157,9 +157,9 @@ class Pabx::Provider
     end
     raise Pabx::Error, 'TENANT_MISMATCH' unless record.external_tenant == settings.data.fetch('expected_tenant').to_s
     raise Pabx::Error, 'RECORDING_UNAVAILABLE' unless record.has_recording?
-    unless settings.value('recording_lookup', '') == 'link' && Pabx::Contract.recording_link?(record.recording_reference)
-      raise Pabx::Error, 'RECORDING_MAPPING_PENDING'
-    end
+    return if settings.value('recording_lookup', '') == 'link' && Pabx::Contract.recording_link?(record.recording_reference)
+
+    raise Pabx::Error, 'RECORDING_MAPPING_PENDING'
   end
 
   def monitor_queue(row, expected)

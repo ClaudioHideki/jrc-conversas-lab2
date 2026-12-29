@@ -9,7 +9,7 @@ const props = defineProps({
   accountId: { type: [String, Number], required: true },
   resource: { type: String, required: true },
 });
-const { tm, rt, te } = useI18n();
+const { t, tm, rt, te } = useI18n();
 const messages = computed(() => tm('JRC_CONTACT_CENTER.BRD_SUITE'));
 const tr = key => {
   const value = key
@@ -284,8 +284,9 @@ function submit(confirm = false) {
       :aria-expanded="open"
       @click="open ? close() : load()"
     >
-      <span class="i-lucide-sliders-horizontal size-4" />{{ tr('TITLE')
-      }}<span
+      <span class="i-lucide-sliders-horizontal size-4" />
+      <span>{{ t('JRC_CONTACT_CENTER.BRD_SUITE.TITLE') }}</span>
+      <span
         class="ms-auto size-4"
         :class="open ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'"
       />
@@ -300,8 +301,8 @@ function submit(confirm = false) {
             <option v-for="item in units" :key="item.id" :value="item.id">
               {{ item.name }}
             </option>
-          </select></label
-        >
+          </select>
+        </label>
         <label>
           <span>{{ tr('AREA') }}</span>
           <select v-model="area" :disabled="busy || !unit">
@@ -309,8 +310,8 @@ function submit(confirm = false) {
             <option v-for="item in areas" :key="item" :value="item">
               {{ item }}
             </option>
-          </select></label
-        >
+          </select>
+        </label>
         <label>
           <span>{{ tr('OPERATION') }}</span>
           <select v-model="operation" :disabled="busy || !area">
@@ -318,8 +319,8 @@ function submit(confirm = false) {
             <option v-for="item in options" :key="item.id" :value="item.id">
               {{ item.title }}
             </option>
-          </select></label
-        >
+          </select>
+        </label>
       </div>
       <label
         v-if="actions.some(item => item.operator)"

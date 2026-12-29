@@ -95,12 +95,18 @@ class Pabx::BrdForm
   end
 
   def validate_media
+    validate_report
     case operation.id
-    when 'C105' then invalid! if (Date.iso8601(@values['datafinal']) - Date.iso8601(@values['datainicial'])).to_i >= 90
-    when 'C109' then invalid! unless REPORT_TYPES.include?(@values['r_tp'])
     when 'C108', 'C111', 'C115' then compact_link
     when 'C110', 'C114' then invalid! unless Pabx::Contract.recording_link?(@values['link'])
     when 'C054', 'C055' then safe_file
+    end
+  end
+
+  def validate_report
+    case operation.id
+    when 'C105' then invalid! if (Date.iso8601(@values['datafinal']) - Date.iso8601(@values['datainicial'])).to_i >= 90
+    when 'C109' then invalid! unless REPORT_TYPES.include?(@values['r_tp'])
     end
   end
 
@@ -149,6 +155,12 @@ class Pabx::BrdForm
     invalid! unless numbers.size.between?(1, 100) && numbers.uniq == numbers && numbers.all? { |n| n.match?(/\A\+?\d{7,16}\z/) }
   end
 
+  def weekdays(values)
+    allowed = %w[C094 C095].include?(operation.id) ? (0..6) : (1..5)
+    invalid! unless values.all? { |value| value.length == 1 && allowed.cover?(integer(value)) }
+    values.map(&:to_i)
+  end
+
   def schedule
     %w[destino destino_out].each do |group|
       next unless @values.key?(group)
@@ -171,8 +183,12 @@ class Pabx::BrdForm
     start, finish, pause, resume = %w[hour_ini hour_fin break_ini break_fin].map { |field| @values[field + suffix] }
     return if [start, finish, pause, resume, @values[day]].compact.empty?
 
-    invalid! unless @values[day] && start && finish && start < finish
+    validate_shift(day, start, finish)
     validate_break(start, finish, pause, resume) if pause || resume
+  end
+
+  def validate_shift(day, start, finish)
+    invalid! unless @values[day] && start && finish && start < finish
   end
 
   def validate_break(start, finish, pause, resume)

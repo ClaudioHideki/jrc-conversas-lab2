@@ -9,14 +9,22 @@ module Pabx::BrdPublicationMatch
     when 'extensions' then item[:name] == @fields['ramal']
     when 'queues' then queue_number(raw) == @fields['qId']
     when 'ivr' then item[:name] == @fields['descricao']
-    when 'audio' then item[:name] == @fields['alias'] && raw['type'] == @plan['kind']
+    when 'audio' then same_audio?(item, raw)
     when 'hours' then item[:name] == @fields['nome']
     end
   end
 
+  def same_audio?(item, raw)
+    item[:name] == @fields['alias'] && raw['type'] == @plan['kind']
+  end
+
+  def same_number?(row, raw)
+    !row[:unconfirmed] && row[:did] == @plan['number'] && matching_number?(row, raw)
+  end
+
   def matches_fields?(row, raw)
     case @resource
-    when 'numbers' then !row[:unconfirmed] && row[:did] == @plan['number'] && matching_number?(row, raw)
+    when 'numbers' then same_number?(row, raw)
     when 'extensions' then same_fields?(raw, ['ramal'])
     when 'queues' then same_queue?(raw)
     when 'hours' then row[:periods] == periods
@@ -55,7 +63,9 @@ module Pabx::BrdPublicationMatch
     { '' => @fields['semana'].join(','), '_saturday' => @fields['sabado'], '_sunday' => @fields['domingo'] }.filter_map do |suffix, days|
       next if days.blank?
 
-      { days: days, start: @fields.fetch("hour_ini#{suffix}") + ':00', end: @fields.fetch("hour_fin#{suffix}") + ':00' }
+      start_time = @fields.fetch("hour_ini#{suffix}")
+      end_time = @fields.fetch("hour_fin#{suffix}")
+      { days: days, start: "#{start_time}:00", end: "#{end_time}:00" }
     end
   end
 end

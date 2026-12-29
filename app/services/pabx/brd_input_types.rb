@@ -16,11 +16,15 @@ module Pabx::BrdInputTypes
   end
 
   def scalar(key, raw)
-    invalid! unless raw.is_a?(String) || raw.is_a?(Integer) || [true, false].include?(raw)
+    invalid! unless scalar?(raw)
     str = raw.to_s
     size = key == 'text' ? 4000 : MAX_FIELD
     invalid! if str.blank? || str.bytesize > size || str.match?(/[[:cntrl:]]/)
     str
+  end
+
+  def scalar?(raw)
+    raw.is_a?(String) || raw.is_a?(Integer) || [true, false].include?(raw)
   end
 
   def typed_value(key, str, kind)
@@ -80,9 +84,7 @@ module Pabx::BrdInputTypes
   end
 
   def array(key, raw)
-    invalid! unless raw.is_a?(Array) && raw.size.between?(1, 100)
-    values = raw.map { |item| normalize(key, 'string', item) }
-    invalid! if values.uniq.size != values.size
+    values = array_items(key, raw)
     return values if key == 'perguntas'
 
     return weekdays(values) if key == 'semana'
@@ -90,10 +92,11 @@ module Pabx::BrdInputTypes
     values.map { |item| identifier('id', item).to_i }
   end
 
-  def weekdays(values)
-    allowed = %w[C094 C095].include?(operation.id) ? (0..6) : (1..5)
-    invalid! unless values.all? { |value| value.length == 1 && allowed.cover?(integer(value)) }
-    values.map(&:to_i)
+  def array_items(key, raw)
+    invalid! unless raw.is_a?(Array) && raw.size.between?(1, 100)
+    values = raw.map { |item| normalize(key, 'string', item) }
+    invalid! if values.uniq.size != values.size
+    values
   end
 
   def order(raw)
