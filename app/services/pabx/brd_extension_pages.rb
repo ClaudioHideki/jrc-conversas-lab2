@@ -25,9 +25,11 @@ class Pabx::BrdExtensionPages < Pabx::BrdPages
 
   def project(row)
     invalid! unless row.is_a?(Hash)
-    fields = row.slice(*FIELDS)
+    fields = row.slice(*FIELDS, *Pabx::BrdExtensionGuard::OPTIONAL.keys, *Pabx::BrdExtensionGuard::DESTINATIONS.values, 'segsqdo')
     # The catalog checks the type and scope of accountcode before using each row.
     invalid! if fields.except('accountcode').values.any? { |value| value.is_a?(Hash) || value.is_a?(Array) }
+    conditions = row['fw_qdo']
+    fields['fw_qdo'] = conditions if conditions.is_a?(Array) && (conditions - %w[O D N]).empty?
     fields
   end
 end

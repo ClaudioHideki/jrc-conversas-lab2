@@ -191,7 +191,7 @@ class JrcContactCenter::PabxPublisher < JrcContactCenter::PabxCatalogSync
   def reserve(unit_id, input, plan, snapshot, confirmation)
     locked(unit_id) do
       @account.sip_credentials.lock.find(plan['sip_id']) if plan['sip_id']
-      conflict! unless prepare(input) == plan
+      conflict! unless prepare(input) == plan.except('retained')
       allowed!(plan)
       key = target(plan)
       previous = JrcContactCenter::PabxPublication.where(account: @account, origin: @origin, resource: @resource, target: key).order(:id).last

@@ -32,6 +32,7 @@ class Pabx::BrdPublicationProbe < Pabx::BrdCatalog
       item, raw = find!(@resource, id)
       row = projection(item, raw)
       changed! unless @resource == 'queues' || @plan['source']['name'] == item[:name]
+      @plan['retained'] = Pabx::BrdExtensionGuard.new(raw).retained(@fields) if @resource == 'extensions'
       Pabx::BrdQueueGuard.new(@fields).validate!(raw) if @resource == 'queues'
       changed! if @resource == 'audio' && row[:kind] != @plan['kind']
       changed! if @resource == 'numbers' && row[:did] != @plan['number']
@@ -208,7 +209,7 @@ class Pabx::BrdPublicationProbe < Pabx::BrdCatalog
   end
 
   def same_fields?(raw, skip = [])
-    @fields.except(*skip).all? { |key, value| raw.key?(key) && raw[key].to_s == value.to_s }
+    @plan.fetch('retained', {}).merge(@fields).except(*skip).all? { |key, value| raw.key?(key) && raw[key].to_s == value.to_s }
   end
 
   def periods

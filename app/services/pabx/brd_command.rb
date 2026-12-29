@@ -54,7 +54,7 @@ class Pabx::BrdCommand
   def encode(headers)
     return nil if deleting?
 
-    fields = @plan.fetch('fields')
+    fields = @plan.fetch('retained', {}).merge(@plan.fetch('fields'))
     return fields.to_json unless @plan['resource'] == 'audio' && !@id
 
     media = @plan.fetch('media')
