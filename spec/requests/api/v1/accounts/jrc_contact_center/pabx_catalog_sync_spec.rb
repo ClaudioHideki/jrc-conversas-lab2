@@ -138,6 +138,61 @@ RSpec.describe 'Unit catalog synchronization', type: :request do
     expect(entries).to be_empty
   end
 
+  def displayed_numbers(target = unit)
+    params = { unit_id: target.id, page: 1, include_routing: 1, display_did: 1 }
+    get "#{base}/numbers/review", params: params, headers: headers
+    expect(response).to have_http_status(:ok)
+    expect(response.headers['Cache-Control']).to include('no-store')
+    expect(response.body).not_to include('never-store')
+    response.parsed_body.fetch('items')
+  end
+
+  it 'shows the full DID only in the administrative unit view without changing revisions, storage or audit' do
+    numbers.first.merge!('via' => 'T', 'secret' => 'never-store', 'forward_alias' => '4')
+    original = review('numbers').fetch('items').sole
+    expect(original['name']).to eq('•••• 1234')
+    row = displayed_numbers.sole
+    expect(row).to include('name' => '+551199991234', 'via' => 'T', 'revision' => original['revision'])
+    expect(row.keys & %w[did route_name route_code route_ref forward_alias]).to be_empty
+    save('numbers', [row.slice('id', 'revision')])
+    expect(JSON.parse(entries.sole.content)['name']).to eq('•••• 1234')
+    expect(Audited.audit_class.where(auditable: entries.sole).pluck(:audited_changes).to_json).not_to include('551199991234')
+
+    expect(displayed_numbers(other)).to be_empty
+  end
+
+  it 'compares complete numbers with the same suffix only when requested in the owner unit' do
+    save('numbers', selection('numbers'))
+    get "#{base}/numbers/local", params: { unit_id: unit.id, display_did: 1 }, headers: headers
+    expect(response.parsed_body.fetch('items').sole.fetch('name')).to eq('+551199991234')
+    numbers.first['did'] = '0800 000-1234'
+    changed = displayed_numbers.sole
+    expect(changed).to include('name' => '08000001234', 'status' => 'changed')
+    expect(changed.dig('local', 'name')).to eq('+551199991234')
+    expect(review('numbers').to_json).not_to match(/08000001234|551199991234/)
+  end
+
+  it 'resolves only confirmed schedule references in the matching directory of this review' do
+    numbers.first.merge!('via' => 'T', 'did_destino' => 'T', 'times' => '4')
+    numbers << { 'id' => 2, 'did' => '08000009876', 'via' => 'P', 'did_destino' => 'P', 'regras' => 4 }
+    expect(displayed_numbers.pluck('route_name')).to eq(%w[Comercial Plantão])
+    numbers.first['forward_alias'] = '5'
+    expect(displayed_numbers.first).not_to have_key('route_name')
+    numbers.first.delete('forward_alias')
+    allow(client).to receive(:request).with(:get, '/api/v1/admin/times').and_raise(Pabx::Error.new('UNAVAILABLE'))
+    expect(displayed_numbers.pluck('route_name')).to eq([nil, 'Plantão'])
+  end
+
+  it 'does not grant access to a DID to a non-administrator or another account' do
+    expect(Pabx::Client).not_to receive(:new)
+    agent = create(:user, :contact_center_eligible, account: account, role: :agent)
+    get "#{base}/numbers/review", params: { unit_id: unit.id, page: 1, display_did: 1 }, headers: agent.create_new_auth_token
+    expect(response).to have_http_status(:unauthorized)
+    foreign = JrcContactCenter::Unit.create!(account: create(:account), kind: 'sac', name: 'Other', code: 'OTH')
+    get "#{base}/numbers/review", params: { unit_id: foreign.id, page: 1, display_did: 1 }, headers: headers
+    expect(response).not_to have_http_status(:ok)
+  end
+
   it 'rejects stale numbers even when their visible suffix matches' do
     items = selection('numbers')
     numbers.first['did'] = '+551188881234'

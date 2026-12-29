@@ -25,7 +25,7 @@ class JrcContactCenter::PabxPublisher < JrcContactCenter::PabxCatalogSync
     end
   end
 
-  def options(unit_id: nil)
+  def options(unit_id: nil, display_did: false)
     authorize!
     return { state: 'disabled' } if ENV['JRC_BRD_PUBLISH_SCOPE'].blank? || !enabled? || !@account.telephony_integration
 
@@ -38,7 +38,8 @@ class JrcContactCenter::PabxPublisher < JrcContactCenter::PabxCatalogSync
 
     select_unit!(access, unit_id)
     history = publications.order(id: :desc).limit(10).map { |entry| receipt(entry) }
-    { state: 'ready', units: units, unit_id: unit_id, choices: @options.choices(@resource), history: history }
+    choices = @options.choices(@resource, display_did: display_did)
+    { state: 'ready', units: units, unit_id: unit_id, choices: choices, history: history }
   end
 
   def submit(unit_id:, input:, confirmation: nil)

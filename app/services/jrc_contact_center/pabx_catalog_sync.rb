@@ -5,7 +5,7 @@
 class JrcContactCenter::PabxCatalogSync < JrcContactCenter::PabxCatalog
   PRIVATE_DETAILS = %w[did route_ref route_code description trunk area bloqfixo bloqcel bloqinterno caller_hint recording forwarding].freeze
 
-  def call(unit_id: nil, page: nil, selection: nil, include_routing: false)
+  def call(unit_id: nil, page: nil, selection: nil, include_routing: false, display_did: false)
     raise ActiveRecord::RecordNotFound unless JrcContactCenter::PabxEntry::RESOURCES.include?(@resource)
 
     access = authorize!
@@ -15,6 +15,7 @@ class JrcContactCenter::PabxCatalogSync < JrcContactCenter::PabxCatalog
     return { state: 'unconfigured' } unless integration
 
     prepare_source!(integration)
+    @display_did = display_did
     return local(access, unit_id) unless page
 
     bind_unit(access, unit_id)
@@ -116,7 +117,14 @@ class JrcContactCenter::PabxCatalogSync < JrcContactCenter::PabxCatalog
   end
 
   def describe(entry)
-    JSON.parse(entry.content).except(*PRIVATE_DETAILS).merge('saved_at' => entry.updated_at.iso8601)
+    visible_fields(JSON.parse(entry.content).symbolize_keys).stringify_keys.merge('saved_at' => entry.updated_at.iso8601)
+  end
+
+  def visible_fields(row, directories = nil)
+    fields = row.except(*PRIVATE_DETAILS.map(&:to_sym))
+    return fields unless @display_did && @resource == 'numbers'
+
+    fields.merge(JrcContactCenter::PabxNumberDisplay.fields(row, directories))
   end
 
   def conflicts?(entry)
@@ -125,18 +133,18 @@ class JrcContactCenter::PabxCatalogSync < JrcContactCenter::PabxCatalog
 
   def review(catalog)
     records = entries.index_by(&:external_id)
-    items = catalog[:rows].filter_map { |row| review_item(row, records[row[:id]]) }
+    items = catalog[:rows].filter_map { |row| review_item(row, records[row[:id]], catalog[:directories]) }
     ids = catalog[:ids].to_set
     missing = records.values.reject { |entry| conflicts?(entry) || ids.include?(entry.external_id) }
     { state: 'ok', items: items, unit_id: @unit.id, pages: catalog[:pages],
       observed_at: Time.current.iso8601, missing: missing.map { |entry| describe(entry) } }
   end
 
-  def review_item(row, entry)
+  def review_item(row, entry, directories)
     return if conflicts?(entry)
 
     state = status(entry, row)
-    detail = row.except(*PRIVATE_DETAILS.map(&:to_sym)).merge(status: state, local: entry && describe(entry))
+    detail = visible_fields(row, directories).merge(status: state, local: entry && describe(entry))
     detail[:revision] = revision(row, entry) if state != 'same' && allowed?(entry)
     detail
   end

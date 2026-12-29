@@ -221,6 +221,17 @@ RSpec.describe 'Control Desk explicit PABX publication', type: :request do
     expect(response.parsed_body.dig('choices', 'audio')).to be_empty
   end
 
+  it 'uses a complete DID in the selected number desk only and falls back to the masked label for invalid content' do
+    imported('numbers', 10, '•••• 1111', did: '551100001111')
+    imported('numbers', 11, '•••• 1111', did: 'never-show-1111')
+    get "#{base}/numbers", headers: headers, params: { unit_id: unit.id, display_did: 1 }
+    expect(response.headers['Cache-Control']).to include('no-store')
+    rows = response.parsed_body.dig('choices', 'numbers')
+    expect(rows.pluck('name')).to eq(['551100001111', '•••• 1111'])
+    expect(rows.pluck('did').compact).to be_empty
+    expect(response.body).not_to include('never-show')
+  end
+
   it 'exposes a masked DID and resolves its route only through destinations in the selected unit' do
     imported('numbers', 10, '•••• 1111', did: '551100001111', route_code: 'R', route_ref: '9', description: 'Support')
     imported('extensions', 9, '101', { trunk: '5' }, other)

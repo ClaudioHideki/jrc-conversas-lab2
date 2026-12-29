@@ -48,10 +48,12 @@ class JrcContactCenter::PabxPublicationOptions
     version
   end
 
-  def choices(resource)
+  def choices(resource, display_did: false)
     types = related_types(resource)
     deletion = deletion_allowed?(resource)
-    result = (types + [resource]).uniq.index_with { |type| records(type, deletion: deletion && type == resource) }
+    result = (types + [resource]).uniq.index_with do |type|
+      records(type, deletion: deletion && type == resource, display_did: display_did && type == resource)
+    end
     decorate_choices(resource, result)
     result
   end
@@ -195,11 +197,13 @@ class JrcContactCenter::PabxPublicationOptions
     end
   end
 
-  def records(type, deletion:)
+  def records(type, deletion:, display_did:)
     return queue_records if type == 'queues'
 
     entries(type).order(:id).map do |record|
-      row = JSON.parse(record.content).except('did').merge('id' => record.id, 'external_id' => record.external_id)
+      row = JSON.parse(record.content).merge('id' => record.id, 'external_id' => record.external_id)
+      did = row.delete('did')
+      row['name'] = JrcContactCenter::PabxNumberDisplay.label(did, row['name']) if display_did && type == 'numbers'
       row['catalog_revision'] = JrcContactCenter::ConfigurationRevision.token(record) if deletion && row['deletable'] != false
       row
     end

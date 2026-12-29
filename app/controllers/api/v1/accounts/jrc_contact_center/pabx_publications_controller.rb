@@ -5,7 +5,8 @@ class Api::V1::Accounts::JrcContactCenter::PabxPublicationsController < Api::V1:
   rescue_from Pabx::Error, with: :unavailable
 
   def options
-    render json: base_payload.merge(@publisher.options(unit_id: params.key?(:unit_id) ? identifier(:unit_id) : nil))
+    unit_id = identifier(:unit_id) if params.key?(:unit_id)
+    render json: base_payload.merge(@publisher.options(unit_id: unit_id, display_did: params[:display_did] == '1'))
   end
 
   def access

@@ -8,12 +8,14 @@ class Api::V1::Accounts::JrcContactCenter::PabxCatalogController < Api::V1::Acco
   end
 
   def local
-    result = @catalog.call(unit_id: params.key?(:unit_id) ? destination_id(:unit_id) : nil)
+    unit_id = destination_id(:unit_id) if params.key?(:unit_id)
+    result = @catalog.call(unit_id: unit_id, display_did: params[:display_did] == '1')
     render json: base_payload.merge(result)
   end
 
   def review
-    result = @catalog.call(unit_id: destination_id(:unit_id), page: destination_id(:page), include_routing: params[:include_routing] == '1')
+    result = @catalog.call(unit_id: destination_id(:unit_id), page: destination_id(:page),
+                           include_routing: params[:include_routing] == '1', display_did: params[:display_did] == '1')
     render json: base_payload.merge(result)
   end
 
