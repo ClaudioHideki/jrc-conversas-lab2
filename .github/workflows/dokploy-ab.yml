@@ -1,0 +1,40 @@
+name: LAB2 Dokploy · empty and previous database reproduction
+on:
+  push:
+    branches: [codex/brd-dokploy-ab-2d9016d96]
+permissions:
+  contents: read
+jobs:
+  init:
+    if: github.repository_id == '1402004925' && github.ref_name == 'codex/brd-dokploy-ab-2d9016d96'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [clean, upgrade, previous-clean]
+    env:
+      RELEASE: ghcr.io/claudiohideki/jrc-conversas-lab2@sha256:a3ef6365a8c5153759c8b986eb84fbb869146fb35657819d1270c1c558d55931
+      ROLLBACK: ghcr.io/claudiohideki/jrc-conversas-lab2@sha256:13273018e3a3b5da4991689292f2f4b149081d82aeb5119cdcfc96f5475ea289
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          sparse-checkout: script/ci
+          fetch-depth: 2
+      - name: Run immutable image by digest on a disposable internal network
+        env:
+          MODE: ${{ matrix.mode }}
+        run: |
+          set -euo pipefail
+          revision=2d9016d9678fbe97f6d68b529ea31d9131e88d00
+          test "$(git rev-parse HEAD^1)" = "$revision"
+          git diff --exit-code HEAD^1 HEAD -- . ':!script/ci/dokploy_init.sh' ':!.github/workflows/dokploy-ab.yml'
+          if [[ $MODE = previous-clean ]]; then
+            RELEASE=$ROLLBACK
+            revision=6e122657c22c99e2f543ef5073d2b2aa96916bf0
+            MODE=clean
+          fi
+          docker pull --platform linux/amd64 -q "$RELEASE"
+          bash -n script/ci/dokploy_init.sh
+          bash script/ci/dokploy_init.sh "$RELEASE" "$revision" "$MODE"
