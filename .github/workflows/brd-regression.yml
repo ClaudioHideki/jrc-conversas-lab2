@@ -1,4 +1,4 @@
-name: LAB2 dc010004e - isolated Docker candidate
+name: LAB2 dc010004e - independent image validation
 on:
   push:
     branches: [codex/brd-hml-3f05e2ca8]
@@ -8,11 +8,15 @@ env:
   SOURCE_SHA: dc010004e7002ad832b735c7bd9b1b1955595ae2
   PRODUCT_BRANCH: codex/brd-hml-3f05e2ca8
   IMAGE: ghcr.io/claudiohideki/jrc-conversas-lab2:sha-dc010004e7002ad832b735c7bd9b1b1955595ae2
+  BUILD_ID: '52427066216'
+  BUILD_COMMIT: 'e66295c141736e1c3c98624a071d5c2a134829e3'
+  MANIFEST_ID: '962197112'
+  MANIFEST_HASH: '1432d6cd6101a553935ba91c0e7ec5306f35e7845c3f212d889d51379400cfbb'
 jobs:
-  build:
+  recover:
     if: github.repository_id == '1402004925' && github.ref_name == 'codex/brd-hml-3f05e2ca8'
     runs-on: ubuntu-24.04
-    timeout-minutes: 110
+    timeout-minutes: 105
     permissions:
       contents: write
       actions: read
@@ -25,58 +29,31 @@ jobs:
         with:
           ref: dc010004e7002ad832b735c7bd9b1b1955595ae2
           persist-credentials: false
-          fetch-depth: 64
           path: product
-      - name: Source, approved regression and private storage
+      - name: Recover authenticated draft by manifest SHA and verify each byte
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          test "$RUNNER_ENVIRONMENT" = github-hosted
-          test "$GITHUB_REPOSITORY" = ClaudioHideki/jrc-conversas-lab2
           test "$(git -C product rev-parse HEAD)" = "$SOURCE_SHA"
-          git -C product merge-base --is-ancestor 8a7ef0447249b83e42f4047aeb838e361e3b70d8 HEAD
-          git -C product merge-base --is-ancestor b4d553687b6594e99755f228da94385472285e26 HEAD
-          test "$(git -C product rev-parse HEAD~15)" = fb3c57267f2c58d496c2e1c29986a7930e233470
-          test "$(git -C product rev-parse HEAD^{tree})" = add505257da3c542d92dbec7d6267c5aeafe827d
-          git -C product diff --exit-code fb3c57267f2c58d496c2e1c29986a7930e233470 HEAD -- docker/ .github/ Gemfile.lock pnpm-lock.yaml
-          test -z "$(git -C product status --porcelain)"
-          python3 -B infra/script/brd_image/store.py preflight
-      - name: Build only the clean product checkout for linux amd64
+          python3 -B infra/script/brd_image/restore.py recover
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: product/.nvmrc
+      - uses: pnpm/action-setup@v4
+        with:
+          run_install: false
+          package_json_file: product/package.json
+      - name: Install locked browser test driver only
         working-directory: product
         run: |
-          set -euo pipefail
-          node --input-type=module -e 'import {sampleResources,resourceReason} from "./script/jrc_vite_build.mjs"; const s=sampleResources(process.cwd()); console.log(JSON.stringify(s)); const reason=resourceReason(s,true); if(reason)throw new Error(reason)'
-          docker buildx create --name "jrc-$GITHUB_RUN_ID" --driver docker-container --driver-opt "image=mirror.gcr.io/moby/buildkit:v0.33.1@sha256:98cc6a3fc46220d00f8224ae483f3274fc874e9be8d7dd1e2e2c5481209228b5" --bootstrap
-          docker buildx build --builder "jrc-$GITHUB_RUN_ID" --platform linux/amd64 --load --progress plain \
-            --tag "$IMAGE" --label "org.opencontainers.image.revision=$SOURCE_SHA" \
-            --label "org.opencontainers.image.source=https://github.com/ClaudioHideki/jrc-conversas-lab2" \
-            --label "io.jrc.control-desk.native-run=52426088349" --build-arg "GIT_SHA=$SOURCE_SHA" \
-            --metadata-file "$RUNNER_TEMP/metadata.json" --iidfile "$RUNNER_TEMP/image-id.txt" \
-            -f docker/Dockerfile . > "$RUNNER_TEMP/build.log" 2>&1 || { tail -36 "$RUNNER_TEMP/build.log" | cut -c1-220; exit 1; }
-          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
-          test -z "$(git status --porcelain)"
-          docker image inspect "$IMAGE" --format '{{.Id}} · {{.Os}}/{{.Architecture}} · {{len .RootFS.Layers}} layers'
-      - name: Confirm baked revision, migration, assets and runtime
-        run: |
-          docker run --rm --network none --read-only --tmpfs /tmp "$IMAGE" sh -ec '
-            test "$(cat .git_sha)" = "dc010004e7002ad832b735c7bd9b1b1955595ae2"
-            test -f db/migrate/20261228151000_add_brd_report_keys_to_telephony_call_records.rb
-            test -f app/services/pabx/brd_extension_pages.rb
-            test -f app/services/jrc_contact_center/brd_suite.rb
-            test -f app/services/jrc_contact_center/brd_receipts.rb
-            test -f app/controllers/api/v1/accounts/jrc_contact_center/brd_operations_controller.rb
-            test -f config/brd/operations.json
-            find public/vite/assets -name "*.js" -exec grep -lF "/brd_operations" {} + | grep "[.]js$"
-            find public/vite/assets -name "*.js" -exec grep -lF "BRD_SUITE" {} + | grep "[.]js$"
-            test ! -e script/brd_image && test ! -e script/brd_ci && test ! -e .env && test ! -e .git
-            ls public/vite/assets/ControlDeskPage-*.js public/vite/assets/dashboard-*.js
-            find public/vite/assets -name "*.js" -exec grep -lF "data-sync-resource" {} + | grep "[.]js$"
-            find public/vite/assets -name "*.js" -exec grep -lF "data-card-sync" {} + | grep "[.]js$"
-            find public/vite/assets -name "*.js" -exec grep -lF "data-pabx-connected" {} + | grep "[.]js$"
-            ruby -v
-            bundle check'
-      - name: Archive unpublished candidate, verify each protected part
+          pnpm --dir tests/playwright install --frozen-lockfile --ignore-scripts
+          node --check ../infra/script/brd_image/check.mjs
+          bash -n ../infra/script/brd_image/qa.sh
+      - name: Docker load, byte comparison, Rails, Sidekiq, migration and Chrome in pt-BR
+        working-directory: product
+        run: bash ../infra/script/brd_image/qa.sh
+      - name: Verify restricted report and screenshots
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python3 -B infra/script/brd_image/store.py save
+        run: python3 -B infra/script/brd_image/restore.py report
