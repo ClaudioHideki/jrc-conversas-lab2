@@ -68,6 +68,52 @@ RSpec.describe 'Control Desk scoped bRd operations', type: :request do
     expect(response.parsed_body.fetch('error')).to eq('You are not authorized to do this action')
   end
 
+  context 'with delegated operator access' do
+    let(:rule) do
+      super().merge(operator_ids: [actor.id], operator_delegations: { actor.id.to_s => %w[A054 A055] },
+                    read_operations: %w[C013 A054 A112], write_operations: %w[C070 A055], targets: { 'A054' => [41] })
+    end
+
+    around do |example|
+      with_modified_env('JRC_BRD_OPERATOR_URL' => settings['base_url'], 'JRC_BRD_OPERATOR_ID' => '90',
+                        'JRC_BRD_OPERATOR_EMAIL' => 'service@example.test', 'JRC_BRD_OPERATOR_PASSWORD' => SecureRandom.hex) { example.run }
+    end
+
+    it 'adds the operator card without granting native PABX settings or revealing grants' do
+      expect(actor).not_to be_a(SuperAdmin)
+      expect(Pabx::BrdOperatorClient).not_to receive(:new)
+      get "/api/v1/accounts/#{account.id}/jrc_contact_center/administration", headers: headers
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body.fetch('cards').pluck('key')).to include('operator')
+      expect(response.parsed_body.dig('native_links', 'pabx_settings')).to be(false)
+      expect(response.parsed_body.dig('operator', 'units').pluck('id')).to eq([unit.id])
+      expect(response.body).not_to include('operator_delegations', 'service@example.test')
+    end
+
+    it 'preserves client tools while refusing unassigned operator commands and user-supplied grants' do
+      expect(Pabx::BrdOperatorClient).not_to receive(:new)
+      get base, headers: headers, params: { unit_id: unit.id }
+      expect(response.parsed_body.fetch('actions').pluck('id')).to match_array(%w[C013 C070 A054 A055])
+      run_operation('A112', {}, operator_delegations: { actor.id.to_s => %w[A112] })
+      expect(response).to have_http_status(:unauthorized)
+      run_operation('A054', { id: 42 })
+      expect(response).to have_http_status(:unauthorized)
+    end
+
+    it 'withdraws the card and direct commands after revocation, retaining client access' do
+      rule.delete(:operator_delegations)
+      with_modified_env('JRC_BRD_PUBLISH_SCOPE' => contract.to_json) do
+        get "/api/v1/accounts/#{account.id}/jrc_contact_center/administration", headers: headers
+        expect(response.parsed_body.fetch('cards').pluck('key')).not_to include('operator')
+        expect(response.parsed_body).not_to have_key('operator')
+        get base, headers: headers, params: { unit_id: unit.id }
+        expect(response.parsed_body.fetch('actions').pluck('id')).to match_array(%w[C013 C070])
+        run_operation('A054', id: 41)
+        expect(response).to have_http_status(:unauthorized)
+      end
+    end
+  end
+
   it 'uses the verified dashboard and excludes secrets in successful responses' do
     allow(client).to receive(:perform_operation).and_return([{ 'id' => 1, 'numero' => '11999991111', 'secret' => 'private-value' }])
     run_operation('C013', {})

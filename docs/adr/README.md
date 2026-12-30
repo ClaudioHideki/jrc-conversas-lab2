@@ -106,3 +106,5 @@ Não marcar uma proposta como aceita sem a decisão correspondente. Preserve os 
 - [Cadastro unificado de Números, Ramais, Filas e URAs](20261229-brd-telas-unificadas.md) com confirmação do vínculo e revisão de alterações.
 
 - [Inicialização do Dokploy com banco vazio e atualização por digest](20261229-dokploy-init.md).
+
+- [Delegação individual do JRC Operadora por unidade e operação](20261230-brd-operadora-delegacao.md).

@@ -1,7 +1,7 @@
 <!-- jrc-operational-init:v1 -->
 # Backlog operacional — JRC Conversas LAB2 — Grupo JRC
 
-- **JRC Operadora no Control Desk.** [Permissões, correção dos DIDs e testes](docs/adr/20261229-brd-operadora.md). Pendentes a CI integrada e a validação externa das operações em central de testes.
+- **JRC Operadora no Control Desk.** [Integração original](docs/adr/20261229-brd-operadora.md) e [delegação por usuário, unidade e operação](docs/adr/20261230-brd-operadora-delegacao.md). A delegação passou nos testes sintéticos de serviços e Vue. Pendentes a CI Rails integrada, a homologação autenticada e a validação externa em central de testes.
 
 - **Inicialização do Dokploy.** [Teste obrigatório de instalação e atualização](docs/adr/20261229-dokploy-init.md). Preservar a primeira exceção do init se houver recorrência.
 

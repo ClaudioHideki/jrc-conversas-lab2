@@ -73,6 +73,17 @@ describe('JRC Operadora', () => {
     expect(wrapper.find('input').exists()).toBe(false);
     expect(API.brdOperations).not.toHaveBeenCalled();
   });
+  it('keeps the delegated menu read-only when only the DID directory is granted', async () => {
+    API.brdOperations.mockResolvedValue(
+      reply({ units, unit_id: 2, actions: [list] })
+    );
+    const wrapper = render();
+    await flushPromises();
+    expect(wrapper.findAll('[data-operator-action]')).toHaveLength(1);
+    expect(wrapper.get('[data-operator-action]').text()).toContain(list.title);
+    expect(wrapper.find('[data-create-did]').exists()).toBe(false);
+    expect(API.runBrdOperation).not.toHaveBeenCalled();
+  });
   it('auto-loads only the local operator menu and filters by accent, code and mode', async () => {
     const wrapper = render();
     await flushPromises();

@@ -34,7 +34,7 @@ class JrcContactCenter::Administration
     return payload unless @policy.configure?
 
     payload[:queue_summary] = queue_summary
-    add_operator_desk(payload) if payload.dig(:native_links, :pabx_settings) && global_configuration?
+    add_operator_desk(payload) if @policy.administer? && global_configuration?
     # The operational editor is never enabled through the 15-card read fallback.
     if native_access_editor_available? && JrcContactCenter::AgentDirectory.new(context: @context).authorized?
       payload[:agent_unit_ids] = @access.units.where(status: 'active').pluck(:id)

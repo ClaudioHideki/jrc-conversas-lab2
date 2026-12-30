@@ -8,7 +8,7 @@ RSpec.describe JrcContactCenter::BrdOperatorAccess do
   let(:account) { instance_double(Account, id: 11, telephony_integration: integration) }
   let(:context) { { account: account, account_user: member, user: SuperAdmin.new } }
   let(:suite) { JrcContactCenter::BrdSuite.new(context: context) }
-  let(:unit) { instance_double(JrcContactCenter::Unit, id: 15, name: 'Unidade fictícia') }
+  let(:unit) { instance_double(JrcContactCenter::Unit, id: 15, name: 'Unidade fictícia', updated_at: Time.current) }
   let(:access) { instance_double(JrcContactCenter::AccessScope, policy: Struct.new(:publish?).new(true)) }
 
   let(:rule) do
@@ -39,6 +39,9 @@ RSpec.describe JrcContactCenter::BrdOperatorAccess do
     expect(allowed?('A055')).to be(false)
     allow(member).to receive(:administrator?).and_return(true)
     context[:user] = Object.new
+    units = instance_double(ActiveRecord::Relation, order: [unit])
+    allow(suite).to receive_messages(authorize!: access, enabled?: true, prepare_source!: nil, active_units: units)
+    allow(JrcContactCenter::PabxPublicationScope).to receive(:new).and_return(instance_double(JrcContactCenter::PabxPublicationScope, for_unit: rule))
     expect(suite.operator_overview).to be_nil
     expect(allowed?('A055')).to be(false)
   end
@@ -90,6 +93,154 @@ RSpec.describe JrcContactCenter::BrdOperatorAccess do
     rule['write_operations'].concat(blocked)
     rule['read_operations'].concat(blocked)
     blocked.each { |id| expect(allowed?(id)).to be(false) }
+  end
+
+  context 'with an individual operator delegation' do
+    let(:context) { { account: account, account_user: member, user: Object.new } }
+    let(:member) { instance_double(AccountUser, user_id: 4, id: 61, administrator?: true) }
+    let(:other) { instance_double(JrcContactCenter::Unit, id: 16, name: 'Outra unidade') }
+    let(:directory) { instance_double(JrcContactCenter::PabxPublicationScope) }
+    let(:units) { instance_double(ActiveRecord::Relation, order: [unit, other]) }
+
+    before do
+      rule.merge!('operators' => [4], 'operator_ids' => [4], 'operator_delegations' => { '4' => %w[A054 A055 A112] })
+      allow(suite).to receive_messages(authorize!: access, enabled?: true, prepare_source!: nil, active_units: units)
+      allow(JrcContactCenter::PabxPublicationScope).to receive(:new).with(integration, 'operations').and_return(directory)
+      allow(directory).to receive(:for_unit).with(unit).and_return(rule)
+      allow(directory).to receive(:for_unit).with(other).and_return(rule.except('operator_delegations'))
+    end
+
+    it 'limits an account administrator to their active unit and the intersection with its operation lists' do
+      expect(Pabx::BrdOperatorClient).not_to receive(:new)
+      expect(suite.operator_overview).to eq(units: [{ id: 15, name: unit.name }], reason: nil)
+      expect(allowed?('A054')).to be(true)
+      expect(allowed?('A055')).to be(true)
+      expect(allowed?('A056')).to be(false)
+      expect(allowed?('A112')).to be(false)
+      rule['read_operations'] << 'A112'
+      expect(allowed?('A112')).to be(true)
+    end
+
+    it 'shows the delegated card independently of the native settings link' do
+      policy = Struct.new(:configure?, :administer?).new(true, true)
+      allow(access).to receive_messages(policy: policy, account: account)
+      allow(JrcContactCenter::BrdSuite).to receive(:new).with(context: context).and_return(suite)
+      admin = JrcContactCenter::Administration.new(context: context, access: access)
+      allow(admin).to receive_messages(queue_summary: {}, native_access_editor_available?: false, global_configuration?: true)
+      navigation = { cards: [], native_links: { pabx_settings: false } }
+      allow(admin).to receive(:navigation_payload) { navigation.deep_dup }
+      payload = admin.desk_payload
+      expect(payload[:cards]).to contain_exactly(key: 'operator', state: :available, count: nil)
+      expect(payload.dig(:native_links, :pabx_settings)).to be(false)
+      expect(payload.dig(:operator, :units).pluck(:id)).to eq([unit.id])
+      policy[:administer?] = false
+      expect(admin.desk_payload[:cards]).to be_empty
+    end
+
+    it 'reviews a delegated DID through the operator session without submitting or importing' do
+      allow(suite).to receive_messages(authorize_current!: access, bind_unit: nil)
+      allow(JrcContactCenter::AuthorityTransaction).to receive(:call).and_yield
+      allow(JrcContactCenter::PabxPublication).to receive(:where).and_return(instance_double(ActiveRecord::Relation, order: []))
+      inventory = instance_double(Pabx::BrdInventory)
+      allow(Pabx::BrdInventory).to receive(:new).with(account).and_return(inventory)
+      allow(inventory).to receive(:with_catalog).with(integration).and_yield(instance_double(Pabx::Client), mapping)
+      operator = instance_double(Pabx::BrdOperatorClient)
+      allow(Pabx::BrdOperatorClient).to receive(:new).with(integration, code: nil).and_return(operator)
+      expect(operator).to receive(:with_publication_session).and_yield
+      expect(operator).to receive(:perform_operation).once do |command|
+        expect(command.operation.id).to eq('A054')
+        expect(command.path).to eq('/api/v1/admin/alias/720')
+        []
+      end
+      expect(JrcContactCenter::PabxEntry).not_to receive(:where)
+      input = { 'alias' => '00002000001', 'obs' => 'Central', 'accountcode' => 720 }
+      expect(suite.execute('A055', unit.id, input, nil)).to include(state: 'review', revision: be_present)
+    end
+
+    it 'binds the delegation to the configured account, integration, provider, tenant and unit coverage' do
+      url = 'https://synthetic.example.test'
+      allow(integration).to receive_messages(account_id: account.id, id: 53, pabx_settings: { 'base_url' => url })
+      allow(JrcContactCenter::PabxPublicationScope).to receive(:new).and_call_original
+      snapshot = { 'scope' => { 'issuer_company_id' => '65', 'business_unit_id' => nil } }
+      allow(JrcContactCenter::ConfigurationAuditSnapshot).to receive(:capture).with(unit).and_return(snapshot)
+      rule.merge!('issuer_company_id' => 65, 'business_unit_id' => nil)
+      contract = { account_id: account.id, integration_id: 53, url: url, accountcode: '720', units: { unit.id.to_s => rule } }
+      with_modified_env('JRC_BRD_PUBLISH_SCOPE' => contract.to_json) { expect(suite.operator_overview[:units].pluck(:id)).to eq([unit.id]) }
+      { account_id: 99, integration_id: 54, url: 'https://other.example.test', accountcode: '721' }.each do |key, value|
+        with_modified_env('JRC_BRD_PUBLISH_SCOPE' => contract.merge(key => value).to_json) { expect(suite.operator_overview).to be_nil }
+      end
+      rule['issuer_company_id'] = 66
+      with_modified_env('JRC_BRD_PUBLISH_SCOPE' => contract.to_json) { expect(suite.operator_overview).to be_nil }
+    end
+
+    it 'does not inherit a grant from another user, a non-admin role or a different unit' do
+      rule['operator_delegations'] = { '61' => %w[A054 A055] }
+      expect(suite.operator_overview).to be_nil
+      expect(allowed?('A054')).to be(false)
+      rule['operator_delegations'] = { '4' => %w[A054 A055] }
+      allow(member).to receive(:administrator?).and_return(false)
+      expect(suite.operator_overview).to be_nil
+      expect(allowed?('A055')).to be(false)
+    end
+
+    it 'fails closed on missing or malformed grants and keeps blocked endpoints unavailable' do
+      [nil, true, '*', [], %w[C013], %w[A055 A004], %w[A999], { 'A054' => true }].each do |invalid|
+        rule['operator_delegations']['4'] = invalid
+        expect(suite.operator_overview).to be_nil
+        expect(allowed?('A054')).to be(false)
+      end
+    end
+
+    it 'requires both operator lists, the DID directory and explicit publication permission' do
+      %w[operators operator_ids].each do |key|
+        rule[key] = [5]
+        expect(suite.operator_overview).to be_nil
+        expect(allowed?('A055')).to be(false)
+        rule[key] = [4]
+      end
+      rule['operator_delegations']['4'] = %w[A055]
+      expect(allowed?('A055')).to be(false)
+      rule['operator_delegations']['4'] << 'A054'
+      allow(access.policy).to receive(:publish?).and_return(false)
+      expect(allowed?('A054')).to be(true)
+      expect(allowed?('A055')).to be(false)
+    end
+
+    it 'does not reveal setup to unrelated users or allow operations without the service identity' do
+      allow(Pabx::BrdOperatorClient).to receive(:configured?).and_return(false)
+      expect(suite.operator_overview).to eq(units: [], reason: 'IDENTITY')
+      expect(allowed?('A054')).to be(false)
+      rule.delete('operator_delegations')
+      expect(suite.operator_overview).to be_nil
+    end
+
+    it 'requires read access to the same trunk before offering an edit' do
+      rule['operator_delegations']['4'] << 'A115'
+      rule['read_operations'] << 'A113'
+      rule['write_operations'] << 'A115'
+      rule['targets'].merge!('A113' => [11], 'A115' => [11, 12])
+      expect(allowed?('A115')).to be(false)
+      rule['operator_delegations']['4'] << 'A113'
+      expect(allowed?('A115')).to be(true)
+      expect(suite.send(:targets, Pabx::BrdOperations.new('A115'))).to eq(['11'])
+      rule['targets']['A113'] = [13]
+      expect(allowed?('A115')).to be(false)
+    end
+
+    it 'denies a revoked grant on confirmation before contacting either provider session' do
+      allow(suite).to receive(:bind_unit)
+      rule.delete('operator_delegations')
+      expect(Pabx::BrdInventory).not_to receive(:new)
+      expect(Pabx::BrdOperatorClient).not_to receive(:new)
+      expect { suite.execute('A055', unit.id, {}, { 'revision' => 'old' }) }.to raise_error(Pundit::NotAuthorizedError)
+    end
+
+    it 'checks grants again after a read or inside the publication lock' do
+      suite.instance_variable_set(:@operation, Pabx::BrdOperations.new('A054'))
+      allow(suite).to receive_messages(authorize_current!: access, bind_unit: nil)
+      allow(directory).to receive(:for_unit).with(unit).and_return(rule.except('operator_delegations'))
+      expect { suite.send(:current!, lock: true) }.to raise_error(Pundit::NotAuthorizedError)
+    end
   end
 
   describe 'A055' do

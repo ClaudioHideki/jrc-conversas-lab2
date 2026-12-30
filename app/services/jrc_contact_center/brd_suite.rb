@@ -133,7 +133,10 @@ class JrcContactCenter::BrdSuite < JrcContactCenter::PabxCatalogSync
 
   def targets(operation)
     ids = Array(@rule.dig('targets', operation.id)).map(&:to_s)
-    operation.id == 'A054' ? ids & [operator_customer] : ids
+    return ids & [operator_customer] if operation.id == 'A054'
+    return operator_grant(@rule).targets(operation, ids) if operation.operator?
+
+    ids
   end
 
   def verify_targets!
