@@ -1,0 +1,129 @@
+name: LAB2 85f0f47d7 - isolated Docker candidate
+on:
+  push:
+    branches: [codex/brd-hml-85f0f47d7]
+permissions:
+  contents: read
+env:
+  SOURCE_SHA: 85f0f47d72126a20085edb0ede0e774b2ac8210c
+  PRODUCT_BRANCH: codex/brd-hml-85f0f47d7
+  IMAGE: ghcr.io/claudiohideki/jrc-conversas-lab2:sha-85f0f47d72126a20085edb0ede0e774b2ac8210c
+jobs:
+  build:
+    if: github.repository_id == '1402004925' && github.ref_name == 'codex/brd-hml-85f0f47d7'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          path: infra
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 85f0f47d72126a20085edb0ede0e774b2ac8210c
+          persist-credentials: false
+          fetch-depth: 64
+          path: product
+      - name: Source, approved regression and private storage
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          test "$GITHUB_REPOSITORY" = ClaudioHideki/jrc-conversas-lab2
+          test "$(git -C product rev-parse HEAD)" = "$SOURCE_SHA"
+          git -C product merge-base --is-ancestor 8a7ef0447249b83e42f4047aeb838e361e3b70d8 HEAD
+          git -C product merge-base --is-ancestor b4d553687b6594e99755f228da94385472285e26 HEAD
+          test "$(git -C product rev-parse HEAD~27)" = fb3c57267f2c58d496c2e1c29986a7930e233470
+          test "$(git -C product rev-parse HEAD^{tree})" = eef08c272d07e9e28f85415f5c6093e18c3fd300
+          git -C product diff --exit-code fb3c57267f2c58d496c2e1c29986a7930e233470 2d9016d9678fbe97f6d68b529ea31d9131e88d00 -- docker/ .github/ Gemfile.lock pnpm-lock.yaml
+          git -C product diff --exit-code fb3c57267f2c58d496c2e1c29986a7930e233470 HEAD -- docker/ .github/ Gemfile.lock pnpm-lock.yaml ':!.github/scripts/dokploy_init.sh' ':!.github/workflows/ag-native-candidate.yml' ':!.github/workflows/build-ghcr.yml' ':!.github/workflows/jade-meta-62.yml'
+          test "$(git -C product rev-parse HEAD:.github/scripts/dokploy_init.sh)" = c13010aade655ac3b9ccc77a57b3ebf9678ae7d0
+          test "$(git -C product rev-parse HEAD:.github/workflows/ag-native-candidate.yml)" = 4e239c897c1a1df6856d1c056dee66ffd09c1f7c
+          test "$(git -C product rev-parse HEAD:.github/workflows/build-ghcr.yml)" = 5632146cf2c0f8d2543ba98fdbd24b8cd7157973
+          test "$(git -C product rev-parse HEAD:.github/workflows/jade-meta-62.yml)" = 5bc8e4e4528a386cecf959a50494d5646dbee481
+          test -z "$(git -C product status --porcelain)"
+          python3 -B infra/script/brd_image/store.py preflight
+      - name: Build only the clean product checkout for linux amd64
+        working-directory: product
+        run: |
+          set -euo pipefail
+          node --input-type=module -e 'import {sampleResources,resourceReason} from "./script/jrc_vite_build.mjs"; const s=sampleResources(process.cwd()); console.log(JSON.stringify(s)); const reason=resourceReason(s,true); if(reason)throw new Error(reason)'
+          docker buildx create --name "jrc-$GITHUB_RUN_ID" --driver docker-container --driver-opt "image=mirror.gcr.io/moby/buildkit:v0.33.1@sha256:98cc6a3fc46220d00f8224ae483f3274fc874e9be8d7dd1e2e2c5481209228b5" --bootstrap
+          docker buildx build --builder "jrc-$GITHUB_RUN_ID" --platform linux/amd64 --load --progress plain \
+            --tag "$IMAGE" --label "org.opencontainers.image.revision=$SOURCE_SHA" \
+            --label "org.opencontainers.image.source=https://github.com/ClaudioHideki/jrc-conversas-lab2" \
+            --label "io.jrc.control-desk.native-run=52837901738" --build-arg "GIT_SHA=$SOURCE_SHA" \
+            --metadata-file "$RUNNER_TEMP/metadata.json" --iidfile "$RUNNER_TEMP/image-id.txt" \
+            -f docker/Dockerfile . > "$RUNNER_TEMP/build.log" 2>&1 || { tail -36 "$RUNNER_TEMP/build.log" | cut -c1-220; exit 1; }
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          test -z "$(git status --porcelain)"
+          docker image inspect "$IMAGE" --format '{{.Id}} · {{.Os}}/{{.Architecture}} · {{len .RootFS.Layers}} layers'
+      - name: Confirm baked revision, migration, assets and runtime
+        run: |
+          docker run --rm --network none --read-only --tmpfs /tmp "$IMAGE" sh -ec '
+            test "$(cat .git_sha)" = "85f0f47d72126a20085edb0ede0e774b2ac8210c"
+            test -f db/migrate/20261228151000_add_brd_report_keys_to_telephony_call_records.rb
+            test -f app/services/pabx/brd_extension_pages.rb
+            test -f app/services/jrc_contact_center/brd_suite.rb
+            test -f app/services/jrc_contact_center/brd_operator_access.rb
+            test -f app/services/jrc_contact_center/brd_operator_grant.rb
+            test -f app/services/jrc_contact_center/brd_operator_sessions.rb
+            test -f app/services/jrc_contact_center/brd_operator_session.rb
+            test -f config/routes/jrc_contact_center_brd.rb
+            test -f db/migrate/20261229184000_create_jrc_broker_meta_deliveries.rb
+            grep -q operator_identities app/services/jrc_contact_center/brd_operator_grant.rb
+            grep -q verify_factor! app/services/pabx/brd_operator_client.rb
+            find public/vite/assets -name "*.js" -exec grep -lF "data-operator-login" {} + | grep "[.]js$"
+            grep -q operator_delegations app/services/jrc_contact_center/brd_operator_grant.rb
+            test -f app/services/jrc_contact_center/brd_did_import.rb
+            test -f app/services/pabx/brd_operator_probe.rb
+            test -f app/services/jrc_contact_center/brd_receipts.rb
+            test -f app/controllers/api/v1/accounts/jrc_contact_center/brd_operations_controller.rb
+            test -f app/services/pabx/brd_directory.rb
+            test -f app/services/jrc_contact_center/pabx_queue_import.rb
+            test -f app/services/jrc_contact_center/pabx_number_display.rb
+            find public/vite/assets -name "*.js" -exec grep -lF "data-did-route" {} + | grep "[.]js$"
+            find public/vite/assets -name "*.js" -exec grep -lF "data-line-desk" {} + | grep "[.]js$"
+            find public/vite/assets -name "*.js" -exec grep -lF "data-create-remote" {} + | grep "[.]js$"
+            find public/vite/assets -name "*.js" -exec grep -lF "data-remote-table" {} + | grep "[.]js$"
+            find public/vite/assets -name "*.js" -exec grep -lF "data-remote-edit" {} + | grep "[.]js$"
+            find public/vite/assets -name "*.js" -exec grep -lF "data-show-local" {} + | grep "[.]js$"
+            find public/vite/assets -name "*.js" -exec grep -lF "data-link-edit" {} + | grep "[.]js$"
+            find public/vite/assets -name "*.js" -exec grep -lF "data-confirm-edit" {} + | grep "[.]js$"
+            find public/vite/assets -name "*.js" -exec grep -lF "display_did" {} + | grep "[.]js$"
+            test -f config/brd/operations.json
+            find public/vite/assets -name "*.js" -exec grep -lF "data-operator-desk" {} + | grep "[.]js$"
+            find public/vite/assets -name "*.js" -exec grep -lF "/brd_operations" {} + | grep "[.]js$"
+            find public/vite/assets -name "*.js" -exec grep -lF "BRD_SUITE" {} + | grep "[.]js$"
+            test ! -e script/brd_image && test ! -e script/brd_ci && test ! -e .env && test ! -e .git
+            ls public/vite/assets/ControlDeskPage-*.js public/vite/assets/dashboard-*.js
+            find public/vite/assets -name "*.js" -exec grep -lF "data-sync-resource" {} + | grep "[.]js$"
+            find public/vite/assets -name "*.js" -exec grep -lF "data-card-sync" {} + | grep "[.]js$"
+            find public/vite/assets -name "*.js" -exec grep -lF "data-queue-batch" {} + | grep "[.]js$"
+            find public/vite/assets -name "*.js" -exec grep -lF "data-directory" {} + | grep "[.]js$"
+            find public/vite/assets -name "*.js" -exec grep -lF "data-route-filter" {} + | grep "[.]js$"
+            find public/vite/assets -name "*.js" -exec grep -lF "include_routing" {} + | grep "[.]js$"
+            find public/vite/assets -name "*.js" -exec grep -lF "data-pabx-connected" {} + | grep "[.]js$"
+            ruby -v
+            bundle check'
+      - name: Init and repeat on empty PostgreSQL and real predecessor before archiving
+        working-directory: product
+        run: |
+          set -euo pipefail
+          bash .github/scripts/dokploy_init.sh "$IMAGE" "$SOURCE_SHA" clean
+          bash .github/scripts/dokploy_init.sh "$IMAGE" "$SOURCE_SHA" upgrade
+          echo "Additional upgrade from the prior validated release 87610d89e"
+          sed -e 's|^previous=.*$|previous=ghcr.io/claudiohideki/jrc-conversas-lab2@sha256:f9f90cb984457a1041df898a6b61c2058b3d248a437d389bd148450a1c7ac4ac|' \
+              -e 's|^previous_sha=.*$|previous_sha=87610d89e8a8dfd232061e2ca977b635005befae|' \
+              -e 's|^net="init-|net="immediate-|' .github/scripts/dokploy_init.sh > "$RUNNER_TEMP/immediate.sh"
+          grep -Fx 'previous_sha=87610d89e8a8dfd232061e2ca977b635005befae' "$RUNNER_TEMP/immediate.sh"
+          bash "$RUNNER_TEMP/immediate.sh" "$IMAGE" "$SOURCE_SHA" upgrade
+          test -z "$(git status --porcelain)"
+      - name: Archive unpublished candidate, verify each protected part
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B infra/script/brd_image/store.py save
