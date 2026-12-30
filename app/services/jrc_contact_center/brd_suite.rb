@@ -6,8 +6,10 @@ class JrcContactCenter::BrdSuite < JrcContactCenter::PabxCatalogSync
   include JrcContactCenter::BrdSubmission
   include JrcContactCenter::BrdReceipts
   include JrcContactCenter::BrdOperatorAccess
+  include JrcContactCenter::BrdOperatorSessions
 
-  def initialize(context:)
+  def initialize(context:, browser_id: nil)
+    @browser_id = browser_id
     super(context: context, resource: 'operations')
   end
 
@@ -28,8 +30,8 @@ class JrcContactCenter::BrdSuite < JrcContactCenter::PabxCatalogSync
     { units: units, unit_id: unit_id, actions: actions, receipts: recent_receipts(actions) }
   end
 
-  def execute(id, unit_id, input, confirmation, operator_code: nil)
-    select_operation!(id, unit_id, operator_code)
+  def execute(id, unit_id, input, confirmation, **authentication)
+    select_operation!(id, unit_id, **authentication)
     return authenticate(input) if id == 'C011' && !confirmation
 
     prepare_command(input)
@@ -42,14 +44,15 @@ class JrcContactCenter::BrdSuite < JrcContactCenter::PabxCatalogSync
 
   private
 
-  def select_operation!(id, unit_id, operator_code)
+  def select_operation!(id, unit_id, operator_code: nil, operator_session: nil)
     access = start!
     select!(access, unit_id)
     @operation = Pabx::BrdOperations.new(id)
     forbidden! unless permitted?(@operation, access)
 
     @operator_code = operator_code
-    forbidden! if @operator_code && !@operation.operator?
+    @operator_session = operator_session
+    forbidden! if (@operator_code || @operator_session) && !@operation.operator?
   end
 
   def prepare_command(input)

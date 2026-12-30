@@ -1,6 +1,8 @@
 <!-- jrc-operational-init:v1 -->
 # Roadmap operacional — JRC Conversas LAB2 — Grupo JRC
 
+A [autenticação individual do JRC Operadora](docs/adr/20261230-brd-operadora-individual.md) amplia a delegação por unidade. A ativação depende da conferência do segundo fator na API da operadora e de homologação integrada.
+
 O [teste de atualização do Dokploy](docs/adr/20261229-dokploy-init.md) verifica instalação limpa e duas inicializações com a imagem candidata antes da liberação.
 
 O [receptor da caixa API da Operadora](app/services/jrc_broker/meta_api_inbox.rb) foi integrado à revisão `87610d89e` do Control Desk, incluindo a delegação de acesso. A [validação da candidata](.github/workflows/jade-meta-62.yml) exige a presença das duas revisões e verifica a preservação do PABX. A ativação permanece separada da implantação. Exige conferir o escopo da caixa, o relógio de entrada da Meta e o envio de uma única resposta após o aceite humano.

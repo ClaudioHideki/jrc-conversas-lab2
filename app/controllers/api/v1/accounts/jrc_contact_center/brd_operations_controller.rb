@@ -8,6 +8,18 @@ class Api::V1::Accounts::JrcContactCenter::BrdOperationsController < Api::V1::Ac
     render json: base_payload.merge(@suite.index(params.key?(:unit_id) ? unit_id : nil))
   end
 
+  def login
+    data = session_params(:password, :two_factor_code)
+    result = @suite.connect_operator(unit_id, password: data[:password], code: data[:two_factor_code])
+    render json: base_payload.merge(result)
+  end
+
+  def disconnect
+    data = session_params(:operator_session)
+    @suite.disconnect_operator(unit_id, data[:operator_session])
+    head :no_content
+  end
+
   def create
     operation = params.require(:operation)
     raise ActionController::BadRequest unless operation.is_a?(String)
@@ -15,12 +27,19 @@ class Api::V1::Accounts::JrcContactCenter::BrdOperationsController < Api::V1::Ac
     result = if params.key?(:receipt_id)
                reconcile(operation)
              else
-               @suite.execute(operation, unit_id, attributes(operation), confirmation, operator_code: params[:two_factor_code])
+               @suite.execute(operation, unit_id, attributes(operation), confirmation,
+                              operator_code: params[:two_factor_code], operator_session: request.request_parameters['operator_session'])
              end
     render json: base_payload.merge(result)
   end
 
   private
+
+  def session_params(*keys)
+    raise ActionController::BadRequest unless request.media_type == 'application/json' && request.query_parameters.empty?
+
+    params.slice(:unit_id, *keys).permit(:unit_id, *keys)
+  end
 
   def reconcile(operation)
     id = params.require(:receipt_id).to_s
@@ -32,7 +51,7 @@ class Api::V1::Accounts::JrcContactCenter::BrdOperationsController < Api::V1::Ac
   def prepare_suite
     response.headers['Cache-Control'] = 'no-store'
     authorize_contact_center!(:configure?)
-    @suite = JrcContactCenter::BrdSuite.new(context: pundit_user)
+    @suite = JrcContactCenter::BrdSuite.new(context: pundit_user, browser_id: request.headers['client'])
   end
 
   def unit_id
@@ -70,7 +89,11 @@ class Api::V1::Accounts::JrcContactCenter::BrdOperationsController < Api::V1::Ac
   end
 
   def unavailable(error)
-    status = %w[INVALID_REQUEST FORBIDDEN].include?(error.code) ? :unprocessable_entity : :bad_gateway
+    status = case error.code
+             when 'RATE_LIMITED' then action_name == 'login' ? :too_many_requests : :bad_gateway
+             when 'INVALID_REQUEST', 'FORBIDDEN', 'OPERATOR_SESSION_EXPIRED' then :unprocessable_entity
+             else :bad_gateway
+             end
     render json: base_payload.merge(error: error.code), status: status
   end
 end

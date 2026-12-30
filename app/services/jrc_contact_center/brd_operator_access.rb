@@ -27,11 +27,12 @@ module JrcContactCenter::BrdOperatorAccess
   def operator_setup(access, integration)
     prepare_source!(integration)
     configured = Pabx::BrdOperatorClient.configured?(integration)
-    return setup_for_super_admin('IDENTITY') if super_admin? && !configured
 
     units = operator_units(access, integration)
-    return setup_for_super_admin('SCOPE') if units.empty?
-    return { units: [], reason: 'IDENTITY' } unless configured
+    return setup_for_super_admin(configured ? 'SCOPE' : 'IDENTITY') if units.empty?
+
+    units.select! { |unit| unit[:individual] } unless configured
+    return { units: [], reason: 'IDENTITY' } if units.empty?
 
     { units: units, reason: nil }
   rescue Pabx::Error, Pundit::NotAuthorizedError
@@ -56,13 +57,16 @@ module JrcContactCenter::BrdOperatorAccess
       rule = scope.for_unit(unit)
       next unless rule && operator_grant(rule).listed?
 
-      { id: unit.id, name: unit.name }
+      item = { id: unit.id, name: unit.name }
+      item[:individual] = true if operator_grant(rule).individual?
+      item
     end
   end
 
   def operator_operation_allowed?(operation)
-    return false unless operator_grant(@rule).allows?(operation)
-    return false unless Pabx::BrdOperatorClient.configured?(@account.telephony_integration)
+    grant = operator_grant(@rule)
+    return false unless grant.allows?(operation)
+    return false unless grant.individual? || Pabx::BrdOperatorClient.configured?(@account.telephony_integration)
     return did_directory_allowed? if %w[A054 A055 A056 A057].include?(operation.id)
     return Array(@rule['read_operations']).include?('A047') if Pabx::BrdOperatorProbe::CONTEXTS.include?(operation.id)
 
@@ -83,8 +87,8 @@ module JrcContactCenter::BrdOperatorAccess
     forbidden! unless operator_operation_allowed?(@operation)
 
     integration = @account.telephony_integration
+    client = operator_client(integration)
     Pabx::BrdInventory.new(@account).with_catalog(integration) do |_, mapping|
-      client = Pabx::BrdOperatorClient.new(integration, code: @operator_code)
       session = @operation.writing? ? :with_publication_session : :with_verified_session
       client.public_send(session) { yield client, mapping }
     end

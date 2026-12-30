@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BrdSuite from './BrdSuite.vue';
+import OperatorSession from './OperatorSession.vue';
 
 const props = defineProps({
   accountId: { type: [String, Number], required: true },
@@ -87,6 +88,12 @@ const links = computed(() => {
       </h2>
       <p class="m-0">{{ label(context.operator.reason || 'SCOPE') }}</p>
     </div>
+    <OperatorSession
+      v-else-if="units.find(item => item.id === unit)?.individual"
+      :key="accountId + '-personal-' + unit"
+      :account-id="accountId"
+      :unit="unit"
+    />
     <BrdSuite
       v-else-if="unit"
       :key="accountId + '-' + unit"

@@ -10,7 +10,7 @@ namespace :api, defaults: { format: 'json' } do
         draw :jrc_contact_center_acw
         resources :qualifications, only: %i[index create update]
         get 'supervisor', to: 'supervisor#show'
-        resources :brd_operations, only: %i[index create]
+        draw :jrc_contact_center_brd
         get 'pabx_monitor', to: 'pabx_monitor#show'
         get 'pabx_catalog/:id', to: 'pabx_catalog#show'
         get 'pabx_catalog/:id/local', to: 'pabx_catalog#local'

@@ -108,3 +108,5 @@ Não marcar uma proposta como aceita sem a decisão correspondente. Preserve os 
 - [Inicialização do Dokploy com banco vazio e atualização por digest](20261229-dokploy-init.md).
 
 - [Delegação individual do JRC Operadora por unidade e operação](20261230-brd-operadora-delegacao.md).
+
+- [Autenticação individual e segundo fator do JRC Operadora](20261230-brd-operadora-individual.md).

@@ -47,7 +47,10 @@ RSpec.describe JrcContactCenter::BrdOperatorAccess do
   end
 
   it 'exposes a safe setup status without logging in when the service account is absent' do
-    allow(suite).to receive_messages(authorize!: access, enabled?: true, prepare_source!: nil)
+    units = instance_double(ActiveRecord::Relation, order: [unit])
+    scope = instance_double(JrcContactCenter::PabxPublicationScope, for_unit: rule)
+    allow(suite).to receive_messages(authorize!: access, enabled?: true, prepare_source!: nil, active_units: units)
+    allow(JrcContactCenter::PabxPublicationScope).to receive(:new).with(integration, 'operations').and_return(scope)
     allow(Pabx::BrdOperatorClient).to receive(:configured?).and_return(false)
     expect(Pabx::BrdOperatorClient).not_to receive(:new)
     expect(suite.operator_overview).to eq(units: [], reason: 'IDENTITY')

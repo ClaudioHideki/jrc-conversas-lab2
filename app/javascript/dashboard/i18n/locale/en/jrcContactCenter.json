@@ -1,6 +1,22 @@
 {
   "JRC_CONTACT_CENTER": {
     "OPERATOR_DESK": {
+      "SIGN_IN": "Conectar minha conta bRd",
+      "PERSONAL": "Acesso individual à operadora",
+      "SIGN_IN_HELP": "Use a senha do bRd vinculada ao seu e-mail do JRC e o código do aplicativo autenticador. A sessão dura até 5 minutos nesta tela.",
+      "TOTP_HELP": "Se você só recebe códigos por e-mail, solicite ao administrador do bRd a ativação do aplicativo autenticador para a API.",
+      "PASSWORD": "Senha do bRd",
+      "TOTP": "Código de 6 dígitos",
+      "CONNECTING": "Conectando…",
+      "SESSION_ACTIVE": "Sessão individual ativa",
+      "DISCONNECT": "Desconectar do JRC Operadora",
+      "EXPIRED": "Sua sessão terminou. Conecte-se novamente e confira o histórico antes de repetir uma alteração.",
+      "UNCONFIRMED": "A sessão foi fechada nesta tela. Não foi possível confirmar o encerramento no servidor. O acesso expira em até 5 minutos.",
+      "REJECTED": "Confira sua senha e use um código atual do aplicativo autenticador.",
+      "TRY_LATER": "Aguarde alguns segundos antes de tentar novamente.",
+      "UNAVAILABLE": "Não foi possível conectar. Confira a integração e as permissões da unidade.",
+      "MFA_UNVERIFIED": "O bRd não confirmou que o segundo fator está ativo. Confira a ativação do autenticador e o status do 2FA na API com o administrador.",
+      "WRONG_ACCOUNT": "O cadastro do bRd não corresponde à conta autorizada. Peça ao administrador para conferir o vínculo.",
       "UNIT": "Unidade de atendimento",
       "CHOOSE": "Selecione a unidade",
       "SETUP": "Configuração da operadora pendente",

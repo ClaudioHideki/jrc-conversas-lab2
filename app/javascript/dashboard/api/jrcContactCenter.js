@@ -64,6 +64,16 @@ const speechPath = (accountId, key) => {
 };
 
 export default {
+  connectOperator: (accountId, body, signal) =>
+    axios.post(`${base(accountId)}/brd_operations/session`, body, {
+      signal,
+      timeout: 30000,
+    }),
+  disconnectOperator: (accountId, unitId, handle) =>
+    axios.delete(`${base(accountId)}/brd_operations/session`, {
+      data: { unit_id: recordIdentity(unitId), operator_session: handle },
+      timeout: 10000,
+    }),
   brdOperations: (accountId, unitId, signal) =>
     axios.get(`${base(accountId)}/brd_operations`, {
       params: unitId ? { unit_id: recordIdentity(unitId) } : {},

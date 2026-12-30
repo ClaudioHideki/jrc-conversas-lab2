@@ -1,6 +1,8 @@
 <!-- jrc-operational-init:v1 -->
 # Backlog operacional — JRC Conversas LAB2 — Grupo JRC
 
+- **Acesso individual à operadora.** [Vínculo por usuário e TOTP](docs/adr/20261230-brd-operadora-individual.md) implementados e testados com dados sintéticos. Pendentes a suíte Rails integrada e a confirmação do formato de status 2FA do bRd em homologação.
+
 - **JRC Operadora no Control Desk.** [Integração original](docs/adr/20261229-brd-operadora.md) e [delegação por usuário, unidade e operação](docs/adr/20261230-brd-operadora-delegacao.md). A delegação passou nos testes sintéticos de serviços e Vue. Pendentes a CI Rails integrada, a homologação autenticada e a validação externa em central de testes.
 
 - **Inicialização do Dokploy.** [Teste obrigatório de instalação e atualização](docs/adr/20261229-dokploy-init.md). Preservar a primeira exceção do init se houver recorrência.

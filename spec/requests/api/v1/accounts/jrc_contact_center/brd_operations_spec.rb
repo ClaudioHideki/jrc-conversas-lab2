@@ -49,6 +49,7 @@ RSpec.describe 'Control Desk scoped bRd operations', type: :request do
     filter = ActiveSupport::ParameterFilter.new(Rails.application.config.filter_parameters)
     params = { 'brd_input' => { 'numero' => 'sample' }, 'confirmation' => { 'nonce' => 'sample' },
                'manager_confirmation' => { 'review_token' => 'sample' } }
+    params.merge!('password' => 'sample', 'operator_session' => 'sample', 'two_factor_code' => 'sample')
     result = filter.filter(params)
     expect(result.values_at('brd_input', 'confirmation')).to eq(['[FILTERED]', '[FILTERED]'])
     expect(result.dig('manager_confirmation', 'review_token')).to eq('[FILTERED]')
@@ -77,6 +78,39 @@ RSpec.describe 'Control Desk scoped bRd operations', type: :request do
     around do |example|
       with_modified_env('JRC_BRD_OPERATOR_URL' => settings['base_url'], 'JRC_BRD_OPERATOR_ID' => '90',
                         'JRC_BRD_OPERATOR_EMAIL' => 'service@example.test', 'JRC_BRD_OPERATOR_PASSWORD' => SecureRandom.hex) { example.run }
+    end
+
+    context 'with an individual identity' do
+      let(:rule) { super().merge(operator_identities: { actor.id.to_s => 98 }) }
+
+      it 'binds the session to the signed-in user and revokes it without a provider logout' do
+        stored = {}
+        password = SecureRandom.hex
+        token = SecureRandom.hex
+        login = { unit_id: unit.id, password: password, two_factor_code: '001234' }
+        allow(Redis::Alfred).to receive(:set).and_return(true)
+        allow(Redis::Alfred).to receive(:setex) { |key, data, _| stored[key] = data }
+        allow(Redis::Alfred).to receive(:get) { |key| stored[key] }
+        allow(Redis::Alfred).to receive(:delete) { |key| stored.delete(key) }
+        personal = instance_double(Pabx::BrdOperatorClient)
+        expect(Pabx::BrdOperatorClient).to receive(:new).with(integration, identity: { id: 98, email: actor.email }).and_return(personal)
+        expect(personal).to receive(:authenticate!).with(password, '001234').and_return(token)
+        post "#{base}/session", headers: headers, params: login, as: :json
+        expect(response).to have_http_status(:ok)
+        expect(response.headers['Cache-Control']).to include('no-store')
+        expect(response.body).not_to include(token, password, '001234')
+        handle = response.parsed_body.fetch('operator_session')
+        delete "#{base}/session", headers: headers, params: { unit_id: unit.id, operator_session: handle }, as: :json
+        expect(response).to have_http_status(:no_content)
+        expect(stored).to be_empty
+      end
+
+      it 'never uses a shared service password for a direct request without an individual session' do
+        expect(Pabx::BrdOperatorClient).not_to receive(:new)
+        run_operation('A054', { id: 41 })
+        expect(response).to have_http_status(:unprocessable_entity)
+        expect(response.parsed_body['error']).to eq('OPERATOR_SESSION_EXPIRED')
+      end
     end
 
     it 'adds the operator card without granting native PABX settings or revealing grants' do

@@ -10,7 +10,9 @@ const props = defineProps({
   accountId: { type: [String, Number], required: true },
   resource: { type: String, required: true },
   operatorUnit: { type: [String, Number], default: '' },
+  operatorSession: { type: String, default: '' },
 });
+const emit = defineEmits(['sessionExpired']);
 const { t, tm, rt, te } = useI18n();
 const messages = computed(() => tm('JRC_CONTACT_CENTER.BRD_SUITE'));
 const tr = key => {
@@ -156,6 +158,15 @@ async function perform(task, receive, sending = false) {
     if (['C011', 'A005'].includes(operation.value)) input.value = {};
     const status = error.response?.status;
     if (
+      props.operatorSession &&
+      (error.response?.data?.error === 'OPERATOR_SESSION_EXPIRED' ||
+        [401, 403, 404].includes(status) ||
+        ['scope', 'unit'].includes(error.message))
+    ) {
+      emit('sessionExpired');
+      return;
+    }
+    if (
       operator.value &&
       ([401, 403, 404].includes(status) ||
         error.message === 'scope' ||
@@ -283,7 +294,9 @@ function submit(confirm = false) {
     message.value = 'INVALID';
     return;
   }
-  if (operator.value && code.value) body.two_factor_code = code.value;
+  if (operator.value && props.operatorSession)
+    body.operator_session = props.operatorSession;
+  else if (operator.value && code.value) body.two_factor_code = code.value;
   code.value = '';
   if (confirm) body.confirmation = { ...review.value, confirm: true };
   perform(
@@ -437,7 +450,7 @@ function submit(confirm = false) {
           class="grid gap-x-3 md:grid-cols-3"
           :disabled="busy || loadingFile"
         >
-          <label v-if="operator">
+          <label v-if="operator && !operatorSession">
             {{ tr('OTP') }}
             <input
               v-model="code"

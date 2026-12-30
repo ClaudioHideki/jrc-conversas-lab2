@@ -6,10 +6,23 @@ class JrcContactCenter::BrdOperatorGrant
   def initialize(member, rule, super_admin:)
     @member = member
     @rule = rule
-    @super_admin = super_admin
+    @super_admin = super_admin && !individual?
+  end
+
+  def individual?
+    @rule.key?('operator_identities')
+  end
+
+  def provider_id
+    ids = @rule['operator_identities']
+    return unless ids.is_a?(Hash) && ids.values.uniq.size == ids.size
+    return unless ids.all? { |key, id| key.match?(/\A[1-9]\d{0,17}\z/) && id.is_a?(Integer) && id.between?(1, 999_999_999_999_999) }
+
+    ids[@member.user_id.to_s]
   end
 
   def listed?
+    return false if individual? && !provider_id
     return false unless @member.administrator? && listed_in?('operators') && listed_in?('operator_ids')
 
     @super_admin || delegated_codes.any?
