@@ -7,10 +7,67 @@ module JrcContactCenter::BrdOperatorAccess
     ipv4 ipv6 url eai_url exactUrl movidesk_url url_integration siteUrl
   ].freeze
 
+  # Local setup checks only. Listing a card never grants access to a command.
+  def operator_overview
+    return unless operator_user?
+
+    access = authorize!
+    return if JrcContactCenter::ModuleAccess.blocked?(@member, 'call_center')
+
+    operator_setup(access)
+  rescue Pundit::NotAuthorizedError
+    nil
+  end
+
   private
 
+  def operator_setup(access)
+    integration = @account.telephony_integration
+    return { units: [], reason: 'CLIENT' } unless enabled? && integration
+
+    prepare_source!(integration)
+    return { units: [], reason: 'IDENTITY' } unless Pabx::BrdOperatorClient.configured?(integration)
+
+    units = operator_units(access, integration)
+    { units: units, reason: units.empty? ? 'SCOPE' : nil }
+  rescue Pabx::Error, Pundit::NotAuthorizedError
+    { units: [], reason: 'SCOPE' }
+  end
+
+  def operator_units(access, integration)
+    scope = JrcContactCenter::PabxPublicationScope.new(integration, 'operations')
+    active_units(access).order(:name, :id).filter_map do |unit|
+      rule = scope.for_unit(unit)
+      next unless rule && Array(rule['operators']).include?(@member.user_id) && Array(rule['operator_ids']).include?(@member.user_id)
+
+      { id: unit.id, name: unit.name }
+    end
+  end
+
+  def operator_operation_allowed?(operation)
+    return false unless operator_allowed?
+    return did_directory_allowed? if %w[A054 A055 A056 A057].include?(operation.id)
+    return Array(@rule['read_operations']).include?('A047') if %w[A048 A049 A050 A051].include?(operation.id)
+
+    true
+  end
+
+  def operator_customer
+    Pabx::ScopeMapping.new(@account.telephony_integration).accountcode.to_s
+  end
+
+  def did_directory_allowed?
+    customer = operator_customer
+    customer.match?(/\A[1-9]\d{0,14}\z/) && Array(@rule['read_operations']).include?('A054') &&
+      Array(@rule.dig('targets', 'A054')).map(&:to_s).include?(customer)
+  end
+
+  def operator_user?
+    @context.fetch(:user).is_a?(SuperAdmin) && @member.administrator?
+  end
+
   def operator_allowed?
-    @context.fetch(:user).is_a?(SuperAdmin) && Array(@rule['operator_ids']).include?(@member.user_id) &&
+    operator_user? && Array(@rule['operator_ids']).include?(@member.user_id) &&
       Pabx::BrdOperatorClient.configured?(@account.telephony_integration)
   end
 
@@ -27,12 +84,17 @@ module JrcContactCenter::BrdOperatorAccess
 
   def verify_operator_targets!(values)
     forbidden! unless operator_allowed?
+    forbidden! if @operation.id == 'A054' && values['id'].to_s != operator_customer
+    verify_operator_references!(values)
+    verify_operator_pair!(values) if @operation.identifiers.many?
+  end
+
+  def verify_operator_references!(values)
     values.slice(*PINNED).except(*@operation.identifiers).each do |key, value|
       forbidden! unless Array(@rule.dig('references', key)).map(&:to_s).include?(value.to_s)
     end
     permissions = Array(values['permissoes'])
     forbidden! if (permissions - Array(@rule.dig('references', 'permissoes'))).any?
-    verify_operator_pair!(values) if @operation.identifiers.many?
   end
 
   def verify_operator_pair!(values)

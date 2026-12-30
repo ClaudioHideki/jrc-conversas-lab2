@@ -9,7 +9,9 @@ vi.mock('vue-router', () => ({ useRoute: () => session.route }));
 vi.mock('dashboard/composables/store', () => ({
   useMapGetter: () => session.user,
 }));
-vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: key => key }) }));
+vi.mock('vue-i18n', () => ({
+  useI18n: () => ({ t: key => key, tm: () => ({}), rt: key => key }),
+}));
 vi.mock('dashboard/api/jrcContactCenter', () => ({
   default: { administration: vi.fn() },
 }));
@@ -91,6 +93,23 @@ beforeEach(() => {
 });
 
 describe('Control Desk card visibility', () => {
+  it('only adds the operator card from an explicit grant and protects direct routes', async () => {
+    const { data } = response(['pabx', 'operator']);
+    data.desk_sections = ['pabx'];
+    data.operator = { units: [], reason: 'IDENTITY' };
+    API.administration.mockResolvedValue({ data });
+    const wrapper = render();
+    await flushPromises();
+    expect(wrapper.find('a[href="operator"]').exists()).toBe(true);
+    session.route.params.section = 'operator';
+    await flushPromises();
+    expect(wrapper.find('[data-operator-desk]').exists()).toBe(true);
+    API.administration.mockResolvedValue(response(['pabx'], '2'));
+    session.route.params.accountId = '2';
+    await flushPromises();
+    expect(wrapper.find('[data-operator-desk]').exists()).toBe(false);
+  });
+
   it('opens all fifteen routes without mounting ungranted data controls', async () => {
     const { data } = response();
     data.desk_sections = [...allowed, ...restricted];

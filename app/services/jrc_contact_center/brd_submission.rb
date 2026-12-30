@@ -4,29 +4,37 @@
 # the provider response, credentials, or the upload, even in the audit trail.
 module JrcContactCenter::BrdSubmission
   include JrcContactCenter::BrdReservation
+  include JrcContactCenter::BrdDidImport
 
   PROBES = {
     'C009' => 'C004', 'C017' => 'C014', 'C018' => 'C014', 'C023' => 'C021', 'C024' => 'C021',
     'C035' => 'C032', 'C041' => 'C038', 'C046' => 'C044', 'C047' => 'C044', 'C071' => 'C068',
     'C072' => 'C068', 'C083' => 'C080', 'C084' => 'C079', 'C091' => 'C089', 'C092' => 'C089',
     'C102' => 'C101', 'C103' => 'C101', 'A013' => 'A011', 'A014' => 'A011', 'A015' => 'A011',
-    'A031' => 'A029', 'A032' => 'A029', 'A033' => 'A029', 'A046' => 'A043', 'A056' => 'A054',
-    'A057' => 'A054', 'A105' => 'A103', 'A106' => 'A103', 'A107' => 'A103', 'A115' => 'A113', 'A116' => 'A113'
+    'A031' => 'A029', 'A032' => 'A029', 'A033' => 'A029', 'A046' => 'A043',
+    'A105' => 'A103', 'A106' => 'A103', 'A107' => 'A103', 'A115' => 'A113', 'A116' => 'A113'
   }.freeze
 
   private
 
   def write(confirmation)
-    remote do |client, mapping|
+    receipt = remote do |client, mapping|
       before = observe(client, mapping)
       record = reserve_request(confirmation, before)
       next record unless confirmation
 
       submit(client, mapping, record)
     end
+    receipt[:imported] = import_created_did if @operation.id == 'A055' && receipt[:state] == 'confirmed'
+    receipt
   end
 
   def observe(client, mapping)
+    if Pabx::BrdOperatorProbe::DIDS.include?(@operation.id) || Pabx::BrdOperatorProbe::CONTEXTS.include?(@operation.id)
+      @operator_probe = Pabx::BrdOperatorProbe.new(client, mapping, @command)
+      return @operator_probe.before
+    end
+
     if @operation.id == 'C076'
       @batch = Pabx::BrdBatch.new(@command.values, mapping)
       return @batch.before(client)
@@ -83,14 +91,19 @@ module JrcContactCenter::BrdSubmission
   def send_once(client, mapping)
     reply = client.perform_operation(@command)
     Pabx::BrdProjection.new(mapping).call(reply)
+    process_reply(client, mapping, reply)
+  rescue Pabx::Error
+    'uncertain'
+  end
+
+  def process_reply(client, mapping, reply)
     @speech_reference = speech.issue(reply) if @operation.id == 'C054'
+    return @operator_probe.after(reply) if @operator_probe
     return rotate_credential(reply) if @rotation
     return @batch.after(client) if @batch
     return 'accepted' unless PROBES.key?(@operation.id) && @command.verb != :delete
 
     compare_readback(client, mapping)
-  rescue Pabx::Error
-    'uncertain'
   end
 
   def compare_readback(client, mapping)

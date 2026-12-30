@@ -835,6 +835,17 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
+  <RouterLink
+    v-if="['pabx', 'numbers'].includes(key) && context.operator"
+    :to="{
+      name: 'jrc_contact_center_admin_section',
+      params: { accountId, section: 'operator' },
+    }"
+    class="mb-3 inline-flex items-center gap-2 rounded-lg border border-blue-200 bg-white px-3 py-2 font-medium text-blue-800"
+  >
+    <span class="i-lucide-building-2 size-4" />
+    {{ t('JRC_CONTACT_CENTER.ADMIN.CARDS.operator.NAME') }}
+  </RouterLink>
   <BrdSuite
     v-if="
       context.capabilities.administer &&

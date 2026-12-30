@@ -2,12 +2,14 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import API from 'dashboard/api/jrcContactCenter';
+import OperatorActions from './OperatorActions.vue';
 import BrdResults from './BrdResults.vue';
 import { inputType, resources, serialize, visibleInput } from './brdFields';
 
 const props = defineProps({
   accountId: { type: [String, Number], required: true },
   resource: { type: String, required: true },
+  operatorUnit: { type: [String, Number], default: '' },
 });
 const { t, tm, rt, te } = useI18n();
 const messages = computed(() => tm('JRC_CONTACT_CENTER.BRD_SUITE'));
@@ -44,7 +46,20 @@ const message = ref('');
 const review = ref(null);
 const loadingFile = ref(false);
 const speechReference = ref('');
-const operator = ref(false);
+const operator = computed(() => props.resource === 'operator');
+const desk = key => rt(tm('JRC_CONTACT_CENTER.OPERATOR_DESK')[key]);
+const didLabels = {
+  alias: 'DID_ALIAS',
+  obs: 'DID_DESC',
+  id: 'DID_ID',
+};
+const importStatus = ref(null);
+const isDid = computed(() =>
+  ['A054', 'A055', 'A056', 'A057'].includes(operation.value)
+);
+const fixed = key =>
+  isDid.value &&
+  (key === 'accountcode' || (operation.value === 'A054' && key === 'id'));
 const code = ref('');
 let request;
 let generation = 0;
@@ -75,6 +90,7 @@ const choices = (key, kind) => {
 function reset() {
   generation += 1;
   request?.abort();
+  importStatus.value = null;
   busy.value = false;
   loadingFile.value = false;
   code.value = '';
@@ -82,6 +98,11 @@ function reset() {
   result.value = null;
   review.value = null;
   message.value = '';
+}
+function chooseOperator(item) {
+  reset();
+  area.value = item?.area || '';
+  operation.value = item?.id || '';
 }
 function close() {
   reset();
@@ -93,12 +114,10 @@ function close() {
   actions.value = [];
   area.value = '';
   operation.value = '';
-  operator.value = false;
 }
-watch(() => [props.accountId, props.resource], close, { flush: 'sync' });
 onBeforeUnmount(close);
 watch(
-  [operator, area],
+  area,
   () => {
     operation.value = '';
     reset();
@@ -109,6 +128,7 @@ watch(operation, reset, { flush: 'sync' });
 watch(
   input,
   () => {
+    importStatus.value = null;
     review.value = null;
     result.value = null;
     message.value = '';
@@ -135,7 +155,18 @@ async function perform(task, receive, sending = false) {
     review.value = null;
     if (['C011', 'A005'].includes(operation.value)) input.value = {};
     const status = error.response?.status;
+    if (
+      operator.value &&
+      ([401, 403, 404].includes(status) ||
+        error.message === 'scope' ||
+        error.message === 'unit')
+    ) {
+      chooseOperator(null);
+      actions.value = [];
+      receipts.value = [];
+    }
     const known = {
+      401: 'DENIED',
       403: 'DENIED',
       409: 'STALE',
       422: 'INVALID',
@@ -152,7 +183,6 @@ function load() {
   area.value = '';
   operation.value = '';
   actions.value = [];
-  operator.value = false;
   speechReference.value = '';
   open.value = true;
   perform(
@@ -163,16 +193,33 @@ function load() {
       units.value = data.units;
       receipts.value = data.receipts || [];
       const allowed = resources[props.resource] || [];
-      actions.value = (data.actions || []).filter(
-        item =>
-          props.resource === 'pabx' ||
-          (!item.operator && allowed.includes(item.area))
+      actions.value = (data.actions || []).filter(item =>
+        operator.value
+          ? item.operator === true && /^A[0-9]{3}$/.test(item.id)
+          : !item.operator &&
+            (props.resource === 'pabx' || allowed.includes(item.area))
       );
+      if (
+        operator.value &&
+        !units.value.some(item => String(item.id) === String(unit.value))
+      )
+        throw new Error('unit');
       if (!units.value.length || (unit.value && !actions.value.length))
         message.value = 'DENIED';
     }
   );
 }
+watch(
+  () => [props.accountId, props.resource, props.operatorUnit],
+  () => {
+    close();
+    if (operator.value && props.operatorUnit) {
+      unit.value = props.operatorUnit;
+      load();
+    }
+  },
+  { immediate: true, flush: 'sync' }
+);
 async function upload(event, key) {
   const file = event.target.files[0];
   const current = generation;
@@ -225,7 +272,11 @@ function submit(confirm = false) {
   result.value = null;
   const body = { unit_id: unit.value, operation: operation.value };
   try {
-    body.brd_input = serialize(action.value.fields, input.value);
+    const values = { ...input.value };
+    fields.value.forEach(([key]) => {
+      if (fixed(key)) values[key] = action.value.customer;
+    });
+    body.brd_input = serialize(action.value.fields, values);
     if (operation.value === 'C055')
       body.brd_input.arquive = speechReference.value;
   } catch {
@@ -255,6 +306,8 @@ function submit(confirm = false) {
         throw new Error('result');
       review.value = null;
       input.value = {};
+      if (operation.value === 'A055' && data.state === 'confirmed')
+        importStatus.value = data.imported === true;
       if (operation.value === 'C054')
         speechReference.value = data.speech_reference || '';
       if (operation.value === 'C055') speechReference.value = '';
@@ -279,6 +332,7 @@ function submit(confirm = false) {
     class="mb-3 rounded-xl border border-n-weak bg-n-solid-1 p-3 text-sm"
   >
     <button
+      v-if="!operator"
       type="button"
       class="flex w-full items-center gap-2 font-semibold text-n-blue-11"
       :aria-expanded="open"
@@ -292,8 +346,53 @@ function submit(confirm = false) {
       />
     </button>
     <template v-if="open">
-      <p class="my-2 text-xs text-n-slate-11">{{ tr('INFO') }}</p>
-      <div class="grid gap-3 md:grid-cols-3">
+      <OperatorActions
+        v-if="operator && !action && actions.length"
+        :actions="actions"
+        :receipts="receipts"
+        @select="chooseOperator"
+      />
+      <div
+        v-if="operator && !busy && !actions.length"
+        class="space-y-2 rounded-lg bg-n-slate-2 p-3 text-sm"
+      >
+        <p v-if="message === 'DENIED'">
+          {{ desk('MISSING') }} {{ desk('PREREQ') }}
+        </p>
+        <button class="text-n-blue-11 underline" type="button" @click="load">
+          {{ desk('RETRY') }}
+        </button>
+      </div>
+      <div v-if="operator && action" class="mb-3 space-y-2">
+        <button
+          type="button"
+          :disabled="busy"
+          class="inline-flex items-center gap-1 text-n-blue-11"
+          @click="chooseOperator(null)"
+        >
+          <span class="i-lucide-arrow-left size-4" />{{ desk('BACK') }}
+        </button>
+        <p class="m-0 text-xs font-medium text-n-slate-11">
+          {{ [area, operation].join(' · ') }}
+        </p>
+        <h2 class="m-0 text-lg font-bold">{{ action.title }}</h2>
+        <p
+          v-if="isDid && writing"
+          class="rounded-lg bg-n-blue-2 p-3 text-n-blue-11"
+        >
+          {{ desk(operation === 'A055' ? 'DID_HINT' : 'DID_EDIT') }}
+        </p>
+        <p
+          v-if="['A048', 'A049', 'A050', 'A051'].includes(operation)"
+          class="text-n-amber-11"
+        >
+          {{ desk('CONTEXT') }}
+        </p>
+      </div>
+      <p v-if="!operator" class="my-2 text-xs text-n-slate-11">
+        {{ tr('INFO') }}
+      </p>
+      <div v-if="!operator" class="grid gap-3 md:grid-cols-3">
         <label>
           <span>{{ tr('UNIT') }}</span>
           <select v-model="unit" :disabled="busy" @change="load">
@@ -322,17 +421,6 @@ function submit(confirm = false) {
           </select>
         </label>
       </div>
-      <label
-        v-if="actions.some(item => item.operator)"
-        class="mb-2 flex items-center gap-2"
-      >
-        <input
-          v-model="operator"
-          :disabled="busy"
-          type="checkbox"
-          @change="area = ''"
-        />{{ tr('OPERATOR') }}
-      </label>
       <form
         v-if="action"
         :key="operation"
@@ -361,13 +449,19 @@ function submit(confirm = false) {
             />
           </label>
           <label v-for="[key, kind] in fields" :key="key">
-            {{ fieldName(key)
+            {{
+              fixed(key)
+                ? desk('CUSTOMER')
+                : isDid && didLabels[key]
+                  ? desk(didLabels[key])
+                  : fieldName(key)
             }}<span v-if="action.required?.includes(key)">{{
               tr('REQUIRED')
             }}</span>
             <span v-if="key === 'arquive'" class="block text-xs">{{
               tr(speechReference ? 'READY' : 'NEED_SPEECH')
             }}</span>
+            <input v-else-if="fixed(key)" :value="action.customer" readonly />
             <select
               v-else-if="choices(key, kind)"
               v-model="input[key]"
@@ -400,6 +494,9 @@ function submit(confirm = false) {
               v-model="input[key]"
               :required="action.required?.includes(key)"
               :type="inputType(kind)"
+              :pattern="
+                isDid && key === 'alias' ? '[+]?[0-9]{5,20}' : undefined
+              "
               :step="kind === 'number' ? 'any' : undefined"
               :autocomplete="kind === 'private' ? 'new-password' : 'off'"
             />
@@ -410,7 +507,7 @@ function submit(confirm = false) {
           <p>{{ tr('WARNING') }}</p>
           <p v-if="operation === 'C082'">{{ tr('ROTATE') }}</p>
           <p v-if="operation === 'C083'">{{ tr('ENCRYPTION') }}</p>
-          <button type="button" class="me-3" @click="reset">
+          <button type="button" class="me-3" :disabled="busy" @click="reset">
             {{ tr('CANCEL') }}
           </button>
           <button
@@ -433,6 +530,13 @@ function submit(confirm = false) {
       </form>
       <p v-if="busy || message" class="mt-2" role="status">
         {{ tr(busy ? 'LOADING' : message) }}
+      </p>
+      <p
+        v-if="importStatus !== null"
+        role="status"
+        class="mt-2 rounded-lg bg-n-blue-2 p-3 text-n-blue-11"
+      >
+        {{ desk(importStatus ? 'IMPORTED' : 'NOT_IMPORTED') }}
       </p>
       <details v-if="history.length" class="mt-3 text-xs">
         <summary class="cursor-pointer font-semibold">

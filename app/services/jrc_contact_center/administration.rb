@@ -34,6 +34,7 @@ class JrcContactCenter::Administration
     return payload unless @policy.configure?
 
     payload[:queue_summary] = queue_summary
+    add_operator_desk(payload) if payload.dig(:native_links, :pabx_settings) && global_configuration?
     # The operational editor is never enabled through the 15-card read fallback.
     if native_access_editor_available? && JrcContactCenter::AgentDirectory.new(context: @context).authorized?
       payload[:agent_unit_ids] = @access.units.where(status: 'active').pluck(:id)
@@ -79,6 +80,16 @@ class JrcContactCenter::Administration
   end
 
   private
+
+  # Never include operator access in the generic desk-navigation fallback.
+  def add_operator_desk(payload)
+    overview = JrcContactCenter::BrdSuite.new(context: @context).operator_overview
+    return unless overview
+
+    payload[:operator] = overview
+    state = overview[:units].any? ? :available : :operator_setup
+    payload[:cards] << { key: 'operator', state: state, count: nil }
+  end
 
   def queue_summary
     queues = @access.queues

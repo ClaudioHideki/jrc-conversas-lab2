@@ -1,6 +1,8 @@
 <!-- jrc-operational-init:v1 -->
 # Backlog operacional — JRC Conversas LAB2 — Grupo JRC
 
+- **JRC Operadora no Control Desk.** [Permissões, correção dos DIDs e testes](docs/adr/20261229-brd-operadora.md). Pendentes a CI integrada e a validação externa das operações em central de testes.
+
 - **Inicialização do Dokploy.** [Teste obrigatório de instalação e atualização](docs/adr/20261229-dokploy-init.md). Preservar a primeira exceção do init se houver recorrência.
 
 - **Telas unificadas do PABX.** [Decisão e testes sintéticos](docs/adr/20261229-brd-telas-unificadas.md). Pendente validar a aplicação completa em CI e o acesso autenticado com os perfis da unidade.

@@ -5,11 +5,11 @@
 class Pabx::BrdQuery
   PAGE_FIELDS = %w[current_page last_page per_page total data].freeze
 
-  def initialize(client, mapping, command)
+  def initialize(client, mapping, command, result: nil)
     @client = client
     @mapping = mapping
     @command = command
-    @result = Pabx::BrdResult.new(mapping, command)
+    @result = result || Pabx::BrdResult.new(mapping, command)
   end
 
   def call
@@ -56,7 +56,15 @@ class Pabx::BrdQuery
       obj.key?('current_page') || obj.key?('last_page')
     end
     invalid! if candidates.size > 1
-    candidates.first
+    resolve_page(response, candidates.first)
+  end
+
+  def resolve_page(response, page)
+    return unless page
+    return page unless page.equal?(response['meta'])
+
+    invalid! if page.key?('data')
+    page.merge('data' => response['data'])
   end
 
   def metadata(page)

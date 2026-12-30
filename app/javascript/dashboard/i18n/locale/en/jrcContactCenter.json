@@ -1,5 +1,48 @@
 {
   "JRC_CONTACT_CENTER": {
+    "OPERATOR_DESK": {
+      "UNIT": "Unidade de atendimento",
+      "CHOOSE": "Selecione a unidade",
+      "SETUP": "Configuração da operadora pendente",
+      "CLIENT": "Verifique a integração HTTPS do PABX e a conta autorizada para leitura.",
+      "IDENTITY": "Confira a URL, o ID, o e-mail e a senha da conta de serviço da operadora no servidor. Use um login diferente do cliente.",
+      "SCOPE": "Confira as permissões da unidade e a inclusão do responsável nas listas de acesso da operadora.",
+      "VOLUME": "Operações autorizadas",
+      "READ": "Consultas",
+      "WRITE": "Alterações",
+      "ALL": "Todas",
+      "SECURITY": "Acessos e segurança",
+      "PHONE": "Telefonia",
+      "BUSINESS": "Clientes",
+      "INTEGRATIONS": "Integrações",
+      "PLATFORM": "Plataforma",
+      "AUDIT": "Auditoria",
+      "LIST": "Áreas da operadora",
+      "SEARCH": "Buscar por serviço, operação ou código",
+      "EMPTY": "Nenhuma operação corresponde à busca.",
+      "BACK": "Todas as operações",
+      "BROWSE": "Escolha uma operação autorizada para esta unidade.",
+      "DID": "Novo número virtual",
+      "DID_HINT": "Use um número já disponibilizado pela operadora. Depois da criação confirmada, o JRC confere o catálogo do cliente e tenta importar o número nesta unidade.",
+      "DID_EDIT": "Confira o ID do número na lista da empresa antes de enviar. O código da empresa é definido pelo vínculo da unidade.",
+      "DID_ALIAS": "Número virtual (DID)",
+      "DID_DESC": "Descrição",
+      "DID_ID": "ID do número",
+      "CUSTOMER": "Código da empresa",
+      "IMPORTED": "Número confirmado na central e importado para esta unidade.",
+      "NOT_IMPORTED": "Criação confirmada. Confira a importação em Números antes de fazer outra solicitação.",
+      "NUMBERS": "Números",
+      "MONITOR": "Monitoramento",
+      "REPORTS": "Relatórios",
+      "SETTINGS": "PABX JRC",
+      "CONTEXT": "A documentação da central diverge sobre essas ações. Confirme o comportamento com a operadora antes de alterar o plano de discagem.",
+      "RETRY": "Tentar novamente",
+      "SHOW": "Consultar",
+      "CHANGE": "Alterar",
+      "RECENT": "Atividade recente",
+      "MISSING": "Nenhuma operação administrativa liberada nesta unidade. Confira as operações e os IDs autorizados.",
+      "PREREQ": "O cadastro de números exige consulta A054 para a empresa, criação A055 e permissão de publicação nesta unidade."
+    },
     "BRD_SUITE": {
       "HISTORY": "Meus envios recentes desta operação",
       "CHECK": "Conferir sem reenviar",
@@ -181,6 +224,8 @@
         "U": "URA",
         "true": "Sim",
         "false": "Não",
+        "active": "Ativo",
+        "inactive": "Inativo",
         "xls": "Sim",
         "number": "Lista de números",
         "csv": "CSV"
@@ -887,6 +932,7 @@
         "distribution": "Configure estratégias, prioridades e transbordo.",
         "permissions": "Gerencie perfis, equipes, usuários e acessos.",
         "recordings": "Consulte gravações e regras de acesso.",
+        "operator": "Gerencie clientes, DIDs, troncos e acessos da operadora.",
         "pabx": "Consulte a conexão, os registros e a auditoria.",
         "approvals": "Acompanhe solicitações e aprovações.",
         "general": "Ajuste unidades, empresas e fuso horário.",
@@ -2772,6 +2818,10 @@
         "recordings": {
           "NAME": "Gravações",
           "DESCRIPTION": "Consulte o histórico autorizado, detalhes e reprodução auditada. Download exige permissão própria."
+        },
+        "operator": {
+          "NAME": "JRC Operadora",
+          "DESCRIPTION": "Administre clientes, números virtuais e serviços da operadora na unidade autorizada."
         },
         "pabx": {
           "NAME": "PABX",

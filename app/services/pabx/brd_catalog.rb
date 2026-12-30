@@ -32,6 +32,17 @@ class Pabx::BrdCatalog
     [items, rows]
   end
 
+  def number_by_id(client, id)
+    items, rows = validated_pairs(client, 'numbers')
+    index = items.index { |item| item[:id] == id }
+    return unless index
+
+    row = rows.fetch(index)
+    return unless rows.one? { |candidate| candidate['did'].delete(' ()-') == row['did'].delete(' ()-') }
+
+    Pabx::BrdDetails.new(client, method(:verify!)).project('numbers', items.fetch(index), row)
+  end
+
   def administrative_queues(client)
     resource_rows(client, '/api/v1/admin/filas', 'queues').map do |row|
       name = row['name'].to_s

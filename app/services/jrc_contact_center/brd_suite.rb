@@ -21,7 +21,9 @@ class JrcContactCenter::BrdSuite < JrcContactCenter::PabxCatalogSync
       operation = Pabx::BrdOperations.new(id)
       next unless permitted?(operation, access)
 
-      operation.describe.merge('targets' => targets(operation))
+      item = operation.describe.merge('targets' => targets(operation))
+      item['customer'] = operator_customer if %w[A054 A055 A056 A057].include?(id)
+      item
     end
     { units: units, unit_id: unit_id, actions: actions, receipts: recent_receipts(actions) }
   end
@@ -53,6 +55,8 @@ class JrcContactCenter::BrdSuite < JrcContactCenter::PabxCatalogSync
   def prepare_command(input)
     input = recording_input(input) if @operation.recording?
     input = speech.resolve(input) if @operation.id == 'C055'
+    raise Pabx::Error, 'INVALID_REQUEST' if %w[A055 A056].include?(@operation.id) && !input['alias'].to_s.match?(Pabx::BrdOperatorProbe::NUMBER)
+
     @command = Pabx::BrdTransport.new(@operation, input)
     verify_targets!
   end
@@ -116,7 +120,7 @@ class JrcContactCenter::BrdSuite < JrcContactCenter::PabxCatalogSync
   end
 
   def enabled_for_rule?(operation)
-    return false if operation.operator? && !operator_allowed?
+    return false if operation.operator? && !operator_operation_allowed?(operation)
 
     category = operation.writing? ? 'write_operations' : 'read_operations'
     Array(@rule[category]).include?(operation.id)
@@ -128,7 +132,8 @@ class JrcContactCenter::BrdSuite < JrcContactCenter::PabxCatalogSync
   end
 
   def targets(operation)
-    Array(@rule.dig('targets', operation.id)).map(&:to_s)
+    ids = Array(@rule.dig('targets', operation.id)).map(&:to_s)
+    operation.id == 'A054' ? ids & [operator_customer] : ids
   end
 
   def verify_targets!

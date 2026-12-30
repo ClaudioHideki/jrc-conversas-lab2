@@ -8,6 +8,7 @@ import Icon from 'dashboard/components-next/icon/Icon.vue';
 import API from 'dashboard/api/jrcContactCenter';
 import { useMapGetter } from 'dashboard/composables/store';
 import { accountMembershipAccess } from 'dashboard/helper/accountMembershipAccess';
+import OperatorDesk from '../components/OperatorDesk.vue';
 import AgentDesk from '../components/AgentDesk.vue';
 import AdministrationSection from '../components/AdministrationSection.vue';
 import ConfigurationAuditPage from '../components/ConfigurationAuditPage.vue';
@@ -51,6 +52,7 @@ const icons = {
   permissions: 'i-lucide-users',
   recordings: 'i-lucide-mic',
   pabx: 'i-lucide-server',
+  operator: 'i-lucide-building-2',
   approvals: 'i-lucide-shield-check',
   general: 'i-lucide-settings',
   integrations: 'i-lucide-plug',
@@ -70,6 +72,7 @@ const overviewCards = computed(() => {
   const authorized = new Map(cards.map(card => [card.key, card]));
   const keys = new Set([...Object.keys(icons), ...authorized.keys()]);
   if (!authorized.has('agents')) keys.delete('agents');
+  if (!authorized.has('operator')) keys.delete('operator');
   const sections = new Set(data.value.desk_sections ?? []);
   return Array.from(keys, key => ({
     key,
@@ -86,6 +89,7 @@ const stateLabels = computed(() => ({
   available: t('JRC_CONTACT_CENTER.ADMIN.STATES.available'),
   read_only: t('JRC_CONTACT_CENTER.ADMIN.STATES.read_only'),
   native_module: t('JRC_CONTACT_CENTER.ADMIN.STATES.native_module'),
+  operator_setup: t('JRC_CONTACT_CENTER.OPERATOR_DESK.SETUP'),
   pending_contract: t('JRC_CONTACT_CENTER.ADMIN.STATES.pending_contract'),
 }));
 const destination = key => ({
@@ -489,8 +493,21 @@ onBeforeUnmount(() => {
           :query="route.query"
         />
       </div>
+      <OperatorDesk
+        v-if="
+          section === 'operator' &&
+          selected &&
+          !selected.desk_read &&
+          data.operator
+        "
+        :key="contextKey"
+        :account-id="accountId"
+        :context="data"
+      />
       <RoutingDraftWorkspace
-        v-if="section === 'distribution' && selected && !selected.desk_read"
+        v-else-if="
+          section === 'distribution' && selected && !selected.desk_read
+        "
         :key="contextKey"
         :account-id="accountId"
         :context="data"
@@ -506,7 +523,7 @@ onBeforeUnmount(() => {
         "
       />
       <AdministrationSection
-        v-else-if="section && selected"
+        v-else-if="section && selected && section !== 'operator'"
         :key="`${accountId}:${section}`"
         :account-id="accountId"
         :card="selected"
