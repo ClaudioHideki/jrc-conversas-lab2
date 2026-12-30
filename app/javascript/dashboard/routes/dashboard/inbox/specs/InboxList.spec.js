@@ -6,6 +6,8 @@ import ConversationAPI from 'dashboard/api/conversations';
 import { routes as webphoneRoutes } from '../../webphone/routes';
 
 vi.mock('vue-router', () => ({
+  onBeforeRouteLeave: vi.fn(),
+  onBeforeRouteUpdate: vi.fn(),
   useRoute: () => ({
     query: { channel: 'whatsapp' },
     params: { accountId: '1' },

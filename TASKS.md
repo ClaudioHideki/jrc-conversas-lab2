@@ -5,6 +5,8 @@
 
 - **Inicialização do Dokploy.** [Teste obrigatório de instalação e atualização](docs/adr/20261229-dokploy-init.md). Preservar a primeira exceção do init se houver recorrência.
 
+- [ ] **Operadora, conta 1 e caixa 62.** O Control Desk em `87610d89e` inclui a delegação sobre `d1872d767`. O receptor de `ab27e427` estava em outro ramo. A integração preserva ambos e os testes de instalação e atualização do Dokploy. A [suíte Rails](.github/workflows/jade-meta-62.yml) confere as duas revisões, a preservação do Control Desk, a migração em banco descartável e seis arquivos de regressão. Aguardar o resultado da CI e a imagem aprovada. Antes da implantação, reconferir a base vigente em Rails e Sidekiq e preservar qualquer alteração posterior. Antes da ativação, confirmar a ausência de vínculo de instância, o webhook assinado e a revisão configurada no Broker. Registrar o aceite de ponta a ponta separadamente.
+
 - **Telas unificadas do PABX.** [Decisão e testes sintéticos](docs/adr/20261229-brd-telas-unificadas.md). Pendente validar a aplicação completa em CI e o acesso autenticado com os perfis da unidade.
 
 - **Números do PABX.** [Exibição administrativa dos DIDs](docs/adr/20261229-brd-exibicao-did.md). Conferir em CI com as versões fixadas e validar o acesso autenticado por perfil antes de liberar a versão.

@@ -3,7 +3,7 @@ class JrcBroker::WebhookObligationJob < ApplicationJob
   self.log_arguments = false
 
   def perform(id, campaign_recovery_token: nil)
-    row = JrcBrokerWebhookObligation.find_by(id: id)
+    row = obligation_model.find_by(id: id)
     return unless row
 
     token = SecureRandom.uuid
@@ -18,6 +18,10 @@ class JrcBroker::WebhookObligationJob < ApplicationJob
   end
 
   private
+
+  def obligation_model
+    JrcBrokerWebhookObligation
+  end
 
   def claim(row, token)
     row.with_lock do
@@ -72,8 +76,8 @@ class JrcBroker::WebhookObligationJob < ApplicationJob
   end
 
   def settle(row, token, failure: nil, **attributes)
-    JrcBrokerWebhookObligation.transaction do
-      owned = JrcBrokerWebhookObligation.where(id: row.id, state: 'running', lease_token: token)
+    obligation_model.transaction do
+      owned = obligation_model.where(id: row.id, state: 'running', lease_token: token)
       # Atomic compare-and-set must include the lease in the UPDATE predicate.
       changed = owned.update_all(attributes.merge(lease_token: nil, lease_until: nil, updated_at: Time.current)) # rubocop:disable Rails/SkipsModelValidations
       fail_message(row, failure) if changed == 1 && failure

@@ -3,6 +3,8 @@
 
 O [teste de atualização do Dokploy](docs/adr/20261229-dokploy-init.md) verifica instalação limpa e duas inicializações com a imagem candidata antes da liberação.
 
+O [receptor da caixa API da Operadora](app/services/jrc_broker/meta_api_inbox.rb) foi integrado à revisão `87610d89e` do Control Desk, incluindo a delegação de acesso. A [validação da candidata](.github/workflows/jade-meta-62.yml) exige a presença das duas revisões e verifica a preservação do PABX. A ativação permanece separada da implantação. Exige conferir o escopo da caixa, o relógio de entrada da Meta e o envio de uma única resposta após o aceite humano.
+
 O [cartão Números](docs/adr/20261229-brd-exibicao-did.md) identifica o DID completo para administradores da unidade e explica o destino informado pelo PABX. A validação local usa dados sintéticos.
 
 A [importação de filas e a leitura dos destinos de atendimento](docs/adr/20261229-brd-filas-horarios.md) passaram pela validação sintética local. A próxima etapa é conferir o conjunto em CI isolada e validar os destinos autorizados por unidade.

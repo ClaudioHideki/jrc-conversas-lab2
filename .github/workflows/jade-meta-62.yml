@@ -1,0 +1,83 @@
+name: JRC Conversas • Jade e entrega Meta
+on:
+  push:
+    branches: [codex/jade-62-compat-87610d8]
+permissions:
+  contents: read
+jobs:
+  rails:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16@sha256:7b822b0aac60967beb1ea5e576b8602c94c300a157d187f385ae3e0da199b90a
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: disposable-test-only
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U postgres -d postgres" --health-interval 5s --health-timeout 5s --health-retries 12
+      redis:
+        image: redis:7.4.0-alpine@sha256:c35af3bbcef51a62c8bae5a9a563c6f1b60d7ebaea4cb5a3ccbcc157580ae098
+        ports: ['6379:6379']
+    env:
+      RAILS_ENV: test
+      POSTGRES_HOST: 127.0.0.1
+      POSTGRES_PORT: '5432'
+      POSTGRES_USERNAME: postgres
+      POSTGRES_PASSWORD: disposable-test-only
+      POSTGRES_DATABASE: jrc_delivery_reliability_test
+      DB_POOL_SIZE: '10'
+      REDIS_URL: redis://127.0.0.1:6379/15
+      FRONTEND_URL: https://synthetic-lab.example.test
+      SECRET_KEY_BASE: disposable-delivery-test-only-not-production
+      BUNDLE_FROZEN: 'true'
+      SCHEMA: /tmp/delivery-schema.rb
+      TZ: UTC
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Confirm the LAB2 and Jade revisions and preserve Control Desk
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = refs/heads/codex/jade-62-compat-87610d8
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          base=87610d89e8a8dfd232061e2ca977b635005befae
+          jade=ab27e42778654ba10bc3ad14fc8c482b68b623d4
+          git merge-base --is-ancestor "$base" "$GITHUB_SHA"
+          git merge-base --is-ancestor "$jade" "$GITHUB_SHA"
+          git diff --exit-code "$base" "$GITHUB_SHA" -- \
+            app/javascript/dashboard/routes/dashboard/jrcContactCenter \
+            app/javascript/dashboard/i18n/locale/en/jrcContactCenter.json \
+            app/services/jrc_contact_center app/services/pabx config/brd \
+            spec/requests/api/v1/accounts/jrc_contact_center \
+            spec/services/jrc_contact_center spec/services/pabx
+          git show "$base:db/schema.rb" > "$SCHEMA"
+      - name: Native Rails dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libpq-dev libvips-dev imagemagick poppler-utils
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.4.12'
+          bundler: 2.5.16
+          bundler-cache: true
+      - name: Apply the new migration to the tested source schema
+        run: |
+          set -euo pipefail
+          test "$RAILS_ENV" = test
+          test "$POSTGRES_DATABASE" = jrc_delivery_reliability_test
+          test -s "$SCHEMA"
+          bundle exec rails db:create db:schema:load
+          bundle exec rails db:migrate:up VERSION=20261229184000
+      - name: Check current Broker delivery alongside opt-in human replies
+        run: |
+          bundle exec rspec \
+            spec/models/jrc_broker_webhook_obligation_spec.rb \
+            spec/services/jrc_broker/outbound_receipt_spec.rb \
+            spec/requests/jrc_broker_delivery_receipt_spec.rb \
+            spec/services/conversations/message_window_service_spec.rb \
+            spec/services/jrc_broker/meta_api_inbox_spec.rb \
+            spec/models/jrc_broker_meta_delivery_spec.rb \
+            --format documentation
